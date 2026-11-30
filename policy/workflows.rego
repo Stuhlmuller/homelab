@@ -1087,6 +1087,9 @@ case "$IMAGE_SCOPE" in
   affine)
     bash scripts/ci/harbor-publish.sh mirror-affine --tailscale
     ;;
+  cleanuparr)
+    bash scripts/ci/harbor-publish.sh mirror-cleanuparr --tailscale
+    ;;
   argocd)
     bash scripts/ci/harbor-publish.sh mirror-argocd --tailscale
     ;;
@@ -1097,7 +1100,7 @@ case "$IMAGE_SCOPE" in
 esac
 EOF
 then
-  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'aaa51141e513e048776c4501c82bcaf9dcd78065432f1ac8a53e05c4ce8957cd  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'09283f2fb4d6e56242621a7f13eec0fd9cf4b6845891db553e8a3191ad568f4d  scripts/ci/harbor-publish.sh' 2>/dev/null; then
     cat "$public_status"
   fi
   echo "::error::Harbor mirror failed; private transport and registry output withheld."
