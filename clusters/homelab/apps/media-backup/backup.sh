@@ -55,6 +55,10 @@ verify_source() {
     echo "Media source contains no files: $source_path" >&2
     return 1
   }
+  head -c 1 "$first_file" >/dev/null || {
+    echo "Media source sample cannot be read: $source_path" >&2
+    return 1
+  }
 }
 
 run_backup() {
@@ -79,7 +83,8 @@ main() {
       fi
       ;;
     verify) restic check --read-data-subset=1%; verify_restore ;;
-    *) echo 'Usage: backup.sh initialize|backup|verify' >&2; return 2 ;;
+    probe) verify_source /media/movies; verify_source /media/tv; verify_restore ;;
+    *) echo 'Usage: backup.sh initialize|backup|verify|probe' >&2; return 2 ;;
   esac
 }
 

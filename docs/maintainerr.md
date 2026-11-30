@@ -95,3 +95,8 @@ After protected delivery, verify Argo's exact revision, the Deployment,
 `maintainerr-reconcile` and initial-backup hooks, `/api/health/ready`, and private
 UI access. `/api/health/live` checks the process; `/api/health/ready` also checks
 SQLite. Health does not establish Plex authentication or completed library setup.
+Confirm both integrations exist and the backup hook logs a verified SQLite
+snapshot; a successful Job with empty logs does not prove either operation ran.
+The shared bootstrap uses Node's `import.meta.main` so its entrypoint also runs
+through Kubernetes' projected ConfigMap symlinks. The regression test exercises
+that projection layout with the repository's Node runtime.

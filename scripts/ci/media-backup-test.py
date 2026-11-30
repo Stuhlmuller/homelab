@@ -62,12 +62,12 @@ run_backup
         self.assertNotIn('completed successfully', result.stdout)
 
     def test_missing_mount_prevents_repository_access(self):
-        result = self.run_shell('''
+        for operation in ('backup', 'probe'):
+            result = self.run_shell('''
 restic() { echo UNEXPECTED_REPOSITORY_ACCESS; exit 99; }
-run_backup
-''')
-        self.assertEqual(result.returncode, 1)
-        self.assertNotIn('UNEXPECTED_REPOSITORY_ACCESS', result.stdout)
+main ''' + operation + '\n')
+            self.assertEqual(result.returncode, 1)
+            self.assertNotIn('UNEXPECTED_REPOSITORY_ACCESS', result.stdout)
 
     def test_restore_mismatch_fails(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -117,8 +117,11 @@ run_backup
                 with self.assertRaises(ValueError):
                     OPERATOR.current_main(head)
 
-    def test_initial_backup_is_tracked_but_verification_is_not_backup_freshness(self):
+    def test_manual_backup_requires_paused_schedule_and_tracks_only_full_backup_success(self):
         cron = json.loads(subprocess.check_output(['yq', '-o=json', '.', str(APP / 'backup-cronjob.yaml')], text=True))
+        with self.assertRaisesRegex(ValueError, 'suspended CronJob'):
+            OPERATOR.job_from_cronjob(cron, 'backup', '20261130000000')
+        cron['spec']['suspend'] = True
         with self.assertRaisesRegex(ValueError, 'live CronJob UID'):
             OPERATOR.job_from_cronjob(cron, 'backup', '20261130000000')
         cron['metadata']['uid'] = 'ad193597-a530-4f58-a7ed-03cc0acb68d5'
@@ -130,6 +133,17 @@ run_backup
         self.assertTrue(owner['controller'])
         verification = OPERATOR.job_from_cronjob(cron, 'verify', '20261130000000')
         self.assertNotIn('ownerReferences', verification['metadata'])
+
+    def test_source_probe_retains_read_only_media_and_never_advances_backup_freshness(self):
+        cron = json.loads(subprocess.check_output(['yq', '-o=json', '.', str(APP / 'backup-cronjob.yaml')], text=True))
+        probe = OPERATOR.job_from_cronjob(cron, 'probe', '20261130000000')
+        self.assertNotIn('ownerReferences', probe['metadata'])
+        self.assertEqual(probe['spec']['activeDeadlineSeconds'], 900)
+        pod = probe['spec']['template']['spec']
+        self.assertEqual(pod['containers'][0]['command'][-1], 'probe')
+        claims = [v['persistentVolumeClaim'] for v in pod['volumes'] if 'persistentVolumeClaim' in v]
+        self.assertEqual({c['claimName'] for c in claims}, {'media-movies', 'media-tv'})
+        self.assertTrue(all(c['readOnly'] for c in claims))
 
 
 if __name__ == '__main__':

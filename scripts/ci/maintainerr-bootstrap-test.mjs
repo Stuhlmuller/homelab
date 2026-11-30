@@ -2,10 +2,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { copyFile, mkdtemp, mkdir, writeFile, rm, symlink } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { Api, SafeError, validateCollections, reconcile, readArrKey } from '../../clusters/homelab/apps/maintainerr/bootstrap.mjs';
+
+test('entrypoint runs through Kubernetes projected ConfigMap symlinks', async t => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'maintainerr-projection-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(path.join(root, '..timestamp'));
+  await copyFile(new URL('../../clusters/homelab/apps/maintainerr/bootstrap.mjs', import.meta.url),
+    path.join(root, '..timestamp/bootstrap.mjs'));
+  await symlink('..timestamp', path.join(root, '..data'));
+  await symlink('..data/bootstrap.mjs', path.join(root, 'bootstrap.mjs'));
+  const result = spawnSync(process.execPath, [path.join(root, 'bootstrap.mjs'), 'unsupported'], { encoding: 'utf8' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Usage: bootstrap.mjs reconcile\|verify\|backup/);
+});
 
 class FakeApi {
   constructor(collections = []) {
