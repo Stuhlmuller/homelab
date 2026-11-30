@@ -76,6 +76,16 @@ Terraform owns the bucket, CA and encrypted-state repository password. Data
 packs use online Intelligent-Tiering while metadata stays Standard. No media
 cleanup, object expiration or automatic pruning is enabled. Initialization's
 restore probe is separate from completion of the first full library upload.
+Full uploads normally start through the native daily CronJob schedule. The
+operator's short source/restore probe does not advance full-backup freshness.
+Manual full uploads require a suspended schedule because Kubernetes does not
+include manually created child Jobs in the CronJob's active-job overlap guard.
+
+[Maintainerr's SQLite backup](../../docs/maintainerr.md) uses the online backup
+API and verifies snapshot integrity on QNAP. Its shared bootstrap uses Node's
+`import.meta.main` so projected ConfigMap symlinks execute the selected command.
+Verify actual Arr integrations and a verified SQLite snapshot beyond Job exit
+status; a successful Job with empty logs is insufficient.
 
 Langfuse's October 10 Valkey AOF repair retained a SHA-256-verified original
 off-NAS and promoted a native-checker-validated prefix repair, discarding

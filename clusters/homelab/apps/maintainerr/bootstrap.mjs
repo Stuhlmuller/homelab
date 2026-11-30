@@ -2,7 +2,6 @@
 /** Maintainerr 3.33.0 bootstrap. Never creates rules or deletes media. */
 import { readFile, mkdir, chmod, readdir, stat, rename, unlink } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 
 export const BASE = 'http://maintainerr.media.svc.cluster.local:6246';
@@ -152,7 +151,7 @@ async function main() {
     : 'Sonarr/Radarr configured; Plex authentication is still required for library setup.');
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   main().catch(error => {
     console.error(error instanceof SafeError ? error.message : 'Maintainerr bootstrap failed; inspect private diagnostics.');
     process.exitCode = 1;

@@ -31,8 +31,6 @@ def current_main(expected):
 def job_from_cronjob(cron, mode, stamp):
     if cron['metadata']['name'] != 'media-cloud-backup' or cron['metadata']['namespace'] != 'media':
         raise ValueError('Unexpected backup CronJob')
-    if cron['spec'].get('suspend'):
-        raise ValueError('Backup schedule is suspended')
     spec = copy.deepcopy(cron['spec']['jobTemplate']['spec'])
     pod = spec['template']['spec']
     app = pod['containers'][0]
@@ -43,9 +41,13 @@ def job_from_cronjob(cron, mode, stamp):
         raise ValueError('Media claims must be the reviewed read-only sources')
     if any(not v.get('readOnly') for v in app['volumeMounts'] if v['name'] != 'tmp'):
         raise ValueError('Unexpected writable source or credential mount')
-    if mode not in {'backup', 'verify'}:
+    if mode not in {'backup', 'verify', 'probe'}:
         raise ValueError('Unsupported operation')
+    if mode == 'backup' and cron['spec'].get('suspend') is not True:
+        raise ValueError('Manual full backups require a suspended CronJob; use the daily schedule')
     app['command'][-1] = mode
+    if mode == 'probe':
+        spec['activeDeadlineSeconds'] = 900
     if mode == 'verify':
         spec['activeDeadlineSeconds'] = 14400
         # Cloud restore verification must also work while the NAS is offline.
@@ -59,8 +61,9 @@ def job_from_cronjob(cron, mode, stamp):
     if mode == 'backup':
         if not cron['metadata'].get('uid'):
             raise ValueError('Backup requires the live CronJob UID')
-        # Match kubectl create job --from=cronjob: the controller tracks this
-        # initial upload for Forbid and lastSuccessfulTime. Verification alone
+        # The controller records successful owned Jobs in lastSuccessfulTime,
+        # but does not add manual Jobs to status.active for Forbid. Therefore
+        # manual full uploads require a suspended schedule. Probe/verification
         # must never advance the full-library backup freshness signal.
         metadata['annotations'] = {'cronjob.kubernetes.io/instantiate': 'manual'}
         metadata['ownerReferences'] = [{
@@ -77,7 +80,7 @@ def job_from_cronjob(cron, mode, stamp):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('operation', choices=('backup', 'verify'))
+    parser.add_argument('operation', choices=('backup', 'verify', 'probe'))
     parser.add_argument('--execute', action='store_true')
     parser.add_argument('--expected-sha')
     parser.add_argument('--kubeconfig')
