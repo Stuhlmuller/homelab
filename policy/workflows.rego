@@ -1087,6 +1087,9 @@ case "$IMAGE_SCOPE" in
   affine)
     bash scripts/ci/harbor-publish.sh mirror-affine --tailscale
     ;;
+  cleanuparr)
+    bash scripts/ci/harbor-publish.sh mirror-cleanuparr --tailscale
+    ;;
   argocd)
     bash scripts/ci/harbor-publish.sh mirror-argocd --tailscale
     ;;
@@ -1097,7 +1100,7 @@ case "$IMAGE_SCOPE" in
 esac
 EOF
 then
-  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'aaa51141e513e048776c4501c82bcaf9dcd78065432f1ac8a53e05c4ce8957cd  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'09283f2fb4d6e56242621a7f13eec0fd9cf4b6845891db553e8a3191ad568f4d  scripts/ci/harbor-publish.sh' 2>/dev/null; then
     cat "$public_status"
   fi
   echo "::error::Harbor mirror failed; private transport and registry output withheld."
@@ -1201,7 +1204,7 @@ approved_tailnet_harbor_mirror if {
 	# Normalize YAML 1.1 event-key spelling without accepting mixed aliases.
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "5e06f164be5db718e12d921b7783d21b9d1c7f855414688ff2d663ac58acb257"
+	crypto.sha256(json.marshal(canonical)) == "f93cce21f441755331aee6e503bcfa6b6a1baac6e976bebacc7451fc7471d9dd"
 }
 
 tailnet_workflow_requested if {
