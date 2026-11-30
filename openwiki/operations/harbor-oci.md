@@ -1495,3 +1495,13 @@ pins the agent, Envoy, and generic operator from chart 1.20.5. The protected
 mirror workflow uses the fixed `cilium` scope and verifies the complete
 authenticated Harbor pulls before the chart can be registered. Image publication
 does not change the active CNI.
+
+## Cleanuparr image prerequisite
+
+The [Cleanuparr inventory](../../scripts/config/harbor-cleanuparr-images.json)
+pins upstream 2.11.3 by its amd64/arm64 index digest. The protected mirror
+workflow's fixed `cleanuparr` scope checks the exact catalog entry before
+credentials and verifies the complete authenticated Harbor pull. Publish it
+before the consuming application reaches main; this catalog preparation
+changes no live workload or media. See the
+[publication runbook](../../docs/harbor-image-mirroring.md#cleanuparr-publication-scope).

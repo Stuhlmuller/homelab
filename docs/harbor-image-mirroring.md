@@ -302,7 +302,8 @@ retain registry blobs together with Harbor database/encryption-key backups.
 
    `image_scope` accepts only `all`, `fleet`, `bazarr`, `mastodon`, `traefik`,
    `dns`, `litellm`, `prometheus`, `immich`, `uptime-kuma`, `adguard`, `cilium`, `kagent`, `chainguard`, `harbor`, `renovate`,
-   `image-updater-canary`, `bazel-cache`, or `home-assistant`; no image,
+   `image-updater-canary`, `bazel-cache`, `home-assistant`, `homepage`, `affine`,
+   `argocd`, or `cleanuparr`; no image,
    digest, inventory path, or destination can be supplied by the caller.
    `scripts/config/harbor-traefik-images.json` selects the pinned public Traefik
    image and the pinned `pause:3.10` image used by native Talos pull acceptance.
@@ -920,3 +921,18 @@ completes an authenticated Harbor pull. Keep v3.4.2 available for rollback.
 [Issue #1948](https://github.com/Stuhlmuller/homelab/issues/1948) requires a
 successful `image_scope=all` publication before the reviewed bootstrap
 apply. Confirm the patched components are ready after apply.
+
+## Cleanuparr publication scope
+
+Publish the reviewed Cleanuparr 2.11.3 multi-platform image before registering
+the consuming workload. The fixed `cleanuparr` scope accepts only its exact
+catalog entry and retains the existing digest and complete authenticated
+Harbor pull verification.
+
+```sh
+gh workflow run harbor-mirror.yml --ref main \
+  -f expected_sha="<reviewed-current-main-sha>" -f image_scope=cleanuparr
+```
+
+The upstream index includes Linux amd64 and arm64. This prerequisite changes
+no running workload or cleanup policy.
