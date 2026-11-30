@@ -4,7 +4,8 @@ Cleanuparr 2.11.3 observes the existing Sonarr, Radarr and Deluge download queue
 The initial deployment is dry-run only: it cannot automatically delete media
 through its scheduled jobs. An hourly public-torrent stall rule records strikes;
 168 consecutive hourly observations without progress are required. Private
-torrents are excluded. Download Cleaner, orphan removal, failed-import cleanup,
+torrents are excluded. Strikes count observations, not elapsed age; manual
+runs can accumulate strikes faster than the hourly schedule. Download Cleaner, orphan removal, failed-import cleanup,
 metadata cleanup, Malware Blocker, Blacklist Synchronizer and Seeker are disabled.
 
 ## Access and configuration

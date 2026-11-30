@@ -142,6 +142,42 @@ class BootstrapTests(unittest.TestCase):
             module.authenticate(IncompleteAccount(), self.root)
         self.assertFalse((self.root / 'bootstrap-admin.json').exists())
 
+    def test_online_backup_reads_committed_wal_with_readonly_source(self):
+        config = self.root / 'wal-config'
+        config.mkdir()
+        databases = []
+        try:
+            for name in ('cleanuparr.db', 'events.db', 'users.db'):
+                db = sqlite3.connect(config / name)
+                databases.append(db)
+                db.execute('PRAGMA journal_mode=WAL')
+                db.execute('PRAGMA wal_autocheckpoint=0')
+                db.execute('CREATE TABLE sample (value TEXT)')
+                db.commit()
+                db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+                db.execute('INSERT INTO sample VALUES (?)', ('recent WAL write',))
+                db.commit()
+            (config / 'bootstrap-admin.json').write_text('{}')
+            # Keep writers open so committed records remain in WAL, as on the live app.
+            for path in config.iterdir():
+                path.chmod(0o400)
+            config.chmod(0o500)
+            destination = self.root / 'wal-backup'
+            module.backup(config, destination)
+            with tarfile.open(next(destination.glob('*.tar.gz'))) as archive:
+                for name in ('cleanuparr.db', 'events.db', 'users.db'):
+                    restored = self.root / ('restored-' + name)
+                    restored.write_bytes(archive.extractfile(name).read())
+                    with sqlite3.connect(restored) as restored_db:
+                        self.assertEqual(restored_db.execute('SELECT value FROM sample').fetchone(),
+                                         ('recent WAL write',))
+        finally:
+            config.chmod(0o700)
+            for path in config.iterdir():
+                path.chmod(0o600)
+            for db in databases:
+                db.close()
+
     def test_backup_restores_databases_and_credentials(self):
         config = self.root / 'config'
         config.mkdir()
