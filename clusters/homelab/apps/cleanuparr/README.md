@@ -1,0 +1,72 @@
+# Cleanuparr
+
+Cleanuparr 2.11.3 observes the existing Sonarr, Radarr and Deluge download queue.
+The initial deployment is dry-run only: it cannot automatically delete media
+through its scheduled jobs. An hourly public-torrent stall rule records strikes;
+168 consecutive hourly observations without progress are required. Private
+torrents are excluded. Download Cleaner, orphan removal, failed-import cleanup,
+metadata cleanup, Malware Blocker, Blacklist Synchronizer and Seeker are disabled.
+
+## Access and configuration
+
+The private Traefik/Tailscale route is <https://cleanuparr.stinkyboi.com>.
+First-account setup endpoints are excluded from that route. A PostSync job
+creates a generated `homelab-admin` account and stores its credentials privately
+at `/config/bootstrap-admin.json` on the retained config claim. An authorized
+operator can read that file through the Kubernetes API; never paste it into Git,
+issues or logs. Change the managed account password only with its stored file
+updated through a reviewed operator path, or subsequent reconciliation will fail.
+
+The job reads the existing Sonarr/Radarr `config.xml` files through read-only
+claim mounts. Sonarr masks download-client credentials in its HTTP API, so two
+init containers generate a private PostgreSQL connection file and read exactly
+one enabled Deluge client's password in a read-only session. Credentials pass
+through a memory-backed temporary volume, never command arguments or logs.
+The application container does not mount source app configurations or media.
+
+Bootstrap tests each integration, sets and verifies dry-run before enabling any
+job, and reconciles named managed entries without duplicates. Every Argo sync
+reasserts these settings. Enabling actual cleanup requires a separate reviewed
+configuration change, verification of successful imports and seeding policy.
+Do not use missing hardlinks to classify orphans until the shared media mount
+layout has been corrected. This deployment does not repair existing duplicate
+copies or change Sonarr/Radarr paths.
+
+## Storage and recovery
+
+SQLite state uses a retained 1 GiB local claim on `zimaboard-0` at
+`/var/lib/cleanuparr`; this capacity is descriptive, not a quota. Daily backups at
+04:55 America/Los_Angeles use SQLite's online backup API, verify integrity and
+archive credentials, data-protection keys and settings to a retained NFS claim.
+Archives are private and retained for 14 days. The local disk and QNAP remain
+separate failure domains, but the backup is not an off-site copy.
+
+For recovery, stop the writer through GitOps, retain the damaged claim, validate
+an archive's three SQLite databases with `PRAGMA integrity_check`, and restore
+all archived files together into the local config directory with UID/GID 1000
+and private permissions. Restore the bootstrap account file and data-protection
+keys together with the databases. Resume through GitOps and verify connections
+and dry-run before enabling schedules. A new installation can instead reconstruct
+managed settings, but loses history and requires new login credentials.
+
+## Delivery and verification
+
+Register through `IaC/homelab/us-west-2/apps/cleanuparr` only after the reviewed
+Harbor `cleanuparr` publication scope succeeds. The registration depends on
+platform-storage, Sonarr, Radarr and Deluge; runtime also needs media-postgres,
+Traefik and private DNS. The Application uses the existing `homelab` project
+because it owns a static local PV and StorageClass.
+
+Run:
+
+```sh
+python3 -I scripts/ci/cleanuparr-bootstrap-test.py
+kubectl kustomize clusters/homelab/apps/cleanuparr
+```
+
+After protected merge, dispatch `terragrunt-apply.yml` at exact current main
+with `argocd_app=cleanuparr`. Verify Argo's exact revision and Deployment using
+`scripts/verify-gitops.py`, the successful `cleanuparr-reconcile` hook, authenticated
+integration tests, dry-run settings, `/health/ready`, and the private UI route.
+Reverting registration must preserve the retained claims; reverting configuration
+does not restore deleted media. No deletion is enabled by this initial deployment.

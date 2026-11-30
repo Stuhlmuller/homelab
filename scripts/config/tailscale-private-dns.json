@@ -31,7 +31,8 @@
     "console.oce.stinkyboi.com",
     "*.agents.oce.stinkyboi.com",
     "uptime-kuma.stinkyboi.com",
-    "immich.stinkyboi.com"
+    "immich.stinkyboi.com",
+    "cleanuparr.stinkyboi.com"
   ],
   "retired_hostnames": [
     "octelium-transport.stinkyboi.com",
