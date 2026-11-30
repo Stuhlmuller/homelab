@@ -56,6 +56,10 @@ inputs = {
     "/homelab/langfuse/s3-access-key-id",
     "/homelab/langfuse/s3-secret-access-key",
     "/homelab/litellm/bedrock-credentials",
+    # Operator-owned trust material: reader grants only, no duplicate parameter ownership.
+    "/homelab/media-backup/ca-certificate",
+    "/homelab/media-backup/ca-private-key",
+    "/homelab/media-backup/repository-password",
   ]
 
   parameters = {

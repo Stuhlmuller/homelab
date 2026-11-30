@@ -126,6 +126,15 @@ verified:
 
 # Secrets And Identity
 
+[Media backups](../../docs/media-cloud-backup.md) use a dedicated IAM Roles
+Anywhere trust anchor and exact certificate subject/issuer conditions. A
+24-hour cert-manager leaf certificate obtains at most one-hour AWS sessions;
+Restic refreshes them through the official signing helper. The root CA and
+stable Restic encryption password live in enforced encrypted operator state
+and named Kubernetes Secrets, not in Git or the backup container's environment.
+The ordinary GitHub deployment role retains no authority to create these IAM
+identities; an existing federated administrator applies the operator unit.
+
 ## Boundary
 
 This public repo may commit secret references, ExternalSecret names, SSM

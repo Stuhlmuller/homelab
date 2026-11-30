@@ -192,6 +192,7 @@ class RootPolicyTest(unittest.TestCase):
             ssm_unit = "shared/aws-ssm-parameters"
             strict_units = (
                 "apps/langfuse/argocd",
+                "operator/media-backup-storage",
                 "operator/application-backup-storage-sibling",
                 "operator/etcd-backup-storage-sibling",
                 "shared/aws-ssm-parameters-sibling",
