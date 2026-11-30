@@ -68,6 +68,15 @@ verified:
 
 # Storage And State
 
+The [media cloud backup](../../docs/media-cloud-backup.md) adds a dedicated,
+versioned S3 repository for read-only QNAP movies/TV snapshots. Restic uses
+certificate federation through IAM Roles Anywhere, with hourly sessions and
+cert-manager leaf renewal; no static AWS access keys are created. Operator
+Terraform owns the bucket, CA and encrypted-state repository password. Data
+packs use online Intelligent-Tiering while metadata stays Standard. No media
+cleanup, object expiration or automatic pruning is enabled. Initialization's
+restore probe is separate from completion of the first full library upload.
+
 Langfuse's October 10 Valkey AOF repair retained a SHA-256-verified original
 off-NAS and promoted a native-checker-validated prefix repair, discarding
 340,520 bytes of the incremental log (event count unknown). The GitOps recovery
