@@ -765,6 +765,19 @@ Bring up networking, DNS, secret management, ingress, Harbor and its retained
 storage, restore or republish the catalog, verify complete authenticated Harbor pulls, then enable
 strict mirrors. Preserve upstream references and recovery material.
 
+Harbor core is pinned to `zimaboard-0`, where the deployed custom core digest
+was present in the node image inventory during the November 30 recovery.
+The existing `IfNotPresent` policy permits that cached image to start without
+fetching it from the unavailable registry. This scheduling change preserves
+the image, database, volumes, and credentials. Verify core readiness and that
+`/v2/` responds with the registry authentication challenge before retrying
+publication. Moving core elsewhere requires verifying the same image is cached
+on that node first.
+
+This is recovery from a retained image cache, not a cold-bootstrap solution.
+If the node is reset or its cache is removed, the custom image must be restored
+through an independent recovery path before this placement can work.
+
 For an unavailable Harbor, the reviewed rollback patch restores direct upstream
 endpoints without requiring Harbor or a successful publication run:
 
