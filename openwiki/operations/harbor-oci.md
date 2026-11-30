@@ -1505,3 +1505,14 @@ credentials and verifies the complete authenticated Harbor pull. Publish it
 before the consuming application reaches main; this catalog preparation
 changes no live workload or media. See the
 [publication runbook](../../docs/harbor-image-mirroring.md#cleanuparr-publication-scope).
+
+## Core recovery placement
+
+[Harbor values](../../clusters/homelab/apps/harbor/values.yaml) pin the custom
+core to `zimaboard-0` with the existing `IfNotPresent` policy. November 30
+read-only inspection found the desired digest cached on that Ready node while
+core on `zimaboard-1` could not pull it from the unavailable registry. This
+placement preserves the image and state; verify core readiness and the registry
+authentication response after reconciliation. A reset or cleared cache still
+requires independent recovery material; this does not establish cold bootstrap.
+See [bootstrap and recovery](../../docs/harbor-image-mirroring.md#bootstrap-and-recovery).
