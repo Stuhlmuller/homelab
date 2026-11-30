@@ -16,6 +16,7 @@ APPS = {
     "affine": "affine.affine:3010",
     "argocd": "argocd-server.argocd:80",
     "bazarr": "bazarr.media:6767",
+    "cleanuparr": "cleanuparr.media:11011",
     "compass": "compass.monitoring:8080",
     "deluge": "deluge.media:8112",
     "dispatcharr": "dispatcharr.media:9191",
@@ -83,7 +84,7 @@ class RouteTests(unittest.TestCase):
                 self.assertEqual(router["tls"], {})
                 self.assertEqual(router["service"], app)
                 host = f"Host(`{app}.stinkyboi.com`)"
-                if app not in {"fleet", "immich"}:
+                if app not in {"fleet", "immich", "cleanuparr"}:
                     self.assertEqual(router["rule"], host)
                 service, port = backend.split(":")
                 self.assertEqual(HTTP["services"][app]["loadBalancer"], {

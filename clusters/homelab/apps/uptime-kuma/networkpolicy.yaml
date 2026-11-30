@@ -83,6 +83,18 @@ spec:
           kubernetes.io/metadata.name: media
       podSelector:
         matchLabels:
+          app.kubernetes.io/name: cleanuparr
+    ports:
+    - protocol: TCP
+      port: 11011
+    - protocol: TCP
+      port: 15008
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: media
+      podSelector:
+        matchLabels:
           app.kubernetes.io/name: radarr
     ports:
     - protocol: TCP

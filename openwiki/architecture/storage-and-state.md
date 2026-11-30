@@ -248,6 +248,15 @@ does not mount those claims. See the
 [Bazarr runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/bazarr/README.md) for backup,
 recovery, and live acceptance gates.
 
+Cleanuparr follows the retained local configuration pattern on `zimaboard-0`.
+Its [bootstrap](../../clusters/homelab/apps/cleanuparr/bootstrap.py) enforces
+dry-run before enabling hourly public stalled-download observation. It mounts
+no media directories and leaves download/orphan cleanup disabled. Initial and
+daily backups use SQLite online snapshots, preserve account and data-protection
+files, and retain 14 days of archives on NFS. This is source intent; the
+[runbook](../../clusters/homelab/apps/cleanuparr/README.md) defines live acceptance
+and recovery. A shared media mount/hardlink migration remains separate work.
+
 Read-only inspection during Bazarr onboarding on 2026-10-04 found registered
 media hidden from Sonarr by owner-1000 directories with mode `0770`. The QNAP
 export squashes every NFS client to guest, so container groups cannot repair
