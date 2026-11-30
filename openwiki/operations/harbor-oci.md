@@ -1516,3 +1516,14 @@ placement preserves the image and state; verify core readiness and the registry
 authentication response after reconciliation. A reset or cleared cache still
 requires independent recovery material; this does not establish cold bootstrap.
 See [bootstrap and recovery](../../docs/harbor-image-mirroring.md#bootstrap-and-recovery).
+
+
+## Media backup image prerequisite
+
+The [media backup inventory](../../scripts/config/harbor-media-backup-images.json)
+contains immutable multi-platform images for Maintainerr, Restic, the AWS Roles
+Anywhere credential helper, and static BusyBox musl. The fixed `media-backup`
+publication scope checks all four exact entries against the full inventory and
+verifies complete authenticated Harbor pulls. The
+[publication runbook](../../docs/harbor-image-mirroring.md#media-backup-publication-scope)
+keeps this prerequisite separate from the consuming workload deployment.
