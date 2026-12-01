@@ -98,7 +98,14 @@ repository, or initializes only on Restic's specific missing-repository exit
 code 10. It backs up a small receipt, restores it with verification and compares
 the contents before enabling the scheduled workload.
 
-Full backups start through the native daily schedule at 05:30
+The initial upload temporarily uses a per-minute native schedule with the existing
+one-hour starting deadline, so Kubernetes starts it at the next minute after
+sync. Once the full Job is recorded in the
+CronJob's `status.active`, restore `30 5 * * *` through GitOps while that Job
+continues. `Forbid` then protects it from overlapping scheduled uploads. If no
+Job starts or it fails, inspect the failure before leaving this temporary cadence.
+
+The normal daily schedule is 05:30
 America/Los_Angeles, with overlapping scheduled jobs forbidden. The first full
 upload may take days; its maximum duration is seven
 days. Only completed snapshots protect the captured files. Missing/empty media
