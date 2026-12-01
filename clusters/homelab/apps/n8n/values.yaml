@@ -153,10 +153,9 @@ controllers:
             enabled: true
             custom: true
             spec:
-              httpGet:
-                path: /healthz
+              tcpSocket:
                 port: 5678
-              failureThreshold: 3
+              failureThreshold: 6
               periodSeconds: 30
               timeoutSeconds: 5
 service:
