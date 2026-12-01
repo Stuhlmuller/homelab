@@ -77,10 +77,7 @@ packs use online Intelligent-Tiering while metadata stays Standard. No media
 cleanup, object expiration or automatic pruning is enabled. Initialization's
 restore probe is separate from completion of the first full library upload.
 Full uploads normally start through the native daily CronJob schedule. The
-initial upload temporarily uses a per-minute schedule and the existing one-hour
-starting deadline; restore 05:30 Pacific after Kubernetes records its full Job
-in `status.active`, preserving native overlap protection throughout the upload.
-The operator's short source/restore probe does not advance full-backup freshness.
+operator's short source/restore probe does not advance full-backup freshness.
 Manual full uploads require a suspended schedule because Kubernetes does not
 include manually created child Jobs in the CronJob's active-job overlap guard.
 
