@@ -601,12 +601,10 @@ termination grace remain.
 
 After the statistics-storage fix deployed, n8n on `zimaboard-0` still failed
 database DNS lookups while unrelated node controllers restarted under high
-CPU, memory, and I/O pressure. A temporary
-[n8n node selector](../../clusters/homelab/apps/n8n/values.yaml) places it on
-`zimaboard-1`; its NFS PVC has no node affinity and remains unchanged. The
-single-writer `Recreate` strategy is preserved. This contains the application
-outage rather than repairing the overloaded node; remove the selector after
-node recovery and capacity verification, and verify DNS after relocation.
+CPU, memory, and I/O pressure. The [n8n scheduling preference](../../clusters/homelab/apps/n8n/values.yaml)
+favors `zimaboard-1` and allows another node with enough capacity to run the
+pod. Its NFS PVC can mount across nodes, and the single-writer `Recreate`
+strategy is preserved. Verify database DNS and n8n readiness after relocation.
 
 The 2026-11-17 investigation found n8n database ping timeouts alongside
 PostgreSQL 14 collector warnings and a collector waiting on file I/O. Database
