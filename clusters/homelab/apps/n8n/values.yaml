@@ -111,8 +111,8 @@ controllers:
             exec n8n
         resources:
           requests:
-            cpu: 100m
-            memory: 512Mi
+            cpu: 250m
+            memory: 768Mi
           limits:
             memory: 2Gi
         securityContext:

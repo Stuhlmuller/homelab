@@ -625,13 +625,13 @@ take a logical database dump and n8n PVC backup, restore into PostgreSQL 17+
 instead of changing the major image in place, then verify SQL, n8n readiness,
 and the public webhook before retiring the old PVC.
 
-The n8n stack includes the [maintenance fence](../../clusters/homelab/apps/n8n/maintenance-fence.values.yaml)
-in Helm `valueFiles`, so the declared Deployment renders at zero replicas.
-After the targeted Terragrunt Apply, the paired checkpoint must verify that
-Argo CD synced the exact fence revision, no n8n
-writer Pods or Jobs remain, PostgreSQL is Ready, and both PVC/PV bindings stay
-fixed across the dump and PVC archive. An off-NAS receipt and isolated restore
-are still required before a separate GitOps revision restores one n8n replica.
+The active n8n stack runs one replica. Adding the [maintenance fence](../../clusters/homelab/apps/n8n/maintenance-fence.values.yaml)
+to Helm `valueFiles` scales n8n to zero for a paired checkpoint. After the
+targeted Terragrunt Apply, the checkpoint must verify the exact Argo CD revision,
+the absence of writer Pods and Jobs, PostgreSQL readiness, and stable PVC/PV
+bindings across the database dump and PVC archive. Remove the overlay through
+GitOps when ending the maintenance window.
+
 The staged [one-shot paired checkpoint](../../.github/workflows/n8n-paired-checkpoint.yml)
 uses an excluded [read-only reader Job](../../clusters/homelab/apps/n8n/checkpoint-reader.job.yaml)
 under a temporary deny-all NetworkPolicy
