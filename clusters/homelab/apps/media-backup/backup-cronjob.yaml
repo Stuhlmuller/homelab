@@ -9,7 +9,9 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: '1'
 spec:
-  schedule: 30 5 * * *
+  # Temporary initial upload: native scheduling preserves Forbid bookkeeping.
+  # Restore 30 5 * * * once the full Job is recorded in status.active.
+  schedule: "* * * * *"
   timeZone: America/Los_Angeles
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 3600
