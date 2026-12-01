@@ -604,12 +604,10 @@ termination grace remain.
 
 After the statistics-storage fix deployed, n8n on `zimaboard-0` still failed
 database DNS lookups while unrelated node controllers restarted under high
-CPU, memory, and I/O pressure. A temporary
-[n8n node selector](../../clusters/homelab/apps/n8n/values.yaml) places it on
-`zimaboard-1`; its NFS PVC has no node affinity and remains unchanged. The
-single-writer `Recreate` strategy is preserved. This contains the application
-outage rather than repairing the overloaded node; remove the selector after
-node recovery and capacity verification, and verify DNS after relocation.
+CPU, memory, and I/O pressure. The [n8n scheduling preference](../../clusters/homelab/apps/n8n/values.yaml)
+favors `zimaboard-1` and allows another node with enough capacity to run the
+pod. Its NFS PVC can mount across nodes, and the single-writer `Recreate`
+strategy is preserved. Verify database DNS and n8n readiness after relocation.
 
 The 2026-11-17 investigation found n8n database ping timeouts alongside
 PostgreSQL 14 collector warnings and a collector waiting on file I/O. Database
@@ -628,13 +626,13 @@ take a logical database dump and n8n PVC backup, restore into PostgreSQL 17+
 instead of changing the major image in place, then verify SQL, n8n readiness,
 and the public webhook before retiring the old PVC.
 
-The n8n stack includes the [maintenance fence](../../clusters/homelab/apps/n8n/maintenance-fence.values.yaml)
-in Helm `valueFiles`, so the declared Deployment renders at zero replicas.
-After the targeted Terragrunt Apply, the paired checkpoint must verify that
-Argo CD synced the exact fence revision, no n8n
-writer Pods or Jobs remain, PostgreSQL is Ready, and both PVC/PV bindings stay
-fixed across the dump and PVC archive. An off-NAS receipt and isolated restore
-are still required before a separate GitOps revision restores one n8n replica.
+The active n8n stack runs one replica. Adding the [maintenance fence](../../clusters/homelab/apps/n8n/maintenance-fence.values.yaml)
+to Helm `valueFiles` scales n8n to zero for a paired checkpoint. After the
+targeted Terragrunt Apply, the checkpoint must verify the exact Argo CD revision,
+the absence of writer Pods and Jobs, PostgreSQL readiness, and stable PVC/PV
+bindings across the database dump and PVC archive. Remove the overlay through
+GitOps when ending the maintenance window.
+
 The staged [one-shot paired checkpoint](../../.github/workflows/n8n-paired-checkpoint.yml)
 uses an excluded [read-only reader Job](../../clusters/homelab/apps/n8n/checkpoint-reader.job.yaml)
 under a temporary deny-all NetworkPolicy

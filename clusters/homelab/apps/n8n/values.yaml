@@ -6,8 +6,16 @@ controllers:
       identifier: n8n
     pod:
       automountServiceAccountToken: false
-      nodeSelector:
-        kubernetes.io/hostname: zimaboard-1
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - zimaboard-1
       securityContext:
         runAsGroup: 1000
         runAsNonRoot: true
@@ -111,8 +119,8 @@ controllers:
             exec n8n
         resources:
           requests:
-            cpu: 100m
-            memory: 512Mi
+            cpu: 250m
+            memory: 768Mi
           limits:
             memory: 2Gi
         securityContext:
