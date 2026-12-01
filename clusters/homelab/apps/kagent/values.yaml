@@ -8,6 +8,8 @@ database:
     urlFile: /var/run/secrets/kagent-postgres/url
 
 controller:
+  podAnnotations:
+    homelab.stuhlmuller.dev/database-migration-revision: "1"
   agentDeployment:
     serviceAccountName: kagent-inference
   image:
