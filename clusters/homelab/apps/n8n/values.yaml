@@ -154,7 +154,7 @@ controllers:
             custom: true
             spec:
               httpGet:
-                path: /healthz/readiness
+                path: /healthz
                 port: 5678
               failureThreshold: 3
               periodSeconds: 30
