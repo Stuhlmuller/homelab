@@ -57,18 +57,22 @@ workload README and [Storage And State](../architecture/storage-and-state.md). S
 outside git; repository-owned SSM paths and ExternalSecret contracts are
 tracked in [Secrets And Identity](../architecture/secrets-and-identity.md).
 
-## Compass image history
+## Compass dashboard
 
-Argo CD includes retained terminal pods in the Application image summary. The
-Compass Deployment and its ready pod use the Harbor image in the
-[chart values](../../clusters/homelab/apps/compass/values.yaml). The
-[PostSync cleanup](../../clusters/homelab/apps/compass/retired-pod-cleanup.yaml)
-removes the historical pod only after matching its finished phase, ReplicaSet,
-and old image. Its delete request checks the UID and resource version returned
-by Kubernetes. Verify that the pod is absent, the Deployment is ready, and
-Argo CD has dropped the old entry, then remove the one-time hook and its RBAC.
+The Compass Application deploys [Homepage](../../clusters/homelab/apps/homepage/README.md)
+from the `apps/homepage` source. Compare the live Deployment and Application
+image summary with the digest in the
+[Homepage Deployment](../../clusters/homelab/apps/homepage/deployment.yaml).
 
-## Kiali mesh visibility
+## Kiali retirement
+
+Argo CD prunes the Kiali custom resource when the chart disables CR creation.
+The operator remains running to finalize that deletion, and Uptime Kuma
+monitors the operator during this stage. Verify the server Deployment and
+Service are absent before removing the operator registration. See the
+[rollback and teardown runbook](../../docs/rollback-argocd-apps.md).
+
+### Historical mesh visibility incidents
 
 The 2026-09-05 read-only probes found cluster-wide namespace and Istio config
 listing working, but zero graph connections and no `istio_*` Prometheus series.
@@ -76,11 +80,6 @@ Kiali's API reported a startup Prometheus reachability failure retained in
 memory, even though its CR enabled Prometheus. Upstream v2.26.0
 `cmd/server.go` installs a permanent no-op client in that case.
 
-`clusters/homelab/apps/kiali/values.yaml` waits for Prometheus readiness before
-Kiali starts. `clusters/homelab/apps/prometheus/istio-podmonitors.yaml` owns
-ztunnel L4, Envoy and Istiod scrape discovery. See the Kiali README for the
-operator security flags, rollback and UI namespace selection. Validate rollout
-with `python3 scripts/kiali-check.py`; Argo CD health alone is insufficient.
 Grafana's frontend-settings endpoint also returned 401; dashboard integration
 is a separate follow-up requiring its existing authentication contract to be
 checked.

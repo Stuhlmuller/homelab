@@ -3,6 +3,8 @@ kind: Kustomization
 resources:
   - emergency-dataplane.yaml
   - resources.yaml
+  - capture-stage/inspector.yaml
+  - capture-stage/inspector-networkpolicy.yaml
   - harbor-generated-rollout.yaml
 configMapGenerator:
   - name: harbor-generated-rollout

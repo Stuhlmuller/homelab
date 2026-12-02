@@ -249,6 +249,26 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def request_family(path):
+    # Classify the route shape, never its project, repository, ID or query values.
+    parts = path.partition("?")[0].removeprefix("/").split("/")
+    if parts[0] == "projects":
+        if parts[2:3] == ["repositories"]:
+            if parts[4:5] == ["artifacts"]:
+                return {5: "artifact-list", 6: "artifact-read", 7: "artifact-action"}.get(
+                    len(parts), "artifacts")
+            return "repositories"
+        if parts[2:3] == ["immutabletagrules"]:
+            return "tag-locks"
+    return {
+        "configurations": "configuration",
+        "projects": "projects",
+        "registries": "registries",
+        "replication": "replication",
+        "robots": "robots",
+    }.get(parts[0], "other")
+
+
 class Client:
     def __init__(self, admin_password, endpoint=ENDPOINT):
         self.endpoint = endpoint
@@ -256,7 +276,7 @@ class Client:
         self.headers = {"Authorization": f"Basic {credential}", "Accept": "application/json"}
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
 
-    def request(self, method, path, body=None, expected=(200,), json_response=True):
+    def request(self, method, path, body=None, expected=(200,), json_response=True, *, readiness=False):
         headers = dict(self.headers)
         data = None
         if body is not None:
@@ -264,10 +284,14 @@ class Client:
             headers["Content-Type"] = "application/json"
         req = urllib.request.Request(self.endpoint + "/api/v2.0" + path,
                                      data=data, headers=headers, method=method)
+        started = time.monotonic_ns()
+        phase = "open"
         try:
             with self.opener.open(req, timeout=10) as response:
                 status = response.status
+                phase = "body-read"
                 raw = response.read(MAX_RESPONSE_BYTES + 1)
+                phase = "response-close"
                 response_headers = response.headers
         except urllib.error.HTTPError as error:
             status = error.code
@@ -276,6 +300,10 @@ class Client:
                 return None, {}
             raise APIError(status) from None
         except (urllib.error.URLError, TimeoutError, OSError):
+            family = "readiness" if readiness else request_family(path)
+            elapsed_ms = (time.monotonic_ns() - started) // 1_000_000
+            print(f"Harbor API transport diagnostic: family={family} phase={phase} elapsed_ms={elapsed_ms}",
+                  file=sys.stderr)
             raise BootstrapError("Harbor API connection failed") from None
         if status not in expected:
             raise APIError(status)
@@ -603,6 +631,7 @@ def robot_matches(robot, desired):
 
 def reconcile(client, robot_passwords, replication_policy=None):
     # Finish the relevant read-only identity and schema checks before writing.
+    print("Harbor bootstrap is checking project and robot policies.", flush=True)
     config, _ = client.request("GET", "/configurations")
     current = config_values(config)
     projects = {}
@@ -661,10 +690,12 @@ def reconcile(client, robot_passwords, replication_policy=None):
     current = config_values(config)
     if any(current[key] != value for key, value in SETTINGS.items()):
         raise BootstrapError("Harbor configuration verification failed")
+    print("Harbor bootstrap is reconciling tag locks, replication, and proxy caches.", flush=True)
     reconcile_mirror_tag_locks(client, projects["mirror"]["project_id"])
     if replication_policy is not None:
         reconcile_replication(client, replication_policy)
     reconcile_proxy_caches(client)
+    print("Harbor bootstrap is checking image scan and SBOM backfill.", flush=True)
     backfill_scans(client)
     print("Harbor homelab is private, mirror is public; project-scoped robots reconciled.")
 
@@ -693,7 +724,7 @@ def main():
         # fallback identity or a retry that might duplicate a created resource.
         for attempt in range(12):
             try:
-                config, _ = client.request("GET", "/configurations")
+                config, _ = client.request("GET", "/configurations", readiness=True)
                 config_values(config)
                 break
             except APIError as error:
@@ -703,6 +734,7 @@ def main():
                 if str(error) != "Harbor API connection failed" or attempt == 11:
                     raise
             time.sleep(5)
+        print("Harbor bootstrap verified API readiness.", flush=True)
         reconcile(client, passwords, read_replication_policy())
     except BootstrapError as error:
         print(f"Harbor bootstrap failed: {error}", file=sys.stderr)

@@ -7,7 +7,7 @@ set -euo pipefail
 }
 [[ -n "${OCTELIUM_CATALOG_AUTH_TOKEN:-}" ]] || {
   echo "error: OCTELIUM_CATALOG_AUTH_TOKEN is required" >&2
-  exit 1
+  exit 10
 }
 test "${GITHUB_ACTIONS:-}" = true
 
@@ -15,11 +15,13 @@ domain="stinkyboi.com"
 catalog="docs/examples/octelium/homelab-services.yaml"
 artifact="octeliumctl-linux-amd64.tar.gz"
 checksum="d46e57fc5f34c0462a2eb0357fc32329b5f66f15d4edff6dbb694c51c9dd6eac"
-tmpdir="$(mktemp -d)"
+tmpdir="$(mktemp -d)" || exit 11
 ctl="${tmpdir}/octeliumctl"
 ctl_home="${tmpdir}/home"
 target_catalog="${tmpdir}/private-kubernetes.yaml"
 logged_in="false"
+# GitHub reports this fixed phase code while keeping both output streams private.
+failure_code=11
 
 cleanup() {
   local status=$?
@@ -27,7 +29,7 @@ cleanup() {
     "$ctl" --homedir "$ctl_home" logout --domain "$domain" >/dev/null 2>&1 || true
   fi
   rm -rf "$tmpdir"
-  return "$status"
+  if ((status != 0)); then exit "$failure_code"; fi
 }
 trap cleanup EXIT
 
@@ -48,6 +50,7 @@ yq ea -o=json -I=0 '[.]' "$target_catalog" |
     ]
   ' >/dev/null
 
+failure_code=12
 curl -fsSL \
   "https://github.com/octelium/octelium/releases/download/v0.35.0/${artifact}" \
   -o "${tmpdir}/${artifact}"
@@ -62,8 +65,19 @@ scopes=(
   --scope api:core.MainService/CreateService
   --scope api:core.MainService/UpdateService
 )
-"$ctl" --homedir "$ctl_home" login --domain "$domain" \
-  --auth-token "$OCTELIUM_CATALOG_AUTH_TOKEN" "${scopes[@]}"
+failure_code=13
+if ! login_output="$("$ctl" --homedir "$ctl_home" login --domain "$domain" \
+    --auth-token "$OCTELIUM_CATALOG_AUTH_TOKEN" "${scopes[@]}" 2>&1)"; then
+  # Report only fixed categories. CLI diagnostics can include sensitive details.
+  case "$login_output" in
+    *"code = Unauthenticated desc ="*) failure_code=18 ;;
+    *"code = PermissionDenied desc ="*) failure_code=19 ;;
+    *"code = Unavailable desc ="*|*"code = DeadlineExceeded desc ="*) failure_code=20 ;;
+    *"code = InvalidArgument desc ="*) failure_code=21 ;;
+  esac
+  exit 1
+fi
+unset login_output
 unset OCTELIUM_CATALOG_AUTH_TOKEN
 logged_in="true"
 
@@ -81,10 +95,15 @@ apply_catalog() {
   printf '%s\n' "$output"
 }
 
+failure_code=14
 bash "${BASH_SOURCE[0]%/*}/terragrunt-current-main.sh"
+failure_code=15
 apply_catalog >/dev/null
+failure_code=14
 bash "${BASH_SOURCE[0]%/*}/terragrunt-current-main.sh"
+failure_code=16
 second_apply="$(apply_catalog)"
+failure_code=17
 grep -Fq 'No applied changes in Cluster Core resources' <<<"$second_apply" || {
   echo "error: second Octelium apply did not prove an empty live diff" >&2
   exit 1

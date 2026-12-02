@@ -529,6 +529,19 @@ test_codex_signer_reads_only_four_exact_runtime_credentials if {
 	contains(msg, "outside its allowed application prefixes")
 }
 
+test_immich_database_secrets_are_exact_and_namespace_scoped if {
+	every key in {"/homelab/immich/postgres-admin-password", "/homelab/immich/postgres-app-password"} {
+		allowed := deny with input as oce_secret("immich", key)
+		count(allowed) == 0
+		wrong_namespace := deny with input as oce_secret("ai", key)
+		some namespace_msg in wrong_namespace
+		contains(namespace_msg, "outside its allowed application prefixes")
+	}
+	wrong_key := deny with input as oce_secret("immich", "/homelab/immich/postgres-app-password-extra")
+	some key_msg in wrong_key
+	contains(key_msg, "outside its allowed application prefixes")
+}
+
 test_uptime_kuma_secret_is_exact_and_monitoring_only if {
 	allowed := deny with input as oce_secret("monitoring", "/homelab/uptime-kuma/admin-password")
 	count(allowed) == 0
@@ -538,6 +551,21 @@ test_uptime_kuma_secret_is_exact_and_monitoring_only if {
 	wrong_namespace := deny with input as oce_secret("ai", "/homelab/uptime-kuma/admin-password")
 	some namespace_msg in wrong_namespace
 	contains(namespace_msg, "outside its allowed application prefixes")
+}
+
+test_media_backup_secrets_are_exact_and_media_only if {
+	every key in {"/homelab/media-backup/ca-certificate", "/homelab/media-backup/ca-private-key", "/homelab/media-backup/repository-password"} {
+		allowed := deny with input as oce_secret("media", key)
+		count(allowed) == 0
+		wrong_namespace := deny with input as oce_secret("ai", key)
+		some namespace_msg in wrong_namespace
+		contains(namespace_msg, "outside its allowed application prefixes")
+	}
+	every key in {"/homelab/media-backup/", "/homelab/media-backup/ca-private-key-extra", "/homelab/media-backup/repository-password/other"} {
+		wrong_key := deny with input as oce_secret("media", key)
+		some key_msg in wrong_key
+		contains(key_msg, "outside its allowed application prefixes")
+	}
 }
 
 kuma_identity_fixture := {
