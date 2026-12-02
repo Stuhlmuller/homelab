@@ -68,25 +68,9 @@ verified:
 
 # Storage And State
 
-During retirement GitOps suspends the media upload schedule and removes the initialization hook. The [operator unit](../../IaC/terragrunt-catalog/units/operator/media-backup-storage/terragrunt.hcl) checks the AWS destination and stopped writers before draining versions and applying the dedicated bucket deletion plan.
-
-The [media cloud backup](../../docs/media-cloud-backup.md) adds a dedicated,
-versioned S3 repository for read-only QNAP movies/TV snapshots. Restic uses
-certificate federation through IAM Roles Anywhere, with hourly sessions and
-cert-manager leaf renewal; no static AWS access keys are created. Operator
-Terraform owns the bucket, CA and encrypted-state repository password. Data
-packs use online Intelligent-Tiering while metadata stays Standard. No media
-cleanup, object expiration or automatic pruning is enabled. Initialization's
-restore probe is separate from completion of the first full library upload.
-Full uploads normally start through the native daily CronJob schedule. The
-operator's short source/restore probe does not advance full-backup freshness.
-The backup workload tolerates short node reachability interruptions for up
-to 30 minutes before taint-based eviction.
-The retained full Job carries a matched disruption or container exit even when
-its Pod is gone. Use the [failure diagnostics](../../docs/media-cloud-backup.md#diagnose-a-failed-scheduled-backup)
-to correlate that outcome with Pod evidence.
-Manual full uploads require a suspended schedule because Kubernetes does not
-include manually created child Jobs in the CronJob's active-job overlap guard.
+The dedicated [Restic media repository](../../docs/media-cloud-backup.md) was
+retired. Radarr and Sonarr continue to use the QNAP movies and TV claims.
+There is no scheduled Restic copy of those libraries in S3.
 
 [Maintainerr's SQLite backup](../../docs/maintainerr.md) uses the online backup
 API and verifies snapshot integrity on QNAP. Its shared bootstrap uses Node's
