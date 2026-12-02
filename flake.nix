@@ -274,6 +274,7 @@
               printf 'passed\n' > "$out/result"
             '';
           manifest-policy = check "homelab-manifest-policy" source "bash scripts/ci/conftest-policies.sh";
+          nix-signature-fixture = pkgs.writeText "homelab-nix-signature-fixture" "cache signature proof\n";
         }
       );
 
