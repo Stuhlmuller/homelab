@@ -66,8 +66,18 @@ scopes=(
   --scope api:core.MainService/UpdateService
 )
 failure_code=13
-"$ctl" --homedir "$ctl_home" login --domain "$domain" \
-  --auth-token "$OCTELIUM_CATALOG_AUTH_TOKEN" "${scopes[@]}"
+if ! login_output="$("$ctl" --homedir "$ctl_home" login --domain "$domain" \
+    --auth-token "$OCTELIUM_CATALOG_AUTH_TOKEN" "${scopes[@]}" 2>&1)"; then
+  # Report only fixed categories. CLI diagnostics can include sensitive details.
+  case "$login_output" in
+    *"code = Unauthenticated desc ="*) failure_code=18 ;;
+    *"code = PermissionDenied desc ="*) failure_code=19 ;;
+    *"code = Unavailable desc ="*|*"code = DeadlineExceeded desc ="*) failure_code=20 ;;
+    *"code = InvalidArgument desc ="*) failure_code=21 ;;
+  esac
+  exit 1
+fi
+unset login_output
 unset OCTELIUM_CATALOG_AUTH_TOKEN
 logged_in="true"
 

@@ -298,6 +298,23 @@ monitoring. See [QNAP Block Storage Candidate For Monitoring](../operations/qnap
 for pinned driver compatibility, missing Talos/NAS prerequisites, and retained
 restore/fencing gates. No storage class or active workload has changed.
 
+On December 1, 2026 Pacific, the cluster had 73 QNAP NFS PVs and 21 node-local
+PVs, with 20 of the latter bound. Seven local claims were tied to
+`zimaboard-0`. The QNAP iSCSI port refused a connection and authenticated
+Talos inventory reported no system extensions on any node. These checks
+establish that the candidate block-storage path is unavailable. Confirm QTS
+pool capacity and add the managed portal and Talos initiator before testing a
+disposable volume. Migrate one workload at a time with a verified restore and
+retain the source claim until functional acceptance. Remove workload node
+selectors after their storage can attach on the intended destination.
+
+Moving the volumes does not release workload memory requests by itself.
+Before adding Octelium dataplane eligibility to more workers, validate
+destination headroom and proxy placement. Descheduler activation is separate.
+Its live preflight returned `unsettled_placement` while the image-updater
+canary, Harbor vulnerability exporter and Octelium Enterprise resource store
+were unready. Keep the PVC and node-fit eviction protections during activation.
+
 Stateful workloads can be registered before they are considered operationally
 ready, but they must not be treated as production-ready until:
 

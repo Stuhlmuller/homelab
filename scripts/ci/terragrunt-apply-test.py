@@ -387,8 +387,11 @@ class TerragruntApplyTest(unittest.TestCase):
             scripts.mkdir(parents=True)
             for name in ("terragrunt-apply.sh", "terragrunt-filter-base.sh",
                          "terragrunt-current-main.sh", "argocd-registration-plan-check.py",
-                         "terragrunt-affected-units.py"):
+                         "terragrunt-affected-units.py", "octelium-dataplane-plan-check.py",
+                         "descheduler-release-check.py", "descheduler-policy-check.py"):
                 shutil.copyfile(SOURCE / name, scripts / name)
+            for name in ("network-policy-candidate-report.py", "network-policy-cleanup.py", "platform-maintenance.py"):
+                shutil.copyfile(SOURCE.parent / name, scripts.parent / name)
             for unit in ("homelab/us-west-2/bootstrap/argocd",
                          "homelab/us-west-2/shared/aws-ssm-parameters",
                          "homelab/us-west-2/apps/langfuse/blob-storage",
@@ -592,80 +595,54 @@ class TerragruntApplyTest(unittest.TestCase):
                 self.assertEqual(hook["commands"], ["apply"])
                 self.assertEqual(Path(hook["execute"][1]).resolve(), guard)
 
-    def test_bootstrap_after_hook_rechecks_main_before_each_manifest(self):
+    def test_argocd_root_release_preserves_the_registration_manifests(self):
         repo = SOURCE.parent.parent
-        catalog = repo / "IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl"
-        generated = repo / "IaC/homelab/us-west-2/bootstrap/argocd/terragrunt.hcl"
-        self.assertEqual(generated.read_text(), catalog.read_text())
-        rendered = subprocess.run(
-            ["terragrunt", "--log-disable", "--working-dir", str(generated.parent),
+        unit = repo / "IaC/homelab/us-west-2/bootstrap/argocd"
+        result = subprocess.run(
+            ["terragrunt", "--log-disable", "--working-dir", str(unit),
              "render", "--json", "--write=false", "--no-color"],
             cwd=repo, text=True, capture_output=True, timeout=10, check=False)
-        self.assertEqual(rendered.returncode, 0, rendered.stderr)
-        hook = json.loads(rendered.stdout)["terraform"]["after_hook"]["apply_self_management_application"]
-        self.assertEqual(hook["commands"], ["apply"])
-        self.assertEqual(hook["execute"][:2], ["sh", "-c"])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rendered = json.loads(result.stdout)
+        self.assertNotIn("apply_self_management_application", rendered["terraform"].get("after_hook") or {})
+        self.assertIn("verify_current_main_before_apply", rendered["terraform"]["before_hook"])
+        release = rendered["generate"]["root_registration"]["contents"]
+        self.assertIn("depends_on = [helm_release.this]", release)
+        self.assertIn("take_ownership = true", release)
+        values_line = next(line for line in release.splitlines() if line.strip().startswith("values "))
+        values_yaml, = json.loads(values_line.partition("=")[2])
+        values = json.loads(subprocess.check_output(
+            ["yq", "-o=json", "."], input=values_yaml, text=True))
+        template, = values["itemTemplates"]
+        self.assertEqual(template["template"], "{{ toYaml .manifest }}")
+        source = repo / "clusters/homelab/argocd/self-management"
+        expected = []
+        for name in ("appproject.yaml", "workloads-appproject.yaml", "application.yaml"):
+            manifest = json.loads(subprocess.check_output(["yq", "-o=json", str(source / name)], text=True))
+            manifest["metadata"]["annotations"]["helm.sh/resource-policy"] = "keep"
+            expected.append({"manifest": manifest})
+        self.assertEqual(template["items"], expected)
 
-        stub = r'''
-import json
-import os
-from pathlib import Path
-import sys
-
-events_path = Path(os.environ["FIXTURE_EVENTS"])
-tool = Path(sys.argv[0]).name
-args = sys.argv[1:]
-
-def event(name):
-    with events_path.open("a") as log:
-        log.write(json.dumps(name) + "\n")
-
-if tool == "git":
-    assert args == ["ls-remote", "--exit-code",
-                    "https://github.com/Stuhlmuller/homelab.git", "refs/heads/main"]
-    event("main.check")
-    checks = sum(json.loads(line) == "main.check" for line in events_path.read_text().splitlines())
-    current = os.environ["GITHUB_SHA"] if checks < int(os.environ["STALE_AT"]) else "e" * 40
-    print(current + "\trefs/heads/main")
-elif tool == "kubectl":
-    if args[0] == "wait":
-        event("wait")
-    elif args[:2] == ["apply", "-f"]:
-        event(Path(args[2]).name)
-    else:
-        sys.exit(99)
-else:
-    sys.exit(99)
-'''
-        manifests = ["appproject.yaml", "workloads-appproject.yaml", "application.yaml"]
-        with tempfile.TemporaryDirectory(prefix="argocd-after-hook-test-") as tmp:
-            root = Path(tmp)
-            binaries = root / "bin"
-            binaries.mkdir()
-            for name in ("git", "kubectl"):
-                path = binaries / name
-                path.write_text(f"#!{sys.executable}\n" + stub)
-                path.chmod(0o700)
-            events_path = root / "events.jsonl"
-            environment = dict(os.environ, PATH=str(binaries) + os.pathsep + os.environ["PATH"],
-                               FIXTURE_EVENTS=str(events_path), GITHUB_ACTIONS="true",
-                               GITHUB_SHA=FIXTURE_SHA, GITHUB_REF="refs/heads/main",
+        args_line = next(line for line in release.splitlines() if line.strip().startswith("args "))
+        postrender = ["bash", *json.loads(args_line.partition("=")[2])]
+        with tempfile.TemporaryDirectory(prefix="argocd-root-registration-") as tmp:
+            git = Path(tmp) / "git"
+            git.write_text('#!/usr/bin/env bash\nprintf "%s\\trefs/heads/main\\n" "$REMOTE_MAIN"\n')
+            git.chmod(0o700)
+            environment = dict(os.environ, PATH=tmp + os.pathsep + os.environ["PATH"],
+                               GITHUB_ACTIONS="true", GITHUB_SHA=FIXTURE_SHA,
                                GITHUB_REPOSITORY="Stuhlmuller/homelab")
-            for stale_at in (1, 2, 3, 4):
-                with self.subTest(stale_at=stale_at):
-                    events_path.write_text("")
+            for ref, remote_sha, allowed in (
+                ("refs/heads/main", FIXTURE_SHA, True),
+                ("refs/heads/main", "e" * 40, False),
+                ("refs/pull/1/merge", "e" * 40, True),
+            ):
+                with self.subTest(ref=ref, remote_sha=remote_sha):
                     result = subprocess.run(
-                        hook["execute"], cwd=repo,
-                        env=dict(environment, STALE_AT=str(stale_at)),
-                        text=True, capture_output=True, timeout=10, check=False)
-                    events = [json.loads(line) for line in events_path.read_text().splitlines()]
-                    expected = ["wait", "wait"]
-                    for manifest in manifests[:stale_at - 1]:
-                        expected.extend(("main.check", manifest))
-                    if stale_at <= len(manifests):
-                        expected.append("main.check")
-                    self.assertEqual(events, expected)
-                    self.assertEqual(result.returncode == 0, stale_at == 4, result.stderr)
+                        postrender, cwd=repo, env=dict(environment, GITHUB_REF=ref, REMOTE_MAIN=remote_sha),
+                        input="manifest", text=True, capture_output=True, timeout=10, check=False)
+                    self.assertEqual(result.returncode == 0, allowed, result.stderr)
+                    self.assertEqual(result.stdout, "manifest" if allowed else "")
 
     def test_missing_target_and_invalid_repair_do_not_write(self):
         for options in ({"missing_target": "langfuse"}, {"repair": "invalid"},

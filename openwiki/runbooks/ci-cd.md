@@ -112,9 +112,9 @@ while desired state stays in repository-owned files.
 
 The production apply rejects a dispatch whose SHA is no longer current `main`.
 It rechecks `main` before each live import or apply. Terragrunt's root hook
-repeats the check for each unit in a multi-unit apply, and the Argo CD
-bootstrap hook checks before each self-management manifest write. A failed
-lookup stops the write. These source guards await a live apply run.
+repeats the check for each unit in a multi-unit apply. A failed lookup stops
+the apply. The Argo CD install unit orders the controller release before the
+root registration release and rechecks `main` before submitting the root resources.
 
 The Octelium catalog stages a separate `homelab-ci-plan` User and a
 read-or-dry-run Policy for `kubernetes-api-ci`. Merging the source neither
