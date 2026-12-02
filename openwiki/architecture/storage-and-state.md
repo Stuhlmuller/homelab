@@ -1031,6 +1031,18 @@ retained local claim on `zimaboard-0` for configuration, credentials, and the
 SQLite recorder. The documented backup and recovery path uses Home Assistant
 archives downloaded and stored off the node.
 
+The pinned recorder enables SQLite WAL, which requires shared memory on a
+local filesystem. A portable QNAP layout separates the `/config` claim
+from a supported external recorder database. An isolated rehearsal of the
+pinned Home Assistant image restored the current config and reopened its
+SQLite history. A separate synthetic rehearsal recorded events on
+PostgreSQL 14.23. Home Assistant supports PostgreSQL for new recorder state
+and documents that migrating existing recorder history between engines is
+unsupported. Preserve the verified SQLite archive when evaluating a change
+of recorder backend.
+[SQLite WAL documentation](https://sqlite.org/wal.html) and
+[Home Assistant Recorder](https://www.home-assistant.io/integrations/recorder/).
+
 ## Immich
 
 [Immich](../../clusters/homelab/apps/immich/README.md) stores media on the retained
