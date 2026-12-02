@@ -31,6 +31,10 @@ class PlatformStageTests(unittest.TestCase):
 
     def test_offline_validation_reuse_is_bound_to_main_push_job_and_attempt(self):
         verifier = ROOT / "scripts/ci/reuse-main-offline-validation.sh"
+        dispatch_checks = subprocess.check_output([
+            "yq", "-r", '.jobs.validate.steps[] | select(.name == "Run Static Checks") | .run',
+            ROOT / ".github/workflows/deployment-checks.yml",
+        ], text=True)
         repo = "Stuhlmuller/homelab"
         run = {"id": 123, "run_attempt": 2, "repository": {"full_name": repo},
                "head_repository": {"full_name": repo}, "head_sha": SHA,
@@ -51,6 +55,8 @@ class PlatformStageTests(unittest.TestCase):
             ("wrong job head", {}, {"head_sha": "b" * 40}, 0, False),
             ("missing step", {}, {"steps": []}, 0, False),
             ("skipped step", {}, {"steps": [dict(step, conclusion="skipped")]}, 0, False),
+            ("no run", None, {}, 0, False),
+            ("failed step", {}, {"steps": [dict(step, conclusion="failure")]}, 0, False),
             ("API error", {}, {}, 1, False),
         )
         with tempfile.TemporaryDirectory() as directory:
@@ -65,10 +71,14 @@ class PlatformStageTests(unittest.TestCase):
                 'esac\n'
             )
             gh.chmod(0o700)
+            nix = path / "nix"
+            nix.write_text('#!/bin/sh\ntest -z "${GH_TOKEN+x}" || exit 99\nprintf "%s\\n" "$@" >"$NIX_ARGS"\n')
+            nix.chmod(0o700)
+            args = path / "nix-args"
             runs, jobs = path / "runs.json", path / "jobs.json"
             for name, run_override, job_override, api_exit, valid in cases:
                 with self.subTest(case=name):
-                    runs.write_text(json.dumps({"workflow_runs": [run | run_override]}))
+                    runs.write_text(json.dumps({"workflow_runs": [] if run_override is None else [run | run_override]}))
                     jobs.write_text(json.dumps({"jobs": [job | job_override]}))
                     env = dict(os.environ, PATH=f"{path}:{os.environ['PATH']}",
                                GITHUB_ACTIONS="true", GITHUB_REF="refs/heads/main",
@@ -78,6 +88,17 @@ class PlatformStageTests(unittest.TestCase):
                                             capture_output=True, text=True, timeout=5)
                     self.assertEqual(result.returncode == 0, valid, result.stderr)
                     self.assertEqual("/actions/runs/123/attempts/2" in result.stdout, valid)
+                    for eligible in ("true", "false"):
+                        with self.subTest(reuse=eligible):
+                            args.unlink(missing_ok=True)
+                            subprocess.run(["bash", "-euc", dispatch_checks], cwd=ROOT,
+                                           env=dict(env, REUSE_MAIN_OFFLINE=eligible,
+                                                    GH_TOKEN="fixture", NIX_ARGS=str(args)),
+                                           check=True, capture_output=True, timeout=5)
+                            expected = ["develop", "--command", "bash", "scripts/ci/static-checks.sh"]
+                            if valid and eligible == "true":
+                                expected.append("--offline-verified")
+                            self.assertEqual(args.read_text().splitlines(), expected)
 
     def run_stage(self, stage, canary_node=None):
         with tempfile.TemporaryDirectory() as directory:
