@@ -98,10 +98,10 @@ repository, or initializes only on Restic's specific missing-repository exit
 code 10. It backs up a small receipt, restores it with verification and compares
 the contents before enabling the scheduled workload.
 
-Deploy the December 1 recovery schedule before its 23:25 Pacific tick so the
-controller queues the attempt. Restore the daily schedule after Kubernetes
-records the Job. The native concurrency guard continues tracking any running
-upload through the schedule change.
+The recovery schedule adds a 23:30 Pacific run alongside the 05:30 run.
+Remove the extra time after Kubernetes records the recovery Job. The native
+concurrency guard continues tracking any running upload through the schedule
+change.
 
 Full backups normally start through the native daily schedule at 05:30
 America/Los_Angeles, with overlapping scheduled jobs forbidden. The first full
