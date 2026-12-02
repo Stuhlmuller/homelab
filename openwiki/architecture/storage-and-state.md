@@ -209,8 +209,11 @@ runs hourly in `storage` with its own `nfs-default` claim. The writer runs on
 `zimaboard-0` and the reader runs on `zimaboard-2`. The previous reader
 verified the claim on `zimaboard-1`, which also mounts live QNAP claims.
 The new placement checks the worker without established QNAP mounts. The writer
-syncs and atomically publishes the payload. The reader verifies the checksum
-against its declared writer and schedule, checks the NAS guest identity
+syncs and atomically publishes the payload. It also creates a disposable
+directory, sets its owner to the QNAP guest identity, syncs and renames it,
+verifies mode `0700`, and removes it. This checks the directory operations
+used to publish private application config on the export. The reader verifies
+the checksum against its declared writer and schedule, checks the NAS guest identity
 (`65534:65534`) and mode `0600`, then removes the test file. Each CronJob
 has one pod so the Descheduler preflight can reserve both memory budgets.
 
