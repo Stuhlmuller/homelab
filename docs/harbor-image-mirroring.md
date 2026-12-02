@@ -826,6 +826,36 @@ storage, then restore or republish the catalog and verify complete authenticated
 Harbor pulls. A strict Talos mirror rollout must preserve an independent pull
 path for the workloads and node components that bring Harbor online.
 
+Before a maintenance window that stops Registry and Jobservice, qualify their
+deployed Docker Hub pins on the node caches. From a clean checkout of reviewed
+`main`, run this against each eligible node:
+
+```sh
+python3 -I scripts/talos-harbor-mirrors.py --node '<talos-node-address>' \
+  --talosconfig ~/.talos/config --prepull-maintenance-runtime \
+  --execute --expected-sha '<reviewed-main-sha>'
+```
+
+The helper reads both live Deployment templates, checks the pins against the
+reviewed image catalog, and rejects Talos endpoints outside Docker Hub. It pulls
+missing images from Docker Hub and verifies their digest aliases in the CRI
+cache. `pulled and verified` records a fresh pull. `cached` records an existing
+image. Omit `--execute` to audit cache coverage before the window. The helper
+only adds cache entries. Workload stops, database recovery and workload restarts
+stay in GitOps.
+
+For PostgreSQL maintenance, the staged
+[Helm values](../clusters/homelab/apps/harbor/maintenance-fence.values.yaml)
+stop Core, Registry, Jobservice and the database exporter. The
+[Kustomize component](../clusters/homelab/apps/harbor/maintenance-fence/kustomization.yaml)
+suspends the database and scan CronJobs and skips the bootstrap and initial
+backup hooks while PostgreSQL stays running. The maintenance revision selects
+both inputs together in the Harbor Application. The repository's Harbor check
+renders both modes and verifies the fenced workloads, schedules and hooks.
+The live cutover must verify the reconciled fence before transferring data.
+Restore both source inputs together after the database and registry blob pair
+is ready for service.
+
 The system-node-critical Multus DaemonSet uses the same upstream GHCR digest
 with `IfNotPresent` for its installer and daemon. A warm node can use its
 retained CRI cache. A cold node must be able to reach GHCR independently
