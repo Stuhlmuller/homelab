@@ -6,15 +6,14 @@ from pathlib import Path
 import runpy
 import subprocess
 import tempfile
-import unittest
-from unittest import mock
+from unittest import TestCase, main, mock
 
 HERE = Path(__file__).parent
 GATE = runpy.run_path(str(HERE / "octelium-fence-release-check.py"))
 SHA = "a" * 40
 
 
-class FenceGateTests(unittest.TestCase):
+class FenceGateTests(TestCase):
     def test_render_detects_only_activation_and_allows_rollback(self):
         with tempfile.TemporaryDirectory() as private:
             path = Path(private)
@@ -98,4 +97,4 @@ class FenceGateTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    main()
