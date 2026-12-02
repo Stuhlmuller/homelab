@@ -291,6 +291,14 @@ files, and retain 14 days of archives on NFS. This is source intent; the
 [runbook](../../clusters/homelab/apps/cleanuparr/README.md) defines live acceptance
 and recovery. A shared media mount/hardlink migration remains separate work.
 
+The retained [QNAP config claim](../../clusters/homelab/apps/cleanuparr/config-pvc.yaml)
+is staged for a separate cutover. A rehearsal with the deployed Cleanuparr and
+PostgreSQL image digests matched per-table row counts across all three databases
+and verified that reimport refuses a populated target. The app and its backup
+jobs still use the local claim. The cutover needs a writable scratch copy of
+the final stopped-writer SQLite snapshot, a dedicated PostgreSQL database on
+QNAP, and private config-file permissions under QNAP guest mapping.
+
 Read-only inspection during Bazarr onboarding on 2026-10-04 found registered
 media hidden from Sonarr by owner-1000 directories with mode `0770`. The QNAP
 export squashes every NFS client to guest, so container groups cannot repair
