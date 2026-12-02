@@ -154,9 +154,11 @@ class PlatformStageTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertTrue(external)
         body = STAGE.read_text().split("  cilium-route-preflight)\n", 1)[1].split("    ;;", 1)[0]
-        self.assertIn("get routes -o json", body)
+        helper = STAGE.read_text().split("read_talos_routes() {", 1)[1].split("\n}\n", 1)[0]
+        self.assertIn('read_talos_routes "$node" "$address"', body)
+        self.assertIn("get routes -o json", helper)
         self.assertIn("cilium-route-preflight.py", body)
-        self.assertNotRegex(body, r"kubectl\s+(apply|patch|delete|drain)|talosctl.*(reboot|apply-config)")
+        self.assertNotRegex(body + helper, r"kubectl\s+(apply|patch|delete|drain)|talosctl.*(reboot|apply-config)")
 
     def test_cilium_route_preflight_rejects_overlap_and_missing_nodes(self):
         check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check"]
@@ -293,6 +295,34 @@ kubectl() {
                 receipt = json.loads(result.stdout)
                 self.assertEqual((receipt["phase"], receipt["exitCode"], receipt["detail"]),
                                  (phase, status, ""))
+
+    def test_talos_route_read_preserves_exit_code_and_redacts_transport_errors(self):
+        source = STAGE.read_text()
+        helper = "read_talos_routes() {" + source.split("read_talos_routes() {", 1)[1].split("\n}\n", 1)[0] + "\n}"
+        fixture = """
+set -euo pipefail
+work="$1"
+endpoint=fixture
+talosctl() { echo "$diagnostic_message" >&2; return 31; }
+diagnostic_message="$2"
+read_talos_routes acer fixture
+"""
+        for message, category in (
+                ("x509: certificate has expired or is not yet valid", "certificate-validity"),
+                ("authentication handshake failed: tls: bad certificate", "tls"),
+                ("rpc error: code = PermissionDenied", "authorization"),
+                ("rpc error: code = NotFound", "resource-not-found"),
+                ("context deadline exceeded", "timeout"),
+                ("dial tcp: connection refused", "connection"),
+                ("unrecognized transport failure", "unclassified")):
+            with self.subTest(category=category), tempfile.TemporaryDirectory() as tmp:
+                result = subprocess.run(
+                    ["bash", "-c", helper + "\n" + fixture, "test", tmp, message + " private payload"],
+                    text=True, capture_output=True, check=False, timeout=10,
+                )
+                self.assertEqual(result.returncode, 31)
+                self.assertEqual(result.stdout + result.stderr, "")
+                self.assertEqual((Path(tmp) / "cilium-route-check.log").read_text(), f"acer {category}\n")
 
     def test_upgrade_executor_requires_protected_inputs(self):
         source = STAGE.read_text()

@@ -993,7 +993,8 @@ and the four reviewed Talos nodes' routes. The encrypted, versioned
 `openclaw-enterprise/platform/<sha>/<run>/cilium-route-preflight-<attempt>.json`
 receipt records which credential check, transport setup, inventory read, or
 route comparison failed. A route comparison records any overlapping prefix.
-Transport output stays out of the receipt. A successful result requires the
+A failed Talos route read records the reviewed node name and a fixed failure
+category, such as certificate validity or timeout. The receipt omits raw transport output. A successful result requires the
 checksum-verified receipt.
 
 The protected catalog job and Talos transport stages use the existing
