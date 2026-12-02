@@ -957,6 +957,12 @@ stages an empty restore target. Harbor still uses the local writer and the
 separate existing backup claim. Qualify PostgreSQL under the QNAP guest
 identity and fence all registry writers before the coordinated cutover.
 
+The staged [Harbor maintenance fence](../../docs/harbor-image-mirroring.md#bootstrap-and-recovery)
+keeps PostgreSQL running while it pauses Registry, Core, Jobservice, the database
+exporter, both CronJobs and both PostSync hooks. The Harbor render check
+verifies the fenced state. The regular Harbor Application uses its existing
+Helm and Kustomize inputs until a maintenance revision selects the profile.
+
 See [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/README.md) for the concrete restore contract.
 
 Harbor image signing adds the `harbor-image-signing` Kubernetes Secret to the
