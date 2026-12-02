@@ -130,7 +130,7 @@ test_rejects_unreviewed_platform_stage_helper if {
 	steps := platform_maintenance_fixture.jobs.maintenance.steps
 	changed := object.union(steps[5], {"run": replace(
 		platform_maintenance_private_run,
-		"eab1a72128aec4c4c82843f850c0f4bde7de89df81aca75dc7157663afeb3625",
+		"3c9da814e4988e24335a956b384d86aa4f3b601ed3b48e34fc9b6c95cb71466e",
 		"0000000000000000000000000000000000000000000000000000000000000000",
 	)})
 	candidate_steps := [steps[0], steps[1], steps[2], steps[3], steps[4], changed]
@@ -190,7 +190,7 @@ platform_maintenance_fixture := {
 	"env": {"KUBE_API_SERVER_URL": "https://kubernetes-api-ci.stinkyboi.com"},
 	"true": {"workflow_dispatch": {"inputs": {
 		"expected_sha": {"required": true},
-		"stage": {"options": ["inspect", "cilium-route-preflight", "cilium-evacuate-worker", "cilium-reboot-worker", "cilium-probe-worker", "canary-admit", "canary-release", "qualify", "ownership-capture", "ownership-approve", "owned-cleanup", "talos-1.11.6", "talos-1.12.12", "talos-1.13.11", "talos-1.14.4", "kubernetes-1.35.9"]},
+		"stage": {"options": ["inspect", "cilium-route-preflight", "cilium-evacuate-worker", "cilium-activate-worker", "cilium-reboot-worker", "cilium-probe-worker", "canary-admit", "canary-release", "qualify", "ownership-capture", "ownership-approve", "owned-cleanup", "talos-1.11.6", "talos-1.12.12", "talos-1.13.11", "talos-1.14.4", "kubernetes-1.35.9"]},
 		"previous_boot_id": {"required": false, "type": "string"},
 		"cleanup_run_id": {"required": false, "type": "string"},
 		"qualification_run_id": {},

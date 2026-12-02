@@ -1,6 +1,7 @@
 """Validate live Cilium coexistence and first-worker registration transitions."""
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import re
 import runpy
@@ -28,7 +29,7 @@ def needs_activation(plan):
                for resource in plan.get("resource_changes", []))
 
 
-def verify(read, now):
+def verify(read, clock):
     pods = read("-n", "automation", "get", "pods", "-l", "app.kubernetes.io/name=adguard", "-o", "json")
     active = [pod for pod in pods["items"] if pod["status"]["phase"] not in {"Succeeded", "Failed"}]
     if len(active) != 1:
@@ -40,7 +41,7 @@ def verify(read, now):
     for name in sorted(CHECKS["NODES"]):
         node = read("get", "--raw", f"/api/v1/nodes/{name}/proxy/stats/summary")["node"]
         memory = node["memory"]
-        CHECKS["fresh"](memory["time"], now, 120)
+        CHECKS["fresh"](memory["time"], clock(), 120)
         if node["nodeName"] != name or type(memory.get("availableBytes")) is not int:
             raise ValueError(f"{name}: invalid kubelet memory summary")
         # Combined per-node working sets observed for the agent and Envoy in the pinned chart trial.
@@ -88,6 +89,12 @@ def latest_receipt(store, rows, filename, after, before):
     return modified, receipt
 
 
+def verify_registration(read):
+    node = read("get", "node", "zimaboard-2", "--ignore-not-found", "-o", "json")
+    if node and "homelab.stuhlmuller.net/cilium-primary" in node["metadata"].get("labels", {}):
+        raise ValueError("Remove stale Cilium activation state before staging the worker configuration")
+
+
 def verify_live_worker(ops):
     get = ops["get"]
     worker = get("node", ops["WORKER"])
@@ -96,9 +103,9 @@ def verify_live_worker(ops):
                   for name in ("cilium", "cilium-envoy", "kube-flannel", "kube-multus-ds")]
     ops["require_overlay"](get("application", ops["APP"], "-n", "argocd"), nodes, daemonsets)
     if (worker["spec"].get("unschedulable") is not True
-            or not any(c["type"] == "Ready" and c["status"] == "True" for c in worker["status"]["conditions"])
-            or get("ciliumnodeconfigs", "-A")["items"]):
-        raise ValueError("Expected a cordoned, Ready worker before first CiliumNodeConfig")
+            or not any(c["type"] == "Ready" and c["status"] == "True" for c in worker["status"]["conditions"])):
+        raise ValueError("Expected a cordoned, Ready worker before activating the first CiliumNodeConfig")
+    ops["require_dormant_config"](get("ciliumnodeconfigs", "-A")["items"], worker)
     pods = get("pods", "-A", "--field-selector", f"spec.nodeName={ops['WORKER']}")["items"]
     if any(pod["status"]["phase"] not in {"Succeeded", "Failed"}
            and not any(ref.get("controller") and ref.get("kind") == "DaemonSet" for ref in
@@ -119,7 +126,12 @@ def verify_recovery(runs, sha, evacuated):
         raise ValueError("Missing successful post-evacuation Cilium mirror over tailnet DNS")
 
 
-def verify_worker():
+def activate_worker():
+    sha = os.environ.get("GITHUB_SHA", "")
+    if (os.environ.get("GITHUB_ACTIONS") != "true" or os.environ.get("GITHUB_REF") != "refs/heads/main"
+            or os.environ.get("GITHUB_RUN_ATTEMPT") != "1" or not re.fullmatch(r"[0-9a-f]{40}", sha)
+            or subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() != sha):
+        raise ValueError("Worker activation requires the first attempt of the exact-main protected stage")
     root = Path(__file__).resolve().parents[2]
     ops = runpy.run_path(str(root / "scripts/cilium-evacuate-worker.py"))
     platform = runpy.run_path(str(root / "scripts/platform-maintenance.py"))
@@ -131,7 +143,6 @@ def verify_worker():
     _, route = latest_receipt(store, rows, r"cilium-route-preflight-([1-9][0-9]*)", latest_node, overlay)
     if route["stage"] != "cilium-route-preflight" or route["phase"] != "route-check" or route["exitCode"] != 0:
         raise ValueError("Protected route preflight did not finish its route check")
-    sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     subprocess.run(["git", "merge-base", "--is-ancestor", route["sourceSha"], sha], check=True)
     subprocess.run(["git", "diff", "--quiet", route["sourceSha"], sha, "--",
                     "scripts/config/platform-maintenance.json", "scripts/cilium-route-preflight.py",
@@ -151,13 +162,24 @@ def verify_worker():
             or final_worker["status"]["nodeInfo"]["bootID"] != worker["status"]["nodeInfo"]["bootID"]
             or final_agent["metadata"]["uid"] != agent["metadata"]["uid"]):
         raise ValueError("Worker or overlay changed while checking cutover prerequisites")
+    ops["check_main"](sha)
+    label_path = "/metadata/labels/" + ops["ACTIVATION_LABEL"].replace("/", "~1")
+    patch = [{"op": "test", "path": "/metadata/uid", "value": final_worker["metadata"]["uid"]},
+             {"op": "test", "path": "/metadata/resourceVersion", "value": final_worker["metadata"]["resourceVersion"]},
+             {"op": "test", "path": "/spec/unschedulable", "value": True},
+             {"op": "add", "path": label_path, "value": "true"}]
+    ops["kube"]("patch", "node", ops["WORKER"], "--type=json", "-p", json.dumps(patch))
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--activate-worker"]:
+        activate_worker()
+        print("Activated the reviewed Cilium configuration on the evacuated worker.")
+        sys.exit(0)
     plans = [json.loads(Path(plan).read_text()) for plan in sys.argv[1:]]
     if any(needs_activation(plan) for plan in plans):
-        verify(CHECKS["read_json"], datetime.now(timezone.utc))
+        verify(CHECKS["read_json"], lambda: datetime.now(timezone.utc))
         print("Cilium coexistence memory and AdGuard placement verified.")
     if any(needs_worker(plan) for plan in plans):
-        verify_worker()
-        print("Cilium first-worker cutover prerequisites verified.")
+        verify_registration(CHECKS["read_json"])
+        print("Cilium first-worker configuration will be registered dormant.")

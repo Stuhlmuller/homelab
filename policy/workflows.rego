@@ -243,7 +243,7 @@ approved_platform_maintenance if {
 	count(object.keys(workflow_events)) == 1
 	protected_workflow_run_settings
 	count(dispatch.inputs) == 8
-	dispatch.inputs.stage.options == ["inspect", "cilium-route-preflight", "cilium-evacuate-worker", "cilium-reboot-worker", "cilium-probe-worker", "canary-admit", "canary-release", "qualify", "ownership-capture", "ownership-approve", "owned-cleanup", "talos-1.11.6", "talos-1.12.12", "talos-1.13.11", "talos-1.14.4", "kubernetes-1.35.9"]
+	dispatch.inputs.stage.options == ["inspect", "cilium-route-preflight", "cilium-evacuate-worker", "cilium-activate-worker", "cilium-reboot-worker", "cilium-probe-worker", "canary-admit", "canary-release", "qualify", "ownership-capture", "ownership-approve", "owned-cleanup", "talos-1.11.6", "talos-1.12.12", "talos-1.13.11", "talos-1.14.4", "kubernetes-1.35.9"]
 	dispatch.inputs.previous_boot_id.required == false
 	dispatch.inputs.previous_boot_id.type == "string"
 	dispatch.inputs.cleanup_run_id.required == false
@@ -384,7 +384,7 @@ if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
 set -euo pipefail
 umask 077
 talosctl version --client >/dev/null
-sha256sum --check --status <<<'eab1a72128aec4c4c82843f850c0f4bde7de89df81aca75dc7157663afeb3625  scripts/ci/platform-maintenance-stage.sh'
+sha256sum --check --status <<<'3c9da814e4988e24335a956b384d86aa4f3b601ed3b48e34fc9b6c95cb71466e  scripts/ci/platform-maintenance-stage.sh'
 bash scripts/ci/platform-maintenance-stage.sh
 EOF
 then

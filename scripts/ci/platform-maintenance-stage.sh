@@ -6,7 +6,7 @@ umask 077
 
 stage="${RUN_STAGE:-}"
 case "$stage" in
-  inspect|cilium-route-preflight|cilium-evacuate-worker|cilium-reboot-worker|cilium-probe-worker|canary-admit|canary-release|qualify|ownership-capture|ownership-approve|owned-cleanup|talos-1.11.6|talos-1.12.12|talos-1.13.11|talos-1.14.4|kubernetes-1.35.9) ;;
+  inspect|cilium-route-preflight|cilium-evacuate-worker|cilium-activate-worker|cilium-reboot-worker|cilium-probe-worker|canary-admit|canary-release|qualify|ownership-capture|ownership-approve|owned-cleanup|talos-1.11.6|talos-1.12.12|talos-1.13.11|talos-1.14.4|kubernetes-1.35.9) ;;
   *) exit 2 ;;
 esac
 [[ "${GITHUB_ACTIONS:-}" == true && "${GITHUB_REF:-}" == refs/heads/main &&
@@ -18,7 +18,7 @@ config=scripts/config/platform-maintenance.json
 jq -e '.schemaVersion == 1 and .sourceRevisionPolicy == "exact-current-main-sha-from-protected-workflow"' "$config" >/dev/null
 if [[ "$stage" == canary-admit || "$stage" == canary-release ]]; then
   jq -e '(.canary.node | type) == "string"' "$config" >/dev/null
-elif [[ "$stage" != inspect && "$stage" != cilium-route-preflight && "$stage" != cilium-evacuate-worker && "$stage" != cilium-reboot-worker && "$stage" != cilium-probe-worker ]]; then
+elif [[ "$stage" != inspect && "$stage" != cilium-route-preflight && "$stage" != cilium-evacuate-worker && "$stage" != cilium-activate-worker && "$stage" != cilium-reboot-worker && "$stage" != cilium-probe-worker ]]; then
   jq -e '.activationEnabled == true and (.canary.node | type == "string")' "$config" >/dev/null
 fi
 
@@ -195,6 +195,10 @@ case "$stage" in
          runAttempt: $attempt, nodeUid: $node.metadata.uid, bootId: $node.status.nodeInfo.bootID,
          overlayUid: $overlay}' >"$work/cilium-evacuation.json"
     retain_result "$work/cilium-evacuation.json" "cilium-evacuation-$GITHUB_RUN_ATTEMPT"
+    ;;
+  cilium-activate-worker)
+    bash scripts/ci/install-kubeconfig.sh
+    python3 -I scripts/ci/cilium-activation-check.py --activate-worker
     ;;
   cilium-reboot-worker)
     connect_talos

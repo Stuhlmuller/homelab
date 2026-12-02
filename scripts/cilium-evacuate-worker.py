@@ -19,6 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 NAMESPACE = "cilium-worker-probe"
 JOB = "cilium-first-worker-probe"
 PROBE = ROOT / "clusters/homelab/platform/cilium/worker-probe"
+ACTIVATION_LABEL = "homelab.stuhlmuller.net/cilium-primary"
+CONFIG = "homelab-primary-cni-cutover"
 
 
 def run(*args, timeout=30):
@@ -46,10 +48,14 @@ def require_overlay(app, nodes, daemonsets):
     if sync["enabled"] is not True:
         raise ValueError("Cilium coexistence overlay is not enabled")
     revisions = status["sync"].get("revisions", [])
-    if len(revisions) != 2 or revisions[0] != "1.20.5" or not re.fullmatch(r"[0-9a-f]{40}", revisions[1]):
+    resources = [r for r in status.get("resources", []) if r["kind"] == "CiliumNodeConfig"]
+    if resources and (len(resources) != 1 or resources[0].get("name") != CONFIG
+                      or resources[0].get("namespace") != "kube-system"):
+        raise ValueError("Unexpected node cutover configuration tracked")
+    expected_sources = 3 if resources else 2
+    if (len(revisions) != expected_sources or revisions[0] != "1.20.5"
+            or not re.fullmatch(r"[0-9a-f]{40}", revisions[1]) or revisions[-1] != revisions[1]):
         raise ValueError("Cilium Application has not observed the reviewed chart and Git sources")
-    if any(resource["kind"] == "CiliumNodeConfig" for resource in status.get("resources", [])):
-        raise ValueError("Node cutover configuration is already tracked")
     if {node["metadata"]["name"] for node in nodes} != NODES:
         raise ValueError("Unexpected Kubernetes node inventory")
     if any(node["metadata"]["name"] != WORKER and node["spec"].get("unschedulable")
@@ -62,6 +68,22 @@ def require_overlay(app, nodes, daemonsets):
             for field in ("desiredNumberScheduled", "numberReady", "updatedNumberScheduled", "numberAvailable")
         ):
             raise ValueError(f"{metadata['name']} is not current and ready on every node")
+
+
+def require_dormant_config(configs, worker):
+    if ACTIVATION_LABEL in worker["metadata"].get("labels", {}):
+        raise ValueError("Worker Cilium activation label is already present")
+    if len(configs) != 1:
+        raise ValueError("Expected only the dormant first-worker Cilium configuration")
+    config = configs[0]
+    expected = {"kubernetes.io/hostname": WORKER, ACTIVATION_LABEL: "true"}
+    if (config["metadata"]["name"] != CONFIG or config["metadata"]["namespace"] != "kube-system"
+            or config["spec"].get("nodeSelector") != {"matchLabels": expected}
+            or config["spec"].get("defaults") != {
+                "write-cni-conf-when-ready": "/host/etc/cni/net.d/05-cilium.conflist",
+                "custom-cni-conf": "false", "cni-chaining-mode": "none", "cni-exclusive": "false"
+            }):
+        raise ValueError("Unexpected first-worker Cilium configuration")
 
 
 def ready_elsewhere(namespace, labels):
@@ -81,8 +103,10 @@ def require_ready_for_reboot(node, config, pods, address, previous_boot):
         raise ValueError("The Kubernetes and reviewed Talos worker addresses differ")
     if node["status"]["nodeInfo"]["bootID"] != previous_boot:
         raise ValueError("Worker boot ID changed since the reviewed preflight")
+    if node["metadata"].get("labels", {}).get(ACTIVATION_LABEL) != "true":
+        raise ValueError("Protected Cilium worker activation has not completed")
     if config["spec"] != {
-        "nodeSelector": {"matchLabels": {"kubernetes.io/hostname": WORKER}},
+        "nodeSelector": {"matchLabels": {"kubernetes.io/hostname": WORKER, ACTIVATION_LABEL: "true"}},
         "defaults": {
             "write-cni-conf-when-ready": "/host/etc/cni/net.d/05-cilium.conflist",
             "custom-cni-conf": "false",
@@ -237,8 +261,9 @@ def main():
     config = get("configmap", "cilium-config", "-n", "kube-system")["data"]
     if config.get("enable-policy") != "never" or config.get("custom-cni-conf") != "true":
         raise SystemExit("Cilium must still be in coexistence mode")
-    if get("ciliumnodeconfigs", "-A")["items"]:
-        raise SystemExit("Review existing CiliumNodeConfig objects before first-worker evacuation")
+    configs = get("ciliumnodeconfigs", "-A")["items"]
+    if configs:
+        require_dormant_config(configs, get("node", WORKER))
     if not ready_elsewhere("automation", "app.kubernetes.io/name=adguard"):
         raise SystemExit("Verify AdGuard on a surviving node before evacuation")
     options = ("drain", WORKER, "--ignore-daemonsets", "--delete-emptydir-data", "--timeout=300s")

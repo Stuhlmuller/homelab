@@ -1001,7 +1001,8 @@ retrying the protected route check.
 
 Worker reboot and post-reboot qualification run through the existing platform
 maintenance executor. The reboot stage requires the reviewed probe manifests,
-the previous boot ID, a drained worker, and the exact hostname selector. The
+the previous boot ID, a drained worker, and the protected activation label
+matching the hostname-specific selector. The
 qualification stage restores scheduling only after Cilium and Multus checks
 pass on that same worker.
 

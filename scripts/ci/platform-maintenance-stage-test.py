@@ -169,6 +169,27 @@ class PlatformStageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "different node is already cordoned"):
             require_overlay(app, nodes, [daemonset])
 
+    def test_cilium_configuration_remains_dormant_until_protected_activation(self):
+        ops = runpy.run_path(str(ROOT / "scripts/cilium-evacuate-worker.py"))
+        manifest = json.loads(subprocess.check_output([
+            "yq", "-o=json", ".", str(ROOT / "clusters/homelab/platform/cilium/node-migration.yaml")]))
+        worker = {"metadata": {"labels": {"kubernetes.io/hostname": ops["WORKER"]}}}
+        ops["require_dormant_config"]([manifest], worker)
+        worker["metadata"]["labels"][ops["ACTIVATION_LABEL"]] = "true"
+        with self.assertRaisesRegex(ValueError, "already present"):
+            ops["require_dormant_config"]([manifest], worker)
+        del worker["metadata"]["labels"][ops["ACTIVATION_LABEL"]]
+        del manifest["spec"]["nodeSelector"]["matchLabels"][ops["ACTIVATION_LABEL"]]
+        with self.assertRaisesRegex(ValueError, "Unexpected"):
+            ops["require_dormant_config"]([manifest], worker)
+
+    def test_cilium_activation_outside_protected_stage_stops_before_access(self):
+        gate = runpy.run_path(str(ROOT / "scripts/ci/cilium-activation-check.py"))
+        with mock.patch.dict(os.environ, {}, clear=True), mock.patch.object(subprocess, "run") as command:
+            with self.assertRaisesRegex(ValueError, "protected stage"):
+                gate["activate_worker"]()
+        command.assert_not_called()
+
     def test_worker_evacuation_checks_harbor_before_live_drain(self):
         evacuation = runpy.run_path(str(ROOT / "scripts/cilium-evacuate-worker.py"))["main"]
         kube = mock.Mock()
