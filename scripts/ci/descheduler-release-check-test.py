@@ -214,6 +214,26 @@ class Activation(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.check(data)
 
+    def test_activating_descheduler_reserves_its_rendered_job(self):
+        data = cron_fixture()
+        live = data[3][0]
+        live["metadata"].update(namespace="kube-system", name="descheduler")
+        live["spec"]["suspend"] = True
+        desired = copy.deepcopy(live)
+        desired["kind"] = "CronJob"
+        desired["spec"].pop("suspend")
+        data[5]["zimaboard-0"]["node"]["memory"]["availableBytes"] = 511 * MIB
+        self.check(data)
+        data[3][:] = release.prospective_crons(data[3], desired)
+        self.assertEqual(data[3][0]["metadata"]["uid"], "cron")
+        with self.assertRaisesRegex(ValueError, "insufficient_physical_headroom"):
+            self.check(data)
+        data[3][:] = release.prospective_crons([], desired)
+        with self.assertRaisesRegex(ValueError, "insufficient_physical_headroom"):
+            self.check(data)
+        data[5]["zimaboard-0"]["node"]["memory"]["availableBytes"] = 512 * MIB
+        self.check(data)
+
     def test_cron_limits_overlap_and_unclassified_jobs(self):
         for change in (
             lambda d: d[3][0]["spec"].update(concurrencyPolicy="Allow"),

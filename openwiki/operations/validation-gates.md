@@ -393,7 +393,8 @@ system-critical Pod and node-fit guards, with at most one eviction per run.
 
 Before enabling the CronJob, the protected Terragrunt Apply verifies all
 three dataplane labels and runs the live-capacity check against fresh node,
-Pod, lease, Job and kubelet evidence. It rejects unsettled placements, stale
+Pod, lease, Job and kubelet evidence. The check includes the rendered job
+that activation will schedule. It rejects unsettled placements, stale
 metrics and insufficient destination headroom. Rolling back the override to
 suspended requires no capacity check. After activation, verify two scheduled
 cycles without profile errors. Zero evictions is expected when no nodes have
