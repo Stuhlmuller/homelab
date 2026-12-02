@@ -25,14 +25,15 @@ committed image must include a digest.
 The hourly in-cluster runner is unsuspended in full dry-run mode. The legacy
 GitHub Action remains the only PR writer until the reviewed cutover.
 
-The separate [Image Updater promotion path](../../docs/argocd-image-updater.md)
-remains staged. Its gate, promotion job, and fallback validation read proposal
-metadata from an exact fetched commit and pass the resolved SHA separately to
-the [trusted validator](../../scripts/ci/image-automation-promote.py).
-Committed metadata must omit `candidate_sha`; the validator derives the
-in-memory candidate identity from that separate argument and rejects embedded
-SHA claims. The [Git fixture](../../scripts/ci/image-automation-promote-test.py)
-exercises all three workflow validation steps against actual commits.
+[Argo CD Image Updater](../../docs/argocd-image-updater.md) resolves mutable
+tags for explicitly enrolled workloads and writes the digest to the Argo CD
+Application. The legacy Git proposal workflow has been removed.
+
+The [BusyBox canary](../../docs/argocd-image-updater.md#disposable-busybox-canary)
+uses a dedicated public mirror alias and two reviewed image digests. Its
+separate Application starts at zero replicas with enrollment paused. The
+protected publisher verifies the selected digest before moving the alias.
+Activation and the live A-to-B proof are separate steps.
 
 See [GitOps Flow](../architecture/gitops-flow.md), [Secrets And Identity](../architecture/secrets-and-identity.md),
 and [Validation](validation.md).

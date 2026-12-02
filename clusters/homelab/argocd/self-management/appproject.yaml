@@ -20,7 +20,6 @@ spec:
     - https://helm.cilium.io
     - https://blob.istio.io/istio-release/charts
     - https://istio-release.storage.googleapis.com/charts
-    - https://kiali.org/helm-charts
     - https://kubernetes-sigs.github.io/descheduler
     - https://kubernetes-sigs.github.io/metrics-server/
     - https://kubernetes-sigs.github.io/nfs-subdir-external-provisioner/
@@ -29,9 +28,11 @@ spec:
     - https://prometheus-community.github.io/helm-charts
     - ghcr.io/adinhodovic/charts
     - ghcr.io/berriai
+    - oci://ghcr.io/kagent-dev/kagent/helm/kagent
+    - oci://ghcr.io/kagent-dev/kagent/helm/kagent-crds
     - ghcr.io/langfuse/langfuse-k8s/charts
     - ghcr.io/multica-ai/charts
-    - codeberg.org/k8s-gateway/charts
+    - harbor.stinkyboi.com/mirror/helm
     - docker.io/envoyproxy
   destinations:
     - server: https://kubernetes.default.svc
@@ -63,13 +64,19 @@ spec:
     - server: https://kubernetes.default.svc
       namespace: harbor
     - server: https://kubernetes.default.svc
+      namespace: home-assistant
+    - server: https://kubernetes.default.svc
       namespace: istio-system
     - server: https://kubernetes.default.svc
       namespace: istio-egress
     - server: https://kubernetes.default.svc
       namespace: kube-system
     - server: https://kubernetes.default.svc
+      namespace: kagent
+    - server: https://kubernetes.default.svc
       namespace: langfuse
+    - server: https://kubernetes.default.svc
+      namespace: immich
     - server: https://kubernetes.default.svc
       namespace: mastodon
     - server: https://kubernetes.default.svc

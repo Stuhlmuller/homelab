@@ -3,7 +3,9 @@
 
 import json
 from pathlib import Path
+import shutil
 import subprocess
+import tempfile
 import unittest
 from urllib.parse import urlparse
 
@@ -42,6 +44,39 @@ def peer(namespace, labels=None, expression=None):
 
 
 class PeerTests(unittest.TestCase):
+    def test_workload_egress_component_has_namespace_deny_and_narrow_dns(self):
+        source = APPS.parent / "components" / "workload-egress"
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            shutil.copytree(source, base / "workload-egress")
+            app = base / "app"
+            app.mkdir()
+            (app / "kustomization.yaml").write_text(
+                "apiVersion: kustomize.config.k8s.io/v1beta1\n"
+                "kind: Kustomization\n"
+                "namespace: fixture\n"
+                "components: [../workload-egress]\n"
+            )
+            rendered = subprocess.check_output(["kubectl", "kustomize", str(app)], text=True)
+            resources = base / "rendered.yaml"
+            resources.write_text(rendered)
+            policies = {item["metadata"]["name"]: item for item in documents(resources)}
+        self.assertEqual(set(policies), {"workload-egress-default-deny", "workload-egress-allow-cluster-dns"})
+        for item in policies.values():
+            self.assertEqual(item["kind"], "NetworkPolicy")
+            self.assertEqual(item["metadata"]["namespace"], "fixture")
+            self.assertEqual(item["spec"]["policyTypes"], ["Egress"])
+            self.assertNotIn("ingress", item["spec"])
+        deny = policies["workload-egress-default-deny"]["spec"]
+        self.assertEqual(deny["podSelector"], {})
+        self.assertEqual(deny["egress"], [])
+        dns = policies["workload-egress-allow-cluster-dns"]["spec"]
+        self.assertEqual(dns["podSelector"], {"matchLabels": {"homelab.stuhlmuller.dev/egress-dns": "true"}})
+        self.assertEqual(dns["egress"], [{
+            "to": [peer("kube-system", labels={"k8s-app": "kube-dns"})],
+            "ports": [{"protocol": "TCP", "port": 53}, {"protocol": "UDP", "port": 53}],
+        }])
+
     def test_cloudflared_targets_only_declared_cluster_services(self):
         egress = policy("octelium-public", "cloudflared-egress")["egress"]
         gateway = next(rule for rule in egress if rule["ports"] == [

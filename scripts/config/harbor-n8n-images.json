@@ -1,0 +1,7 @@
+{
+  "images": [
+    {
+      "source": "ghcr.io/n8n-io/n8n:3.5.0@sha256:cbc1b633ca02c086a4dd66d21edb6a5a0b2cec43f9399c85fc8179bcd5801790"
+    }
+  ]
+}

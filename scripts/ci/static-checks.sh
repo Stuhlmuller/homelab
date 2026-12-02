@@ -66,7 +66,7 @@ python3 -I scripts/ci/renovate-acceptance-final-report-test.py
 python3 -I scripts/ci/renovate-acceptance-ledger-cleanup-test.py
 python3 -I scripts/ci/codex-cloud-signer-test.py
 python3 -I scripts/ci/codex-cloud-signer-manifest-test.py
-python3 -I scripts/ci/tailnet-dns-retry-test.py
+python3 -I scripts/ci/tailnet-dns-chart-test.py
 python3 -I scripts/ci/tailnet-dns-test.py
 python3 -I scripts/ci/platform-maintenance-test.py
 python3 -I scripts/ci/platform-maintenance-stage-test.py
@@ -84,9 +84,23 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${script_dir}/terragrunt-filter-base.sh"
 
 terragrunt_generate_stack
+
+if [[ "${GITHUB_EVENT_NAME:-}" == pull_request ]]; then
+  argocd_changes="$(git diff --name-only origin/main...HEAD -- \
+    IaC/terragrunt-catalog/units/bootstrap/argocd \
+    clusters/homelab/argocd/self-management \
+    scripts/ci/argocd-root-registration-test.py)"
+  if [[ -n "$argocd_changes" ]]; then
+    python3 -I scripts/ci/argocd-root-registration-test.py
+  fi
+fi
 python3 -I scripts/ci/openclaw-enterprise-registration-test.py
 python3 -I scripts/ci/envoy-gateway-registration-test.py
 python3 -I scripts/ci/network-policy-registration-test.py
+
+echo "::group::Argo CD command-parameter ownership handoff"
+bash scripts/ci/argocd-command-params-check.sh
+echo "::endgroup::"
 
 echo "::group::Operator OpenTofu validation"
 (
@@ -143,9 +157,21 @@ if rg -q '^[[:space:]]*(body[[:space:]]*=|forceTakeover[[:space:]]*=)' <<<"$veri
   exit 1
 fi
 rg -Fq 'local.user_principal_domain == var.required_verified_domain' IaC/terragrunt-catalog/modules/entra-verified-family-user/main.tf
-rg -Fq 'verify_domain = true' IaC/terragrunt-catalog/units/operator/entra-stuhlmuller-domain/terragrunt.hcl
+domain_attestation=IaC/terragrunt-catalog/modules/entra-domain-attestation
+rg -Fq '/entra-domain-attestation"' IaC/terragrunt-catalog/units/operator/entra-stuhlmuller-domain/terragrunt.hcl
+rg -Fq 'from = msgraph_resource_action.verify' "$domain_attestation/main.tf"
+rg -Fq 'destroy = false' "$domain_attestation/main.tf"
+if rg -q '^[[:space:]]*(resource|module|import)[[:space:]]' "$domain_attestation" -g '*.tf'; then
+  echo "The federated Entra domain attestation must remain read-only." >&2
+  exit 1
+fi
 rg -Fq 'required_verified_domain = "stuhlmuller.net"' IaC/terragrunt-catalog/units/operator/entra-stuhlmuller-pilot-user/terragrunt.hcl
 rg -Fq 'user_principal_name      = "rodman.mac@stuhlmuller.net"' IaC/terragrunt-catalog/units/operator/entra-stuhlmuller-pilot-user/terragrunt.hcl
+rg -Fq '/modules/entra-retained-mac-pilot"' IaC/terragrunt-catalog/units/operator/entra-stuhlmuller-pilot-user/terragrunt.hcl
+if rg -q '^[[:space:]]*(resource|import)[[:space:]]' IaC/terragrunt-catalog/modules/entra-retained-mac-pilot/*.tf; then
+  echo "The retained Mac pilot must only read directory objects and forget legacy state." >&2
+  exit 1
+fi
 rg -Fq 'homelab-emergency-admin' IaC/terragrunt-catalog/modules/entra-emergency-global-admin/main.tf
 rg -Fq '62e90394-69f5-4237-9190-012177145e10' IaC/terragrunt-catalog/modules/entra-emergency-global-admin/main.tf
 rg -Fq 'azuread_directory_role_assignment' IaC/terragrunt-catalog/modules/entra-emergency-global-admin/main.tf
@@ -205,8 +231,13 @@ for operator_unit in entra-stuhlmuller-domain entra-stuhlmuller-pilot-user entra
     terragrunt --log-disable run --no-auto-init -- validate -no-color
   )
 done
+for operator_unit in entra-stuhlmuller-domain entra-stuhlmuller-pilot-user; do
+  (
+    cd "IaC/homelab/us-west-2/operator/${operator_unit}"
+    terragrunt --log-disable run --no-auto-init -- test -no-color
+  )
+done
 python3 -I scripts/ci/entra-google-workspace-federation-metadata-test.py
-python3 -I scripts/ci/entra-owner-conversion-test.py
 python3 -I scripts/ci/azuread-saml-uuid-validation-test.py
 echo "::endgroup::"
 
@@ -218,9 +249,20 @@ echo "::group::LiteLLM Bedrock IAM policy"
 )
 echo "::endgroup::"
 
-echo "::group::Etcd offsite bucket offline guards"
+echo "::group::Backup infrastructure offline guards"
+for backup_unit in etcd-backup-storage octelium-rscstore-backup; do
+  (
+    cd "IaC/homelab/us-west-2/operator/${backup_unit}"
+    terragrunt --log-disable init -backend=false -no-color
+    terragrunt --log-disable run --no-auto-init -- validate -no-color
+    terragrunt --log-disable run --no-auto-init -- test -no-color
+  )
+done
+echo "::endgroup::"
+
+echo "::group::Media backup identity and storage guards"
 (
-  cd IaC/homelab/us-west-2/operator/etcd-backup-storage
+  cd IaC/homelab/us-west-2/operator/media-backup-storage
   terragrunt --log-disable init -backend=false -no-color
   terragrunt --log-disable run --no-auto-init -- validate -no-color
   terragrunt --log-disable run --no-auto-init -- test -no-color
@@ -237,31 +279,33 @@ echo "::group::Octelium bootstrap node containment"
   # Run the actual prerequisites against mocked API responses, without cluster access.
   bootstrap_label_checks="$(awk '/^require_label\(\)/,/^}/; /^require_label /' scripts/octelium-cluster-bootstrap.sh)"
   check_bootstrap_labels() (
-    node_two_state="$1"
+    missing_dataplane="$1"
     # Used by the prerequisites evaluated below.
     # shellcheck disable=SC2034
     kubectl_cmd=(kubectl)
     # shellcheck disable=SC2329
     kubectl() {
       case "$4" in
-        octelium.com/node-mode-dataplane) printf '%s\n' node/zimaboard-0 ;;
+        octelium.com/node-mode-dataplane)
+          [[ "$missing_dataplane" != api-error ]] || return 1
+          local worker
+          for worker in zimaboard-0 zimaboard-1 zimaboard-2; do
+            if [[ "$worker" != "$missing_dataplane" ]]; then printf 'node/%s\n' "$worker"; fi
+          done
+          ;;
         octelium.com/node-mode-controlplane) printf '%s\n' node/zimaboard-1 ;;
         '!octelium.com/node-mode-dataplane')
-          case "$node_two_state" in
-            absent) printf '%s\n' node/zimaboard-2 ;;
-            present | missing) return 0 ;;
-            error) return 1 ;;
-          esac
+          if [[ "$missing_dataplane" != acer-labeled ]]; then printf '%s\n' node/acer; fi
           ;;
         *) return 1 ;;
       esac
     }
     eval "$bootstrap_label_checks"
   )
-  check_bootstrap_labels absent
-  for node_two_state in present missing error; do
-    if check_bootstrap_labels "$node_two_state"; then
-      echo "Octelium bootstrap accepted unsafe node state: ${node_two_state}" >&2
+  check_bootstrap_labels none
+  for placement in zimaboard-0 zimaboard-1 zimaboard-2 acer-labeled api-error; do
+    if check_bootstrap_labels "$placement"; then
+      echo "Octelium bootstrap accepted invalid placement: ${placement}" >&2
       exit 1
     fi
   done
@@ -278,6 +322,7 @@ echo "::endgroup::"
 
 echo "::group::LiteLLM runtime hardening"
 python3 -I scripts/ci/litellm-runtime-hardening-check.py
+python3 -I scripts/ci/multica-project-boundary-test.py --chart
 echo "::endgroup::"
 
 echo "::group::Descheduler cadence"
@@ -288,8 +333,7 @@ echo "::endgroup::"
 echo "::group::n8n inactive maintenance fence"
 python3 -I scripts/ci/n8n-maintenance-fence-negative-test.py
 bash scripts/ci/n8n-maintenance-fence-check.sh
-python3 -I scripts/ci/n8n-paired-checkpoint-test.py
-python3 -I scripts/ci/n8n-pvc-restore-check-test.py
+# Paired checkpoint and PVC restore unit tests run in the verified Nix offline suite.
 echo "::endgroup::"
 
 echo "::group::Secret scan"
@@ -329,6 +373,14 @@ elif [[ "${CI:-}" == "true" ]]; then
 else
   echo "::warning::checkov is not available in this local shell; GitHub Actions still enforces Checkov on Linux."
 fi
+echo "::endgroup::"
+
+echo "::group::Octelium resource-store backup helper checksums"
+(
+  backup_helper_checks="$(yq -er '.jobs.backup.steps[] | select(.name == "Verify Reviewed Backup Helpers") | .run' \
+    .github/workflows/octelium-rscstore-backup.yml)"
+  bash -e -o pipefail <<<"$backup_helper_checks"
+)
 echo "::endgroup::"
 
 if [[ "${GITHUB_ACTIONS:-}" != true ]]; then

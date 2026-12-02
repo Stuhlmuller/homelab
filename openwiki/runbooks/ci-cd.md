@@ -14,8 +14,6 @@ sources:
     resource: repo://.github/workflows/cordium-runner-publish.yml
   - id: openwiki-source-ae9e276e4f1f0876814f04a2
     resource: repo://.github/workflows/harbor-native-chainguard-receipt-provenance.yml
-  - id: openwiki-source-9a01f0687eaa075cf78c3abc
-    resource: repo://.github/workflows/image-automation.yml
   - id: openwiki-source-2ab88915e37908e92fe8ef01
     resource: repo://.github/workflows/lint.yml
   - id: openwiki-source-3b8a5a1dece086403bc8ab75
@@ -64,8 +62,8 @@ sources:
     resource: repo://scripts/ci/octelium-private-kubernetes-apply-test.py
   - id: openwiki-source-2b445535596913b662665f3c
     resource: repo://scripts/ci/octelium-private-kubernetes-apply.sh
-  - id: openwiki-source-020791e1237c864b31f43a39
-    resource: repo://scripts/ci/offline-static-checks.sh
+  - id: openwiki-source-c7852b586f8f1a45684f7ab4
+    resource: repo://scripts/ci/offline-checks.sh
   - id: openwiki-source-d0de55404aabd71445d94e5a
     resource: repo://scripts/ci/openclaw-enterprise-download.py
   - id: openwiki-source-8483d28614308625b1073872
@@ -114,9 +112,9 @@ while desired state stays in repository-owned files.
 
 The production apply rejects a dispatch whose SHA is no longer current `main`.
 It rechecks `main` before each live import or apply. Terragrunt's root hook
-repeats the check for each unit in a multi-unit apply, and the Argo CD
-bootstrap hook checks before each self-management manifest write. A failed
-lookup stops the write. These source guards await a live apply run.
+repeats the check for each unit in a multi-unit apply. A failed lookup stops
+the apply. The Argo CD install unit orders the controller release before the
+root registration release and rechecks `main` before submitting the root resources.
 
 The Octelium catalog stages a separate `homelab-ci-plan` User and a
 read-or-dry-run Policy for `kubernetes-api-ci`. Merging the source neither
@@ -159,11 +157,10 @@ environment protection rules; `homelab-production` has its branch policy and
 no required reviewer. The older October 6 reviewer snapshot is superseded.
 Re-read live settings before changing environment or branch protections.
 
-NOFX image builds, OpenClaw native configuration checks, and Image automation
-verification now run on matching `main` pushes or reviewed manual dispatches,
-without optional pull-request runs. Image automation no longer observes every
-five minutes; dispatch its `verify` operation from `main` for a deliberate
-journal check. Required pull-request checks retain their existing producers.
+NOFX image builds and OpenClaw native configuration checks run on matching
+`main` pushes or manual dispatches. The dedicated image updater and legacy
+proposal workflows were removed. The offline suite still validates the image
+catalog and runtime ownership policy.
 
 The protected [Enterprise images workflow](../../.github/workflows/openclaw-enterprise-images.yml)
 builds the stock controller, runtime, and CLI plus the source-bound journal
@@ -309,14 +306,17 @@ isolation.
 
 See [Validation Gates](../operations/validation-gates.md) and [GitOps Flow](../architecture/gitops-flow.md).
 
-Cordium runner bootstrap is staged as separate exact-main workflows for
+Cordium runner bootstrap is staged as separate workflows from reviewed main for
 credential intake, fixed image builds, protected Harbor publication, and a
 canary. The controller would provision one JIT runner per job with private
 file-backed credentials and verify Workspace, Kubernetes, and GitHub cleanup.
 The pool remains disabled and existing job selectors stay unchanged. The
 [runner contract](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/builds/cordium-runner/README.md) lists the live
 isolation, publication, cold-pull, canary, and recovery evidence required
-before a reviewed selector cutover.
+before a reviewed selector cutover. The
+[Nix runner image](../../docs/cordium-ci.md#nix-based-actions-runner-image)
+uses the same nixpkgs lock as the development shell and is built by the
+existing image workflow for digest-pinned delivery through Harbor.
 
 ## Credential recovery: 2026-09-26
 

@@ -56,6 +56,7 @@ units = {
     "IaC/homelab/us-west-2/bootstrap/argocd": "bootstrap",
     "IaC/homelab/us-west-2/shared/aws-ssm-parameters": "ssm",
     "IaC/homelab/us-west-2/apps/langfuse/blob-storage": "s3",
+    "IaC/homelab/us-west-2/operator/media-backup-storage": "media-storage",
     "IaC/homelab/us-west-2/operator/application-backup-storage": "archive-bucket",
     "IaC/homelab/us-west-2/shared/kubernetes-node-labels": "nodes",
     "IaC/homelab/us-west-2/shared/kubernetes-secrets": "secrets",
@@ -127,10 +128,14 @@ if tool == "git":
         threshold = config.get("stale_at_unit" if name == "unit.main.check" else "stale_at", 1000)
         print(("e" * 40 if checks >= threshold else config["sha"])
               + "\trefs/heads/main")
+    elif args == ["rev-parse", "--abbrev-ref", "origin/HEAD"]:
+        print("origin/main")
     elif args[:1] == ["rev-parse"]:
         if args == ["rev-parse", "--show-toplevel"]:
             print(root)
-        elif args[:3] != ["rev-parse", "--verify", "--quiet"]:
+        elif args[:3] == ["rev-parse", "--verify", "--quiet"]:
+            print({"main": "base", "HEAD": "head"}.get(args[3], args[3].removesuffix("^{commit}")))
+        else:
             unexpected()
     elif args[:2] == ["cat-file", "-e"]:
         pass
@@ -141,13 +146,11 @@ if tool == "git":
         pass  # Both fixture revisions have no deleted units.
     elif args[:2] == ["diff", "--name-only"]:
         pass
-    elif "diff" in args and "--quiet" in args:
-        sys.exit(1)  # Shared inputs changed: existing full-run filters select '*'.
     else:
         unexpected()
 elif tool == "kubectl":
     if args == ["-n", "argocd", "get", "appproject",
-                "homelab-workloads" if config["target"] in ("codex-cloud-signer", "adguard") else "homelab", "-o", "json"]:
+                "homelab-workloads" if config["target"] in ("codex-cloud-signer", "adguard", "media-backup") or config.get("media_backup_selected") else "homelab", "-o", "json"]:
         event("preflight.project")
         print(json.dumps(config["project"]))
     elif args == ["-n", "argocd", "get", "applications", "-o", "json"]:
@@ -177,6 +180,14 @@ elif tool == "kubectl":
     elif args == ["get", "node", "acer", "-o", "json"]:
         event("preflight.node")
         print(json.dumps(config["node"]))
+    elif args == ["get", "namespace", "media", "-o", "name"]:
+        event("preflight.namespace")
+    elif args == ["-n", "media", "get", "pvc", "media-movies", "media-tv", "-o", "json"]:
+        event("preflight.media_volumes")
+        print(json.dumps(config["media_volumes"]))
+    elif args == ["-n", "media", "get", "configmap", "homelab-media-backup-runtime", "-o", "json"]:
+        event("preflight.media_config")
+        print(json.dumps(config["media_config"]))
     elif args == ["get", "namespace", "monitoring", "-o", "name"]:
         event("preflight.namespace")
     elif args == ["get", "namespace", "automation", "-o", "name"]:
@@ -209,11 +220,17 @@ elif tool == "terragrunt":
     command = [arg for arg in args if arg != "--log-disable"]
     if command == ["stack", "generate"] and cwd == "IaC":
         event("generate")
-        for name in ("langfuse", "fleet", "mastodon", "traefik", "nofx", "codex-cloud-signer", "adguard", *(["uptime-kuma"] if config["target"] == "uptime-kuma" else [])):
+        for name in ("langfuse", "fleet", "mastodon", "traefik", "nofx", "codex-cloud-signer", "adguard", *([config["target"]] if config["target"] in {"immich", "uptime-kuma", "media-backup"} else []), *(["media-backup"] if config.get("media_backup_selected") else [])):
             if name != config.get("missing_target"):
                 path = root / "IaC/homelab/us-west-2/apps" / name / "argocd/terragrunt.hcl"
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.touch()
+    elif command == ["find", "--filter-affected", "--json", "--log-level", "warn"] and cwd == ".":
+        selected = config.get("affected_units")
+        if selected is None:
+            deployment = root / "IaC/homelab/us-west-2"
+            selected = [str(path.parent.relative_to(root)) for path in deployment.rglob("terragrunt.hcl")]
+        print(json.dumps([{"type": "unit", "path": path} for path in selected]))
     elif command == ["init", "-no-color"]:
         event(unit + ".init")
     elif command == ["state", "list", "-no-color"]:
@@ -246,11 +263,20 @@ elif tool == "terragrunt":
         else:
             checked(Path(command[2]))
     elif command[:2] == ["run", "--all"]:
-        target = command[command.index("--filter") + 1]
-        if target.startswith("*/azuread"):
+        filters = [command[index + 1] for index, arg in enumerate(command) if arg == "--filter"]
+        assert filters and all(target.startswith("./") for target in filters)
+        target = filters[0].removeprefix("./")
+        if target.endswith("/azuread"):
+            assert filters == ["./fleet/azuread"]
             unit = "azure"
-        expected = ((config["target"] + "/argocd") if config["target"] else ("*/azuread" if unit == "azure" else config.get("argocd_filter", "*/argocd") if unit == "apps" else "*"))
-        assert target == expected
+        elif unit == "apps" and config["target"]:
+            assert filters == ["./" + config["target"] + "/argocd"]
+        elif unit == "apps":
+            assert all(path.endswith("/argocd") for path in filters)
+            if config.get("existing_argocd_only") == "true":
+                assert filters == sorted("./" + app + "/argocd" for app in config["live_apps"])
+        elif unit == "secrets":
+            assert filters == ["./external-secrets-aws-ssm-auth"]
         assert "--non-interactive" in command and "--parallelism" in command
         tail = command[command.index("--") + 1:]
         if unit == "apps":
@@ -292,6 +318,21 @@ class TerragruntApplyTest(unittest.TestCase):
                     {"group": "", "kind": "PersistentVolume"},
                     {"group": "storage.k8s.io", "kind": "StorageClass"},
                 ]
+        elif target == "media-backup":
+            project["spec"]["destinations"][0]["namespace"] = "media"
+            project["spec"]["sourceRepos"] = project["spec"]["sourceRepos"][:1]
+            project["spec"]["clusterResourceWhitelist"] = []
+            app_names = ["cert-manager", "platform-storage", "external-secrets"]
+            crds = ["certificates.cert-manager.io", "issuers.cert-manager.io",
+                    "externalsecrets.external-secrets.io", "clustersecretstores.external-secrets.io"]
+        elif target == "immich":
+            project["spec"]["destinations"][0]["namespace"] = target
+            project["spec"]["sourceRepos"] = project["spec"]["sourceRepos"][:1]
+            project["spec"]["clusterResourceWhitelist"] += [
+                {"group": "", "kind": "PersistentVolume"},
+                {"group": "storage.k8s.io", "kind": "StorageClass"},
+            ]
+            app_names = [*APPS, "traefik", "tailnet-dns"]
         elif target == "uptime-kuma":
             project["spec"]["destinations"][0]["namespace"] = "monitoring"
             project["spec"]["sourceRepos"].append("https://bjw-s-labs.github.io/helm-charts")
@@ -320,9 +361,12 @@ class TerragruntApplyTest(unittest.TestCase):
                   "traefik_certificate": {"metadata": {"generation": 2},
                       "spec": {"secretName": "traefik-tls", "dnsNames": ["*.stinkyboi.com"]},
                       "status": {"conditions": [{"type": "Ready", "status": "True", "observedGeneration": 2}]}},
+                  "media_config": {"data": {"repository": "s3:s3.us-east-1.amazonaws.com/homelab-media-backups-716182248480-us-east-1/restic/"}},
+                  "media_volumes": {"items": [
+                      {"status": {"phase": "Bound"}}, {"status": {"phase": "Bound"}}]},
                   "app_names": app_names, "crds": crds,
                   "node": {"status": {"conditions": [{"type": "Ready", "status": "True"}]}},
-                  "store": {"spec": {"conditions": [{"namespaces": ["automation" if target in ("codex-cloud-signer", "adguard") else "monitoring" if target == "uptime-kuma" else target]}]}},
+                  "store": {"spec": {"conditions": [{"namespaces": ["automation" if target in ("codex-cloud-signer", "adguard") else "monitoring" if target == "uptime-kuma" else "media" if target == "media-backup" else target]}]}},
                   "apps": [{"metadata": {"name": name}, "status": {
                       "sync": {"status": "Synced"}, "health": {"status": "Healthy"}
                   }} for name in app_names], **overrides}
@@ -342,16 +386,23 @@ class TerragruntApplyTest(unittest.TestCase):
             scripts = root / "scripts/ci"
             scripts.mkdir(parents=True)
             for name in ("terragrunt-apply.sh", "terragrunt-filter-base.sh",
-                         "terragrunt-current-main.sh", "argocd-registration-plan-check.py"):
+                         "terragrunt-current-main.sh", "argocd-registration-plan-check.py",
+                         "terragrunt-affected-units.py", "octelium-dataplane-plan-check.py",
+                         "descheduler-release-check.py", "descheduler-policy-check.py"):
                 shutil.copyfile(SOURCE / name, scripts / name)
+            for name in ("network-policy-candidate-report.py", "network-policy-cleanup.py", "platform-maintenance.py"):
+                shutil.copyfile(SOURCE.parent / name, scripts.parent / name)
             for unit in ("homelab/us-west-2/bootstrap/argocd",
                          "homelab/us-west-2/shared/aws-ssm-parameters",
                          "homelab/us-west-2/apps/langfuse/blob-storage",
+                         "homelab/us-west-2/operator/media-backup-storage",
                          "homelab/us-west-2/operator/application-backup-storage",
                          "homelab/us-west-2/shared/kubernetes-node-labels",
                          "homelab/us-west-2/shared/kubernetes-secrets/external-secrets-aws-ssm-auth",
-                         "homelab/us-west-2/apps"):
-                (root / "IaC" / unit).mkdir(parents=True, exist_ok=True)
+                         "homelab/us-west-2/apps/fleet/azuread"):
+                directory = root / "IaC" / unit
+                directory.mkdir(parents=True, exist_ok=True)
+                (directory / "terragrunt.hcl").touch()
             (root / "fixture.json").write_text(json.dumps(config))
             environment = {"PATH": str(binaries), "FIXTURE_ROOT": str(root),
                            "RUNNER_TEMP": str(root), "APPLY_BASE_SHA": "base",
@@ -392,6 +443,87 @@ class TerragruntApplyTest(unittest.TestCase):
             "ssm.plan", "ssm.show", "ssm.policy", "ssm.apply", "s3.init",
             "s3.plan", "s3.show", "s3.policy", "s3.apply", "apps.plan", "apps.policy", "apps.apply",
         ])
+
+    def test_media_backup_checks_operator_contract_before_registration(self):
+        result, events = self.run_apply(target="media-backup", without_azuread=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(events, [
+            "generate", "preflight.namespace", "preflight.project", "preflight.apps",
+            "preflight.crds", "preflight.store", "preflight.store_scope",
+            "preflight.media_volumes", "preflight.media_config", "ssm.init", "ssm.state",
+            "ssm.lookup", "ssm.import", "ssm.lookup", "ssm.import", "ssm.lookup", "ssm.import", "ssm.lookup", "ssm.import",
+            "ssm.plan", "ssm.show", "ssm.policy", "ssm.apply", "apps.plan", "apps.policy", "apps.apply",
+        ])
+        self.assertFalse(any(event.startswith("media-storage.") for event in events))
+
+    def test_media_backup_fails_before_registration_on_missing_operator_contract(self):
+        for failure in ("preflight.namespace", "preflight.crds", "preflight.media_volumes",
+                        "preflight.media_config", "preflight.store", "preflight.store_scope",
+                        "ssm.plan", "ssm.policy", "ssm.apply"):
+            with self.subTest(failure=failure):
+                result, events = self.run_apply(target="media-backup", fail=failure)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn("apps.plan", events)
+        for overrides in (
+            {"media_volumes": {"items": [{"status": {"phase": "Pending"}}]}},
+            {"apps": [{"status": {"sync": {"status": "OutOfSync"}, "health": {"status": "Healthy"}}}]},
+            {"project": {"spec": {"sourceRepos": [], "destinations": []}}},
+            {"media_config": {"data": {"repository": "s3:wrong-bucket"}}},
+            {"store": {"spec": {"conditions": [{"namespaces": ["other"]}]}}},
+        ):
+            with self.subTest(overrides=overrides):
+                result, events = self.run_apply(target="media-backup", **overrides)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn("apps.plan", events)
+
+    def test_media_backup_rechecks_main_before_registration(self):
+        result, events = self.run_apply(target="media-backup", github_actions=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(events[events.index("apps.apply") - 1], "main.check")
+        result, events = self.run_apply(target="media-backup", github_actions=True, stale_at=1)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("apps.apply", events)
+
+    def test_full_media_registration_checks_operator_contract_without_applying_storage(self):
+        project = {"spec": {"sourceRepos": ["https://github.com/Stuhlmuller/homelab.git"],
+            "destinations": [{"namespace": "media", "server": "https://kubernetes.default.svc"}]}}
+        app_names = ["cert-manager", "platform-storage", "external-secrets"]
+        overrides = {"media_backup_selected": True, "project": project,
+            "affected_units": ["IaC/homelab/us-west-2/apps/media-backup/argocd"],
+            "app_names": app_names, "crds": ["certificates.cert-manager.io", "issuers.cert-manager.io",
+                "externalsecrets.external-secrets.io", "clustersecretstores.external-secrets.io"],
+            "store": {"spec": {"conditions": [{"namespaces": ["media"]}]}},
+            "apps": [{"metadata": {"name": name}, "status": {
+                "sync": {"status": "Synced"}, "health": {"status": "Healthy"}}} for name in app_names]}
+        result, events = self.run_apply(target="", without_azuread=True, **overrides)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("preflight.media_config", events)
+        self.assertFalse(any(event.startswith("media-storage.") for event in events))
+        self.assertEqual(events[-3:], ["apps.plan", "apps.policy", "apps.apply"])
+        result, events = self.run_apply(target="", without_azuread=True,
+            fail="preflight.store", **overrides)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("apps.plan", events)
+
+    def test_media_backup_ssm_reader_does_not_own_operator_parameters(self):
+        repo = SOURCE.parent.parent
+        result = subprocess.run(
+            ["terragrunt", "--log-disable", "--working-dir",
+             str(repo / "IaC/homelab/us-west-2/shared/aws-ssm-parameters"),
+             "render", "--json", "--write=false", "--no-color"],
+            cwd=repo, text=True, capture_output=True, timeout=10, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        inputs = json.loads(result.stdout)["inputs"]
+        for name in ("ca-certificate", "ca-private-key", "repository-password"):
+            parameter = "/homelab/media-backup/" + name
+            self.assertIn(parameter, inputs["additional_parameter_reader_names"])
+            self.assertNotIn(parameter, inputs["parameters"])
+
+    def test_full_apply_never_manages_operator_media_storage(self):
+        result, events = self.run_apply(target="", without_azuread=True,
+            affected_units=["IaC/homelab/us-west-2/operator/media-backup-storage"])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(events, ["generate"])
 
     def test_failed_deleted_inventory_stops_full_apply_before_writes(self):
         result, events = self.run_apply(target="", inventory_error=True)
@@ -463,80 +595,54 @@ class TerragruntApplyTest(unittest.TestCase):
                 self.assertEqual(hook["commands"], ["apply"])
                 self.assertEqual(Path(hook["execute"][1]).resolve(), guard)
 
-    def test_bootstrap_after_hook_rechecks_main_before_each_manifest(self):
+    def test_argocd_root_release_preserves_the_registration_manifests(self):
         repo = SOURCE.parent.parent
-        catalog = repo / "IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl"
-        generated = repo / "IaC/homelab/us-west-2/bootstrap/argocd/terragrunt.hcl"
-        self.assertEqual(generated.read_text(), catalog.read_text())
-        rendered = subprocess.run(
-            ["terragrunt", "--log-disable", "--working-dir", str(generated.parent),
+        unit = repo / "IaC/homelab/us-west-2/bootstrap/argocd"
+        result = subprocess.run(
+            ["terragrunt", "--log-disable", "--working-dir", str(unit),
              "render", "--json", "--write=false", "--no-color"],
             cwd=repo, text=True, capture_output=True, timeout=10, check=False)
-        self.assertEqual(rendered.returncode, 0, rendered.stderr)
-        hook = json.loads(rendered.stdout)["terraform"]["after_hook"]["apply_self_management_application"]
-        self.assertEqual(hook["commands"], ["apply"])
-        self.assertEqual(hook["execute"][:2], ["sh", "-c"])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rendered = json.loads(result.stdout)
+        self.assertNotIn("apply_self_management_application", rendered["terraform"].get("after_hook") or {})
+        self.assertIn("verify_current_main_before_apply", rendered["terraform"]["before_hook"])
+        release = rendered["generate"]["root_registration"]["contents"]
+        self.assertIn("depends_on = [helm_release.this]", release)
+        self.assertIn("take_ownership = true", release)
+        values_line = next(line for line in release.splitlines() if line.strip().startswith("values "))
+        values_yaml, = json.loads(values_line.partition("=")[2])
+        values = json.loads(subprocess.check_output(
+            ["yq", "-o=json", "."], input=values_yaml, text=True))
+        template, = values["itemTemplates"]
+        self.assertEqual(template["template"], "{{ toYaml .manifest }}")
+        source = repo / "clusters/homelab/argocd/self-management"
+        expected = []
+        for name in ("appproject.yaml", "workloads-appproject.yaml", "application.yaml"):
+            manifest = json.loads(subprocess.check_output(["yq", "-o=json", str(source / name)], text=True))
+            manifest["metadata"]["annotations"]["helm.sh/resource-policy"] = "keep"
+            expected.append({"manifest": manifest})
+        self.assertEqual(template["items"], expected)
 
-        stub = r'''
-import json
-import os
-from pathlib import Path
-import sys
-
-events_path = Path(os.environ["FIXTURE_EVENTS"])
-tool = Path(sys.argv[0]).name
-args = sys.argv[1:]
-
-def event(name):
-    with events_path.open("a") as log:
-        log.write(json.dumps(name) + "\n")
-
-if tool == "git":
-    assert args == ["ls-remote", "--exit-code",
-                    "https://github.com/Stuhlmuller/homelab.git", "refs/heads/main"]
-    event("main.check")
-    checks = sum(json.loads(line) == "main.check" for line in events_path.read_text().splitlines())
-    current = os.environ["GITHUB_SHA"] if checks < int(os.environ["STALE_AT"]) else "e" * 40
-    print(current + "\trefs/heads/main")
-elif tool == "kubectl":
-    if args[0] == "wait":
-        event("wait")
-    elif args[:2] == ["apply", "-f"]:
-        event(Path(args[2]).name)
-    else:
-        sys.exit(99)
-else:
-    sys.exit(99)
-'''
-        manifests = ["appproject.yaml", "workloads-appproject.yaml", "application.yaml"]
-        with tempfile.TemporaryDirectory(prefix="argocd-after-hook-test-") as tmp:
-            root = Path(tmp)
-            binaries = root / "bin"
-            binaries.mkdir()
-            for name in ("git", "kubectl"):
-                path = binaries / name
-                path.write_text(f"#!{sys.executable}\n" + stub)
-                path.chmod(0o700)
-            events_path = root / "events.jsonl"
-            environment = dict(os.environ, PATH=str(binaries) + os.pathsep + os.environ["PATH"],
-                               FIXTURE_EVENTS=str(events_path), GITHUB_ACTIONS="true",
-                               GITHUB_SHA=FIXTURE_SHA, GITHUB_REF="refs/heads/main",
+        args_line = next(line for line in release.splitlines() if line.strip().startswith("args "))
+        postrender = ["bash", *json.loads(args_line.partition("=")[2])]
+        with tempfile.TemporaryDirectory(prefix="argocd-root-registration-") as tmp:
+            git = Path(tmp) / "git"
+            git.write_text('#!/usr/bin/env bash\nprintf "%s\\trefs/heads/main\\n" "$REMOTE_MAIN"\n')
+            git.chmod(0o700)
+            environment = dict(os.environ, PATH=tmp + os.pathsep + os.environ["PATH"],
+                               GITHUB_ACTIONS="true", GITHUB_SHA=FIXTURE_SHA,
                                GITHUB_REPOSITORY="Stuhlmuller/homelab")
-            for stale_at in (1, 2, 3, 4):
-                with self.subTest(stale_at=stale_at):
-                    events_path.write_text("")
+            for ref, remote_sha, allowed in (
+                ("refs/heads/main", FIXTURE_SHA, True),
+                ("refs/heads/main", "e" * 40, False),
+                ("refs/pull/1/merge", "e" * 40, True),
+            ):
+                with self.subTest(ref=ref, remote_sha=remote_sha):
                     result = subprocess.run(
-                        hook["execute"], cwd=repo,
-                        env=dict(environment, STALE_AT=str(stale_at)),
-                        text=True, capture_output=True, timeout=10, check=False)
-                    events = [json.loads(line) for line in events_path.read_text().splitlines()]
-                    expected = ["wait", "wait"]
-                    for manifest in manifests[:stale_at - 1]:
-                        expected.extend(("main.check", manifest))
-                    if stale_at <= len(manifests):
-                        expected.append("main.check")
-                    self.assertEqual(events, expected)
-                    self.assertEqual(result.returncode == 0, stale_at == 4, result.stderr)
+                        postrender, cwd=repo, env=dict(environment, GITHUB_REF=ref, REMOTE_MAIN=remote_sha),
+                        input="manifest", text=True, capture_output=True, timeout=10, check=False)
+                    self.assertEqual(result.returncode == 0, allowed, result.stderr)
+                    self.assertEqual(result.stdout, "manifest" if allowed else "")
 
     def test_missing_target_and_invalid_repair_do_not_write(self):
         for options in ({"missing_target": "langfuse"}, {"repair": "invalid"},
@@ -847,6 +953,22 @@ else:
             self.assertNotEqual(result.returncode, 0)
             self.assertEqual(events, ["generate", "preflight.project"])
 
+    def test_immich_applies_saved_ssm_plan_before_registration(self):
+        result, events = self.run_apply(target="immich")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("preflight.node", events)
+        self.assertIn("preflight.store_scope", events)
+        self.assertLess(events.index("ssm.policy"), events.index("ssm.apply"))
+        self.assertLess(events.index("ssm.apply"), events.index("apps.plan"))
+
+    def test_immich_preflight_fails_closed(self):
+        for prerequisite in ("project", "apps", "store_scope", "node", "storage"):
+            with self.subTest(prerequisite=prerequisite):
+                result, events = self.run_apply(target="immich", fail=f"preflight.{prerequisite}")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertTrue(all(e == "generate" or e.startswith("preflight.")
+                                    for e in events), events)
+
     def test_uptime_kuma_checks_monitoring_then_saved_ssm_and_application(self):
         result, events = self.run_apply(target="uptime-kuma", without_azuread=True)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -986,11 +1108,22 @@ else:
             "apps.apply", "namespace.apply", "secrets.apply",
         ])
 
+    def test_full_apply_with_no_affected_units_skips_production_phases(self):
+        result, events = self.run_apply(target="", affected_units=[], without_azuread=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(events, ["generate"])
+
+    def test_full_apply_selects_only_affected_app_without_azuread(self):
+        result, events = self.run_apply(
+            target="", affected_units=["IaC/homelab/us-west-2/apps/fleet/argocd"],
+            without_azuread=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(events, ["generate", "apps.plan", "apps.policy", "apps.apply"])
+
     def test_existing_only_skips_absent_apps_and_reuses_plan_filter(self):
         result, events = self.run_apply(
             target="", existing_argocd_only="true", existing_only_noop=True,
-            live_apps=["fleet", "langfuse", "mastodon"],
-            argocd_filter="*/argocd | !adguard/argocd | !codex-cloud-signer/argocd | !nofx/argocd | !traefik/argocd")
+            live_apps=["fleet", "langfuse", "mastodon"])
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(events.count("apps.live"), 1)
         self.assertIn("apps.apply", events)
@@ -999,8 +1132,7 @@ else:
 
     def test_existing_only_rejects_create_plan(self):
         result, events = self.run_apply(
-            target="", existing_argocd_only="true", live_apps=["fleet", "langfuse", "mastodon"],
-            argocd_filter="*/argocd | !adguard/argocd | !codex-cloud-signer/argocd | !nofx/argocd | !traefik/argocd")
+            target="", existing_argocd_only="true", live_apps=["fleet", "langfuse", "mastodon"])
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("would create an Application", result.stderr)
         self.assertNotIn("apps.apply", events)

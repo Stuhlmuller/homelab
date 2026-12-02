@@ -79,10 +79,12 @@ elif name == "octeliumctl":
             "spec": {"rules": [{"name": "protected-maintenance-client", "effect": "ALLOW",
                 "condition": {"all": {"of": [{"match": m} for m in matches]}}}]}}))
     elif args[:2] == ["get", "service"]:
-        print(json.dumps({"metadata": {"name": "talos-api-ci.homelab"},
-            "spec": {"isPublic": False, "mode": "TCP", "port": 50000,
+        spec = {"mode": "TCP", "port": 50000,
                 "authorization": {"policies": ["homelab-platform-talos-ci-access"]},
-                "config": {"upstream": {"url": "tcp://10.1.0.199:50000"}}}}))
+                "config": {"upstream": {"url": "tcp://10.1.0.199:50000"}}}
+        if "public" in state:
+            spec["isPublic"] = state["public"]
+        print(json.dumps({"metadata": {"name": "talos-api-ci.homelab"}, "spec": spec}))
     elif args[:2] == ["get", "creds"]:
         items = []
         if state.get("existing_credential"):
@@ -167,6 +169,14 @@ class CredentialPublisherTests(unittest.TestCase):
             ["OCE_OCTELIUM_CLIENT_AUTH_TOKEN"])
         self.assertNotIn("x" * 64, result.stdout + result.stderr)
 
+    def test_public_service_stops_before_credential_creation(self):
+        for value in (True, None, "false"):
+            with self.subTest(is_public=value):
+                self.state_path.write_text(json.dumps({"public": value}))
+                result = self.run_mode("octelium-client")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(self.state().get("actions", []), [])
+
     def test_catalog_drift_stops_before_credential_creation(self):
         self.state_path.write_text(json.dumps({"policy_drift": True}))
         result = self.run_mode("octelium-client")
@@ -174,7 +184,7 @@ class CredentialPublisherTests(unittest.TestCase):
         self.assertEqual(self.state().get("actions", []), [])
 
     def test_existing_authentication_credential_rotates_without_session_reset(self):
-        self.state_path.write_text(json.dumps({"existing_credential": True}))
+        self.state_path.write_text(json.dumps({"existing_credential": True, "public": False}))
         result = self.run_mode("octelium-client")
         self.assertEqual(result.returncode, 0, result.stderr)
         create = next(item["octelium_create"] for item in self.state()["actions"]

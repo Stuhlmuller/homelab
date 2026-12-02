@@ -55,6 +55,15 @@ capacity, eMMC qualification, endpoint, and restore requirements; no roles chang
 
 ## Worker Recovery History
 
+On December 1, 2026, `zimaboard-0` stopped posting kubelet heartbeats under
+severe memory and local eMMC I/O pressure. Talos remained reachable and
+Maintainerr returned HTTP 502 because its SQLite volume is local to the
+worker. The trigger remains unconfirmed. The [degraded worker recovery
+path](../../docs/talos-control-plane-maintenance.md#degraded-zimaboard-0-recovery)
+captures and checks a private SQLite copy before reboot, retains the original
+volume, and verifies a new boot ID and private Maintainerr access.
+
+
 Initial inspection on 2026-09-02 found `acer`, `zimaboard-0`, and
 `zimaboard-1` Ready. `zimaboard-2` was NotReady; its last kubelet
 heartbeat was `2026-08-26T16:56:41Z`. Istio was Degraded and Multus was
@@ -248,6 +257,11 @@ reboot and PodList alone do not order older persisted writes. This path still
 needs a reviewed source-owned operation, tested guard, etcd backup, outage
 acceptance, and live proof before activation.
 
+The [application egress policy overlay](../../docs/runtime-isolation.md#application-egress-policy-overlays)
+packages egress isolation and opt-in CoreDNS access for admitted namespaces.
+Each application declares the other destinations it needs.
+
+
 The durable recovery requirement is a dedicated third dataplane-capable worker
 with enough real memory and pod capacity for that retained fleet plus startup
 and rolling-update headroom. No hardware choice or sizing is declared yet.
@@ -262,8 +276,8 @@ For the outage of both labeled dataplane nodes,
 uniquely named temporary Deployments on `acer`: the Octelium ingress, shared
 Octovigil authorization service, Portal, login, Auth API, admin API,
 CI Kubernetes API, and 18 public WEB Service proxies. The
-public set is AFFiNE, Argo CD, Compass, Cordium, the Enterprise
-console, Deluge, Dispatcharr, Grafana, Kiali, LiteLLM, Multica, n8n, NOFX,
+public set is AFFiNE, Argo CD, Homepage (at `compass.stinkyboi.com`), Cordium, the Enterprise
+console, Deluge, Dispatcharr, Grafana, LiteLLM, Multica, n8n, NOFX,
 OpenClaw, Policy Bot, Prowlarr, Radarr, and Sonarr. Existing Service selector
 labels restore these paths without a new Service, ingress, port, node label, or
 controller-owned Deployment patch. Cordium and the Enterprise console retain
@@ -328,6 +342,16 @@ and addresses the version-independent condition in
 [Multus issue #1531](https://github.com/k8snetworkplumbingwg/multus-cni/issues/1531).
 It cannot revive an unreachable kubelet; the NotReady workers still require an
 operator reboot or physical recovery before GitOps can roll out this hardening.
+
+## Staged Cilium Migration
+
+The [platform-cilium Terragrunt stack](../../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)
+declares the Cilium 1.20.5 Argo CD Application in `kube-system`, after
+`platform-dns`. Automatic sync is disabled. The coexistence values
+preserve Flannel, Multus, and kube-proxy and leave Cilium policy enforcement
+off. The standalone node migration manifest is outside the Application's
+sources. Use the [Cilium rollout checkpoints](../../clusters/homelab/platform/cilium/README.md#rollout-checkpoints)
+to qualify live activation and node cutover separately.
 
 ## Canonical Endpoints
 

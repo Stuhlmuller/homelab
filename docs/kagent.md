@@ -1,0 +1,69 @@
+# kagent
+
+Argo CD renders the pinned kagent CRD and runtime Helm charts into the
+`kagent` namespace. The controller watches that namespace. The
+`homelab-assistant` uses Go ADK and LiteLLM's `openrouter/free` route. Bundled
+agents, cluster tools, and MCP servers are disabled.
+
+Access the UI through Kubernetes RBAC with
+`kubectl -n kagent port-forward svc/kagent-ui 8080:8080`, then open
+`http://localhost:8080`. Istio ambient authorization restricts ingress to authenticated
+workloads in the namespace. A matching NetworkPolicy covers packet filtering
+when the cluster policy engine is enabled. The UI and controller use the upstream unauthenticated mode, so
+keep the forwarded listener on loopback and restrict namespace membership.
+
+External Secrets creates the dedicated inference key and PostgreSQL
+credentials from generated SSM parameters. The database uses an
+`emptyDir`. Session history is disposable and is lost when the database pod
+is replaced. Agent and model definitions live in Git. PostgreSQL syncs
+before the controller. After PostgreSQL pod replacement, increment the
+controller’s database migration revision in Git so that the controller
+initializes the new database on startup.
+
+After Argo CD syncs, verify both ExternalSecrets and the controller, UI,
+database, and generated agent deployments are Ready. Forward the UI, select
+`homelab-assistant`, and ask it to explain a Kubernetes readiness probe.
+Confirm the reply and the corresponding LiteLLM generation attributed to
+`kagent`. LiteLLM imports the dedicated caller key on gateway startup. The
+LiteLLM app-identity rollout revision causes a fresh startup when that import
+changes. Roll back the workload through a reviewed Git revert. Keep shared
+CRDs until their custom resources have been removed through GitOps.
+
+## Argo CD health alert triage
+
+The private alert adapter accepts the Alertmanager ServiceAccount's ambient
+mTLS identity on TCP 8080. The adapter has no Kubernetes API credentials or
+tools. It calls `message/send` on
+`/api/a2a/kagent/homelab-assistant` through the pinned controller.
+Only fixed health and lifecycle enums and a synthetic marker reach the
+inference route. The adapter drops alert names and other labels from the
+model input, along with annotations, URLs, timestamps, and any supplied logs.
+Its delivery logs contain the lifecycle state and synthetic marker only.
+
+Successful deliveries suppress repeat notifications for the same incident and
+state for 24 hours within one adapter process. A restart clears that memory.
+A downstream failure returns a retryable HTTP status to Alertmanager.
+Kagent stores results under the `argocd-health-triage` session identity. Kagent cannot triage its own outage
+while it is unavailable. Roll back the staged adapter and synthetic route
+through a reviewed Git revert.
+
+Verify the Kagent release with `scripts/verify-gitops.py`, supplying
+`--oci-digest OCI_URL=SHA256` for each pinned Kagent chart. Resolve and
+check the OCI manifest digest independently for both chart references.
+The verifier checks the comparison and successful sync operation against
+the expected digests.
+
+The first stage enables only `KagentArgoCDHealthSynthetic`. After Argo CD
+reports the Kagent and Prometheus applications healthy and synced to the
+staging revision, use the existing Kubernetes RBAC path to port-forward the
+Alertmanager Service to loopback. Submit a synthetic alert to
+`/api/v2/alerts` with labels `alertname=KagentArgoCDHealthSynthetic`,
+`name=synthetic-app`, `health_status=Degraded`, and an explicit start time.
+Use an end time about two minutes in the future. Confirm the adapter logs successful synthetic
+firing and resolved deliveries and the synthetic inference shows only
+sanitized fields. Also verify the adapter rejects other workload identities.
+
+Production routing requires a follow-up after that proof. Route
+`ArgoCDApplicationUnhealthy` and `ArgoCDApplicationProgressingStuck` solely
+to this receiver and retire their two provisioned Grafana duplicates. Leave
+the metrics-missing and out-of-sync alerts on their current routes.
