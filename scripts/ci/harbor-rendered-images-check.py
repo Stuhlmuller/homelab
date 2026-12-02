@@ -5,6 +5,7 @@ import os
 import re
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
 import hcl2
@@ -294,6 +295,9 @@ def check():
         for location, doc in kustomize_documents()
         for slot, image in image_slots(doc)
     )
+    if any(record[-1] == "harbor.stinkyboi.com/homelab/homelab-deluge-vpn:staged" for record in exceptions):
+        # These detached profiles require a published digest when Argo registers them.
+        subprocess.run([sys.executable, "-I", str(ROOT / "builds/deluge-vpn/check-manifests.py")], check=True)
     failures = image_policy_errors(records, exceptions)
     if failures:
         raise AssertionError("Harbor rendered image policy failed:\n" + "\n".join(failures))
