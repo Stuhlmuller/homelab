@@ -28,7 +28,7 @@ def needs_activation(plan):
                for resource in plan.get("resource_changes", []))
 
 
-def verify(read, now):
+def verify(read, clock):
     pods = read("-n", "automation", "get", "pods", "-l", "app.kubernetes.io/name=adguard", "-o", "json")
     active = [pod for pod in pods["items"] if pod["status"]["phase"] not in {"Succeeded", "Failed"}]
     if len(active) != 1:
@@ -40,7 +40,7 @@ def verify(read, now):
     for name in sorted(CHECKS["NODES"]):
         node = read("get", "--raw", f"/api/v1/nodes/{name}/proxy/stats/summary")["node"]
         memory = node["memory"]
-        CHECKS["fresh"](memory["time"], now, 120)
+        CHECKS["fresh"](memory["time"], clock(), 120)
         if node["nodeName"] != name or type(memory.get("availableBytes")) is not int:
             raise ValueError(f"{name}: invalid kubelet memory summary")
         # Combined per-node working sets observed for the agent and Envoy in the pinned chart trial.
@@ -156,7 +156,7 @@ def verify_worker():
 if __name__ == "__main__":
     plans = [json.loads(Path(plan).read_text()) for plan in sys.argv[1:]]
     if any(needs_activation(plan) for plan in plans):
-        verify(CHECKS["read_json"], datetime.now(timezone.utc))
+        verify(CHECKS["read_json"], lambda: datetime.now(timezone.utc))
         print("Cilium coexistence memory and AdGuard placement verified.")
     if any(needs_worker(plan) for plan in plans):
         verify_worker()
