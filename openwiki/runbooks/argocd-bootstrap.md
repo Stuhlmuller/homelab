@@ -9,8 +9,10 @@ tags: ["runbook", "argocd", "bootstrap"]
 
 Canonical runbook: [`docs/argocd-bootstrap.md`](../../docs/argocd-bootstrap.md)
 
-The bootstrap unit is `IaC/homelab/us-west-2/bootstrap/argocd`. It installs Argo CD, then hands
-steady-state ownership to `clusters/homelab/argocd/self-management`. Preserve
+The unit at `IaC/homelab/us-west-2/bootstrap/argocd` installs Argo CD and its
+CRDs, then installs the root registration Helm release from the manifests in
+`clusters/homelab/argocd/self-management`. The existing Helm release state
+address stays stable. Preserve
 the documented single-apply path, generate the explicit stack from `IaC/`
 before entering the generated unit, and keep OIDC secret material outside git.
 Emergency recovery also requires validated repository-owned desired state

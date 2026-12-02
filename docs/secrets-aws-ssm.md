@@ -367,6 +367,7 @@ cluster CA is intentionally rotated.
 
 | App | ExternalSecret | Target Secret | SSM parameters |
 | --- | --- | --- | --- |
+| Immich | `immich/immich-postgres-admin`, `immich/immich-postgres-app` | `admin-password`, `app-password` | `/homelab/immich/postgres-admin-password`, `/homelab/immich/postgres-app-password` (generated) |
 | Uptime Kuma | `monitoring/uptime-kuma-admin` | `uptime-kuma-admin` / `admin-password` | `/homelab/uptime-kuma/admin-password` (generated) |
 | argocd | `argocd-oidc-sso` | `argocd-oidc-sso` | `/homelab/argocd/oidc/issuer`, `/homelab/argocd/oidc/client-id`, `/homelab/argocd/oidc/client-secret` |
 | argocd | `harbor-helm-repository` | `harbor-helm-repository` | `/homelab/harbor/mirror-robot-pull-password` |
@@ -830,6 +831,11 @@ the cluster remains stopped. Retire that key again before cluster writes resume.
 
 ## Harbor private registry
 
+`/homelab/harbor/proxy-dockerhub-pull-password` declares a dedicated generated
+password for the Docker Hub proxy cache's pull-only robot. Apply the shared SSM
+plan before adding its ExternalSecret and Harbor project-scoped robot. The
+parameter is independent of the mirror and private-image credentials.
+
 The generated `/homelab/harbor/` contract owns administrator, encryption,
 internal-service, PostgreSQL and project-robot passwords. External Secrets
 materializes `harbor-secrets`; repository-owned bootstrap uses mounted files.
@@ -914,3 +920,19 @@ protected parameter privately after checking the homelab AWS account and records
 only ARN/version metadata. Administrator recovery requires independent access to
 SSM and encrypted IaC state. The [app runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/adguard/README.md)
 describes private password files, isolated recovery and retention limits.
+
+## Media backup certificate identity
+
+The [media backup operator unit](../IaC/homelab/us-west-2/operator/terragrunt.stack.hcl)
+creates three SecureString parameters in `us-west-2`:
+`/homelab/media-backup/ca-certificate`, `/homelab/media-backup/ca-private-key`
+and `/homelab/media-backup/repository-password`. The shared catalog grants
+External Secrets read access to those exact paths without owning their values.
+The operator state enforces OpenTofu encryption independently of SSM encryption.
+
+External Secrets materializes `media/homelab-media-backup-ca` (`tls.crt`,
+`tls.key`) and `media/homelab-media-backup-repository` (`password`), using
+`OnChange` refresh and retained target data. cert-manager owns the renewing
+`media/media-restic` leaf Secret. Only that leaf and the repository password
+mount into backup jobs; the CA private key does not. No new static AWS access
+keys are created. See [rotation and independent recovery](media-cloud-backup.md).

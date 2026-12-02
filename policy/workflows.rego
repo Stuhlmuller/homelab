@@ -243,7 +243,7 @@ approved_platform_maintenance if {
 	count(object.keys(workflow_events)) == 1
 	protected_workflow_run_settings
 	count(dispatch.inputs) == 7
-	dispatch.inputs.stage.options == ["inspect", "cilium-route-preflight", "canary-admit", "canary-release", "qualify", "ownership-capture", "ownership-approve", "owned-cleanup", "talos-1.11.6", "talos-1.12.12", "talos-1.13.11", "talos-1.14.4", "kubernetes-1.35.9"]
+	dispatch.inputs.stage.options == ["inspect", "cilium-route-preflight", "cilium-evacuate-worker", "canary-admit", "canary-release", "qualify", "ownership-capture", "ownership-approve", "owned-cleanup", "talos-1.11.6", "talos-1.12.12", "talos-1.13.11", "talos-1.14.4", "kubernetes-1.35.9"]
 	dispatch.inputs.cleanup_run_id.required == false
 	dispatch.inputs.cleanup_run_id.type == "string"
 	dispatch.inputs.expected_sha.required == true
@@ -276,24 +276,63 @@ approved_platform_maintenance if {
 	job.concurrency == {"group": "platform-maintenance-production", "cancel-in-progress": false}
 	job.permissions == {"contents": "read", "id-token": "write"}
 	job.if == "github.repository == 'Stuhlmuller/homelab' && github.ref == 'refs/heads/main'"
-	count(job.steps) == 6
-	[job.steps[0].name, job.steps[1].name, job.steps[2].name, job.steps[3].name, job.steps[4].name, job.steps[5].name] == ["Verify Current Main Commit Before Credentials", "Check Out Repository", "Install Nix", "Recheck Current Main Commit Before AWS Credentials", "Configure AWS Credentials", "Run Reviewed Platform Stage"]
+	count(job.steps) == 8
 	verify := job.steps[0]
+	verify.name == "Verify Current Main Commit Before Credentials"
 	count(object.keys(verify)) == 3
 	verify.env == {"ACTUAL_REF": "${{ github.ref }}", "ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "RUN_STAGE": "${{ inputs.stage }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}
 	trim(verify.run, "\n") == platform_maintenance_owner_main_check
 	job.steps[1] == platform_maintenance_private_checkout
 	job.steps[2] == platform_maintenance_install_nix
 	recheck := job.steps[3]
+	recheck.name == "Recheck Current Main Commit Before AWS Credentials"
 	count(object.keys(recheck)) == 3
 	recheck.env == {"ACTUAL_REF": "${{ github.ref }}", "ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}
 	trim(recheck.run, "\n") == platform_maintenance_main_check
 	job.steps[4] == platform_maintenance_aws_credentials
-	some run in job.steps
+	job.steps[5] == object.union(octelium_tailnet_join, {"if": octelium_tailnet_platform_stages})
+	run := job.steps[6]
 	run.name == "Run Reviewed Platform Stage"
+	job.steps[7] == octelium_tailnet_leave
 	count(object.keys(run)) == 3
 	run.env == platform_maintenance_private_env
 	trim(run.run, "\n") == platform_maintenance_private_run
+}
+
+octelium_tailnet_platform_stages := "inputs.stage == 'inspect' || inputs.stage == 'cilium-route-preflight' || startsWith(inputs.stage, 'talos-') || startsWith(inputs.stage, 'kubernetes-')"
+
+octelium_tailnet_join := {
+	"name": "Join Production Tailnet for Octelium",
+	"id": "octelium-tailnet",
+	"env": {"TAILSCALE_AUTH_KEY": "${{ secrets.TAILSCALE_AUTH_KEY }}"},
+	"run": `set -euo pipefail
+exec >/dev/null 2>&1
+sha256sum --check --status <<<'c283bf8f43c12e6575232996917d105ef5ffe46b3e94fd5137c333aef7b31a30  scripts/ci/protected-octelium-tailnet.sh'
+bash scripts/ci/protected-octelium-tailnet.sh join
+`,
+}
+
+octelium_tailnet_leave := {
+	"name": "Leave Production Tailnet for Octelium",
+	"if": "always() && steps.octelium-tailnet.outcome != 'skipped'",
+	"run": `set -euo pipefail
+exec >/dev/null 2>&1
+sha256sum --check --status <<<'c283bf8f43c12e6575232996917d105ef5ffe46b3e94fd5137c333aef7b31a30  scripts/ci/protected-octelium-tailnet.sh'
+bash scripts/ci/protected-octelium-tailnet.sh leave
+`,
+}
+
+deny contains "Private Kubernetes catalog requires the exact tailnet enrollment and cleanup steps" if {
+	input.name == "Octelium Private Kubernetes Apply"
+	steps := input.jobs.reconcile.steps
+	not octelium_catalog_tailnet_steps(steps)
+}
+
+octelium_catalog_tailnet_steps(steps) if {
+	count(steps) == 6
+	steps[3] == octelium_tailnet_join
+	steps[4].name == "Reconcile Private Kubernetes Catalog"
+	steps[5] == octelium_tailnet_leave
 }
 
 platform_maintenance_dispatch_check := `test "${ACTUAL_REF}" = refs/heads/main
@@ -337,7 +376,7 @@ if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
 set -euo pipefail
 umask 077
 talosctl version --client >/dev/null
-sha256sum --check --status <<<'a7118ba8bb684fda79a4cd135e49196946ad96a58fb11379d7f10ac722c286ab  scripts/ci/platform-maintenance-stage.sh'
+sha256sum --check --status <<<'6b9fb14b5f2450c9f6209f48f5dc6f8bc93d29cdad104a26b092e83be46dd35c  scripts/ci/platform-maintenance-stage.sh'
 bash scripts/ci/platform-maintenance-stage.sh
 EOF
 then
@@ -926,6 +965,8 @@ echo "::group::Mastodon database release checks"
 python3 -I scripts/ci/mastodon-release-check.py --base-ref "origin/$BASE_REF"
 echo "::group::LiteLLM rollout capacity checks"
 python3 -I scripts/ci/litellm-release-check.py --base-ref "origin/$BASE_REF"
+echo "::group::Descheduler activation checks"
+python3 -I scripts/ci/descheduler-release-check.py --base-ref "origin/$BASE_REF"
 echo "::group::Argo CD bootstrap plan"
 bash scripts/ci/terragrunt-plan.sh
 EOF`
@@ -1058,6 +1099,9 @@ case "$IMAGE_SCOPE" in
   prometheus)
     bash scripts/ci/harbor-publish.sh mirror-prometheus --tailscale
     ;;
+  immich)
+    bash scripts/ci/harbor-publish.sh mirror-immich --tailscale
+    ;;
   uptime-kuma)
     bash scripts/ci/harbor-publish.sh mirror-uptime-kuma --tailscale
     ;;
@@ -1070,6 +1114,27 @@ case "$IMAGE_SCOPE" in
   kagent)
     bash scripts/ci/harbor-publish.sh mirror-kagent --tailscale
     ;;
+  bazel-cache)
+    bash scripts/ci/harbor-publish.sh mirror-bazel-cache --tailscale
+    ;;
+  home-assistant)
+    bash scripts/ci/harbor-publish.sh mirror-home-assistant --tailscale
+    ;;
+  homepage)
+    bash scripts/ci/harbor-publish.sh mirror-homepage --tailscale
+    ;;
+  affine)
+    bash scripts/ci/harbor-publish.sh mirror-affine --tailscale
+    ;;
+  media-backup)
+    bash scripts/ci/harbor-publish.sh mirror-media-backup --tailscale
+    ;;
+  cleanuparr)
+    bash scripts/ci/harbor-publish.sh mirror-cleanuparr --tailscale
+    ;;
+  argocd)
+    bash scripts/ci/harbor-publish.sh mirror-argocd --tailscale
+    ;;
   image-updater-canary)
     bash scripts/ci/harbor-publish.sh mirror-image-updater-canary --tailscale
     ;;
@@ -1077,7 +1142,7 @@ case "$IMAGE_SCOPE" in
 esac
 EOF
 then
-  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'3cb0b72fbb5112f579dce93efdac7d13bb4519c656cedebf61a512fed7a516b4  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'401dadc21a019cd68d232caccf1e109798422e29fa8f842712cf821cb6dc5826  scripts/ci/harbor-publish.sh' 2>/dev/null; then
     cat "$public_status"
   fi
   echo "::error::Harbor mirror failed; private transport and registry output withheld."
@@ -1181,7 +1246,7 @@ approved_tailnet_harbor_mirror if {
 	# Normalize YAML 1.1 event-key spelling without accepting mixed aliases.
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "6bb9288f3a716e7f8fef9039986fd5a94f8f1bf5e79c07486512b0bc4bbba460"
+	crypto.sha256(json.marshal(canonical)) == "550c16ed24b5e4723f2feead5ffa251e12ceb7e56f3e227b1d03e51707bee807"
 }
 
 tailnet_workflow_requested if {
@@ -1205,7 +1270,17 @@ tailnet_workflow_requested if {
 	contains(run, "--tailscale")
 }
 
-deny contains "Tailnet workflow access requires the exact reviewed production Harbor mirror contract" if {
+# The same credential is allowed only in pinned exact-main production jobs.
+approved_tailnet_octelium_catalog if {
+	input.name == "Octelium Private Kubernetes Apply"
+	count({"on", "true", true} & object.keys(input)) == 1
+	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
+	crypto.sha256(json.marshal(canonical)) == "ae1b53b4e3fb488c82a4b55fedab683375617d990da04742e1e4d799d05fb999"
+}
+
+deny contains "Tailnet workflow access requires the exact reviewed production Harbor mirror contract or an exact protected Octelium contract" if {
 	tailnet_workflow_requested
 	not approved_tailnet_harbor_mirror
+	not approved_platform_maintenance
+	not approved_tailnet_octelium_catalog
 }

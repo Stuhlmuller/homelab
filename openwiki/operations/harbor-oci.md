@@ -167,6 +167,14 @@ for the bootstrap chart's literal `global.image.tag`. The full catalog keeps
 v3.4.2 for rollback alongside v3.4.14. Use protected Harbor publication and
 authenticated pull verification before applying a new bootstrap image tag.
 
+## Historical pod image entries
+
+Argo CD can list images from retained terminal pods. A one-time GitOps Job
+removed 51 reviewed terminal ReplicaSet pods with upstream references after
+their 30-day retention period. Argo CD reported the hook succeeded, and a
+subsequent Kubernetes inventory found none of the reviewed pods. The cleanup
+preserved active pods, recent failures, and Job history.
+
 ## Helm chart publication
 
 The reviewed chart inventory in `scripts/config/harbor-helm-charts.json` pins
@@ -371,6 +379,17 @@ success did not prove Harbor version discovery worked. These hosted-runner
 timeouts do not establish the cause of the separate cluster failure. Keep
 detailed Job logs restricted because they can name private packages.
 
+The [hosted Renovate relay candidate](../../clusters/homelab/apps/traefik/renovate-registry-candidate/README.md)
+is a standalone Kustomization at zero replicas outside the active Traefik
+Application. It prepares a private TCP 443 route from the dedicated hosted
+runner to the registry-only listener, with Harbor TLS, SNI, and the token
+realm preserved. The [offline fixture](../../scripts/ci/renovate-registry-relay-test.py)
+checks that the active overlay excludes it and verifies the route and its
+identity boundary. A separate activation must verify signed Tailnet Lock
+enrollment, persistent relay state, the protected companion workflow, and a
+read-only OCI lookup plus access denials before using the route for hosted
+Renovate runs.
+
 The first manual in-cluster dry run used the default `automation` service
 identity and resolved Harbor through the shared private Traefik listener on
 8443. Destination ztunnel rejected its HBONE connections under the existing
@@ -418,6 +437,11 @@ and `publisher` robots and the public upstream-only `mirror` project with
 separate `publisher` and `pull` robots. The publisher has pull/push permissions
 and no artifact deletion; the reader has pull only. Source-controlled bootstrap
 credentials stay outside this public repository.
+
+The bootstrap Job logs fixed phase names for API readiness, project and robot
+policy, registry policy, and scan backfill. Use the last phase message to
+locate a timeout. Verify Job completion separately from the Harbor health
+endpoint, which can report healthy while bootstrap is still running.
 
 The reviewed Stage A saved plan created and metadata-verified
 `/homelab/harbor/mirror-robot-pull-password` without exposing its value. It made
@@ -510,6 +534,13 @@ The recovery command uses a temporary loopback Argo API with explicit namespace
 and Kubernetes context: CLI v3.3.6 ignores `--kube-context` during `--core`
 startup. This transport does not edit kubeconfig and is stopped on exit.
 See [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/README.md).
+The sync request uses the Application's declared targets. For an automated
+application, Argo CD checks those target strings before resolving revisions,
+so requesting an explicit Git SHA for a `main` source fails. The helper's
+preflight and postflight detect current-main drift and require the exact
+resolved revision. These checks cannot lock the branch during the sync.
+The postflight comparison accepts Argo CD's omission of an empty
+`directory.jsonnet` default on the fixed values-reference source.
 
 Grafana receives `harbor_vulnerability_critical_total` from the repository-owned
 Harbor vulnerability collector. It queries only completed scan summaries for the
@@ -587,6 +618,10 @@ missing, extra or non-inventoried sources. All modes keep reviewed-main guards,
 anonymous upstream reads, immutable digest checks and complete authenticated
 Harbor pulls with the dedicated mirror reader. They use the same fixed
 destination repositories.
+
+Homepage uses the fixed [Homepage inventory](../../scripts/config/harbor-homepage-images.json)
+at reviewed current main. The scope checks the v2.8.0 digest against the full
+catalog and requires a complete authenticated pull before the cutover.
 
 Bazarr uses `image_scope=bazarr` with the fixed
 `scripts/config/harbor-bazarr-images.json` subset: its Bazarr app image and
@@ -913,6 +948,13 @@ activate the held consumer, or clear shared recovery/advisory gates.
 Current-main source staging also applies the fresh private pull prerequisite to
 both retained NOFX subjects; its anonymous source download and alias checks
 remain independent of this fixed core-only mode.
+
+The Photon security rebuild updated curl, curl-libs and expat-libs. The
+protected publisher recorded a zero-match runtime audit, a complete
+authenticated pull and signature verification for the new image. The
+[Harbor Helm values](../../clusters/homelab/apps/harbor/values.yaml) select
+that exact tag and digest.
+[Protected publication](https://github.com/Stuhlmuller/homelab/actions/runs/45104169857)
 
 ### Cloudflared 2026.9.3 prerequisite (HOME-17)
 
@@ -1460,3 +1502,35 @@ pins the agent, Envoy, and generic operator from chart 1.20.5. The protected
 mirror workflow uses the fixed `cilium` scope and verifies the complete
 authenticated Harbor pulls before the chart can be registered. Image publication
 does not change the active CNI.
+
+## Cleanuparr image prerequisite
+
+The [Cleanuparr inventory](../../scripts/config/harbor-cleanuparr-images.json)
+pins upstream 2.11.3 by its amd64/arm64 index digest. The protected mirror
+workflow's fixed `cleanuparr` scope checks the exact catalog entry before
+credentials and verifies the complete authenticated Harbor pull. Publish it
+before the consuming application reaches main; this catalog preparation
+changes no live workload or media. See the
+[publication runbook](../../docs/harbor-image-mirroring.md#cleanuparr-publication-scope).
+
+## Core recovery placement
+
+[Harbor values](../../clusters/homelab/apps/harbor/values.yaml) pin the custom
+core to `zimaboard-0` with the existing `IfNotPresent` policy. November 30
+read-only inspection found the desired digest cached on that Ready node while
+core on `zimaboard-1` could not pull it from the unavailable registry. This
+placement preserves the image and state; verify core readiness and the registry
+authentication response after reconciliation. A reset or cleared cache still
+requires independent recovery material; this does not establish cold bootstrap.
+See [bootstrap and recovery](../../docs/harbor-image-mirroring.md#bootstrap-and-recovery).
+
+
+## Media backup image prerequisite
+
+The [media backup inventory](../../scripts/config/harbor-media-backup-images.json)
+contains immutable multi-platform images for Maintainerr, Restic, the AWS Roles
+Anywhere credential helper, and static BusyBox musl. The fixed `media-backup`
+publication scope checks all four exact entries against the full inventory and
+verifies complete authenticated Harbor pulls. The
+[publication runbook](../../docs/harbor-image-mirroring.md#media-backup-publication-scope)
+keeps this prerequisite separate from the consuming workload deployment.

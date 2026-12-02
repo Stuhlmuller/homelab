@@ -12,6 +12,11 @@ CATALOG = ROOT / "clusters/homelab/apps/uptime-kuma/monitors.json"
 PROMETHEUS = "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query"
 JSON_PATH = '(status = "success" and $count(data.result) = 1 and data.result[0].value[1] = "1") ? "1" : "0"'
 KEY = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
+# Review schedule and tolerated successful-run age together with each owning CronJob.
+SCHEDULE_CONTRACTS = {
+    ("automation", "renovate"): ("0 * * * *", 7200),
+    ("media", "media-cloud-backup"): ("30 5 * * *", 129600),
+}
 APP_FIELDS = {"id", "lifecycle", "source", "reason", "monitorIds"}
 MONITOR_FIELDS = {
     "key",
@@ -273,11 +278,14 @@ def validate(catalog, root=ROOT, live_names=()):
                     )
             if m.get("workloads"):
                 require(m["sourceSignals"] == signals_for(m["workloads"]), "workload source cadence/identity changed")
-            if any(w["kind"] == "cronjob" for w in m.get("workloads", [])):
-                require(
-                    m.get("schedule") == "0 * * * *" and m.get("successAgeSeconds") == 7200,
-                    "scheduled success contract required",
-                )
+            for workload in m.get("workloads", []):
+                if workload["kind"] == "cronjob":
+                    expected_schedule = SCHEDULE_CONTRACTS.get((workload["namespace"], workload["name"]))
+                    require(
+                        expected_schedule is not None
+                        and (m.get("schedule"), m.get("successAgeSeconds")) == expected_schedule,
+                        "scheduled success contract required",
+                    )
             query = health_query(m["sourceSignals"], m.get("workloads"), m.get("successAgeSeconds"))
             require(
                 m["target"]["method"] == "POST"
