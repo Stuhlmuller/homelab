@@ -1,8 +1,3 @@
-output "bucket_name" {
-  description = "Dedicated private backup bucket."
-  value       = aws_s3_bucket.backup.id
-}
-
 output "repository" {
   description = "Non-secret Restic repository URL."
   value       = local.repository

@@ -57,6 +57,7 @@ python3 -I scripts/ci/terragrunt-app-equivalence-test.py
 python3 -I scripts/ci/mastodon-release-check-test.py
 python3 -I scripts/ci/litellm-release-check-test.py
 python3 -I scripts/ci/descheduler-release-check-test.py
+python3 -I scripts/ci/qnap-pvc-canary-test.py
 python3 -I scripts/ci/mastodon-smtp-credential-test.py
 python3 -I scripts/ci/mastodon-public-dns-test.py
 python3 -I scripts/ci/public-dns-validate-test.py
@@ -122,6 +123,7 @@ python3 -I scripts/ci/bazarr-bootstrap-test.py
 python3 -I scripts/ci/cleanuparr-bootstrap-test.py
 node --test scripts/ci/maintainerr-bootstrap-test.mjs
 python3 -I scripts/ci/media-backup-test.py
+python3 -I scripts/ci/retire-media-bucket-test.py
 python3 -I scripts/ci/nas-media-permissions-test.py
 python3 -I scripts/ci/arr-playback-policy-test.py
 python3 -I scripts/ci/harbor-bootstrap-test.py
@@ -1162,7 +1164,7 @@ done <<'EOF'
 .github/workflows/deployment-checks.yml 2cfeeda43c50b922216f047a7eb7cdeb65d76a1f3a8ad0f73d1333db956c14da
 .github/workflows/entra-oidc-verify.yml 9e88a954b35170d65ee55ebec2abf383a3cdb9f30509b06fd7d9cac490423685
 .github/workflows/harbor-core-images.yml d9acd1981aec36e8e86d369c66e3b59e3653a12c990e3e6192da92bcf2e6ff9f
-.github/workflows/harbor-mirror.yml 1f95e0b98640990a38825aed08d7edda9b0bc341b34b410c04ba9cc161fe729e
+.github/workflows/harbor-mirror.yml 4276aeb531dc37eff7c900340dd62df0e17d8323c1f45b03c5caea6b1f488097
 .github/workflows/harbor-native-chainguard-receipt-provenance.yml 02b894878aa7b4a6d165f1e5d91cf659e7206a5bd8f33ccb64892373c612fa38
 .github/workflows/harbor-native-chainguard-receipt.yml c388da307b80856bdc992369e74a450c77624ddcd4e209fd41390baf592d3220
 .github/workflows/langfuse-postgres-checkpoint.yml 594136a7804846bcf9f4e4ad9b95db47446b43f89901eeb1b1e1471140e5ed42

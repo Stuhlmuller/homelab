@@ -144,6 +144,10 @@ cd "$repository_root"
 [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
 if "$cordium_publication"; then
   bash scripts/ci/cordium-publication-source.sh
+elif [[ "$mode" == mirror ]]; then
+  mirror_scope="${1#mirror-}"
+  [[ "$1" == mirror ]] && mirror_scope=all
+  bash scripts/ci/harbor-publication-source.sh "$mirror_scope"
 else
   [[ "$(git ls-remote https://github.com/Stuhlmuller/homelab.git refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
 fi

@@ -232,12 +232,20 @@ retain registry blobs together with Harbor database/encryption-key backups.
    Secrets to reconcile it and Harbor's PostSync bootstrap to finish
    Synced/Healthy before publication. The parameter alone does not create a
    Harbor robot, enable authenticated receipts, or change Talos.
-2. Run the protected copy workflow against exact reviewed current `main`:
+2. Dispatch the protected copy workflow with the exact reviewed current `main`
+   SHA. The checkout and receipt stay on that SHA throughout the run.
 
    ```sh
    reviewed_sha=$(git rev-parse HEAD)
    gh workflow run harbor-mirror.yml --ref main -f expected_sha="$reviewed_sha"
    ```
+
+   Before credentials and again before copying, the
+   [source guard](../scripts/ci/harbor-publication-source.sh) checks current
+   `main`. Regular scopes can continue from a proven ancestor when the workflow,
+   publisher, tools, policies, full inventory and selected scope are identical.
+   Dispatch again after a change to any of those inputs. The mutable image
+   updater canary still requires exact current `main`.
 
    For the Traefik ingress prerequisite, use the fixed two-image scope already
    selected from the full reviewed catalog:
@@ -421,7 +429,8 @@ retain registry blobs together with Harbor database/encryption-key backups.
    successful `main` dispatch on an ancestor is reusable only when its publication
    bundle is byte-identical to current reviewed `main`: `scripts/config/harbor-images.json`,
    `.github/workflows/harbor-mirror.yml`, `scripts/ci/harbor-publish.sh`,
-   `scripts/ci/install-kubeconfig.sh`, `flake.nix`, and `flake.lock`. A scoped
+   `scripts/ci/harbor-publication-source.sh`, `scripts/ci/install-kubeconfig.sh`,
+   `flake.nix`, and `flake.lock`. A scoped
    receipt additionally requires the same selected scope and byte-identical
    scope inventory (for Traefik, `scripts/config/harbor-traefik-images.json`).
    Run titles record the scope and full commit: `Mirror traefik @ <SHA>`, for
@@ -429,8 +438,7 @@ retain registry blobs together with Harbor database/encryption-key backups.
    title for full-catalog provenance; scoped or older untitled runs do not
    qualify. Publish `image_scope=all` if that evidence is absent.
    Missing commit history or blobs cannot establish that evidence. Probe or docs
-   changes alone therefore do not require another full image copy. New workflow
-   dispatches and credential access still require exact current `main`.
+   changes alone therefore do not require another full image copy.
    A running Harbor UI or manifest request alone does not prove complete copies.
    Missing artifacts are staged through an anonymous all-platform source download
    (`upstream-download`) and exact original-manifest hash check (`upstream-verify`)

@@ -13,6 +13,13 @@ locals {
 
 terraform {
   source = "${dirname(find_in_parent_folders("root.hcl"))}/terragrunt-catalog/modules/aws-media-backup"
+  before_hook "retire_media_repository" {
+    commands = ["apply"]
+    execute = concat(
+      ["python3", "-I", "${get_repo_root()}/IaC/terragrunt-catalog/modules/aws-media-backup/before_apply.py"],
+      get_terraform_cli_args()
+    )
+  }
 }
 
 generate "aws_provider" {
