@@ -36,17 +36,19 @@ prose does not change pipeline behavior.
   commit statuses, so pull-request code cannot forge the protected native
   Chainguard receipt provenance status. Repository-specific blocking checks
   remain in `Terragrunt Gate` and `validate`.
-- `Terragrunt Plan` runs on pull requests targeting `main`. Its unprivileged static job
-  detects live-plan scope, runs static checks, Checkov, and rendered Conftest
-  policies. This job also owns the PR's signed offline Nix checks. The
-  `validate` workflow verifies those same outputs on pushes to `main`.
+- `Terragrunt Plan` runs on pull requests targeting `main`. Its unprivileged
+  scope job detects whether the protected live plan is needed.
   Only trusted same-repository changes to the plan workflow,
   `IaC/**`, flake inputs, OpenTofu/Terragrunt policy inputs, or live-plan helper
   scripts enter the protected `homelab-plan` environment, connect through
   Octelium, and stream the live Terragrunt plan to the Actions log. Other
   changes skip the protected live job. The always-present `Terragrunt Gate`
-  checks the static result and the expected live job result. It records why
+  checks scope detection and the expected live job result. It records why
   the live job was skipped and rejects runtime changes from forks.
+- The required `validate / repo` job verifies signed offline Nix outputs on
+  pull requests and pushes to `main`. On pull requests it also runs static
+  checks, including Checkov and rendered Conftest policies, in parallel with
+  Terragrunt Plan.
 - `validate` compares the PR merge tree with the event's base commit before
   scheduling the isolated image admission, network enforcement, and Harbor
   Core runtime checks. Each check runs for its own inputs and shared flake
@@ -92,10 +94,11 @@ run because the results apply to an earlier revision. Branch and path filters
 still decide which workflows start. Push, scheduled and manually dispatched
 runs use separate groups where they share a workflow with these PR checks.
 
-Terragrunt and Release runs are exempt from supersession. Terragrunt Plan
-queues runs per PR, and Terragrunt Apply and release publication queue jobs
-behind their existing locks. GitHub allows up to 100 pending entries per
-concurrency group with `queue: max`. Terragrunt Apply Request runs
+Terragrunt and Release runs are exempt from supersession. Terragrunt static
+checks can start for each PR revision while the preceding live plan runs.
+Protected live plans still queue per PR. Terragrunt Apply and release
+publication queue jobs behind their existing locks. GitHub allows up to 100
+pending entries per concurrency group with `queue: max`. Terragrunt Apply Request runs
 independently. GitHub manages scheduling for Code Quality scans.
 
 ## Release publication
@@ -196,9 +199,11 @@ checks remain fresh.
   and blocks branch deletion and force pushes. The required checks in ruleset
   `14700233` are `policy-bot: main`, `Lint`, `repo`, `Analyze (python)`,
   `analyze-actions`, and `Terragrunt Gate`. `github-iac` owns this ruleset.
-- The live Terragrunt plan job retains its Actions development-shell cache.
-  Static jobs use the signed binary cache instead of restoring an
-  arbitrary Nix store; see [cache trust and freshness](nix-cache.md#ci-trust-and-freshness).
+- The live Terragrunt plan and `validate` jobs reuse Nix dependencies from
+  GitHub Actions caches. Offline validation uses the signed binary cache.
+  The `validate` repository job on `main` populates the Actions cache after
+  offline verification and successful validation.
+  See [cache trust and freshness](nix-cache.md#ci-trust-and-freshness).
 - GitHub token permissions default to none. Jobs opt in to `contents: read`,
   and live Terragrunt jobs request `id-token: write`. No credentialed plan job
   can write to pull requests or another public GitHub surface.
@@ -312,18 +317,13 @@ checks remain fresh.
   prerequisite first. Explicit manual dispatches can still reconcile their
   requested unit when the comparison range is empty.
 
-## Terragrunt Gate Ruleset Rollout
+## Terragrunt Gate Verification
 
-1. Merge the workflow change while `Terragrunt Gate` is not required.
-2. From the merged `main` workflow, observe a same-repository PR with no live
-   inputs. `Static Policy And Security Checks` and `Terragrunt Gate` must
-   pass, and `Terragrunt Plan` must be skipped.
-3. Observe a trusted PR with live inputs. `Terragrunt Gate` must remain blocked until the protected
-   `Terragrunt Plan` succeeds. A fork must emit the gate without receiving the
-   protected environment or a write token.
-4. Add the exact `Terragrunt Gate` Actions context to ruleset `14700233` without
-   changing its existing checks, then refresh a no-live-plan PR and confirm the
-   strict ruleset does not deadlock.
+Ruleset `14700233` requires both `repo` and `Terragrunt Gate`. A PR without
+live inputs must pass both checks with the protected plan skipped. A trusted
+PR with live inputs must pass the protected plan before its Terragrunt Gate
+can succeed. Forks run repository validation and emit the gate without
+receiving the protected environment or a write token.
 
 References:
 
@@ -635,10 +635,9 @@ credential recovery block.
 
 ## Private Cluster-Access Catalog Rollout
 
-Use the focused workflow for changes to
-`homelab-private-kubernetes-access`, `kubernetes-api.homelab`,
-`homelab-private-talos-access`, or `talos-api.homelab`. From a clean checkout at
-the current `main` commit and an authenticated Octelium administrator session:
+Use the focused workflow for the private Kubernetes, private Talos, and
+protected Talos CI Policies and Services. Run it from a clean checkout at
+the current `main` commit with an authenticated Octelium administrator session.
 
 ```sh
 nix develop --command bash scripts/octelium-private-kubernetes-credential.sh rollout
@@ -650,14 +649,28 @@ its deliberately expired timestamp with a 30-minute expiry. It verifies the
 complete live Credential spec, clears older Sessions, and rotates the token
 directly into the `homelab-production` secret without printing it. It binds the
 watch to the uniquely identified run it dispatched. The workflow extracts only
-those four reviewed objects, applies without `--prune`, then requires the second
-identical apply to report no changes. On success, failure, or interrupt,
+the six reviewed Policies and Services, applies without `--prune`, and
+requires the second identical apply to report no changes. On success, failure, or interrupt,
 cleanup removes any unused Credential, clears and verifies Sessions, and deletes
 and verifies the GitHub secret. For an emergency cleanup retry, run:
 
 ```sh
 nix develop --command bash scripts/octelium-private-kubernetes-credential.sh revoke
 ```
+
+The protected catalog job joins the tailnet with the existing production
+`TAILSCALE_AUTH_KEY` and verifies the `tag:homelab-ci-apply` identity. It
+requires private DNS answers for the Octelium API that match a tailnet
+ingress peer before login. The Platform Maintenance stages that use the
+Octelium Talos tunnel share that check. Both jobs log out after use.
+
+The reconciliation step keeps raw output private. Its fixed exit codes
+identify the failed phase: 10 missing catalog credential, 11 catalog
+selection or temporary setup, 12 pinned CLI preparation, 13 login, 14
+current-main verification, 15 initial apply, 16 repeat apply, and 17
+non-empty repeat diff. Octelium login returns 18 for unauthenticated,
+19 for permission denied, 20 for unavailable or deadline exceeded, and 21
+for invalid arguments. Other login failures keep code 13.
 
 This lane does not run Terragrunt or advance its successful full-apply
 checkpoint. Roll back through a PR that restores the prior Policies or Services,

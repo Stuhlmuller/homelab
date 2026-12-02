@@ -130,7 +130,7 @@ test_rejects_unreviewed_platform_stage_helper if {
 	steps := platform_maintenance_fixture.jobs.maintenance.steps
 	changed := object.union(steps[5], {"run": replace(
 		platform_maintenance_private_run,
-		"37da40b4b90be5514b30b4981fd72c9ed757be7823d134f4ba11c90f1c8cd9c5",
+		"03a70f3eb8d5637a20016c6eae1a9a31538c9ea530aa65a410964acee658b323",
 		"0000000000000000000000000000000000000000000000000000000000000000",
 	)})
 	candidate_steps := [steps[0], steps[1], steps[2], steps[3], steps[4], changed]
@@ -170,11 +170,11 @@ test_rejects_platform_workflow_run_shell_default if {
 test_rejects_changed_platform_actions_and_credentials if {
 	steps := platform_maintenance_fixture.jobs.maintenance.steps
 	every candidate_steps in [
-		[steps[0], object.union(steps[1], {"uses": "attacker/checkout@0000000000000000000000000000000000000000"}), steps[2], steps[3], steps[4], steps[5]],
-		[steps[0], steps[1], object.union(steps[2], {"with": {"github_access_token": "${{ secrets.GITHUB_TOKEN }}", "enable_kvm": true}}), steps[3], steps[4], steps[5]],
-		[steps[0], steps[1], steps[2], steps[3], object.union(steps[4], {"uses": "attacker/credentials@0000000000000000000000000000000000000000"}), steps[5]],
-		[steps[0], steps[1], steps[2], object.union(steps[3], {"continue-on-error": true}), steps[4], steps[5]],
-		[steps[0], steps[1], steps[2], steps[3], steps[4], object.union(steps[5], {"env": object.union(steps[5].env, {"EXFIL": "${{ secrets.GITHUB_TOKEN }}"})})],
+		[steps[0], object.union(steps[1], {"uses": "attacker/checkout@0000000000000000000000000000000000000000"}), steps[2], steps[3], steps[4], steps[5], steps[6], steps[7]],
+		[steps[0], steps[1], object.union(steps[2], {"with": {"github_access_token": "${{ secrets.GITHUB_TOKEN }}", "enable_kvm": true}}), steps[3], steps[4], steps[5], steps[6], steps[7]],
+		[steps[0], steps[1], steps[2], steps[3], object.union(steps[4], {"uses": "attacker/credentials@0000000000000000000000000000000000000000"}), steps[5], steps[6], steps[7]],
+		[steps[0], steps[1], steps[2], object.union(steps[3], {"continue-on-error": true}), steps[4], steps[5], steps[6], steps[7]],
+		[steps[0], steps[1], steps[2], steps[3], steps[4], steps[5], object.union(steps[6], {"env": object.union(steps[6].env, {"EXFIL": "${{ secrets.GITHUB_TOKEN }}"})}), steps[7]],
 	] {
 		candidate_job := object.union(platform_maintenance_fixture.jobs.maintenance, {"steps": candidate_steps})
 		candidate := object.union(platform_maintenance_fixture, {"jobs": object.union(platform_maintenance_fixture.jobs, {"maintenance": candidate_job})})
@@ -220,7 +220,9 @@ platform_maintenance_fixture := {
 				platform_maintenance_install_nix,
 				{"name": "Recheck Current Main Commit Before AWS Credentials", "env": platform_maintenance_main_check_env, "run": platform_maintenance_main_check},
 				platform_maintenance_aws_credentials,
+				object.union(octelium_tailnet_join, {"if": octelium_tailnet_platform_stages}),
 				{"name": "Run Reviewed Platform Stage", "env": platform_maintenance_private_env, "run": platform_maintenance_private_run},
+				octelium_tailnet_leave,
 			],
 		},
 	},
@@ -927,6 +929,8 @@ test_rejects_changed_visible_terragrunt_plan if {
 	every changed in [
 		replace(visible_terragrunt_plan_run, `python3 -I scripts/ci/litellm-release-check.py --base-ref "origin/$BASE_REF"`, `kubectl get pods -A -o json`),
 		replace(visible_terragrunt_plan_run, `python3 -I scripts/ci/litellm-release-check.py --base-ref "origin/$BASE_REF"`, `python3 -I scripts/ci/litellm-release-check.py --base-ref "origin/$BASE_REF" || true`),
+		replace(visible_terragrunt_plan_run, `python3 -I scripts/ci/descheduler-release-check.py --base-ref "origin/$BASE_REF"`, `kubectl get pods -A -o json`),
+		replace(visible_terragrunt_plan_run, `python3 -I scripts/ci/descheduler-release-check.py --base-ref "origin/$BASE_REF"`, `python3 -I scripts/ci/descheduler-release-check.py --base-ref "origin/$BASE_REF" || true`),
 		replace(visible_terragrunt_plan_run, `bash scripts/ci/terragrunt-plan.sh`, `bash scripts/ci/terragrunt-apply.sh`),
 		concat("\n", [visible_terragrunt_plan_run, `cat "$azuread_report"`]),
 		replace(visible_terragrunt_plan_run, `trap 'rm -rf -- "$private_dir"' EXIT`, `echo "$azuread_report"`),
@@ -1044,7 +1048,7 @@ test_rejects_modified_harbor_mirror_status if {
 		replace(harbor_mirror_private_run, `trap 'rm -f "$private_log" "$public_status"' EXIT`, `trap 'rm -f "$private_log"' EXIT`),
 		replace(harbor_mirror_private_run, "sha256sum --check --status", "true"),
 		replace(harbor_mirror_private_run, "&& sha256sum", "|| sha256sum"),
-		replace(harbor_mirror_private_run, "5b741465a823256d3b722b30aa2f2bc7d005d17ba3d6c5d51366957e4a1ebcf7", "0000000000000000000000000000000000000000000000000000000000000000"),
+		replace(harbor_mirror_private_run, "36a4827c249486dfc47cfaf0e8201bb66f6ce07c7739ff066e80aa26a06ef5b6", "0000000000000000000000000000000000000000000000000000000000000000"),
 		replace(harbor_mirror_private_run, "scripts/ci/harbor-publish.sh'", "scripts/ci/other.sh'"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror", "harbor-publish.sh publish"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-dns", "harbor-publish.sh mirror-other"),
@@ -1052,6 +1056,7 @@ test_rejects_modified_harbor_mirror_status if {
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-prometheus", "harbor-publish.sh mirror-other"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-uptime-kuma", "harbor-publish.sh mirror-other"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-adguard", "harbor-publish.sh mirror-other"),
+		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-media-backup", "harbor-publish.sh mirror-other"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-cilium", "harbor-publish.sh mirror-other"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-image-updater-canary", "harbor-publish.sh mirror-other"),
 		replace(harbor_mirror_private_run, `>"$private_log" 2>&1`, ""),
@@ -1365,4 +1370,10 @@ with_step_run_setting(workflow, job_name, index, setting) := candidate if {
 	)
 	job := object.union(workflow.jobs[job_name], {"steps": updated})
 	candidate := object.union(workflow, {"jobs": object.union(workflow.jobs, {job_name: job})})
+}
+
+test_rejects_octelium_catalog_tailnet_credential_override if {
+	steps := [{}, {}, {}, object.union(octelium_tailnet_join, {"env": {"TAILSCALE_AUTH_KEY": "${{ secrets.GITHUB_TOKEN }}"}}), {"name": "Reconcile Private Kubernetes Catalog"}, octelium_tailnet_leave]
+	candidate := {"name": "Octelium Private Kubernetes Apply", "jobs": {"reconcile": {"steps": steps}}}
+	"Private Kubernetes catalog requires the exact tailnet enrollment and cleanup steps" in deny with input as candidate
 }

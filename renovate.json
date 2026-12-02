@@ -48,7 +48,7 @@
       "matchStrings": [
         "repoURL\\s*=\\s*\"(?<registryUrl>https://[^\"\\s]+)\"\\s+chart\\s*=\\s*\"(?<chart>[^\"\\s]+)\"[^{}]*?targetRevision\\s*=\\s*\"(?<currentValue>[^\"\\s]+)\"",
         "repoURL\\s*=\\s*\"(?<repository>[^\":\\s]+)\"\\s+chart\\s*=\\s*\"(?<chart>[^\"\\s]+)\"[^{}]*?targetRevision\\s*=\\s*\"(?<currentValue>[^\"\\s]+)\"",
-        "repository\\s*=\\s*\"(?<registryUrl>https://[^\"\\s]+)\"\\s+chart\\s*=\\s*\"(?<chart>[^\"\\s]+)\"\\s+chart_version\\s*=\\s*\"(?<currentValue>[^\"\\s]+)\""
+        "repository\\s*=\\s*\"(?<registryUrl>https://[^\"\\s]+)\"\\s+chart\\s*=\\s*\"(?<chart>[^\"\\s]+)\"\\s+(?:chart_)?version\\s*=\\s*\"(?<currentValue>[^\"\\s]+)\""
       ],
       "datasourceTemplate": "{{#if registryUrl}}helm{{else}}docker{{/if}}",
       "depNameTemplate": "{{#if registryUrl}}{{{chart}}}{{else}}{{{repository}}}/{{{chart}}}{{/if}}",

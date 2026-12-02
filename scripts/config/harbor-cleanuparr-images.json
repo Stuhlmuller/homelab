@@ -1,0 +1,7 @@
+{
+  "images": [
+    {
+      "source": "ghcr.io/cleanuparr/cleanuparr:2.11.3@sha256:cdfeff21366be8a1018b90af9e98467f555ace2b738a5a50961546bdf673c1f5"
+    }
+  ]
+}

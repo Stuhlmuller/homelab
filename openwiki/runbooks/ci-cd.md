@@ -62,8 +62,8 @@ sources:
     resource: repo://scripts/ci/octelium-private-kubernetes-apply-test.py
   - id: openwiki-source-2b445535596913b662665f3c
     resource: repo://scripts/ci/octelium-private-kubernetes-apply.sh
-  - id: openwiki-source-020791e1237c864b31f43a39
-    resource: repo://scripts/ci/offline-static-checks.sh
+  - id: openwiki-source-c7852b586f8f1a45684f7ab4
+    resource: repo://scripts/ci/offline-checks.sh
   - id: openwiki-source-d0de55404aabd71445d94e5a
     resource: repo://scripts/ci/openclaw-enterprise-download.py
   - id: openwiki-source-8483d28614308625b1073872
@@ -112,9 +112,9 @@ while desired state stays in repository-owned files.
 
 The production apply rejects a dispatch whose SHA is no longer current `main`.
 It rechecks `main` before each live import or apply. Terragrunt's root hook
-repeats the check for each unit in a multi-unit apply, and the Argo CD
-bootstrap hook checks before each self-management manifest write. A failed
-lookup stops the write. These source guards await a live apply run.
+repeats the check for each unit in a multi-unit apply. A failed lookup stops
+the apply. The Argo CD install unit orders the controller release before the
+root registration release and rechecks `main` before submitting the root resources.
 
 The Octelium catalog stages a separate `homelab-ci-plan` User and a
 read-or-dry-run Policy for `kubernetes-api-ci`. Merging the source neither
@@ -306,7 +306,7 @@ isolation.
 
 See [Validation Gates](../operations/validation-gates.md) and [GitOps Flow](../architecture/gitops-flow.md).
 
-Cordium runner bootstrap is staged as separate exact-main workflows for
+Cordium runner bootstrap is staged as separate workflows from reviewed main for
 credential intake, fixed image builds, protected Harbor publication, and a
 canary. The controller would provision one JIT runner per job with private
 file-backed credentials and verify Workspace, Kubernetes, and GitHub cleanup.

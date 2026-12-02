@@ -8,6 +8,7 @@ repo_root="$(pwd)"
 source "${script_dir}/terragrunt-filter-base.sh"
 
 cleanup_dirs=()
+ssm_prerequisites_applied=false
 
 cleanup_temp_dirs() {
   local temp_dir
@@ -164,6 +165,7 @@ plan_and_apply_ssm_prerequisites() {
     verify_current_main_commit
     terragrunt apply -no-color plan.out
   )
+  ssm_prerequisites_applied=true
   echo "::endgroup::"
 }
 
@@ -205,6 +207,36 @@ plan_and_apply_application_backup_storage() {
   )
 }
 
+verify_media_backup_prerequisites() {
+  echo "::group::Media backup prerequisites"
+  kubectl get namespace media -o name >/dev/null
+  kubectl -n argocd get appproject homelab-workloads -o json | jq -e '
+    .spec |
+    (.sourceRepos | index("https://github.com/Stuhlmuller/homelab.git") != null) and
+    any(.destinations[]; .namespace == "media" and .server == "https://kubernetes.default.svc")
+  ' >/dev/null
+  kubectl -n argocd get applications cert-manager platform-storage external-secrets -o json | jq -e '
+    (.items | length == 3) and
+    all(.items[]; .status.sync.status == "Synced" and .status.health.status == "Healthy")
+  ' >/dev/null
+  kubectl wait --for=condition=Established --timeout=0s \
+    crd/certificates.cert-manager.io crd/issuers.cert-manager.io \
+    crd/externalsecrets.external-secrets.io crd/clustersecretstores.external-secrets.io
+  kubectl wait --for=condition=Ready --timeout=0s clustersecretstore/aws-ssm
+  kubectl get clustersecretstore aws-ssm -o json | jq -e '
+    any(.spec.conditions[]?.namespaces[]?; . == "media")
+  ' >/dev/null
+  kubectl -n media get pvc media-movies media-tv -o json | jq -e '
+    (.items | length == 2) and all(.items[]; .status.phase == "Bound")
+  ' >/dev/null
+  # IAM Roles Anywhere and its trust material are administrator-owned. The
+  # workload CI role only consumes the operator-created runtime contracts.
+  kubectl -n media get configmap homelab-media-backup-runtime -o json | jq -e '
+    .data.repository == "s3:s3.us-east-1.amazonaws.com/homelab-media-backups-716182248480-us-east-1/restic/"
+  ' >/dev/null
+  echo "::endgroup::"
+}
+
 plan_and_apply_argocd_apps() {
   local filters=() plan_json_files=()
   local live_apps=""
@@ -236,6 +268,18 @@ plan_and_apply_argocd_apps() {
     return
   fi
 
+  if [[ -z "${TERRAGRUNT_ARGOCD_APP:-}" ]]; then
+    for app_unit in "${filters[@]}"; do
+      if [[ "$app_unit" == "./media-backup/argocd" ]]; then
+        verify_media_backup_prerequisites
+        if [[ "$ssm_prerequisites_applied" == false ]]; then
+          plan_and_apply_ssm_prerequisites
+        fi
+        break
+      fi
+    done
+  fi
+
   plan_dir="$(mktemp -d "${RUNNER_TEMP:-/tmp}/terragrunt-argocd-apps.XXXXXX")"
   cleanup_dirs+=("$plan_dir")
   (
@@ -256,6 +300,13 @@ plan_and_apply_argocd_apps() {
   conftest test --policy policy --output github "${plan_json_files[@]}"
   python3 -I scripts/ci/argocd-registration-plan-check.py \
     --existing-only "$existing_argocd_only" "${plan_json_files[@]}"
+
+  for app_unit in "${filters[@]}"; do
+    if [[ "$app_unit" == "./descheduler/argocd" ]]; then
+      python3 -I scripts/ci/descheduler-release-check.py --activation-preflight
+      break
+    fi
+  done
 
   (
     cd IaC/homelab/us-west-2/apps
@@ -298,7 +349,11 @@ repair_argocd_app_state_unit="$(
   cd IaC/homelab/us-west-2/apps
   terragrunt_argocd_app_state_repair_unit
 )"
-if [[ "${TERRAGRUNT_ARGOCD_APP:-}" == "langfuse" || "${TERRAGRUNT_ARGOCD_APP:-}" == "litellm" || "${TERRAGRUNT_ARGOCD_APP:-}" == "fleet" || "${TERRAGRUNT_ARGOCD_APP:-}" == "mastodon" || "${TERRAGRUNT_ARGOCD_APP:-}" == "traefik" || "${TERRAGRUNT_ARGOCD_APP:-}" == "codex-cloud-signer" || "${TERRAGRUNT_ARGOCD_APP:-}" == "uptime-kuma" || "${TERRAGRUNT_ARGOCD_APP:-}" == "adguard" ]]; then
+if [[ "${TERRAGRUNT_ARGOCD_APP:-}" == "media-backup" ]]; then
+  (cd IaC/homelab/us-west-2/apps && terragrunt_argocd_app_filter) >/dev/null
+  verify_media_backup_prerequisites
+fi
+if [[ "${TERRAGRUNT_ARGOCD_APP:-}" == "langfuse" || "${TERRAGRUNT_ARGOCD_APP:-}" == "litellm" || "${TERRAGRUNT_ARGOCD_APP:-}" == "fleet" || "${TERRAGRUNT_ARGOCD_APP:-}" == "mastodon" || "${TERRAGRUNT_ARGOCD_APP:-}" == "traefik" || "${TERRAGRUNT_ARGOCD_APP:-}" == "codex-cloud-signer" || "${TERRAGRUNT_ARGOCD_APP:-}" == "uptime-kuma" || "${TERRAGRUNT_ARGOCD_APP:-}" == "immich" || "${TERRAGRUNT_ARGOCD_APP:-}" == "adguard" ]]; then
   # This path skips bootstrap/platform reconciliation. Fail before any state
   # repair, import or apply if those existing prerequisites are not ready.
   (cd IaC/homelab/us-west-2/apps && terragrunt_argocd_app_filter) >/dev/null
@@ -312,6 +367,8 @@ if [[ "${TERRAGRUNT_ARGOCD_APP:-}" == "langfuse" || "${TERRAGRUNT_ARGOCD_APP:-}"
   if [[ "$TERRAGRUNT_ARGOCD_APP" == "uptime-kuma" ]]; then
     target_namespace=monitoring
     kubectl get namespace monitoring -o name >/dev/null
+  fi
+  if [[ "$TERRAGRUNT_ARGOCD_APP" == "uptime-kuma" || "$TERRAGRUNT_ARGOCD_APP" == "immich" ]]; then
     # Local state is created by the app overlay, but its selected node must
     # already be schedulable and healthy before any secret/state mutation.
     kubectl get node acer -o json | jq -e '
@@ -332,7 +389,7 @@ if [[ "${TERRAGRUNT_ARGOCD_APP:-}" == "langfuse" || "${TERRAGRUNT_ARGOCD_APP:-}"
     (($app != "traefik" and $app != "uptime-kuma") or (.sourceRepos | index("https://bjw-s-labs.github.io/helm-charts") != null)) and
     any(.destinations[]; .namespace == $namespace and .server == "https://kubernetes.default.svc") and
     ($app == "codex-cloud-signer" or $app == "adguard" or any(.clusterResourceWhitelist[]; .group == "" and .kind == "Namespace")) and
-    (($app != "mastodon" and $app != "uptime-kuma") or (
+    (($app != "mastodon" and $app != "uptime-kuma" and $app != "immich") or (
       any(.clusterResourceWhitelist[]; .group == "" and .kind == "PersistentVolume") and
       any(.clusterResourceWhitelist[]; .group == "storage.k8s.io" and .kind == "StorageClass")
     ))
@@ -348,6 +405,8 @@ if [[ "${TERRAGRUNT_ARGOCD_APP:-}" == "langfuse" || "${TERRAGRUNT_ARGOCD_APP:-}"
     prerequisite_apps+=(octelium-public)
   elif [[ "$TERRAGRUNT_ARGOCD_APP" == "uptime-kuma" ]]; then
     prerequisite_apps+=(prometheus traefik)
+  elif [[ "$TERRAGRUNT_ARGOCD_APP" == "immich" ]]; then
+    prerequisite_apps+=(traefik tailnet-dns)
   elif [[ "$TERRAGRUNT_ARGOCD_APP" == "fleet" ]]; then
     prerequisite_apps+=(traefik)
   fi
@@ -396,7 +455,7 @@ if [[ "${TERRAGRUNT_ARGOCD_APP:-}" == "langfuse" || "${TERRAGRUNT_ARGOCD_APP:-}"
     kubectl wait --for=condition=Ready --timeout=0s clusterissuer/letsencrypt-cloudflare
   else
     kubectl wait --for=condition=Ready --timeout=0s clustersecretstore/aws-ssm
-    if [[ "$TERRAGRUNT_ARGOCD_APP" == "litellm" || "$TERRAGRUNT_ARGOCD_APP" == "fleet" || "$TERRAGRUNT_ARGOCD_APP" == "mastodon" || "$TERRAGRUNT_ARGOCD_APP" == "codex-cloud-signer" || "$TERRAGRUNT_ARGOCD_APP" == "uptime-kuma" || "${TERRAGRUNT_ARGOCD_APP:-}" == "adguard" ]]; then
+    if [[ "$TERRAGRUNT_ARGOCD_APP" == "immich" || "$TERRAGRUNT_ARGOCD_APP" == "litellm" || "$TERRAGRUNT_ARGOCD_APP" == "fleet" || "$TERRAGRUNT_ARGOCD_APP" == "mastodon" || "$TERRAGRUNT_ARGOCD_APP" == "codex-cloud-signer" || "$TERRAGRUNT_ARGOCD_APP" == "uptime-kuma" || "${TERRAGRUNT_ARGOCD_APP:-}" == "adguard" ]]; then
       kubectl get clustersecretstore aws-ssm -o json | jq -e --arg app "$target_namespace" '
         any(.spec.conditions[]?.namespaces[]?; . == $app)
       ' >/dev/null
@@ -434,7 +493,9 @@ fi
 if [[ -n "${TERRAGRUNT_ARGOCD_APP:-}" ]]; then
   if [[ "$TERRAGRUNT_ARGOCD_APP" == "langfuse" ]]; then
     plan_and_apply_langfuse_prerequisites
-  elif [[ "$TERRAGRUNT_ARGOCD_APP" == "litellm" || "$TERRAGRUNT_ARGOCD_APP" == "fleet" || "$TERRAGRUNT_ARGOCD_APP" == "mastodon" || "$TERRAGRUNT_ARGOCD_APP" == "codex-cloud-signer" || "$TERRAGRUNT_ARGOCD_APP" == "uptime-kuma" || "${TERRAGRUNT_ARGOCD_APP:-}" == "adguard" || "$TERRAGRUNT_ARGOCD_APP" == "kagent" ]]; then
+  elif [[ "$TERRAGRUNT_ARGOCD_APP" == "media-backup" ]]; then
+    plan_and_apply_ssm_prerequisites
+  elif [[ "$TERRAGRUNT_ARGOCD_APP" == "immich" || "$TERRAGRUNT_ARGOCD_APP" == "litellm" || "$TERRAGRUNT_ARGOCD_APP" == "fleet" || "$TERRAGRUNT_ARGOCD_APP" == "mastodon" || "$TERRAGRUNT_ARGOCD_APP" == "codex-cloud-signer" || "$TERRAGRUNT_ARGOCD_APP" == "uptime-kuma" || "${TERRAGRUNT_ARGOCD_APP:-}" == "adguard" || "$TERRAGRUNT_ARGOCD_APP" == "kagent" ]]; then
     plan_and_apply_ssm_prerequisites
   fi
   echo "::group::Targeted Argo CD Application registration apply"
@@ -505,6 +566,7 @@ if terragrunt_active_unit_affected "IaC/homelab/us-west-2/shared/kubernetes-node
     terragrunt plan -out plan.out -no-color
     terragrunt --log-disable show -json plan.out >plan.json
     conftest test --policy "${repo_root}/policy" --output github plan.json
+    python3 -I "${repo_root}/scripts/ci/octelium-dataplane-plan-check.py" plan.json
     verify_current_main_commit
     terragrunt apply -no-color plan.out
   )

@@ -1,0 +1,172 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: media-cloud-backup
+  namespace: media
+  labels:
+    app.kubernetes.io/name: media-backup
+    app.kubernetes.io/part-of: homelab-media
+  annotations:
+    argocd.argoproj.io/sync-wave: '1'
+spec:
+  schedule: 30 5 * * *
+  timeZone: America/Los_Angeles
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 5
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 604800
+      podFailurePolicy:
+        rules:
+        # Keep the disruption signal or nonzero container exit in Job status
+        # even if the failed Pod and its logs are removed.
+        - action: FailJob
+          onPodConditions:
+          - type: DisruptionTarget
+            status: 'True'
+        - action: FailJob
+          onExitCodes:
+            operator: NotIn
+            values: [0]
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: media-backup
+            app.kubernetes.io/part-of: homelab-media
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          # Long uploads can continue during short control-plane reachability
+          # interruptions. Permanent node loss still ends the Job.
+          tolerations:
+          - key: node.kubernetes.io/not-ready
+            operator: Exists
+            effect: NoExecute
+            tolerationSeconds: 1800
+          - key: node.kubernetes.io/unreachable
+            operator: Exists
+            effect: NoExecute
+            tolerationSeconds: 1800
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+          - name: copy-shell
+            image: harbor.stinkyboi.com/mirror/docker.io/library/busybox:1.38.0-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6
+            command:
+            - /bin/sh
+            - -ec
+            - cp /bin/busybox /tools/busybox; /tools/busybox --install -s /tools
+            securityContext: &id001
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                - ALL
+              readOnlyRootFilesystem: true
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                cpu: 100m
+                memory: 64Mi
+            volumeMounts:
+            - name: tools
+              mountPath: /tools
+          - name: copy-restic
+            image: harbor.stinkyboi.com/mirror/docker.io/restic/restic:0.19.1@sha256:136600b6ff6843d61d355f7f71f460a166429f35de6fd11b568fece3c9a4d510
+            command:
+            - /bin/cp
+            - /usr/bin/restic
+            - /tools/restic
+            securityContext: *id001
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                cpu: 100m
+                memory: 64Mi
+            volumeMounts:
+            - name: tools
+              mountPath: /tools
+          containers:
+          - name: restic
+            image: harbor.stinkyboi.com/mirror/public.ecr.aws/rolesanywhere/credential-helper:latest@sha256:8f366a68499d06097d0ddb78f882298f17997eeb7171fc3f5e59ebc8c58ec46a
+            command:
+            - /tools/busybox
+            - sh
+            - /script/backup.sh
+            - backup
+            securityContext: *id001
+            resources:
+              requests:
+                cpu: 100m
+                memory: 256Mi
+              limits:
+                cpu: 1000m
+                memory: 2Gi
+            volumeMounts:
+            - name: tools
+              mountPath: /tools
+              readOnly: true
+            - name: script
+              mountPath: /script
+              readOnly: true
+            - name: runtime
+              mountPath: /runtime
+              readOnly: true
+            - name: identity
+              mountPath: /identity
+              readOnly: true
+            - name: repository-secret
+              mountPath: /repository-secret
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+            - name: media-movies
+              mountPath: /media/movies
+              subPath: movies
+              readOnly: true
+            - name: media-tv
+              mountPath: /media/tv
+              subPath: tv
+              readOnly: true
+          volumes:
+          - name: tools
+            emptyDir:
+              sizeLimit: 128Mi
+          - name: tmp
+            emptyDir:
+              sizeLimit: 4Gi
+          - name: script
+            configMap:
+              name: media-backup-script
+              defaultMode: 292
+          - name: runtime
+            configMap:
+              name: homelab-media-backup-runtime
+              defaultMode: 292
+          - name: identity
+            secret:
+              secretName: media-restic
+              defaultMode: 288
+          - name: repository-secret
+            secret:
+              secretName: homelab-media-backup-repository
+              defaultMode: 288
+          - name: media-movies
+            persistentVolumeClaim:
+              claimName: media-movies
+              readOnly: true
+          - name: media-tv
+            persistentVolumeClaim:
+              claimName: media-tv
+              readOnly: true

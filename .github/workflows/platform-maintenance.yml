@@ -152,6 +152,17 @@ jobs:
           role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB || secrets.AWS_ROLE_TO_ASSUME_HOMELAB }}
           unset-current-credentials: true
 
+      - name: Join Production Tailnet for Octelium
+        id: octelium-tailnet
+        if: inputs.stage == 'inspect' || inputs.stage == 'cilium-route-preflight' || inputs.stage == 'cilium-reboot-worker' || startsWith(inputs.stage, 'talos-') || startsWith(inputs.stage, 'kubernetes-')
+        env:
+          TAILSCALE_AUTH_KEY: ${{ secrets.TAILSCALE_AUTH_KEY }}
+        run: |
+          set -euo pipefail
+          exec >/dev/null 2>&1
+          sha256sum --check --status <<<'c283bf8f43c12e6575232996917d105ef5ffe46b3e94fd5137c333aef7b31a30  scripts/ci/protected-octelium-tailnet.sh'
+          bash scripts/ci/protected-octelium-tailnet.sh join
+
       - name: Run Reviewed Platform Stage
         env:
           RUN_STAGE: ${{ inputs.stage }}
@@ -176,7 +187,7 @@ jobs:
           set -euo pipefail
           umask 077
           talosctl version --client >/dev/null
-          sha256sum --check --status <<<'37da40b4b90be5514b30b4981fd72c9ed757be7823d134f4ba11c90f1c8cd9c5  scripts/ci/platform-maintenance-stage.sh'
+          sha256sum --check --status <<<'03a70f3eb8d5637a20016c6eae1a9a31538c9ea530aa65a410964acee658b323  scripts/ci/platform-maintenance-stage.sh'
           bash scripts/ci/platform-maintenance-stage.sh
           EOF
           then
@@ -184,3 +195,11 @@ jobs:
             exit 1
           fi
           echo "Platform stage completed; private receipts withheld."
+
+      - name: Leave Production Tailnet for Octelium
+        if: always() && steps.octelium-tailnet.outcome != 'skipped'
+        run: |
+          set -euo pipefail
+          exec >/dev/null 2>&1
+          sha256sum --check --status <<<'c283bf8f43c12e6575232996917d105ef5ffe46b3e94fd5137c333aef7b31a30  scripts/ci/protected-octelium-tailnet.sh'
+          bash scripts/ci/protected-octelium-tailnet.sh leave
