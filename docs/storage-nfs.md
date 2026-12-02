@@ -3,9 +3,9 @@
 Stateful apps use a default QNAP-backed NFS StorageClass named `nfs-default`
 unless an app-specific exception is documented here.
 
-`media-postgres` is the first database exception: its active PostgreSQL data is
-on a static node-local volume on `acer`. The retained NFS claim stores verified
-nightly logical backups at 03:00 `America/Los_Angeles` with 14-day retention.
+`media-postgres` uses `media-postgres-qnap` for its active data. The separate
+retained backup claim stores verified nightly logical backups at 03:00
+`America/Los_Angeles` with 14-day retention.
 The nominal RPO is 24 hours, but the actual RPO is the age of the newest
 verified set and can exceed that. Grafana warns when any declared media/Octelium backup or the isolated Octelium
 PostgreSQL restore drill has gone 30 hours without a verified success.
@@ -152,16 +152,13 @@ exceptions are:
   through separate reviewed GitOps changes. The retained `renovate-cache`
   continues to use `nfs-default` but is no longer the active runner cache. See
   [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/renovate/README.md).
-- `media-postgres-local`, a retained static `hostPath` PV pinned to `acer` and
-  backed by `/var/lib/media-postgres` on the Talos `EPHEMERAL` filesystem.
-  `media-postgres-qnap` stages a separate retained restore target for a
-  PostgreSQL rehearsal. Preserve the existing `data-media-postgres-0` backup
-  claim and verify PostgreSQL write durability and latency on the new claim
-  before switching the active writer. The daily `media-postgres-restore-verification`
-  Job reports completion through Kubernetes and writes its private
-  `.restore-verification` receipt at the root of the rehearsal claim. Match
-  its UTC backup ID and completion time to the Job. Use a Git revert to stop
-  the daily verifier while retaining the claim and last receipt.
+- `media-postgres-local` retains the stopped pre-cutover database on `acer`.
+  The protected cutover check requires a fresh successful restore on
+  `media-postgres-qnap` after the latest backup. Preserve the separate
+  `data-media-postgres-0` backup claim. After the cutover, daily
+  `media-postgres-restore-verification` Jobs write a private
+  `.restore-verification` receipt on `media-postgres-restore-scratch`. Match
+  the receipt's UTC backup ID and completion time to its Job.
 - `deluge-config-local`, `radarr-config-local`, and `sonarr-config-local`,
   retained static `hostPath` PVs pinned to `zimaboard-0`. Their former NFS
   config claims remain backup and recovery targets rather than active app
@@ -265,7 +262,7 @@ app has acceptable backup and restore coverage.
 | affine | PostgreSQL/pgvector database, uploaded blobs, instance config; ephemeral Redis cache/jobs | `nfs-default` for durable state; node-local `emptyDir` for Redis; former Redis AOF claim retained but unmounted | Coordinated NFS backup plus `pg_dump` before upgrades; Redis is excluded | Restore PostgreSQL and blob/config claims from one recovery point; Redis rebuilds empty and queued work may be lost | Preserve durable claims and the ECDSA signing key; preserve the inactive former Redis AOF claim during the tuning rollback window |
 | deluge | active config on `deluge-config-local`, retained NFS config/archive claim, shared downloads on `media-downloads` backed by `/media` | static local config PV plus retained `nfs-default` and static `/media` PV | Nightly verified config archive to NFS with 14-day retention plus `/media/downloads` backup | Stop Deluge, restore one validated config archive into the local claim through a reviewed Job, then verify `/media/downloads` before app sync | Preserve the local PV, retained NFS claim, and `/media/downloads` |
 | dispatcharr | file-backed runtime data plus dedicated `dispatcharr-postgres` database | `nfs-default` | NFS backup for data PVC and `dispatcharr-postgres` PVC plus PostgreSQL logical dump | Restore data PVC and `dispatcharr-postgres` PVC or logical dump before app sync | Preserve PVCs and database unless intentionally resetting IPTV state |
-| media-postgres | Sonarr, Radarr, and Prowlarr PostgreSQL databases | static `media-postgres-local` on `acer`; retained `nfs-default` backup claim | Nightly role globals without password hashes, six custom-format dumps, and checksums on retained NFS; 14-day retention; nominal 24-hour RPO, but actual RPO is the newest verified set; Grafana warns after 30 hours without a verified success | Fence the writer with the repository recovery overlay, restore globals plus all six matching dumps, then restart the media apps | Preserve both claims; the NFS physical copy is stale after local writes begin |
+| media-postgres | Sonarr, Radarr, and Prowlarr PostgreSQL databases | retained `media-postgres-qnap` data and `data-media-postgres-0` backup claims | Nightly role globals without password hashes, six custom-format dumps, and checksums on retained NFS; 14-day retention; actual RPO is the newest verified set; Grafana warns after 30 hours without a verified success | Fence the writer with the repository recovery overlay, restore globals plus all six matching dumps, then restart the media apps | Preserve both QNAP claims and select a verified logical backup for data recovery |
 | multica | pgvector PostgreSQL database and backend uploads | `nfs-default` | NFS backup plus PostgreSQL logical dump before upgrades | Restore database and uploads PVCs from the same recovery point before app sync | Preserve PVCs unless intentionally rebuilding the Multica instance |
 | octelium-storage | primary PostgreSQL resource store and Redis AOF state | `nfs-default` for primary and PostgreSQL backup claims | Daily PostgreSQL globals without password hashes, custom-format `octelium` dump, and SHA-256 checksums on a separate retained NFS claim; 14-day retention; nominal 24-hour RPO, but actual RPO is the newest successful Job; Redis still lacks an independent backup | Candidate isolated PostgreSQL drill restores the latest complete set and checks resource/key invariants; it remains excluded from live GitOps and suspended until image/runtime proof and reviewed activation, then requires scheduled success and a separate fenced cutover | Preserve PostgreSQL, Redis, and backup claims; the backup remains in the same QNAP failure domain |
 | prowlarr | config, indexer refs, PostgreSQL app/log databases | `nfs-default` | NFS backup for config plus PostgreSQL logical dump | Restore config PVC and PostgreSQL databases before app sync and re-test app integrations | Preserve PVCs |
@@ -306,9 +303,8 @@ app has acceptable backup and restore coverage.
   over 20 seconds with roughly 26.9 seconds queued, 8.1 seconds RPC round-trip,
   and 35.0 seconds total execution per write. Concurrent failures affected
   NFS-backed workloads on every active node while all nodes remained Ready and
-  physical NIC errors stayed at zero. This evidence drove the local
-  `media-postgres` cutover; QNAP remains the backup rather than active database
-  path.
+  physical NIC errors stayed at zero. This incident prompted the earlier
+  move to local storage and informs the measured QNAP restore before cutover.
 
 ## Harbor OCI registry
 

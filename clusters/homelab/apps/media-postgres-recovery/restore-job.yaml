@@ -7,9 +7,6 @@ metadata:
     argocd.argoproj.io/sync-wave: "-1"
     checkov.io/skip1: CKV_K8S_43=The PostgreSQL image tag and digest are both pinned for recovery review.
     checkov.io/skip2: CKV2_K8S_6=The recovery kustomization includes the matching default-deny NetworkPolicy.
-    checkov.io/skip3: CKV_K8S_23=The local-volume ownership init container runs as root; the restore remains non-root.
-    checkov.io/skip4: CKV_K8S_37=The ownership init container receives only CHOWN for the dedicated local volume.
-    checkov.io/skip5: CKV_K8S_25=The ownership init container receives only CHOWN for the dedicated local volume.
   labels:
     app.kubernetes.io/name: media-postgres-restore
     app.kubernetes.io/part-of: homelab-media
@@ -23,12 +20,6 @@ spec:
         app.kubernetes.io/part-of: homelab-media
     spec:
       automountServiceAccountToken: false
-      nodeSelector:
-        kubernetes.io/hostname: acer
-      tolerations:
-        - key: node.kubernetes.io/unschedulable
-          operator: Exists
-          effect: NoSchedule
       restartPolicy: Never
       securityContext:
         runAsGroup: 65534
@@ -36,36 +27,6 @@ spec:
         runAsUser: 65534
         seccompProfile:
           type: RuntimeDefault
-      initContainers:
-        - name: prepare-local-data
-          image: harbor.stinkyboi.com/mirror/docker.io/library/postgres:70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa@sha256:70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa
-          imagePullPolicy: Always
-          command:
-            - /bin/sh
-            - -ec
-            - |
-              chown 65534:65534 /target
-          resources:
-            requests:
-              cpu: 10m
-              memory: 16Mi
-            limits:
-              cpu: 100m
-              memory: 32Mi
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              add:
-                - CHOWN
-              drop:
-                - ALL
-            readOnlyRootFilesystem: true
-            runAsGroup: 0
-            runAsNonRoot: false
-            runAsUser: 0
-          volumeMounts:
-            - name: local-data
-              mountPath: /target
       containers:
         - name: restore
           image: harbor.stinkyboi.com/mirror/docker.io/library/postgres:70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa@sha256:70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa
@@ -143,7 +104,6 @@ spec:
                 restore_dirty=true
                 test "$(cat "$restoring/PG_VERSION")" = "14"
                 test ! -e "$restoring/postmaster.pid"
-                test ! -S /target/.s.PGSQL.5432
                 if [ -e "$current" ]; then
                   test "$(cat "$current/PG_VERSION")" = "14"
                   test ! -e "$current/postmaster.pid"
@@ -166,7 +126,6 @@ spec:
                 test "$(cat "$current/PG_VERSION")" = "14"
                 test ! -e "$current/postmaster.pid"
               fi
-              test ! -S /target/.s.PGSQL.5432
               test ! -e "$previous"
               test -d "$backup"
 
@@ -324,7 +283,7 @@ spec:
             - name: backup
               mountPath: /backup
               readOnly: true
-            - name: local-data
+            - name: qnap-data
               mountPath: /target
             - name: work
               mountPath: /work
@@ -336,9 +295,9 @@ spec:
           persistentVolumeClaim:
             claimName: data-media-postgres-0
             readOnly: true
-        - name: local-data
+        - name: qnap-data
           persistentVolumeClaim:
-            claimName: media-postgres-local
+            claimName: media-postgres-qnap
         - name: work
           emptyDir:
             medium: Memory

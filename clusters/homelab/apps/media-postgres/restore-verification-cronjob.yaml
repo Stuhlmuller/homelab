@@ -95,7 +95,7 @@ spec:
                 readOnly: true
             - name: target
               persistentVolumeClaim:
-                claimName: media-postgres-qnap
+                claimName: media-postgres-restore-scratch
             - name: work
               emptyDir:
                 sizeLimit: 1Gi

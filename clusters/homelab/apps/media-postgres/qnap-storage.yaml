@@ -16,3 +16,19 @@ spec:
   resources:
     requests:
       storage: 20Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: media-postgres-restore-scratch
+  namespace: media
+  labels:
+    app.kubernetes.io/name: media-postgres
+    app.kubernetes.io/part-of: homelab-media
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: nfs-default
+  resources:
+    requests:
+      storage: 20Gi

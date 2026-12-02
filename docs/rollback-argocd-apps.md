@@ -56,10 +56,11 @@ For `media-postgres`, take PostgreSQL logical dumps before rollback whenever
 Sonarr, Radarr, or Prowlarr have already written data to PostgreSQL. Preserve
 the PostgreSQL PVC unless intentionally rebuilding the media apps from backups.
 
-Preserve both `media-postgres-local` and `data-media-postgres-0`. The retained
-NFS physical copy became stale when local writes began; use the repository-owned
-`media-postgres-recovery` logical restore overlay instead of mounting that copy
-directly. Follow
+Preserve `media-postgres-qnap`, the stopped local source, and
+`data-media-postgres-0`. During the QNAP cutover, the local source represents
+the pre-cutover recovery point. After applications write to QNAP, use a
+verified logical backup of the QNAP writer with the current
+`media-postgres-recovery` overlay. Follow the backup selection procedure in the
 [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/media-postgres/README.md#backup-and-restore), require the
 recovery Job to be `Complete`, and use a separate reviewed revision to return
 the Application to the writable base overlay.
