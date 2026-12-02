@@ -194,8 +194,6 @@ sources:
     resource: repo://scripts/ci/octelium-private-kubernetes-apply.sh
   - id: openwiki-source-c7852b586f8f1a45684f7ab4
     resource: repo://scripts/ci/offline-checks.sh
-  - id: openwiki-source-020791e1237c864b31f43a39
-    resource: repo://scripts/ci/offline-static-checks.sh
   - id: openwiki-source-4091442a62f62f0adc73ce96
     resource: repo://scripts/ci/openclaw-enterprise-access-test.py
   - id: openwiki-source-d070446e78bc2444fe729dec
@@ -346,6 +344,11 @@ verified:
 
 ## Default Gate
 
+The required `repo` check runs
+[the tracked-artifact check](../../scripts/ci/tracked-artifacts-check.sh)
+before installing tools. It rejects tracked paths matching the repository's
+root `.gitignore`, even when someone force-adds them.
+
 Run the smallest validation that proves the change and record unavailable
 checks in the PR or final response.
 
@@ -364,13 +367,13 @@ secret and saved-state scans remain checked.
 
 The static wrapper verifies source-bound offline fixture and manifest-policy
 Nix outputs, then runs remaining provider, network and security checks fresh.
-Fixture calls live in `scripts/ci/offline-checks.sh`; source contracts live in
-`offline-static-checks.sh`. CI uses protected-main cache trust with signatures
-and sandboxing. Cache reuse does not replace live plans or runtime acceptance.
-One hosted runner builds the private DNS, n8n recovery, Harbor publication, and
-remaining fixture groups concurrently. The offline Nix result requires each
-group's result. The n8n fixtures use the inputs listed in `flake.nix` and
-publish a separate signed result for reuse across unrelated changes.
+Fixture calls and source contracts live in `scripts/ci/offline-checks.sh`.
+One hosted runner builds the private DNS, n8n recovery, Harbor publication,
+and remaining groups concurrently. The offline result requires every group
+to pass. The n8n fixtures use the inputs listed in `flake.nix` and publish a
+separate signed result for reuse across unrelated changes. CI verifies signed
+results from the protected main cache and uses sandboxed builds. Live plans
+and runtime acceptance run separately.
 See [signed offline validation](../../docs/nix-cache.md).
 
 The offline Nix gate also runs the pinned XERJ release against the Octelium
@@ -988,8 +991,21 @@ current commit as `expected_sha`. It requires the Cilium DaemonSet to be absent
 and checks the proposed Cilium pool against Kubernetes Pod and Service CIDRs
 and the four reviewed Talos nodes' routes. The encrypted, versioned
 `openclaw-enterprise/platform/<sha>/<run>/cilium-route-preflight-<attempt>.json`
-receipt records the failed phase or route-check result, including any overlapping
-prefix. A successful result requires the checksum-verified receipt.
+receipt records which credential check, transport setup, inventory read, or
+route comparison failed. A route comparison records any overlapping prefix.
+Transport output stays out of the receipt. A successful result requires the
+checksum-verified receipt.
+
+The protected catalog job and Talos transport stages use the existing
+production Tailscale CI identity to reach the private Octelium API. The
+enrollment helper checks the expected tag and rejects public DNS answers
+before either job authenticates to Octelium. Cleanup runs after failure too.
+
+If the dedicated Talos transport is absent, use the
+[private catalog workflow](../../docs/ci-cd.md#private-cluster-access-catalog-rollout)
+and its fixed reconciliation exit codes to diagnose the prerequisite without
+publishing raw output. Then use the documented Talos credential helper before
+retrying the protected route check.
 
 After Cilium coexistence is Synced and Healthy, use Platform Maintenance
 `stage=cilium-evacuate-worker` on current `main` to evacuate `zimaboard-2`.
@@ -1146,6 +1162,8 @@ Kubernetes, PostgreSQL, or S3 command, and restore checks under the `n8n`
 database role;
 `n8n-pvc-restore-check-test.py`
 checks safe extraction and persisted-key validation without logging a key.
+Before removing a reader policy, the cleanup gate requires a complete empty
+Kubernetes PodList with a server resource version for the run's owner label.
 `n8n-paired-residual-cleanup-test.py` checks the separate source-owned recovery
 path: stale main or fence, foreign UID/owner/spec, failed Job deletion, and a
 remaining reader Pod must prevent deny-all policy removal. It does not run
@@ -1237,9 +1255,9 @@ single Talos sandbox/container matching its 12-hex ID prefix, three matching
 archive hashes, complete tar members, publisher
 allowlisting, and isolated extraction. Run it with the existing application
 backup fixtures and render the active app. The active render must still show
-one `octeliumee-rscstore` replica and no inspector; the candidate inspector
-resource and fence component render only when added to a temporary copy of the
-app Kustomization. See the [capture runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/octelium-enterprise/README.md#dormant-resource-store-capture-stage).
+one `octeliumee-rscstore` replica, the inspector Pod, and its exact-label
+NetworkPolicy. The fence component renders only when added to the app
+Kustomization. See the [capture runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/octelium-enterprise/README.md#dormant-resource-store-capture-stage).
 
 ```sh
 python3 -I scripts/ci/octelium-rscstore-capture-test.py
@@ -1842,9 +1860,10 @@ that route is the failed dependency, restore reviewed
 Terragrunt plan, and the Terraform-plan Conftest gate documented in
 `docs/ci-cd.md`. No repository kubeconfig secret is part of that recovery path.
 
-Terragrunt Plan serializes runs per PR and keeps them queued while an earlier
-run finishes. Interrupting OpenTofu while it holds an S3 backend lock can leave
-a stale lock that blocks later plans. Terragrunt Apply keeps its separate
+Terragrunt Plan serializes protected live jobs per PR. Static checks for a
+new revision can start while an older live plan is running. Interrupting
+OpenTofu while it holds an S3 backend lock can leave a stale lock that blocks
+later plans. Terragrunt Apply keeps its separate
 production lock and queues each pending apply, subject to GitHub's queue limit.
 
 ## Live Rollout Rule
