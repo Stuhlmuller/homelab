@@ -534,6 +534,11 @@ The recovery command uses a temporary loopback Argo API with explicit namespace
 and Kubernetes context: CLI v3.3.6 ignores `--kube-context` during `--core`
 startup. This transport does not edit kubeconfig and is stopped on exit.
 See [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/README.md).
+The sync request uses the Application's declared targets. For an automated
+application, Argo CD checks those target strings before resolving revisions,
+so requesting an explicit Git SHA for a `main` source fails. The helper's
+preflight and postflight detect current-main drift and require the exact
+resolved revision. These checks cannot lock the branch during the sync.
 
 Grafana receives `harbor_vulnerability_critical_total` from the repository-owned
 Harbor vulnerability collector. It queries only completed scan summaries for the
