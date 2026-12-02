@@ -55,6 +55,7 @@ python3 -I scripts/ci/mastodon-database-role-test.py
 python3 -I scripts/ci/mastodon-routes-test.py
 python3 -I scripts/ci/terragrunt-app-equivalence-test.py
 python3 -I scripts/ci/mastodon-release-check-test.py
+python3 -I scripts/ci/media-postgres-cutover-check-test.py
 python3 -I scripts/ci/litellm-release-check-test.py
 python3 -I scripts/ci/descheduler-release-check-test.py
 python3 -I scripts/ci/qnap-pvc-canary-test.py
@@ -502,6 +503,8 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
     [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "media-postgres-restore-verification")] as $policies |
     $backups[0].spec.jobTemplate.spec.template.spec as $backup |
     $restores[0].spec.jobTemplate.spec.template as $restore |
+    (.[] | select(.kind == "StatefulSet" and .metadata.name == "media-postgres-local")
+      | .spec.template.spec) as $database |
     ($claims | length) == 1 and
     ($backups | length) == 1 and
     ($backup_policies | length) == 1 and
@@ -538,8 +541,18 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
     ($restore.spec.volumes | all(has("secret") | not)) and
     ([$restore.spec.volumes[] | .persistentVolumeClaim // empty] | sort_by(.claimName)) == [
       {"claimName": "data-media-postgres-0", "readOnly": true},
+      {"claimName": "media-postgres-restore-scratch"}
+    ] and
+    ($database.volumes | map(.persistentVolumeClaim // empty) | sort_by(.claimName)) == [
+      {"claimName": "media-postgres-local", "readOnly": true},
       {"claimName": "media-postgres-qnap"}
     ] and
+    [$database.containers[].volumeMounts[].name] == ["auth", "qnap-data"] and
+    ($database.containers[0].args | index("unix_socket_directories=/var/run/postgresql")) != null and
+    any($database.initContainers[];
+      .name == "import-stopped-database" and
+      any(.volumeMounts[]; .name == "retired-data" and .mountPath == "/source" and .readOnly == true)
+    ) and
     $policies[0].spec.podSelector.matchLabels["app.kubernetes.io/name"] ==
       $restore.metadata.labels["app.kubernetes.io/name"] and
     ($policies[0].spec.policyTypes | sort) == ["Egress", "Ingress"] and
@@ -548,10 +561,16 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
 kubectl kustomize clusters/homelab/apps/media-postgres-recovery |
   yq ea -o=json -I=0 '[.]' - |
   jq -e '
-    any(.[];
-      .kind == "CronJob" and .metadata.name == "media-postgres-restore-verification" and
-      .spec.suspend == true
-    )
+    (.[] | select(.kind == "Job" and (.metadata.name | startswith("media-postgres-restore-")))
+      | .spec.template.spec) as $recovery |
+    (.[] | select(.kind == "StatefulSet" and .metadata.name == "media-postgres-local") | .spec.replicas) == 0 and
+    ([.[] | select(.kind == "CronJob" and .spec.suspend == true) | .metadata.name] | sort) ==
+      ["media-postgres-backup", "media-postgres-restore-verification"] and
+    ($recovery.initContainers // []) == [] and
+    ($recovery.volumes | map(.persistentVolumeClaim // empty) | sort_by(.claimName)) == [
+      {"claimName": "data-media-postgres-0", "readOnly": true},
+      {"claimName": "media-postgres-qnap"}
+    ]
   ' >/dev/null
 echo "::endgroup::"
 
@@ -1034,7 +1053,7 @@ gate_body_sha256="$(
     sha256sum |
     cut -d' ' -f1
 )"
-[[ "$scope_body_sha256" == "1fee4aac6decf54b55fd68f4a1f530b26160a1c57f7181d534443d71e10d4807" ]] || {
+[[ "$scope_body_sha256" == "1d3381a3f053019c2d1243ee15f4cf0b0b2af0aa3a541412226263834263aeeb" ]] || {
   echo "Live-plan scope body changed; review it and update its exact security hash." >&2
   exit 1
 }
@@ -1245,7 +1264,7 @@ done <<'EOF'
 .github/workflows/release.yml a409bab29dfef722cf3bf76cb0f379f4927c3875e6923ea1c0d9b65dbb76b95a
 .github/workflows/terragrunt-apply-request.yml 0dbfe8ce2f5900c5b40120f880b678166fd601869fd97996d5e29ef8ee2c0f7c
 .github/workflows/terragrunt-apply.yml 68e08b59a047d1cf779aff0c48e29b30b38d23c93983ea7c1689e4d141a802c2
-.github/workflows/terragrunt-plan.yml a9deec729fd86bfa1c8974517f3f916facff7a86c5cc4194a6983da14f81681f
+.github/workflows/terragrunt-plan.yml 233ed17ca32580519d3527f4a92bf16da4f88fca0d73a8c6d3b2d1130e87bff4
 .github/workflows/validate.yml b00c6505b8ed11f4e3140533959caf694f43ae6842ecba4858a1756d3d2d7538
 EOF
 echo "::endgroup::"

@@ -261,22 +261,21 @@ container is privileged because Talos protects host sysctls even from UID 0;
 the steady-state container is unprivileged and exposes readiness from the live
 value.
 
-`media-postgres` is an explicit exception. Its active 20 Gi volume is a
-retained static `hostPath` PV at `/var/lib/media-postgres`, pinned to `acer`;
-the former NFS data claim remains retained for verified nightly logical backups
-at 03:00 `America/Los_Angeles` with 14-day retention. The local volume removes
-QNAP latency from the live database but couples recovery to the single
-control-plane node and its system disk. GitOps explicitly declares the retained
-`data-media-postgres-0` claim with `Prune=false,Delete=false`, so clean bootstrap
-creates the backup target independently of the active StatefulSet.
+`media-postgres` runs on the retained 20 GiB `media-postgres-qnap` claim.
+The transition preserves the stopped `media-postgres-local` PV on `acer`
+and mounts it read-only during the import. Keep the existing nightly logical
+backup claim `data-media-postgres-0` independently retained with
+`Prune=false,Delete=false`. Backups run at 03:00 `America/Los_Angeles`
+and live for 14 days.
 
 The backup CronJob connects to the `media-postgres` Service over authenticated
-TCP. It writes to `data-media-postgres-0` from any eligible node. The separate
-`media-postgres-qnap` claim stages a fresh 20 GiB restore target.
+TCP. It writes to `data-media-postgres-0` from any eligible node.
 
 The `media-postgres-restore-verification` CronJob restores today's six
-logical dumps from the read-only backup claim into a private directory on
-`media-postgres-qnap` at 04:45 America/Los_Angeles. It tests bounded
+logical dumps from the read-only backup claim into a private directory at
+04:45 America/Los_Angeles. The first rehearsal qualifies
+`media-postgres-qnap` for cutover. Subsequent runs use the separate
+`media-postgres-restore-scratch` claim. The verifier tests bounded
 synchronous commits, verifies the committed rows after a PostgreSQL
 process crash and restart, and checks the restored heaps and indexes. The
 job publishes a private `.restore-verification` receipt on the rehearsal
@@ -287,17 +286,20 @@ the verifier alongside the backup CronJob. The verifier runs on
 `zimaboard-1` with the Talos Unix-only seccomp profile. Verify the
 materialized profile on that worker before reconciling this CronJob.
 
-Keep the backup claim mounted read-only during rehearsal. Verify startup and
-logical restore as UID/GID 65534 on the new claim, then measure write and
-checkpoint latency under representative traffic before fencing the active
-writer for cutover. Confirm the effective hard client mount and server-side
-write durability for the `/homelab` export.
+The protected cutover check requires a completed scheduled rehearsal on the
+data claim after the latest backup. The StatefulSet replaces its single
+writer and checks that the local cluster shut down cleanly. The init container
+validates the rehearsal receipt, copies the complete PostgreSQL data directory,
+verifies the files and publishes the new directory by rename. PostgreSQL
+opens Unix sockets on the container filesystem and continues serving the same
+clients through the Kubernetes Service. After a successful backup of the QNAP
+writer and app verification, remove the read-only import mount in a separate
+revision. Preserve local data for pre-cutover recovery.
 
 The rehearsal's [Talos seccomp profile](../../docs/storage-nfs.md#media-postgresql-restore-isolation)
 allows Unix sockets and blocks IP socket creation. Its delivery is scoped to
 `zimaboard-1` and precedes the GitOps change that selects it for the restore
-Job. The active PostgreSQL StatefulSet stays on its existing claim during this
-rehearsal.
+Job.
 
 Harbor's staged PostgreSQL move must preserve the database and registry blobs
 through the same write fence. Qualify Registry and Jobservice restart images on
@@ -796,7 +798,7 @@ object versions and records the isolated restore.
 `media-postgres` uses 30-minute startup and runtime liveness windows plus a
 120-second termination grace period. Its readiness and liveness probes execute
 `SELECT 1` instead of treating socket acceptance as usable database service.
-The active `media-postgres-local` StatefulSet mounts only local storage. The
+The `media-postgres-local` StatefulSet serves from `media-postgres-qnap`. The
 `media-postgres-recovery` overlay fences the writer and backup schedule before
 a logical restore. See [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/media-postgres/README.md) for the
 failure mode and operator response.
