@@ -824,6 +824,17 @@ both local claims `Bound`, and successful backup Jobs through 2026-08-25. The
 steady app pods no longer mount the legacy NFS claims; only the backup CronJobs
 mount them as archive and rollback targets.
 
+The retained [Sonarr](../../clusters/homelab/apps/sonarr/media-storage.yaml)
+and [Radarr](../../clusters/homelab/apps/radarr/media-storage.yaml)
+`*-config-qnap` claims stage separate, empty config destinations. ReadWriteMany
+permits cross-node mounts for the single app writer and read-only backup and
+integration consumers. The Deployments and jobs still use the local claims.
+The Dec 2 archives passed integrity and configuration checks. The cutover
+needs a stopped writer, a verified QNAP guest-ownership path for private
+`config.xml`, and coordinated updates to the app, backups and integration
+readers. The application and log databases use the separate media PostgreSQL
+service.
+
 Deluge keeps 30-minute startup and runtime liveness windows so guarded
 libtorrent recovery is not interrupted. The metrics sidecar refreshes cached
 health every 60 seconds with a 20-second RPC cap; Prometheus scrapes that cache
