@@ -126,3 +126,7 @@ IaC/homelab/**/terragrunt.values *.hcl
 /IaC/homelab/us-west-2/apps/media-backup/
 /scripts/ci/media-backup-test.py
 /scripts/config/harbor-media-backup-images.json
+/IaC/homelab/us-west-2/operator/media-backup-storage.hcl
+/IaC/terragrunt-catalog/modules/aws-media-backup/
+/IaC/terragrunt-catalog/units/operator/media-backup-storage/
+/scripts/ci/retire-media-bucket-test.py

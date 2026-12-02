@@ -72,16 +72,6 @@ have been removed. The federated target remains unresolved; see the
 [Fleet Free runbook](../clusters/homelab/apps/fleet/FREE-ENTRA.md). No identity
 or recovery-account state changes as part of that source cleanup.
 
-## Media backup storage and certificate federation
-
-`IaC/homelab/us-west-2/operator/media-backup-storage` owns the dedicated S3
-bucket, IAM Roles Anywhere trust anchor/profile/role, CA and encrypted SSM
-parameters for media backups. It requires an existing federated administrator
-session. The workload CI role checks the resulting runtime contract and grants
-External Secrets access to the exact parameter paths; it cannot administer the
-identity or apply this operator unit. Follow the private saved-plan procedure
-and recovery guidance in [media cloud backup](media-cloud-backup.md).
-
 ## Etcd Offsite Backup Storage
 
 `etcd-backup-storage` owns a dedicated private, versioned S3 bucket in

@@ -1,45 +1,39 @@
-# Media cloud backup retirement
+# Retired Restic media backup
 
 <!-- uptime-kuma-retired: media-backup -->
 
-The former Restic repository was dedicated to copies of the QNAP movies and TV
-libraries. Its AWS account was `716182248480`, its region was `us-east-1`,
-and its bucket was `homelab-media-backups-716182248480-us-east-1`. Permanent
-bucket deletion removes every recovery point held there.
+The dedicated Restic destination for QNAP movies and TV was
+`s3://homelab-media-backups-716182248480-us-east-1/restic/` in AWS account
+`716182248480`, region `us-east-1`. Its retirement permanently removes the
+off-site snapshots. The QNAP movies and TV shares remain the source libraries.
+Maintainerr keeps its own [SQLite backup](maintainerr.md).
 
-The media Application and daily CronJob have been removed from desired state.
-Run the protected **Terragrunt Apply** dispatch with `retire_argocd_app` set
-to `media-backup` and `expected_sha` set to current main. The saved plan must
-delete only the retired Application, with its cascading deletion finalizer
-already present. The protected apply binds completed backup Jobs to their
-CronJob and the leaf Secret to its Certificate using UID-checked owner
-references. Kubernetes garbage collection removes those children. Verify the Application, CronJob, Issuer, Certificate and both
-ExternalSecrets are absent. The operator unit owns the remaining cloud identity.
-The [retirement issue](https://github.com/Stuhlmuller/homelab/issues/2160)
-records revision-bound deployment and verification evidence.
+[Issue #2160](https://github.com/Stuhlmuller/homelab/issues/2160) records the
+protected changes and live acceptance evidence. The procedure suspended the
+CronJob and checked every associated Job and Pod. The operator unit validated
+the bucket owner, region and saved plan before emptying versions, delete
+markers and multipart uploads. Argo CD's application finalizer pruned managed
+resources. The operator then retired its dedicated IAM and Roles Anywhere
+identity, leaf certificate, CA and repository password references.
 
-## Retire the cloud identity
+## Verify retirement
 
-After Kubernetes finishes garbage collection, use the original encrypted
-operator unit from clean current main. The Terragrunt apply hook checks the
-bucket is absent, verifies the Application, Jobs and credentials are gone,
-and validates the exact saved plan before removing the dedicated identity.
+Use the same authorized AWS account and region. An owner-scoped
+`get-bucket-location` should report `NoSuchBucket`. An access error leaves
+bucket absence unverified. Check the cluster using read-only commands:
 
 ```sh
-nix develop
-umask 077
-terragrunt --working-dir IaC/homelab/us-west-2/operator stack generate
-unit=IaC/homelab/us-west-2/operator/media-backup-storage
-plan_dir=$(mktemp -d)
-terragrunt --working-dir "$unit" init
-terragrunt --working-dir "$unit" plan -out "$plan_dir/identity.tfplan"
-terragrunt --working-dir "$unit" apply "$plan_dir/identity.tfplan"
+kubectl -n argocd get application media-backup --ignore-not-found -o name
+kubectl -n media get cronjob media-cloud-backup --ignore-not-found -o name
+kubectl -n media get jobs,pods -l app.kubernetes.io/name=media-backup
+kubectl -n media get certificate/media-restic issuer/media-backup --ignore-not-found -o name
+kubectl -n media get secret media-restic homelab-media-backup-ca homelab-media-backup-repository --ignore-not-found -o name
+kubectl -n media get pvc media-movies media-tv
+kubectl -n media get deployment maintainerr
 ```
 
-## Media and other backups
-
-Radarr and Sonarr continue to mount the `media-movies` and `media-tv` claims.
-Check both claims are Bound and sample readable files through the existing
-application mounts. Maintainerr has its own deployment and SQLite backup.
-Check unrelated backup schedules using their last successful Job times.
-The [Maintainerr runbook](maintainerr.md) documents its backup and restore process.
+The dedicated resources should be absent. Verify both PVCs are Bound, sample
+library files through Radarr and Sonarr, and check Maintainerr's availability.
+Check unrelated backup Jobs against their own schedules. The shared KMS keys,
+encrypted infrastructure state backend, and the unrelated backup repositories
+retain their existing owners.
