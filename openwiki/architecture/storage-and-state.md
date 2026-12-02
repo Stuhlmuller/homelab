@@ -80,6 +80,14 @@ subdirectories of their QNAP config claims.
 Verify actual Arr integrations and a verified SQLite snapshot beyond Job exit
 status; a successful Job with empty logs is insufficient.
 
+The retained [Maintainerr QNAP config claim](../../clusters/homelab/apps/maintainerr/qnap-storage.yaml)
+stages an empty destination while the app and backup jobs keep using the local
+writer. The live database uses SQLite's DELETE journal, and the Dec 2 QNAP
+snapshot passed integrity and foreign-key checks. The next storage rehearsal
+covers cross-worker lock exclusion and rollback recovery on the same export
+using disposable data. SQLite depends on the network filesystem for locking
+and write ordering. [SQLite network storage notes](https://sqlite.org/useovernet.html)
+
 Langfuse's October 10 Valkey AOF repair retained a SHA-256-verified original
 off-NAS and promoted a native-checker-validated prefix repair, discarding
 340,520 bytes of the incremental log (event count unknown). The GitOps recovery
