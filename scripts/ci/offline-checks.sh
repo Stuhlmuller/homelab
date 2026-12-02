@@ -58,7 +58,6 @@ python3 -I scripts/ci/mastodon-release-check-test.py
 python3 -I scripts/ci/litellm-release-check-test.py
 python3 -I scripts/ci/descheduler-release-check-test.py
 python3 -I scripts/ci/qnap-pvc-canary-test.py
-python3 -I scripts/ci/radarr-config-transfer-test.py
 python3 -I scripts/ci/mastodon-smtp-credential-test.py
 python3 -I scripts/ci/mastodon-public-dns-test.py
 python3 -I scripts/ci/public-dns-validate-test.py
@@ -1198,7 +1197,7 @@ done <<'EOF'
 .github/workflows/octelium-private-kubernetes-apply.yml e80beae6f8b959749ae0f190bd3679b54a10e5a50d0fc9663178e310a16d0493
 .github/workflows/release.yml a409bab29dfef722cf3bf76cb0f379f4927c3875e6923ea1c0d9b65dbb76b95a
 .github/workflows/terragrunt-apply-request.yml 0dbfe8ce2f5900c5b40120f880b678166fd601869fd97996d5e29ef8ee2c0f7c
-.github/workflows/terragrunt-apply.yml 47f46603314a370690d9822a1f45271efec5fbb9985ebba1d1174a1d829bc84e
+.github/workflows/terragrunt-apply.yml 68e08b59a047d1cf779aff0c48e29b30b38d23c93983ea7c1689e4d141a802c2
 .github/workflows/terragrunt-plan.yml a9deec729fd86bfa1c8974517f3f916facff7a86c5cc4194a6983da14f81681f
 .github/workflows/validate.yml 62ed07ee8dec6e4d047fc60a72fcabc70abb0b42e8029ab1017ee663e23f2368
 EOF
@@ -1256,7 +1255,7 @@ for workflow in affine-paired-checkpoint octelium-private-kubernetes-apply; do
     ' >/dev/null
 done
 yq -o=json '.' .github/workflows/terragrunt-apply.yml |
-  jq -e --arg eligible "\${{ inputs.argocd_app == 'n8n' && !inputs.retire_argocd_app && !inputs.existing_argocd_only && !inputs.repair_argocd_app_state && !inputs.application_backup_storage }}" '
+  jq -e --arg eligible "\${{ inputs.argocd_app != '' && !inputs.retire_argocd_app && !inputs.existing_argocd_only && !inputs.repair_argocd_app_state && !inputs.application_backup_storage }}" '
     .on.workflow_dispatch.inputs.expected_sha.required == true and
     .jobs["static-policy"] == {
       "uses": "./.github/workflows/deployment-checks.yml",

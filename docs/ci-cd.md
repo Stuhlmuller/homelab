@@ -70,9 +70,11 @@ prose does not change pipeline behavior.
   They compare against the latest successful historical push apply or full
   dispatch so failed or deferred changes remain in the next affected range;
   targeted Argo reconciliations never advance that checkpoint.
-  A standard targeted n8n apply can reuse the successful offline Nix tests
-  from a trusted push to the same main SHA. If evidence is unavailable, the
-  apply runs the full static suite. The remaining static checks always run.
+  A standard apply that targets an Argo CD Application can reuse successful
+  offline Nix tests from a trusted push to the same main SHA. Full,
+  retirement, existing-Application reconciliation, state repair, and backup
+  storage applies run the full static suite. Standard targeted applies also
+  run it if evidence is unavailable. The remaining static checks always run.
   Production jobs enter the environment automatically without reviewer approval;
   `github-iac` manages its exact `main` branch allowlist, excluding tags.
 - `Octelium Private Kubernetes Apply` is a separate manual lane for the private

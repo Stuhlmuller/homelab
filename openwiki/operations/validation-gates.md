@@ -981,9 +981,11 @@ current commit as `expected_sha`. The source gate can reuse successful
 offline Nix checks from the trusted `validate.yml` main-push workflow, bound
 to the same SHA and run attempt. It runs offline checks locally if evidence
 is missing or mismatched, and runs the remaining static checks and stage
-fixtures in either case. A standard targeted n8n Terragrunt apply uses the same
-offline receipt and fallback before its protected live job. Its other static
-checks and current-main guards still run. The cache signature test builds its own
+fixtures in either case. A standard targeted Argo CD Application apply uses
+the same offline receipt and fallback. Full, retirement, existing-Application
+reconciliation, state repair, and backup storage applies run the full static
+suite. All modes run the remaining static checks and current-main guards.
+The cache signature test builds its own
 input-addressed fixture on the current runner. Preflight requires the
 Cilium DaemonSet to be absent
 and checks the proposed Cilium pool against Kubernetes Pod and Service CIDRs
