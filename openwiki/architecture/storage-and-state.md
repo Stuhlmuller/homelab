@@ -284,6 +284,18 @@ does not mount those claims. See the
 [Bazarr runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/bazarr/README.md) for backup,
 recovery, and live acceptance gates.
 
+The retained [Bazarr QNAP claim](../../clusters/homelab/apps/bazarr/qnap-storage.yaml)
+stages the configuration destination for the PostgreSQL cutover. The
+current writer and backup Jobs continue to use the local config and SQLite
+database. Bazarr enables SQLite WAL, which depends on shared memory and
+[does not support network filesystems](https://sqlite.org/wal.html).
+The pinned Bazarr image initialized an isolated PostgreSQL 14.23 database.
+A verified SQLite backup imported with all 17 table counts, all 2,472 rows,
+and the PostgreSQL constraints intact. Heap and index checks passed, and
+Bazarr restarted against the imported database. Stop the SQLite writer and
+verify a current snapshot at cutover. Load rows into the app-created schema,
+keep its migration revision, and reset sequences from the imported maxima.
+
 Cleanuparr follows the retained local configuration pattern on `zimaboard-0`.
 Its [bootstrap](../../clusters/homelab/apps/cleanuparr/bootstrap.py) enforces
 dry-run before enabling hourly public stalled-download observation. It mounts
@@ -837,16 +849,19 @@ needs a stopped writer, a verified QNAP guest-ownership path for private
 readers. The application and log databases use the separate media PostgreSQL
 service.
 
-During the Sonarr cutover, its Recreate Deployment stops the previous writer
-before the new init container reads the local claim. The init container mounts
-that claim read-only and publishes the copied configuration under `active`
-on QNAP. It requires the existing PostgreSQL-backed config and omits the
-obsolete top-level SQLite files. The app and backup job use the QNAP config.
-Until the old mount is removed, this stage requires an initialized local
-source on a fresh install. Retain the old data and finish the rollout by
-moving the integration readers, removing the local mount, and restoring
-fresh-start support on the QNAP claim. After Sonarr accepts writes on QNAP,
-validate a current backup before any rollback that changes the active claim.
+Sonarr starts with its private `active` config directory on QNAP. On a fresh
+install, its init container creates the directory as the NAS guest before
+normalizing PostgreSQL and authentication settings. Its workload and backup
+mount the QNAP claim. The original claim is retained while the integration
+readers switch. Any rollback that changes the active claim requires a current
+verified QNAP config backup.
+
+Radarr follows the same Recreate cutover with its own verified archive,
+`radarr-config-qnap` claim, and PostgreSQL database names. The former local
+config remains mounted read-only during transfer and for integration readers.
+Radarr and its 04:00 Pacific archive job read the active config on QNAP as
+UID/GID 65534. Preserve the local claim and verify a fresh QNAP backup before
+removing the temporary mount or changing the active config source.
 
 Deluge keeps 30-minute startup and runtime liveness windows so guarded
 libtorrent recovery is not interrupted. The metrics sidecar refreshes cached
@@ -908,7 +923,15 @@ use Acer's unverified storage or reduce retention to bypass those requirements.
 `acer`, retained NFS registry blobs and retained NFS logical database backups.
 Recover the database and corresponding blobs together, retaining the SSM
 encryption key and signing certificate. NFS copies share the QNAP failure
-domain; off-NAS registry backup and an isolated restore drill remain open.
+domain. The database-only rehearsal restored all 49 public tables with the
+deployed PostgreSQL image. An off-NAS backup and coordinated database and blob
+restore remain open.
+
+The retained [`harbor-postgres-qnap` claim](../../clusters/homelab/apps/harbor/pvc.yaml)
+stages an empty restore target. Harbor still uses the local writer and the
+separate existing backup claim. Qualify PostgreSQL under the QNAP guest
+identity and fence all registry writers before the coordinated cutover.
+
 See [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/README.md) for the concrete restore contract.
 
 Harbor image signing adds the `harbor-image-signing` Kubernetes Secret to the
