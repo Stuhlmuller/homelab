@@ -1,0 +1,101 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: media-postgres-restore-verification
+  namespace: media
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: media-postgres-restore-verification
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: media-postgres-restore-verification
+  namespace: media
+  labels:
+    app.kubernetes.io/name: media-postgres-restore-verification
+    app.kubernetes.io/part-of: homelab-media
+spec:
+  schedule: "45 4 * * *"
+  timeZone: America/Los_Angeles
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 1800
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 900
+      backoffLimit: 0
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: media-postgres-restore-verification
+            app.kubernetes.io/part-of: homelab-media
+        spec:
+          automountServiceAccountToken: false
+          nodeSelector:
+            kubernetes.io/hostname: zimaboard-1
+          restartPolicy: Never
+          terminationGracePeriodSeconds: 60
+          securityContext:
+            runAsUser: 65534
+            runAsGroup: 65534
+            runAsNonRoot: true
+            fsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: verify
+              image: harbor.stinkyboi.com/mirror/docker.io/library/postgres:70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa@sha256:70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa
+              imagePullPolicy: Always
+              command: [/bin/sh, /scripts/verify-restore.sh]
+              terminationMessagePath: /root/restore-termination-log
+              terminationMessagePolicy: File
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 128Mi
+                  ephemeral-storage: 64Mi
+                limits:
+                  cpu: 500m
+                  memory: 512Mi
+                  ephemeral-storage: 2Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                seccompProfile:
+                  type: Localhost
+                  localhostProfile: profiles/media-postgres-unix-only.json
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: script
+                  mountPath: /scripts
+                  readOnly: true
+                - name: backup
+                  mountPath: /backup
+                  readOnly: true
+                - name: target
+                  mountPath: /target
+                - name: work
+                  mountPath: /work
+          volumes:
+            - name: script
+              configMap:
+                name: media-postgres-restore-verification
+            - name: backup
+              persistentVolumeClaim:
+                claimName: data-media-postgres-0
+                readOnly: true
+            - name: target
+              persistentVolumeClaim:
+                claimName: media-postgres-qnap
+            - name: work
+              emptyDir:
+                sizeLimit: 1Gi

@@ -993,8 +993,16 @@ and the four reviewed Talos nodes' routes. The encrypted, versioned
 `openclaw-enterprise/platform/<sha>/<run>/cilium-route-preflight-<attempt>.json`
 receipt records which credential check, transport setup, inventory read, or
 route comparison failed. A route comparison records any overlapping prefix.
-Transport output stays out of the receipt. A successful result requires the
+A failed Talos route read records the reviewed node name and a fixed failure
+category, such as certificate validity or timeout. The receipt omits raw transport output. A successful result requires the
 checksum-verified receipt.
+
+For the Cilium route inventory the runner also verifies that the online
+`homelab-exit-node` is the sole active subnet router and owns only
+`10.1.0.0/24`. It pings that peer through Tailscale, accepts the advertised
+subnet, and checks the kernel route to both Octelium gateway workers before
+opening the authenticated Octelium CLIENT tunnel. The protected receipt
+distinguishes subnet peer selection, subnet reachability, and the Talos RPC.
 
 The protected catalog job and Talos transport stages use the existing
 production Tailscale CI identity to reach the private Octelium API. The
@@ -2841,7 +2849,9 @@ The fixed Traefik publication scope retains all-platform digest, tag alias and
 fresh complete authenticated Harbor-pull checks. The Talos regression rejects scoped,
 untitled and mismatched-revision run receipts as full-catalog evidence before
 provenance or registry access; cluster-wide mirror verification requires
-`Mirror all @ <run head SHA>` and the unchanged publication bundle.
+`Mirror all @ <run head SHA>` and the unchanged publication bundle. The full
+workflow runs up to eight serial production jobs. Its final check requires success from the complete matrix
+before the dispatch can authorize a consumer.
 
 The full Harbor chart is rendered twice to reject randomly generated state,
 then combined with the owned manifests to validate prerequisite references and

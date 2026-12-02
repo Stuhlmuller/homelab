@@ -53,7 +53,8 @@ class ProfileTests(unittest.TestCase):
     def test_stale_configuration_cannot_apply(self):
         calls = []
         args = argparse.Namespace(execute=True, expected_sha="a" * 40, rollback=False,
-                                  node="10.1.0.200", talosconfig=Path("/private/fixture"))
+                                  profile="nix-builder", node="10.1.0.200",
+                                  talosconfig=Path("/private/fixture"))
         declaration = [{"machine": {"seccompProfiles": [self.wanted]}}]
         def run(*command):
             calls.append(command)
@@ -68,12 +69,44 @@ class ProfileTests(unittest.TestCase):
         self.assertFalse(any("apply-config" in call for call in calls))
 
     def test_rollback_refuses_profile_selected_by_existing_pod(self):
-        args = argparse.Namespace(execute=False, rollback=True)
+        args = argparse.Namespace(execute=False, rollback=True, profile="nix-builder", node="10.1.0.200")
         pod = {"spec": {"containers": [{"securityContext": {"seccompProfile": {
             "type": "Localhost", "localhostProfile": "profiles/" + module.NAME}}}]}}
         with patch.object(module.operator, "run", side_effect=["Talos v1.11.3", json.dumps({"items": [pod]})]):
             with self.assertRaisesRegex(RuntimeError, "Revert workload"):
                 module.reconcile(args)
+
+    def test_media_profile_refuses_unqualified_node(self):
+        args = argparse.Namespace(profile="media-postgres", node="10.1.0.200")
+        with patch.object(module.operator, "run") as run:
+            with self.assertRaisesRegex(RuntimeError, "not reviewed for this node"):
+                module.reconcile(args)
+        run.assert_not_called()
+
+    def test_media_rollback_refuses_cronjob_reference_without_any_pods(self):
+        args = argparse.Namespace(execute=False, rollback=True, profile="media-postgres", node="10.1.0.201")
+        pod = {"securityContext": {"seccompProfile": {
+            "type": "Localhost", "localhostProfile": "profiles/" + module.MEDIA_NAME}}}
+        cronjob = {"kind": "CronJob", "spec": {"jobTemplate": {"spec": {"template": {"spec": pod}}}}}
+        with patch.object(module.operator, "run", side_effect=[
+            "Talos v1.11.3", '{"items":[]}', json.dumps({"items": [cronjob]})
+        ]):
+            with self.assertRaisesRegex(RuntimeError, "Revert workload"):
+                module.reconcile(args)
+
+    def test_media_profile_tampering_fails_before_live_config_reads(self):
+        args = argparse.Namespace(execute=False, rollback=False, profile="media-postgres", node="10.1.0.201")
+        declaration = json.loads((ROOT / ".talos/patches/media-postgres-seccomp.yaml").read_text())
+        value = declaration["machine"]["seccompProfiles"][0]["value"]
+        canonical = json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
+        self.assertEqual(hashlib.sha256(canonical).hexdigest(), module.MEDIA_PROFILE_SHA256)
+        next(rule for rule in value["syscalls"] if "socket" in rule["names"]).pop("args")
+        with patch.object(module.operator, "run", return_value="Talos v1.11.3"), \
+                patch.object(module.operator, "documents", return_value=[declaration]), \
+                patch.object(module, "capture") as capture:
+            with self.assertRaisesRegex(RuntimeError, "differs from the kernel-tested"):
+                module.reconcile(args)
+        capture.assert_not_called()
 
     def test_readback_waits_for_controller_without_reapplying(self):
         ready = subprocess.CompletedProcess([], 0, json.dumps(self.wanted["value"]), "")

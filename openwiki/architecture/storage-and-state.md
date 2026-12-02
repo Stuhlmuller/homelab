@@ -80,6 +80,14 @@ subdirectories of their QNAP config claims.
 Verify actual Arr integrations and a verified SQLite snapshot beyond Job exit
 status; a successful Job with empty logs is insufficient.
 
+The retained [Maintainerr QNAP config claim](../../clusters/homelab/apps/maintainerr/qnap-storage.yaml)
+stages an empty destination while the app and backup jobs keep using the local
+writer. The live database uses SQLite's DELETE journal, and the Dec 2 QNAP
+snapshot passed integrity and foreign-key checks. The next storage rehearsal
+covers cross-worker lock exclusion and rollback recovery on the same export
+using disposable data. SQLite depends on the network filesystem for locking
+and write ordering. [SQLite network storage notes](https://sqlite.org/useovernet.html)
+
 Langfuse's October 10 Valkey AOF repair retained a SHA-256-verified original
 off-NAS and promoted a native-checker-validated prefix repair, discarding
 340,520 bytes of the incremental log (event count unknown). The GitOps recovery
@@ -201,8 +209,11 @@ runs hourly in `storage` with its own `nfs-default` claim. The writer runs on
 `zimaboard-0` and the reader runs on `zimaboard-2`. The previous reader
 verified the claim on `zimaboard-1`, which also mounts live QNAP claims.
 The new placement checks the worker without established QNAP mounts. The writer
-syncs and atomically publishes the payload. The reader verifies the checksum
-against its declared writer and schedule, checks the NAS guest identity
+syncs and atomically publishes the payload. It also creates a disposable
+directory, sets its owner to the QNAP guest identity, syncs and renames it,
+verifies mode `0700`, and removes it. This checks the directory operations
+used to publish private application config on the export. The reader verifies
+the checksum against its declared writer and schedule, checks the NAS guest identity
 (`65534:65534`) and mode `0600`, then removes the test file. Each CronJob
 has one pod so the Descheduler preflight can reserve both memory budgets.
 
@@ -259,13 +270,44 @@ control-plane node and its system disk. GitOps explicitly declares the retained
 `data-media-postgres-0` claim with `Prune=false,Delete=false`, so clean bootstrap
 creates the backup target independently of the active StatefulSet.
 
-The separate `media-postgres-qnap` claim stages a fresh 20 GiB restore
-target. The StatefulSet and backup CronJob still use their existing claims.
+The backup CronJob connects to the `media-postgres` Service over authenticated
+TCP. It writes to `data-media-postgres-0` from any eligible node. The separate
+`media-postgres-qnap` claim stages a fresh 20 GiB restore target.
+
+The `media-postgres-restore-verification` CronJob restores today's six
+logical dumps from the read-only backup claim into a private directory on
+`media-postgres-qnap` at 04:45 America/Los_Angeles. It tests bounded
+synchronous commits, verifies the committed rows after a PostgreSQL
+process crash and restart, and checks the restored heaps and indexes. The
+job publishes a private `.restore-verification` receipt on the rehearsal
+claim with the source backup ID, transaction count and timing. Verify the
+Job's `Complete` condition and read the receipt through the mounted QNAP
+export with authenticated `talosctl`. The disaster recovery overlay suspends
+the verifier alongside the backup CronJob. The verifier runs on
+`zimaboard-1` with the Talos Unix-only seccomp profile. Verify the
+materialized profile on that worker before reconciling this CronJob.
+
 Keep the backup claim mounted read-only during rehearsal. Verify startup and
 logical restore as UID/GID 65534 on the new claim, then measure write and
 checkpoint latency under representative traffic before fencing the active
 writer for cutover. Confirm the effective hard client mount and server-side
 write durability for the `/homelab` export.
+
+The rehearsal's [Talos seccomp profile](../../docs/storage-nfs.md#media-postgresql-restore-isolation)
+allows Unix sockets and blocks IP socket creation. Its delivery is scoped to
+`zimaboard-1` and precedes the GitOps change that selects it for the restore
+Job. The active PostgreSQL StatefulSet stays on its existing claim during this
+rehearsal.
+
+Harbor's staged PostgreSQL move must preserve the database and registry blobs
+through the same write fence. Qualify Registry and Jobservice restart images on
+eligible Talos nodes before stopping both Deployments. The repository's
+[Harbor recovery helper](../../docs/harbor-image-mirroring.md#bootstrap-and-recovery)
+checks the deployed pins and prepares their CRI caches using Docker Hub.
+The [Harbor registration](../../IaC/homelab/us-west-2/apps/harbor/stack.hcl)
+selects both maintenance inputs during the transfer. Verify the reconciled
+writer fence before the database copy, then restore normal sources together
+after validating the database and registry blob pair.
 
 Before placing or expanding retained local state, check per-node `/var` free
 bytes, inodes, depletion rate and recent node I/O pressure in the
@@ -312,6 +354,14 @@ daily backups use SQLite online snapshots, preserve account and data-protection
 files, and retain 14 days of archives on NFS. This is source intent; the
 [runbook](../../clusters/homelab/apps/cleanuparr/README.md) defines live acceptance
 and recovery. A shared media mount/hardlink migration remains separate work.
+
+The retained [QNAP config claim](../../clusters/homelab/apps/cleanuparr/config-pvc.yaml)
+is staged for a separate cutover. A rehearsal with the deployed Cleanuparr and
+PostgreSQL image digests matched per-table row counts across all three databases
+and verified that reimport refuses a populated target. The app and its backup
+jobs still use the local claim. The cutover needs a writable scratch copy of
+the final stopped-writer SQLite snapshot, a dedicated PostgreSQL database on
+QNAP, and private config-file permissions under QNAP guest mapping.
 
 Read-only inspection during Bazarr onboarding on 2026-10-04 found registered
 media hidden from Sonarr by owner-1000 directories with mode `0770`. The QNAP
@@ -602,6 +652,12 @@ removal, but provide neither off-node backup nor automatic failover. The 10 Gi
 capacity is a scheduling declaration, not a filesystem quota. Back up the
 runtime independently before relying on recovery from node or disk failure.
 
+The [retained workspace claim](../../clusters/homelab/apps/multica/runtime-storage.yaml)
+stages a QNAP target for workspace files. Before migration, stop workspace
+writers and verify the copy, Git ownership checks, and file permissions under
+the export identity. The OpenCode session database uses SQLite WAL and needs
+its own storage migration.
+
 The latest rscstore recovery preserves the unreplayable 2026-08-26 DuckDB WAL
 by renaming it on the retained PVC before starting from the last valid
 checkpoint. A new completion marker leaves the earlier 2026-08-21 recovery
@@ -827,9 +883,14 @@ the CronJob's archive listing validation.
 
 The retained `deluge-config-qnap` claim provides an independent restore target.
 The Deployment and daily backup still use `deluge-config-local` as their
-source. Before switching, restore with the deployed Deluge image and verify
-config ownership, torrent and fast-resume state, and startup latency on QNAP.
-Keep the original config and archive claims for recovery.
+source. At 03:50 Pacific, `deluge-config-restore-verification` restores the
+current archive into the separate `deluge-restore-scratch` QNAP claim. It starts
+the pinned Deluge image with the QNAP launcher and checks the expected torrent
+count via authenticated RPC, then checks HTTP readiness and reports elapsed
+startup time. The first init container confines IPv4 and IPv6 to loopback
+before the backup is opened. The rehearsal uses its own downloads scratch space.
+Kubernetes stops the Deluge sidecar when verification finishes. Keep the
+original config and archive claims for recovery.
 
 During torrent-catalog rebuilding, the
 [recovery script](../../clusters/homelab/apps/deluge/recover-torrent-catalog.py)
@@ -944,6 +1005,12 @@ The retained [`harbor-postgres-qnap` claim](../../clusters/homelab/apps/harbor/p
 stages an empty restore target. Harbor still uses the local writer and the
 separate existing backup claim. Qualify PostgreSQL under the QNAP guest
 identity and fence all registry writers before the coordinated cutover.
+
+The staged [Harbor maintenance fence](../../docs/harbor-image-mirroring.md#bootstrap-and-recovery)
+keeps PostgreSQL running while it pauses Registry, Core, Jobservice, the database
+exporter, both CronJobs and both PostSync hooks. The Harbor render check
+verifies the fenced state. The regular Harbor Application uses its existing
+Helm and Kustomize inputs until a maintenance revision selects the profile.
 
 See [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/README.md) for the concrete restore contract.
 
@@ -1115,6 +1182,11 @@ of recorder backend.
 
 [Immich](../../clusters/homelab/apps/immich/README.md) stores media on the retained
 QNAP claim and keeps PostgreSQL on a separate retained local volume on `acer`.
+The [retained `immich-postgres-qnap` claim](../../clusters/homelab/apps/immich/storage.yaml)
+provides a separate recovery target. Before cutover, restore a verified dump
+with the deployed PostgreSQL and VectorChord versions, check the media catalog,
+and fence database writers. After the QNAP database accepts writes, preserve
+those writes before rolling back to the original claim.
 Nightly logical dumps on the QNAP claim protect against database node loss.
 Recovery after NAS loss requires a separately stored database dump and matching
 media copy. Valkey is ephemeral and interrupted queue work may need requeuing.

@@ -643,6 +643,9 @@ ExternalSecret and pod-template annotations together. Keep the original
 Sonarr, Radarr, and Prowlarr use the PostgreSQL password contract in
 `media-postgres-arr-env`. Application passwords, API keys, and integrations
 remain on the respective /config volumes.
+The media PostgreSQL backup CronJob mounts the `POSTGRES_PASSWORD` key from
+`media-postgres-auth` and creates a private libpq password file in memory for
+the backup process.
 
 n8n stores its Terragrunt-generated first-boot encryption key in SSM. The app
 and workflow-migration init container receive that value as
