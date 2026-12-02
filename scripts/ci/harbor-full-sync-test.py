@@ -229,6 +229,7 @@ class RecoveryTests(unittest.TestCase):
 
     def test_bootstrap_job_is_bounded_and_requires_a_cold_matching_worker_pull(self):
         worker, boot = "zimaboard-0", "stable-boot"
+        worker_ip = "10.1.0.200"
         job_name = "harbor-core-pull-zimaboard-0-" + FIXTURE.DIGEST.removeprefix("sha256:")[:32]
         job = {"kind": "Job", "metadata": FIXTURE.metadata(job_name, "harbor", 44)}
         self.cluster.resources["harbor-core"]["deployment"]["spec"]["template"]["spec"]["nodeSelector"] = {
@@ -266,15 +267,15 @@ class RecoveryTests(unittest.TestCase):
 
         def run(*args, timeout=30, input_data=None):
             if args[0] == "talosctl":
-                self.assertEqual(args[args.index("--nodes") + 1], "10.1.0.200")
+                self.assertEqual(args[args.index("--nodes") + 1], worker_ip)
                 if args[-2:] == ("read", "/proc/sys/kernel/random/boot_id"):
                     return boot + "\n"
                 if args[-2:] == ("read", "/etc/cri/conf.d/cri.toml"):
                     return CRI_CONFIG
                 if args[-2:] == ("ls", CRI_ROOT):
-                    return "NODE NAME\n10.1.0.200 .\n" + (f"10.1.0.200 {mirror}\n" if mirror else "")
+                    return f"NODE NAME\n{worker_ip} .\n" + (f"{worker_ip} {mirror}\n" if mirror else "")
                 if mirror and args[-2:] == ("ls", f"{CRI_ROOT}/{mirror}"):
-                    return "NODE NAME\n10.1.0.200 .\n10.1.0.200 hosts.toml\n"
+                    return f"NODE NAME\n{worker_ip} .\n{worker_ip} hosts.toml\n"
                 if mirror and args[-2:] == ("read", f"{CRI_ROOT}/{mirror}/hosts.toml"):
                     if mirror != "_default":
                         return 'server = "harbor.stinkyboi.com:443/v2/mirror/ecr"\n'
@@ -320,7 +321,40 @@ class RecoveryTests(unittest.TestCase):
             pod["spec"]["imagePullSecrets"] = []
             with self.assertRaisesRegex(RECOVER.Failure, "bootstrap_pull_unverified"):
                 RECOVER.verify_bootstrap_pull(SHA, "1234", config.name, True)
-        self.assertEqual(creates, [True, False, False])
+            self.cluster.resources["harbor-core"]["deployment"]["status"]["readyReplicas"] = 0
+            self.cluster.app["status"]["health"]["status"] = "Degraded"
+            self.cluster.app["status"]["sync"]["status"] = "OutOfSync"
+            self.cluster.app["operation"] = {"sync": {}}
+            with self.assertRaisesRegex(RECOVER.Failure, "application_not_ready"):
+                RECOVER.recover(SHA)
+            node["status"]["conditions"][0]["status"] = "Unknown"
+            with self.assertRaisesRegex(RECOVER.Failure, "bootstrap_worker_unverified"):
+                RECOVER.verify_bootstrap_pull(SHA, "1234", config.name)
+
+            # Argo may not have a current comparison or operation result during an outage.
+            self.cluster.app["status"] = {"health": {"status": "Degraded"}}
+            worker, worker_ip = "zimaboard-1", "10.1.0.201"
+            node["metadata"]["name"] = worker
+            node["status"]["addresses"][0]["address"] = worker_ip
+            node["status"]["conditions"][0]["status"] = "True"
+            job_name = job_name.replace("zimaboard-0", worker)
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(RECOVER.main(["--expected-sha", SHA, "--bootstrap-pull-run", "1234",
+                                              "--talosconfig", config.name, "--bootstrap-worker", worker]), 0)
+            result = json.loads(output.getvalue())
+            self.assertEqual(result["worker"], worker)
+            self.assertFalse(result["executed"])
+            with self.assertRaisesRegex(RECOVER.Failure, "bootstrap_worker_unverified"):
+                RECOVER.verify_bootstrap_pull(SHA, "1234", config.name, worker="unknown-worker")
+            node["metadata"]["labels"] = {"node-role.kubernetes.io/control-plane": ""}
+            with self.assertRaisesRegex(RECOVER.Failure, "bootstrap_worker_unverified"):
+                RECOVER.verify_bootstrap_pull(SHA, "1234", config.name, worker=worker)
+            node["metadata"].pop("labels")
+            self.cluster.app["spec"]["destination"]["namespace"] = "other"
+            with self.assertRaisesRegex(RECOVER.Failure, "application_contract"):
+                RECOVER.verify_bootstrap_pull(SHA, "1234", config.name, worker=worker)
+        self.assertEqual(creates, [True, False, False, True])
 
     def test_execute_pins_every_source_and_verifies_hooks(self):
         result = RECOVER.recover(SHA, True)
