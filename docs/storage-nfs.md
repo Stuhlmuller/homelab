@@ -157,7 +157,11 @@ exceptions are:
   `media-postgres-qnap` stages a separate retained restore target for a
   PostgreSQL rehearsal. Preserve the existing `data-media-postgres-0` backup
   claim and verify PostgreSQL write durability and latency on the new claim
-  before switching the active writer.
+  before switching the active writer. The daily `media-postgres-restore-verification`
+  Job reports completion through Kubernetes and writes its private
+  `.restore-verification` receipt at the root of the rehearsal claim. Match
+  its UTC backup ID and completion time to the Job. Use a Git revert to stop
+  the daily verifier while retaining the claim and last receipt.
 - `deluge-config-local`, `radarr-config-local`, and `sonarr-config-local`,
   retained static `hostPath` PVs pinned to `zimaboard-0`. Their former NFS
   config claims remain backup and recovery targets rather than active app

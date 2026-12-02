@@ -261,6 +261,18 @@ creates the backup target independently of the active StatefulSet.
 
 The separate `media-postgres-qnap` claim stages a fresh 20 GiB restore
 target. The StatefulSet and backup CronJob still use their existing claims.
+
+The `media-postgres-restore-verification` CronJob restores today's six
+logical dumps from the read-only backup claim into a private directory on
+`media-postgres-qnap` at 04:45 America/Los_Angeles. It tests bounded
+synchronous commits, verifies the committed rows after a PostgreSQL
+process crash and restart, and checks the restored heaps and indexes. The
+job publishes a private `.restore-verification` receipt on the rehearsal
+claim with the source backup ID, transaction count and timing. Verify the
+Job's `Complete` condition and read the receipt through the mounted QNAP
+export with authenticated `talosctl`. The disaster recovery overlay suspends
+the verifier alongside the backup CronJob.
+
 Keep the backup claim mounted read-only during rehearsal. Verify startup and
 logical restore as UID/GID 65534 on the new claim, then measure write and
 checkpoint latency under representative traffic before fencing the active

@@ -491,12 +491,15 @@ kubectl kustomize clusters/homelab/apps/multica |
   ' >/dev/null
 echo "::endgroup::"
 
-echo "::group::Media PostgreSQL backup claim"
+echo "::group::Media PostgreSQL backup and restore verification"
 kubectl kustomize clusters/homelab/apps/media-postgres |
   yq ea -o=json -I=0 '[.]' - |
   jq -e '
     [.[] | select(.kind == "PersistentVolumeClaim" and .metadata.name == "data-media-postgres-0")] as $claims |
     [.[] | select(.kind == "CronJob" and .metadata.name == "media-postgres-backup")] as $backups |
+    [.[] | select(.kind == "CronJob" and .metadata.name == "media-postgres-restore-verification")] as $restores |
+    [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "media-postgres-restore-verification")] as $policies |
+    $restores[0].spec.jobTemplate.spec.template as $restore |
     ($claims | length) == 1 and
     ($backups | length) == 1 and
     $claims[0].metadata.annotations["argocd.argoproj.io/sync-options"] == "Prune=false,Delete=false" and
@@ -504,6 +507,31 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
     $claims[0].spec.resources.requests.storage == "20Gi" and
     any($backups[0].spec.jobTemplate.spec.template.spec.volumes[];
       .persistentVolumeClaim.claimName == "data-media-postgres-0"
+    ) and
+    ($restores | length) == 1 and
+    ($policies | length) == 1 and
+    $restores[0].spec.concurrencyPolicy == "Forbid" and
+    $restore.spec.automountServiceAccountToken == false and
+    $restore.spec.securityContext.runAsUser == 65534 and
+    $restore.spec.containers[0].terminationMessagePath == "/root/restore-termination-log" and
+    $restore.spec.containers[0].terminationMessagePolicy == "File" and
+    $restore.spec.containers[0].securityContext.readOnlyRootFilesystem == true and
+    ($restore.spec.volumes | all(has("secret") | not)) and
+    ([$restore.spec.volumes[] | .persistentVolumeClaim // empty] | sort_by(.claimName)) == [
+      {"claimName": "data-media-postgres-0", "readOnly": true},
+      {"claimName": "media-postgres-qnap"}
+    ] and
+    $policies[0].spec.podSelector.matchLabels["app.kubernetes.io/name"] ==
+      $restore.metadata.labels["app.kubernetes.io/name"] and
+    ($policies[0].spec.policyTypes | sort) == ["Egress", "Ingress"] and
+    ($policies[0].spec | (has("egress") or has("ingress")) | not)
+  ' >/dev/null
+kubectl kustomize clusters/homelab/apps/media-postgres-recovery |
+  yq ea -o=json -I=0 '[.]' - |
+  jq -e '
+    any(.[];
+      .kind == "CronJob" and .metadata.name == "media-postgres-restore-verification" and
+      .spec.suspend == true
     )
   ' >/dev/null
 echo "::endgroup::"
