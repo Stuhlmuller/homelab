@@ -3,12 +3,14 @@
 import copy
 import json
 import os
+import runpy
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from datetime import datetime, timezone
 
 SOURCE = Path(__file__).parent
 FIXTURE_SHA = "f" * 40
@@ -303,6 +305,36 @@ else:
 
 
 class TerragruntApplyTest(unittest.TestCase):
+    def test_cilium_activation_rejects_low_available_memory(self):
+        gate = runpy.run_path(str(SOURCE / "cilium-activation-check.py"))
+        after = {"manifest": {"kind": "Application", "metadata": {"namespace": "argocd", "name": "platform-cilium"},
+                             "spec": {"syncPolicy": {"automated": {"enabled": True}}}}}
+        change = {"before": None, "after": after}
+        plan = {"resource_changes": [{"type": "kubernetes_manifest", "change": change}]}
+        self.assertTrue(gate["needs_activation"](plan))
+        change["before"] = after
+        self.assertFalse(gate["needs_activation"](plan))
+
+        now = datetime.now(timezone.utc)
+        dns_node = "zimaboard-1"
+        small_memory = 182 * 1024 ** 2
+
+        def read(*args):
+            if "pods" in args:
+                return {"items": [{"metadata": {}, "spec": {"nodeName": dns_node}, "status": {
+                    "phase": "Running", "conditions": [{"type": "Ready", "status": "True"}]}}]}
+            name = args[-1].split("/")[4]
+            available = small_memory if name == "zimaboard-2" else 2**30
+            return {"node": {"nodeName": name, "memory": {"time": now.isoformat(), "availableBytes": available}}}
+
+        gate["verify"](read, now)
+        small_memory -= 1
+        with self.assertRaisesRegex(ValueError, "zimaboard-2: insufficient"):
+            gate["verify"](read, now)
+        dns_node = "zimaboard-2"
+        with self.assertRaisesRegex(ValueError, "AdGuard"):
+            gate["verify"](read, now)
+
     def run_apply(self, target="langfuse", repair="false", scope="false", **overrides):
         project = json.loads(json.dumps(PROJECT))
         app_names = APPS
@@ -386,7 +418,7 @@ class TerragruntApplyTest(unittest.TestCase):
             scripts = root / "scripts/ci"
             scripts.mkdir(parents=True)
             for name in ("terragrunt-apply.sh", "terragrunt-filter-base.sh",
-                         "terragrunt-current-main.sh", "argocd-registration-plan-check.py",
+                         "terragrunt-current-main.sh", "argocd-registration-plan-check.py", "cilium-activation-check.py",
                          "terragrunt-affected-units.py", "octelium-dataplane-plan-check.py",
                          "descheduler-release-check.py", "descheduler-policy-check.py"):
                 shutil.copyfile(SOURCE / name, scripts / name)
