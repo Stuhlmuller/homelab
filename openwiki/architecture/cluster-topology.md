@@ -55,6 +55,15 @@ capacity, eMMC qualification, endpoint, and restore requirements; no roles chang
 
 ## Worker Recovery History
 
+On December 1, 2026, `zimaboard-0` stopped posting kubelet heartbeats under
+severe memory and local eMMC I/O pressure. Talos remained reachable and
+Maintainerr returned HTTP 502 because its SQLite volume is local to the
+worker. The trigger remains unconfirmed. The [degraded worker recovery
+path](../../docs/talos-control-plane-maintenance.md#degraded-zimaboard-0-recovery)
+captures and checks a private SQLite copy before reboot, retains the original
+volume, and verifies a new boot ID and private Maintainerr access.
+
+
 Initial inspection on 2026-09-02 found `acer`, `zimaboard-0`, and
 `zimaboard-1` Ready. `zimaboard-2` was NotReady; its last kubelet
 heartbeat was `2026-08-26T16:56:41Z`. Istio was Degraded and Multus was
