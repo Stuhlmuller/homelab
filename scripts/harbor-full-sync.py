@@ -69,8 +69,10 @@ def read_for_verification(namespace, kind, *arguments):
     # in the Application spec and comparison, then omits it in the sync result.
     values_source = SOURCES[1]
     with_default = {**values_source, "directory": {**values_source["directory"], "jsonnet": {}}}
-    status = item["status"]
-    for group in (item["spec"], status["sync"]["comparedTo"], status["operationState"]["syncResult"]):
+    status = item.get("status") or {}
+    sync = status.get("sync") or {}
+    operation = status.get("operationState") or {}
+    for group in (item["spec"], sync.get("comparedTo") or {}, operation.get("syncResult") or {}):
         sources = group.get("sources", [])
         if len(sources) > 1 and sources[1] == with_default:
             del sources[1]["directory"]["jsonnet"]
@@ -164,13 +166,18 @@ def argocd_server(expected, expected_uid):
                     process.wait(timeout=5)
 
 
-def contract(app, expected):
+def verify_application_spec(app):
     VERIFY.identity(app, "Application", "argocd", "harbor")
-    spec, status = app["spec"], app["status"]
+    spec = app["spec"]
     require(spec.get("sources") == SOURCES and not spec.get("source")
             and spec.get("project") == "homelab"
             and spec["destination"] == {"server": "https://kubernetes.default.svc", "namespace": "harbor"},
             "application_contract")
+    return spec
+
+
+def contract(app, expected):
+    spec, status = verify_application_spec(app), app["status"]
     sync = status["sync"]
     compared = sync["comparedTo"]
     require(compared.get("sources") == SOURCES and compared["destination"] == spec["destination"]
@@ -268,16 +275,17 @@ def bootstrap_registry_route(client, reference):
     return scope, tuple(endpoints)
 
 
-def verify_bootstrap_pull(expected, publication_run, talosconfig, execute=False):
+def verify_bootstrap_pull(expected, publication_run, talosconfig, execute=False, *, worker=None):
     verify_main(expected)
     context = kube_context()
     reference = bootstrap_reference(expected, publication_run)
     digest = reference.rsplit("@", 1)[1]
-    contract(read_for_verification("argocd", "application", "harbor"), expected)
+    verify_application_spec(read_for_verification("argocd", "application", "harbor"))
     core = read("harbor", "deployment", "harbor-core")
     template = core["spec"]["template"]
     require(VERIFY.images(template) == {"core": core_image()}, "core_image_mismatch")
-    worker = template["spec"].get("nodeSelector", {}).get("kubernetes.io/hostname")
+    if worker is None:
+        worker = template["spec"].get("nodeSelector", {}).get("kubernetes.io/hostname")
     node_ips = {name: ip for ip, name in TALOS.NODES.items()}
     require(worker in node_ips, "bootstrap_worker_unverified")
     node = read("default", "node", worker)
@@ -409,10 +417,13 @@ def main(argv=None):
         parser.add_argument("--expected-sha", required=True)
         parser.add_argument("--execute", action="store_true")
         parser.add_argument("--bootstrap-pull-run", metavar="RUN_ID")
+        parser.add_argument("--bootstrap-worker")
         parser.add_argument("--talosconfig", type=Path)
         args = parser.parse_args(argv)
-        require(bool(args.bootstrap_pull_run) == bool(args.talosconfig), "bootstrap_pull_options")
-        result = (verify_bootstrap_pull(args.expected_sha, args.bootstrap_pull_run, args.talosconfig, args.execute)
+        require(bool(args.bootstrap_pull_run) == bool(args.talosconfig)
+                and (args.bootstrap_worker is None or args.bootstrap_pull_run), "bootstrap_pull_options")
+        result = (verify_bootstrap_pull(args.expected_sha, args.bootstrap_pull_run, args.talosconfig, args.execute,
+                                        worker=args.bootstrap_worker)
                   if args.bootstrap_pull_run else recover(args.expected_sha, args.execute))
         print(json.dumps(result, sort_keys=True))
         return 0

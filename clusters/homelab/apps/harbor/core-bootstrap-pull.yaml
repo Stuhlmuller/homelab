@@ -13,14 +13,21 @@ spec:
   target:
     name: harbor-core-ecr-reader
     creationPolicy: Owner
+    deletionPolicy: Retain
   data:
     # checkov:skip=CKV_SECRET_6: Secret key name and SSM reference only.
     - secretKey: access-key-id
       remoteRef:
         key: /homelab/harbor/ecr-pull/access-key-id
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
     - secretKey: secret-access-key
       remoteRef:
         key: /homelab/harbor/ecr-pull/secret-access-key
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
 ---
 apiVersion: generators.external-secrets.io/v1alpha1
 kind: ECRAuthorizationToken

@@ -196,7 +196,9 @@ Kubernetes persistent storage is backed by a QNAP NFS export.
 
 The [QNAP PVC canary](../../clusters/homelab/platform/storage/qnap-pvc-canary.yaml)
 runs hourly in `storage` with its own `nfs-default` claim. The writer runs on
-`zimaboard-0` and the reader runs on `zimaboard-1`. The writer
+`zimaboard-0` and the reader runs on `zimaboard-2`. The previous reader
+verified the claim on `zimaboard-1`, which also mounts live QNAP claims.
+The new placement checks the worker without established QNAP mounts. The writer
 syncs and atomically publishes the payload. The reader verifies the checksum
 against its declared writer and schedule, checks the NAS guest identity
 (`65534:65534`) and mode `0600`, then removes the test file. Each CronJob
@@ -847,6 +849,20 @@ needs a stopped writer, a verified QNAP guest-ownership path for private
 readers. The application and log databases use the separate media PostgreSQL
 service.
 
+Sonarr starts with its private `active` config directory on QNAP. On a fresh
+install, its init container creates the directory as the NAS guest before
+normalizing PostgreSQL and authentication settings. Its workload and backup
+mount the QNAP claim. The original claim is retained while the integration
+readers switch. Any rollback that changes the active claim requires a current
+verified QNAP config backup.
+
+Radarr follows the same Recreate cutover with its own verified archive,
+`radarr-config-qnap` claim, and PostgreSQL database names. The former local
+config remains mounted read-only during transfer and for integration readers.
+Radarr and its 04:00 Pacific archive job read the active config on QNAP as
+UID/GID 65534. Preserve the local claim and verify a fresh QNAP backup before
+removing the temporary mount or changing the active config source.
+
 Deluge keeps 30-minute startup and runtime liveness windows so guarded
 libtorrent recovery is not interrupted. The metrics sidecar refreshes cached
 health every 60 seconds with a 20-second RPC cap; Prometheus scrapes that cache
@@ -907,7 +923,15 @@ use Acer's unverified storage or reduce retention to bypass those requirements.
 `acer`, retained NFS registry blobs and retained NFS logical database backups.
 Recover the database and corresponding blobs together, retaining the SSM
 encryption key and signing certificate. NFS copies share the QNAP failure
-domain; off-NAS registry backup and an isolated restore drill remain open.
+domain. The database-only rehearsal restored all 49 public tables with the
+deployed PostgreSQL image. An off-NAS backup and coordinated database and blob
+restore remain open.
+
+The retained [`harbor-postgres-qnap` claim](../../clusters/homelab/apps/harbor/pvc.yaml)
+stages an empty restore target. Harbor still uses the local writer and the
+separate existing backup claim. Qualify PostgreSQL under the QNAP guest
+identity and fence all registry writers before the coordinated cutover.
+
 See [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/README.md) for the concrete restore contract.
 
 Harbor image signing adds the `harbor-image-signing` Kubernetes Secret to the
