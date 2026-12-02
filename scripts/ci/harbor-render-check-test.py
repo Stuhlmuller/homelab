@@ -4,6 +4,7 @@
 import copy
 import importlib.util
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -275,6 +276,24 @@ class HarborRenderPrerequisites(unittest.TestCase):
         self.assertIn("dedicated SSM reader", CHECK.bootstrap_auth_errors([core, reader, generator, pull, account])[0])
         account["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] = "1"
         self.assertIn("before the Core workload", CHECK.bootstrap_auth_errors([core, reader, generator, pull, account])[0])
+
+    def test_ecr_reader_must_declare_server_defaults(self):
+        source = Path(__file__).resolve().parents[2] / "clusters/homelab/apps/harbor/core-bootstrap-pull.yaml"
+        resources = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "-I=0", "[.]", str(source)]))
+        self.assertEqual(CHECK.bootstrap_auth_errors(resources), [])
+        reader = next(item["spec"] for item in resources if item["metadata"]["name"] == CHECK.ECR_READER)
+        fields = [(reader["target"], "deletionPolicy")]
+        fields.extend((item["remoteRef"], field) for item in reader["data"]
+                      for field in ("conversionStrategy", "decodingStrategy", "metadataPolicy"))
+        for mapping, field in fields:
+            with self.subTest(field=field):
+                candidate = dict(mapping)
+                mapping.pop(field, None)
+                try:
+                    self.assertTrue(any("explicit ExternalSecret API defaults" in error
+                                        for error in CHECK.bootstrap_auth_errors(resources)))
+                finally:
+                    mapping.update(candidate)
 
     def test_enrolled_native_harbor_image_requires_harbor_pull(self):
         image = "harbor.stinkyboi.com/homelab/chainguard-python:latest"

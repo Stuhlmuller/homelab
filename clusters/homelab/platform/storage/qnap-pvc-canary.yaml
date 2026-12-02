@@ -163,7 +163,7 @@ spec:
             seccompProfile:
               type: RuntimeDefault
           nodeSelector:
-            kubernetes.io/hostname: zimaboard-1
+            kubernetes.io/hostname: zimaboard-2
           containers:
             - name: probe
               image: harbor.stinkyboi.com/mirror/docker.io/library/python:3.14.7-alpine3.23@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d
