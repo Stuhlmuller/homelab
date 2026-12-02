@@ -14,99 +14,20 @@ controllers:
     initContainers:
       prepare-config:
         image:
-          repository: harbor.stinkyboi.com/mirror/docker.io/library/python
-          tag: 3.14.7-alpine3.23@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d
+          repository: harbor.stinkyboi.com/mirror/docker.io/library/busybox
+          tag: 1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e
         command:
-          - python3
-          - -I
-          - -c
+          - /bin/sh
+          - -ec
           - |
-            import os
-            from pathlib import Path
-            import shutil
-            import sys
-            import tempfile
-            import xml.etree.ElementTree as ET
-
-            def verify_config(path):
-                if path.is_symlink() or not path.is_file():
-                    raise ValueError("missing regular config")
-                root = ET.parse(path).getroot()
-                if (root.tag != "Config" or not root.findtext("ApiKey")
-                        or root.findtext("PostgresMainDb") != "sonarr-main"
-                        or root.findtext("PostgresLogDb") != "sonarr-log"):
-                    raise ValueError("unexpected config")
-
-            def sync_dir(path):
-                fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
-                try:
-                    os.fsync(fd)
-                finally:
-                    os.close(fd)
-
-            def copy_file(source, target):
-                with open(source, "rb") as src, open(target, "xb") as dest:
-                    shutil.copyfileobj(src, dest)
-                    os.fchmod(dest.fileno(), os.fstat(src.fileno()).st_mode & 0o700)
-                    dest.flush()
-                    os.fsync(dest.fileno())
-                return target
-
-            def publish(source, target):
-                active = target / "active"
-                receipt = ".local-config-copied"
-                if active.is_symlink():
-                    raise ValueError("unexpected target")
-                if active.exists():
-                    marker = active / receipt
-                    if marker.is_symlink() or marker.read_bytes() != b"sonarr-config-local\n":
-                        raise ValueError("unmarked target")
-                    verify_config(active / "config.xml")
-                    sync_dir(target)
-                    return
-
-                verify_config(source / "config.xml")
-                if any(path.is_symlink() or not (path.is_file() or path.is_dir())
-                       for path in source.rglob("*")):
-                    raise ValueError("unsupported source entry")
-                legacy = {"sonarr.db", "sonarr.db-wal", "sonarr.db-shm",
-                          "logs.db", "logs.db-wal", "logs.db-shm"}
-                with tempfile.TemporaryDirectory(prefix=".sonarr-config-", dir=target) as work:
-                    pending = Path(work) / "active"
-                    shutil.copytree(
-                        source, pending, copy_function=copy_file,
-                        ignore=lambda folder, names: legacy.intersection(names) if Path(folder) == source else (),
-                    )
-                    verify_config(pending / "config.xml")
-                    with (pending / receipt).open("xb") as marker:
-                        marker.write(b"sonarr-config-local\n")
-                        marker.flush()
-                        os.fsync(marker.fileno())
-                    for directory, _, _ in os.walk(pending, topdown=False):
-                        os.chmod(directory, 0o700)
-                        sync_dir(directory)
-                    pending.rename(active)
-                    sync_dir(target)
-
-            os.umask(0o077)
-            try:
-                publish(Path(sys.argv[1]), Path(sys.argv[2]))
-            except (OSError, ValueError, ET.ParseError):
-                sys.exit("Sonarr config transfer refused or failed before startup")
-          - /legacy-config
-          - /qnap-config
-        resources:
-          requests:
-            cpu: 25m
-            memory: 48Mi
-          limits:
-            cpu: 250m
-            memory: 128Mi
+            test ! -L /qnap-config/active
+            mkdir -p -m 0700 /qnap-config/active
+            test "$(stat -c '%u:%g:%a' /qnap-config/active)" = 65534:65534:700
         securityContext:
           allowPrivilegeEscalation: false
           runAsNonRoot: true
-          runAsUser: 1000
-          runAsGroup: 1000
+          runAsUser: 65534
+          runAsGroup: 65534
           capabilities:
             drop:
               - ALL
@@ -130,7 +51,12 @@ controllers:
             trap 'rm -rf "$work"' EXIT
             config="$work/config.xml"
             tmp="$work/edit.xml"
-            cp /config/config.xml "$config"
+            test ! -L /config/config.xml
+            if [ -e /config/config.xml ]; then
+              cp /config/config.xml "$config"
+            else
+              printf '<Config>\n</Config>\n' > "$config"
+            fi
 
             xml_escape() {
               printf '%s' "$1" \
@@ -339,15 +265,6 @@ persistence:
         configure-postgres:
           - path: /config
             subPath: active
-  legacy-config:
-    enabled: true
-    type: persistentVolumeClaim
-    existingClaim: sonarr-config-local
-    advancedMounts:
-      sonarr:
-        prepare-config:
-          - path: /legacy-config
-            readOnly: true
   media:
     enabled: true
     type: persistentVolumeClaim

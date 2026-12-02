@@ -837,16 +837,12 @@ needs a stopped writer, a verified QNAP guest-ownership path for private
 readers. The application and log databases use the separate media PostgreSQL
 service.
 
-During the Sonarr cutover, its Recreate Deployment stops the previous writer
-before the new init container reads the local claim. The init container mounts
-that claim read-only and publishes the copied configuration under `active`
-on QNAP. It requires the existing PostgreSQL-backed config and omits the
-obsolete top-level SQLite files. The app and backup job use the QNAP config.
-Until the old mount is removed, this stage requires an initialized local
-source on a fresh install. Retain the old data and finish the rollout by
-moving the integration readers, removing the local mount, and restoring
-fresh-start support on the QNAP claim. After Sonarr accepts writes on QNAP,
-validate a current backup before any rollback that changes the active claim.
+Sonarr starts with its private `active` config directory on QNAP. On a fresh
+install, its init container creates the directory as the NAS guest before
+normalizing PostgreSQL and authentication settings. Its workload and backup
+mount the QNAP claim. The original claim is retained while the integration
+readers switch. Any rollback that changes the active claim requires a current
+verified QNAP config backup.
 
 Deluge keeps 30-minute startup and runtime liveness windows so guarded
 libtorrent recovery is not interrupted. The metrics sidecar refreshes cached
