@@ -45,16 +45,13 @@ Graph PATCH. It accepts no private inputs and must not call Graph. The patch
 cannot release the owner's SMTP alias, so it is not a route to the required
 UPN and must not be restored.
 
-`entra-stuhlmuller-domain` reads the existing Entra domain through the Microsoft
-Graph provider, reads the Microsoft-generated TXT verification record, and
-verifies it only after the DNS owner has published that record. It is
-intentionally an operator unit: verification requires tenant-wide domain
-authority that the CI identities must not receive.
+`entra-stuhlmuller-domain` reads the existing Entra domain through Microsoft
+Graph and requires a verified, federated, non-default, non-initial domain.
+The one-shot verification already ran. The steady-state unit forgets only the
+old action in OpenTofu state using `destroy = false`; it cannot write to Graph.
+The separate `entra-domain-verification` catalog module remains available for
+a new managed domain after its DNS owner publishes the TXT record.
 
-The unit requires a managed, non-default and non-initial domain and sends the
-standard bodyless Graph verification request, which defaults to
-`forceTakeover = false`. It cannot create, delete, federate, make a default
-domain, configure Microsoft 365 mail services, or change Google Workspace.
 The companion `entra-stuhlmuller-pilot-user` unit retains only the isolated
 `rodman.mac@stuhlmuller.net` cloud user, with no group, role, license,
 Fleet-console assignment, mailbox, or effect on other accounts. It must not
@@ -75,6 +72,16 @@ have been removed. The federated target remains unresolved; see the
 [Fleet Free runbook](../clusters/homelab/apps/fleet/FREE-ENTRA.md). No identity
 or recovery-account state changes as part of that source cleanup.
 
+## Media backup storage and certificate federation
+
+`IaC/homelab/us-west-2/operator/media-backup-storage` owns the dedicated S3
+bucket, IAM Roles Anywhere trust anchor/profile/role, CA and encrypted SSM
+parameters for media backups. It requires an existing federated administrator
+session. The workload CI role checks the resulting runtime contract and grants
+External Secrets access to the exact parameter paths; it cannot administer the
+identity or apply this operator unit. Follow the private saved-plan procedure
+and recovery guidance in [media cloud backup](media-cloud-backup.md).
+
 ## Etcd Offsite Backup Storage
 
 `etcd-backup-storage` owns a dedicated private, versioned S3 bucket in
@@ -85,6 +92,23 @@ change. Follow the [focused saved-plan workflow](etcd-offsite-storage.md)
 with an existing administrator session. Generic CI validates this unit offline
 but does not live-plan or apply it. Bucket creation does not publish snapshots
 or prove offsite recovery; those verification steps remain separate.
+
+## Octelium resource-store backup publisher
+
+The `octelium-rscstore-backup` operator unit owns the dedicated GitHub OIDC
+role, its inline policy, and a matching permissions boundary. It targets the
+existing application backup bucket and uses separate state from the bucket
+and OpenClaw publisher. Use an administrator session and a reviewed saved
+plan scoped to this unit. Expect only the three new IAM resources.
+
+Use the `github-iac` environment declaration to restrict
+`octelium-rscstore-backup` deployments to `main` before any workflow requests
+the role. The GitHub workflow checks that its run still targets the reviewed
+current `main` revision. The AWS role can inspect bucket encryption and
+versioning, conditionally create encrypted files under
+`applications/octelium-rscstore/`, read recorded object versions, and
+discover a completion marker's version. It operates on the AWS-managed S3
+key only through S3 with the application backup bucket's encryption context.
 
 ## GitHub Actions apply-role policy
 

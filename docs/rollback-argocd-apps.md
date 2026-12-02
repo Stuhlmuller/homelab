@@ -18,16 +18,15 @@ handling is clear.
 9. LiteLLM
 10. Langfuse
 11. Deluge
-12. Kiali
-13. Grafana
-14. Descheduler
-15. Prometheus
-16. platform-storage
-17. Tailscale
-18. Istio
-19. cert-manager
-20. external-secrets
-21. platform-dns
+12. Grafana
+13. Descheduler
+14. Prometheus
+15. platform-storage
+16. Tailscale
+17. Istio
+18. cert-manager
+19. external-secrets
+20. platform-dns
 
 ## cert-manager v1.20.3
 
@@ -95,8 +94,13 @@ Policy Bot is stateless. Roll back its public exposure by removing the
 hostname first, then roll back the Deployment and ExternalSecret if the GitHub
 App should stop evaluating pull requests.
 
-Kiali is stateless. Remove the Kiali custom resource before removing the
-operator chart so the operator can clean up its managed server resources.
+Kiali is stateless. Disabling `cr.create` lets Argo CD prune the Kiali custom
+resource while the operator is still running. Apply the Application
+registration through targeted Terragrunt Apply to install the Argo CD
+cascading-deletion finalizer. Confirm that the Kiali custom resource and the
+server Deployment and Service are absent before removing the Terragrunt unit.
+Dispatch Terragrunt Apply with `retire_argocd_app=kiali` to delete the
+Application and let Argo CD prune the remaining operator resources.
 
 ## Emergency Recovery
 

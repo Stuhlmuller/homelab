@@ -18,12 +18,23 @@ inputs = {
         helm = {
           releaseName = "descheduler"
           valueFiles  = ["$values/clusters/homelab/apps/descheduler/values.yaml"]
+          parameters = [
+            {
+              name  = "kind"
+              value = "CronJob"
+            },
+            {
+              name  = "suspend"
+              value = "false"
+            }
+          ]
         }
       },
       {
-        repoURL        = local.shared.repo_url
-        path           = "."
-        targetRevision = local.shared.target_revision
+        repoURL = local.shared.repo_url
+        path    = "."
+        # The protected Application apply owns activation. The values file defaults to suspended.
+        targetRevision = "main"
         ref            = "values"
         directory = {
           include = ".argocd-values-ref-placeholder.yaml"

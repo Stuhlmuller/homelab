@@ -570,6 +570,36 @@ preserve the previous compatible Talos boot image, and record a new reviewed
 recovery decision before attempting another change. A Kubernetes partial
 upgrade requires separate recovery review; this workflow never downgrades it.
 
+## Degraded zimaboard-0 recovery
+
+Use this path for the December 1 worker stall when Talos remains reachable,
+Kubernetes has lost the worker heartbeat, and Maintainerr returns HTTP 502.
+The worker showed severe memory and I/O pressure, including a deep eMMC queue.
+The workload that triggered the pressure remains unconfirmed.
+
+From a trusted operator host with authenticated Talos and Kubernetes access,
+Git, jq, SQLite, curl, and access to the private Maintainerr URL:
+
+```sh
+scripts/recover-zimaboard-0.sh --preflight
+scripts/recover-zimaboard-0.sh --recover
+```
+
+Preflight checks the worker, its three peers, and Maintainerr's retained local
+volume. It refuses SQLite sidecars, reads the database twice, compares the
+copies, and runs SQLite integrity_check. Keep the printed private copy path
+secure because the database contains integration credentials. The recovery
+command requires the script from reviewed main and takes a fresh copy before
+requesting one authenticated Talos reboot. It retains the original volume and
+does not reset the node or evict workloads. Matching new boot IDs in Talos and
+Kubernetes confirm the previous writers stopped. Recovery then checks worker
+and Deployment readiness plus HTTP 200 from the private health and UI routes.
+
+If the node fails to reboot or the SQLite capture fails, retain the original
+volume and stop. Diagnose the failed step before another reboot or a restore.
+For a database restore, use the [Maintainerr recovery
+procedure](maintainerr.md#storage-and-recovery).
+
 ## Remote Worker Reboot
 
 When physical access is unavailable and a ZimaBoard needs a restart, use its

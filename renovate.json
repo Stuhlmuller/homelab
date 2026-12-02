@@ -19,6 +19,13 @@
       "enabled": false
     },
     {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/mirror/docker.io/library/busybox"],
+      "matchFileNames": ["clusters/homelab/apps/image-updater-busybox-canary/deployment.yaml"],
+      "enabled": false
+    },
+    {
       "description": "Validate Nix toolchain changes on every supported system before merging.",
       "matchManagers": [
         "nix"
@@ -48,7 +55,7 @@
       "matchStrings": [
         "repoURL\\s*=\\s*\"(?<registryUrl>https://[^\"\\s]+)\"\\s+chart\\s*=\\s*\"(?<chart>[^\"\\s]+)\"[^{}]*?targetRevision\\s*=\\s*\"(?<currentValue>[^\"\\s]+)\"",
         "repoURL\\s*=\\s*\"(?<repository>[^\":\\s]+)\"\\s+chart\\s*=\\s*\"(?<chart>[^\"\\s]+)\"[^{}]*?targetRevision\\s*=\\s*\"(?<currentValue>[^\"\\s]+)\"",
-        "repository\\s*=\\s*\"(?<registryUrl>https://[^\"\\s]+)\"\\s+chart\\s*=\\s*\"(?<chart>[^\"\\s]+)\"\\s+chart_version\\s*=\\s*\"(?<currentValue>[^\"\\s]+)\""
+        "repository\\s*=\\s*\"(?<registryUrl>https://[^\"\\s]+)\"\\s+chart\\s*=\\s*\"(?<chart>[^\"\\s]+)\"\\s+(?:chart_)?version\\s*=\\s*\"(?<currentValue>[^\"\\s]+)\""
       ],
       "datasourceTemplate": "{{#if registryUrl}}helm{{else}}docker{{/if}}",
       "depNameTemplate": "{{#if registryUrl}}{{{chart}}}{{else}}{{{repository}}}/{{{chart}}}{{/if}}",

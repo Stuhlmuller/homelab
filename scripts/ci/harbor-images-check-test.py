@@ -17,6 +17,21 @@ images, _ = check.declared_images({"image": {"registry": "harbor.stinkyboi.com",
                                                "repository": "mirror/docker.io/library/busybox",
                                                "tag": "1.38", "sha": sha}})
 assert images == {"harbor.stinkyboi.com/mirror/docker.io/library/busybox:1.38@sha256:" + sha}
+# A selected BusyBox digest grants only the exact reserved workload selector.
+canary_path = "clusters/homelab/apps/image-updater-busybox-canary/deployment.yaml"
+canary_source = "docker.io/library/busybox@sha256:" + sha
+canary_selector = "docker.io/library/busybox:issue-1846-canary"
+with tempfile.TemporaryDirectory() as directory:
+    original_root = check.ROOT
+    check.ROOT = Path(directory)
+    inventory = check.ROOT / "scripts/config/harbor-image-updater-canary.json"
+    inventory.parent.mkdir(parents=True)
+    inventory.write_text(json.dumps({"images": [{"source": canary_source}]}))
+    assert check.runtime_tags(canary_path, set(), {canary_source}) == {canary_selector}
+    assert check.runtime_tags("clusters/homelab/apps/other/deployment.yaml", set(), {canary_source}) == set()
+    assert check.runtime_tags(canary_path, set(), set()) == set()
+    check.ROOT = original_root
+
 # Shared stack defaults and sparse sources must not hide chart upgrades from
 # the image inventory gate. A chart needs no Helm overrides to deploy.
 with tempfile.TemporaryDirectory() as directory:
@@ -104,6 +119,18 @@ with tempfile.TemporaryDirectory() as directory:
     check.ROOT = original_root
 
 digest = "sha256:" + "a" * 64
+assert check.proxy_digest("harbor.stinkyboi.com/proxy-dockerhub/library/busybox:1.38@" + digest) == digest
+assert check.proxy_digest("harbor.stinkyboi.com/proxy-ghcr/org/racing/image@" + digest) == digest
+assert check.proxy_digest("harbor.stinkyboi.com/proxy-quay/prometheus/prometheus@" + digest) == digest
+for invalid_proxy_reference in (
+    "harbor.stinkyboi.com/proxy-dockerhub/library/busybox:1.38",
+    "harbor.stinkyboi.com/proxy-dockerhub/busybox@" + digest,
+    "harbor.stinkyboi.com/proxy-unknown/org/image@" + digest,
+    "harbor.stinkyboi.com/mirror/docker.io/library/busybox@" + digest,
+    "harbor.stinkyboi.com/proxy-ghcr/../org/image@" + digest,
+    "harbor.stinkyboi.com/proxy-ghcr/org/image@" + digest[:-1],
+):
+    assert check.proxy_digest(invalid_proxy_reference) is None, invalid_proxy_reference
 assert check.normalize("busybox") == "docker.io/library/busybox:latest"
 assert check.normalize("index.docker.io/busybox:1.38@" + digest) == "docker.io/library/busybox@" + digest
 assert check.normalize("localhost:5000/example:v1") == "localhost:5000/example:v1"
@@ -416,7 +443,7 @@ with tempfile.TemporaryDirectory() as directory:
         check.ROOT = root
         check.AUTOMATION = root / "image-automation.json"
         check.AUTOMATION_STATE = root / "image-automation-state.json"
-        target = root / "clusters/homelab/apps/kiali/values.yaml"
+        target = root / "clusters/homelab/apps/curl-workload/values.yaml"
         target.parent.mkdir(parents=True)
         target.write_text("image: fixture\n")
         other = root / "clusters/homelab/apps/other/values.yaml"
@@ -476,10 +503,16 @@ with tempfile.TemporaryDirectory() as directory:
         }
         check.yaml_documents = original_yaml_documents
         config = json.loads(original_automation.read_text())
-        consumer = next(item for item in config["consumers"]
-                        if item["image_id"] == "chainguard-curl")
-        consumer["automation_status"] = "enrolled"
-        consumer["migration_status"] = "migrated"
+        consumer = {
+            "consumer_id": "curl-fixture",
+            "application_id": "curl-workload",
+            "image_id": "chainguard-curl",
+            "target": "/" + target.relative_to(root).as_posix(),
+            "automation_status": "enrolled",
+            "migration_status": "migrated",
+            "owner": "argocd",
+        }
+        config["consumers"].append(consumer)
         check.AUTOMATION.write_text(json.dumps(config))
         plan = next(item for item in check.native_receipt_plans(config).values()
                     if item["image_id"] == "chainguard-curl")
@@ -553,7 +586,7 @@ with tempfile.TemporaryDirectory() as directory:
         consumer["migration_status"] = "candidate"
         check.AUTOMATION.write_text(json.dumps(config))
         assert check.receipt_errors() == [
-            "Native Chainguard reference lacks migrated status: kiali-prometheus-readiness"
+            "Native Chainguard reference lacks migrated status: curl-fixture"
         ]
         consumer["migration_status"] = "migrated"
         check.AUTOMATION.write_text(json.dumps(config))
