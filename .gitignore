@@ -116,3 +116,9 @@ IaC/homelab/**/terragrunt.hcl
 IaC/homelab/**/terragrunt.values.hcl
 IaC/homelab/**/terragrunt *.hcl
 IaC/homelab/**/terragrunt.values *.hcl
+
+# Local migration output and retired artifacts
+*.bak
+*.orig
+*.rej
+/clusters/homelab/apps/compass/retired-pod-cleanup.yaml

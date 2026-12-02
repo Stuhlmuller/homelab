@@ -344,6 +344,11 @@ verified:
 
 ## Default Gate
 
+The required `repo` check runs
+[the tracked-artifact check](../../scripts/ci/tracked-artifacts-check.sh)
+before installing tools. It rejects tracked paths matching the repository's
+root `.gitignore`, even when someone force-adds them.
+
 Run the smallest validation that proves the change and record unavailable
 checks in the PR or final response.
 
