@@ -6,5 +6,6 @@ resources:
   - initdb-configmap.yaml
   - local-storage.yaml
   - networkpolicy.yaml
+  - qnap-storage.yaml
   - service.yaml
   - statefulset.yaml

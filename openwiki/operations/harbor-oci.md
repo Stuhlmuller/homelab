@@ -1572,14 +1572,14 @@ placement preserves the image and state; verify core readiness and the registry
 authentication response after reconciliation. A reset or cleared cache still
 requires independent recovery material; this does not establish cold bootstrap.
 See [bootstrap and recovery](../../docs/harbor-image-mirroring.md#bootstrap-and-recovery).
+Before switching Core to private ECR, the [cold pull check](../../docs/harbor-image-mirroring.md#verify-a-cold-core-pull)
+uses the exact publication receipt and the Core worker's kubelet with the
+dedicated ServiceAccount. It verifies the completed proof Job's digest and node.
 
 
-## Media backup image prerequisite
+## Maintainerr image prerequisite
 
-The [media backup inventory](../../scripts/config/harbor-media-backup-images.json)
-contains immutable multi-platform images for Maintainerr, Restic, the AWS Roles
-Anywhere credential helper, and static BusyBox musl. The fixed `media-backup`
-publication scope checks all four exact entries against the full inventory and
-verifies complete authenticated Harbor pulls. The
-[publication runbook](../../docs/harbor-image-mirroring.md#media-backup-publication-scope)
-keeps this prerequisite separate from the consuming workload deployment.
+The [Maintainerr inventory](../../scripts/config/harbor-maintainerr-images.json)
+pins the workload and its BusyBox init container. The protected
+[`maintainerr` publication scope](../../docs/harbor-image-mirroring.md#maintainerr-publication-scope)
+checks both entries against the full inventory and verifies authenticated pulls.

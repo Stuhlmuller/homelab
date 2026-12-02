@@ -273,6 +273,18 @@ def documents(path):
     return value
 
 
+def image_routes_to_harbor(image, mirrors):
+    first, separator, _ = image.partition("/")
+    if not separator or ("." not in first and ":" not in first and first != "localhost"):
+        first = "docker.io"
+    registry = "docker.io" if first == "index.docker.io" else first.lower()
+    mirror = mirrors.get(registry, mirrors.get("*", {}))
+    endpoints = {(urllib.parse.urlsplit(endpoint).hostname or "").rstrip(".")
+                 for endpoint in mirror.get("endpoints", [])}
+    harbor_hosts = {REGISTRY_HOST, PRIVATE_REGISTRY_HOST["ip"]}
+    return registry.split(":", 1)[0].rstrip(".") in harbor_hosts or bool(endpoints & harbor_hosts)
+
+
 def require_independent_bootstrap(mirrors, config):
     """Refuse registry routes that make the Harbor startup path depend on Harbor."""
     images = {
@@ -299,18 +311,7 @@ def require_independent_bootstrap(mirrors, config):
             for container in pod["containers"] + pod.get("initContainers", []):
                 images.add((f"harbor/{job['metadata']['name']}", container["image"]))
 
-    harbor_hosts = {REGISTRY_HOST, PRIVATE_REGISTRY_HOST["ip"]}
-    blocked = set()
-    for owner, image in images:
-        first, separator, _ = image.partition("/")
-        if not separator or ("." not in first and ":" not in first and first != "localhost"):
-            first = "docker.io"
-        registry = "docker.io" if first == "index.docker.io" else first.lower()
-        mirror = mirrors.get(registry, mirrors.get("*", {}))
-        endpoints = {(urllib.parse.urlsplit(endpoint).hostname or "").rstrip(".")
-                     for endpoint in mirror.get("endpoints", [])}
-        if registry.split(":", 1)[0].rstrip(".") in harbor_hosts or endpoints & harbor_hosts:
-            blocked.add(owner)
+    blocked = {owner for owner, image in images if image_routes_to_harbor(image, mirrors)}
     if blocked:
         raise BootstrapRouteError("Harbor bootstrap image routes depend on Harbor: " + ", ".join(sorted(blocked)))
 

@@ -122,3 +122,7 @@ IaC/homelab/**/terragrunt.values *.hcl
 *.orig
 *.rej
 /clusters/homelab/apps/compass/
+/clusters/homelab/apps/media-backup/
+/IaC/homelab/us-west-2/apps/media-backup/
+/scripts/ci/media-backup-test.py
+/scripts/config/harbor-media-backup-images.json
