@@ -50,10 +50,12 @@ live writes. The policy is attached to `kubernetes-api-ci` in source only;
 merging this change does not apply the catalog or issue a plan token. Offline
 fixtures check the declared rules, not live enforcement.
 
-Bootstrap and upgrade require the dataplane label on `zimaboard-0`, the
-control-plane label on `zimaboard-1`, and no dataplane label on `zimaboard-2`.
-The bootstrap script refuses to mutate the cluster if these selectors fail,
-including a missing node or failed API lookup.
+Bootstrap and upgrade require the dataplane label on all three ZimaBoards,
+the control-plane label on `zimaboard-1`, and no dataplane label on `acer`.
+The protected node-label apply checks allocatable requests and live memory
+before adding a gateway agent to a worker. The worker's LAN IPv4 annotation
+keeps its gateway on the existing tailnet route. Existing proxies keep their
+placements until a subsequent scheduling event.
 
 The retained Cloudflare Tunnel provides old browser and native carrier routes
 until mesh acceptance. Its DNS-restoration workflow and old DNS writer are

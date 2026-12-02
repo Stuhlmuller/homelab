@@ -6,6 +6,8 @@ from datetime import datetime, timedelta, timezone
 import importlib.util
 import io
 import os
+import re
+import runpy
 from pathlib import Path
 import subprocess
 import unittest
@@ -57,22 +59,45 @@ def cron_fixture():
 
 
 class Activation(unittest.TestCase):
-    def test_staging_requires_main_and_suspended_cronjob_in_values_and_overrides(self):
+    def test_activation_requires_safe_values_and_explicit_override(self):
         source = (Path(__file__).parents[2] / "IaC/homelab/us-west-2/apps/descheduler/stack.hcl").read_text()
-        values = {"kind": "CronJob", "suspend": True}
-        release.stage_one_safe(values, source)
-        for unsafe in ({"kind": "Deployment"}, {"suspend": False}, {"suspend": "true"}):
+        source = re.sub(r'(name\s*=\s*"suspend"\s+value\s*=\s*")[^"]+', r'\g<1>false', source)
+        values = {"kind": "CronJob", "suspend": True, "schedule": "*/30 * * * *", "startingDeadlineSeconds": 120}
+        self.assertTrue(release.activation_requested(values, source))
+        self.assertFalse(release.activation_requested(values, source.replace('value = "false"', 'value = "true"')))
+        for unsafe in ({"kind": "Deployment"}, {"suspend": False}, {"suspend": "true"},
+                       {"schedule": "*/2 * * * *"}, {"startingDeadlineSeconds": 0}):
             with self.subTest(values=unsafe), self.assertRaises(ValueError):
-                release.stage_one_safe({**values, **unsafe}, source)
+                release.activation_requested({**values, **unsafe}, source)
         for old, new in (
-            ('targetRevision = "main"', 'targetRevision = "934770124f6e3b3c1b0857ce8e510e0ea7a1e894"'),
             ('targetRevision = "main"', 'targetRevision = "feature"'),
             ('value = "CronJob"', 'value = "Deployment"'),
-            ('value = "true"', 'value = "false"'),
+            ('value = "false"', 'value = "enabled"'),
             ('name  = "suspend"', 'name  = "schedule"'),
         ):
             with self.subTest(replacement=new), self.assertRaises(ValueError):
-                release.stage_one_safe(values, source.replace(old, new))
+                release.activation_requested(values, source.replace(old, new))
+
+    def test_dataplane_saved_plan_requires_headroom_for_new_workers(self):
+        gate = runpy.run_path(str(Path(__file__).with_name("octelium-dataplane-plan-check.py")))
+        label = gate["LABEL"]
+        nodes, _, pods, _, _, summaries = fixture()
+        worker = next(node for node in nodes if node["metadata"]["name"] == "zimaboard-2")
+        template = copy.deepcopy(pods[0])
+        template["spec"].pop("nodeName")
+        template["spec"]["hostNetwork"] = True
+        template["spec"]["initContainers"] = [{"name": "node-init"}]
+        summary = summaries["zimaboard-2"]
+        change = {"type": "kubernetes_labels", "index": "zimaboard-2",
+                  "change": {"before": {"labels": {}}, "after": {"labels": {label: ""}}}}
+        plan = {"resource_changes": [change]}
+        self.assertEqual(gate["additions"](plan), ["zimaboard-2"])
+        gate["verify"](worker, [], summary, template, NOW)
+        summary["node"]["memory"]["availableBytes"] = 1
+        with self.assertRaisesRegex(ValueError, "insufficient_gateway_memory"):
+            gate["verify"](worker, [], summary, template, NOW)
+        change["change"]["after"]["labels"] = {}
+        self.assertEqual(gate["additions"](plan), [])
 
     def test_stale_capacity_snapshot_rejected(self):
         with self.assertRaises(ValueError):
