@@ -134,7 +134,11 @@ library backup.
 
 Inspect the native CronJob's scheduled timestamp and its owned Job. The retained
 Job records a matched Pod disruption or the container name and nonzero exit
-code in its failure condition. The policy gives disruption precedence and
+code in its failure condition. The scheduled media workload tolerates the
+`not-ready` and `unreachable` NoExecute taints for 30 minutes. This gives an
+in-flight upload time to survive a short worker reachability interruption.
+The scheduler still respects NoSchedule taints and prolonged disruptions
+still interrupt the Job. The policy gives disruption precedence and
 keeps the existing zero retries. An unmatched failure can still report
 `BackoffLimitExceeded`; that is the retry outcome.
 

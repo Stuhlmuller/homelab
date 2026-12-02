@@ -101,6 +101,12 @@ main ''' + operation + '\n')
         self.assertEqual(spec['backoffLimit'], 0)
         self.assertEqual(cron['spec']['failedJobsHistoryLimit'], 5)
         self.assertEqual(spec['template']['spec']['restartPolicy'], 'Never')
+        self.assertEqual(spec['template']['spec']['tolerations'], [
+            {'key': 'node.kubernetes.io/not-ready', 'operator': 'Exists',
+             'effect': 'NoExecute', 'tolerationSeconds': 1800},
+            {'key': 'node.kubernetes.io/unreachable', 'operator': 'Exists',
+             'effect': 'NoExecute', 'tolerationSeconds': 1800},
+        ])
         self.assertEqual(spec['podFailurePolicy']['rules'], [
             {'action': 'FailJob', 'onPodConditions': [{'type': 'DisruptionTarget', 'status': 'True'}]},
             {'action': 'FailJob', 'onExitCodes': {'operator': 'NotIn', 'values': [0]}},

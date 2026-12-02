@@ -78,6 +78,8 @@ cleanup, object expiration or automatic pruning is enabled. Initialization's
 restore probe is separate from completion of the first full library upload.
 Full uploads normally start through the native daily CronJob schedule. The
 operator's short source/restore probe does not advance full-backup freshness.
+The backup workload tolerates short node reachability interruptions for up
+to 30 minutes before taint-based eviction.
 The retained full Job carries a matched disruption or container exit even when
 its Pod is gone. Use the [failure diagnostics](../../docs/media-cloud-backup.md#diagnose-a-failed-scheduled-backup)
 to correlate that outcome with Pod evidence.
