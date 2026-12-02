@@ -376,7 +376,7 @@ if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
 set -euo pipefail
 umask 077
 talosctl version --client >/dev/null
-sha256sum --check --status <<<'6b9fb14b5f2450c9f6209f48f5dc6f8bc93d29cdad104a26b092e83be46dd35c  scripts/ci/platform-maintenance-stage.sh'
+sha256sum --check --status <<<'aa665e25aa09f7a25078998ad6e800160c9d32eaed6a3d1b6a2473062c754b67  scripts/ci/platform-maintenance-stage.sh'
 bash scripts/ci/platform-maintenance-stage.sh
 EOF
 then

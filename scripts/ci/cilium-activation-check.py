@@ -1,9 +1,13 @@
-"""Validate available memory and DNS placement before activating Cilium coexistence."""
+"""Validate live Cilium coexistence and first-worker registration transitions."""
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+import re
 import runpy
+import subprocess
 import sys
+import tempfile
+from urllib.request import urlopen
 
 CHECKS = runpy.run_path(str(Path(__file__).with_name("descheduler-release-check.py")))
 MIB = 1024 * 1024
@@ -44,7 +48,116 @@ def verify(read, now):
             raise ValueError(f"{name}: insufficient memory for Cilium coexistence")
 
 
+def tracks_worker(state):
+    if not enabled(state):
+        return False
+    sources = state["manifest"]["spec"].get("sources") or []
+    return any(source.get("path") == "clusters/homelab/platform/cilium"
+               and source.get("directory", {}).get("include") == "node-migration.yaml" for source in sources)
+
+
+def needs_worker(plan):
+    return any(resource.get("type") == "kubernetes_manifest"
+               and tracks_worker(resource["change"].get("after"))
+               and not tracks_worker(resource["change"].get("before"))
+               for resource in plan.get("resource_changes", []))
+
+
+def timestamp(value):
+    stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if stamp.tzinfo is None:
+        raise ValueError("Expected timestamp with timezone")
+    return stamp
+
+
+def latest_receipt(store, rows, filename, after, before):
+    prefix = "openclaw-enterprise/platform/"
+    pattern = re.compile(prefix + r"([0-9a-f]{40})/([1-9][0-9]*)/" + filename + r"\.json")
+    candidates = [(timestamp(row["LastModified"]), m, row["Key"]) for row in rows
+                  if (m := pattern.fullmatch(row["Key"])) and after <= timestamp(row["LastModified"]) <= before]
+    if not candidates:
+        raise ValueError(f"Missing protected receipt for {filename}")
+    modified, match, key = max(candidates, key=lambda row: (row[0], row[2]))
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "receipt.json"
+        store.load_one(key, path)
+        receipt = json.loads(path.read_text())
+    if (receipt["sourceSha"] != match[1] or receipt["runId"] != match[2] or receipt["verified"] is not True
+            or receipt["runAttempt"] != match[3]):
+        raise ValueError("Invalid protected Cilium receipt identity")
+    return modified, receipt
+
+
+def verify_live_worker(ops):
+    get = ops["get"]
+    worker = get("node", ops["WORKER"])
+    nodes = get("nodes")["items"]
+    daemonsets = [get("daemonset", name, "-n", "kube-system")
+                  for name in ("cilium", "cilium-envoy", "kube-flannel", "kube-multus-ds")]
+    ops["require_overlay"](get("application", ops["APP"], "-n", "argocd"), nodes, daemonsets)
+    if (worker["spec"].get("unschedulable") is not True
+            or not any(c["type"] == "Ready" and c["status"] == "True" for c in worker["status"]["conditions"])
+            or get("ciliumnodeconfigs", "-A")["items"]):
+        raise ValueError("Expected a cordoned, Ready worker before first CiliumNodeConfig")
+    pods = get("pods", "-A", "--field-selector", f"spec.nodeName={ops['WORKER']}")["items"]
+    if any(pod["status"]["phase"] not in {"Succeeded", "Failed"}
+           and not any(ref.get("controller") and ref.get("kind") == "DaemonSet" for ref in
+                       pod["metadata"].get("ownerReferences", [])) for pod in pods):
+        raise ValueError("Worker still has non-DaemonSet workloads")
+    if not (ops["ready_elsewhere"]("automation", "app.kubernetes.io/name=adguard")
+            and ops["ready_elsewhere"]("harbor", "component=core")):
+        raise ValueError("Harbor and AdGuard must be Ready on surviving nodes")
+    return worker, nodes, daemonsets[0]
+
+
+def verify_recovery(runs, sha, evacuated):
+    if not any(run["head_sha"] == sha and run["head_branch"] == "main"
+               and run["event"] == "workflow_dispatch" and run["conclusion"] == "success"
+               and run["path"] == ".github/workflows/harbor-mirror.yml" and run["run_attempt"] == 1
+               and run["display_title"] in {f"Mirror cilium @ {sha}", f"Mirror all @ {sha}"}
+               and timestamp(run["created_at"]) >= evacuated for run in runs):
+        raise ValueError("Missing successful post-evacuation Cilium mirror over tailnet DNS")
+
+
+def verify_worker():
+    root = Path(__file__).resolve().parents[2]
+    ops = runpy.run_path(str(root / "scripts/cilium-evacuate-worker.py"))
+    platform = runpy.run_path(str(root / "scripts/platform-maintenance.py"))
+    store = platform["DurableReceipts"](platform["receipt_target"]())
+    worker, nodes, agent = verify_live_worker(ops)
+    rows = store.call("s3api", "list-objects-v2", ["--prefix", "openclaw-enterprise/platform/"]).get("Contents", [])
+    latest_node = max(timestamp(node["metadata"]["creationTimestamp"]) for node in nodes)
+    overlay = timestamp(agent["metadata"]["creationTimestamp"])
+    _, route = latest_receipt(store, rows, r"cilium-route-preflight-([1-9][0-9]*)", latest_node, overlay)
+    if route["stage"] != "cilium-route-preflight" or route["phase"] != "route-check" or route["exitCode"] != 0:
+        raise ValueError("Protected route preflight did not finish its route check")
+    sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    subprocess.run(["git", "merge-base", "--is-ancestor", route["sourceSha"], sha], check=True)
+    subprocess.run(["git", "diff", "--quiet", route["sourceSha"], sha, "--",
+                    "scripts/config/platform-maintenance.json", "scripts/cilium-route-preflight.py",
+                    "clusters/homelab/platform/cilium/values-migration.yaml", ".talos"], check=True)
+    evacuated, receipt = latest_receipt(store, rows, r"cilium-evacuation-([1-9][0-9]*)", overlay,
+                                        datetime.now(timezone.utc))
+    if (receipt["stage"] != "cilium-evacuate-worker" or receipt["nodeUid"] != worker["metadata"]["uid"]
+            or receipt["bootId"] != worker["status"]["nodeInfo"]["bootID"]
+            or receipt["overlayUid"] != agent["metadata"]["uid"] or receipt["sourceSha"] != sha):
+        raise ValueError("Evacuation receipt does not identify this revision, worker boot and overlay")
+    url = ("https://api.github.com/repos/Stuhlmuller/homelab/actions/workflows/harbor-mirror.yml/runs"
+           f"?branch=main&head_sha={sha}&event=workflow_dispatch&status=success&per_page=100")
+    with urlopen(url, timeout=20) as response:
+        verify_recovery(json.load(response)["workflow_runs"], sha, evacuated)
+    final_worker, _, final_agent = verify_live_worker(ops)
+    if (final_worker["metadata"]["uid"] != worker["metadata"]["uid"]
+            or final_worker["status"]["nodeInfo"]["bootID"] != worker["status"]["nodeInfo"]["bootID"]
+            or final_agent["metadata"]["uid"] != agent["metadata"]["uid"]):
+        raise ValueError("Worker or overlay changed while checking cutover prerequisites")
+
+
 if __name__ == "__main__":
-    if any(needs_activation(json.loads(Path(plan).read_text())) for plan in sys.argv[1:]):
+    plans = [json.loads(Path(plan).read_text()) for plan in sys.argv[1:]]
+    if any(needs_activation(plan) for plan in plans):
         verify(CHECKS["read_json"], datetime.now(timezone.utc))
         print("Cilium coexistence memory and AdGuard placement verified.")
+    if any(needs_worker(plan) for plan in plans):
+        verify_worker()
+        print("Cilium first-worker cutover prerequisites verified.")

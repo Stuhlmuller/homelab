@@ -35,7 +35,14 @@ load before advancing node cutover.
    `zimaboard-2` by hostname. When the agent starts on the selected worker,
    it writes the primary CNI configuration and retains the Multus and Flannel
    files. Before syncing this stage, verify the coexistence overlay, host-route
-   preflight, completed eviction and registry recovery. Recreate the worker
+   preflight, completed eviction and registry recovery. The protected registration
+   apply checks the immutable route receipt from before this overlay and the
+   evacuation receipt for the current worker UID, boot ID, overlay UID and main
+   revision. After evacuation, dispatch the protected Harbor mirror with the
+   `cilium` or `all` scope at the same revision. A successful run checks
+   tailnet DNS and authenticates registry pulls. Re-run the protected Application
+   registration apply. It rechecks the worker is still cordoned and drained
+   before allowing Argo CD to track the hostname-specific config. Recreate the worker
    workloads through the guarded cutover so their sandboxes use Cilium.
 
 3. Inventory effective egress and install explicit workload grants for DNS,
