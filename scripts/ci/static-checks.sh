@@ -1,14 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "::group::Octelium resource-store backup helper checksums"
-(
-  backup_helper_checks="$(yq -er '.jobs.backup.steps[] | select(.name == "Verify Reviewed Backup Helpers") | .run' \
-    .github/workflows/octelium-rscstore-backup.yml)"
-  bash -e -o pipefail <<<"$backup_helper_checks"
-)
-echo "::endgroup::"
-
 # GitHub checksum metadata can exceed OpenTofu's ten-second default.
 if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
   export TF_REGISTRY_CLIENT_TIMEOUT=60
@@ -375,6 +367,14 @@ elif [[ "${CI:-}" == "true" ]]; then
 else
   echo "::warning::checkov is not available in this local shell; GitHub Actions still enforces Checkov on Linux."
 fi
+echo "::endgroup::"
+
+echo "::group::Octelium resource-store backup helper checksums"
+(
+  backup_helper_checks="$(yq -er '.jobs.backup.steps[] | select(.name == "Verify Reviewed Backup Helpers") | .run' \
+    .github/workflows/octelium-rscstore-backup.yml)"
+  bash -e -o pipefail <<<"$backup_helper_checks"
+)
 echo "::endgroup::"
 
 if [[ "${GITHUB_ACTIONS:-}" != true ]]; then
