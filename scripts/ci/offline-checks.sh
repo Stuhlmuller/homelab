@@ -919,7 +919,7 @@ yq -o=json '.' .github/workflows/terragrunt-plan.yml |
     ([$repo.steps[] | select(.name == "Verify Offline Nix Checks" or .name == "Run Static Checks" or .name == "Cache Nix Store")] |
       length == 3 and
       .[0].name == "Verify Offline Nix Checks" and .[0].if == null and
-      (.[0].run | contains("bash scripts/ci/nix-checks.sh --policy") and
+      (.[0].run | contains("nix run .#bazel-offline -- --policy") and
         contains("git show origin/main:scripts/config/nix-cache.json")) and
       .[1].name == "Run Static Checks" and .[1].if == "github.event_name == '\''pull_request'\''" and
       .[1].run == "nix develop --command bash scripts/ci/static-checks.sh --offline-verified" and
@@ -1183,7 +1183,7 @@ done <<'EOF'
 .github/workflows/platform-maintenance.yml b2f650b4c5bbe444f335db436f84c8f789c10c7454e00e3eefaa0c2e774e5741
 .github/workflows/nofx-registry-credential.yml 26f1c1b7d31dece4a1c68c8f14e7b9470a889dc54315ff99f2991367f577e7c5
 .github/workflows/litellm-provider-credential.yml 5beb1f14e97a8f8e0c6d8ac456f4d05fde57d8aa951cbd7dd0017a1a4ba06aaa
-.github/workflows/mastodon-public-dns.yml a7eb99576302d118f72057b33c3724ae61435aa597fbd029fd782afd8d05ee98
+.github/workflows/mastodon-public-dns.yml fe10156af19bbeee6f514f25362be8e7c72481ea8b5e64927a585073c7738dbc
 .github/workflows/mastodon-smtp-credential.yml 0d3bf6ba80b1bcb721445ee427870ca60ab95df62cadce967f328e32d92d0faf
 .github/workflows/n8n-paired-checkpoint.yml a62c86a206a11ed7c09170ed73d978b181b415ad88b06862b6942ae82764fb89
 .github/workflows/octelium-rscstore-backup.yml 1f872bf88b1fb342e066cb8cc50b919bb9069ce58a305a30059824c635402f60
@@ -1192,7 +1192,7 @@ done <<'EOF'
 .github/workflows/terragrunt-apply-request.yml 0dbfe8ce2f5900c5b40120f880b678166fd601869fd97996d5e29ef8ee2c0f7c
 .github/workflows/terragrunt-apply.yml dff2d6caa6269456bfbbfbd4b072f9a85a95607546e96b11091243cc3e773c1b
 .github/workflows/terragrunt-plan.yml a9deec729fd86bfa1c8974517f3f916facff7a86c5cc4194a6983da14f81681f
-.github/workflows/validate.yml 1949a1b86af5f0b7d5f4ee8bd5095bc887e70c5b212df6b14516277761b3614d
+.github/workflows/validate.yml 02d69040a938ac78a145068e4fa1454480d1848651e00f02f48fa1e15faf4743
 EOF
 echo "::endgroup::"
 

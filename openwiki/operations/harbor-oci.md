@@ -561,13 +561,14 @@ failures. Cached metrics expire eleven minutes
 after the last successful collection, and script revisions roll the collector through its
 versioned pod-template annotation.
 The exporter allows two minutes for Python startup and twelve minutes for rollout
-progress. A cold inventory plus an early liveness restart previously exceeded
-the default ten-minute progress deadline, consuming Argo's operation budget in
-a retry before bootstrap could finish. Readiness still requires fresh metrics;
-the startup probe checks only the local HTTP server.
-Probe responses allow five seconds, matching the other Harbor workloads. The
-default one-second liveness timeout restarted the exporter twice under load and
-discarded its metrics cache; readiness still requires a fresh complete inventory.
+progress. Startup, liveness, and readiness use `/livez` to check only the local
+HTTP server. A cold inventory or unavailable Harbor API can leave the metrics
+cache stale while the server is healthy. Requiring a fresh inventory for
+readiness blocked Argo from advancing Harbor's sync. Prometheus still scrapes
+`/metrics`, which returns HTTP 503 and omits project totals while the cache is
+missing or expired. Probe responses allow five seconds, matching the other
+Harbor workloads. The former one-second liveness timeout restarted the
+exporter twice under load and discarded its metrics cache.
 The raw Grafana query preserves healthy zero-valued project series while missing telemetry enters Alerting. A completed
 Harbor scan that omits its zero-valued `Critical` severity bucket contributes
 zero. Triage in
