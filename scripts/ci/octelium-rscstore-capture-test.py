@@ -177,8 +177,10 @@ class RscstoreCaptureTest(unittest.TestCase):
                 (root / name).chmod(0o700)
             scratch = root / ".octelium-rscstore-123"
             scratch.mkdir(mode=0o700)
-            bindings = dict(OCTELIUM_AUTH_TOKEN="private-binding", RSCSTORE_TALOS_TOKEN="private-binding",
-                            RSCSTORE_TALOSCONFIG_B64="private-binding")
+            bindings = dict.fromkeys(
+                ("OCTELIUM_AUTH_TOKEN", "RSCSTORE_TALOS_TOKEN", "RSCSTORE_TALOSCONFIG_B64"),
+                "invalid-test-value",
+            )
             for changes, message in [
                 ({"REMOTE_SHA": "b" * 40}, "Dispatch revision differs"),
                 *[(dict(bindings, **{key: ""}), "bindings are missing") for key in bindings],
