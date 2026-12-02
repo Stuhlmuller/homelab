@@ -367,6 +367,9 @@ ready, but they must not be treated as production-ready until:
 ## Stateful Apps
 
 AFFiNE declares one app replica and one replica each for PostgreSQL and Redis.
+Its [paired checkpoint](../../docs/affine-checkpoint.md) stages a GitOps writer
+fence and verifies versioned database, blob and config captures before migration.
+The reader component stays outside the active application by default.
 All four existing PVCs are retained. Dispatcharr now declares one app and
 one dedicated PostgreSQL replica for IPTV-org USA setup, reusing its two retained
 PVCs. No durable data is removed. See [Monitoring Resource Requests](../operations/monitoring-resource-requests.md)

@@ -13,8 +13,20 @@ with tempfile.TemporaryDirectory() as directory:
     deployment = root / 'clusters/homelab/apps/affine/deployment.yaml'
     deployment.parent.mkdir(parents=True)
     check = root / 'scripts/check.sh'
-    for value, expected in [('0', 0), ('1', 4), ('', 4), ('"0"', 4)]:
-        deployment.write_text(f'spec:\n  replicas: {value}\n' if value else 'spec: {}\n')
+    kustomization = deployment.with_name('kustomization.yaml')
+    for value, expected in [('0', 0), ('1', 4), ('', 4), ('"0"', 4), ('component', 0)]:
+        kustomization.write_text('resources: [deployment.yaml]\n')
+        if value == 'component':
+            value = '1'
+            component = deployment.parent / 'checkpoint'
+            component.mkdir()
+            component.joinpath('kustomization.yaml').write_text(
+                'apiVersion: kustomize.config.k8s.io/v1alpha1\nkind: Component\n'
+                'replicas: [{name: affine, count: 0}]\n')
+            with kustomization.open('a') as stream:
+                stream.write('components: [checkpoint]\n')
+        deployment.write_text('apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: affine}\n'
+                              + (f'spec:\n  replicas: {value}\n' if value else 'spec: {}\n'))
         calls = root / 'calls'
         calls.write_text('')
         check.write_text('''#!/usr/bin/env bash
