@@ -268,13 +268,16 @@ def bootstrap_auth_errors(resources):
         return ["Harbor bootstrap ECR credentials must reconcile before the Core workload"]
     keys = {"accessKeyIDSecretRef": "access-key-id", "secretAccessKeySecretRef": "secret-access-key"}
     expected_reader = {"refreshInterval": "1h", "secretStoreRef": {"kind": "ClusterSecretStore", "name": "aws-ssm"},
-                       "target": {"name": ECR_READER, "creationPolicy": "Owner"},
-                       "data": [{"secretKey": key, "remoteRef": {"key": "/homelab/harbor/ecr-pull/" + key}}
-                                for key in keys.values()]}
+                       "target": {"name": ECR_READER, "creationPolicy": "Owner", "deletionPolicy": "Retain"},
+                       "data": [{"secretKey": key, "remoteRef": {
+                           "key": "/homelab/harbor/ecr-pull/" + key, "conversionStrategy": "Default",
+                           "decodingStrategy": "None", "metadataPolicy": "None",
+                       }} for key in keys.values()]}
     expected_generator = {"region": "us-west-2", "auth": {"secretRef": {
         name: {"name": ECR_READER, "key": key} for name, key in keys.items()}}}
     if reader["spec"] != expected_reader or generator["spec"] != expected_generator or generator["apiVersion"] != ECR_API:
-        return ["Harbor bootstrap ECR generator must use only its dedicated SSM reader"]
+        return ["Harbor bootstrap ECR generator must use only its dedicated SSM reader "
+                "with explicit ExternalSecret API defaults"]
     spec = pull["spec"]
     target = spec.get("target", {})
     template = target.get("template", {})
