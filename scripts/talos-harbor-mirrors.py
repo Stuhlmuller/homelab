@@ -171,10 +171,11 @@ def write_private_json(path, value):
         json.dump(value, stream, separators=(",", ":"))
 
 
-def verify_copies(expected, registry_auth=None):
-    pages = json.loads(run("gh", "api", "--paginate", "--slurp",
-                           f"repos/{REPOSITORY}/actions/workflows/harbor-mirror.yml/runs"
-                           "?branch=main&event=workflow_dispatch&status=success&per_page=100"))
+def verify_publication(expected, pages=None):
+    if pages is None:
+        pages = json.loads(run("gh", "api", "--paginate", "--slurp",
+                               f"repos/{REPOSITORY}/actions/workflows/harbor-mirror.yml/runs"
+                               "?branch=main&event=workflow_dispatch&status=success&per_page=100"))
     published = False
     for item in (item for page in pages for item in page["workflow_runs"]):
         if (not isinstance(item, dict) or item.get("head_branch") != "main" or
@@ -198,6 +199,10 @@ def verify_copies(expected, registry_auth=None):
             break
     if not published:
         raise RuntimeError("No successful full-catalog Harbor mirror workflow for this publication bundle")
+
+
+def verify_copies(expected, registry_auth=None):
+    verify_publication(expected)
     images = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())["images"]
     if not images:
         raise RuntimeError("Mirror inventory is empty")

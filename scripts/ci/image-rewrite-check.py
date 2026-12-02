@@ -1,9 +1,13 @@
 """Validate the reviewed Octelium image rewrite catalog and admission decisions."""
+import argparse
 import base64
 import importlib.util
 import json
 from pathlib import Path
+import re
+import runpy
 import subprocess
+import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 POLICY = ROOT / "clusters/homelab/platform/image-policy"
@@ -50,14 +54,10 @@ assert check({"containers": short, "initContainers": source, "ephemeralContainer
 assert check({"containers": short, "ephemeralContainers": short}, subresource="ephemeralcontainers") == [
     {"op": "replace", "path": "/spec/ephemeralContainers/0/image", "value": target}]
 assert check({"containers": target}) == []
-kiali = next(item["source"] for item in selected["images"]
-             if item["source"].startswith("quay.io/kiali/kiali:"))
-kiali_mirror = mapping[module.normalize(kiali)]
-kiali_digest = module.repository_digest(kiali_mirror)
-assert check({"containers": kiali_mirror}) == []
-assert check({"containers": kiali_digest}) == []
-check({"containers": kiali_digest.split("@", 1)[0] + "@sha256:" + "0" * 64}, allowed=False)
-check({"containers": kiali_digest.replace("/kiali/kiali@", "/kiali/unreviewed@")}, allowed=False)
+mirror_digest = module.repository_digest(target)
+assert check({"containers": mirror_digest}) == []
+check({"containers": mirror_digest.split("@", 1)[0] + "@sha256:" + "0" * 64}, allowed=False)
+check({"containers": module.HARBOR + "unreviewed/repository@" + mirror_digest.split("@", 1)[1]}, allowed=False)
 check({"containers": "harbor.stinkyboi.com/homelab/custom@sha256:" + "a" * 64}, allowed=False)
 check({"containers": "unreviewed.example/app:1"}, allowed=False)
 check({"initContainers": short + "@sha256:" + "0" * 64}, allowed=False)
@@ -79,3 +79,40 @@ deployment = next(doc for doc in resources if doc.get("kind") == "Deployment"
 assert deployment["spec"]["replicas"] >= 2
 assert deployment["spec"]["template"]["spec"]["topologySpreadConstraints"]
 print(f"Image rewrite checks passed: {len(selected['images'])} reviewed sources")
+
+def public_mirror_runs():
+    # Pull requests only need the public run metadata, including on forks.
+    url = ("https://api.github.com/repos/Stuhlmuller/homelab/actions/workflows/harbor-mirror.yml/runs"
+           "?branch=main&event=workflow_dispatch&status=success&per_page=100")
+    page = 1
+    while True:
+        with urllib.request.urlopen(f"{url}&page={page}", timeout=30) as response:
+            yield json.load(response)
+            if 'rel="next"' not in response.headers.get("Link", ""):
+                return
+        page += 1
+
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--publication-base", help="Validate newly selected namespaces against a full mirror publication")
+args = parser.parse_args()
+if args.publication_base:
+    if not re.fullmatch(r"[0-9a-f]{40}", args.publication_base):
+        parser.error("expected the full merge base commit")
+    path = (POLICY / "image-rewrite.yaml").relative_to(ROOT).as_posix()
+    old_namespaces = set()
+    if subprocess.check_output(["git", "ls-tree", "--name-only", args.publication_base, "--", path], cwd=ROOT):
+        before = subprocess.check_output(["git", "show", f"{args.publication_base}:{path}"], cwd=ROOT)
+        old = json.loads(subprocess.check_output(
+            ["yq", "ea", "-o=json", "-I=0", '[select(.kind == "MutatingWebhookConfiguration")]', "-"], input=before))
+        if old:
+            old_selector = old[0]["webhooks"][0]["namespaceSelector"]
+            expression, = old_selector["matchExpressions"]
+            if (set(old_selector) == {"matchExpressions"} and expression["key"] == "kubernetes.io/metadata.name"
+                    and expression["operator"] == "In"):
+                old_namespaces = set(expression["values"])
+    added = set(webhook["namespaceSelector"]["matchExpressions"][0]["values"]) - old_namespaces
+    if added:
+        print("Checking full Harbor publication for added namespaces:", ", ".join(sorted(added)), flush=True)
+        tested = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, cwd=ROOT).strip()
+        runpy.run_path(str(ROOT / "scripts/talos-harbor-mirrors.py"))["verify_publication"](tested, public_mirror_runs())

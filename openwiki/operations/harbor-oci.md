@@ -1277,7 +1277,7 @@ case, then reconcile all pinned chart renders and read-only runtime images
 before claiming complete migration coverage.
 
 The implementation is staged in repository desired state: public Chainguard
-replication is active, the Python and Kiali enrollments are candidates, the
+replication is active, the Python enrollment is a candidate, the
 updater remains paused, and deterministic contract checks plus the main-owned
 verification workflow are present. Workload migration, bot promotion, and
 live acceptance remain paused until their gates pass; existing images still use
@@ -1359,16 +1359,13 @@ reconciliation, publication, or node authentication. Private `homelab` artifacts
 retain their existing authentication/signing contract.
 
 The webhook accepts a digest-only Harbor mirror reference when its repository
-and digest match a reviewed catalog entry. Kiali uses this reference format.
+and digest match a reviewed catalog entry.
 
-The staged [Octelium service-proxy rollout](../../clusters/homelab/apps/octelium-enterprise/harbor-generated-rollout.yaml)
-is a suspended Job in the final Argo sync wave. After authenticated image pulls
-and webhook readiness pass, a protected change can unsuspend the Job. It starts
-with a server dry-run proving the reviewed vigil image rewrite. The Job rolls
-active ConfigMap-owned proxies one at a time, waiting for Ready Harbor-image
-Pods and the exit of old upstream Pods. A retry waits on the existing rollout
-marker before advancing. Check Job completion and the live Pod inventory after
-sync. Argo tracks the resource separately from its long-running work.
+Argo reconciles the pinned Octelium manifests. Octelium owns the generated
+service-proxy Deployments. Their controllers pass each new Pod through the
+[admission webhook](../../clusters/homelab/platform/image-policy/image-rewrite.yaml)
+on creation. Existing Pods keep their image until normal replacement. Record
+the live image inventory and Pod readiness after reconciliation.
 
 The [explicit Argo cutover runbook](../../docs/harbor-image-mirroring.md#explicit-argo-workload-cutover)
 covers publication, the rendered image check and the generated Pod rollout.
@@ -1535,6 +1532,13 @@ changes no live workload or media. See the
 [publication runbook](../../docs/harbor-image-mirroring.md#cleanuparr-publication-scope).
 
 ## Core recovery placement
+
+[Multus](../../clusters/homelab/platform/multus/multus.yaml) uses the exact
+digest-pinned Harbor image with `IfNotPresent` in both containers. This lets
+a rebooted worker start pod networking from its retained CRI cache when
+Harbor core is waiting for a pod sandbox on the same worker. Verify the
+cached image on each node before maintenance and retain the independent
+bootstrap path for empty caches.
 
 [Harbor values](../../clusters/homelab/apps/harbor/values.yaml) pin the custom
 core to `zimaboard-0` with the existing `IfNotPresent` policy. November 30

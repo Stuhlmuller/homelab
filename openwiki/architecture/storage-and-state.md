@@ -298,6 +298,23 @@ monitoring. See [QNAP Block Storage Candidate For Monitoring](../operations/qnap
 for pinned driver compatibility, missing Talos/NAS prerequisites, and retained
 restore/fencing gates. No storage class or active workload has changed.
 
+On December 1, 2026 Pacific, the cluster had 73 QNAP NFS PVs and 21 node-local
+PVs, with 20 of the latter bound. Seven local claims were tied to
+`zimaboard-0`. The QNAP iSCSI port refused a connection and authenticated
+Talos inventory reported no system extensions on any node. These checks
+establish that the candidate block-storage path is unavailable. Confirm QTS
+pool capacity and add the managed portal and Talos initiator before testing a
+disposable volume. Migrate one workload at a time with a verified restore and
+retain the source claim until functional acceptance. Remove workload node
+selectors after their storage can attach on the intended destination.
+
+Moving the volumes does not release workload memory requests by itself.
+Before adding Octelium dataplane eligibility to more workers, validate
+destination headroom and proxy placement. Descheduler activation is separate.
+Its live preflight returned `unsettled_placement` while the image-updater
+canary, Harbor vulnerability exporter and Octelium Enterprise resource store
+were unready. Keep the PVC and node-fit eviction protections during activation.
+
 Stateful workloads can be registered before they are considered operationally
 ready, but they must not be treated as production-ready until:
 
@@ -576,6 +593,35 @@ before recovery review. The proof command itself fetches fresh S3 versions;
 local receipt files alone do not qualify. This is a prepared path, not a
 deployed backup or a DuckDB reopen proof. No WAL file is changed or store
 writer resumed by this stage. See the [workload runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/octelium-enterprise/README.md#dormant-resource-store-capture-stage).
+
+The separate operator `octelium-rscstore-backup` unit declares a dedicated
+`homelab-octelium-rscstore-backup` GitHub OIDC role. Configure the
+`octelium-rscstore-backup` GitHub environment to allow deployments only from
+`main` before enabling credentialed publication. The role can check bucket
+versioning and encryption, read explicit object versions, and conditionally
+create SSE-KMS objects under `applications/octelium-rscstore/`. Retrieval can
+discover the current version of a `complete.json` marker or a preflight
+receipt and uses explicit version IDs for downloads. Publication records the version ID returned by
+each successful conditional creation before verifying that version.
+
+The [Octelium Resource Store Backup workflow](../../.github/workflows/octelium-rscstore-backup.yml)
+uses a clean exact-`main` checkout. Its dedicated environment supplies
+`OCTELIUM_RSCSTORE_BACKUP_ROLE_ARN` and scoped Kubernetes, native Talos relay,
+and Talos mTLS credentials. `preflight` runs with one desired writer replica
+and a ready read-only inspector. Its API, kubelet, and Talos checks must agree
+on the writer identity and report either a ready container or a verified
+crash loop. It discovers and verifies the bound storage UIDs inside
+the protected job, then retains them in its versioned private S3 receipt. It
+also checks live transport, private runner disk, and encrypted readback.
+Preserve a working rollback route and verify successful preflight with current
+storage before merging the fence. After the fence reconciles to exact `main`,
+dispatch `backup` with the successful preflight run ID. It checks unchanged
+backup code and the receipt's source SHA, run ID, and four-hour age limit.
+The backup then verifies live PVC and PV UIDs against the receipt before
+reading the volume. It stores the
+verified archive and fresh extraction proof in S3. GitHub logs report the
+source revision and result. Archive contents, storage UIDs, and object versions
+remain in private receipts.
 
 AFFiNE Redis deliberately disables AOF and RDB persistence and uses node-local
 `emptyDir` storage, matching the upstream deployment's ephemeral Redis model.

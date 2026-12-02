@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail-closed Descheduler staging and future live-capacity evidence."""
+"""Validate Descheduler configuration and gate activation on live capacity."""
 
 import argparse
 from collections import Counter
@@ -33,16 +33,18 @@ def runtime_changed(paths):
         }) for path in paths)
 
 
-def stage_one_safe(values, stack_source):
-    """The prepared policy cannot become an active Argo-synced workload."""
+def activation_requested(values, stack_source):
+    # Keep the values source fail-safe. Activation requires a protected registration apply.
     require(values.get("kind") == "CronJob" and values.get("suspend") is True,
-            "activation_requires_separate_protected_delivery")
+            "unsafe_values_default")
+    require(values.get("schedule") == "*/30 * * * *" and values.get("startingDeadlineSeconds") == 120,
+            "unsafe_cron_schedule")
     revisions = re.findall(r'^\s*targetRevision\s*=\s*"([^"]+)"', stack_source, re.MULTILINE)
-    require(revisions == ["0.33.0", "main"],
-            "staging_values_must_track_main")
+    require(revisions == ["0.33.0", "main"], "values_must_track_main")
     parameters = re.findall(r'\bname\s*=\s*"([^"]+)"\s+value\s*=\s*"([^"]+)"', stack_source)
-    require(parameters == [("kind", "CronJob"), ("suspend", "true")],
-            "suspended_cronjob_override_missing")
+    require(parameters in ([("kind", "CronJob"), ("suspend", "true")],
+                           [("kind", "CronJob"), ("suspend", "false")]), "invalid_cron_override")
+    return parameters[1][1] == "false"
 
 
 def fresh(value, now, seconds):
@@ -235,16 +237,46 @@ def read_json(*args):
     result = subprocess.run(["kubectl", "--request-timeout=15s", *args], capture_output=True,
                             text=True, timeout=25, check=True)
     require(len(result.stdout) <= 16 * 1024 * 1024, "response_too_large")
-    return json.loads(result.stdout)
+    return json.loads(result.stdout or "null")
 
 
-def collect_live_capacity_evidence():
+def prospective_crons(crons, desired):
+    def is_descheduler(cron):
+        meta = cron["metadata"]
+        return (meta["namespace"], meta["name"]) == ("kube-system", "descheduler")
+
+    incumbents = [cron for cron in crons if is_descheduler(cron)]
+    require(len(incumbents) <= 1 and is_descheduler(desired), "invalid_descheduler_cron")
+    require(desired["kind"] == "CronJob" and desired["spec"].get("suspend", False) is False,
+            "render_did_not_activate_descheduler")
+    metadata = incumbents[0]["metadata"] if incumbents else {
+        **desired["metadata"], "uid": "prospective-descheduler"
+    }
+    return [cron for cron in crons if not is_descheduler(cron)] + [
+        {"metadata": metadata, "spec": desired["spec"]}
+    ]
+
+
+def render_activation(values_path):
+    chart = subprocess.run([
+        "helm", "template", "descheduler", "descheduler", "--repo", "https://kubernetes-sigs.github.io/descheduler",
+        "--version", "0.33.0", "--namespace", "kube-system", "--values", str(values_path),
+        "--set", "kind=CronJob", "--set", "suspend=false", "--show-only", "templates/cronjob.yaml",
+    ], capture_output=True, text=True, timeout=45, check=True)
+    rendered = subprocess.run(["yq", "-o=json", ".", "-"], input=chart.stdout, capture_output=True,
+                              text=True, timeout=15, check=True)
+    return json.loads(rendered.stdout)
+
+
+def collect_live_capacity_evidence(desired_cron=None):
     started = time.monotonic()
     nodes = items(read_json("get", "--raw", "/api/v1/nodes?limit=0"), "Node")
     leases = items(read_json("get", "--raw", "/apis/coordination.k8s.io/v1/namespaces/kube-node-lease/leases?limit=0"), "Lease")
     check_nodes(nodes, leases, datetime.now(timezone.utc))
     pods = items(read_json("get", "--raw", "/api/v1/pods?limit=0"), "Pod")
     crons = items(read_json("get", "--raw", "/apis/batch/v1/cronjobs?limit=0"), "CronJob")
+    if desired_cron is not None:
+        crons = prospective_crons(crons, desired_cron)
     jobs = items(read_json("get", "--raw", "/apis/batch/v1/jobs?limit=0"), "Job")
     summaries = {name: read_json("get", "--raw", f"/api/v1/nodes/{name}/proxy/stats/summary") for name in sorted(NODES)}
     after = items(read_json("get", "--raw", "/api/v1/nodes?limit=0"), "Node")
@@ -258,22 +290,35 @@ def collect_live_capacity_evidence():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base-ref", required=True)
+    modes = parser.add_mutually_exclusive_group(required=True)
+    modes.add_argument("--base-ref")
+    modes.add_argument("--activation-preflight", action="store_true")
     args = parser.parse_args()
     try:
-        paths = subprocess.run(["git", "diff", "--name-only", "-z", f"{args.base_ref}...HEAD"],
-                               capture_output=True, text=True, timeout=15, check=True).stdout.split("\0")
-        if not runtime_changed(paths):
-            print("Descheduler runtime unchanged; activation check not applicable.")
-            return 0
-        values = json.loads(subprocess.run(["yq", "-o=json", ".",
-                            str(ROOT / "clusters/homelab/apps/descheduler/values.yaml")],
+        if args.base_ref is not None:
+            paths = subprocess.run(["git", "diff", "--name-only", "-z", f"{args.base_ref}...HEAD"],
+                                   capture_output=True, text=True, timeout=15, check=True).stdout.split("\0")
+            if not runtime_changed(paths):
+                print("Descheduler runtime unchanged; activation check not applicable.")
+                return 0
+        values_path = ROOT / "clusters/homelab/apps/descheduler/values.yaml"
+        values = json.loads(subprocess.run(["yq", "-o=json", ".", str(values_path)],
                             capture_output=True, text=True, timeout=15, check=True).stdout)
         POLICY["check"]({"apiVersion": "descheduler/v1alpha2", "kind": "DeschedulerPolicy",
                          **values["deschedulerPolicy"]})
-        require(values["deschedulingInterval"] == "30m", "policy_changed")
-        stage_one_safe(values, (ROOT / "IaC/homelab/us-west-2/apps/descheduler/stack.hcl").read_text())
-        print("Descheduler profile staged as a suspended CronJob with the values source tracking main.")
+        enabled = activation_requested(values, (ROOT / "IaC/homelab/us-west-2/apps/descheduler/stack.hcl").read_text())
+        if args.activation_preflight and enabled:
+            cron = read_json("-n", "kube-system", "get", "cronjob", "descheduler", "--ignore-not-found", "-o", "json")
+            if cron and cron["spec"].get("suspend", False) is False:
+                print("Descheduler is already active.")
+                return 0
+            nodes = read_json("get", "nodes", "-o", "json")["items"]
+            dataplane = {node["metadata"]["name"] for node in nodes
+                         if "octelium.com/node-mode-dataplane" in node["metadata"]["labels"]}
+            require(dataplane == NODES - {"acer"}, "dataplane_labels_not_applied")
+            collect_live_capacity_evidence(render_activation(values_path))
+        else:
+            print("Descheduler configuration validated.")
         return 0
     except (AssertionError, OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError,
             AttributeError, IndexError, ArithmeticError):

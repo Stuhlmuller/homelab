@@ -98,6 +98,10 @@ python3 -I scripts/ci/openclaw-enterprise-registration-test.py
 python3 -I scripts/ci/envoy-gateway-registration-test.py
 python3 -I scripts/ci/network-policy-registration-test.py
 
+echo "::group::Argo CD command-parameter ownership handoff"
+bash scripts/ci/argocd-command-params-check.sh
+echo "::endgroup::"
+
 echo "::group::Operator OpenTofu validation"
 (
   cd IaC/homelab/us-west-2/operator/tailscale-access
@@ -245,13 +249,15 @@ echo "::group::LiteLLM Bedrock IAM policy"
 )
 echo "::endgroup::"
 
-echo "::group::Etcd offsite bucket offline guards"
-(
-  cd IaC/homelab/us-west-2/operator/etcd-backup-storage
-  terragrunt --log-disable init -backend=false -no-color
-  terragrunt --log-disable run --no-auto-init -- validate -no-color
-  terragrunt --log-disable run --no-auto-init -- test -no-color
-)
+echo "::group::Backup infrastructure offline guards"
+for backup_unit in etcd-backup-storage octelium-rscstore-backup; do
+  (
+    cd "IaC/homelab/us-west-2/operator/${backup_unit}"
+    terragrunt --log-disable init -backend=false -no-color
+    terragrunt --log-disable run --no-auto-init -- validate -no-color
+    terragrunt --log-disable run --no-auto-init -- test -no-color
+  )
+done
 echo "::endgroup::"
 
 echo "::group::Media backup identity and storage guards"
@@ -273,31 +279,33 @@ echo "::group::Octelium bootstrap node containment"
   # Run the actual prerequisites against mocked API responses, without cluster access.
   bootstrap_label_checks="$(awk '/^require_label\(\)/,/^}/; /^require_label /' scripts/octelium-cluster-bootstrap.sh)"
   check_bootstrap_labels() (
-    node_two_state="$1"
+    missing_dataplane="$1"
     # Used by the prerequisites evaluated below.
     # shellcheck disable=SC2034
     kubectl_cmd=(kubectl)
     # shellcheck disable=SC2329
     kubectl() {
       case "$4" in
-        octelium.com/node-mode-dataplane) printf '%s\n' node/zimaboard-0 ;;
+        octelium.com/node-mode-dataplane)
+          [[ "$missing_dataplane" != api-error ]] || return 1
+          local worker
+          for worker in zimaboard-0 zimaboard-1 zimaboard-2; do
+            if [[ "$worker" != "$missing_dataplane" ]]; then printf 'node/%s\n' "$worker"; fi
+          done
+          ;;
         octelium.com/node-mode-controlplane) printf '%s\n' node/zimaboard-1 ;;
         '!octelium.com/node-mode-dataplane')
-          case "$node_two_state" in
-            absent) printf '%s\n' node/zimaboard-2 ;;
-            present | missing) return 0 ;;
-            error) return 1 ;;
-          esac
+          if [[ "$missing_dataplane" != acer-labeled ]]; then printf '%s\n' node/acer; fi
           ;;
         *) return 1 ;;
       esac
     }
     eval "$bootstrap_label_checks"
   )
-  check_bootstrap_labels absent
-  for node_two_state in present missing error; do
-    if check_bootstrap_labels "$node_two_state"; then
-      echo "Octelium bootstrap accepted unsafe node state: ${node_two_state}" >&2
+  check_bootstrap_labels none
+  for placement in zimaboard-0 zimaboard-1 zimaboard-2 acer-labeled api-error; do
+    if check_bootstrap_labels "$placement"; then
+      echo "Octelium bootstrap accepted invalid placement: ${placement}" >&2
       exit 1
     fi
   done
@@ -365,6 +373,14 @@ elif [[ "${CI:-}" == "true" ]]; then
 else
   echo "::warning::checkov is not available in this local shell; GitHub Actions still enforces Checkov on Linux."
 fi
+echo "::endgroup::"
+
+echo "::group::Octelium resource-store backup helper checksums"
+(
+  backup_helper_checks="$(yq -er '.jobs.backup.steps[] | select(.name == "Verify Reviewed Backup Helpers") | .run' \
+    .github/workflows/octelium-rscstore-backup.yml)"
+  bash -e -o pipefail <<<"$backup_helper_checks"
+)
 echo "::endgroup::"
 
 if [[ "${GITHUB_ACTIONS:-}" != true ]]; then

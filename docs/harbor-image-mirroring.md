@@ -649,7 +649,10 @@ It checks each release with its declared namespace and Helm values. It also
 renders the Kustomize sources and inspects Pod templates, hooks, and controller
 settings that generate images. [The checked exceptions](../scripts/config/harbor-rendered-upstream.json)
 name the source, release, namespace, workload, image slot and exact reference.
-Remove the exception in the same PR when a workload moves to Harbor.
+The [BusyBox updater canary](argocd-image-updater.md#disposable-busybox-canary)
+retains its publisher-owned alias in its own container slot so Argo can observe
+the digest change. Remove an upstream exception when the consumer moves to a
+Harbor digest.
 
 Harbor's upstream bootstrap and recovery images, the Traefik listener that
 serves Harbor, and Istio ztunnel remain explicitly reviewed. They allow Harbor
@@ -790,6 +793,14 @@ bootstrap uses upstream image names without the steady-state mirror patch.
 Bring up networking, DNS, secret management, ingress, Harbor and its retained
 storage, restore or republish the catalog, verify complete authenticated Harbor pulls, then enable
 strict mirrors. Preserve upstream references and recovery material.
+
+The system-node-critical Multus DaemonSet uses `IfNotPresent` for its
+digest-pinned installer and daemon. This lets kubelet start Multus from the
+retained CRI cache after a reboot while Harbor core waits for pod networking.
+Verify the exact Harbor image reference and digest in each node's
+`talosctl image list` before maintenance. After recovery, verify Multus
+readiness on every node and an HTTP 401 registry authentication challenge.
+Use the independent bootstrap path when the pinned image is absent.
 
 Harbor core is pinned to `zimaboard-0`, where the deployed custom core digest
 was present in the node image inventory during the November 30 recovery.
