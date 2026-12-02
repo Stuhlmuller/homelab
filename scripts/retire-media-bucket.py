@@ -93,7 +93,7 @@ BUCKET_RESOURCES = {
 UNIT = "IaC/homelab/us-west-2/operator/media-backup-storage"
 
 
-def validate_plan(plan):
+def validate_plan(plan, *, bucket_absent=False):
     addresses = set()
     for resource in plan["resource_changes"]:
         change = resource["change"]
@@ -106,19 +106,24 @@ def validate_plan(plan):
                 or before.get("region") != REGION):
             raise ValueError("Unexpected operator plan change at " + resource["address"])
         addresses.add(resource["address"])
-    if "aws_s3_bucket.backup" not in addresses:
+    if bucket_absent and addresses:
+        raise ValueError("Unexpected S3 changes for an absent bucket")
+    if not bucket_absent and "aws_s3_bucket.backup" not in addresses:
         raise ValueError("Missing dedicated bucket deletion")
 
 
-def retire(expected, execute):
+def retire(expected, execute, bucket_absent):
     tg = ["terragrunt", "--working-dir", UNIT, "--log-disable"]
     with tempfile.TemporaryDirectory(prefix="media-retire-") as private:
         plan = pathlib.Path(private) / "plan.out"
         report = plan.with_suffix(".json")
         read(*tg, "plan", "-input=false", "-out", str(plan))
         report.write_text(read(*tg, "show", "-json", str(plan)))
-        validate_plan(json.loads(report.read_text()))
+        validate_plan(json.loads(report.read_text()), bucket_absent=bucket_absent)
         read("conftest", "test", "--policy", "policy", str(report))
+        if bucket_absent:
+            print("Verified bucket already absent and no pending retirement changes")
+            return
         check_writers()
         if execute:
             check_main(expected)
@@ -140,9 +145,15 @@ def main():
     validate_destination(CONFIG.read_text())
     if read("aws", "sts", "get-caller-identity", "--region", REGION, "--query", "Account", "--output", "text") != ACCOUNT:
         raise ValueError("Unexpected AWS account")
-    if s3("get-bucket-location")["LocationConstraint"] is not None:
+    location = subprocess.run(
+        ["aws", "s3api", "get-bucket-location", "--bucket", BUCKET, "--expected-bucket-owner",
+         ACCOUNT, "--region", REGION, "--output", "json"], capture_output=True, text=True, check=False)
+    absent = location.returncode != 0 and "(NoSuchBucket)" in location.stderr
+    if location.returncode and not absent:
+        sys.exit("Bucket inspection failed: " + location.stderr.strip())
+    if not absent and json.loads(location.stdout)["LocationConstraint"] is not None:
         raise ValueError("Unexpected bucket region")
-    retire(args.expected_sha, args.execute)
+    retire(args.expected_sha, args.execute, absent)
 
 
 if __name__ == "__main__":

@@ -31,6 +31,12 @@ class RetirementTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             MODULE["validate_plan"](plan)
 
+    def test_noop_only_accepted_when_bucket_is_absent(self):
+        plan = {"resource_changes": []}
+        with self.assertRaises(ValueError):
+            MODULE["validate_plan"](plan)
+        MODULE["validate_plan"](plan, bucket_absent=True)
+
     def test_all_pages_and_markers_are_drained(self):
         s3 = Mock(side_effect=[
             {"Uploads": [{"Key": "a%2Bb", "UploadId": "u"}]}, {}, {},
