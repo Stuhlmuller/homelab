@@ -198,6 +198,32 @@ python3 -I scripts/ci/clickhouse-log-quarantine-test.py
 python3 scripts/ci/gluetun-cpu-profile-check.py
 python3 scripts/ci/deluge-daemon-status-test.py
 python3 -I scripts/ci/deluge-catalog-recovery-test.py
+python3 -I scripts/ci/deluge-restore-verification-test.py
+kubectl kustomize clusters/homelab/apps/deluge |
+  yq ea -o=json -I=0 '[.]' - |
+  jq -e '
+    [.[] | select(.metadata.name == "deluge-config-restore-verification")] as $objects |
+    ($objects[] | select(.kind == "CronJob") | .spec.jobTemplate.spec.template.spec) as $pod |
+    ($objects[] | select(.kind == "NetworkPolicy") | .spec) as $policy |
+    $pod.automountServiceAccountToken == false and
+    ($pod.hostNetwork // false) == false and
+    ($pod.initContainers | map(.name)) == ["isolate-network", "restore-archive", "deluge"] and
+    $pod.initContainers[0].securityContext.capabilities == {"drop": ["ALL"], "add": ["NET_ADMIN"]} and
+    $pod.initContainers[1].securityContext.capabilities.drop == ["ALL"] and
+    $pod.initContainers[2].securityContext.capabilities.drop == ["NET_ADMIN", "NET_RAW"] and
+    $pod.initContainers[2].restartPolicy == "Always" and
+    ($pod.containers | map(.name)) == ["verify"] and
+    $pod.containers[0].securityContext.capabilities.drop == ["ALL"] and
+    ($pod.volumes | map(.persistentVolumeClaim // empty)) == [
+      {"claimName": "deluge-config", "readOnly": true},
+      {"claimName": "deluge-restore-scratch"}
+    ] and
+    ($pod.initContainers[1].volumeMounts | any(.name == "archive" and .readOnly == true)) and
+    (($pod.initContainers[2].volumeMounts + $pod.containers[0].volumeMounts) |
+      all(.name != "archive")) and
+    ($policy.policyTypes | sort) == ["Egress", "Ingress"] and
+    ($policy | (has("egress") or has("ingress")) | not)
+  ' >/dev/null
 python3 scripts/ci/langfuse-staging-check.py
 python3 scripts/ci/openclaw-config-check.py
 python3 scripts/ci/openclaw-assistant-check.py

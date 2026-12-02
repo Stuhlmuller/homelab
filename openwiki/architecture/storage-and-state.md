@@ -879,9 +879,14 @@ the CronJob's archive listing validation.
 
 The retained `deluge-config-qnap` claim provides an independent restore target.
 The Deployment and daily backup still use `deluge-config-local` as their
-source. Before switching, restore with the deployed Deluge image and verify
-config ownership, torrent and fast-resume state, and startup latency on QNAP.
-Keep the original config and archive claims for recovery.
+source. At 03:50 Pacific, `deluge-config-restore-verification` restores the
+current archive into the separate `deluge-restore-scratch` QNAP claim. It starts
+the pinned Deluge image with the QNAP launcher and checks the expected torrent
+count via authenticated RPC, then checks HTTP readiness and reports elapsed
+startup time. The first init container confines IPv4 and IPv6 to loopback
+before the backup is opened. The rehearsal uses its own downloads scratch space.
+Kubernetes stops the Deluge sidecar when verification finishes. Keep the
+original config and archive claims for recovery.
 
 During torrent-catalog rebuilding, the
 [recovery script](../../clusters/homelab/apps/deluge/recover-torrent-catalog.py)
