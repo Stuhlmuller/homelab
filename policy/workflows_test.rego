@@ -198,11 +198,11 @@ platform_maintenance_fixture := {
 		"reviewed_snapshot_sha256": {},
 	}}},
 	"jobs": {
-		"static-policy": {"name": "Validate Platform Stage Source", "permissions": {"contents": "read"}, "runs-on": "ubuntu-24.04", "steps": [
+		"static-policy": {"name": "Validate Platform Stage Source", "permissions": {"actions": "read", "contents": "read"}, "runs-on": "ubuntu-24.04", "steps": [
 			{"name": "Verify Dispatch Commit", "env": {"ACTUAL_REF": "${{ github.ref }}", "ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "RUN_STAGE": "${{ inputs.stage }}"}, "run": platform_maintenance_dispatch_check},
 			platform_maintenance_static_checkout,
 			platform_maintenance_install_nix,
-			{"name": "Run Static Checks", "run": platform_maintenance_static_checks},
+			{"name": "Run Static Checks", "env": platform_maintenance_static_env, "run": platform_maintenance_static_checks},
 		]},
 		"maintenance": {
 			"name": "Protected Platform Stage",
