@@ -4,6 +4,7 @@
 import argparse
 from contextlib import ExitStack
 from datetime import datetime, timezone
+import errno
 import hashlib
 import json
 import os
@@ -40,9 +41,17 @@ UID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\
 SHA = re.compile(r"[0-9a-f]{64}\Z")
 
 
-def require(condition, message):
+class RevisionMismatch(ValueError):
+    pass
+
+
+class ScratchFailure(ValueError):
+    pass
+
+
+def require(condition, message, error=ValueError):
     if not condition:
-        raise ValueError(message)
+        raise error(message)
 
 
 def canonical(value):
@@ -66,20 +75,20 @@ def fsync_directory(path):
 
 
 def private_parent(path):
-    require(path.is_absolute(), "destination must be absolute")
+    require(path.is_absolute(), "destination must be absolute", ScratchFailure)
     require(not any(parent.is_symlink() for parent in (path, *path.parents)),
-            "destination must not contain symlinks")
+            "destination must not contain symlinks", ScratchFailure)
     path = path.resolve(strict=True)
     info = path.stat()
     require(stat.S_ISDIR(info.st_mode) and info.st_uid == os.getuid()
             and stat.S_IMODE(info.st_mode) == 0o700,
-            "destination must be an owned mode-0700 directory")
+            "destination must be an owned mode-0700 directory", ScratchFailure)
     require(not any((parent / ".git").exists() for parent in (path, *path.parents)),
-            "destination must be outside Git")
+            "destination must be outside Git", ScratchFailure)
     temp_roots = (Path(tempfile.gettempdir()).resolve(), Path("/private/tmp"), Path("/tmp"))
     require(not any(path == root or root in path.parents for root in temp_roots),
-            "destination must be durable, not temporary")
-    require(local_mount(path), "destination must be on local off-NAS storage")
+            "destination must be durable, not temporary", ScratchFailure)
+    require(local_mount(path), "destination must be on local off-NAS storage", ScratchFailure)
     return path
 
 
@@ -98,7 +107,7 @@ def local_mount(path):
         mount_path = Path(target.replace(r"\040", " ")).resolve()
         if path == mount_path or mount_path in path.parents:
             mounts.append((len(mount_path.parts), source, kind.lower()))
-    require(mounts, "destination mount could not be identified")
+    require(mounts, "destination mount could not be identified", ScratchFailure)
     _, source, kind = max(mounts)
     disallowed = ("nfs", "smb", "cifs", "afp", "fuse", "tmpfs", "ramfs", "overlay", "autofs", "devfs")
     return not kind.startswith(disallowed) and "10.1.0.2" not in source
@@ -129,11 +138,11 @@ def release_guard(expected_sha, context, *, actions=False, fenced=True):
                 and all(os.environ.get(key) == value for key, value in required_environment.items()),
                 "protected Actions backup requires the exact current-main workflow dispatch")
     require(output("git", "-C", str(ROOT), "rev-parse", "HEAD").strip() == expected_sha,
-            "checkout differs from reviewed main")
+            "checkout differs from reviewed main", RevisionMismatch)
     require(not output("git", "-C", str(ROOT), "status", "--porcelain").strip(),
             "checkout must be clean")
     require(output("gh", "api", "repos/Stuhlmuller/homelab/commits/main", "--jq", ".sha").strip()
-            == expected_sha, "reviewed main has advanced")
+            == expected_sha, "reviewed main has advanced", RevisionMismatch)
     kustomization = ROOT / "clusters/homelab/apps/octelium-enterprise/kustomization.yaml"
     if fenced:
         fenced_kustomization_guard(kustomization)
@@ -563,7 +572,9 @@ def tar_stream(context, pod, sink=None):
             digest.update(chunk)
             if sink:
                 sink(chunk)
-        require(process.wait(timeout=15) == 0, "PVC tar stream failed")
+        status = process.wait(timeout=15)
+        if status:
+            raise subprocess.CalledProcessError(status, command)
         require(size >= 1024, "PVC tar stream is incomplete")
         return {"bytes": size, "sha256": digest.hexdigest()}
     except BaseException:
@@ -713,7 +724,7 @@ def validate_bundle(directory, record=None):
 def require_capture_space(workspace, archive_size):
     require(1024 <= archive_size <= MAX_ARCHIVE, "PVC archive size is out of bounds")
     require(shutil.disk_usage(workspace).free > archive_size * 5 + 64 * 1024**2,
-            "off-NAS workspace lacks space for capture, publication and proof")
+            "off-NAS workspace lacks space for capture, publication and proof", ScratchFailure)
 
 
 def preflight_actions(workspace, expected_sha, talosconfig):
@@ -867,6 +878,18 @@ def prove_downloaded_bundle(retrieval, proof, expected_id):
     fsync_directory(proof.parent)
 
 
+def cluster_failure_status(error):
+    if isinstance(error, RevisionMismatch):
+        return 41
+    if isinstance(error, ScratchFailure) or (
+            isinstance(error, OSError) and error.errno in (errno.ENOSPC, errno.EDQUOT)):
+        return 44
+    if isinstance(error, (subprocess.CalledProcessError, subprocess.TimeoutExpired)):
+        if error.cmd[0] in ("kubectl", "talosctl", "gh"):
+            return 43
+    return 45
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -903,13 +926,13 @@ def main():
             print("Versioned archive extraction proof complete; DuckDB reopen remains unverified.")
         return 0
     except (OSError, ValueError, KeyError, TypeError, IndexError, tarfile.TarError,
-            subprocess.SubprocessError):
+            subprocess.SubprocessError) as error:
         if args.command == "preflight-actions":
             print("Rscstore backup preflight failed; live details withheld.", file=sys.stderr)
         else:
             print("Rscstore capture/proof failed; retain private scratch and keep the writer fenced.",
                   file=sys.stderr)
-        return 1
+        return cluster_failure_status(error) if args.command in ("preflight-actions", "capture-actions") else 1
 
 
 if __name__ == "__main__":

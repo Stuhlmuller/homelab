@@ -2,16 +2,19 @@
 """Offline guards for the dormant rscstore capture and S3 publication set."""
 
 import copy
+import errno
 import hashlib
 import importlib.util
 import io
 import json
 import os
+import shutil
 from pathlib import Path
 from datetime import datetime, timezone
 import subprocess
 import tarfile
 import tempfile
+import textwrap
 import unittest
 from unittest import mock
 
@@ -149,6 +152,71 @@ def writer_fixture(*, crashed=False):
 
 
 class RscstoreCaptureTest(unittest.TestCase):
+    def test_cluster_step_reports_only_fixed_failure_categories(self):
+        workflow = (ROOT / ".github/workflows/octelium-rscstore-backup.yml").read_text()
+        step = workflow.split("      - name: Check Cluster or Capture Fenced Store\n")[1]
+        run = textwrap.dedent(step.split("        run: |\n")[1].split("      - name: ")[0])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            helpers = root / "scripts/ci"
+            helpers.mkdir(parents=True)
+            for name in ("octelium-rscstore-backup.sh", "terragrunt-current-main.sh"):
+                shutil.copyfile(ROOT / "scripts/ci" / name, helpers / name)
+            (helpers / "install-kubeconfig.sh").write_text("echo private-transport-output >&2\nexit 1\n")
+            env = dict(PATH=f"{root}:{os.environ['PATH']}", HOME=directory, TMPDIR=directory,
+                       GITHUB_ACTIONS="true", GITHUB_EVENT_NAME="workflow_dispatch",
+                       GITHUB_REPOSITORY="Stuhlmuller/homelab", GITHUB_REF="refs/heads/main",
+                       GITHUB_WORKFLOW_REF=CAPTURE.ACTIONS_WORKFLOW_REF, GITHUB_RUN_ID="123",
+                       GITHUB_RUN_ATTEMPT="1", GITHUB_ACTOR_ID="57728706", BACKUP_STAGE="preflight",
+                       EXPECTED_SHA=SHA, GITHUB_SHA=SHA, GITHUB_WORKFLOW_SHA=SHA, REMOTE_SHA=SHA)
+            for name, script in {
+                "git": 'if [[ $1 == ls-remote ]]; then printf "%s\\trefs/heads/main\\n" "$REMOTE_SHA"; else echo "$EXPECTED_SHA"; fi',
+                "nix": 'echo private-transport-output >&2; if [[ -n ${SIMULATED_STATUS:-} ]]; then exit "$SIMULATED_STATUS"; fi; shift 2; exec "$@"',
+            }.items():
+                (root / name).write_text("#!/usr/bin/env bash\n" + script + "\n")
+                (root / name).chmod(0o700)
+            scratch = root / ".octelium-rscstore-123"
+            scratch.mkdir(mode=0o700)
+            bindings = dict(OCTELIUM_AUTH_TOKEN="private-binding", RSCSTORE_TALOS_TOKEN="private-binding",
+                            RSCSTORE_TALOSCONFIG_B64="private-binding")
+            for changes, message in [
+                ({"REMOTE_SHA": "b" * 40}, "Dispatch revision differs"),
+                *[(dict(bindings, **{key: ""}), "bindings are missing") for key in bindings],
+                (bindings, "Transport setup or a required remote command failed"),
+                ({"SIMULATED_STATUS": "45"}, "Live cluster or capture evidence failed"),
+                ({"SIMULATED_STATUS": "99"}, "before a diagnostic category was available"),
+            ]:
+                with self.subTest(message=message):
+                    result = subprocess.run(["bash", "-c", run], cwd=root, env=env | changes,
+                                            capture_output=True, text=True, timeout=10)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(message, result.stdout)
+                    self.assertNotIn("private-", result.stdout + result.stderr)
+            shutil.rmtree(scratch)
+            result = subprocess.run(["bash", "-c", run], cwd=root, env=env, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Private runner scratch or disk capacity check failed", result.stdout)
+            self.assertNotIn("private-", result.stdout + result.stderr)
+            result = subprocess.run(["bash", "-c", run], cwd=root, env=env | {"SIMULATED_STATUS": "0"},
+                                    capture_output=True, text=True)
+            self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+
+    def test_actions_capture_returns_category_without_exception_details(self):
+        args = ["capture", "preflight-actions", "--workspace", "/private", "--expected-sha", SHA,
+                "--talosconfig", "/private/config"]
+        for error, status in (
+                (CAPTURE.RevisionMismatch("private-value"), 41),
+                (subprocess.CalledProcessError(1, ["talosctl", "private-value"]), 43),
+                (subprocess.TimeoutExpired(["kubectl", "private-value"], 10), 43),
+                (OSError(errno.ENOSPC, "private-value"), 44),
+                (CAPTURE.ScratchFailure("private-value"), 44),
+                (ValueError("private-value"), 45)):
+            with self.subTest(status=status), mock.patch.object(CAPTURE.sys, "argv", args), \
+                    mock.patch.object(CAPTURE, "preflight_actions", side_effect=error), \
+                    mock.patch.object(CAPTURE.sys, "stderr", new_callable=io.StringIO) as stderr:
+                self.assertEqual(CAPTURE.main(), status)
+                self.assertNotIn("private-value", stderr.getvalue())
+
     def test_actions_release_guard_binds_workflow_and_transport(self):
         env = {"GITHUB_ACTIONS": "true", "GITHUB_REPOSITORY": "Stuhlmuller/homelab",
                "GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_REF": "refs/heads/main",

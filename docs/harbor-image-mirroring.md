@@ -804,8 +804,9 @@ rollout health.
 An in-cluster registry cannot cold-start from itself on empty nodes. Fresh
 bootstrap uses upstream image names without the steady-state mirror patch.
 Bring up networking, DNS, secret management, ingress, Harbor and its retained
-storage, restore or republish the catalog, verify complete authenticated Harbor pulls, then enable
-strict mirrors. Preserve upstream references and recovery material.
+storage, then restore or republish the catalog and verify complete authenticated
+Harbor pulls. A strict Talos mirror rollout must preserve an independent pull
+path for the workloads and node components that bring Harbor online.
 
 The system-node-critical Multus DaemonSet uses the same upstream GHCR digest
 with `IfNotPresent` for its installer and daemon. A warm node can use its
@@ -823,6 +824,30 @@ publication. Moving core elsewhere requires verifying the same image is cached
 on that node first.
 
 This is recovery from a retained image cache, not a cold-bootstrap solution.
+
+### Independent private Core publication
+
+The `harbor-core-registry` operator unit declares one private ECR repository
+with immutable tags in `us-west-2`. The workflow's publisher role can publish
+only to that repository. The runtime reader has pull access to the same
+repository. Apply the operator unit and the shared SSM reader grants before
+activating any Kubernetes consumers of the new credentials.
+
+Publish Core through the existing protected build and scan workflow, using its
+independent registry input.
+
+```sh
+gh workflow run harbor-core-images.yml --ref main \
+  -f expected_sha="<reviewed-current-main-sha>" -f bootstrap_registry=true
+```
+
+The job downloads the complete ECR image, checks its digest and the config
+against the scanned build, and signs and verifies it using the exact workflow
+identity and source commit. Use the receipt's pinned reference for the later
+GitOps cutover. Confirm External Secrets has generated a rotating ECR pull
+Secret, then prove a fresh authenticated cold pull before changing the running
+Core reference. Verify Core readiness, the HTTP 401 registry challenge and a
+complete authenticated Harbor pull after the cutover.
 If the node is reset or its cache is removed, the custom image must be restored
 through an independent recovery path before this placement can work.
 
