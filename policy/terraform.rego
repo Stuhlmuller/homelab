@@ -14,7 +14,8 @@ sensitive_delete_resource_types := {
 retired_media_parameter(change) if {
 	change.type == "aws_ssm_parameter"
 	change.change.actions == ["delete"]
-	some key, suffix in {"ca_certificate": "ca-certificate", "ca_private_key": "ca-private-key", "repository_password": "repository-password"}
+	some suffix in {"ca-certificate", "ca-private-key", "repository-password"}
+	key := replace(suffix, "-", "_")
 	change.address == sprintf("aws_ssm_parameter.runtime[%s]", [json.marshal(key)])
 	before := change.change.before
 	before.name == concat("", ["/homelab/media-backup/", suffix])
