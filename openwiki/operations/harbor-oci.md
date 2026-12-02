@@ -963,6 +963,11 @@ authenticated pull and signature verification for the new image. The
 that exact tag and digest.
 [Protected publication](https://github.com/Stuhlmuller/homelab/actions/runs/45104169857)
 
+The Core recipe uses the signed Photon zlib `1.3.2-2.ph5` security update.
+The Linux compatibility job audits the rebuilt runtime, and the protected
+publisher checks for zero matches before uploading it.
+[Photon package fix](https://github.com/vmware/photon/commit/8d38e8b1ad781b09da5fcbd4a73290cf62fcfd6c).
+
 ### Independent Core bootstrap source
 
 The protected Core workflow can now publish the tested private image to an
