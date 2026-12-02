@@ -59,6 +59,14 @@ exists, it checks the live DaemonSet template. The worker's LAN IPv4 annotation
 keeps its gateway on the existing tailnet route. Existing proxies keep their
 placements until a subsequent scheduling event.
 
+The first expansion of the existing cluster adds `zimaboard-1`. Its
+node-label apply must still pass the gateway memory check. Verify the
+DaemonSet has a ready gateway on both labeled nodes and check where the
+generated service pods actually run. The third worker remains outside the
+dataplane until it can pass the same memory check. The Descheduler Application
+keeps its CronJob suspended during this stage. A later activation still
+requires all three worker labels and live capacity evidence.
+
 The retained Cloudflare Tunnel provides old browser and native carrier routes
 until mesh acceptance. Its DNS-restoration workflow and old DNS writer are
 removed in phase 2a. Follow the
