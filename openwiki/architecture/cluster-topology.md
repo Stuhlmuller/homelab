@@ -248,6 +248,11 @@ reboot and PodList alone do not order older persisted writes. This path still
 needs a reviewed source-owned operation, tested guard, etcd backup, outage
 acceptance, and live proof before activation.
 
+The [application egress policy overlay](../../docs/runtime-isolation.md#application-egress-policy-overlays)
+packages egress isolation and opt-in CoreDNS access for admitted namespaces.
+Each application declares the other destinations it needs.
+
+
 The durable recovery requirement is a dedicated third dataplane-capable worker
 with enough real memory and pod capacity for that retained fleet plus startup
 and rolling-update headroom. No hardware choice or sizing is declared yet.
