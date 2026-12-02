@@ -8,6 +8,10 @@ on:
         description: Exact reviewed current main commit for core publication
         required: true
         type: string
+      bootstrap_registry:
+        description: Publish the private Core to the independent ECR bootstrap repository
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -26,7 +30,7 @@ jobs:
       contents: read
       id-token: write
     outputs:
-      core: ${{ steps.publication.outputs.core }}
+      core: ${{ steps.bootstrap.outputs.core || steps.publication.outputs.core }}
     steps:
       - name: Verify Dispatch Commit
         env:
@@ -85,6 +89,7 @@ jobs:
           test "${ACTUAL_SHA}" = "${current_main_sha}"
 
       - name: Configure AWS Credentials
+        if: ${{ !inputs.bootstrap_registry }}
         uses: chainguard-actions/aws-actions-configure-aws-credentials@2ea09546a514e2cbdbe87dd880db44555f7d3508 # v6.2.0
         with:
           aws-region: us-west-2
@@ -95,6 +100,7 @@ jobs:
 
       - name: Publish And Verify Private Harbor Images
         id: publication
+        if: ${{ !inputs.bootstrap_registry }}
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           OCTELIUM_AUTH_TOKEN: ${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}
@@ -115,6 +121,21 @@ jobs:
           fi
           echo "Private Harbor core published, completely pulled, signed, and verified; private output withheld."
 
+      - name: Configure Bootstrap Registry Credentials
+        if: inputs.bootstrap_registry
+        uses: chainguard-actions/aws-actions-configure-aws-credentials@2ea09546a514e2cbdbe87dd880db44555f7d3508 # v6.2.0
+        with:
+          aws-region: us-west-2
+          role-to-assume: arn:aws:iam::716182248480:role/homelab-harbor-core-publisher
+          role-session-name: homelab-harbor-bootstrap-${{ github.run_id }}
+          unset-current-credentials: true
+
+      - name: Publish And Verify Private Bootstrap Image
+        id: bootstrap
+        if: inputs.bootstrap_registry
+        shell: bash
+        run: nix develop --command bash builds/harbor-core/publish-bootstrap.sh
+
   published-digest:
     name: Report Published Core Digest
     needs: [publish]
@@ -125,11 +146,16 @@ jobs:
       - name: Validate Published Reference
         env:
           CORE_REFERENCE: ${{ needs.publish.outputs.core }}
+          BOOTSTRAP_REGISTRY: ${{ inputs.bootstrap_registry }}
         run: |
           set -euo pipefail
           umask 077
           [[ "${GITHUB_SHA:-}" =~ ^[0-9a-f]{40}$ ]]
-          [[ "${CORE_REFERENCE:-}" =~ ^harbor\.stinkyboi\.com/homelab/homelab-harbor-core:homelab-${GITHUB_SHA}@sha256:[0-9a-f]{64}$ ]]
+          if [[ "$BOOTSTRAP_REGISTRY" == true ]]; then
+            [[ "${CORE_REFERENCE:-}" =~ ^716182248480\.dkr\.ecr\.us-west-2\.amazonaws\.com/homelab-harbor-core:homelab-${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}@sha256:[0-9a-f]{64}$ ]]
+          else
+            [[ "${CORE_REFERENCE:-}" =~ ^harbor\.stinkyboi\.com/homelab/homelab-harbor-core:homelab-${GITHUB_SHA}@sha256:[0-9a-f]{64}$ ]]
+          fi
           set -o noclobber
           printf '%s\n' "$CORE_REFERENCE" >"${RUNNER_TEMP:?}/harbor-core-published-image.txt"
       - name: Upload Published Reference
