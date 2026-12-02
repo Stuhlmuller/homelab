@@ -888,6 +888,8 @@ original config and archive claims for recovery.
 
 The Deluge cutover uses the retained `deluge-config-qnap` claim. Recreate
 stops the old Pod before the init container reads its local config PVC.
+The protected cutover check requires a successful scheduled rehearsal using
+the pinned image and shared launcher after the latest backup.
 The init copies regular files to an isolated directory, syncs them, and
 publishes a private guest-owned `active` directory with a receipt. Restarts
 validate the receipt before reusing that directory. Deluge, its port

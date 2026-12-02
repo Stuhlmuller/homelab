@@ -80,14 +80,28 @@ def main():
     version = re.search(r'targetRevision\s*=\s*"([0-9.]+)"', stack)[1]
     baseline = helm(version, [APP / "values.yaml"])
     active = helm(version, [APP / "values.yaml", OVERLAY / "values.yaml"])
+    runtime = render("kustomize", "build", APP)
     stages = render("kustomize", "build", OVERLAY)
     canary = render("kustomize", "build", OVERLAY / "canary")
     check_registration(stack, stages, canary, active)
 
     if "active-active/" not in stack:
-        assert not stages.keys() & render("kustomize", "build", APP).keys()
+        assert not stages.keys() & runtime.keys()
         assert any(container["name"] == "gluetun" for container in
                    baseline["Deployment", "deluge"]["spec"]["template"]["spec"]["initContainers"])
+
+    rehearsal = runtime["CronJob", "deluge-config-restore-verification"]["spec"]["jobTemplate"]["spec"]["template"]
+    rehearsal_app = next(container for container in rehearsal["spec"]["initContainers"] if container["name"] == "deluge")
+    for release in (baseline, active):
+        pod = release["Deployment", "deluge"]["spec"]["template"]["spec"]
+        app = next(container for container in pod["containers"] if container["name"] == "app")
+        launcher = next(mount for mount in app["volumeMounts"] if mount["mountPath"] == "/qnap-launcher")
+        volume = next(volume for volume in pod["volumes"] if volume["name"] == launcher["name"])
+        assert launcher["readOnly"] and volume["configMap"]["name"] == "deluge-restore-verification"
+        assert app["command"] == ["/bin/sh", "/qnap-launcher/run-qnap-deluge.sh"]
+    baseline_app = next(container for container in baseline["Deployment", "deluge"]["spec"]["template"]["spec"]["containers"]
+                        if container["name"] == "app")
+    assert baseline_app["image"] == rehearsal_app["image"]
 
     for path, node, ip in (("a", "zimaboard-1", "10.96.10.61"), ("b", "zimaboard-2", "10.96.10.62")):
         name = f"deluge-vpn-{path}"
