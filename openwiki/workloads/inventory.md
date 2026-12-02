@@ -765,8 +765,12 @@ Harbor owns private `homelab` custom images and the public upstream-only
 completed-scan critical-CVE counts per project for Grafana; it is read-only,
 uses the existing file-mounted Harbor administrator credential, and emits no
 artifact, digest, or CVE labels. The [Talos mirror rollout](../../docs/harbor-image-mirroring.md)
-covers Helm/operator-generated workloads and system images; publication must
-precede node cutover or new consumer versions.
+covers Helm/operator-generated workloads and system-image transport. Publish
+and verify images before updating consumers. The Argo render check verifies
+chart packages and workload image references. Its exact exceptions retain the
+upstream images used by the registry bootstrap and recovery paths.
+The [Argo image audit ledger](../../docs/harbor-argo-image-audit.md) records
+current and historical Pod references separately for cutover verification.
 The scoped admission webhook rewrites newly created Octelium, monitoring and AI
 Pods. Existing Octelium service proxies pick up the reviewed image on their
 next controller-managed replacement.

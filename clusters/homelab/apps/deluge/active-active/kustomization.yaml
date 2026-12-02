@@ -11,6 +11,6 @@ configMapGenerator:
 generatorOptions:
   disableNameSuffixHash: true
 images:
-  # Replace with the protected Harbor publisher's immutable tag and digest before staging.
   - name: harbor.stinkyboi.com/homelab/homelab-deluge-vpn
-    newTag: staged
+    newTag: homelab-011fed8f3a036afb4d3f9ed82d529d6b6df32aa8
+    digest: sha256:1b2039d29f1d7d8700f7ec77b1e71ab9947535bbf8d5bde4c30327632320bdbf
