@@ -513,6 +513,15 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
     $restores[0].spec.concurrencyPolicy == "Forbid" and
     $restore.spec.automountServiceAccountToken == false and
     $restore.spec.securityContext.runAsUser == 65534 and
+    $restore.spec.securityContext.runAsGroup == 65534 and
+    $restore.spec.nodeSelector["kubernetes.io/hostname"] == "zimaboard-1" and
+    $restore.spec.securityContext.seccompProfile == {"type": "RuntimeDefault"} and
+    ($restore.spec.containers | map(.name)) == ["verify"] and
+    ($restore.spec.initContainers // []) == [] and
+    $restore.spec.containers[0].securityContext.seccompProfile == {
+      "type": "Localhost", "localhostProfile": "profiles/media-postgres-unix-only.json"
+    } and
+    $restore.spec.containers[0].securityContext.capabilities.drop == ["ALL"] and
     $restore.spec.containers[0].terminationMessagePath == "/root/restore-termination-log" and
     $restore.spec.containers[0].terminationMessagePolicy == "File" and
     $restore.spec.containers[0].securityContext.readOnlyRootFilesystem == true and

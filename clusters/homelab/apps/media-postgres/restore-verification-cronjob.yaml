@@ -39,6 +39,8 @@ spec:
             app.kubernetes.io/part-of: homelab-media
         spec:
           automountServiceAccountToken: false
+          nodeSelector:
+            kubernetes.io/hostname: zimaboard-1
           restartPolicy: Never
           terminationGracePeriodSeconds: 60
           securityContext:
@@ -67,6 +69,9 @@ spec:
               securityContext:
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true
+                seccompProfile:
+                  type: Localhost
+                  localhostProfile: profiles/media-postgres-unix-only.json
                 capabilities:
                   drop: [ALL]
               volumeMounts:

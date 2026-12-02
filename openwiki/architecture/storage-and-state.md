@@ -271,7 +271,9 @@ job publishes a private `.restore-verification` receipt on the rehearsal
 claim with the source backup ID, transaction count and timing. Verify the
 Job's `Complete` condition and read the receipt through the mounted QNAP
 export with authenticated `talosctl`. The disaster recovery overlay suspends
-the verifier alongside the backup CronJob.
+the verifier alongside the backup CronJob. The verifier runs on
+`zimaboard-1` with the Talos Unix-only seccomp profile. Verify the
+materialized profile on that worker before reconciling this CronJob.
 
 Keep the backup claim mounted read-only during rehearsal. Verify startup and
 logical restore as UID/GID 65534 on the new claim, then measure write and
