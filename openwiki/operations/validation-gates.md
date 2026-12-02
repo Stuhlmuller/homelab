@@ -1282,6 +1282,17 @@ Application's single `spec.sources` and `status.sync.revisions` entries;
 singular source/revision fields do not exist there. It rejects extra entries,
 source drift, and any revision other than the reviewed `main` SHA.
 
+The protected [resource-store backup workflow](../../.github/workflows/octelium-rscstore-backup.yml)
+reports a fixed category when the cluster stage fails. A revision mismatch
+means the dispatch, checkout, or current main differ. Dispatch against current
+main after the intended changes land. A missing binding points to the dedicated
+Kubernetes and Talos credentials in the backup environment. A transport or
+remote-command failure calls for checking endpoint access and client setup.
+A scratch failure points to runner storage permissions, mount type, or capacity.
+A live evidence failure calls for checking inspector, writer and volume state
+against the [capture checks](../../scripts/octelium-rscstore-capture.py).
+The workflow keeps command output private for all categories.
+
 ## Octelium Cutover Checks
 
 Before running `octops init`, validate the self-hosted Cluster prerequisites:
