@@ -117,6 +117,9 @@ IaC/homelab/**/terragrunt.values.hcl
 IaC/homelab/**/terragrunt *.hcl
 IaC/homelab/**/terragrunt.values *.hcl
 
+# Bazel output links
+/bazel-*
+
 # Local migration output and retired artifacts
 *.bak
 *.orig
