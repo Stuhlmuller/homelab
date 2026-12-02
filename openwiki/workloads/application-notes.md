@@ -57,19 +57,12 @@ workload README and [Storage And State](../architecture/storage-and-state.md). S
 outside git; repository-owned SSM paths and ExternalSecret contracts are
 tracked in [Secrets And Identity](../architecture/secrets-and-identity.md).
 
-## Compass image history
+## Compass dashboard
 
-Argo CD includes retained terminal pods in the Application image summary. The
-Compass Deployment and its ready pod use the Harbor image in the
-[chart values](../../clusters/homelab/apps/compass/values.yaml). The
-[tracked Job](../../clusters/homelab/apps/compass/retired-pod-cleanup.yaml)
-gives Argo CD a missing resource to reconcile. A hook-only change left the
-application Synced without creating the Job. The Job checks the historical
-pod's finished phase, ReplicaSet, and old image before deleting it with UID
-and resource-version preconditions. Keep the completed Job until GitOps
-removes it so self-heal does not recreate it. Verify Job completion, pod
-absence, a ready Deployment, and the updated Argo CD image summary before
-removing the Job and its RBAC.
+The Compass Application deploys [Homepage](../../clusters/homelab/apps/homepage/README.md)
+from the `apps/homepage` source. Compare the live Deployment and Application
+image summary with the digest in the
+[Homepage Deployment](../../clusters/homelab/apps/homepage/deployment.yaml).
 
 ## Kiali retirement
 

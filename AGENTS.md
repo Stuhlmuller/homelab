@@ -208,6 +208,20 @@ workflow as unverified until it runs.
 - If the pull request is not approved, or any P0 or P1 review alert exists, do
   not add the thumbs-up comment.
 
+## Repository artifacts
+
+- Commit maintained desired state, reproducible generators, and deterministic
+  test inputs. Keep local build output, caches, state, plans, rollback exports,
+  and operator receipts outside git. The repository check rejects tracked
+  paths covered by the root `.gitignore`, including force-added paths.
+- Use supported declarative install and reconcile paths for recurring setup.
+  Do not add standalone one-time bootstrap, migration, or cleanup scripts,
+  manifests, or workflows. Keep transient execution and evidence in CI
+  artifacts or linked issues and PRs.
+- Remove completed transition code, its tests, and its callers once the
+  replacement passes installation, upgrade, and recovery checks applicable to
+  that component. Add retired paths to `.gitignore` to block reintroduction.
+
 ## Documentation standards
 
 - Write for a reader who is technical but may be new to Talos, Kubernetes, or

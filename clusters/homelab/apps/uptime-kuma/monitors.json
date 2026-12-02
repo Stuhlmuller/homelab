@@ -48,6 +48,35 @@
       ]
     },
     {
+      "id": "cleanuparr",
+      "lifecycle": "active",
+      "source": "IaC/homelab/us-west-2/apps/cleanuparr/stack.hcl",
+      "reason": "Current source-owned running service; exact workload readiness is covered with fresh source metrics.",
+      "monitorIds": [
+        "cleanuparr-workloads",
+        "cleanuparr-http"
+      ]
+    },
+    {
+      "id": "maintainerr",
+      "lifecycle": "active",
+      "source": "IaC/homelab/us-west-2/apps/maintainerr/stack.hcl",
+      "reason": "Current source-owned running service; exact workload readiness is covered with fresh source metrics.",
+      "monitorIds": [
+        "maintainerr-workloads",
+        "maintainerr-http"
+      ]
+    },
+    {
+      "id": "media-backup",
+      "lifecycle": "active",
+      "source": "IaC/homelab/us-west-2/apps/media-backup/stack.hcl",
+      "reason": "Daily read-only QNAP media backup to S3 using short-lived Roles Anywhere sessions; initial backup acceptance remains pending until completion.",
+      "monitorIds": [
+        "media-backup-freshness"
+      ]
+    },
+    {
       "id": "bulldozer",
       "lifecycle": "suspended",
       "source": "clusters/homelab/apps/bulldozer/deployment.yaml",
@@ -771,6 +800,142 @@
     "workloads": [
       {"kind":"deployment","namespace":"media","name":"bazarr"}
     ]
+  },
+  {
+    "key": "cleanuparr-workloads",
+    "name": "cleanuparr \u2014 workload health",
+    "ownerAppIds": [
+      "cleanuparr"
+    ],
+    "kind": "json-query",
+    "target": {
+      "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
+      "method": "POST",
+      "body": "query=vector((scalar(count(kube_deployment_spec_replicas{deployment%3D\"cleanuparr\",namespace%3D\"media\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"cleanuparr\",namespace%3D\"media\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"cleanuparr\",namespace%3D\"media\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"cleanuparr\",namespace%3D\"media\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"cleanuparr\",namespace%3D\"media\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"cleanuparr\",namespace%3D\"media\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"cleanuparr\",namespace%3D\"media\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"cleanuparr\",namespace%3D\"media\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"cleanuparr\",namespace%3D\"media\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"cleanuparr\",namespace%3D\"media\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"cleanuparr\",namespace%3D\"media\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"cleanuparr\",namespace%3D\"media\"}))+>%3D+bool+0)+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"cleanuparr\",namespace%3D\"media\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"cleanuparr\",namespace%3D\"media\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"cleanuparr\",namespace%3D\"media\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"cleanuparr\",namespace%3D\"media\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"cleanuparr\",namespace%3D\"media\"})))",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      }
+    },
+    "expected": {
+      "statusCodes": [
+        200
+      ],
+      "jsonPath": "(status = \"success\" and $count(data.result) = 1 and data.result[0].value[1] = \"1\") ? \"1\" : \"0\"",
+      "value": "1"
+    },
+    "intervalSeconds": 60,
+    "timeoutSeconds": 10,
+    "retries": 1,
+    "enabled": true,
+    "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
+    "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
+    "sourceSignals": [
+      {"metric":"kube_deployment_spec_replicas","labels":{"namespace":"media","deployment":"cleanuparr"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"media","deployment":"cleanuparr"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_metadata_generation","labels":{"namespace":"media","deployment":"cleanuparr"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_status_observed_generation","labels":{"namespace":"media","deployment":"cleanuparr"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"}
+    ],
+    "workloads": [
+      {"kind":"deployment","namespace":"media","name":"cleanuparr"}
+    ]
+  },
+  {
+    "key": "maintainerr-workloads",
+    "name": "maintainerr \u2014 workload health",
+    "ownerAppIds": [
+      "maintainerr"
+    ],
+    "kind": "json-query",
+    "target": {
+      "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
+      "method": "POST",
+      "body": "query=vector((scalar(count(kube_deployment_spec_replicas{deployment%3D\"maintainerr\",namespace%3D\"media\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"maintainerr\",namespace%3D\"media\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"maintainerr\",namespace%3D\"media\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"maintainerr\",namespace%3D\"media\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"maintainerr\",namespace%3D\"media\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"maintainerr\",namespace%3D\"media\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"maintainerr\",namespace%3D\"media\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"maintainerr\",namespace%3D\"media\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"maintainerr\",namespace%3D\"media\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"maintainerr\",namespace%3D\"media\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"maintainerr\",namespace%3D\"media\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"maintainerr\",namespace%3D\"media\"}))+>%3D+bool+0)+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"maintainerr\",namespace%3D\"media\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"maintainerr\",namespace%3D\"media\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"maintainerr\",namespace%3D\"media\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"maintainerr\",namespace%3D\"media\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"maintainerr\",namespace%3D\"media\"})))",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      }
+    },
+    "expected": {
+      "statusCodes": [
+        200
+      ],
+      "jsonPath": "(status = \"success\" and $count(data.result) = 1 and data.result[0].value[1] = \"1\") ? \"1\" : \"0\"",
+      "value": "1"
+    },
+    "intervalSeconds": 60,
+    "timeoutSeconds": 10,
+    "retries": 1,
+    "enabled": true,
+    "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
+    "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
+    "sourceSignals": [
+      {"metric":"kube_deployment_spec_replicas","labels":{"namespace":"media","deployment":"maintainerr"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"media","deployment":"maintainerr"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_metadata_generation","labels":{"namespace":"media","deployment":"maintainerr"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_status_observed_generation","labels":{"namespace":"media","deployment":"maintainerr"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"}
+    ],
+    "workloads": [
+      {"kind":"deployment","namespace":"media","name":"maintainerr"}
+    ]
+  },
+  {
+    "key": "media-backup-freshness",
+    "name": "Media cloud backup freshness",
+    "ownerAppIds": [
+      "media-backup"
+    ],
+    "kind": "json-query",
+    "target": {
+      "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
+      "method": "POST",
+      "body": "query=vector%28%28scalar%28count%28kube_cronjob_spec_suspend%7Bcronjob%3D%22media-cloud-backup%22%2Cnamespace%3D%22media%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_cronjob_spec_suspend%7Bcronjob%3D%22media-cloud-backup%22%2Cnamespace%3D%22media%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_cronjob_spec_suspend%7Bcronjob%3D%22media-cloud-backup%22%2Cnamespace%3D%22media%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_cronjob_status_last_successful_time%7Bcronjob%3D%22media-cloud-backup%22%2Cnamespace%3D%22media%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_cronjob_status_last_successful_time%7Bcronjob%3D%22media-cloud-backup%22%2Cnamespace%3D%22media%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_cronjob_status_last_successful_time%7Bcronjob%3D%22media-cloud-backup%22%2Cnamespace%3D%22media%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28kube_cronjob_spec_suspend%7Bcronjob%3D%22media-cloud-backup%22%2Cnamespace%3D%22media%22%7D%29+%3D%3D+bool+0%29+%2A+%28scalar%28kube_cronjob_status_last_successful_time%7Bcronjob%3D%22media-cloud-backup%22%2Cnamespace%3D%22media%22%7D%29+%3E+bool+0%29+%2A+%28time%28%29+-+scalar%28kube_cronjob_status_last_successful_time%7Bcronjob%3D%22media-cloud-backup%22%2Cnamespace%3D%22media%22%7D%29+%3C%3D+bool+129600%29%29",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      }
+    },
+    "expected": {
+      "statusCodes": [
+        200
+      ],
+      "jsonPath": "(status = \"success\" and $count(data.result) = 1 and data.result[0].value[1] = \"1\") ? \"1\" : \"0\"",
+      "value": "1"
+    },
+    "intervalSeconds": 60,
+    "timeoutSeconds": 10,
+    "retries": 1,
+    "enabled": true,
+    "meaning": "The daily 05:30 America/Los_Angeles backup is enabled and has completed successfully within 36 hours.",
+    "limitations": "A successful scheduled Job proves backup command completion, not restoration of every file. This alarm remains down until the first scheduled full backup completes; the initial multi-terabyte upload can take days.",
+    "sourceSignals": [
+      {
+        "metric": "kube_cronjob_spec_suspend",
+        "labels": {
+          "namespace": "media",
+          "cronjob": "media-cloud-backup"
+        },
+        "periodSeconds": 30,
+        "maxAgeSeconds": 60,
+        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+      },
+      {
+        "metric": "kube_cronjob_status_last_successful_time",
+        "labels": {
+          "namespace": "media",
+          "cronjob": "media-cloud-backup"
+        },
+        "periodSeconds": 30,
+        "maxAgeSeconds": 60,
+        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+      }
+    ],
+    "workloads": [
+      {
+        "kind": "cronjob",
+        "namespace": "media",
+        "name": "media-cloud-backup"
+      }
+    ],
+    "schedule": "30 5 * * *",
+    "successAgeSeconds": 129600
   },
   {
     "key": "cert-manager-workloads",
@@ -3276,6 +3441,50 @@
     "retries": 1,
     "enabled": true,
     "meaning": "Application process ping.",
+    "limitations": "Backend health only; no redirect or authentication response accepted. Does not prove ingress, user login, or external dependencies beyond endpoint semantics."
+  },
+  {
+    "key": "cleanuparr-http",
+    "name": "cleanuparr-http",
+    "ownerAppIds": [
+      "cleanuparr"
+    ],
+    "kind": "http",
+    "target": {
+      "url": "http://cleanuparr.media.svc:11011/health/ready"
+    },
+    "expected": {
+      "statusCodes": [
+        200
+      ]
+    },
+    "intervalSeconds": 60,
+    "timeoutSeconds": 10,
+    "retries": 1,
+    "enabled": true,
+    "meaning": "Application readiness and database health.",
+    "limitations": "Backend health only; no redirect or authentication response accepted. Does not prove ingress, user login, or external dependencies beyond endpoint semantics."
+  },
+  {
+    "key": "maintainerr-http",
+    "name": "maintainerr-http",
+    "ownerAppIds": [
+      "maintainerr"
+    ],
+    "kind": "http",
+    "target": {
+      "url": "http://maintainerr.media.svc:6246/api/health/ready"
+    },
+    "expected": {
+      "statusCodes": [
+        200
+      ]
+    },
+    "intervalSeconds": 60,
+    "timeoutSeconds": 10,
+    "retries": 1,
+    "enabled": true,
+    "meaning": "Application readiness and database health.",
     "limitations": "Backend health only; no redirect or authentication response accepted. Does not prove ingress, user login, or external dependencies beyond endpoint semantics."
   },
   {

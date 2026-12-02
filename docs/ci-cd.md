@@ -643,10 +643,9 @@ credential recovery block.
 
 ## Private Cluster-Access Catalog Rollout
 
-Use the focused workflow for changes to
-`homelab-private-kubernetes-access`, `kubernetes-api.homelab`,
-`homelab-private-talos-access`, or `talos-api.homelab`. From a clean checkout at
-the current `main` commit and an authenticated Octelium administrator session:
+Use the focused workflow for the private Kubernetes, private Talos, and
+protected Talos CI Policies and Services. Run it from a clean checkout at
+the current `main` commit with an authenticated Octelium administrator session.
 
 ```sh
 nix develop --command bash scripts/octelium-private-kubernetes-credential.sh rollout
@@ -658,14 +657,28 @@ its deliberately expired timestamp with a 30-minute expiry. It verifies the
 complete live Credential spec, clears older Sessions, and rotates the token
 directly into the `homelab-production` secret without printing it. It binds the
 watch to the uniquely identified run it dispatched. The workflow extracts only
-those four reviewed objects, applies without `--prune`, then requires the second
-identical apply to report no changes. On success, failure, or interrupt,
+the six reviewed Policies and Services, applies without `--prune`, and
+requires the second identical apply to report no changes. On success, failure, or interrupt,
 cleanup removes any unused Credential, clears and verifies Sessions, and deletes
 and verifies the GitHub secret. For an emergency cleanup retry, run:
 
 ```sh
 nix develop --command bash scripts/octelium-private-kubernetes-credential.sh revoke
 ```
+
+The protected catalog job joins the tailnet with the existing production
+`TAILSCALE_AUTH_KEY` and verifies the `tag:homelab-ci-apply` identity. It
+requires private DNS answers for the Octelium API that match a tailnet
+ingress peer before login. The Platform Maintenance stages that use the
+Octelium Talos tunnel share that check. Both jobs log out after use.
+
+The reconciliation step keeps raw output private. Its fixed exit codes
+identify the failed phase: 10 missing catalog credential, 11 catalog
+selection or temporary setup, 12 pinned CLI preparation, 13 login, 14
+current-main verification, 15 initial apply, 16 repeat apply, and 17
+non-empty repeat diff. Octelium login returns 18 for unauthenticated,
+19 for permission denied, 20 for unavailable or deadline exceeded, and 21
+for invalid arguments. Other login failures keep code 13.
 
 This lane does not run Terragrunt or advance its successful full-apply
 checkpoint. Roll back through a PR that restores the prior Policies or Services,

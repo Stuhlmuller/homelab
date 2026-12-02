@@ -23,7 +23,7 @@ spec.loader.exec_module(check)
 class Readiness(unittest.TestCase):
     def test_fixed_inventory_covers_apps_and_only_intended_legacy_names(self):
         value = check.inventory()
-        apps = 'affine argocd bazarr compass deluge dispatcharr fleet grafana harbor kiali langfuse litellm multica n8n nofx openclaw policy-bot prowlarr radarr sonarr'.split()
+        apps = 'affine argocd bazarr cleanuparr maintainerr compass deluge dispatcharr fleet grafana harbor kiali langfuse litellm multica n8n nofx openclaw policy-bot prowlarr radarr sonarr'.split()
         self.assertEqual(set(value['hostnames']), {f'{app}.stinkyboi.com' for app in apps} | {
             'stinkyboi.com', 'cordium.stinkyboi.com', '*.cordium.stinkyboi.com', 'console.stinkyboi.com',
             'octelium.stinkyboi.com', 'octelium-api.stinkyboi.com', 'portal.stinkyboi.com',
@@ -49,7 +49,7 @@ class Readiness(unittest.TestCase):
         self.assertEqual(len(value['hostnames'][:27]), 27)
         public_retirement = check.retirement_names(value)
         self.assertEqual(len(public_retirement), 26)
-        for host in ('uptime-kuma.stinkyboi.com', 'immich.stinkyboi.com'):
+        for host in ('uptime-kuma.stinkyboi.com', 'immich.stinkyboi.com', 'maintainerr.stinkyboi.com'):
             self.assertNotIn(host, public_retirement)
             self.assertNotIn(host, value['retired_hostnames'])
         with tempfile.TemporaryDirectory() as directory:
@@ -123,7 +123,7 @@ class Readiness(unittest.TestCase):
         commands = self.exercise()
         self.assertEqual(commands[0], ('kubectl', '-n', 'traefik', 'get', 'service', 'traefik-private', '-o', 'json'))
         probes = [command for command in commands if command[0] == 'curl']
-        self.assertEqual(len(probes), 32)
+        self.assertEqual(len(probes), len(check.inventory()['hostnames']) + 1)
         self.assertEqual(sum('https://immich.stinkyboi.com/' in command for command in probes), 1)
         self.assertTrue(all('--connect-to' in command and '--disable' in command and '--insecure' not in command
                             for command in probes))
@@ -134,7 +134,7 @@ class Readiness(unittest.TestCase):
     def test_ipv4_service_does_not_publish_dualstack_peers_unsupported_ipv6(self):
         commands = self.exercise(dualstack_peer=True)
         probes = [command for command in commands if command[0] == 'curl']
-        self.assertEqual(len(probes), 32)
+        self.assertEqual(len(probes), len(check.inventory()['hostnames']) + 1)
         self.assertTrue(all(command[command.index('--connect-to') + 1].endswith(':100.100.100.1:443')
                             for command in probes))
 
@@ -294,7 +294,7 @@ class Readiness(unittest.TestCase):
 
     def test_retirement_route_check_excludes_staged_oce_backends(self):
         value = check.inventory()
-        for args, expected in ((['--check'], 30), (['--retire-private', '--check'], 26)):
+        for args, expected in ((['--check'], len(value['hostnames']) - 1), (['--retire-private', '--check'], 26)):
             with self.subTest(args=args), patch.object(sys, 'argv', ['check', *args]), \
                     patch.object(check, 'mesh_addresses', return_value={'A':['100.100.100.1'], 'AAAA':[]}), \
                     patch.object(check, 'declared_routes'), patch.object(check, 'routes') as routes:
@@ -305,7 +305,7 @@ class Readiness(unittest.TestCase):
                 return_value=[(None,None,None,None,('100.100.100.1',443))]) as dns, \
                 patch.object(check, 'routes') as routes, contextlib.redirect_stderr(io.StringIO()):
             check.verify_private_dns(value, {'A':['100.100.100.1'], 'AAAA':[]}, '100.100.100.2')
-            self.assertEqual(dns.call_count, 30)
+            self.assertEqual(dns.call_count, len(value['hostnames']) - 1)
             self.assertEqual(routes.call_args.args[0]['hostnames'],
                              [name for name in value['hostnames'][:27] if name != 'kiali.stinkyboi.com'])
 

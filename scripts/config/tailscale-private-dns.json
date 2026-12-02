@@ -31,7 +31,9 @@
     "console.oce.stinkyboi.com",
     "*.agents.oce.stinkyboi.com",
     "uptime-kuma.stinkyboi.com",
-    "immich.stinkyboi.com"
+    "immich.stinkyboi.com",
+    "cleanuparr.stinkyboi.com",
+    "maintainerr.stinkyboi.com"
   ],
   "retired_private_hostnames": [
     "kiali.stinkyboi.com"
