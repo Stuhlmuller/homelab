@@ -1543,7 +1543,7 @@ bash -n \
   scripts/ci/octelium-private-kubernetes-apply.sh \
   scripts/octelium-private-kubernetes-credential.sh
 [[ "$(sha256sum scripts/ci/octelium-private-kubernetes-apply.sh | cut -d' ' -f1)" == \
-  "4937adc1a5f41201c17e83fc777ac0e76a5678a93bd1c8d9d5fccef697d364af" ]] || {
+  "2f6bd5b717310298ab6bb6277a414e6e99a28d9c6dd471cc25791c6c9880fca6" ]] || {
   echo "Octelium private Kubernetes apply helper changed; review its exact security hash." >&2
   exit 1
 }
