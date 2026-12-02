@@ -92,7 +92,7 @@ def check(manifest, workspace):
                     request = Request(f"{url}/_cluster/health", headers={"Authorization": f"ApiKey {key}"})
                     with loopback.open(request, timeout=min(1, remaining)):
                         break
-                except (FileNotFoundError, TimeoutError, URLError):
+                except (ConnectionResetError, FileNotFoundError, TimeoutError, URLError):
                     time.sleep(min(0.1, max(0, deadline - time.monotonic())))
             else:
                 raise RuntimeError("XERJ did not accept authenticated loopback requests")

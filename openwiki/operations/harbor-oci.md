@@ -690,6 +690,13 @@ establish full-inventory mirror completion.
 
 ## Image Publication
 
+Public mirror dispatches pin the reviewed `main` commit as `expected_sha`.
+The [source guard](../../scripts/ci/harbor-publication-source.sh) allows normal
+scopes to finish on that commit as `main` advances if Git proves ancestry and
+the workflow, publisher, validation rules and selected inputs have identical
+content. A changed or missing input means redispatch is required. The mutable
+canary requires the exact current commit.
+
 ### October 11 duplicate-index failure
 
 Full-catalog runs `38108370598` and `38117127796` failed at the pinned LiteLLM
@@ -911,6 +918,10 @@ updates for cURL and Expat. The hosted
 [Linux build and registry fixture](../../builds/harbor-core/build.sh) and the
 [full-image scan](../../builds/harbor-core/scan.sh) verify the package update
 before protected publication.
+
+The [December 2 runtime audit](https://github.com/Stuhlmuller/homelab/actions/runs/46841087867/job/143332498268)
+reported an available fix. The Core recipe now installs signed Photon
+`zlib-1.3.2-2.ph5` alongside the other pinned security updates.
 
 The active Harbor Kustomization renders a namespace-local Docker-config
 ExternalSecret from the already-declared `/homelab/harbor/robot-pull-password`.
