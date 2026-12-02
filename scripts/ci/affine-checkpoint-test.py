@@ -16,7 +16,7 @@ checkpoint = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(checkpoint)
 
 
-gate_spec = importlib.util.spec_from_file_location("gate", Path(__file__).with_name("affine-upgrade-gate.py"))
+gate_spec = importlib.util.spec_from_file_location("gate", Path(__file__).with_name("paired-upgrade-gate.py"))
 gate = importlib.util.module_from_spec(gate_spec)
 gate_spec.loader.exec_module(gate)
 
@@ -39,6 +39,30 @@ class UpgradeGateTests(unittest.TestCase):
             gate.require_receipt(base, candidate)
         candidate["metadata"]["annotations"] = {gate.ANNOTATION: "123"}
         self.assertEqual(gate.require_receipt(base, candidate), "123")
+
+    def test_n8n_image_change_requires_its_own_receipt(self):
+        base = {"controllers": {"n8n": {"containers": {"app": {"image": {"tag": "old"}}}}}}
+        candidate = copy.deepcopy(base)
+        self.assertIsNone(gate.n8n_receipt(base, candidate))
+        candidate["controllers"]["n8n"]["containers"]["app"]["image"]["tag"] = "new"
+        with self.assertRaises(ValueError):
+            gate.n8n_receipt(base, candidate)
+        candidate["controllers"]["n8n"]["annotations"] = {gate.N8N_ANNOTATION: "42"}
+        self.assertEqual(gate.n8n_receipt(base, candidate), "42")
+        now = datetime.now(timezone.utc)
+        result = {"head_sha": "f" * 40, "head_branch": "main", "path": gate.N8N_WORKFLOW,
+                  "event": "workflow_dispatch", "status": "completed", "conclusion": "success",
+                  "created_at": now.isoformat()}
+        jobs = [{"name": "Protected n8n Paired Checkpoint", "conclusion": "success",
+                 "steps": [{"name": "Publish Sanitized Paired Receipt", "conclusion": "success"}]}]
+        contract = {"workflow": gate.N8N_WORKFLOW, "job_name": "Protected n8n Paired Checkpoint",
+                    "receipt_step": "Publish Sanitized Paired Receipt"}
+        gate.check_run(result, jobs, "f" * 40, now, **contract)
+        with self.assertRaises(ValueError):
+            gate.check_run({**result, "path": gate.WORKFLOW}, jobs, "f" * 40, now, **contract)
+        jobs[0]["steps"][0]["conclusion"] = "skipped"
+        with self.assertRaises(ValueError):
+            gate.check_run(result, jobs, "f" * 40, now, **contract)
 
     def test_receipt_requires_successful_exact_fresh_restore(self):
         now = datetime.now(timezone.utc)

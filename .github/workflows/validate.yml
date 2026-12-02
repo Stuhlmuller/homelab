@@ -152,12 +152,12 @@ jobs:
       - name: Install Nix
         uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
 
-      - name: Verify AFFiNE Migration Checkpoint
+      - name: Verify Paired Migration Checkpoints
         if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           GH_TOKEN: ${{ github.token }}
-        run: nix develop --command python3 -I scripts/ci/affine-upgrade-gate.py "$BASE_SHA"
+        run: nix develop --command python3 -I scripts/ci/paired-upgrade-gate.py "$BASE_SHA"
 
       - name: Verify Offline Nix Checks
         run: |

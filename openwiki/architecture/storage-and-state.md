@@ -722,7 +722,11 @@ keeping command output private. A successful live receipt binds both exact
 object versions and records the isolated restore.
 
 The [n8n 3.5.0 prerelease](https://github.com/n8n-io/n8n/releases/tag/n8n%403.5.0)
-runs PostgreSQL schema migrations during startup. Use the paired checkpoint
+runs PostgreSQL schema migrations during startup. The required repository
+check validates the successful protected `n8n-paired-checkpoint.yml` run
+against the exact PR base, its final sanitized receipt, and a 30-hour freshness
+limit. Record its run ID as the string controller annotation
+`homelab.stuhlmuller.dev/n8n-checkpoint-run` when changing this image. Use the paired checkpoint
 before starting v3 so the database and instance settings can be restored to the
 same pre-upgrade point. To roll back after migrations begin, fence n8n and
 restore both parts of the checkpoint before starting the previous image. After
