@@ -51,6 +51,9 @@ class HarborPublicationGates(unittest.TestCase):
         self.kagent_mirror_manifest = None
         self.homepage_mirror_manifest = None
         self.affine_mirror_manifest = None
+        self.cleanuparr_mirror_manifest = None
+        self.media_backup_mirror_manifest = None
+        self.argocd_mirror_manifest = None
         self.canary_mirror_manifest = None
         self.calls = self.root / "external-calls"
         self.env = {
@@ -168,6 +171,21 @@ class HarborPublicationGates(unittest.TestCase):
             affine_path.unlink(missing_ok=True)
         else:
             affine_path.write_text(json.dumps(self.affine_mirror_manifest))
+        media_backup_path = self.root / "scripts/config/harbor-media-backup-images.json"
+        if self.media_backup_mirror_manifest is None:
+            media_backup_path.unlink(missing_ok=True)
+        else:
+            media_backup_path.write_text(json.dumps(self.media_backup_mirror_manifest))
+        cleanuparr_path = self.root / "scripts/config/harbor-cleanuparr-images.json"
+        if self.cleanuparr_mirror_manifest is None:
+            cleanuparr_path.unlink(missing_ok=True)
+        else:
+            cleanuparr_path.write_text(json.dumps(self.cleanuparr_mirror_manifest))
+        argocd_path = self.root / "scripts/config/harbor-argocd-images.json"
+        if self.argocd_mirror_manifest is None:
+            argocd_path.unlink(missing_ok=True)
+        else:
+            argocd_path.write_text(json.dumps(self.argocd_mirror_manifest))
         canary_path = self.root / "scripts/config/harbor-image-updater-canary.json"
         if self.canary_mirror_manifest is None:
             canary_path.unlink(missing_ok=True)
@@ -200,10 +218,12 @@ class HarborPublicationGates(unittest.TestCase):
                         missing_error="manifest unknown", registries=("docker.io", "quay.io"),
                         source_error="toomanyrequests", destination_error="502 Bad Gateway",
                         core=False, cordium=False, enterprise=False,
-                        forward_start_delay=0, canary=False):
+                        forward_start_delay=0, canary=False, home_assistant=False, mirror_names=None):
         """Replace service clients and runner sudo; never modify real host routing."""
         manifests = {}
         names = ["homelab-harbor-core"] if core else ["homelab-nofx-backend", "homelab-nofx-frontend"]
+        if mirror_names is not None:
+            names = mirror_names
         if canary:
             names = ["busybox"]
         if cordium:
@@ -229,10 +249,12 @@ class HarborPublicationGates(unittest.TestCase):
             self.mirror_manifest = {"images": []}
             for registry, name in zip(registries, names):
                 digest = self.published_digests[name]
-                source = f"{registry}/library/{name}:stable@{digest}"
+                repository = ("ghcr.io/home-assistant/home-assistant" if home_assistant and registry == "ghcr.io"
+                              else f"{registry}/library/{name}")
+                source = f"{repository}:stable@{digest}"
                 self.mirror_manifest["images"].append({"source": source})
-                destination = f"harbor.stinkyboi.com/mirror/{registry}/library/{name}"
-                manifests[f"{registry}/library/{name}@{digest}"] = published_manifests[name]
+                destination = f"harbor.stinkyboi.com/mirror/{repository}"
+                manifests[f"{repository}@{digest}"] = published_manifests[name]
                 manifests[f"{destination}@{digest}"] = published_manifests[name]
                 manifests[f"{destination}:{digest.removeprefix('sha256:')}"] = published_manifests[name]
                 manifests[f"{destination}:stable"] = published_manifests[name]
@@ -546,6 +568,7 @@ class HarborPublicationGates(unittest.TestCase):
                     config.write_text(json.dumps({"username": user}))
                     assert config.stat().st_mode & 0o077 == 0
                 elif args[:2] == ["registry", "set"]:
+                    assert config.name == "regctl-chunked-publisher.json"
                     assert json.loads(config.read_text()) == {"username": "robot$mirror+publisher"}
                     assert args[2:] == ["harbor.stinkyboi.com", "--blob-chunk", "16777216",
                                         "--blob-max", "16777216"]
@@ -583,6 +606,10 @@ class HarborPublicationGates(unittest.TestCase):
                         assert args[2:-2] == []
                         assert user == "robot$mirror+publisher"
                         assert target.startswith("harbor.stinkyboi.com/mirror/")
+                        if source.startswith("ghcr.io/home-assistant/home-assistant@"):
+                            assert config.name == "regctl-chunked-publisher.json"
+                        else:
+                            assert config.name == "regctl-publisher.json"
                         reference = target
                         path = root / "published-images.json"
                         published = json.loads(path.read_text()) if path.exists() else {}
@@ -857,7 +884,7 @@ printf '%s\n' {SHA}
         self.assertNotIn("3305291fc9fa1b53196e21567a97f4c51e3a38bdc4e19704e38a551ee7712cd8",
                          json.dumps(catalog))
         self.assertIn("bash scripts/ci/harbor-publish.sh mirror-litellm", workflow)
-        self.assertIn("all|fleet|bazarr|mastodon|traefik|chainguard|harbor|renovate|n8n|dns|litellm|prometheus|immich|uptime-kuma|adguard|cilium|kagent|image-updater-canary|bazel-cache|home-assistant|homepage|affine)", workflow)
+        self.assertIn("all|fleet|bazarr|mastodon|traefik|chainguard|harbor|renovate|n8n|dns|litellm|prometheus|immich|uptime-kuma|adguard|cilium|kagent|image-updater-canary|bazel-cache|home-assistant|homepage|affine|argocd|cleanuparr|media-backup)", workflow)
 
     def test_litellm_scope_rejects_tampering_before_credentials(self):
         source = "ghcr.io/berriai/litellm-database@sha256:2791e3241d7fa59ad942c54c237fb0d53a140b52fad2bd4b40c14a873dbc14a8"
@@ -882,7 +909,7 @@ printf '%s\n' {SHA}
         self.assertEqual(selected, {"images": [{"source": source}]})
         self.assertIn(selected["images"][0], catalog["images"])
         self.assertIn("bash scripts/ci/harbor-publish.sh mirror-prometheus", workflow)
-        self.assertIn("all|fleet|bazarr|mastodon|traefik|chainguard|harbor|renovate|n8n|dns|litellm|prometheus|immich|uptime-kuma|adguard|cilium|kagent|image-updater-canary|bazel-cache|home-assistant|homepage|affine)", workflow)
+        self.assertIn("all|fleet|bazarr|mastodon|traefik|chainguard|harbor|renovate|n8n|dns|litellm|prometheus|immich|uptime-kuma|adguard|cilium|kagent|image-updater-canary|bazel-cache|home-assistant|homepage|affine|argocd|cleanuparr|media-backup)", workflow)
 
     def test_prometheus_scope_rejects_tampering_and_invalid_dispatch_before_credentials(self):
         source = "quay.io/prometheus/prometheus:v3.11.3-distroless@sha256:cff72a3f49918f41c4b5c8a6174dd8433036bebf7878120da538b3720ba3fa0d"
@@ -984,8 +1011,149 @@ printf '%s\n' {SHA}
         result = self.rejected(mode="mirror-affine")
         self.assertIn("The production Octelium CI credential is required", result.stderr)
 
+    def test_media_backup_scope_requires_exact_catalog_and_dispatch(self):
+        selected = json.loads((ROOT / "scripts/config/harbor-media-backup-images.json").read_text())
+        catalog = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
+        self.assertEqual(len(selected["images"]), 4)
+        for entry in selected["images"]:
+            self.assertIn(entry, catalog["images"])
+        self.mirror_manifest = selected
+        tampered = json.loads(json.dumps(selected))
+        tampered["images"][0]["source"] = tampered["images"][0]["source"].split("@")[0] + "@sha256:" + "b" * 64
+        for scope in (None, {"images": []}, {"images": selected["images"][:-1]}, tampered,
+                      {"images": [*selected["images"], {"source": "docker.io/example/other:1@sha256:" + "c" * 64}]}):
+            with self.subTest(scope=scope):
+                self.media_backup_mirror_manifest = scope
+                self.rejected(mode="mirror-media-backup")
+        self.media_backup_mirror_manifest = selected
+        self.mirror_manifest = {"images": selected["images"][:-1]}
+        self.rejected(mode="mirror-media-backup")
+        self.mirror_manifest = selected
+        for key, value in (("GITHUB_EVENT_NAME", "push"), ("GITHUB_REF", "refs/heads/test"),
+                           ("EXPECTED_SHA", "b" * 40)):
+            with self.subTest(key=key):
+                previous = self.env[key]
+                self.env[key] = value
+                self.rejected(mode="mirror-media-backup")
+                self.env[key] = previous
+        self.rejected(mode="mirror-media-backup:docker.io/other")
+        workflow = (ROOT / ".github/workflows/harbor-mirror.yml").read_text()
+        self.assertIn("mirror-media-backup --tailscale", workflow)
+        del self.env["OCTELIUM_AUTH_TOKEN"]
+        result = self.rejected(mode="mirror-media-backup")
+        self.assertIn("The production Octelium CI credential is required", result.stderr)
+
+    def test_media_backup_scope_preserves_all_image_pulls_and_digest_failures(self):
+        reviewed = json.loads((ROOT / "scripts/config/harbor-media-backup-images.json").read_text())
+        for failure in (None, "digest", "mirror-tag", "pull", "pull-digest"):
+            with self.subTest(failure=failure):
+                self.transport_mocks(failure=failure, mirror=True,
+                                     registries=("docker.io", "docker.io", "ghcr.io", "public.ecr.aws"),
+                                     mirror_names=("busybox", "restic", "maintainerr", "credential-helper-controller"))
+                self.media_backup_mirror_manifest = self.mirror_manifest
+                source = (ROOT / "scripts/ci/harbor-publish.sh").read_text()
+                for old, replacement in zip(reviewed["images"], self.mirror_manifest["images"]):
+                    source = source.replace(old["source"], replacement["source"])
+                (self.root / "scripts/ci/harbor-publish.sh").write_text(source)
+                result = self.run_helper(mode="mirror-media-backup")
+                self.assertEqual(result.returncode == 0, failure is None, result.stderr)
+                copies = [args for args in self.calls_for("skopeo") if args[0] == "copy"]
+                if failure is None:
+                    self.assertEqual(len(copies), 16)
+                    self.assertEqual(sum(args[-1].startswith("dir:") and
+                                         args[-2].startswith("docker://harbor.stinkyboi.com/")
+                                         for args in copies), 4)
+                    self.assert_mirror_copy_credentials(copies)
+                self.assert_cleaned()
+
+    def test_cleanuparr_scope_only_accepts_the_reviewed_catalog_image(self):
+        source = (
+            "ghcr.io/cleanuparr/cleanuparr:2.11.3@"
+            "sha256:cdfeff21366be8a1018b90af9e98467f555ace2b738a5a50961546bdf673c1f5"
+        )
+        entry = {"source": source}
+        selected = json.loads((ROOT / "scripts/config/harbor-cleanuparr-images.json").read_text())
+        catalog = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
+        self.assertEqual(selected, {"images": [entry]})
+        self.assertIn(entry, catalog["images"])
+
+        tampered = {"source": source.replace("cdfeff", "ddfeff")}
+        self.mirror_manifest = {"images": [entry, tampered]}
+        for scope in (None, {"images": [tampered]}, {"images": [entry, tampered]}):
+            with self.subTest(scope=scope):
+                self.cleanuparr_mirror_manifest = scope
+                self.rejected(mode="mirror-cleanuparr")
+
+        self.cleanuparr_mirror_manifest = selected
+        self.mirror_manifest = {"images": [tampered]}
+        self.rejected(mode="mirror-cleanuparr")
+        self.mirror_manifest = selected
+        del self.env["OCTELIUM_AUTH_TOKEN"]
+        result = self.rejected(mode="mirror-cleanuparr")
+        self.assertIn("The production Octelium CI credential is required", result.stderr)
+
+    def test_cleanuparr_scope_retains_dispatch_guards(self):
+        selected = json.loads((ROOT / "scripts/config/harbor-cleanuparr-images.json").read_text())
+        self.mirror_manifest = selected
+        self.cleanuparr_mirror_manifest = selected
+        workflow = (ROOT / ".github/workflows/harbor-mirror.yml").read_text()
+        self.assertIn("mirror-cleanuparr --tailscale", workflow)
+        for key, value in (("GITHUB_EVENT_NAME", "push"), ("GITHUB_REF", "refs/heads/test"),
+                           ("EXPECTED_SHA", "b" * 40)):
+            with self.subTest(key=key):
+                previous = self.env[key]
+                self.env[key] = value
+                self.rejected(mode="mirror-cleanuparr")
+                self.env[key] = previous
+        self.rejected(mode="mirror-cleanuparr:ghcr.io/cleanuparr/cleanuparr")
+
+    def test_cleanuparr_scope_verifies_complete_pull_and_digest_failures(self):
+        reviewed = json.loads((ROOT / "scripts/config/harbor-cleanuparr-images.json").read_text())
+        for failure in (None, "digest", "mirror-tag", "pull", "pull-digest"):
+            with self.subTest(failure=failure):
+                self.transport_mocks(failure=failure, mirror=True, registries=("docker.io", "ghcr.io"))
+                selected = self.mirror_manifest["images"][1]
+                self.cleanuparr_mirror_manifest = {"images": [selected]}
+                helper = self.root / "scripts/ci/harbor-publish.sh"
+                helper.write_text((ROOT / "scripts/ci/harbor-publish.sh").read_text().replace(
+                    reviewed["images"][0]["source"], selected["source"]))
+                result = self.run_helper(mode="mirror-cleanuparr")
+                self.assertEqual(result.returncode == 0, failure is None, result.stderr)
+                copies = [args for args in self.calls_for("skopeo") if args[0] == "copy"]
+                if failure is None:
+                    self.assertEqual(len(copies), 4)
+                    self.assertTrue(copies[-1][-1].startswith("dir:"))
+                    self.assert_mirror_copy_credentials(copies)
+                self.assert_cleaned()
+
+    def test_argocd_scope_only_accepts_the_reviewed_catalog_image(self):
+        source = (
+            "quay.io/argoproj/argocd:v3.4.14@"
+            "sha256:487168f017d1d969e0378e665156633e517be6a86bfb139a935fa3d43f627560"
+        )
+        entry = {"source": source}
+        selected = json.loads((ROOT / "scripts/config/harbor-argocd-images.json").read_text())
+        catalog = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
+        self.assertEqual(selected, {"images": [entry]})
+        self.assertIn(entry, catalog["images"])
+
+        tampered = {"source": source.replace("487168", "587168")}
+        self.mirror_manifest = {"images": [entry, tampered]}
+        for scope in (None, {"images": [tampered]}, {"images": [entry, tampered]}):
+            with self.subTest(scope=scope):
+                self.argocd_mirror_manifest = scope
+                self.rejected(mode="mirror-argocd")
+
+        self.argocd_mirror_manifest = selected
+        self.mirror_manifest = {"images": [tampered]}
+        self.rejected(mode="mirror-argocd")
+        self.mirror_manifest = selected
+        del self.env["OCTELIUM_AUTH_TOKEN"]
+        result = self.rejected(mode="mirror-argocd")
+        self.assertIn("The production Octelium CI credential is required", result.stderr)
+
     def test_home_assistant_scope_uses_chunked_push_and_authenticated_pull(self):
-        self.tailnet_mocks(oci_index=True, registries=("ghcr.io",))
+        self.tailnet_mocks(oci_index=True, registries=("ghcr.io",), home_assistant=True)
         self.home_assistant_mirror_manifest = self.mirror_manifest
         fixture_source = self.mirror_manifest["images"][0]["source"]
         reviewed_source = json.loads((ROOT / "scripts/config/harbor-home-assistant-images.json").read_text())
@@ -1007,6 +1175,40 @@ printf '%s\n' {SHA}
         self.assertIn(f"{destination}:{digest.removeprefix('sha256:')}@{digest}",
                       (self.root / "summary").read_text())
 
+    def test_full_catalog_copies_home_assistant_with_chunking_and_other_images_normally(self):
+        self.tailnet_mocks(oci_index=True, registries=("ghcr.io", "docker.io"), home_assistant=True)
+        result = self.run_helper("mirror", tailnet=True)
+        self.assertEqual(result.returncode, 0, result.stderr + self.public_status)
+        calls = self.calls_for("regctl")
+        self.assertEqual(len([args for args in calls if args[:2] == ["registry", "set"]]), 1)
+        destination = "harbor.stinkyboi.com/mirror/ghcr.io/home-assistant/home-assistant"
+        self.assertTrue(any(args[:2] == ["image", "copy"] and args[-1].startswith(destination + ":")
+                            for args in calls))
+        self.assertTrue(any(args[0] == "copy" and args[-1].startswith("docker://harbor.stinkyboi.com/mirror/docker.io/")
+                            and "--dest-authfile" in args for args in self.calls_for("skopeo")))
+        self.assertEqual(len((self.root / "summary").read_text().splitlines()), 2)
+
+    def test_home_assistant_oci_staging_fallback_uses_chunked_push_and_authenticated_pull(self):
+        self.tailnet_mocks(failure="mirror-oci-index", oci_index=True,
+                          registries=("ghcr.io",), home_assistant=True)
+        source = self.mirror_manifest["images"][0]["source"]
+        repository, digest = source.rsplit("@", 1)
+        repository = repository.rsplit(":", 1)[0]
+        destination = f"harbor.stinkyboi.com/mirror/{repository}"
+        tag = digest.removeprefix("sha256:")
+
+        result = self.run_helper("mirror", tailnet=True)
+
+        self.assertEqual(result.returncode, 0, result.stderr + self.public_status)
+        calls = self.calls_for("regctl")
+        configure = ["registry", "set", "harbor.stinkyboi.com", "--blob-chunk", "16777216",
+                     "--blob-max", "16777216"]
+        upload = ["image", "copy", f"{repository}@{digest}", f"{destination}:{tag}"]
+        self.assertLess(calls.index(configure), calls.index(upload))
+        self.assertTrue(any(args[:3] == ["image", "copy", "--force-recursive"]
+                            and args[-2] == f"{destination}@{digest}" for args in calls))
+        self.assertEqual((self.root / "summary").read_text(), f"{destination}:{tag}@{digest}\n")
+
     def test_uptime_kuma_scope_declares_one_fixed_reviewed_image(self):
         source = "docker.io/louislam/uptime-kuma:2.5.11@sha256:7554dba313c84e44fee921ef3b5626ba1c711e412e82815e8c957517026112a9"
         selected = json.loads((ROOT / "scripts/config/harbor-uptime-kuma-images.json").read_text())
@@ -1015,7 +1217,7 @@ printf '%s\n' {SHA}
         self.assertEqual(selected, {"images": [{"source": source}]})
         self.assertIn(selected["images"][0], catalog["images"])
         self.assertIn("bash scripts/ci/harbor-publish.sh mirror-uptime-kuma", workflow)
-        self.assertIn("all|fleet|bazarr|mastodon|traefik|chainguard|harbor|renovate|n8n|dns|litellm|prometheus|immich|uptime-kuma|adguard|cilium|kagent|image-updater-canary|bazel-cache|home-assistant|homepage|affine)", workflow)
+        self.assertIn("all|fleet|bazarr|mastodon|traefik|chainguard|harbor|renovate|n8n|dns|litellm|prometheus|immich|uptime-kuma|adguard|cilium|kagent|image-updater-canary|bazel-cache|home-assistant|homepage|affine|argocd|cleanuparr|media-backup)", workflow)
 
     def test_uptime_kuma_scope_rejects_tampering_and_invalid_dispatch_before_credentials(self):
         source = "docker.io/louislam/uptime-kuma:2.5.11@sha256:7554dba313c84e44fee921ef3b5626ba1c711e412e82815e8c957517026112a9"
@@ -1054,7 +1256,7 @@ printf '%s\n' {SHA}
         for entry in selected["images"]:
             self.assertIn(entry, catalog["images"])
         self.assertIn("bash scripts/ci/harbor-publish.sh mirror-adguard", workflow)
-        self.assertIn("all|fleet|bazarr|mastodon|traefik|chainguard|harbor|renovate|n8n|dns|litellm|prometheus|immich|uptime-kuma|adguard|cilium|kagent|image-updater-canary|bazel-cache|home-assistant|homepage|affine)", workflow)
+        self.assertIn("all|fleet|bazarr|mastodon|traefik|chainguard|harbor|renovate|n8n|dns|litellm|prometheus|immich|uptime-kuma|adguard|cilium|kagent|image-updater-canary|bazel-cache|home-assistant|homepage|affine|argocd|cleanuparr|media-backup)", workflow)
 
     def test_adguard_scope_rejects_tampering_and_invalid_dispatch_before_credentials(self):
         source = 'docker.io/adguard/adguardhome:v0.107.80@sha256:e2e1b48c832f7705be915873f95de0d5114de573736441d7f2923a8a6293027c'

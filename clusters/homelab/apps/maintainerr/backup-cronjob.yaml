@@ -1,0 +1,85 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: maintainerr-config-backup
+  namespace: media
+  annotations:
+    argocd.argoproj.io/sync-wave: '1'
+    checkov.io/skip1: CKV_K8S_40=The backup runs as Maintainerr UID 1000 to read its
+      private config and database.
+  labels:
+    app.kubernetes.io/name: maintainerr-config-backup
+    app.kubernetes.io/part-of: homelab-media
+spec:
+  schedule: 10 5 * * *
+  timeZone: America/Los_Angeles
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 1800
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: maintainerr-config-backup
+            app.kubernetes.io/part-of: homelab-media
+        spec:
+          automountServiceAccountToken: false
+          nodeSelector:
+            kubernetes.io/hostname: zimaboard-0
+          restartPolicy: Never
+          securityContext:
+            runAsGroup: 1000
+            runAsNonRoot: true
+            runAsUser: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+          - name: backup
+            image: harbor.stinkyboi.com/mirror/ghcr.io/maintainerr/maintainerr:3.33.0@sha256:124b53cfec9c17dae03a69243b0a2e7b6de740150112b5210b784ce8fa0a2852
+            command:
+            - node
+            - /bootstrap/bootstrap.mjs
+            - backup
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                cpu: 250m
+                memory: 256Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                - ALL
+              readOnlyRootFilesystem: true
+            volumeMounts:
+            - name: local-config
+              mountPath: /opt/data
+              readOnly: true
+            - name: backups
+              mountPath: /backup
+            - name: bootstrap
+              mountPath: /bootstrap
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          volumes:
+          - name: local-config
+            persistentVolumeClaim:
+              claimName: maintainerr-config-local
+              readOnly: true
+          - name: backups
+            persistentVolumeClaim:
+              claimName: maintainerr-config-backups
+          - name: bootstrap
+            configMap:
+              name: maintainerr-bootstrap
+              defaultMode: 292
+          - name: tmp
+            emptyDir:
+              sizeLimit: 512Mi

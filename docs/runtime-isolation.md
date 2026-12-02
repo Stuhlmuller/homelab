@@ -567,3 +567,52 @@ narrowed in this review. Changing the `kube-dns` Service selector or CoreDNS
 Pod labels requires updating all nine policies together, then proving TCP and
 UDP 53 through the Service on the
 isolated canary before firewall enforcement.
+
+### Application egress policy overlays
+
+For a namespace admitted to the workload egress rollout, set its actual
+`namespace` in the application Kustomization and compose
+`../../components/workload-egress`. The component instates namespace-wide
+egress isolation. An application that needs cluster DNS sets
+`homelab.stuhlmuller.dev/egress-dns: "true"` on its Pod template. The shared
+grant selects the CoreDNS Pods in `kube-system` on both UDP and TCP port 53.
+
+Keep the remaining grants in the application overlay. Use the application's
+Pod labels as the source selector and the exact destination Pod and namespace
+labels, protocol, and port. For example, a client can use this policy in its
+own namespace:
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: client-egress-to-api
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: client
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: dependency
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api
+      ports:
+        - protocol: TCP
+          port: 8080
+```
+
+Audit all existing policies selecting those Pods. Kubernetes combines grants
+additively, so a broad rule can undo the intended restriction. Account for
+mesh, Kubernetes API, and other dependencies before enrolling the namespace.
+Current overlays gain this policy only when they explicitly include the
+component. Use the existing protected NetworkPolicy qualification path to
+verify the dataplane first. For each first application namespace, validate
+DNS, the declared dependency, and a healthy but undeclared destination from
+the intended workload before extending the rollout. Revert the enrollment
+through GitOps if an application dependency fails. Inventory host-network
+Pods and secondary Multus attachments through their respective dataplanes.
+Node-originated Harbor image pulls have a separate Talos runtime control.

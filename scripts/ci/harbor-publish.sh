@@ -2,8 +2,8 @@
 set -euo pipefail
 
 # Fixed production destinations; only ephemeral GitHub runner state is changed.
-[[ ( $# -eq 1 || ( $# -eq 2 && "$2" == --tailscale ) ) && ("$1" == publish-cordium || "$1" == publish || "$1" == publish-harbor-core || "$1" == publish-openclaw-enterprise || "$1" == mirror || "$1" == mirror-fleet || "$1" == mirror-bazarr || "$1" == mirror-traefik || "$1" == mirror-chainguard || "$1" == mirror-mastodon || "$1" == mirror-harbor || "$1" == mirror-renovate || "$1" == mirror-n8n || "$1" == mirror-dns || "$1" == mirror-litellm || "$1" == mirror-prometheus || "$1" == mirror-immich || "$1" == mirror-uptime-kuma || "$1" == mirror-adguard || "$1" == mirror-cilium || "$1" == mirror-kagent || "$1" == mirror-image-updater-canary || "$1" == mirror-bazel-cache || "$1" == mirror-home-assistant || "$1" == mirror-homepage || "$1" == mirror-affine) ]] || {
-  echo 'Usage: harbor-publish.sh publish|publish-cordium|publish-harbor-core|publish-openclaw-enterprise|mirror|mirror-fleet|mirror-bazarr|mirror-traefik|mirror-chainguard|mirror-mastodon|mirror-harbor|mirror-renovate|mirror-n8n|mirror-dns|mirror-litellm|mirror-prometheus|mirror-immich|mirror-uptime-kuma|mirror-adguard|mirror-cilium|mirror-kagent|mirror-image-updater-canary|mirror-bazel-cache|mirror-home-assistant|mirror-homepage|mirror-affine [--tailscale for public mirrors only]' >&2
+[[ ( $# -eq 1 || ( $# -eq 2 && "$2" == --tailscale ) ) && ("$1" == publish-cordium || "$1" == publish || "$1" == publish-harbor-core || "$1" == publish-openclaw-enterprise || "$1" == mirror || "$1" == mirror-fleet || "$1" == mirror-bazarr || "$1" == mirror-traefik || "$1" == mirror-chainguard || "$1" == mirror-mastodon || "$1" == mirror-harbor || "$1" == mirror-renovate || "$1" == mirror-n8n || "$1" == mirror-dns || "$1" == mirror-litellm || "$1" == mirror-prometheus || "$1" == mirror-immich || "$1" == mirror-uptime-kuma || "$1" == mirror-adguard || "$1" == mirror-cilium || "$1" == mirror-kagent || "$1" == mirror-image-updater-canary || "$1" == mirror-bazel-cache || "$1" == mirror-home-assistant || "$1" == mirror-homepage || "$1" == mirror-affine || "$1" == mirror-argocd || "$1" == mirror-cleanuparr || "$1" == mirror-media-backup) ]] || {
+  echo 'Usage: harbor-publish.sh publish|publish-cordium|publish-harbor-core|publish-openclaw-enterprise|mirror|mirror-fleet|mirror-bazarr|mirror-traefik|mirror-chainguard|mirror-mastodon|mirror-harbor|mirror-renovate|mirror-n8n|mirror-dns|mirror-litellm|mirror-prometheus|mirror-immich|mirror-uptime-kuma|mirror-adguard|mirror-cilium|mirror-kagent|mirror-image-updater-canary|mirror-bazel-cache|mirror-home-assistant|mirror-homepage|mirror-affine|mirror-argocd|mirror-cleanuparr|mirror-media-backup [--tailscale for public mirrors only]' >&2
   exit 2
 }
 tailnet_https=false
@@ -108,6 +108,15 @@ elif [[ "$mode" == mirror-homepage ]]; then
 elif [[ "$mode" == mirror-affine ]]; then
   mode=mirror
   mirror_manifest=scripts/config/harbor-affine-images.json
+elif [[ "$mode" == mirror-media-backup ]]; then
+  mode=mirror
+  mirror_manifest=scripts/config/harbor-media-backup-images.json
+elif [[ "$mode" == mirror-cleanuparr ]]; then
+  mode=mirror
+  mirror_manifest=scripts/config/harbor-cleanuparr-images.json
+elif [[ "$mode" == mirror-argocd ]]; then
+  mode=mirror
+  mirror_manifest=scripts/config/harbor-argocd-images.json
 elif [[ "$mode" == mirror-image-updater-canary ]]; then
   mode=mirror
   canary_publication=true
@@ -183,6 +192,15 @@ if [[ "$mode" == mirror ]]; then
   fi
   if [[ "$manifest" == scripts/config/harbor-affine-images.json ]]; then
     jq --exit-status '.images == [{"source":"ghcr.io/toeverything/affine@sha256:b649f5ce2384ffdf13c23bccf81d759e15973d59d0b0058af65d895a84373099"}]' "$manifest" >/dev/null
+  fi
+  if [[ "$manifest" == scripts/config/harbor-media-backup-images.json ]]; then
+    jq --exit-status '.images == [{"source":"docker.io/library/busybox:1.38.0-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6"},{"source":"docker.io/restic/restic:0.19.1@sha256:136600b6ff6843d61d355f7f71f460a166429f35de6fd11b568fece3c9a4d510"},{"source":"ghcr.io/maintainerr/maintainerr:3.33.0@sha256:124b53cfec9c17dae03a69243b0a2e7b6de740150112b5210b784ce8fa0a2852"},{"source":"public.ecr.aws/rolesanywhere/credential-helper:latest@sha256:8f366a68499d06097d0ddb78f882298f17997eeb7171fc3f5e59ebc8c58ec46a"}]' "$manifest" >/dev/null
+  fi
+  if [[ "$manifest" == scripts/config/harbor-cleanuparr-images.json ]]; then
+    jq --exit-status '.images == [{"source":"ghcr.io/cleanuparr/cleanuparr:2.11.3@sha256:cdfeff21366be8a1018b90af9e98467f555ace2b738a5a50961546bdf673c1f5"}]' "$manifest" >/dev/null
+  fi
+  if [[ "$manifest" == scripts/config/harbor-argocd-images.json ]]; then
+    jq --exit-status '.images == [{"source":"quay.io/argoproj/argocd:v3.4.14@sha256:487168f017d1d969e0378e665156633e517be6a86bfb139a935fa3d43f627560"}]' "$manifest" >/dev/null
   fi
   if [[ "$manifest" == scripts/config/harbor-homepage-images.json ]]; then
     jq --exit-status '.images == [{"source":"ghcr.io/gethomepage/homepage:v2.8.0@sha256:019d8f063a7299e7c1c51ee4a70b692291809af3244894fbec2c2ac7d1f71b18"}]' "$manifest" >/dev/null
@@ -427,11 +445,6 @@ if [[ "$mode" == mirror ]]; then
   REGCTL_CONFIG="$scratch/regctl-publisher.json" DOCKER_CONFIG="$scratch/regctl-empty-docker" \
     regctl registry login harbor.stinkyboi.com --user "robot\$mirror+publisher" \
     --pass-stdin --skip-check <"$scratch/mirror-publisher-password" >/dev/null
-  # Keep large Home Assistant layer uploads bounded to individual requests.
-  if [[ "$mirror_manifest" == scripts/config/harbor-home-assistant-images.json ]]; then
-    REGCTL_CONFIG="$scratch/regctl-publisher.json" DOCKER_CONFIG="$scratch/regctl-empty-docker" \
-      regctl registry set harbor.stinkyboi.com --blob-chunk 16777216 --blob-max 16777216
-  fi
   rm -f -- "$scratch/mirror-publisher-password"
 
   # Keep the publisher credential on destination writes only. This distinct
@@ -473,6 +486,21 @@ if [[ "$mode" == mirror ]]; then
       { mirror_retryable_server_error ||
         { ! grep -Eiq 'HTTP status|status code' "$scratch/mirror-error" &&
           grep -Eiq 'connection refused|connection reset|unexpected EOF|TLS handshake timeout|i/o timeout|context deadline exceeded|stream error: stream ID [0-9]+; INTERNAL_ERROR; received from peer' "$scratch/mirror-error"; }; }
+  }
+  mirror_copy_from_upstream() {
+    local publisher_config="$scratch/regctl-publisher.json"
+    if [[ "$source_repository" == ghcr.io/home-assistant/home-assistant ]]; then
+      # Bound requests for this image in both scoped and full publication.
+      publisher_config="$scratch/regctl-chunked-publisher.json"
+      cp -- "$scratch/regctl-publisher.json" "$publisher_config"
+      REGCTL_CONFIG="$publisher_config" DOCKER_CONFIG="$scratch/regctl-empty-docker" \
+        regctl registry set harbor.stinkyboi.com --blob-chunk 16777216 --blob-max 16777216 \
+        2>"$scratch/mirror-error"
+    fi
+    REGCTL_CONFIG="$publisher_config" DOCKER_CONFIG="$scratch/regctl-empty-docker" \
+      regctl image copy "${source_repository}@${source_digest}" "${destination}:${tag}" \
+      2>"$scratch/mirror-error"
+    oci_index_copy=true
   }
   mirror_alias() {
     local source_tag="$1" alias_needs_copy=true attempt lookup_status copy_status read_status observed_digest
@@ -588,11 +616,8 @@ if [[ "$mode" == mirror ]]; then
         [[ "sha256:$(sha256sum "$scratch/upstream-manifest.json" | cut -d ' ' -f 1)" == "$source_digest" ]]
         mirror_category="command-failed"
         mirror_phase="destination-copy"
-        if [[ "$mirror_manifest" == scripts/config/harbor-home-assistant-images.json ]]; then
-          REGCTL_CONFIG="$scratch/regctl-publisher.json" DOCKER_CONFIG="$scratch/regctl-empty-docker" \
-            regctl image copy "${source_repository}@${source_digest}" "${destination}:${tag}" \
-            2>"$scratch/mirror-error"
-          oci_index_copy=true
+        if [[ "$source_repository" == ghcr.io/home-assistant/home-assistant ]]; then
+          mirror_copy_from_upstream
         elif skopeo copy --all --preserve-digests --src-no-creds \
             --src-authfile "$scratch/anonymous-auth.json" --dest-authfile "$scratch/mirror-publisher-auth.json" \
             "dir:${upstream_directory}" "docker://${destination}:${tag}" 2>"$scratch/mirror-error"; then
@@ -610,19 +635,13 @@ if [[ "$mode" == mirror ]]; then
           else
             exit "$copy_status"
           fi
-          REGCTL_CONFIG="$scratch/regctl-publisher.json" DOCKER_CONFIG="$scratch/regctl-empty-docker" \
-            regctl image copy "${source_repository}@${source_digest}" "${destination}:${tag}" \
-            2>"$scratch/mirror-error"
-          oci_index_copy=true
+          mirror_copy_from_upstream
         fi
       else
         grep -Fq 'Manifest list must be converted to type' "$scratch/mirror-error" || exit 1
         grep -Fq 'Instructed to preserve digests' "$scratch/mirror-error" || exit 1
         mirror_phase="destination-copy"
-        REGCTL_CONFIG="$scratch/regctl-publisher.json" DOCKER_CONFIG="$scratch/regctl-empty-docker" \
-          regctl image copy "${source_repository}@${source_digest}" "${destination}:${tag}" \
-          2>"$scratch/mirror-error"
-        oci_index_copy=true
+        mirror_copy_from_upstream
       fi
       rm -rf -- "$upstream_directory"
       mirror_phase="digest-verify"
