@@ -68,7 +68,7 @@ verified:
 
 # Storage And State
 
-During retirement GitOps suspends the media upload schedule and removes the initialization hook. Verify that upload Jobs have stopped before retiring the S3 repository.
+During retirement GitOps suspends the media upload schedule and removes the initialization hook. The [operator unit](../../IaC/terragrunt-catalog/units/operator/media-backup-storage/terragrunt.hcl) checks the AWS destination and stopped writers before draining versions and applying the dedicated bucket deletion plan.
 
 The [media cloud backup](../../docs/media-cloud-backup.md) adds a dedicated,
 versioned S3 repository for read-only QNAP movies/TV snapshots. Restic uses
@@ -209,6 +209,22 @@ Removing a device profile does not erase historical backups or revoke the
 AirVPN key; protect those backups as credential-bearing data.
 
 Kubernetes persistent storage is backed by a QNAP NFS export.
+
+The [QNAP PVC canary](../../clusters/homelab/platform/storage/qnap-pvc-canary.yaml)
+runs hourly in `storage` with its own `nfs-default` claim. The writer runs on
+`zimaboard-0` and the reader runs on `zimaboard-1`. The writer
+syncs and atomically publishes the payload. The reader verifies the checksum
+against its declared writer and schedule, checks the NAS guest identity
+(`65534:65534`) and mode `0600`, then removes the test file. Each CronJob
+has one pod so the Descheduler preflight can reserve both memory budgets.
+
+Use `kubectl -n storage get pvc qnap-pvc-canary` and inspect the bound PV's NFS
+server and path. Find the latest `qnap-pvc-canary-reader` Job with
+`kubectl -n storage get jobs` and read its Pod log for both worker names.
+A pass proves cross-worker visibility and basic file permissions for this claim.
+Databases and other application state need their own recovery and filesystem
+compatibility tests before a cutover. Suspend both CronJobs through GitOps to
+stop new probes while investigating a failure.
 
 | Setting        | Value                  |
 | -------------- | ---------------------- |
@@ -351,6 +367,9 @@ ready, but they must not be treated as production-ready until:
 ## Stateful Apps
 
 AFFiNE declares one app replica and one replica each for PostgreSQL and Redis.
+Its [paired checkpoint](../../docs/affine-checkpoint.md) stages a GitOps writer
+fence and verifies versioned database, blob and config captures before migration.
+The reader component stays outside the active application by default.
 All four existing PVCs are retained. Dispatcharr now declares one app and
 one dedicated PostgreSQL replica for IPTV-org USA setup, reusing its two retained
 PVCs. No durable data is removed. See [Monitoring Resource Requests](../operations/monitoring-resource-requests.md)
@@ -785,6 +804,12 @@ bounded health timeout remains necessary even though NFS is no longer in that
 path.
 The first scheduled NFS archive, `20260731T103003Z.tar.gz`, completed and passed
 the CronJob's archive listing validation.
+
+The retained `deluge-config-qnap` claim provides an independent restore target.
+The Deployment and daily backup still use `deluge-config-local` as their
+source. Before switching, restore with the deployed Deluge image and verify
+config ownership, torrent and fast-resume state, and startup latency on QNAP.
+Keep the original config and archive claims for recovery.
 
 During torrent-catalog rebuilding, the
 [recovery script](../../clusters/homelab/apps/deluge/recover-torrent-catalog.py)

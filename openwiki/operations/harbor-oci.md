@@ -690,6 +690,13 @@ establish full-inventory mirror completion.
 
 ## Image Publication
 
+Public mirror dispatches pin the reviewed `main` commit as `expected_sha`.
+The [source guard](../../scripts/ci/harbor-publication-source.sh) allows normal
+scopes to finish on that commit as `main` advances if Git proves ancestry and
+the workflow, publisher, validation rules and selected inputs have identical
+content. A changed or missing input means redispatch is required. The mutable
+canary requires the exact current commit.
+
 ### October 11 duplicate-index failure
 
 Full-catalog runs `38108370598` and `38117127796` failed at the pinned LiteLLM
@@ -912,6 +919,10 @@ updates for cURL and Expat. The hosted
 [full-image scan](../../builds/harbor-core/scan.sh) verify the package update
 before protected publication.
 
+The [December 2 runtime audit](https://github.com/Stuhlmuller/homelab/actions/runs/46841087867/job/143332498268)
+reported an available fix. The Core recipe now installs signed Photon
+`zlib-1.3.2-2.ph5` alongside the other pinned security updates.
+
 The active Harbor Kustomization renders a namespace-local Docker-config
 ExternalSecret from the already-declared `/homelab/harbor/robot-pull-password`.
 The vulnerability exporter references it only for kubelet pulls. The
@@ -955,6 +966,21 @@ authenticated pull and signature verification for the new image. The
 [Harbor Helm values](../../clusters/homelab/apps/harbor/values.yaml) select
 that exact tag and digest.
 [Protected publication](https://github.com/Stuhlmuller/homelab/actions/runs/45104169857)
+
+The Core recipe uses the signed Photon zlib `1.3.2-2.ph5` security update.
+The Linux compatibility job audits the rebuilt runtime, and the protected
+publisher checks for zero matches before uploading it.
+[Photon package fix](https://github.com/vmware/photon/commit/8d38e8b1ad781b09da5fcbd4a73290cf62fcfd6c).
+
+### Independent Core bootstrap source
+
+The protected Core workflow can now publish the tested private image to an
+immutable ECR repository that is outside the cluster. A full ECR download and
+verification bind the published digest to the tested build and its signed
+workflow identity. The ECR publisher and runtime reader are separate, with
+access scoped to one repository. The cutover retains a pinned Core reference
+and uses External Secrets to refresh the short-lived pull credential.
+[Publication and cutover](../../docs/harbor-image-mirroring.md#independent-private-core-publication).
 
 ### Cloudflared 2026.9.3 prerequisite (HOME-17)
 

@@ -832,6 +832,15 @@ the cluster remains stopped. Retire that key again before cluster writes resume.
 
 ## Harbor private registry
 
+The independent Core registry operator unit generates a dedicated ECR reader
+key in `/homelab/harbor/ecr-pull/access-key-id` and
+`/homelab/harbor/ecr-pull/secret-access-key`. Both are encrypted SSM parameters.
+The existing External Secrets reader selects those exact names. The ECR reader
+can obtain a registry token and pull only from the private Core repository.
+The GitOps cutover uses External Secrets to refresh the 12-hour ECR token in a
+namespace-local image pull Secret. Core only uses that Secret for kubelet
+pulls. See the [independent publication path](harbor-image-mirroring.md#independent-private-core-publication).
+
 `/homelab/harbor/proxy-dockerhub-pull-password` declares a dedicated generated
 password for the Docker Hub proxy cache's pull-only robot. Apply the shared SSM
 plan before adding its ExternalSecret and Harbor project-scoped robot. The

@@ -77,8 +77,8 @@ jobs:
         run: |
           set -euo pipefail
           printf '%s  %s\n' \
-            '0494795c91b453264b15ec9b22eee462d35a875728ed584f49f6bce815bc820e' scripts/ci/octelium-rscstore-backup.sh \
-            '21df44d23675683179056636bb5d2d5e3b04bb34a2f4eddb2666a62e5d0e511d' scripts/octelium-rscstore-capture.py \
+            'd9e04529afb17dde94f987b75b71af8575904eea59f1df62a69abb571fd24f8e' scripts/ci/octelium-rscstore-backup.sh \
+            'b20e3db408259b587932306bfd1cc5b9e8696d346ec64f844b5c72fb4dfb43e1' scripts/octelium-rscstore-capture.py \
             '3a04e0b4736cb7826d83848dcd9ead3266337ec1f9522937b8265658c4faf991' scripts/application-backup.py \
             'e0ce092527c9fa165c36c744f55a6e31eb35610591ec7dd74bc752c9935e366f' scripts/ci/octelium-rscstore-backup-receipt.py \
             | sha256sum --check --status
@@ -136,10 +136,19 @@ jobs:
           set -euo pipefail
           private_log="$(mktemp)"
           trap 'rm -f "$private_log"' EXIT
-          if ! nix develop --command bash scripts/ci/octelium-rscstore-backup.sh cluster >"$private_log" 2>&1; then
-            echo '::error::The Octelium cluster or scratch check failed. Private details withheld.'
-            exit 1
-          fi
+          status=0
+          nix develop --command bash scripts/ci/octelium-rscstore-backup.sh cluster >"$private_log" 2>&1 || status=$?
+          case "$status" in
+            0) exit 0 ;;
+            41) reason='Dispatch revision differs from the reviewed checkout or current main.' ;;
+            42) reason='One or more dedicated Kubernetes or Talos bindings are missing.' ;;
+            43) reason='Transport setup or a required remote command failed.' ;;
+            44) reason='Private runner scratch or disk capacity check failed.' ;;
+            45) reason='Live cluster or capture evidence failed validation.' ;;
+            *) reason='Cluster stage failed before a diagnostic category was available.' ;;
+          esac
+          printf '::error::%s\n' "$reason"
+          exit 1
       - name: Recheck Current Main Before AWS Credentials
         run: bash scripts/ci/terragrunt-current-main.sh
       - name: Assume Scoped Backup Role
