@@ -919,6 +919,10 @@ updates for cURL and Expat. The hosted
 [full-image scan](../../builds/harbor-core/scan.sh) verify the package update
 before protected publication.
 
+The [December 2 runtime audit](https://github.com/Stuhlmuller/homelab/actions/runs/46841087867/job/143332498268)
+reported an available fix. The Core recipe now installs signed Photon
+`zlib-1.3.2-2.ph5` alongside the other pinned security updates.
+
 The active Harbor Kustomization renders a namespace-local Docker-config
 ExternalSecret from the already-declared `/homelab/harbor/robot-pull-password`.
 The vulnerability exporter references it only for kubelet pulls. The
