@@ -58,6 +58,7 @@ python3 -I scripts/ci/mastodon-release-check-test.py
 python3 -I scripts/ci/litellm-release-check-test.py
 python3 -I scripts/ci/descheduler-release-check-test.py
 python3 -I scripts/ci/qnap-pvc-canary-test.py
+python3 -I scripts/ci/sonarr-config-transfer-test.py
 python3 -I scripts/ci/mastodon-smtp-credential-test.py
 python3 -I scripts/ci/mastodon-public-dns-test.py
 python3 -I scripts/ci/public-dns-validate-test.py
@@ -1130,6 +1131,13 @@ expected_credentialed_job_inventory="$({
 for workflow in .github/workflows/*.yml; do
   workflow_json="$(yq -o=json '.' "$workflow")"
   jq -e '
+    all(.jobs[] | select(.uses == "./.github/workflows/deployment-checks.yml");
+      .permissions == {"contents":"read"} or .permissions == {"contents":"read","actions":"read"})
+  ' <<<"$workflow_json" >/dev/null || {
+    echo "Deployment Checks callers must explicitly limit their token to read-only access: $workflow" >&2
+    exit 1
+  }
+  jq -e '
     if (.on // {} | has("pull_request")) then
       .on.pull_request.branches == ["main"] and
       (.on.pull_request.types | index("edited") != null)
@@ -1165,11 +1173,11 @@ done <<'EOF'
 .github/workflows/cordium-runner-publish.yml 6e6b144bb533599bbd7152d56ac8f22086ade9187f09202b54588b54275be6b8
 .github/workflows/deluge-vpn-credentials.yml 781bcfdaec6eddd5cc3ae7b95a798da0668ed4153ad32a6f20767a7f26a34347
 .github/workflows/deluge-vpn-image.yml e9e9ea65f93071fcb790389af3edd5b8d89069eb495b82aa8b15dd3f0cef408e
-.github/workflows/deployment-checks.yml 2cfeeda43c50b922216f047a7eb7cdeb65d76a1f3a8ad0f73d1333db956c14da
+.github/workflows/deployment-checks.yml 9aa2fb1335ea98a219a91afb38a831a5ea3b1efb3354ea45299d16c66854690e
 .github/workflows/entra-oidc-verify.yml bbbdb8c357cc218504342f2625d881b8a60602f0833219b00ab4d1d4e0f12df6
 .github/workflows/codeql.yml 4a748f0a98e47d440b0b2757b09bd5ef40f3ccb87295cf69170fd40233657b20
 .github/workflows/harbor-core-images.yml 04b550f7dabf2996d43ee5dc6dd429c7dafbc26bcce6e8e0fd9c7e0b4b9083df
-.github/workflows/harbor-mirror.yml d6075d73a45d52a3a4278dfe2bcc59138db8a4932c91b3a84e278d41f0df3b0a
+.github/workflows/harbor-mirror.yml a712af78e104f0363895da27bcb815f73570205e0d7d969f4d0c6b1e87c23ff0
 .github/workflows/harbor-native-chainguard-receipt-provenance.yml 1fd8b998454b8a2dc438c98bf521eda7deed6039e1706206f040bdf79c6ebd2d
 .github/workflows/harbor-native-chainguard-receipt.yml 578cf0f546ad41d88567aa696e907eff5d195a0565bd538dd2be918cefbf68ea
 .github/workflows/langfuse-postgres-checkpoint.yml 7b028ccb8580e20b1ea2e23e25d1ae1a149cc2c00a79c1e4c1726165f525213d
@@ -1190,7 +1198,7 @@ done <<'EOF'
 .github/workflows/octelium-private-kubernetes-apply.yml e80beae6f8b959749ae0f190bd3679b54a10e5a50d0fc9663178e310a16d0493
 .github/workflows/release.yml a409bab29dfef722cf3bf76cb0f379f4927c3875e6923ea1c0d9b65dbb76b95a
 .github/workflows/terragrunt-apply-request.yml 0dbfe8ce2f5900c5b40120f880b678166fd601869fd97996d5e29ef8ee2c0f7c
-.github/workflows/terragrunt-apply.yml dff2d6caa6269456bfbbfbd4b072f9a85a95607546e96b11091243cc3e773c1b
+.github/workflows/terragrunt-apply.yml 47f46603314a370690d9822a1f45271efec5fbb9985ebba1d1174a1d829bc84e
 .github/workflows/terragrunt-plan.yml a9deec729fd86bfa1c8974517f3f916facff7a86c5cc4194a6983da14f81681f
 .github/workflows/validate.yml 3625051b70cefdd2b37b948c91b5c268cb6440d5323df15ddf18d71d9db2fb07
 EOF
@@ -1236,7 +1244,7 @@ for workflow_job in \
       (.jobs[$job].steps[0].run | contains("test \"${ACTUAL_SHA}\" = \"${EXPECTED_SHA}\""))
     ' >/dev/null
 done
-for workflow in affine-paired-checkpoint terragrunt-apply octelium-private-kubernetes-apply; do
+for workflow in affine-paired-checkpoint octelium-private-kubernetes-apply; do
   yq -o=json '.' ".github/workflows/$workflow.yml" |
     jq -e '
       .on.workflow_dispatch.inputs.expected_sha.required == true and
@@ -1247,6 +1255,15 @@ for workflow in affine-paired-checkpoint terragrunt-apply octelium-private-kuber
       }
     ' >/dev/null
 done
+yq -o=json '.' .github/workflows/terragrunt-apply.yml |
+  jq -e --arg eligible "\${{ inputs.argocd_app == 'n8n' && !inputs.retire_argocd_app && !inputs.existing_argocd_only && !inputs.repair_argocd_app_state && !inputs.application_backup_storage }}" '
+    .on.workflow_dispatch.inputs.expected_sha.required == true and
+    .jobs["static-policy"] == {
+      "uses": "./.github/workflows/deployment-checks.yml",
+      "permissions": {"actions": "read", "contents": "read"},
+      "with": {"expected_sha": "${{ inputs.expected_sha }}", "reuse_main_offline": $eligible}
+    }
+  ' >/dev/null
 yq -o=json '.' .github/workflows/harbor-native-chainguard-receipt.yml |
   jq -e '
     (.on | keys) == ["workflow_dispatch"] and

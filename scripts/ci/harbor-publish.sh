@@ -498,6 +498,21 @@ if [[ "$mode" == mirror ]]; then
         { ! grep -Eiq 'HTTP status|status code' "$scratch/mirror-error" &&
           grep -Eiq 'connection refused|connection reset|unexpected EOF|TLS handshake timeout|i/o timeout|context deadline exceeded|stream error: stream ID [0-9]+; INTERNAL_ERROR; received from peer' "$scratch/mirror-error"; }; }
   }
+  mirror_lookup_digest() {
+    local attempt read_status
+    for attempt in 1 2 3; do
+      if skopeo inspect --raw --authfile "$scratch/mirror-pull-auth.json" \
+        "docker://${artifact_ref}" >"$scratch/manifest.json" 2>"$scratch/mirror-error"; then
+        return 0
+      else
+        read_status=$?
+      fi
+      if [[ "$attempt" == 3 ]] || ! mirror_retryable_read_error; then
+        return "$read_status"
+      fi
+      sleep "$attempt"
+    done
+  }
   mirror_copy_from_upstream() {
     local publisher_config="$scratch/regctl-publisher.json"
     if [[ "$source_repository" == ghcr.io/home-assistant/home-assistant ]]; then
@@ -605,8 +620,7 @@ if [[ "$mode" == mirror ]]; then
       # This scope retags only an existing, completely readable Harbor artifact.
       artifact_ref="${destination}@${source_digest}"
     fi
-    if skopeo inspect --raw --authfile "$scratch/mirror-pull-auth.json" \
-      "docker://${artifact_ref}" >"$scratch/manifest.json" 2>"$scratch/mirror-error"; then
+    if mirror_lookup_digest; then
       : # Resume only after checking the exact bytes below.
     else
       lookup_status=$?
