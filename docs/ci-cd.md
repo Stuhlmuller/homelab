@@ -661,6 +661,12 @@ and verifies the GitHub secret. For an emergency cleanup retry, run:
 nix develop --command bash scripts/octelium-private-kubernetes-credential.sh revoke
 ```
 
+The protected catalog job joins the tailnet with the existing production
+`TAILSCALE_AUTH_KEY` and verifies the `tag:homelab-ci-apply` identity. It
+requires private DNS answers for the Octelium API that match a tailnet
+ingress peer before login. The Platform Maintenance stages that use the
+Octelium Talos tunnel share that check. Both jobs log out after use.
+
 The reconciliation step keeps raw output private. Its fixed exit codes
 identify the failed phase: 10 missing catalog credential, 11 catalog
 selection or temporary setup, 12 pinned CLI preparation, 13 login, 14

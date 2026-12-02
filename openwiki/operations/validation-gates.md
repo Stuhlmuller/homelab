@@ -989,6 +989,11 @@ route comparison failed. A route comparison records any overlapping prefix.
 Transport output stays out of the receipt. A successful result requires the
 checksum-verified receipt.
 
+The protected catalog job and Talos transport stages use the existing
+production Tailscale CI identity to reach the private Octelium API. The
+enrollment helper checks the expected tag and rejects public DNS answers
+before either job authenticates to Octelium. Cleanup runs after failure too.
+
 If the dedicated Talos transport is absent, use the
 [private catalog workflow](../../docs/ci-cd.md#private-cluster-access-catalog-rollout)
 and its fixed reconciliation exit codes to diagnose the prerequisite without
