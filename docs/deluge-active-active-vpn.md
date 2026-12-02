@@ -55,7 +55,9 @@ peers may discover only one exit through a particular tracker.
    catalog still needs a restore rehearsal. Publish the tested application
    image through the Harbor mirror workflow and pin it for the app,
    port-config, and daemon-metrics containers. Set the `vpn-client-preflight`
-   init container to the same digest as the app. Confirm the latest config
+   init container to the same digest as the app. The VPN guard starts before
+   config preparation, and the preflight reads the prepared QNAP directory as
+   UID/GID 65534. Confirm the latest config
    backup succeeded. Set production AirVPN
    port `5983` to All Devices and cut over through the Helm values overlay.
    Keep the old Gluetun profile and base values available for rollback. Verify

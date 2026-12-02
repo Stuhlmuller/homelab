@@ -861,12 +861,12 @@ The first rollout is registered as stateful but should
 stay in the stateful workload gate until PVC smoke testing and backup/restore
 expectations are recorded in `docs/storage-nfs.md`.
 
-Deluge's active 5 Gi config volume is a retained static `hostPath` PV at
+Deluge's original 5 Gi config volume is a retained static `hostPath` PV at
 `/var/lib/deluge`, pinned to `zimaboard-0`. The initial guarded cold copy took
 4 minutes 6 seconds for roughly 5.2 MB, demonstrating the QNAP stall on the old
-startup path. The steady-state pod mounts only local config and shared
-downloads; the old `deluge-config` claim receives verified nightly archives
-with 14-day retention. This removes catalog, fast-resume, authentication, and
+startup path. The local config stage kept shared downloads on QNAP. The
+`deluge-config` claim receives verified nightly archives with 14-day
+retention. Local config removed catalog, fast-resume, authentication, and
 health-command reads from the QNAP path after read-only inspection on
 2026-07-30 found the VPN healthy while the previous pod reported failed daemon
 RPC health for roughly 17 hours. Its clean replacement loaded all 17 torrents
@@ -877,9 +877,7 @@ path.
 The first scheduled NFS archive, `20260731T103003Z.tar.gz`, completed and passed
 the CronJob's archive listing validation.
 
-The retained `deluge-config-qnap` claim provides an independent restore target.
-The Deployment and daily backup still use `deluge-config-local` as their
-source. At 03:50 Pacific, `deluge-config-restore-verification` restores the
+At 03:50 Pacific, `deluge-config-restore-verification` restores the
 current archive into the separate `deluge-restore-scratch` QNAP claim. It starts
 the pinned Deluge image with the QNAP launcher and checks the expected torrent
 count via authenticated RPC, then checks HTTP readiness and reports elapsed
@@ -887,6 +885,19 @@ startup time. The first init container confines IPv4 and IPv6 to loopback
 before the backup is opened. The rehearsal uses its own downloads scratch space.
 Kubernetes stops the Deluge sidecar when verification finishes. Keep the
 original config and archive claims for recovery.
+
+The Deluge cutover uses the retained `deluge-config-qnap` claim. Recreate
+stops the old Pod before the init container reads its local config PVC.
+The protected cutover check requires a successful scheduled rehearsal using
+the pinned image and shared launcher after the latest backup.
+The init copies regular files to an isolated directory, syncs them, and
+publishes a private guest-owned `active` directory with a receipt. Restarts
+validate the receipt before reusing that directory. Deluge, its port
+reconciler, the metrics reader, and nightly backup use the QNAP guest identity
+to access `active`. Keep the local source and archive claims while verifying
+restart latency, RPC, download paths, and the first post-cutover backup.
+After QNAP writes start, restore that newer config before rolling back to local
+storage.
 
 During torrent-catalog rebuilding, the
 [recovery script](../../clusters/homelab/apps/deluge/recover-torrent-catalog.py)

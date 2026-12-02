@@ -5,6 +5,8 @@ import io
 import json
 import os
 from pathlib import Path
+import shutil
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -80,6 +82,63 @@ class ResumeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'refusing partial recovery'):
             RECOVERY.load_complete_resume_data({'abc'})
         self.assertEqual(self.current.read_bytes(), data)
+
+
+class ConfigTransferTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        code = subprocess.check_output(["yq", "-r", ".controllers.deluge.initContainers.prepare-config.command[3]",
+                                        str(SCRIPT.with_name("values.yaml"))])
+        cls.transfer = {"__name__": "prepare_config"}
+        exec(compile(code, "Deluge prepare-config", "exec"), cls.transfer)
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        source, target = Path(directory.name, "local"), Path(directory.name, "qnap")
+        (source / "state").mkdir(parents=True)
+        target.mkdir()
+        for name in ("core.conf", "auth", "state/torrents.state", "state/torrents.fastresume"):
+            (source / name).write_text(name)
+        self.source, self.target = source, target
+        self.active = target / "active"
+        owner = target.stat()
+        self.enterContext(patch.dict(self.transfer, {"OWNER": (owner.st_uid, owner.st_gid)}))
+
+    def publish(self):
+        self.transfer["publish"](self.source, self.target)
+
+    def test_transfer_publishes_private_complete_config_once(self):
+        self.publish()
+        self.assertEqual(self.active.stat().st_mode & 0o777, 0o700)
+        self.assertEqual((self.active / "state").stat().st_mode & 0o777, 0o700)
+        self.assertEqual((self.active / "state/torrents.fastresume").read_text(), "state/torrents.fastresume")
+        self.assertEqual((self.active / "auth").stat().st_mode & 0o777, 0o600)
+        (self.active / "core.conf").write_text("new state")
+        self.publish()
+        self.assertEqual((self.active / "core.conf").read_text(), "new state")
+        self.assertEqual((self.source / "core.conf").read_text(), "core.conf")
+
+    def test_unmarked_target_and_symlink_source_refused(self):
+        self.active.mkdir(mode=0o700)
+        with self.assertRaisesRegex(ValueError, "unmarked target"):
+            self.publish()
+        self.active.rmdir()
+        (self.source / "foreign").symlink_to(self.source / "auth")
+        with self.assertRaisesRegex(ValueError, "unsupported source entry"):
+            self.publish()
+        self.assertFalse(self.active.exists())
+
+    def test_copy_error_leaves_no_active_config_and_can_retry(self):
+        def fail_copy(source, target):
+            raise OSError("fixture copy failure")
+
+        with patch.dict(self.transfer, {"copy_file": fail_copy}):
+            with self.assertRaises(shutil.Error):
+                self.publish()
+        self.assertEqual(list(self.target.iterdir()), [])
+        self.publish()
+        self.assertTrue((self.active / ".local-config-copied").is_file())
 
 
 if __name__ == '__main__':

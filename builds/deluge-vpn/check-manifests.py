@@ -80,14 +80,28 @@ def main():
     version = re.search(r'targetRevision\s*=\s*"([0-9.]+)"', stack)[1]
     baseline = helm(version, [APP / "values.yaml"])
     active = helm(version, [APP / "values.yaml", OVERLAY / "values.yaml"])
+    runtime = render("kustomize", "build", APP)
     stages = render("kustomize", "build", OVERLAY)
     canary = render("kustomize", "build", OVERLAY / "canary")
     check_registration(stack, stages, canary, active)
 
     if "active-active/" not in stack:
-        assert not stages.keys() & render("kustomize", "build", APP).keys()
+        assert not stages.keys() & runtime.keys()
         assert any(container["name"] == "gluetun" for container in
                    baseline["Deployment", "deluge"]["spec"]["template"]["spec"]["initContainers"])
+
+    rehearsal = runtime["CronJob", "deluge-config-restore-verification"]["spec"]["jobTemplate"]["spec"]["template"]
+    rehearsal_app = next(container for container in rehearsal["spec"]["initContainers"] if container["name"] == "deluge")
+    for release in (baseline, active):
+        pod = release["Deployment", "deluge"]["spec"]["template"]["spec"]
+        app = next(container for container in pod["containers"] if container["name"] == "app")
+        launcher = next(mount for mount in app["volumeMounts"] if mount["mountPath"] == "/qnap-launcher")
+        volume = next(volume for volume in pod["volumes"] if volume["name"] == launcher["name"])
+        assert launcher["readOnly"] and volume["configMap"]["name"] == "deluge-restore-verification"
+        assert app["command"] == ["/bin/sh", "/qnap-launcher/run-qnap-deluge.sh"]
+    baseline_app = next(container for container in baseline["Deployment", "deluge"]["spec"]["template"]["spec"]["containers"]
+                        if container["name"] == "app")
+    assert baseline_app["image"] == rehearsal_app["image"]
 
     for path, node, ip in (("a", "zimaboard-1", "10.96.10.61"), ("b", "zimaboard-2", "10.96.10.62")):
         name = f"deluge-vpn-{path}"
@@ -110,15 +124,27 @@ def main():
     assert deploy["spec"]["replicas"] == 1 and deploy["spec"]["strategy"]["type"] == "Recreate"
     assert pod["dnsPolicy"] == "None" and pod["dnsConfig"] == {"nameservers": ["127.0.0.1"]}
     assert [container["name"] for container in pod["initContainers"]] == [
-        "vpn-guard", "vpn-client-preflight", "download-dirs",
+        "vpn-guard", "prepare-config", "vpn-client-preflight", "download-dirs",
     ]
     app = next(container for container in pod["containers"] if container["name"] == "app")
-    preflight = pod["initContainers"][1]
+    prepare, preflight = pod["initContainers"][1:3]
     assert preflight["image"] == app["image"]
     assert preflight["command"] == ["python3", "-B", "/scripts/vpn-client-preflight.py"]
-    assert {mount["mountPath"] for mount in preflight["volumeMounts"] if mount["readOnly"]} == {"/config", "/scripts"}
-    assert {volume["persistentVolumeClaim"]["claimName"] for volume in pod["volumes"]
-            if "persistentVolumeClaim" in volume} == {"deluge-config-local", "media-downloads"}
+    assert preflight["securityContext"]["runAsUser"] == preflight["securityContext"]["runAsGroup"] == 65534
+    preflight_mounts = {mount["mountPath"]: mount for mount in preflight["volumeMounts"]}
+    assert set(preflight_mounts) == {"/config", "/scripts"}
+    assert all(mount["readOnly"] for mount in preflight_mounts.values())
+    assert preflight_mounts["/config"]["subPath"] == "active"
+    claims = {volume["name"]: volume["persistentVolumeClaim"]["claimName"]
+              for volume in pod["volumes"] if "persistentVolumeClaim" in volume}
+    assert set(claims.values()) == {"deluge-config-local", "deluge-config-qnap", "media-downloads"}
+    assert claims[preflight_mounts["/config"]["name"]] == "deluge-config-qnap"
+    legacy = [mount for mount in prepare["volumeMounts"] if mount["mountPath"] == "/legacy-config"]
+    assert len(legacy) == 1 and legacy[0]["readOnly"]
+    assert claims[legacy[0]["name"]] == "deluge-config-local"
+    assert all(mount["name"] != legacy[0]["name"]
+               for container in pod["initContainers"] + pod["containers"] if container != prepare
+               for mount in container.get("volumeMounts", []))
     for container in pod["initContainers"] + pod["containers"]:
         name = container["name"]
         capabilities = container["securityContext"]["capabilities"]

@@ -162,10 +162,14 @@ exceptions are:
   `.restore-verification` receipt at the root of the rehearsal claim. Match
   its UTC backup ID and completion time to the Job. Use a Git revert to stop
   the daily verifier while retaining the claim and last receipt.
-- `deluge-config-local`, `radarr-config-local`, and `sonarr-config-local`,
+- `radarr-config-local` and `sonarr-config-local`,
   retained static `hostPath` PVs pinned to `zimaboard-0`. Their former NFS
   config claims remain backup and recovery targets rather than active app
   storage.
+- `deluge-config-local` stays attached read-only for the cutover init on
+  `zimaboard-0`. Deluge and its backup use the private `active` directory on
+  `deluge-config-qnap`. Detach the source after validating the first
+  post-cutover backup and restart on QNAP.
 - Bazarr config uses a retained local PV on `zimaboard-0` with a separate NFS
   backup claim; SQLite remains on local storage.
 - Deluge, Radarr, Sonarr, and Bazarr media-library static PV/PVC pairs that mount the
@@ -263,7 +267,7 @@ app has acceptable backup and restore coverage.
 | prometheus | metrics | `nfs-default` | NFS backup or metrics retention acceptance | Restore PVC or accept documented metrics loss | Preserve PVC unless explicitly deleting metrics |
 | grafana | dashboards, config | `nfs-default` | NFS backup plus repo-owned dashboard and alerting config in `clusters/homelab/apps/grafana` | Restore PVC and re-sync Grafana desired state | Preserve PVC |
 | affine | PostgreSQL/pgvector database, uploaded blobs, instance config; ephemeral Redis cache/jobs | `nfs-default` for durable state; node-local `emptyDir` for Redis; former Redis AOF claim retained but unmounted | Coordinated NFS backup plus `pg_dump` before upgrades; Redis is excluded | Restore PostgreSQL and blob/config claims from one recovery point; Redis rebuilds empty and queued work may be lost | Preserve durable claims and the ECDSA signing key; preserve the inactive former Redis AOF claim during the tuning rollback window |
-| deluge | active config on `deluge-config-local`, retained NFS config/archive claim, shared downloads on `media-downloads` backed by `/media` | static local config PV plus retained `nfs-default` and static `/media` PV | Nightly verified config archive to NFS with 14-day retention plus `/media/downloads` backup | Stop Deluge, restore one validated config archive into the local claim through a reviewed Job, then verify `/media/downloads` before app sync | Preserve the local PV, retained NFS claim, and `/media/downloads` |
+| deluge | config and torrent state on `deluge-config-qnap`, backup on `deluge-config`, shared downloads on `media-downloads` | retained `nfs-default` and static `/media` PV | Nightly verified config archive with 14-day retention plus `/media/downloads` backup | Stop Deluge, restore a verified config archive, and check download paths and RPC at restart | Preserve both config claims. After QNAP writes start, restore the newer config before reverting the writer to local storage |
 | dispatcharr | file-backed runtime data plus dedicated `dispatcharr-postgres` database | `nfs-default` | NFS backup for data PVC and `dispatcharr-postgres` PVC plus PostgreSQL logical dump | Restore data PVC and `dispatcharr-postgres` PVC or logical dump before app sync | Preserve PVCs and database unless intentionally resetting IPTV state |
 | media-postgres | Sonarr, Radarr, and Prowlarr PostgreSQL databases | static `media-postgres-local` on `acer`; retained `nfs-default` backup claim | Nightly role globals without password hashes, six custom-format dumps, and checksums on retained NFS; 14-day retention; nominal 24-hour RPO, but actual RPO is the newest verified set; Grafana warns after 30 hours without a verified success | Fence the writer with the repository recovery overlay, restore globals plus all six matching dumps, then restart the media apps | Preserve both claims; the NFS physical copy is stale after local writes begin |
 | multica | pgvector PostgreSQL database and backend uploads | `nfs-default` | NFS backup plus PostgreSQL logical dump before upgrades | Restore database and uploads PVCs from the same recovery point before app sync | Preserve PVCs unless intentionally rebuilding the Multica instance |
