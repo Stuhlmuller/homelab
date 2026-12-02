@@ -166,7 +166,7 @@ class AdGuardInitTests(unittest.TestCase):
 
     def resolver(self, *addresses):
         def resolve(host, port, family, kind):
-            self.assertEqual(host, "tailnet-dns.tailnet-dns.svc.cluster.local")
+            self.assertEqual(host, "tailnet-dns.tailnet-dns.svc.cluster.local.")
             self.assertEqual(port, 53)
             return [(family, kind, 17, "", (ip, port)) for ip in addresses]
         return resolve
