@@ -327,13 +327,13 @@ class TerragruntApplyTest(unittest.TestCase):
             available = small_memory if name == "zimaboard-2" else 2**30
             return {"node": {"nodeName": name, "memory": {"time": now.isoformat(), "availableBytes": available}}}
 
-        gate["verify"](read, now)
+        gate["verify"](read, lambda: now)
         small_memory -= 1
         with self.assertRaisesRegex(ValueError, "zimaboard-2: insufficient"):
-            gate["verify"](read, now)
+            gate["verify"](read, lambda: now)
         dns_node = "zimaboard-2"
         with self.assertRaisesRegex(ValueError, "AdGuard"):
-            gate["verify"](read, now)
+            gate["verify"](read, lambda: now)
 
     def run_apply(self, target="langfuse", repair="false", scope="false", **overrides):
         project = json.loads(json.dumps(PROJECT))
