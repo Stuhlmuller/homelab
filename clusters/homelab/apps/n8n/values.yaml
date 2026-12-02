@@ -70,7 +70,7 @@ controllers:
       app:
         image:
           repository: harbor.stinkyboi.com/mirror/ghcr.io/n8n-io/n8n
-          tag: "stable@sha256:3db21366be1d3c77c1708963129c051948573019659e8873e0294be035ffc1b2"
+          tag: "3.5.0@sha256:cbc1b633ca02c086a4dd66d21edb6a5a0b2cec43f9399c85fc8179bcd5801790"
         env:
           TZ: America/Los_Angeles
           GENERIC_TIMEZONE: America/Los_Angeles
