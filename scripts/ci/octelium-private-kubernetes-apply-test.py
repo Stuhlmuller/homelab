@@ -49,6 +49,8 @@ elif tool == "git":
 elif tool == "octeliumctl":
     if "login" in args:
         event("catalog.login")
+        if os.environ.get("LOGIN_FAIL") == "true":
+            sys.exit(42)
     elif "logout" in args:
         event("catalog.logout")
     elif "apply" in args:
@@ -65,7 +67,7 @@ else:
 
 
 class PrivateKubernetesApplyTest(unittest.TestCase):
-    def run_script(self, *, stale_at=None, lookup_fail=False):
+    def run_script(self, *, stale_at=None, lookup_fail=False, login_fail=False):
         with tempfile.TemporaryDirectory(prefix="private-kubernetes-test-") as tmp:
             root = Path(tmp)
             binaries = root / "bin"
@@ -82,6 +84,8 @@ class PrivateKubernetesApplyTest(unittest.TestCase):
                 environment["STALE_AT"] = str(stale_at)
             if lookup_fail:
                 environment["LOOKUP_FAIL"] = "true"
+            if login_fail:
+                environment["LOGIN_FAIL"] = "true"
             result = subprocess.run(["bash", str(SCRIPT)], cwd=SCRIPT.parents[2],
                                     env=environment, text=True, capture_output=True,
                                     timeout=10, check=False)
@@ -103,9 +107,14 @@ class PrivateKubernetesApplyTest(unittest.TestCase):
                 self.assertEqual(calls.count("catalog.apply"), writes)
                 self.assertIn("Main advanced after dispatch", result.stderr)
 
+    def test_login_failure_has_fixed_phase_code_and_blocks_writes(self):
+        result, calls = self.run_script(login_fail=True)
+        self.assertEqual(result.returncode, 13, result.stderr)
+        self.assertEqual(calls, ["catalog.login"])
+
     def test_main_lookup_failure_blocks_write(self):
         result, calls = self.run_script(lookup_fail=True)
-        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.returncode, 14, result.stderr)
         self.assertNotIn("catalog.apply", calls)
         self.assertIn("Unable to verify current main", result.stderr)
 

@@ -989,6 +989,12 @@ route comparison failed. A route comparison records any overlapping prefix.
 Transport output stays out of the receipt. A successful result requires the
 checksum-verified receipt.
 
+If the dedicated Talos transport is absent, use the
+[private catalog workflow](../../docs/ci-cd.md#private-cluster-access-catalog-rollout)
+and its fixed reconciliation exit codes to diagnose the prerequisite without
+publishing raw output. Then use the documented Talos credential helper before
+retrying the protected route check.
+
 After Cilium coexistence is Synced and Healthy, use Platform Maintenance
 `stage=cilium-evacuate-worker` on current `main` to evacuate `zimaboard-2`.
 Verify healthy Cilium, Envoy, Flannel, and Multus rollouts and confirm AdGuard
