@@ -254,7 +254,7 @@ approved_platform_maintenance if {
 	static := input.jobs["static-policy"]
 	count(object.keys(static)) == 4
 	static.name == "Validate Platform Stage Source"
-	static.permissions == {"contents": "read"}
+	static.permissions == {"actions": "read", "contents": "read"}
 	static["runs-on"] == "ubuntu-24.04"
 	count(static.steps) == 4
 	count(object.keys(static.steps[0])) == 3
@@ -263,7 +263,8 @@ approved_platform_maintenance if {
 	trim(static.steps[0].run, "\n") == platform_maintenance_dispatch_check
 	static.steps[1] == platform_maintenance_static_checkout
 	static.steps[2] == platform_maintenance_install_nix
-	count(object.keys(static.steps[3])) == 2
+	count(object.keys(static.steps[3])) == 3
+	static.steps[3].env == platform_maintenance_static_env
 	static.steps[3].name == "Run Static Checks"
 	trim(static.steps[3].run, "\n") == platform_maintenance_static_checks
 	job := input.jobs.maintenance
@@ -342,10 +343,15 @@ if [ "$RUN_STAGE" = ownership-approve ]; then
   test "$GITHUB_RUN_ATTEMPT" = 1
 fi`
 
-platform_maintenance_static_checks := `git fetch --no-tags origin main
-cache_policy="${RUNNER_TEMP}/nix-cache-policy.json"
-git show origin/main:scripts/config/nix-cache.json >"$cache_policy"
-bash scripts/ci/nix-checks.sh --policy "$cache_policy"
+platform_maintenance_static_env := {"GH_TOKEN": "${{ github.token }}", "RUN_STAGE": "${{ inputs.stage }}"}
+
+platform_maintenance_static_checks := `if [[ "$RUN_STAGE" != cilium-route-preflight ]] ||
+  ! bash scripts/ci/reuse-main-offline-validation.sh; then
+  git fetch --no-tags origin main
+  cache_policy="${RUNNER_TEMP}/nix-cache-policy.json"
+  git show origin/main:scripts/config/nix-cache.json >"$cache_policy"
+  bash scripts/ci/nix-checks.sh --policy "$cache_policy"
+fi
 nix develop --command bash scripts/ci/static-checks.sh --offline-verified
 nix develop --command python3 -I scripts/ci/platform-maintenance-stage-test.py`
 
