@@ -21,6 +21,26 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
+  name: deluge-config-qnap
+  namespace: media
+  labels:
+    app.kubernetes.io/name: deluge
+    app.kubernetes.io/part-of: homelab-media
+    homelab.stuhlmuller.dev/data-class: app-config
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: nfs-default
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
   name: deluge-downloads
   namespace: media
   labels:

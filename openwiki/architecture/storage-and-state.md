@@ -802,6 +802,12 @@ path.
 The first scheduled NFS archive, `20260731T103003Z.tar.gz`, completed and passed
 the CronJob's archive listing validation.
 
+The retained `deluge-config-qnap` claim provides an independent restore target.
+The Deployment and daily backup still use `deluge-config-local` as their
+source. Before switching, restore with the deployed Deluge image and verify
+config ownership, torrent and fast-resume state, and startup latency on QNAP.
+Keep the original config and archive claims for recovery.
+
 During torrent-catalog rebuilding, the
 [recovery script](../../clusters/homelab/apps/deluge/recover-torrent-catalog.py)
 checks current fast-resume data before opening retained archives. Fallback
