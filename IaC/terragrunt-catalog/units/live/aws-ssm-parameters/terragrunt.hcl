@@ -56,6 +56,10 @@ inputs = {
     "/homelab/langfuse/s3-access-key-id",
     "/homelab/langfuse/s3-secret-access-key",
     "/homelab/litellm/bedrock-credentials",
+    # Operator-owned trust material: reader grants only, no duplicate parameter ownership.
+    "/homelab/media-backup/ca-certificate",
+    "/homelab/media-backup/ca-private-key",
+    "/homelab/media-backup/repository-password",
   ]
 
   parameters = {
@@ -271,6 +275,14 @@ inputs = {
     }
     "/homelab/harbor/mirror-robot-push-password" = {
       description = "Harbor public mirror project publisher credential, independent of private images."
+      generated = {
+        length  = 32
+        special = false
+        prefix  = "Aa1"
+      }
+    }
+    "/homelab/harbor/proxy-dockerhub-pull-password" = {
+      description = "Read-only Harbor robot credential for the private Docker Hub proxy cache."
       generated = {
         length  = 32
         special = false
@@ -587,6 +599,36 @@ inputs = {
       description   = "Deluge AirVPN WireGuard wg0.conf profile."
       initial_value = local.placeholder
     }
+    "/homelab/deluge/harbor-pull-password" = {
+      description = "Namespace-scoped copy of the read-only Harbor homelab project robot credential for Deluge VPN."
+      generated = {
+        source_parameter = "/homelab/harbor/robot-pull-password"
+      }
+    }
+    "/homelab/deluge/vpn/a/airvpn-profile" = {
+      description   = "Deluge AirVPN WireGuard profile for active path A."
+      initial_value = local.placeholder
+    }
+    "/homelab/deluge/vpn/a/gateway-transit" = {
+      description   = "Deluge WireGuard transit gateway keys for active path A."
+      initial_value = local.placeholder
+    }
+    "/homelab/deluge/vpn/a/client-transit" = {
+      description   = "Deluge WireGuard transit client keys for active path A."
+      initial_value = local.placeholder
+    }
+    "/homelab/deluge/vpn/b/airvpn-profile" = {
+      description   = "Deluge AirVPN WireGuard profile for active path B."
+      initial_value = local.placeholder
+    }
+    "/homelab/deluge/vpn/b/gateway-transit" = {
+      description   = "Deluge WireGuard transit gateway keys for active path B."
+      initial_value = local.placeholder
+    }
+    "/homelab/deluge/vpn/b/client-transit" = {
+      description   = "Deluge WireGuard transit client keys for active path B."
+      initial_value = local.placeholder
+    }
     "/homelab/deluge/vpn/wireguard-preshared-key" = {
       description   = "Deluge AirVPN WireGuard pre-shared key."
       initial_value = local.placeholder
@@ -773,6 +815,20 @@ inputs = {
         special = false
       }
       initial_value = local.placeholder
+    }
+    "/homelab/immich/postgres-admin-password" = {
+      description = "Immich dedicated PostgreSQL administrator password for initialization and logical backup."
+      generated = {
+        length  = 40
+        special = false
+      }
+    }
+    "/homelab/immich/postgres-app-password" = {
+      description = "Immich database owner password for the server role without PostgreSQL superuser permissions."
+      generated = {
+        length  = 40
+        special = false
+      }
     }
     "/homelab/uptime-kuma/admin-password" = {
       description = "Uptime Kuma native owner password; generated once and retained."

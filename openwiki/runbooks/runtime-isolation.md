@@ -8,10 +8,6 @@ sources:
     resource: repo://clusters/homelab/apps/cordium-bootstrap/generated-networkpolicies.json
   - id: openwiki-source-3f6d0b26d6634f9dca554267
     resource: repo://clusters/homelab/apps/harbor/networkpolicy.yaml
-  - id: openwiki-source-18a0bbca47813e2e084aa71b
-    resource: repo://clusters/homelab/apps/kiali/networkpolicy.yaml
-  - id: openwiki-source-448cbe27130e9e3c4e8b10b3
-    resource: repo://clusters/homelab/apps/kiali/values.yaml
   - id: openwiki-source-259f9ac5704d0293a7850944
     resource: repo://clusters/homelab/apps/mastodon/namespace.yaml
   - id: openwiki-source-a953c7d60cd7a8fdea7b14bd
@@ -40,8 +36,8 @@ sources:
     resource: repo://docs/runtime-isolation.md
   - id: openwiki-source-54e352b5d1969695ce29dabe
     resource: repo://scripts/ci/network-policy-peers-test.py
-  - id: openwiki-source-020791e1237c864b31f43a39
-    resource: repo://scripts/ci/offline-static-checks.sh
+  - id: openwiki-source-c7852b586f8f1a45684f7ab4
+    resource: repo://scripts/ci/offline-checks.sh
   - id: openwiki-source-379810dcab1205ffb941d2cb
     resource: repo://scripts/ci/platform-maintenance-stage.sh
   - id: openwiki-source-79ade26d1f528d349dc08fed
@@ -76,16 +72,6 @@ Most existing non-privileged namespaces declare baseline Pod Security. The
 unsynced Enterprise foundation declares restricted enforcement for both
 `openclaw-system` and `openclaw-agents`; this is source intent, not live
 namespace acceptance.
-
-Kiali's [repository ingress policy](../../clusters/homelab/apps/kiali/networkpolicy.yaml)
-replaced the operator-generated `monitoring/kiali` rule without changing its
-Pod selector or source-unrestricted TCP 20001/9090 ports. Argo CD applies
-`kiali-server-ingress` at wave 0; the [Kiali CR](../../clusters/homelab/apps/kiali/values.yaml)
-disables the operator policy at wave 1. The [October 19 read-only recheck](../../docs/evidence/openclaw-enterprise-policy-review.json)
-found the old policy absent and the replacement's complete spec equal to the
-former rule and source manifest. This proves ownership convergence, not narrower
-access or enforcement. Octelium access, Prometheus scraping, and the isolated
-enforcement canary remain open under [T018](../../specs/003-replace-openclaw-enterprise/tasks.md).
 
 ## Declared peer narrowing
 
@@ -149,11 +135,11 @@ requests after the enforcer and fixtures, without measured peak or continuity
 proof. T022 still has no admitted canary or storage placement.
 
 The [private-ingress candidate](../../docs/runtime-isolation.md#private-ingress-on-an-existing-worker-candidate-2026-11-01)
-keeps live Traefik on `zimaboard-1` and stages a second Traefik controller on
-`acer` with a userspace Tailscale sidecar, leaving the old controller and
-LoadBalancer serving during tests. Its Pod must match no existing private,
-Funnel, or registry Service selector. Private HTTP/HTTPS listeners would bind
-only to Pod loopback, with raw TCP Serve exposing HTTPS 443 first while Traefik
+stages a second Traefik controller on `acer` with a userspace Tailscale
+sidecar while the live controller and LoadBalancer serve traffic. Its Pod must
+match no existing private, Funnel, or registry Service selector. Private HTTP
+and HTTPS listeners would bind only to Pod loopback, with raw TCP Serve
+exposing HTTPS 443 first while Traefik
 retains TLS termination. Port 80 needs separate review. This could close the
 private listener when kube-router or the sidecar is absent, without clearing
 another worker. Its source is staged but the runtime is not deployed or
@@ -267,7 +253,7 @@ persisted writes. This source-owned operation and its backup, outage, and
 live checks are not implemented; activation remains blocked.
 
 [The read-only Octelium Service inventory](../../scripts/network-policy-octelium-service-inventory.py)
-checks complete Service, Pod, and EndpointSlice lists against the 25 emergency
+checks complete Service, Pod, and EndpointSlice lists against the 24 emergency
 Deployment selectors. It records Service identities and Ready Pod target UIDs,
 not endpoint addresses, and keeps admission unproven. The dated 25/29 counts
 do not identify all 54 Services; a fresh private report and owner-reviewed

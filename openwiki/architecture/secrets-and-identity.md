@@ -126,6 +126,15 @@ verified:
 
 # Secrets And Identity
 
+[Media backups](../../docs/media-cloud-backup.md) use a dedicated IAM Roles
+Anywhere trust anchor and exact certificate subject/issuer conditions. A
+24-hour cert-manager leaf certificate obtains at most one-hour AWS sessions;
+Restic refreshes them through the official signing helper. The root CA and
+stable Restic encryption password live in enforced encrypted operator state
+and named Kubernetes Secrets, not in Git or the backup container's environment.
+The ordinary GitHub deployment role retains no authority to create these IAM
+identities; an existing federated administrator applies the operator unit.
+
 ## Boundary
 
 This public repo may commit secret references, ExternalSecret names, SSM
@@ -236,6 +245,16 @@ require a separate reviewed GitOps change. Rollback first suspends and drains
 cluster Jobs; the guarded companion restore script can restore the repository
 Actions key from SSM before a reviewed PR restores the old workflow. This
 writer cutover has not occurred.
+
+The dormant [hosted Renovate relay](../../clusters/homelab/apps/traefik/renovate-registry-candidate/README.md)
+proposes separate Tailnet Lock-signed enrollment for an ephemeral hosted
+runner and a persistent registry relay. The runner would receive its
+credential through the companion repository's main-only `renovate-production`
+environment and reach only the dedicated registry tag on TCP 443. The relay's
+Kubernetes Role grants `get`, `update`, and `patch` on a single pre-created
+state Secret. Only the Tailscale container mounts the projected token. A
+separate activation must provision the signed credentials and state Secret,
+bind the protected workflow, and verify the signed node survives a restart.
 
 The operator-owned External Secrets permissions boundary denies direct
 temporary-session requests using `aws:TokenIssueTime` only when
@@ -442,6 +461,13 @@ gate remains disabled; these permissions are source intent, not live access.
   anonymous access. Cloudflare Tunnel forwards to the Octelium ingress dataplane;
   Bazarr's internal upstream remains unchanged. Config backups contain these
   credentials and must remain private.
+- Cleanuparr's PostSync job reads Arr API keys from read-only local config
+  claims. A bounded read-only PostgreSQL query retrieves the single enabled
+  Deluge client's password, which Sonarr's HTTP API masks. Credentials pass
+  through a private memory-backed volume; the application never mounts source
+  claims. Its generated administrator credentials persist in the private config
+  claim and backups. The private Traefik route blocks first-account setup.
+  See the [Cleanuparr runbook](../../clusters/homelab/apps/cleanuparr/README.md).
 - Dispatcharr's dedicated PostgreSQL password is generated at
   `/homelab/media-postgres/dispatcharr-app-password` and rendered by
   `dispatcharr-postgres-env`; IPTV provider credentials and playlist URLs
@@ -690,9 +716,11 @@ homelab-octelium-public`. This retained tunnel supports legacy callers only
 - Deluge uses the `deluge-vpn` ExternalSecret for AirVPN WireGuard profile
   material. It reads the full profile from
   `/homelab/deluge/vpn/wireguard-config` and publishes it as `wg0.conf`. It
-  is the only Deluge VPN parameter readable by External Secrets; the six
-  retired split-profile parameters remain non-readable state tombstones. It
-  refreshes on ExternalSecret changes; after replacing the SSM profile value,
+  is the live Gluetun profile. Six retired split-profile parameters remain
+  non-readable state tombstones. The active-active overlay declares six
+  additional exact reader paths for the AirVPN and transit keys. See
+  [Deluge VPN contracts](../../docs/secrets-aws-ssm.md#deluge-vpn). The live
+  profile refreshes on ExternalSecret changes. After replacing its SSM value,
   bump `homelab.rst.io/wireguard-profile-ssm-version` on both the
   ExternalSecret and Deluge pod template so the Secret is rerendered and
   Gluetun starts with the new profile. Its startup wrapper extracts the private
@@ -843,25 +871,21 @@ readback does not prove the browser SAML callback or recovery login.
 The separate `rodman.mac@stuhlmuller.net` pilot remains without a role, group,
 license, mailbox or Fleet console assignment and is not a Platform SSO route.
 
-The separate `operator/entra-stuhlmuller-domain` unit reads the existing
-`stuhlmuller.net` Entra domain as a non-default managed domain. It reads the
-Microsoft Graph TXT verification record, does not configure email, federation,
-or Google Workspace, and keeps verification disabled until the DNS owner has
-applied that record through its own reviewed declarative path. Once both
-authoritative servers return it, the reviewed phase-two catalog change enables
-the sole Graph verification action. That action intentionally uses the
-standard bodyless Graph request, retaining the service default of no domain
-takeover; its private saved plan must confirm the domain remains managed and
-non-default. The companion
-`operator/entra-stuhlmuller-pilot-user` unit could then create only
-`rodman.mac@stuhlmuller.net`. Its domain guard requires verified managed,
-non-default state, so it cannot plan against the current federation. The
-account receives no role, group, license, mailbox or
-Fleet-console assignment. Existing Google/Entra users stay untouched; a Google
-email address alone is not an Entra password identity. Its guarded module is
-separate from the legacy AzureAD user module, and the AzureAD workflow selects
-that collection only when its own source or plan inputs change; an operator-only
-pilot change cannot trigger legacy-user reconciliation.
+The separate `operator/entra-stuhlmuller-domain` unit now attests that
+`stuhlmuller.net` is verified, federated, non-default, and non-initial. The
+steady-state module forgets the completed verification action in the existing
+backend with `destroy = false`. It reads Graph and cannot replay the action.
+For a new managed domain, the separate bootstrap module reads the TXT record
+and enables its bodyless verification POST only after the DNS record is in
+place. This retains the Managed-only guard and the no-takeover default.
+
+The companion `operator/entra-stuhlmuller-pilot-user` unit attests the retained
+`rodman.mac@stuhlmuller.net` account by immutable object ID on the verified
+Federated domain. The steady-state module has only directory reads and
+non-destructive retirement of the former state bindings. It exports no
+credential. The older bootstrap module retains its Managed-only verification
+guard outside the active stack. The independent `stinkyboi.com` account stays
+in its existing Fleet unit.
 
 ## Google Workspace federation boundary
 
@@ -873,12 +897,14 @@ target-domain change; preparation, recovery administrator and attestation
 remain required. See the current
 [retirement boundary](../../clusters/homelab/apps/fleet/FREE-ENTRA.md#retired-platform-sso-pilot).
 
-`operator/entra-google-workspace-federation` owns the Entra Graph federation
-configuration for `stuhlmuller.net`. Its Google SAML metadata is an
-operator-only SSM SecureString and never appears in Git. Google Workspace
-auto-provisioning creates the matching Entra users; the Entra federation only
-authenticates those users. CI provider identities do not receive domain-write
-permissions, so the unit remains an independently reviewed operator apply.
+The [Google Workspace federation operator unit](../../IaC/terragrunt-catalog/units/operator/entra-google-workspace-federation/terragrunt.hcl)
+uses read-only Graph data to verify the sole SAML configuration for the already
+federated `stuhlmuller.net` domain. It compares Graph metadata with the
+operator-only SSM SecureString and keeps plan evidence private. Its former
+managed state address can be forgotten without deleting the Graph object.
+The separate bootstrap module still requires a verified Managed domain.
+Google Workspace auto-provisioning creates the matching Entra users. The
+federation authenticates them. CI identities retain no domain-write access.
 
 The [October 6 registration incident](../../clusters/homelab/apps/fleet/FREE-ENTRA.md#registration-failure-and-historical-alias-release-evidence)
 found a deployed pilot UPN mismatch: the Mac attempted personal-account device
@@ -1032,3 +1058,12 @@ to a verified, execution-fenced disposable copy, never setup or reconciliation.
 NetworkPolicy declarations alone are not enforced isolation on this cluster.
 See [the source runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/uptime-kuma/README.md) for
 clone startup safeguards and the distinction from production recovery.
+
+
+## Immich database credentials
+
+[Immich](../../clusters/homelab/apps/immich/README.md) uses two generated SSM
+parameters. External Secrets projects separate files for the PostgreSQL
+administrator and the database owner. The web server mounts only the database
+owner credential. The administrator credential is scoped to PostgreSQL
+initialization and the logical backup job.

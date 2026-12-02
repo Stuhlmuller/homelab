@@ -17,7 +17,7 @@ overlay. Verify that the CIDR is unused by cluster, LAN and tailnet routes and
 that the port is available across nodes before registering the chart.
 The Homelab values keep operator replicas off the smallest worker,
 `zimaboard-2`. The hosted lab measured 170 MiB for its worker agent and
-12 MiB for Envoy. Measure host headroom and Cilium working sets under live
+12 MiB for Envoy. Before enabling automatic sync, the protected Application apply verifies that AdGuard is Ready off the smallest worker and each node has at least this combined 182 MiB available in fresh kubelet statistics. Measure host headroom and Cilium working sets under live
 load before advancing node cutover.
 
 
