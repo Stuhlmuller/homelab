@@ -14,20 +14,105 @@ controllers:
     initContainers:
       prepare-config:
         image:
-          repository: harbor.stinkyboi.com/mirror/docker.io/library/busybox
-          tag: 1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e
+          repository: harbor.stinkyboi.com/mirror/docker.io/library/python
+          tag: 3.14.7-alpine3.23@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d
         command:
-          - /bin/sh
-          - -ec
-          - chown 1000:1000 /config
+          - python3
+          - -I
+          - -c
+          - |
+            import os
+            from pathlib import Path
+            import shutil
+            import sys
+            import tempfile
+            import xml.etree.ElementTree as ET
+
+            def verify_config(path):
+                if path.is_symlink() or not path.is_file():
+                    raise ValueError("missing regular config")
+                root = ET.parse(path).getroot()
+                if (root.tag != "Config" or not root.findtext("ApiKey")
+                        or root.findtext("PostgresMainDb") != "radarr-main"
+                        or root.findtext("PostgresLogDb") != "radarr-log"):
+                    raise ValueError("unexpected config")
+
+            def sync_dir(path):
+                fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+                try:
+                    os.fsync(fd)
+                finally:
+                    os.close(fd)
+
+            def copy_file(source, target):
+                with open(source, "rb") as src, open(target, "xb") as dest:
+                    shutil.copyfileobj(src, dest)
+                    os.fchmod(dest.fileno(), os.fstat(src.fileno()).st_mode & 0o700)
+                    dest.flush()
+                    os.fsync(dest.fileno())
+                return target
+
+            def publish(source, target):
+                active = target / "active"
+                receipt = ".local-config-copied"
+                if active.is_symlink():
+                    raise ValueError("unexpected target")
+                if active.exists():
+                    marker = active / receipt
+                    if marker.is_symlink() or marker.read_bytes() != b"radarr-config-local\n":
+                        raise ValueError("unmarked target")
+                    verify_config(active / "config.xml")
+                    sync_dir(target)
+                    return
+
+                verify_config(source / "config.xml")
+                if any(path.is_symlink() or not (path.is_file() or path.is_dir())
+                       for path in source.rglob("*")):
+                    raise ValueError("unsupported source entry")
+                legacy = {"radarr.db", "radarr.db-wal", "radarr.db-shm",
+                          "logs.db", "logs.db-wal", "logs.db-shm"}
+                with tempfile.TemporaryDirectory(prefix=".radarr-config-", dir=target) as work:
+                    pending = Path(work) / "active"
+                    shutil.copytree(
+                        source, pending, copy_function=copy_file,
+                        ignore=lambda folder, names: legacy.intersection(names) if Path(folder) == source else (),
+                    )
+                    verify_config(pending / "config.xml")
+                    with (pending / receipt).open("xb") as marker:
+                        marker.write(b"radarr-config-local\n")
+                        marker.flush()
+                        os.fsync(marker.fileno())
+                    for directory, _, _ in os.walk(pending, topdown=False):
+                        os.chmod(directory, 0o700)
+                        sync_dir(directory)
+                    pending.rename(active)
+                    sync_dir(target)
+
+            os.umask(0o077)
+            try:
+                publish(Path(sys.argv[1]), Path(sys.argv[2]))
+            except (OSError, ValueError, ET.ParseError):
+                sys.exit("Radarr config transfer refused or failed before startup")
+          - /legacy-config
+          - /qnap-config
+        resources:
+          requests:
+            cpu: 25m
+            memory: 48Mi
+          limits:
+            cpu: 250m
+            memory: 128Mi
         securityContext:
           allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 1000
           capabilities:
             drop:
               - ALL
-            add:
-              - CHOWN
           readOnlyRootFilesystem: true
+          seccompProfile:
+            type: RuntimeDefault
       configure-postgres:
         dependsOn: prepare-config
         image:
@@ -40,8 +125,12 @@ controllers:
           - /bin/sh
           - -ec
           - |
-            config=/config/config.xml
-            tmp="$(mktemp /tmp/radarr-config.XXXXXXXXXX)"
+            umask 0077
+            work="$(mktemp -d /config/.radarr-config.XXXXXXXXXX)"
+            trap 'rm -rf "$work"' EXIT
+            config="$work/config.xml"
+            tmp="$work/edit.xml"
+            cp /config/config.xml "$config"
 
             xml_escape() {
               printf '%s' "$1" \
@@ -131,10 +220,6 @@ controllers:
             : "${RADARR_POSTGRES_MAIN_DB:?}"
             : "${RADARR_POSTGRES_LOG_DB:?}"
 
-            if [ ! -s "$config" ]; then
-              printf '<Config>\n</Config>\n' > "$config"
-            fi
-
             if ! grep -q '</Config>' "$config"; then
               echo "Radarr config.xml is missing a closing </Config> tag" >&2
               exit 1
@@ -158,9 +243,18 @@ controllers:
             assert_absent_config_tag AuthenticationType
             assert_single_config_tag AuthenticationMethod External
             assert_single_config_tag AuthenticationRequired DisabledForLocalAddresses
+            mv -f "$config" /config/config.xml
         securityContext:
-          runAsGroup: 1000
-          runAsUser: 1000
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          runAsGroup: 65534
+          runAsUser: 65534
+          seccompProfile:
+            type: RuntimeDefault
     containers:
       app:
         image:
@@ -174,8 +268,9 @@ controllers:
             exec /init
         env:
           TZ: America/Los_Angeles
-          PUID: "1000"
-          PGID: "1000"
+          PUID: "65534"
+          PGID: "65534"
+          UMASK: "077"
           DELUGE_URL: http://deluge.media.svc.cluster.local:8112
           RADARR__AUTH__METHOD: External
           RADARR__AUTH__REQUIRED: DisabledForLocalAddresses
@@ -233,15 +328,26 @@ persistence:
   config:
     enabled: true
     type: persistentVolumeClaim
+    existingClaim: radarr-config-qnap
+    advancedMounts:
+      radarr:
+        prepare-config:
+          - path: /qnap-config
+        app:
+          - path: /config
+            subPath: active
+        configure-postgres:
+          - path: /config
+            subPath: active
+  legacy-config:
+    enabled: true
+    type: persistentVolumeClaim
     existingClaim: radarr-config-local
     advancedMounts:
       radarr:
         prepare-config:
-          - path: /config
-        app:
-          - path: /config
-        configure-postgres:
-          - path: /config
+          - path: /legacy-config
+            readOnly: true
   media:
     enabled: true
     type: persistentVolumeClaim
