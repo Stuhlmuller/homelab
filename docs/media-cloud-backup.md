@@ -76,19 +76,23 @@ terragrunt --working-dir IaC/homelab/us-west-2/operator stack generate
 terragrunt --working-dir IaC/homelab/us-west-2/operator/media-backup-storage init
 ```
 
-From clean current main, preview the exact destination, stopped writers and
-private saved OpenTofu plan. Use execution only for permanent retirement:
+From clean current main, save a private OpenTofu plan and inspect its changes.
+Applying that exact plan through Terragrunt runs the unit's retirement hook.
+This step permanently removes the repository.
 
 ```sh
-python3 -I scripts/retire-media-bucket.py --expected-sha "$(git rev-parse HEAD)"
-python3 -I scripts/retire-media-bucket.py --expected-sha "$(git rev-parse HEAD)" --execute
+umask 077
+plan_dir=$(mktemp -d)
+unit=IaC/homelab/us-west-2/operator/media-backup-storage
+terragrunt --working-dir "$unit" plan -out "$plan_dir/retire.tfplan"
+terragrunt --working-dir "$unit" apply "$plan_dir/retire.tfplan"
 ```
 
-The helper checks the live CronJob, Jobs and Pods before emptying the bucket.
-It checks the AWS account and bucket region and binds every S3 request to
-the expected owner. It aborts incomplete uploads, removes versions and delete
-markers, then applies the policy-checked bucket-only plan. A partial S3
-failure stops execution. Rerun from reviewed main after resolving the error.
+The hook checks the exact saved plan, live CronJob, Jobs and Pods before
+emptying the bucket. It checks the AWS account and bucket region and binds
+every S3 request to the expected owner. It aborts incomplete uploads and
+removes versions and delete markers. OpenTofu applies the validated plan.
+A partial S3 failure stops the apply. Generate a fresh plan before retrying.
 Deleted backups cannot be recovered. Verify absence with an owner-scoped
 S3 HeadBucket request and distinguish a 404 from an access error.
 

@@ -4,7 +4,7 @@ import runpy
 import unittest
 from unittest.mock import Mock, patch
 
-SCRIPT = pathlib.Path(__file__).resolve().parents[1] / "retire-media-bucket.py"
+SCRIPT = pathlib.Path(__file__).resolve().parents[2] / "IaC/terragrunt-catalog/modules/aws-media-backup/before_apply.py"
 MODULE = runpy.run_path(str(SCRIPT))
 
 

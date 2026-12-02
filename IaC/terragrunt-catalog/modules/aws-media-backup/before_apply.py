@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
 """Drain the retired media Restic repository from reviewed main."""
-import argparse
 import json
 import pathlib
 import re
 import subprocess
 import sys
-import tempfile
 from urllib.parse import unquote
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = pathlib.Path(__file__).resolve().parents[4]
 CONFIG = ROOT / "IaC/homelab/us-west-2/operator/media-backup-storage.hcl"
 ACCOUNT = "716182248480"
 REGION = "us-east-1"
@@ -97,7 +95,6 @@ BUCKET_RESOURCES = {
     "aws_s3_bucket_public_access_block", "aws_s3_bucket_server_side_encryption_configuration",
     "aws_s3_bucket_versioning",
 }
-UNIT = "IaC/homelab/us-west-2/operator/media-backup-storage"
 
 
 def validate_plan(plan, *, bucket_absent=False):
@@ -119,36 +116,18 @@ def validate_plan(plan, *, bucket_absent=False):
         raise ValueError("Missing dedicated bucket deletion")
 
 
-def retire(expected, execute, bucket_absent):
-    tg = ["terragrunt", "--working-dir", UNIT, "--log-disable"]
-    with tempfile.TemporaryDirectory(prefix="media-retire-") as private:
-        plan = pathlib.Path(private) / "plan.out"
-        report = plan.with_suffix(".json")
-        read(*tg, "plan", "-input=false", "-out", str(plan))
-        report.write_text(read(*tg, "show", "-json", str(plan)))
-        validate_plan(json.loads(report.read_text()), bucket_absent=bucket_absent)
-        read("conftest", "test", "--policy", "policy", str(report))
-        if bucket_absent:
-            print("Verified bucket already absent and no pending retirement changes")
-            return
-        check_writers()
-        if execute:
-            check_main(expected)
-            drain()
-            check_writers()
-            check_main(expected)
-            read(*tg, "apply", "-input=false", str(plan))
-            print("Deleted", BUCKET)
-        else:
-            print("Validated dedicated bucket retirement plan for", BUCKET)
+def saved_plan(args):
+    if args[:1] == ["apply"]:
+        args = args[1:]
+    if len(args) != 1 or not pathlib.Path(args[0]).is_absolute() or not pathlib.Path(args[0]).is_file():
+        raise ValueError("Retirement requires apply of one absolute saved plan")
+    return pathlib.Path(args[0])
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--execute", action="store_true")
-    parser.add_argument("--expected-sha", required=True)
-    args = parser.parse_args()
-    check_main(args.expected_sha)
+    plan = saved_plan(sys.argv[1:])
+    expected = read("git", "rev-parse", "HEAD")
+    check_main(expected)
     validate_destination(CONFIG.read_text())
     if read("aws", "sts", "get-caller-identity", "--region", REGION, "--query", "Account", "--output", "text") != ACCOUNT:
         raise ValueError("Unexpected AWS account")
@@ -160,7 +139,16 @@ def main():
         sys.exit("Bucket inspection failed: " + location.stderr.strip())
     if not absent and json.loads(location.stdout)["LocationConstraint"] is not None:
         raise ValueError("Unexpected bucket region")
-    retire(args.expected_sha, args.execute, absent)
+    report = subprocess.check_output(["tofu", "show", "-json", str(plan)], text=True)
+    validate_plan(json.loads(report), bucket_absent=absent)
+    read("conftest", "test", "--parser", "json", "--policy", str(ROOT / "policy"), "-", payload=report)
+    if not absent:
+        check_writers()
+        check_main(expected)
+        drain()
+        check_writers()
+    check_main(expected)
+    print("Validated saved media retirement plan")
 
 
 if __name__ == "__main__":
