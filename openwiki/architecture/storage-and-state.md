@@ -68,7 +68,7 @@ verified:
 
 # Storage And State
 
-During retirement GitOps suspends the media upload schedule and removes the initialization hook. Verify that upload Jobs have stopped before retiring the S3 repository.
+During retirement GitOps suspends the media upload schedule and removes the initialization hook. The [retirement helper](../../scripts/retire-media-bucket.py) checks the AWS destination and stopped writers before draining versions and applying the dedicated bucket deletion plan.
 
 The [media cloud backup](../../docs/media-cloud-backup.md) adds a dedicated,
 versioned S3 repository for read-only QNAP movies/TV snapshots. Restic uses

@@ -64,45 +64,33 @@ the entire library. There are no lifecycle expiration rules or automatic
 `forget`/`prune` jobs. Versioning also retains overwritten versions and lock
 delete markers; reviewing their cost is separate from deleting media backups.
 
-## Deploy
+## Retire the dedicated repository
 
-First merge and successfully publish the fixed `media-backup` Harbor image
-scope. Merge consuming manifests only after that publication. The XERJ peer
-corpus was unavailable on this executor; implementation references were the
-pinned Restic/MinIO and AWS helper source plus official AWS documentation.
-
-Use an administrator's existing federated AWS session for the operator unit;
-do not give the workload CI role IAM administration. From reviewed current
-`main`, with the normal private `~/.kube/config` present:
+The reviewed operator unit now plans removal of the bucket. Use the repository
+dev shell and the operator's existing federated AWS session with the homelab
+kubeconfig at `~/.kube/config`. Generate and initialize the operator unit:
 
 ```sh
 nix develop
-terragrunt --working-dir IaC stack generate
-umask 077
-backup_plan_dir=$(mktemp -d /tmp/media-backup-plan.XXXXXX)
-backup_unit=IaC/homelab/us-west-2/operator/media-backup-storage
-terragrunt --working-dir "$backup_unit" init
-terragrunt --working-dir "$backup_unit" plan -out "$backup_plan_dir/plan.out"
-terragrunt --working-dir "$backup_unit" --log-disable show -json \
-  "$backup_plan_dir/plan.out" > "$backup_plan_dir/plan.json"
-conftest test --policy policy "$backup_plan_dir/plan.json"
-# Review this private plan, then apply those exact bytes.
-terragrunt --working-dir "$backup_unit" apply "$backup_plan_dir/plan.out"
-rm -rf -- "$backup_plan_dir"
+terragrunt --working-dir IaC/homelab/us-west-2/operator stack generate
+terragrunt --working-dir IaC/homelab/us-west-2/operator/media-backup-storage init
 ```
 
-Keep plan/state output private: it can contain the CA and encryption password.
-Retirement is in progress. GitOps suspends the daily schedule and omits
-the initializer hook. The manual Job launcher has been retired. Check the
-live scheduler and all media backup Jobs and Pods before removing storage.
+From clean current main, preview the exact destination, stopped writers and
+private saved OpenTofu plan. Use execution only for permanent retirement:
 
 ```sh
-kubectl -n media get cronjob media-cloud-backup -o jsonpath='{.spec.suspend}'
-kubectl -n media get jobs,pods -l app.kubernetes.io/name=media-backup
+python3 -I scripts/retire-media-bucket.py --expected-sha "$(git rev-parse HEAD)"
+python3 -I scripts/retire-media-bucket.py --expected-sha "$(git rev-parse HEAD)" --execute
 ```
 
-Expect `true`, terminal Jobs, and no running, pending or terminating Pods.
-Suspending a CronJob allows an existing Job to finish.
+The helper checks the live CronJob, Jobs and Pods before emptying the bucket.
+It checks the AWS account and bucket region and binds every S3 request to
+the expected owner. It aborts incomplete uploads, removes versions and delete
+markers, then applies the policy-checked bucket-only plan. A partial S3
+failure stops execution. Rerun from reviewed main after resolving the error.
+Deleted backups cannot be recovered. Verify absence with an owner-scoped
+S3 HeadBucket request and distinguish a 404 from an access error.
 
 Kuma tracks successful daily snapshots with a 36-hour freshness threshold. It
 will report the initial upload as pending/unhealthy until it completes. An
