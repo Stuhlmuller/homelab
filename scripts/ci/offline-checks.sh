@@ -58,7 +58,6 @@ python3 -I scripts/ci/mastodon-release-check-test.py
 python3 -I scripts/ci/litellm-release-check-test.py
 python3 -I scripts/ci/descheduler-release-check-test.py
 python3 -I scripts/ci/qnap-pvc-canary-test.py
-python3 -I scripts/ci/radarr-config-transfer-test.py
 python3 -I scripts/ci/mastodon-smtp-credential-test.py
 python3 -I scripts/ci/mastodon-public-dns-test.py
 python3 -I scripts/ci/public-dns-validate-test.py

@@ -856,12 +856,11 @@ mount the QNAP claim. The original claim is retained while the integration
 readers switch. Any rollback that changes the active claim requires a current
 verified QNAP config backup.
 
-Radarr follows the same Recreate cutover with its own verified archive,
-`radarr-config-qnap` claim, and PostgreSQL database names. The former local
-config remains mounted read-only during transfer and for integration readers.
-Radarr and its 04:00 Pacific archive job read the active config on QNAP as
-UID/GID 65534. Preserve the local claim and verify a fresh QNAP backup before
-removing the temporary mount or changing the active config source.
+Radarr and its 04:00 Pacific archive job use the retained
+`radarr-config-qnap` claim as UID/GID 65534. A fresh installation creates
+the guest-owned `active` directory and initializes PostgreSQL config there.
+Keep the local source for integration readers and recovery while readers
+switch. Verify a current QNAP backup before rolling back the active claim.
 
 Deluge keeps 30-minute startup and runtime liveness windows so guarded
 libtorrent recovery is not interrupted. The metrics sidecar refreshes cached
