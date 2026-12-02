@@ -267,6 +267,12 @@ checkpoint latency under representative traffic before fencing the active
 writer for cutover. Confirm the effective hard client mount and server-side
 write durability for the `/homelab` export.
 
+The rehearsal's [Talos seccomp profile](../../docs/storage-nfs.md#media-postgresql-restore-isolation)
+allows Unix sockets and blocks IP socket creation. Its delivery is scoped to
+`zimaboard-1` and precedes the GitOps change that selects it for the restore
+Job. The active PostgreSQL StatefulSet stays on its existing claim during this
+rehearsal.
+
 Harbor's staged PostgreSQL move must preserve the database and registry blobs
 through the same write fence. Qualify Registry and Jobservice restart images on
 eligible Talos nodes before stopping both Deployments. The repository's
