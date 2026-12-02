@@ -16,6 +16,8 @@ APPS = {
     "affine": "affine.affine:3010",
     "argocd": "argocd-server.argocd:80",
     "bazarr": "bazarr.media:6767",
+    "cleanuparr": "cleanuparr.media:11011",
+    "maintainerr": "maintainerr.media:6246",
     "compass": "compass.monitoring:8080",
     "deluge": "deluge.media:8112",
     "dispatcharr": "dispatcharr.media:9191",
@@ -70,6 +72,26 @@ class RouteTests(unittest.TestCase):
         cert = read_yaml("clusters/homelab/apps/traefik/certificate.yaml")["spec"]["dnsNames"]
         self.assertIn("*.stinkyboi.com", cert)
 
+    def test_maintainerr_access_is_private_and_peer_scoped(self):
+        self.assertEqual(ROUTERS["maintainerr"], {
+            "entryPoints": ["websecure"], "rule": "Host(`maintainerr.stinkyboi.com`)",
+            "service": "maintainerr", "tls": {}})
+        self.assertEqual([name for name, route in ROUTERS.items()
+                          if route.get("service") == "maintainerr"], ["maintainerr"])
+        private = read_yaml("clusters/homelab/apps/traefik/values.yaml")["service"]["private"]
+        self.assertEqual(private["loadBalancerClass"], "tailscale")
+        self.assertEqual(private["annotations"]["tailscale.com/tags"], "tag:homelab-ingress")
+        policies = json.loads(subprocess.check_output([
+            "yq", "ea", "-o=json", "[.]",
+            str(ROOT / "clusters/homelab/apps/maintainerr/networkpolicy.yaml")], text=True))
+        policy, = [item for item in policies if item["metadata"]["name"] == "maintainerr"]
+        self.assertEqual(policy["spec"]["ingress"][0]["ports"], [{"port": 6246, "protocol": "TCP"}])
+        self.assertEqual(policy["spec"]["ingress"][0]["from"], [
+            {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "traefik"}},
+             "podSelector": {"matchLabels": {"app.kubernetes.io/name": "traefik"}}},
+            {"podSelector": {"matchLabels": {"app.kubernetes.io/name": "maintainerr"}}},
+            {"podSelector": {"matchLabels": {"app.kubernetes.io/name": "maintainerr-reconcile"}}}])
+
     def test_complete_private_inventory_and_direct_backends(self):
         controls = {"cordium", "octelium-cluster", "octelium-alias",
                     "octelium-api", "octelium-console", "oce-console",
@@ -83,7 +105,7 @@ class RouteTests(unittest.TestCase):
                 self.assertEqual(router["tls"], {})
                 self.assertEqual(router["service"], app)
                 host = f"Host(`{app}.stinkyboi.com`)"
-                if app not in {"fleet", "immich"}:
+                if app not in {"fleet", "immich", "cleanuparr"}:
                     self.assertEqual(router["rule"], host)
                 service, port = backend.split(":")
                 self.assertEqual(HTTP["services"][app]["loadBalancer"], {

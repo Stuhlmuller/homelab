@@ -28,6 +28,11 @@ machine:
           - https://gcr.io/v2
         overridePath: true
         skipFallback: false
+      public.ecr.aws:
+        endpoints:
+          - https://public.ecr.aws/v2
+        overridePath: true
+        skipFallback: false
       ecr-public.aws.com:
         endpoints:
           - https://ecr-public.aws.com/v2

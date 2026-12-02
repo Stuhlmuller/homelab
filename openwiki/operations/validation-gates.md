@@ -344,6 +344,11 @@ verified:
 
 ## Default Gate
 
+The required `repo` check runs
+[the tracked-artifact check](../../scripts/ci/tracked-artifacts-check.sh)
+before installing tools. It rejects tracked paths matching the repository's
+root `.gitignore`, even when someone force-adds them.
+
 Run the smallest validation that proves the change and record unavailable
 checks in the PR or final response.
 
@@ -989,6 +994,17 @@ route comparison failed. A route comparison records any overlapping prefix.
 Transport output stays out of the receipt. A successful result requires the
 checksum-verified receipt.
 
+The protected catalog job and Talos transport stages use the existing
+production Tailscale CI identity to reach the private Octelium API. The
+enrollment helper checks the expected tag and rejects public DNS answers
+before either job authenticates to Octelium. Cleanup runs after failure too.
+
+If the dedicated Talos transport is absent, use the
+[private catalog workflow](../../docs/ci-cd.md#private-cluster-access-catalog-rollout)
+and its fixed reconciliation exit codes to diagnose the prerequisite without
+publishing raw output. Then use the documented Talos credential helper before
+retrying the protected route check.
+
 After Cilium coexistence is Synced and Healthy, use Platform Maintenance
 `stage=cilium-evacuate-worker` on current `main` to evacuate `zimaboard-2`.
 Verify healthy Cilium, Envoy, Flannel, and Multus rollouts and confirm AdGuard
@@ -1122,14 +1138,13 @@ Funnel path retains Traefik's plain-text 404 under safe OPTIONS. It sends no
 webhook and does not prove HMAC validation or workflow execution; verify a real
 workflow run separately before retiring the old unsigned hook. Run
 `python3 -I scripts/ci/n8n-github-webhooks-test.py` for the source fixture.
-The [n8n maintenance fence](../../clusters/homelab/apps/n8n/maintenance-fence.values.yaml)
+The inactive [n8n maintenance fence](../../clusters/homelab/apps/n8n/maintenance-fence.values.yaml)
 has a [pinned chart render gate](../../scripts/ci/n8n-maintenance-fence-check.sh):
-the baseline values render one Deployment replica, and the stack includes
-the overlay that renders zero, with no migration Job in either render. Its
+the active values render one Deployment replica and the fence overlay renders
+zero, with no migration Job in either render. Its
 [workload runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/n8n/README.md#inactive-paired-backup-maintenance-fence)
 requires exact Argo revision, zero-writer, and PostgreSQL readiness checks
-before a paired capture. The checkpoint receipt verifies the live backup
-and isolated restore.
+before a paired capture; source rendering alone is not a live backup.
 The staged [paired checkpoint workflow](../../.github/workflows/n8n-paired-checkpoint.yml)
 is manual and exact-main. It pins the capture script, restore helper,
 excluded reader Job, and deny-all policy by SHA-256 before AWS or Octelium
