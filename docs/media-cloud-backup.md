@@ -130,6 +130,27 @@ will report the initial upload as pending/unhealthy until it completes. An
 initialized repository or green restore probe is not proof of a completed
 library backup.
 
+## Diagnose a failed scheduled backup
+
+Inspect the native CronJob's scheduled timestamp and its owned Job. The retained
+Job records a matched Pod disruption or the container name and nonzero exit
+code in its failure condition. The scheduled media workload tolerates the
+`not-ready` and `unreachable` NoExecute taints for 30 minutes. This gives an
+in-flight upload time to survive a short worker reachability interruption.
+The scheduler still respects NoSchedule taints and prolonged disruptions
+still interrupt the Job. The policy gives disruption precedence and
+keeps the existing zero retries. An unmatched failure can still report
+`BackoffLimitExceeded`; that is the retry outcome.
+
+While the Pod exists, record its owner, node, deletion timestamp, Pod conditions,
+init and Restic termination reasons and exit codes. Check the earliest error
+from the failing container and nearby Events in the private operational
+context. Keep only the timestamp, failure category, and numeric code in any
+shared receipt. Strip repository URLs, paths, credentials, and filenames. If
+the Pod disappears, compare Job conditions with retained container metrics.
+A failed Job and transferred bytes do not establish a completed snapshot.
+Wait for the next native schedule to collect missing diagnostics.
+
 ## Recovery and rotation
 
 Preserve independent access to the encrypted operator state and its KMS key.
