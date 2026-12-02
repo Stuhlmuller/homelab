@@ -273,31 +273,33 @@ echo "::group::Octelium bootstrap node containment"
   # Run the actual prerequisites against mocked API responses, without cluster access.
   bootstrap_label_checks="$(awk '/^require_label\(\)/,/^}/; /^require_label /' scripts/octelium-cluster-bootstrap.sh)"
   check_bootstrap_labels() (
-    node_two_state="$1"
+    missing_dataplane="$1"
     # Used by the prerequisites evaluated below.
     # shellcheck disable=SC2034
     kubectl_cmd=(kubectl)
     # shellcheck disable=SC2329
     kubectl() {
       case "$4" in
-        octelium.com/node-mode-dataplane) printf '%s\n' node/zimaboard-0 ;;
+        octelium.com/node-mode-dataplane)
+          [[ "$missing_dataplane" != api-error ]] || return 1
+          local worker
+          for worker in zimaboard-0 zimaboard-1 zimaboard-2; do
+            if [[ "$worker" != "$missing_dataplane" ]]; then printf 'node/%s\n' "$worker"; fi
+          done
+          ;;
         octelium.com/node-mode-controlplane) printf '%s\n' node/zimaboard-1 ;;
         '!octelium.com/node-mode-dataplane')
-          case "$node_two_state" in
-            absent) printf '%s\n' node/zimaboard-2 ;;
-            present | missing) return 0 ;;
-            error) return 1 ;;
-          esac
+          if [[ "$missing_dataplane" != acer-labeled ]]; then printf '%s\n' node/acer; fi
           ;;
         *) return 1 ;;
       esac
     }
     eval "$bootstrap_label_checks"
   )
-  check_bootstrap_labels absent
-  for node_two_state in present missing error; do
-    if check_bootstrap_labels "$node_two_state"; then
-      echo "Octelium bootstrap accepted unsafe node state: ${node_two_state}" >&2
+  check_bootstrap_labels none
+  for placement in zimaboard-0 zimaboard-1 zimaboard-2 acer-labeled api-error; do
+    if check_bootstrap_labels "$placement"; then
+      echo "Octelium bootstrap accepted invalid placement: ${placement}" >&2
       exit 1
     fi
   done

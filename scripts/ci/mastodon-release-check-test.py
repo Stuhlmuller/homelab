@@ -55,14 +55,14 @@ class ReleaseCheckTest(unittest.TestCase):
         workflow = Path(__file__).parents[2] / ".github/workflows/terragrunt-plan.yml"
         gate = textwrap.dedent(workflow.read_text().split("      - name: Require Applicable Checks\n", 1)[1]
                                .split("        run: |\n", 1)[1])
-        baseline = {**os.environ, "STATIC_RESULT": "success", "LIVE_PLAN_REQUIRED": "true",
+        baseline = {**os.environ, "SCOPE_RESULT": "success", "LIVE_PLAN_REQUIRED": "true",
                     "RUNTIME_CHECK_REQUIRED": "true", "TRUSTED_HEAD": "true",
                     "LIVE_PLAN_RESULT": "success"}
         for changes, succeeds in (({}, True), ({"TRUSTED_HEAD": "false"}, False),
                                   ({"LIVE_PLAN_RESULT": "failure"}, False),
                                   ({"LIVE_PLAN_REQUIRED": "false"}, False),
                                   ({"RUNTIME_CHECK_REQUIRED": ""}, False),
-                                  ({"STATIC_RESULT": "failure"}, False),
+                                  ({"SCOPE_RESULT": "failure"}, False),
                                   ({"RUNTIME_CHECK_REQUIRED": "false", "LIVE_PLAN_REQUIRED": "false",
                                     "LIVE_PLAN_RESULT": "skipped"}, True),
                                   ({"RUNTIME_CHECK_REQUIRED": "false", "LIVE_PLAN_REQUIRED": "false"}, False),

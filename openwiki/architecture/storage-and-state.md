@@ -77,9 +77,7 @@ packs use online Intelligent-Tiering while metadata stays Standard. No media
 cleanup, object expiration or automatic pruning is enabled. Initialization's
 restore probe is separate from completion of the first full library upload.
 Full uploads normally start through the native daily CronJob schedule. The
-recovery schedule adds a 23:30 Pacific run and keeps the 05:30 run.
-Kubernetes tracks the running Job when the extra time is removed.
-The operator's short source/restore probe does not advance full-backup freshness.
+operator's short source/restore probe does not advance full-backup freshness.
 The backup workload tolerates short node reachability interruptions for up
 to 30 minutes before taint-based eviction.
 The retained full Job carries a matched disruption or container exit even when
@@ -299,6 +297,23 @@ The existing QNAP is also an unproven iSCSI block-storage candidate for
 monitoring. See [QNAP Block Storage Candidate For Monitoring](../operations/qnap-monitoring-block-storage-research-2026-09-12.md)
 for pinned driver compatibility, missing Talos/NAS prerequisites, and retained
 restore/fencing gates. No storage class or active workload has changed.
+
+On December 1, 2026 Pacific, the cluster had 73 QNAP NFS PVs and 21 node-local
+PVs, with 20 of the latter bound. Seven local claims were tied to
+`zimaboard-0`. The QNAP iSCSI port refused a connection and authenticated
+Talos inventory reported no system extensions on any node. These checks
+establish that the candidate block-storage path is unavailable. Confirm QTS
+pool capacity and add the managed portal and Talos initiator before testing a
+disposable volume. Migrate one workload at a time with a verified restore and
+retain the source claim until functional acceptance. Remove workload node
+selectors after their storage can attach on the intended destination.
+
+Moving the volumes does not release workload memory requests by itself.
+Before adding Octelium dataplane eligibility to more workers, validate
+destination headroom and proxy placement. Descheduler activation is separate.
+Its live preflight returned `unsettled_placement` while the image-updater
+canary, Harbor vulnerability exporter and Octelium Enterprise resource store
+were unready. Keep the PVC and node-fit eviction protections during activation.
 
 Stateful workloads can be registered before they are considered operationally
 ready, but they must not be treated as production-ready until:
