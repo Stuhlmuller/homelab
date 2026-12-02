@@ -674,8 +674,9 @@ public OCI chart digest during rendering.
 Harbor's upstream bootstrap and recovery images, the Traefik listener that
 serves Harbor, and Istio ztunnel remain explicitly reviewed. They allow Harbor
 to recover when its registry or the ambient route is unavailable. Harbor Core
-uses its separately published private image and retains the upstream recovery
-reference documented below.
+uses the independently published ECR digest in its exact Deployment slot.
+The [protected publication receipt](https://github.com/Stuhlmuller/homelab/actions/runs/46864007892)
+identifies the image used by that release.
 
 Use the protected catalog workflow to verify source and destination digests,
 platform coverage and an authenticated pull before a consumer rollout. The
