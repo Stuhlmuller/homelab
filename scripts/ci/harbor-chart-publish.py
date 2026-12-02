@@ -28,8 +28,10 @@ def validate(manifest, sources):
         raise ValueError("Harbor chart inventory size is invalid")
     declared = {(row["chart"], row["targetRevision"], row["repoURL"]) for row in sources}
     seen = set()
+    covered = set()
     for row in charts:
         if set(row) not in ({"chart", "version", "repository", "sha256"},
+                            {"chart", "version", "repository", "sha256", "oci_digest"},
                             {"chart", "version", "repository", "revision", "path", "sha256"}):
             raise ValueError("Harbor chart entry has unexpected fields")
         chart, version = row["chart"], row["version"]
@@ -38,6 +40,13 @@ def validate(manifest, sources):
         if not re.fullmatch(r"[0-9a-f]{64}", row["sha256"]) or (chart, version) in seen:
             raise ValueError("Harbor chart hash or uniqueness is invalid")
         seen.add((chart, version))
+        source_revision = row.get("oci_digest", version)
+        if "oci_digest" in row and (
+            row["repository"].startswith("https://")
+            or not re.fullmatch(r"sha256:[0-9a-f]{64}", source_revision)
+        ):
+            raise ValueError("Harbor chart OCI pin is invalid")
+        covered.add((chart, source_revision))
         if "revision" in row:
             if (row["repository"], row["path"]) not in {
                 ("https://github.com/rancher/local-path-provisioner.git", "deploy/chart/local-path-provisioner"),
@@ -48,13 +57,15 @@ def validate(manifest, sources):
                 raise ValueError("Git chart is not in the Argo CD inventory")
         elif not (row["repository"].startswith("https://") or re.fullmatch(r"[a-z0-9.-]+(?:/[a-z0-9.-]+)+", row["repository"])):
             raise ValueError("Helm chart source is invalid")
-        elif (chart, version, row["repository"]) not in declared and (chart, version, DESTINATION) not in declared:
+        elif (chart, source_revision, row["repository"]) not in declared and (
+            "oci_digest" in row or (chart, version, DESTINATION) not in declared
+        ):
             raise ValueError("Helm chart is not in the Argo CD inventory")
     for chart, version, repository in declared:
         if chart.startswith("git:"):
             if not any(row.get("path") == chart[4:] and row.get("revision") == version for row in charts):
                 raise ValueError("Argo CD Git chart lacks a Harbor package")
-        elif (chart, version) not in seen:
+        elif (chart, version) not in covered:
             raise ValueError("Argo CD chart lacks a Harbor package")
     return charts
 
@@ -114,8 +125,10 @@ def upstream_package(row, directory, anonymous_config):
             "--version", row["version"], "--destination", str(source),
             "--repository-cache", str(directory / "cache"))
     else:
-        run("helm", "pull", f"oci://{row['repository']}/{row['chart']}",
-            "--version", row["version"], "--destination", str(source),
+        reference = f"oci://{row['repository']}/{row['chart']}"
+        selector = [reference + "@" + row["oci_digest"]] if "oci_digest" in row else [
+            reference, "--version", row["version"]]
+        run("helm", "pull", *selector, "--destination", str(source),
             "--registry-config", str(anonymous_config))
     packages = list(source.glob("*.tgz"))
     if len(packages) != 1:
