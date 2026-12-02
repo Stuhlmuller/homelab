@@ -23,17 +23,38 @@ RUN --network=none cp pkg/artifact/manager.go /src/patched-manager.go \
        -ldflags '-X github.com/goharbor/harbor/src/pkg/version.ReleaseVersion=v2.15.4 -X github.com/goharbor/harbor/src/pkg/version.GitCommit=0a6bf30d54e779962ad5b862fc67e3e9f6b010d8' \
        -o /out/harbor_core ./core
 
-FROM docker.io/goharbor/harbor-core:v2.15.4@sha256:7d2ba5304a729887cdec7cb222a82b500278423de230ae5150c386a6c332b112
+FROM docker.io/goharbor/harbor-core:v2.15.4@sha256:7d2ba5304a729887cdec7cb222a82b500278423de230ae5150c386a6c332b112 AS photon-base
+
+# Photon rolling metadata can drop an exact version while its RPM is still available.
+FROM photon-base AS photon-rpms
 USER 0
-# Use signed current Photon updates because the upstream snapshot predates these fixes.
-RUN printf '%s\n' '[homelab-security]' 'name=Photon security updates' \
-    'baseurl=https://packages.broadcom.com/photon/5.0/photon_updates_5.0_x86_64' \
-    'gpgkey=file:///etc/pki/rpm-gpg/VMWARE-RPM-GPG-KEY-4096' 'gpgcheck=1' 'enabled=1' \
-    > /etc/yum.repos.d/homelab-security.repo \
-    && tdnf install -y \
-        openssl-3.5.10-1.ph5 openssl-libs-3.5.10-1.ph5 pcre2-libs-10.40-12.ph5 \
-        curl-8.23.0-1.ph5 curl-libs-8.23.0-1.ph5 expat-libs-2.10.0-1.ph5 zlib-1.3.2-2.ph5 \
-    && tdnf clean all
+RUN mkdir /rpms \
+    && cd /rpms \
+    && printf '%s\n' \
+        '1bd2329b805b7937c6f0a04ebc34fd56aa1a5ef81924e51176a19cecb98d6578  openssl-3.5.10-1.ph5.x86_64.rpm' \
+        '8def8d2520e6d7c3f97fbd4bf5d1d515f41f266962ac8ef64e1ed3991549f890  openssl-libs-3.5.10-1.ph5.x86_64.rpm' \
+        '30ad8e061500b8987051fa60c33066aff50a0a83f3c2e89b35457a6824f8e81e  pcre2-libs-10.40-12.ph5.x86_64.rpm' \
+        'ad5bc4aa195ddccd018311d23928b3f4504faea864844bf72e81290418bbc5cb  curl-8.23.0-1.ph5.x86_64.rpm' \
+        'ff4200c7d21047b4d637c855e46a7c434634ad3eaa7caaff7a2791f110c6e0bc  curl-libs-8.23.0-1.ph5.x86_64.rpm' \
+        'a0d7575ce9ec20c12e8d607e2fd5b4150a42ff4a207f51b1f0f7cc714869a9fd  expat-libs-2.10.0-1.ph5.x86_64.rpm' \
+        'd2718ed741b5d6b3ee9908572a891b5d36cc70c4d53492cef2940da57cf2d26f  zlib-1.3.2-2.ph5.x86_64.rpm' \
+        > /tmp/photon-rpms.sha256 \
+    && rpm_url=https://packages.broadcom.com/photon/5.0/photon_updates_5.0_x86_64/x86_64 \
+    && while read -r _ rpm; do \
+        curl --disable --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            --retry 3 --max-time 60 --output "$rpm" "$rpm_url/$rpm" || exit 1; \
+    done < /tmp/photon-rpms.sha256 \
+    && sha256sum -c /tmp/photon-rpms.sha256
+
+FROM photon-base
+USER 0
+RUN --network=none --mount=type=bind,from=photon-rpms,source=/rpms,target=/mnt/photon-rpms,ro \
+    rpm_scratch="$(mktemp -d)" \
+    && tdnf --setopt=repodir="$rpm_scratch" --setopt=cachedir="$rpm_scratch/cache" \
+        --setopt=@cmdline.gpgcheck=1 \
+        --setopt=@cmdline.gpgkey=file:///etc/pki/rpm-gpg/VMWARE-RPM-GPG-KEY-4096 \
+        install -y /mnt/photon-rpms/*.rpm \
+    && rm -rf "$rpm_scratch"
 USER 10000
 LABEL org.opencontainers.image.source="https://github.com/Stuhlmuller/homelab" \
       org.opencontainers.image.licenses="Apache-2.0" \
