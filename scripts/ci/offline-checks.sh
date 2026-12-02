@@ -176,6 +176,7 @@ python3 scripts/ci/istio-ambient-log-check-test.py
 python3 scripts/ci/istio-ambient-probe-check.py
 python3 -I scripts/ci/istio-egress-test.py
 python3 -I scripts/ci/affine-suspension-probe-check.py
+python3 -I scripts/ci/affine-checkpoint-test.py
 python3 scripts/ci/talos-etcd-backup-check.py
 python3 scripts/ci/talos-etcd-schedule-check.py
 python3 scripts/ci/etcd-offline-restore-check-test.py
@@ -1045,6 +1046,8 @@ jq -en '
 ' >/dev/null
 expected_credentialed_job_inventory="$({
   printf '%s\n' \
+    '.github/workflows/affine-paired-checkpoint.yml:checkpoint' \
+    '.github/workflows/affine-paired-checkpoint.yml:static-policy' \
     '.github/workflows/bulldozer-credential.yml:credential' \
     '.github/workflows/bulldozer-credential.yml:static-policy' \
     '.github/workflows/codeql.yml:analyze-actions' \
@@ -1153,6 +1156,7 @@ while read -r workflow expected_hash; do
     exit 1
   }
 done <<'EOF'
+.github/workflows/affine-paired-checkpoint.yml 78a8dcf2814ec0f78f7d6e52122f52094a74cd2a2b20d0b6167be9d91a697273
 .github/workflows/codex-review-gate.yml 1adf9da4236b2427450c6418b14f6e46e250acd738b2534893bb89984d7e8102
 .github/workflows/bulldozer-credential.yml 1787f54c991165c5fcc60f7ba1f025e5f3685b814e21c1fe0d171c90b2dd1e21
 .github/workflows/cordium-check.yml 957fe1074da565fc355d2727727a71984ff13ad8023ceac60dbcab048eeba22c
@@ -1165,7 +1169,7 @@ done <<'EOF'
 .github/workflows/deployment-checks.yml 2cfeeda43c50b922216f047a7eb7cdeb65d76a1f3a8ad0f73d1333db956c14da
 .github/workflows/entra-oidc-verify.yml bbbdb8c357cc218504342f2625d881b8a60602f0833219b00ab4d1d4e0f12df6
 .github/workflows/codeql.yml 4a748f0a98e47d440b0b2757b09bd5ef40f3ccb87295cf69170fd40233657b20
-.github/workflows/harbor-core-images.yml 0ae0df62b75f82932376b53644d91e6dd178bdbf97d04c764e4afeca2e6cfac7
+.github/workflows/harbor-core-images.yml 04b550f7dabf2996d43ee5dc6dd429c7dafbc26bcce6e8e0fd9c7e0b4b9083df
 .github/workflows/harbor-mirror.yml b54b35d3fce06b53d82873534f23596f1acf828934bab189b29e914cab01254d
 .github/workflows/harbor-native-chainguard-receipt-provenance.yml 1fd8b998454b8a2dc438c98bf521eda7deed6039e1706206f040bdf79c6ebd2d
 .github/workflows/harbor-native-chainguard-receipt.yml 578cf0f546ad41d88567aa696e907eff5d195a0565bd538dd2be918cefbf68ea
@@ -1183,13 +1187,13 @@ done <<'EOF'
 .github/workflows/mastodon-public-dns.yml a7eb99576302d118f72057b33c3724ae61435aa597fbd029fd782afd8d05ee98
 .github/workflows/mastodon-smtp-credential.yml 0d3bf6ba80b1bcb721445ee427870ca60ab95df62cadce967f328e32d92d0faf
 .github/workflows/n8n-paired-checkpoint.yml a62c86a206a11ed7c09170ed73d978b181b415ad88b06862b6942ae82764fb89
-.github/workflows/octelium-rscstore-backup.yml cbdfd780f10ff081c7862708b977005c1362f5502a580001dddc62af583e1462
+.github/workflows/octelium-rscstore-backup.yml 1f872bf88b1fb342e066cb8cc50b919bb9069ce58a305a30059824c635402f60
 .github/workflows/octelium-private-kubernetes-apply.yml e80beae6f8b959749ae0f190bd3679b54a10e5a50d0fc9663178e310a16d0493
 .github/workflows/release.yml a409bab29dfef722cf3bf76cb0f379f4927c3875e6923ea1c0d9b65dbb76b95a
 .github/workflows/terragrunt-apply-request.yml 0dbfe8ce2f5900c5b40120f880b678166fd601869fd97996d5e29ef8ee2c0f7c
 .github/workflows/terragrunt-apply.yml dff2d6caa6269456bfbbfbd4b072f9a85a95607546e96b11091243cc3e773c1b
 .github/workflows/terragrunt-plan.yml a9deec729fd86bfa1c8974517f3f916facff7a86c5cc4194a6983da14f81681f
-.github/workflows/validate.yml e77af4b8d4dae53175b061296dbfe2e27011322ad02fe5a2fba7e930208297f4
+.github/workflows/validate.yml 591d7258ece0107812ac43a1b1c94fae3645ab5959db0d6c863b8c40c4568a53
 EOF
 echo "::endgroup::"
 
@@ -1233,7 +1237,7 @@ for workflow_job in \
       (.jobs[$job].steps[0].run | contains("test \"${ACTUAL_SHA}\" = \"${EXPECTED_SHA}\""))
     ' >/dev/null
 done
-for workflow in terragrunt-apply octelium-private-kubernetes-apply; do
+for workflow in affine-paired-checkpoint terragrunt-apply octelium-private-kubernetes-apply; do
   yq -o=json '.' ".github/workflows/$workflow.yml" |
     jq -e '
       .on.workflow_dispatch.inputs.expected_sha.required == true and

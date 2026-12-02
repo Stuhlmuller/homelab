@@ -367,6 +367,9 @@ ready, but they must not be treated as production-ready until:
 ## Stateful Apps
 
 AFFiNE declares one app replica and one replica each for PostgreSQL and Redis.
+Its [paired checkpoint](../../docs/affine-checkpoint.md) stages a GitOps writer
+fence and verifies versioned database, blob and config captures before migration.
+The reader component stays outside the active application by default.
 All four existing PVCs are retained. Dispatcharr now declares one app and
 one dedicated PostgreSQL replica for IPTV-org USA setup, reusing its two retained
 PVCs. No durable data is removed. See [Monitoring Resource Requests](../operations/monitoring-resource-requests.md)
@@ -801,6 +804,12 @@ bounded health timeout remains necessary even though NFS is no longer in that
 path.
 The first scheduled NFS archive, `20260731T103003Z.tar.gz`, completed and passed
 the CronJob's archive listing validation.
+
+The retained `deluge-config-qnap` claim provides an independent restore target.
+The Deployment and daily backup still use `deluge-config-local` as their
+source. Before switching, restore with the deployed Deluge image and verify
+config ownership, torrent and fast-resume state, and startup latency on QNAP.
+Keep the original config and archive claims for recovery.
 
 During torrent-catalog rebuilding, the
 [recovery script](../../clusters/homelab/apps/deluge/recover-torrent-catalog.py)

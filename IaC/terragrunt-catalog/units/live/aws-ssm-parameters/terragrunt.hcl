@@ -55,6 +55,8 @@ inputs = {
     "/homelab/grafana/azuread/allowed-organizations",
     "/homelab/langfuse/s3-access-key-id",
     "/homelab/langfuse/s3-secret-access-key",
+    "/homelab/harbor/ecr-pull/access-key-id",
+    "/homelab/harbor/ecr-pull/secret-access-key",
     "/homelab/litellm/bedrock-credentials",
     # Operator-owned trust material: reader grants only, no duplicate parameter ownership.
     "/homelab/media-backup/ca-certificate",
