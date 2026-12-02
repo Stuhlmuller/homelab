@@ -361,6 +361,12 @@ ready, but they must not be treated as production-ready until:
 ## Stateful Apps
 
 AFFiNE declares one app replica and one replica each for PostgreSQL and Redis.
+The 0.27.0 [migration init container](../../clusters/homelab/apps/affine/deployment.yaml)
+runs upstream predeploy before the server starts. If its data-migration CLI
+reports a terminal failure, a [Node preload](../../clusters/homelab/apps/affine/configmap.yaml)
+propagates that failure to Kubernetes so the init container can retry. A
+healthy migration can run to completion. Reverting the preload and its mount
+restores upstream failure handling.
 Its [paired checkpoint](../../docs/affine-checkpoint.md) stages a GitOps writer
 fence and verifies versioned database, blob and config captures before migration.
 The reader component stays outside the active application by default.
