@@ -7,5 +7,10 @@ resources:
   - local-storage.yaml
   - networkpolicy.yaml
   - qnap-storage.yaml
+  - restore-verification-cronjob.yaml
   - service.yaml
   - statefulset.yaml
+configMapGenerator:
+  - name: media-postgres-restore-verification
+    files:
+      - verify-restore.sh
