@@ -96,12 +96,11 @@ Expected plan:
 - Configures Dex with an OIDC connector and Argo CD RBAC defaults.
 - Does not render `SecretStore` or `ExternalSecret` resources in the Terragrunt
   bootstrap Helm release.
-- Applies the `homelab` and `homelab-workloads` AppProjects and the
-  `argocd-self-management` Application with the Terragrunt `after_hook` only
-  after `applications.argoproj.io` and `appprojects.argoproj.io` are
-  established.
-- Uses the Terragrunt catalog `helm-release` module at the immutable commit
-  declared in `IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl`.
+- Adds or updates the `argocd-root-registration` release after the existing
+  `argocd` Helm release has installed its CRDs. The registration release uses
+  the repository-owned `homelab` and `homelab-workloads` AppProjects and the
+  `argocd-self-management` Application manifests.
+- Preserves the existing OpenTofu backend key and `helm_release.this` address.
 - Shows no raw secrets, kubeconfigs, tokens, keys, or certificate material.
 
 ## Apply
@@ -113,12 +112,11 @@ cd bootstrap/argocd
 terragrunt apply
 ```
 
-This is the durable bootstrap path: stack generation materializes the unit,
-then one `terragrunt apply` installs Argo CD and its CRDs. The Terragrunt
-`after_hook` then waits for
-`applications.argoproj.io` and `appprojects.argoproj.io`, applies the
-repo-owned `homelab` and `homelab-workloads` AppProjects, and applies the
-self-management Application manifest from this repository.
+Stack generation materializes the unit. A single `terragrunt apply` installs
+Argo CD and its CRDs, then registers the root resources through the second
+Helm release. On an existing cluster, Helm adopts those resources in place.
+The root resources carry Helm's keep annotation so deleting the registration
+release leaves them available to GitOps.
 
 ## Verify Healthy State
 
