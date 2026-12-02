@@ -154,9 +154,11 @@ class PlatformStageTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertTrue(external)
         body = STAGE.read_text().split("  cilium-route-preflight)\n", 1)[1].split("    ;;", 1)[0]
-        self.assertIn("get routes -o json", body)
+        helper = STAGE.read_text().split("read_talos_routes() {", 1)[1].split("\n}\n", 1)[0]
+        self.assertIn('read_talos_routes "$node" "$address"', body)
+        self.assertIn("get routes -o json", helper)
         self.assertIn("cilium-route-preflight.py", body)
-        self.assertNotRegex(body, r"kubectl\s+(apply|patch|delete|drain)|talosctl.*(reboot|apply-config)")
+        self.assertNotRegex(body + helper, r"kubectl\s+(apply|patch|delete|drain)|talosctl.*(reboot|apply-config)")
 
     def test_cilium_route_preflight_rejects_overlap_and_missing_nodes(self):
         check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check"]
@@ -293,6 +295,86 @@ kubectl() {
                 receipt = json.loads(result.stdout)
                 self.assertEqual((receipt["phase"], receipt["exitCode"], receipt["detail"]),
                                  (phase, status, ""))
+
+    def test_native_gateway_subnet_is_limited_to_reviewed_router_and_routes(self):
+        source = STAGE.read_text()
+        helper = "enable_cilium_gateway_route() {" + source.split("enable_cilium_gateway_route() {", 1)[1].split("\n}\n", 1)[0] + "\n}"
+        fixture = """
+set -euo pipefail
+RUNNER_TEMP="$1"
+config="$2"
+sudo() {
+  shift 2
+  echo "$1" >>"$RUNNER_TEMP/trace"
+  case "$1" in
+    status) cat "$RUNNER_TEMP/status.json";;
+    ping) [[ "$3" == --c=1 && "$5" == 100.64.0.44 && "$PING_RESULT" == success ]];;
+    set) [[ "$2" == --accept-routes=true ]];;
+    *) return 93;;
+  esac
+}
+ip() {
+  [[ "$1 $2 $3" == "-j route get" ]]
+  echo "route $4" >>"$RUNNER_TEMP/trace"
+  jq -n --arg dst "$4" --arg dev "$DEVICE" '[{dst:$dst,dev:$dev}]'
+}
+enable_cilium_gateway_route
+"""
+        expected_peer = {"Online": True, "DNSName": "homelab-exit-node.tail67beb.ts.net.",
+                         "Tags": ["tag:k8s"], "PrimaryRoutes": ["10.1.0.0/24"], "TailscaleIPs": ["100.64.0.44"]}
+        for name, peers, tag, ping, device, expected in (
+                ("valid", [expected_peer], "tag:homelab-ci-apply", "success", "tailscale0", True),
+                ("missing router", [], "tag:homelab-ci-apply", "success", "tailscale0", False),
+                ("two routers", [expected_peer, expected_peer], "tag:homelab-ci-apply", "success", "tailscale0", False),
+                ("wider route", [dict(expected_peer, PrimaryRoutes=["10.0.0.0/8"])], "tag:homelab-ci-apply", "success", "tailscale0", False),
+                ("wrong router", [dict(expected_peer, DNSName="other")], "tag:homelab-ci-apply", "success", "tailscale0", False),
+                ("wrong tag", [dict(expected_peer, Tags=["tag:ci"])], "tag:homelab-ci-apply", "success", "tailscale0", False),
+                ("offline", [dict(expected_peer, Online=False)], "tag:homelab-ci-apply", "success", "tailscale0", False),
+                ("wrong identity", [expected_peer], "tag:homelab-ci-plan", "success", "tailscale0", False),
+                ("unreachable", [expected_peer], "tag:homelab-ci-apply", "failed", "tailscale0", False),
+                ("wrong device", [expected_peer], "tag:homelab-ci-apply", "success", "eth0", False)):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
+                status = {"BackendState": "Running", "Self": {"Tags": [tag]},
+                          "Peer": {str(i): peer for i, peer in enumerate(peers)}}
+                (Path(tmp) / "status.json").write_text(json.dumps(status))
+                result = subprocess.run(["bash", "-c", helper + "\n" + fixture, "test", tmp, str(CONFIG)],
+                                        env=dict(os.environ, PING_RESULT=ping, DEVICE=device),
+                                        capture_output=True, text=True, timeout=15, check=False)
+                self.assertEqual(result.returncode == 0, expected, result.stderr)
+                trace = (Path(tmp) / "trace").read_text().splitlines()
+                if expected:
+                    self.assertEqual(trace, ["status", "ping", "set", "route 10.1.0.200", "route 10.1.0.201"])
+                elif name != "wrong device":
+                    self.assertNotIn("set", trace)
+        self.assertIn('if [[ "$stage" == cilium-route-preflight ]]; then\n      enable_cilium_gateway_route', source)
+
+    def test_talos_route_read_preserves_exit_code_and_redacts_transport_errors(self):
+        source = STAGE.read_text()
+        helper = "read_talos_routes() {" + source.split("read_talos_routes() {", 1)[1].split("\n}\n", 1)[0] + "\n}"
+        fixture = """
+set -euo pipefail
+work="$1"
+endpoint=fixture
+talosctl() { echo "$diagnostic_message" >&2; return 31; }
+diagnostic_message="$2"
+read_talos_routes acer fixture
+"""
+        for message, category in (
+                ("x509: certificate has expired or is not yet valid", "certificate-validity"),
+                ("authentication handshake failed: tls: bad certificate", "tls"),
+                ("rpc error: code = PermissionDenied", "authorization"),
+                ("rpc error: code = NotFound", "resource-not-found"),
+                ("context deadline exceeded", "timeout"),
+                ("dial tcp: connection refused", "connection"),
+                ("unrecognized transport failure", "unclassified")):
+            with self.subTest(category=category), tempfile.TemporaryDirectory() as tmp:
+                result = subprocess.run(
+                    ["bash", "-c", helper + "\n" + fixture, "test", tmp, message + " private payload"],
+                    text=True, capture_output=True, check=False, timeout=10,
+                )
+                self.assertEqual(result.returncode, 31)
+                self.assertEqual(result.stdout + result.stderr, "")
+                self.assertEqual((Path(tmp) / "cilium-route-check.log").read_text(), f"acer {category}\n")
 
     def test_upgrade_executor_requires_protected_inputs(self):
         source = STAGE.read_text()

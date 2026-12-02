@@ -100,11 +100,68 @@ load_receipt() {
   [[ "$actual" == "$checksum" ]]
 }
 
+read_talos_routes() {
+    local node="$1" address="$2" status reason diagnostic="$work/talos-route.stderr"
+    preflight_phase=talos-route-inventory
+    if talosctl --talosconfig "$work/talosconfig" --endpoints "$endpoint" --nodes "$address" \
+        get routes -o json >"$work/routes.json" 2>"$diagnostic"; then
+      preflight_phase=talos-route-decode
+      jq -r '.spec.dst // empty' "$work/routes.json" >"$work/$node.routes"
+    else
+      status=$?
+      # Only fixed categories and the reviewed node name enter the receipt.
+      if grep -Eiq 'certificate has expired|certificate is not yet valid' "$diagnostic"; then
+        reason=certificate-validity
+      elif grep -Eiq 'x509:|tls:|certificate verify failed' "$diagnostic"; then
+        reason=tls
+      elif grep -Eiq 'PermissionDenied|Unauthenticated|permission denied' "$diagnostic"; then
+        reason=authorization
+      elif grep -Eiq 'NotFound|resource .*not (found|registered)' "$diagnostic"; then
+        reason=resource-not-found
+      elif grep -Eiq 'DeadlineExceeded|deadline exceeded|timed out' "$diagnostic"; then
+        reason=timeout
+      elif grep -Eiq 'Unavailable|connection refused|connection reset|unexpected EOF|dial tcp' "$diagnostic"; then
+        reason=connection
+      else
+        reason=unclassified
+      fi
+      printf '%s %s\n' "$node" "$reason" >"$work/cilium-route-check.log"
+      return "$status"
+    fi
+}
+
+enable_cilium_gateway_route() {
+    local dir="${RUNNER_TEMP:?}/octelium-tailnet" node address peer
+    local -a client=(sudo "$dir/tailscale_1.102.3_amd64/tailscale" "--socket=$dir/tailscaled.sock")
+    preflight_phase=tailnet-subnet-peer
+    # Check the control plane's active subnet owners before accepting any route.
+    peer="$("${client[@]}" status --json | jq -er '
+      select(.BackendState == "Running" and .Self.Tags == ["tag:homelab-ci-apply"]) |
+      [.Peer[] | select((.PrimaryRoutes // []) | length > 0)] |
+      select(length == 1) | .[0] |
+      select(.Online == true and .DNSName == "homelab-exit-node.tail67beb.ts.net." and
+             .Tags == ["tag:k8s"] and .PrimaryRoutes == ["10.1.0.0/24"]) |
+      .TailscaleIPs[] | select(test("^100[.]"))')"
+    [[ -n "$peer" && "$peer" != *$'\n'* ]]
+    preflight_phase=tailnet-subnet-reachability
+    "${client[@]}" ping --tsmp --c=1 --timeout=10s "$peer" >/dev/null
+    "${client[@]}" set --accept-routes=true
+    # Require the declared LAN on the Tailscale interface for both native gateways.
+    for node in zimaboard-0 zimaboard-1; do
+      address="$(jq -er --arg node "$node" '.expectedStart.nodes[$node].address' "$config")"
+      ip -j route get "$address" | jq -e --arg dst "$address" '
+        length == 1 and .[0].dst == $dst and .[0].dev == "tailscale0"' >/dev/null
+    done
+}
+
 connect_talos() {
     # Octelium clientless credentials cannot reach TCP Services. This separate
     # CLIENT credential is limited by homelab-platform-talos-ci-access.
     [[ -n "${OCTELIUM_AUTH_TOKEN:-}" && -n "${OCE_OCTELIUM_CLIENT_AUTH_TOKEN:-}" &&
        -n "${OCE_TALOSCONFIG_B64:-}" ]] || exit 1
+    if [[ "$stage" == cilium-route-preflight ]]; then
+      enable_cilium_gateway_route
+    fi
     preflight_phase=kubeconfig-install
     bash scripts/ci/install-kubeconfig.sh
     preflight_phase=talosconfig-decode
@@ -168,9 +225,7 @@ case "$stage" in
       jq -e --arg node "$node" --arg address "$address" \
         'any(.items[]; .metadata.name == $node and any(.status.addresses[]; .address == $address))' \
         "$work/nodes.json" >/dev/null
-      preflight_phase=talos-route-inventory
-      talosctl --talosconfig "$work/talosconfig" --endpoints "$endpoint" --nodes "$address" \
-        get routes -o json | jq -r '.spec.dst // empty' >"$work/$node.routes"
+      read_talos_routes "$node" "$address"
       route_args+=(--node-routes "$node=$work/$node.routes")
     done
     preflight_phase=route-check
