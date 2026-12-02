@@ -15,7 +15,10 @@ keep the forwarded listener on loopback and restrict namespace membership.
 External Secrets creates the dedicated inference key and PostgreSQL
 credentials from generated SSM parameters. The database uses an
 `emptyDir`. Session history is disposable and is lost when the database pod
-is replaced. Agent and model definitions live in Git.
+is replaced. Agent and model definitions live in Git. PostgreSQL syncs
+before the controller. After PostgreSQL pod replacement, increment the
+controller’s database migration revision in Git so that the controller
+initializes the new database on startup.
 
 After Argo CD syncs, verify both ExternalSecrets and the controller, UI,
 database, and generated agent deployments are Ready. Forward the UI, select

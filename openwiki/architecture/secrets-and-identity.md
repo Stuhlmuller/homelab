@@ -126,6 +126,15 @@ verified:
 
 # Secrets And Identity
 
+[Media backups](../../docs/media-cloud-backup.md) use a dedicated IAM Roles
+Anywhere trust anchor and exact certificate subject/issuer conditions. A
+24-hour cert-manager leaf certificate obtains at most one-hour AWS sessions;
+Restic refreshes them through the official signing helper. The root CA and
+stable Restic encryption password live in enforced encrypted operator state
+and named Kubernetes Secrets, not in Git or the backup container's environment.
+The ordinary GitHub deployment role retains no authority to create these IAM
+identities; an existing federated administrator applies the operator unit.
+
 ## Boundary
 
 This public repo may commit secret references, ExternalSecret names, SSM
@@ -452,6 +461,13 @@ gate remains disabled; these permissions are source intent, not live access.
   anonymous access. Cloudflare Tunnel forwards to the Octelium ingress dataplane;
   Bazarr's internal upstream remains unchanged. Config backups contain these
   credentials and must remain private.
+- Cleanuparr's PostSync job reads Arr API keys from read-only local config
+  claims. A bounded read-only PostgreSQL query retrieves the single enabled
+  Deluge client's password, which Sonarr's HTTP API masks. Credentials pass
+  through a private memory-backed volume; the application never mounts source
+  claims. Its generated administrator credentials persist in the private config
+  claim and backups. The private Traefik route blocks first-account setup.
+  See the [Cleanuparr runbook](../../clusters/homelab/apps/cleanuparr/README.md).
 - Dispatcharr's dedicated PostgreSQL password is generated at
   `/homelab/media-postgres/dispatcharr-app-password` and rendered by
   `dispatcharr-postgres-env`; IPTV provider credentials and playlist URLs
@@ -1040,3 +1056,12 @@ to a verified, execution-fenced disposable copy, never setup or reconciliation.
 NetworkPolicy declarations alone are not enforced isolation on this cluster.
 See [the source runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/uptime-kuma/README.md) for
 clone startup safeguards and the distinction from production recovery.
+
+
+## Immich database credentials
+
+[Immich](../../clusters/homelab/apps/immich/README.md) uses two generated SSM
+parameters. External Secrets projects separate files for the PostgreSQL
+administrator and the database owner. The web server mounts only the database
+owner credential. The administrator credential is scoped to PostgreSQL
+initialization and the logical backup job.

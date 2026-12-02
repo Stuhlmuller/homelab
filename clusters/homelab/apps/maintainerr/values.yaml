@@ -1,0 +1,132 @@
+serviceAccount:
+  maintainerr: {}
+controllers:
+  maintainerr:
+    serviceAccount:
+      identifier: maintainerr
+    annotations:
+      checkov.io/skip1: CKV_K8S_40=Maintainerr runs as media UID 1000 to share retained
+        configuration with its bootstrap and backup jobs.
+      checkov.io/skip2: CKV_K8S_25=Only the config-directory init container receives
+        CHOWN and FOWNER to prepare the retained local volume; the application drops
+        all capabilities.
+    strategy: Recreate
+    pod:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: zimaboard-0
+      annotations:
+        homelab.rst.io/access-mode: tailscale-traefik
+        homelab.rst.io/bootstrap-revision: '1'
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+    initContainers:
+      prepare-config:
+        image:
+          repository: harbor.stinkyboi.com/mirror/docker.io/library/busybox
+          tag: 1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e
+        command:
+        - /bin/sh
+        - -ec
+        - chown 1000:1000 /opt/data && chmod 0700 /opt/data
+        securityContext:
+          runAsUser: 0
+          runAsGroup: 0
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+            add:
+            - CHOWN
+            - FOWNER
+          readOnlyRootFilesystem: true
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi
+          limits:
+            cpu: 100m
+            memory: 32Mi
+    containers:
+      app:
+        image:
+          repository: harbor.stinkyboi.com/mirror/ghcr.io/maintainerr/maintainerr
+          tag: 3.33.0@sha256:124b53cfec9c17dae03a69243b0a2e7b6de740150112b5210b784ce8fa0a2852
+        workingDir: /opt/app
+        command:
+        - /bin/sh
+        - -ec
+        - umask 077; exec /opt/app/start.sh
+        securityContext:
+          runAsGroup: 1000
+          runAsUser: 1000
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        probes:
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /api/health/ready
+                port: 6246
+              failureThreshold: 60
+              periodSeconds: 5
+              timeoutSeconds: 5
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /api/health/ready
+                port: 6246
+              failureThreshold: 3
+              periodSeconds: 10
+              timeoutSeconds: 5
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /api/health/live
+                port: 6246
+              failureThreshold: 6
+              periodSeconds: 30
+              timeoutSeconds: 5
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+service:
+  app:
+    controller: maintainerr
+    ports:
+      http:
+        port: 6246
+persistence:
+  config:
+    enabled: true
+    type: persistentVolumeClaim
+    existingClaim: maintainerr-config-local
+    advancedMounts:
+      maintainerr:
+        prepare-config:
+        - path: /opt/data
+        app:
+        - path: /opt/data
+  tmp:
+    enabled: true
+    type: emptyDir
+    sizeLimit: 512Mi
+    advancedMounts:
+      maintainerr:
+        app:
+        - path: /tmp

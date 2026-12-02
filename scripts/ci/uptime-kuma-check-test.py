@@ -42,6 +42,26 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "exclusion lacks"):
             CHECK.validate(self.catalog)
 
+    def test_media_backup_schedule_and_freshness_are_bounded(self):
+        monitor = next(m for m in self.catalog["monitors"] if m["key"] == "media-backup-freshness")
+        self.assertEqual(monitor["workloads"], [
+            {"kind": "cronjob", "namespace": "media", "name": "media-cloud-backup"}])
+        self.assertEqual(monitor["schedule"], "30 5 * * *")
+        self.assertEqual(monitor["successAgeSeconds"], 129600)
+        for change in ({"schedule": "0 * * * *"}, {"successAgeSeconds": 604800},
+                       {"successAgeSeconds": None}):
+            with self.subTest(change=change):
+                catalog = copy.deepcopy(self.catalog)
+                next(m for m in catalog["monitors"] if m["key"] == "media-backup-freshness").update(change)
+                with self.assertRaisesRegex(ValueError, "scheduled success contract"):
+                    CHECK.validate(catalog)
+        unknown = copy.deepcopy(self.catalog)
+        monitor = next(m for m in unknown["monitors"] if m["key"] == "media-backup-freshness")
+        monitor["workloads"][0]["name"] = "unreviewed-backup"
+        monitor["sourceSignals"] = CHECK.signals_for(monitor["workloads"])
+        with self.assertRaisesRegex(ValueError, "scheduled success contract"):
+            CHECK.validate(unknown)
+
     def test_missing_source_app(self):
         self.rejects(lambda c: c["apps"].pop(0), "unclassified")
 

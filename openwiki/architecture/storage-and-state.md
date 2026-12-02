@@ -68,6 +68,30 @@ verified:
 
 # Storage And State
 
+The [media cloud backup](../../docs/media-cloud-backup.md) adds a dedicated,
+versioned S3 repository for read-only QNAP movies/TV snapshots. Restic uses
+certificate federation through IAM Roles Anywhere, with hourly sessions and
+cert-manager leaf renewal; no static AWS access keys are created. Operator
+Terraform owns the bucket, CA and encrypted-state repository password. Data
+packs use online Intelligent-Tiering while metadata stays Standard. No media
+cleanup, object expiration or automatic pruning is enabled. Initialization's
+restore probe is separate from completion of the first full library upload.
+Full uploads normally start through the native daily CronJob schedule. The
+operator's short source/restore probe does not advance full-backup freshness.
+The backup workload tolerates short node reachability interruptions for up
+to 30 minutes before taint-based eviction.
+The retained full Job carries a matched disruption or container exit even when
+its Pod is gone. Use the [failure diagnostics](../../docs/media-cloud-backup.md#diagnose-a-failed-scheduled-backup)
+to correlate that outcome with Pod evidence.
+Manual full uploads require a suspended schedule because Kubernetes does not
+include manually created child Jobs in the CronJob's active-job overlap guard.
+
+[Maintainerr's SQLite backup](../../docs/maintainerr.md) uses the online backup
+API and verifies snapshot integrity on QNAP. Its shared bootstrap uses Node's
+`import.meta.main` so projected ConfigMap symlinks execute the selected command.
+Verify actual Arr integrations and a verified SQLite snapshot beyond Job exit
+status; a successful Job with empty logs is insufficient.
+
 Langfuse's October 10 Valkey AOF repair retained a SHA-256-verified original
 off-NAS and promoted a native-checker-validated prefix repair, discarding
 340,520 bytes of the incremental log (event count unknown). The GitOps recovery
@@ -247,6 +271,15 @@ local config claims read-only to obtain their API keys; the runtime container
 does not mount those claims. See the
 [Bazarr runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/bazarr/README.md) for backup,
 recovery, and live acceptance gates.
+
+Cleanuparr follows the retained local configuration pattern on `zimaboard-0`.
+Its [bootstrap](../../clusters/homelab/apps/cleanuparr/bootstrap.py) enforces
+dry-run before enabling hourly public stalled-download observation. It mounts
+no media directories and leaves download/orphan cleanup disabled. Initial and
+daily backups use SQLite online snapshots, preserve account and data-protection
+files, and retain 14 days of archives on NFS. This is source intent; the
+[runbook](../../clusters/homelab/apps/cleanuparr/README.md) defines live acceptance
+and recovery. A shared media mount/hardlink migration remains separate work.
 
 Read-only inspection during Bazarr onboarding on 2026-10-04 found registered
 media hidden from Sonarr by owner-1000 directories with mode `0770`. The QNAP
@@ -529,9 +562,9 @@ and the prior [WAL quarantine change](https://github.com/Stuhlmuller/homelab/com
 The Enterprise Application uses selective sync so an inspector-only change
 can leave the in-sync store Deployment untouched.
 
-The November 1 resource-store capture candidate is dormant under
-`clusters/homelab/apps/octelium-enterprise/capture-stage/`. Its inspector is
-activated and observed Ready before a separate GitOps fence reduces only
+The resource-store capture inspector is declared from
+`clusters/homelab/apps/octelium-enterprise/capture-stage/`. Observe it Ready
+before a separate GitOps fence reduces only
 `octeliumee-rscstore` to zero replicas. The source-owned capture helper requires
 Argo CD Synced at the exact main revision, bound PVC/PV UIDs, a complete
 namespaced PodList without another claim mount, and stable whole-PVC tar hashes
@@ -573,12 +606,10 @@ termination grace remain.
 
 After the statistics-storage fix deployed, n8n on `zimaboard-0` still failed
 database DNS lookups while unrelated node controllers restarted under high
-CPU, memory, and I/O pressure. A temporary
-[n8n node selector](../../clusters/homelab/apps/n8n/values.yaml) places it on
-`zimaboard-1`; its NFS PVC has no node affinity and remains unchanged. The
-single-writer `Recreate` strategy is preserved. This contains the application
-outage rather than repairing the overloaded node; remove the selector after
-node recovery and capacity verification, and verify DNS after relocation.
+CPU, memory, and I/O pressure. The [n8n scheduling preference](../../clusters/homelab/apps/n8n/values.yaml)
+favors `zimaboard-1` and allows another node with enough capacity to run the
+pod. Its NFS PVC can mount across nodes, and the single-writer `Recreate`
+strategy is preserved. Verify database DNS and n8n readiness after relocation.
 
 The 2026-11-17 investigation found n8n database ping timeouts alongside
 PostgreSQL 14 collector warnings and a collector waiting on file I/O. Database
@@ -597,13 +628,13 @@ take a logical database dump and n8n PVC backup, restore into PostgreSQL 17+
 instead of changing the major image in place, then verify SQL, n8n readiness,
 and the public webhook before retiring the old PVC.
 
-The inactive [n8n maintenance fence](../../clusters/homelab/apps/n8n/maintenance-fence.values.yaml)
-renders the Deployment at zero replicas only when a reviewed GitOps revision
-adds it to Helm `valueFiles`; the active stack omits it. A future paired
-checkpoint must verify that Argo CD synced the exact fence revision, no n8n
-writer Pods or Jobs remain, PostgreSQL is Ready, and both PVC/PV bindings stay
-fixed across the dump and PVC archive. An off-NAS receipt and isolated restore
-are still required before a separate GitOps revision restores one n8n replica.
+The active n8n stack runs one replica. Adding the [maintenance fence](../../clusters/homelab/apps/n8n/maintenance-fence.values.yaml)
+to Helm `valueFiles` scales n8n to zero for a paired checkpoint. After the
+targeted Terragrunt Apply, the checkpoint must verify the exact Argo CD revision,
+the absence of writer Pods and Jobs, PostgreSQL readiness, and stable PVC/PV
+bindings across the database dump and PVC archive. Remove the overlay through
+GitOps when ending the maintenance window.
+
 The staged [one-shot paired checkpoint](../../.github/workflows/n8n-paired-checkpoint.yml)
 uses an excluded [read-only reader Job](../../clusters/homelab/apps/n8n/checkpoint-reader.job.yaml)
 under a temporary deny-all NetworkPolicy
@@ -615,12 +646,13 @@ An API outage that leaves either resource keeps the fence in place until the
 [run-bound cleanup helper](../../scripts/n8n-paired-residual-cleanup.sh)
 verifies current main, the fence, observed resource UIDs and owner/spec, then
 removes the Job and its Pods before the deny-all policy. A mismatch leaves the
-fence and policy in place. The checkpoint script
+fence and policy in place. The checkpoint script stages the same immutable
+PostgreSQL image from its public upstream before capturing the volumes. It
 uploads the PostgreSQL dump and PVC tar as exact versioned SSE-KMS objects,
 downloads and restores both in disposable runner storage, then publishes a
-checksum-bound manifest. This is source preparation, not a completed backup;
-activation still needs a separate reviewed fence revision and successful live
-receipt.
+checksum-bound manifest. A failed run reports a fixed phase label while
+keeping command output private. A successful live receipt binds both exact
+object versions and records the isolated restore.
 
 `media-postgres` uses 30-minute startup and runtime liveness windows plus a
 120-second termination grace period. Its readiness and liveness probes execute
@@ -934,3 +966,18 @@ Live private routing and normal-client acceptance are separate checks.
 The [Octelium storage policy](../../clusters/homelab/apps/octelium-storage/networkpolicy.yaml)
 limits PostgreSQL backup egress to CoreDNS and the PostgreSQL pod.
 PostgreSQL and Redis serve inbound clients without initiating egress.
+
+## Home Assistant state
+
+[Home Assistant](../../clusters/homelab/apps/home-assistant/README.md) uses a
+retained local claim on `zimaboard-0` for configuration, credentials, and the
+SQLite recorder. The documented backup and recovery path uses Home Assistant
+archives downloaded and stored off the node.
+
+## Immich
+
+[Immich](../../clusters/homelab/apps/immich/README.md) stores media on the retained
+QNAP claim and keeps PostgreSQL on a separate retained local volume on `acer`.
+Nightly logical dumps on the QNAP claim protect against database node loss.
+Recovery after NAS loss requires a separately stored database dump and matching
+media copy. Valkey is ephemeral and interrupted queue work may need requeuing.
