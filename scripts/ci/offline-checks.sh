@@ -180,6 +180,7 @@ python3 scripts/ci/etcd-offline-restore-check-test.py
 python3 -I scripts/ci/application-backup-test.py
 python3 -I scripts/ci/octelium-rscstore-capture-test.py
 python3 -I scripts/ci/octelium-rscstore-backup-receipt-test.py
+python3 -I scripts/ci/octelium-fence-release-check-test.py
 python3 -I scripts/ci/application-backup-restore-test.py
 python3 scripts/ci/job-alert-recovery-check.py
 python3 scripts/ci/renovate-alert-check.py
@@ -1184,7 +1185,7 @@ done <<'EOF'
 .github/workflows/release.yml a409bab29dfef722cf3bf76cb0f379f4927c3875e6923ea1c0d9b65dbb76b95a
 .github/workflows/terragrunt-apply-request.yml 0dbfe8ce2f5900c5b40120f880b678166fd601869fd97996d5e29ef8ee2c0f7c
 .github/workflows/terragrunt-apply.yml dff2d6caa6269456bfbbfbd4b072f9a85a95607546e96b11091243cc3e773c1b
-.github/workflows/terragrunt-plan.yml a9deec729fd86bfa1c8974517f3f916facff7a86c5cc4194a6983da14f81681f
+.github/workflows/terragrunt-plan.yml c9190129495cb1fbde11c4b2a8f23e333ba7705cd62befbf1ebffdf09e54c8e9
 .github/workflows/validate.yml acdf35b1219acf80166088ee1c96458c14950c86f5782f1f897640b079094689
 EOF
 echo "::endgroup::"

@@ -1237,7 +1237,15 @@ contains only the reviewed Application project update. After apply, require
 Multica Synced/Healthy; any new chart cluster object must fail under the empty
 cluster-resource allowlist.
 
-## Dormant Octelium resource-store capture
+## Octelium resource-store capture
+
+The required Terragrunt plan renders the base and proposed Octelium Deployment.
+When a PR changes the writer from a running replica to zero, the gate requires a
+successful protected preflight on a compatible main revision, verifies its
+versioned SSE-KMS receipt within four hours, and checks the exact current PVC,
+PV, writer and inspector. A rollback that restores the writer can proceed
+without a capture receipt. The backup workflow checks the preflight again before
+reading the fenced storage.
 
 `scripts/ci/octelium-rscstore-capture-test.py` exercises exact PVC/PV identity,
 the unpaginated namespaced PodList guard, all-node kubelet desired/CRI and
