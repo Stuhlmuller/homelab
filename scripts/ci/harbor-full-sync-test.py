@@ -121,6 +121,8 @@ class Commands:
             app.pop("apiVersion", None)
             return json.dumps(app)
         if args[:4] == ("argocd", "app", "sync", "harbor"):
+            if "--revisions" in args or "--source-positions" in args:
+                raise AssertionError("automated Application sync must resolve declared targets")
             if self.interrupt_sync:
                 signal.getsignal(signal.SIGTERM)(signal.SIGTERM, None)
             if self.fail_sync:
@@ -187,10 +189,7 @@ class RecoveryTests(unittest.TestCase):
         flags = ("--server", ENDPOINT, "--plaintext", "--config", self.config)
         self.assertEqual(actual, [
             (("argocd", "app", "get", "harbor", *flags, "-o", "json"), 30),
-            (("argocd", "app", "sync", "harbor", *flags,
-              "--revisions", RECOVER.CHART,
-              "--source-positions", "1", "--revisions", SHA, "--source-positions", "2",
-              "--revisions", SHA, "--source-positions", "3", "--timeout", "900"), 930),
+            (("argocd", "app", "sync", "harbor", *flags, "--timeout", "900"), 930),
             (("argocd", "app", "wait", "harbor", *flags,
               "--sync", "--health", "--operation",
               "--timeout", "900"), 930),
@@ -351,6 +350,18 @@ class RecoveryTests(unittest.TestCase):
                 change(self.cluster.app)
                 with self.assertRaises(RECOVER.Failure):
                     RECOVER.postflight(SHA, before)
+
+    def test_empty_values_jsonnet_default_can_differ_across_argo_receipts(self):
+        before = RECOVER.preflight(SHA)
+        self.cluster.succeed()
+        app = self.cluster.app
+        values = app["spec"]["sources"][1]["directory"]
+        compared = app["status"]["sync"]["comparedTo"]["sources"][1]["directory"]
+        values["jsonnet"] = compared["jsonnet"] = {}
+        self.assertTrue(RECOVER.postflight(SHA, before)["controller_verified"])
+        values["jsonnet"] = compared["jsonnet"] = {"extVars": [{"name": "example", "value": "true"}]}
+        with self.assertRaisesRegex(RECOVER.Failure, "stale_operation_sources"):
+            RECOVER.postflight(SHA, before)
 
     def test_cli_withholds_subprocess_credentials_and_requires_isolation(self):
         output = io.StringIO()

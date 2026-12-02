@@ -49,6 +49,9 @@ elif tool == "git":
 elif tool == "octeliumctl":
     if "login" in args:
         event("catalog.login")
+        if "LOGIN_ERROR" in os.environ:
+            print(os.environ["LOGIN_ERROR"], file=sys.stderr)
+            sys.exit(42)
     elif "logout" in args:
         event("catalog.logout")
     elif "apply" in args:
@@ -65,7 +68,7 @@ else:
 
 
 class PrivateKubernetesApplyTest(unittest.TestCase):
-    def run_script(self, *, stale_at=None, lookup_fail=False):
+    def run_script(self, *, stale_at=None, lookup_fail=False, login_error=None):
         with tempfile.TemporaryDirectory(prefix="private-kubernetes-test-") as tmp:
             root = Path(tmp)
             binaries = root / "bin"
@@ -82,6 +85,8 @@ class PrivateKubernetesApplyTest(unittest.TestCase):
                 environment["STALE_AT"] = str(stale_at)
             if lookup_fail:
                 environment["LOOKUP_FAIL"] = "true"
+            if login_error is not None:
+                environment["LOGIN_ERROR"] = login_error
             result = subprocess.run(["bash", str(SCRIPT)], cwd=SCRIPT.parents[2],
                                     env=environment, text=True, capture_output=True,
                                     timeout=10, check=False)
@@ -103,9 +108,23 @@ class PrivateKubernetesApplyTest(unittest.TestCase):
                 self.assertEqual(calls.count("catalog.apply"), writes)
                 self.assertIn("Main advanced after dispatch", result.stderr)
 
+    def test_login_failure_has_fixed_phase_code_and_blocks_writes(self):
+        for grpc_code, expected in (
+            ("Unauthenticated", 18), ("PermissionDenied", 19),
+            ("Unavailable", 20), ("DeadlineExceeded", 20),
+            ("InvalidArgument", 21), ("Internal", 13),
+        ):
+            with self.subTest(grpc_code=grpc_code):
+                result, calls = self.run_script(
+                    login_error=f"rpc error: code = {grpc_code} desc = private diagnostic",
+                )
+                self.assertEqual(result.returncode, expected)
+                self.assertNotIn("private diagnostic", result.stdout + result.stderr)
+                self.assertEqual(calls, ["catalog.login"])
+
     def test_main_lookup_failure_blocks_write(self):
         result, calls = self.run_script(lookup_fail=True)
-        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.returncode, 14, result.stderr)
         self.assertNotIn("catalog.apply", calls)
         self.assertIn("Unable to verify current main", result.stderr)
 

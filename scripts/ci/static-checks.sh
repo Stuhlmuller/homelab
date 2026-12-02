@@ -84,6 +84,16 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${script_dir}/terragrunt-filter-base.sh"
 
 terragrunt_generate_stack
+
+if [[ "${GITHUB_EVENT_NAME:-}" == pull_request ]]; then
+  argocd_changes="$(git diff --name-only origin/main...HEAD -- \
+    IaC/terragrunt-catalog/units/bootstrap/argocd \
+    clusters/homelab/argocd/self-management \
+    scripts/ci/argocd-root-registration-test.py)"
+  if [[ -n "$argocd_changes" ]]; then
+    python3 -I scripts/ci/argocd-root-registration-test.py
+  fi
+fi
 python3 -I scripts/ci/openclaw-enterprise-registration-test.py
 python3 -I scripts/ci/envoy-gateway-registration-test.py
 python3 -I scripts/ci/network-policy-registration-test.py
@@ -244,6 +254,15 @@ for backup_unit in etcd-backup-storage octelium-rscstore-backup; do
     terragrunt --log-disable run --no-auto-init -- test -no-color
   )
 done
+echo "::endgroup::"
+
+echo "::group::Media backup identity and storage guards"
+(
+  cd IaC/homelab/us-west-2/operator/media-backup-storage
+  terragrunt --log-disable init -backend=false -no-color
+  terragrunt --log-disable run --no-auto-init -- validate -no-color
+  terragrunt --log-disable run --no-auto-init -- test -no-color
+)
 echo "::endgroup::"
 
 echo "::group::Octelium bootstrap node containment"

@@ -56,7 +56,8 @@
 - The current Tailscale IaC declares policy and identity resources, but the inspected repo paths contain no tailnet nameserver setting. The repository prohibits manual cloud changes for desired state,
   so the delivery specification must account for a repository-owned DNS-setting path. [source: `IaC/modules/tailscale-access/main.tf`, `scripts/config/tailscale-policy.json`, `AGENTS.md`] (confidence:
   medium; cited inspection)
-- Compass Ingress objects use a discovery-only class and route every declared host to the Compass Service. An unfiltered Ingress source would misidentify them as application routing declarations. [source: `clusters/homelab/apps/compass/ingress-discovery.yaml`, `clusters/homelab/apps/traefik/README.md`] (confidence: high; cited)
+- The former Compass Ingress objects used a discovery-only class and routed every declared host to the Compass Service. An unfiltered Ingress source would misidentify them as application routing declarations.
+  [source: [historical Compass discovery Ingress](https://github.com/Stuhlmuller/homelab/blob/3cd0e81e1fad60102e0635fafaea85dbf00dc489/clusters/homelab/apps/compass/ingress-discovery.yaml), `clusters/homelab/apps/traefik/README.md`] (confidence: high; cited)
 - The existing cutover demands normal client DNS and HTTPS checks, Fleet access, per-node Harbor pulls, native API behavior, and public callback checks before final retirement. The recorded ingress preflight explicitly does not prove DNS cutover. [source: `clusters/homelab/apps/traefik/CUTOVER.md`] (confidence: high; cited)
 - Tailscale's standalone layer-3 exposure uses one proxy Pod; its documented high-availability mode uses multiple active proxies. This is an availability choice for a DNS endpoint, not evidence that the current homelab has such a deployment. [source: [Tailscale Kubernetes Operator](https://tailscale.com/docs/kubernetes-operator/ingress)] (confidence: high; cited)
 
@@ -85,7 +86,7 @@
 - `intake.md` (local assessment; user request)
 - `scripts/config/tailscale-private-dns.json`, `scripts/tailscale-private-dns.sh`, `scripts/ci/traefik-routes-test.py`, `docs/networking-tailnet-ingress.md` (repository source)
 - `clusters/homelab/platform/dns/coredns-configmap.yaml`, `clusters/homelab/apps/traefik/README.md`, `clusters/homelab/apps/traefik/routes.yaml`, `clusters/homelab/apps/traefik/values.yaml`, `clusters/homelab/apps/traefik/certificate.yaml`, `clusters/homelab/apps/traefik/CUTOVER.md` (repository source)
-- `clusters/homelab/apps/compass/ingress-discovery.yaml`, `clusters/homelab/apps/octelium-public/configmap.yaml`, `clusters/homelab/apps/mastodon/README.md`, `IaC/modules/tailscale-access/main.tf`, `scripts/config/tailscale-policy.json`, `AGENTS.md` (repository source)
+- [historical Compass discovery Ingress](https://github.com/Stuhlmuller/homelab/blob/3cd0e81e1fad60102e0635fafaea85dbf00dc489/clusters/homelab/apps/compass/ingress-discovery.yaml), `clusters/homelab/apps/octelium-public/configmap.yaml`, `clusters/homelab/apps/mastodon/README.md`, `IaC/modules/tailscale-access/main.tf`, `scripts/config/tailscale-policy.json`, `AGENTS.md` (repository source)
 - [Tailscale DNS](https://tailscale.com/docs/reference/dns-in-tailscale) (host: tailscale.com; policy: confirmed-by-user)
 - [Tailscale Kubernetes Operator](https://tailscale.com/docs/kubernetes-operator/ingress) (host: tailscale.com; policy: confirmed-by-user)
 - [Kubernetes Ingress](https://kubernetes.io/docs/concepts/services-networking/ingress/) (host: kubernetes.io; policy: confirmed-by-user)
