@@ -979,7 +979,9 @@ current commit as `expected_sha`. The source gate can reuse successful
 offline Nix checks from the trusted `validate.yml` main-push workflow, bound
 to the same SHA and run attempt. It runs offline checks locally if evidence
 is missing or mismatched, and runs the remaining static checks and stage
-fixtures in either case. Preflight requires the Cilium DaemonSet to be absent
+fixtures in either case. The cache signature test builds its own
+input-addressed fixture on the current runner. Preflight requires the
+Cilium DaemonSet to be absent
 and checks the proposed Cilium pool against Kubernetes Pod and Service CIDRs
 and the four reviewed Talos nodes' routes. The encrypted, versioned
 `openclaw-enterprise/platform/<sha>/<run>/cilium-route-preflight-<attempt>.json`

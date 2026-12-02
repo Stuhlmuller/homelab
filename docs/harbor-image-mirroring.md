@@ -745,6 +745,23 @@ the Harbor reader robot, enable publication receipt/readback, or change nodes.
 Keep that Secret `OnChange`: periodic reconciliation would regenerate its salted
 bcrypt registry password hash.
 
+## Historical scan backfill
+
+Harbor PostSync verifies scan-on-push and automatic SBOM generation.
+`harbor-scan-backfill` checks retained private `homelab` images once daily at
+05:15 Pacific and submits missing scans and SBOMs. The ten-minute Job deadline
+and `Forbid` concurrency apply to historical scans independently of app sync.
+
+```sh
+kubectl -n harbor get cronjob harbor-scan-backfill
+kubectl -n harbor get jobs -l app.kubernetes.io/component=scan-backfill
+kubectl -n harbor logs job/<backfill-job-name>
+```
+
+Verify the Job completed, then check that the submitted reports completed in
+Harbor. Failed Jobs remain visible to the existing Job failure alert. Revert
+the change through GitOps to restore the previous PostSync backfill path.
+
 ## Updates and coverage
 
 AdGuard Home v0.107.80 is staged in the full catalog by its upstream multi-platform

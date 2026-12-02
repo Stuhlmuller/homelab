@@ -456,21 +456,22 @@ class BootstrapTest(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             bootstrap.reconcile(self.client, PASSWORDS)
 
-    def main(self):
+    def main(self, *args):
         output = io.StringIO()
         client_class = bootstrap.Client
         with tempfile.TemporaryDirectory() as directory:
             directory = Path(directory)
             (directory / "admin-password").write_text(ADMIN)
-            for name, filename in bootstrap.SECRET_FILES.items():
-                (directory / filename).write_text(PASSWORDS[name])
             replication = directory / "chainguard-replication.json"
-            replication.write_text(json.dumps(bootstrap.CHAINGUARD_REPLICATION))
+            if not args:
+                for name, filename in bootstrap.SECRET_FILES.items():
+                    (directory / filename).write_text(PASSWORDS[name])
+                replication.write_text(json.dumps(bootstrap.CHAINGUARD_REPLICATION))
             with patch.object(bootstrap, "SECRET_DIRECTORY", directory), \
                     patch.object(bootstrap, "REPLICATION_FILE", replication), \
                     patch.object(bootstrap, "Client", lambda password: client_class(password, self.endpoint)), \
                     contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
-                result = bootstrap.main()
+                result = bootstrap.main(args) if args else bootstrap.main()
         self.assert_no_credentials(output.getvalue())
         return result, output.getvalue()
 
@@ -612,6 +613,8 @@ class BootstrapTest(unittest.TestCase):
                 "sbom_overview": {"scan_status": "Success"}, **changes}
 
     def test_backfill_only_missing_private_image_scans_and_repeat_skips_pending(self):
+        self.reconcile()
+        self.api.requests.clear()
         self.api.repositories = [{"id": 1, "name": "homelab/nested/app"}]
         artifacts = [self.image(1), self.image(2, scan_overview={}),
                      self.image(3, scan_overview=None, media_type="application/vnd.docker.container.image.v1+json")]
@@ -625,14 +628,45 @@ class BootstrapTest(unittest.TestCase):
                       self.image(14, accessories=[{"artifact_id": 13}],
                                  scan_overview={"vulnerability": {"scan_status": "Success"}})]
         self.api.artifacts["nested/app"] = artifacts
-        self.reconcile()
+        self.assertEqual(self.main("--backfill-scans")[0], 0)
         scans = [(path, body) for method, path, body in self.api.requests if path.endswith("/scan")]
         self.assertEqual(scans, [(f"/projects/homelab/repositories/nested%252Fapp/artifacts/sha256:{i:064x}/scan",
                                  {"scan_type": "vulnerability"}) for i in (1, 2, 3)])
+        self.assertEqual(self.mutations(), [("POST", path, body) for path, body in scans])
         self.assertFalse(any(path.startswith("/projects/mirror/repositories") for _, path, _ in self.api.requests))
         self.api.requests.clear()
-        self.reconcile()
+        self.assertEqual(self.main("--backfill-scans")[0], 0)
         self.assertFalse(any(path.endswith("/scan") for _, path, _ in self.api.requests))
+
+    def test_backfill_inventory_failure_does_not_block_policy_bootstrap(self):
+        inventory = "/projects/homelab/repositories"
+        self.api.repositories = [{"id": 1, "name": "homelab/app"}]
+        self.api.override = lambda method, path, body: (
+            (503, None, {}) if path.startswith(inventory) and "/artifacts?" in path else None)
+        result, output = self.main()
+        self.assertEqual(result, 0, output)
+        self.assertFalse(any(path.startswith(inventory) for _, path, _ in self.api.requests))
+        self.api.requests.clear()
+        result, output = self.main("--backfill-scans")
+        self.assertEqual(result, 1)
+        self.assertIn("Harbor scan backfill failed", output)
+        self.assertTrue(any("/artifacts?" in path for _, path, _ in self.api.requests))
+        self.assertEqual(self.mutations(), [])
+
+    def test_backfill_rejects_unverified_private_project_policy(self):
+        self.reconcile()
+        for key in ("public", "auto_scan", "auto_sbom_generation"):
+            with self.subTest(key=key):
+                self.api.requests.clear()
+                metadata = self.api.projects["homelab"]["metadata"]
+                original = metadata[key]
+                metadata[key] = "false" if original == "true" else "true"
+                result, output = self.main("--backfill-scans")
+                self.assertEqual(result, 1)
+                self.assertIn("Harbor private project scan policy is not ready", output)
+                self.assertFalse(any("/repositories" in path for _, path, _ in self.api.requests))
+                self.assertEqual(self.mutations(), [])
+                metadata[key] = original
 
     def test_backfill_paginates_repositories_and_artifacts(self):
         self.api.repositories = [{"id": i, "name": f"homelab/app{i}"} for i in range(1, 102)]
