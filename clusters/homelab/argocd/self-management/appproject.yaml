@@ -31,6 +31,7 @@ spec:
     - ghcr.io/berriai
     - oci://ghcr.io/kagent-dev/kagent/helm/kagent
     - oci://ghcr.io/kagent-dev/kagent/helm/kagent-crds
+    - oci://codeberg.org/k8s-gateway/charts/k8s-gateway
     - ghcr.io/langfuse/langfuse-k8s/charts
     - ghcr.io/multica-ai/charts
     - harbor.stinkyboi.com/mirror/helm

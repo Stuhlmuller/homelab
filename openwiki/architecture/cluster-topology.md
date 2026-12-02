@@ -406,6 +406,25 @@ AdGuard is placed away from `zimaboard-2` to reserve memory for the planned
 Cilium agent and Envoy. Its NFS-backed work volume permits rescheduling to
 another eligible node. Verify the tailnet DNS path after rescheduling.
 
+## Harbor Startup Dependencies
+
+[CoreDNS](../../clusters/homelab/platform/dns/coredns-deployment.yaml),
+[External Secrets](../../clusters/homelab/apps/external-secrets/values.yaml),
+[cert-manager](../../clusters/homelab/apps/cert-manager/values-v1.20.3.yaml),
+and the [NFS provisioner](../../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)
+use upstream digest pins. Harbor needs them to resolve cluster service names,
+read secrets, issue certificates, and provision new NFS claims on a cold
+installation. A bound NFS claim mounts without waiting for the provisioner.
+
+Traefik's registry listener uses the Istio ambient dataplane. Its
+[Istio control plane and CNI](../../IaC/homelab/us-west-2/apps/istio/stack.hcl),
+the [Tailscale operator and generated proxies](../../clusters/homelab/apps/tailscale/values.yaml),
+and the [tailnet DNS resolver](../../IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl)
+also use upstream pins. Argo CD fetches the resolver chart by its reviewed
+Codeberg OCI digest, so the tailnet publisher route can be rebuilt while
+Harbor is offline. See [image mirroring](../../docs/harbor-image-mirroring.md)
+for the remaining bootstrap image and rollout checks.
+
 ## Source Files
 
 - `ONBOARDING.md`
