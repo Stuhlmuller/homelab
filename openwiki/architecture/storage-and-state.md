@@ -602,6 +602,12 @@ removal, but provide neither off-node backup nor automatic failover. The 10 Gi
 capacity is a scheduling declaration, not a filesystem quota. Back up the
 runtime independently before relying on recovery from node or disk failure.
 
+The [retained workspace claim](../../clusters/homelab/apps/multica/runtime-storage.yaml)
+stages a QNAP target for workspace files. Before migration, stop workspace
+writers and verify the copy, Git ownership checks, and file permissions under
+the export identity. The OpenCode session database uses SQLite WAL and needs
+its own storage migration.
+
 The latest rscstore recovery preserves the unreplayable 2026-08-26 DuckDB WAL
 by renaming it on the retained PVC before starting from the last valid
 checkpoint. A new completion marker leaves the earlier 2026-08-21 recovery
