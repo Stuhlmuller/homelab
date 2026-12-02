@@ -32,6 +32,7 @@ class QnapProbe(unittest.TestCase):
 
     def test_verified_writer_and_guest_mode(self):
         self.assertEqual(self.expected_writer, self.writer)
+        self.assertEqual(self.reader, "zimaboard-2")
         self.verify(self.payload, self.metadata(), self.expected_writer, self.reader, self.hour)
 
     def test_invalid_payloads(self):
