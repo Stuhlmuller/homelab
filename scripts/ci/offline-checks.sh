@@ -497,17 +497,27 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
   jq -e '
     [.[] | select(.kind == "PersistentVolumeClaim" and .metadata.name == "data-media-postgres-0")] as $claims |
     [.[] | select(.kind == "CronJob" and .metadata.name == "media-postgres-backup")] as $backups |
+    [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "media-postgres-backup")] as $backup_policies |
     [.[] | select(.kind == "CronJob" and .metadata.name == "media-postgres-restore-verification")] as $restores |
     [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "media-postgres-restore-verification")] as $policies |
+    $backups[0].spec.jobTemplate.spec.template.spec as $backup |
     $restores[0].spec.jobTemplate.spec.template as $restore |
     ($claims | length) == 1 and
     ($backups | length) == 1 and
+    ($backup_policies | length) == 1 and
     $claims[0].metadata.annotations["argocd.argoproj.io/sync-options"] == "Prune=false,Delete=false" and
     $claims[0].spec.storageClassName == "nfs-default" and
     $claims[0].spec.resources.requests.storage == "20Gi" and
-    any($backups[0].spec.jobTemplate.spec.template.spec.volumes[];
-      .persistentVolumeClaim.claimName == "data-media-postgres-0"
-    ) and
+    [$backup.volumes[].persistentVolumeClaim.claimName | select(. != null)] == ["data-media-postgres-0"] and
+    $backup.nodeSelector == null and
+    any($backup.volumes[]; .secret.secretName == "media-postgres-auth") and
+    any($backup.volumes[]; .name == "work" and .emptyDir.medium == "Memory") and
+    ($backup.containers[0].command[2] | contains("host=media-postgres.media.svc.cluster.local")) and
+    ([$backup_policies[0].spec.egress[].ports[] | [.protocol, .port]] ==
+      [["TCP", 5432], ["UDP", 53], ["TCP", 53]]) and
+    $backup_policies[0].spec.egress[0].to[0].podSelector.matchLabels["app.kubernetes.io/name"] == "media-postgres" and
+    $backup_policies[0].spec.egress[1].to[0].namespaceSelector.matchLabels["kubernetes.io/metadata.name"] == "kube-system" and
+    $backup_policies[0].spec.egress[1].to[0].podSelector.matchLabels["k8s-app"] == "kube-dns" and
     ($restores | length) == 1 and
     ($policies | length) == 1 and
     $restores[0].spec.concurrencyPolicy == "Forbid" and

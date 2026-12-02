@@ -180,8 +180,10 @@ kubectl -n media get job -l app.kubernetes.io/name=media-postgres-backup
 ```
 
 Require a Ready local Pod on `acer`, only that Pod in the Service endpoints,
-all six application databases, writable SQL access, and a verified scheduled
-backup. Test indexer searches in Prowlarr, Sonarr and Radarr. Use the
+all six application databases, writable SQL access, and a completed scheduled
+backup with seven checksum successes. The backup uses the Service endpoint and
+mounts only the QNAP PVC for persistent storage. Test indexer searches in
+Prowlarr, Sonarr and Radarr. Use the
 [database restore procedure](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/media-postgres/README.md#backup-and-restore)
 for recovery; preserve both claims.
 
