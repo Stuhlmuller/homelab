@@ -1359,16 +1359,13 @@ reconciliation, publication, or node authentication. Private `homelab` artifacts
 retain their existing authentication/signing contract.
 
 The webhook accepts a digest-only Harbor mirror reference when its repository
-and digest match a reviewed catalog entry. Kiali uses this reference format.
+and digest match a reviewed catalog entry.
 
-The staged [Octelium service-proxy rollout](../../clusters/homelab/apps/octelium-enterprise/harbor-generated-rollout.yaml)
-is a suspended Job in the final Argo sync wave. After authenticated image pulls
-and webhook readiness pass, a protected change can unsuspend the Job. It starts
-with a server dry-run proving the reviewed vigil image rewrite. The Job rolls
-active ConfigMap-owned proxies one at a time, waiting for Ready Harbor-image
-Pods and the exit of old upstream Pods. A retry waits on the existing rollout
-marker before advancing. Check Job completion and the live Pod inventory after
-sync. Argo tracks the resource separately from its long-running work.
+Argo reconciles the pinned Octelium manifests. Octelium owns the generated
+service-proxy Deployments. Their controllers pass each new Pod through the
+[admission webhook](../../clusters/homelab/platform/image-policy/image-rewrite.yaml)
+on creation. Existing Pods keep their image until normal replacement. Record
+the live image inventory and Pod readiness after reconciliation.
 
 The [first copy](https://github.com/Stuhlmuller/homelab/actions/runs/36382200622)
 and [retry](https://github.com/Stuhlmuller/homelab/actions/runs/36388691071)

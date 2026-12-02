@@ -398,6 +398,12 @@ class RolloutTest(unittest.TestCase):
                 "op": "add", "path": "/machine/registries/config", "value": other_config,
             })
 
+    def test_admission_activation_rejects_scoped_public_receipt(self):
+        run = {"head_branch": "main", "head_sha": SHA, "event": "workflow_dispatch",
+               "status": "completed", "conclusion": "success", "display_title": f"Mirror n8n @ {SHA}"}
+        with self.assertRaisesRegex(RuntimeError, "No successful full-catalog"):
+            rollout.verify_publication(SHA, [{"workflow_runs": [run]}])
+
     def test_authenticated_receipt_uses_a_private_header_file(self):
         password = "fixture"
         with tempfile.TemporaryDirectory() as temporary:
