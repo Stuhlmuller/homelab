@@ -1090,8 +1090,7 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/cordium-runner-credentials.yml:static-policy' \
     '.github/workflows/cordium-runner-publish.yml:publish' \
     '.github/workflows/cordium-runner-publish.yml:published-digests' \
-    '.github/workflows/deluge-vpn-image.yml:publish' \
-  '.github/workflows/cordium-runner-publish.yml:test-build' \
+    '.github/workflows/cordium-runner-publish.yml:test-build' \
     '.github/workflows/deluge-vpn-credentials.yml:credential' \
     '.github/workflows/deluge-vpn-credentials.yml:static-policy' \
     '.github/workflows/deluge-vpn-image.yml:published-digest' \
