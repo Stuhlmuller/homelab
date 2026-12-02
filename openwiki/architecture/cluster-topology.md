@@ -343,6 +343,14 @@ and addresses the version-independent condition in
 It cannot revive an unreachable kubelet; the NotReady workers still require an
 operator reboot or physical recovery before GitOps can roll out this hardening.
 
+The Multus installer and daemon pull the same digest from upstream GHCR.
+Harbor Core needs Multus to create a pod, so pulling the CNI from Harbor can
+stall recovery even when the image layers are already cached. The Cilium
+coexistence trial installs the declared Multus manifest and checks both
+admitted image references before waiting for the DaemonSet. After a rollout,
+verify four Ready Multus pods, the Harbor registry authentication challenge,
+and ready Octelium service proxy endpoints.
+
 ## Staged Cilium Migration
 
 The [platform-cilium Terragrunt stack](../../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)
