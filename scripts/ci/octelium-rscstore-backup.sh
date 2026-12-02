@@ -19,14 +19,14 @@ if [[ "$phase" == cleanup ]]; then
 fi
 [[ "${BACKUP_STAGE:-}" == preflight || "${BACKUP_STAGE:-}" == backup ]]
 [[ "${EXPECTED_SHA:-}" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "${GITHUB_SHA:-}" &&
-   "$EXPECTED_SHA" == "${GITHUB_WORKFLOW_SHA:-}" && "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-bash scripts/ci/terragrunt-current-main.sh
+   "$EXPECTED_SHA" == "${GITHUB_WORKFLOW_SHA:-}" && "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]] || exit 41
+bash scripts/ci/terragrunt-current-main.sh --diagnostic-status
 
 if [[ "$phase" == init ]]; then
   mkdir -m 0700 -- "$workspace"
   exit 0
 fi
-[[ -d "$workspace" && ! -L "$workspace" && "$(stat -c %a "$workspace")" == 700 ]]
+[[ -d "$workspace" && ! -L "$workspace" && "$(stat -c %a "$workspace")" == 700 ]] || exit 44
 
 if [[ "$phase" == authorize || "$phase" == publish ]]; then
   aws_cli="$(command -v aws)"
@@ -77,10 +77,12 @@ else
 fi
 
 if [[ "$phase" == cluster ]]; then
-  : "${OCTELIUM_AUTH_TOKEN:?missing dedicated Kubernetes transport credential}"
-  : "${RSCSTORE_TALOS_TOKEN:?missing dedicated Talos relay credential}"
-  : "${RSCSTORE_TALOSCONFIG_B64:?missing dedicated Talos client configuration}"
+  [[ -n "${OCTELIUM_AUTH_TOKEN:-}" && -n "${RSCSTORE_TALOS_TOKEN:-}" &&
+     -n "${RSCSTORE_TALOSCONFIG_B64:-}" ]] || exit 42
+  # Setup failures remain private. Return only the stage to the workflow.
+  trap 'exit 44' ERR
   install -m 0700 -d "$workspace/cluster-home" "$workspace/bin" "$workspace/octelium"
+  trap 'exit 43' ERR
   export KUBE_API_SERVER_URL=https://kubernetes-api-ci.stinkyboi.com
   env -u KUBECONFIG HOME="$workspace/cluster-home" bash scripts/ci/install-kubeconfig.sh
   export KUBECONFIG="$workspace/cluster-home/.kube/config"
@@ -116,6 +118,7 @@ for _ in range(30):
 else:
     raise SystemExit("Talos relay did not become ready")
 PY
+  trap - ERR
   capture_mode="preflight-actions"
   storage_args=()
   if [[ "$BACKUP_STAGE" == backup ]]; then

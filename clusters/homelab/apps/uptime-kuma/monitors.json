@@ -69,9 +69,9 @@
     },
     {
       "id": "media-backup",
-      "lifecycle": "active",
-      "source": "IaC/homelab/us-west-2/apps/media-backup/stack.hcl",
-      "reason": "Daily read-only QNAP media backup to S3 using short-lived Roles Anywhere sessions; initial backup acceptance remains pending until completion.",
+      "lifecycle": "retired",
+      "source": "docs/media-cloud-backup.md",
+      "reason": "Retired the dedicated Restic media backup. Kuma keeps the paused freshness monitor and its history.",
       "monitorIds": [
         "media-backup-freshness"
       ]
@@ -909,9 +909,9 @@
     "intervalSeconds": 60,
     "timeoutSeconds": 10,
     "retries": 1,
-    "enabled": true,
-    "meaning": "The daily 05:30 America/Los_Angeles backup is enabled and has completed successfully within 36 hours.",
-    "limitations": "A successful scheduled Job proves backup command completion, not restoration of every file. This alarm remains down until the first scheduled full backup completes; the initial multi-terabyte upload can take days.",
+    "enabled": false,
+    "meaning": "Historical record of the retired media backup schedule and its 36-hour success threshold.",
+    "limitations": "The monitor is paused and its history covers only the former Restic workload.",
     "sourceSignals": [
       {
         "metric": "kube_cronjob_spec_suspend",

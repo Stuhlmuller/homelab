@@ -95,6 +95,10 @@ spec:
               app.kubernetes.io/component: bootstrap
         - podSelector:
             matchLabels:
+              app.kubernetes.io/name: harbor
+              app.kubernetes.io/component: scan-backfill
+        - podSelector:
+            matchLabels:
               app.kubernetes.io/name: harbor-vulnerability-exporter
       ports:
         - {protocol: TCP, port: 8080}
