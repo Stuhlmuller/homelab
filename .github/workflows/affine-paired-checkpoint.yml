@@ -15,6 +15,8 @@ on:
         type: string
 
 permissions: {}
+env:
+  KUBE_API_SERVER_URL: https://kubernetes-api-ci.stinkyboi.com
 concurrency:
   group: affine-paired-checkpoint-production
   cancel-in-progress: false
@@ -39,7 +41,6 @@ jobs:
     env:
       EXPECTED_SHA: ${{ inputs.expected_sha }}
       EXPECTED_BINDINGS_SHA256: ${{ inputs.expected_bindings_sha256 }}
-      KUBE_API_SERVER_URL: https://kubernetes-api-ci.stinkyboi.com
     steps:
       - name: Check Out Reviewed Revision
         uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
@@ -64,12 +65,20 @@ jobs:
         env:
           OCTELIUM_AUTH_TOKEN: ${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}
         run: |
+          private_log="$(mktemp)"
+          trap 'rm -f "$private_log"' EXIT
+          if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
           set -euo pipefail
           umask 077
-          nix develop --command bash -euc '
-            bash scripts/ci/install-kubeconfig.sh
-            python3 -I scripts/ci/affine-checkpoint.py capture "$RUNNER_TEMP/affine-checkpoint"
-          ' >"$RUNNER_TEMP/affine-capture.log" 2>&1
+          bash scripts/ci/install-kubeconfig.sh
+          trap 'rm -f "$HOME/.kube/config"' EXIT
+          python3 -I scripts/ci/affine-checkpoint.py capture "$RUNNER_TEMP/affine-checkpoint"
+          EOF
+          then
+            echo "::error::AFFiNE capture failed; private diagnostics withheld."
+            exit 1
+          fi
+          echo "AFFiNE capture passed; private diagnostics withheld."
 
       - name: Recheck Current Main
         run: bash scripts/ci/terragrunt-current-main.sh
@@ -92,27 +101,47 @@ jobs:
 
       - name: Publish and Restore Exact Versions
         run: |
+          private_log="$(mktemp)"
+          trap 'rm -f "$private_log"' EXIT
+          if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
           set -euo pipefail
           umask 077
           profile_home="$RUNNER_TEMP/affine-checkpoint/aws-home"
           install -m 0700 -d "$profile_home/.aws"
-          printf '[affine-checkpoint]\naws_access_key_id=%s\naws_secret_access_key=%s\naws_session_token=%s\n' \
-            "$AWS_ACCESS_KEY_ID" "$AWS_SECRET_ACCESS_KEY" "$AWS_SESSION_TOKEN" >"$profile_home/.aws/credentials"
-          nix develop --command env HOME="$profile_home" python3 -I scripts/ci/affine-checkpoint.py \
-            verify "$RUNNER_TEMP/affine-checkpoint" >"$RUNNER_TEMP/affine-restore.log" 2>&1
+          printf '[affine-checkpoint]\naws_access_key_id=%s\naws_secret_access_key=%s\naws_session_token=%s\n' "$AWS_ACCESS_KEY_ID" "$AWS_SECRET_ACCESS_KEY" "$AWS_SESSION_TOKEN" >"$profile_home/.aws/credentials"
+          HOME="$profile_home" python3 -I scripts/ci/affine-checkpoint.py verify "$RUNNER_TEMP/affine-checkpoint"
+          EOF
+          then
+            echo "::error::AFFiNE isolated restore failed; private diagnostics withheld."
+            exit 1
+          fi
+          echo "AFFiNE isolated restore passed; private diagnostics withheld."
 
-      - name: Recheck Fence and Publish Recovery Locator
+      - name: Recheck Fence
+        env:
+          OCTELIUM_AUTH_TOKEN: ${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}
         run: |
+          private_log="$(mktemp)"
+          trap 'rm -f "$private_log"' EXIT
+          if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
           set -euo pipefail
           umask 077
-          nix develop --command python3 -I scripts/ci/affine-checkpoint.py confirm \
-            "$RUNNER_TEMP/affine-checkpoint" >"$RUNNER_TEMP/affine-receipt" 2>"$RUNNER_TEMP/affine-confirm.log"
-          grep -Ex 'Verified AFFiNE paired checkpoint [0-9]{8}T[0-9]{6}Z-[0-9a-f]{64} at [0-9a-f]{40}; marker version [a-zA-Z0-9._~+/=-]+' \
-            "$RUNNER_TEMP/affine-receipt" >>"$GITHUB_STEP_SUMMARY"
+          bash scripts/ci/install-kubeconfig.sh
+          trap 'rm -f "$HOME/.kube/config"' EXIT
+          python3 -I scripts/ci/affine-checkpoint.py confirm "$RUNNER_TEMP/affine-checkpoint" >"$RUNNER_TEMP/affine-receipt"
+          EOF
+          then
+            echo "::error::AFFiNE fence verification failed; private diagnostics withheld."
+            exit 1
+          fi
+          echo "AFFiNE fence verification passed; private diagnostics withheld."
+
+      - name: Publish Recovery Locator
+        run: |
+          set -euo pipefail
+          test "$(wc -l <"$RUNNER_TEMP/affine-receipt")" -eq 1
+          grep -Ex 'Verified AFFiNE paired checkpoint [0-9]{8}T[0-9]{6}Z-[0-9a-f]{64} at [0-9a-f]{40}; marker version [a-zA-Z0-9._~+/=-]+' "$RUNNER_TEMP/affine-receipt" >>"$GITHUB_STEP_SUMMARY"
 
       - name: Remove Private Capture and Restore Files
         if: always()
-        run: |
-          rm -rf -- "${RUNNER_TEMP:?}/affine-checkpoint"
-          rm -f -- "$RUNNER_TEMP/affine-capture.log" "$RUNNER_TEMP/affine-restore.log" \
-            "$RUNNER_TEMP/affine-confirm.log" "$RUNNER_TEMP/affine-receipt" "$HOME/.kube/config"
+        run: rm -rf -- "${RUNNER_TEMP:?}/affine-checkpoint" "$RUNNER_TEMP/affine-receipt"

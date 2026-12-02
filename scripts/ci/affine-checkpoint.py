@@ -214,10 +214,12 @@ def restore(backup, root):
     require(re.fullmatch("[0-9a-f]{64}", container), "invalid isolated restore container")
     try:
         for _ in range(60):
-            if subprocess.run(["docker", "exec", container, "pg_isready", "-U", "restore_admin"],
+            if subprocess.run(["docker", "exec", container, "pg_isready", "-h", "127.0.0.1", "-U", "restore_admin"],
                               timeout=5, stdout=subprocess.DEVNULL).returncode == 0:
                 break
             time.sleep(1)
+        else:
+            raise ValueError("isolated restore database did not become ready")
         prefix = ["docker", "exec", "-i", container]
         for name, args in [
             ("globals.sql", ["psql", "-X", "-v", "ON_ERROR_STOP=1", "-U", "restore_admin", "-d", "postgres"]),
