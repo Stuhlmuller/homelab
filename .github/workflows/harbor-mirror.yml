@@ -1,7 +1,7 @@
 name: Mirror Kubernetes Images To Harbor
 run-name: Mirror ${{ inputs.image_scope || 'all' }} @ ${{ github.sha }}
 
-# checkov:skip=CKV_GHA_7: expected_sha binds reviewed current main; image_scope selects only fixed all/Fleet/Bazarr/Mastodon/Traefik/Chainguard/Harbor/Renovate/n8n/DNS/LiteLLM/Prometheus/Immich/Kuma/AdGuard/Cilium/kagent/Image Updater canary/Bazel cache/Home Assistant/Homepage/AFFiNE/Argo CD/Cleanuparr/media backup inventories with exact destinations and verification.
+# checkov:skip=CKV_GHA_7: expected_sha binds reviewed current main; image_scope selects only fixed all/Fleet/Bazarr/Mastodon/Traefik/Chainguard/Harbor/Renovate/n8n/DNS/LiteLLM/Prometheus/Immich/Kuma/AdGuard/Cilium/kagent/Image Updater canary/Bazel cache/Home Assistant/Homepage/AFFiNE/Argo CD/Cleanuparr/Maintainerr inventories with exact destinations and verification.
 on:
   workflow_dispatch:
     inputs:
@@ -14,7 +14,7 @@ on:
         required: true
         default: all
         type: choice
-        options: [all, fleet, bazarr, mastodon, traefik, chainguard, harbor, renovate, n8n, dns, litellm, prometheus, immich, uptime-kuma, adguard, cilium, kagent, image-updater-canary, bazel-cache, home-assistant, homepage, affine, argocd, cleanuparr, media-backup]
+        options: [all, fleet, bazarr, mastodon, traefik, chainguard, harbor, renovate, n8n, dns, litellm, prometheus, immich, uptime-kuma, adguard, cilium, kagent, image-updater-canary, bazel-cache, home-assistant, homepage, affine, argocd, cleanuparr, maintainerr]
 
 permissions: {}
 
@@ -97,21 +97,11 @@ jobs:
           primary-key: nix-develop-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
           restore-prefixes-first-match: nix-develop-${{ runner.os }}-
 
-      - name: Verify Current Main Commit Before Credentials
+      - name: Verify Publication Source Before Credentials
         env:
-          ACTUAL_REF: ${{ github.ref }}
-          ACTUAL_SHA: ${{ github.sha }}
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           IMAGE_SCOPE: ${{ inputs.image_scope || 'all' }}
-        run: |
-          set -euo pipefail
-          case "$IMAGE_SCOPE" in all|fleet|bazarr|mastodon|traefik|chainguard|harbor|renovate|n8n|dns|litellm|prometheus|immich|uptime-kuma|adguard|cilium|kagent|image-updater-canary|bazel-cache|home-assistant|homepage|affine|argocd|cleanuparr|media-backup) ;; *) exit 2 ;; esac
-          test "${ACTUAL_REF}" = refs/heads/main
-          [[ "${ACTUAL_SHA}" =~ ^[0-9a-f]{40}$ ]]
-          test "${ACTUAL_SHA}" = "${EXPECTED_SHA}"
-          test "$(git rev-parse HEAD)" = "${ACTUAL_SHA}"
-          current_main_sha="$(git ls-remote https://github.com/Stuhlmuller/homelab.git refs/heads/main | cut -f1)"
-          test "${ACTUAL_SHA}" = "${current_main_sha}"
+        run: bash scripts/ci/harbor-publication-source.sh "$IMAGE_SCOPE"
 
       - name: Install Verified Tailscale Client
         run: |
@@ -237,8 +227,8 @@ jobs:
             affine)
               bash scripts/ci/harbor-publish.sh mirror-affine --tailscale
               ;;
-            media-backup)
-              bash scripts/ci/harbor-publish.sh mirror-media-backup --tailscale
+            maintainerr)
+              bash scripts/ci/harbor-publish.sh mirror-maintainerr --tailscale
               ;;
             cleanuparr)
               bash scripts/ci/harbor-publish.sh mirror-cleanuparr --tailscale
@@ -253,7 +243,7 @@ jobs:
           esac
           EOF
           then
-            if [[ -f "$public_status" ]] && sha256sum --check --status <<<'36a4827c249486dfc47cfaf0e8201bb66f6ce07c7739ff066e80aa26a06ef5b6  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+            if [[ -f "$public_status" ]] && sha256sum --check --status <<<'c75ad5361a9964ed7d62fa52ed5bfcfff18736e0bb382d105d50a655eb545dfc  scripts/ci/harbor-publish.sh' 2>/dev/null; then
               cat "$public_status"
             fi
             echo "::error::Harbor mirror failed; private transport and registry output withheld."

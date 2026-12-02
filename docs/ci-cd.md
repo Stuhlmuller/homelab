@@ -36,17 +36,19 @@ prose does not change pipeline behavior.
   commit statuses, so pull-request code cannot forge the protected native
   Chainguard receipt provenance status. Repository-specific blocking checks
   remain in `Terragrunt Gate` and `validate`.
-- `Terragrunt Plan` runs on pull requests targeting `main`. Its unprivileged static job
-  detects live-plan scope, runs static checks, Checkov, and rendered Conftest
-  policies. This job also owns the PR's signed offline Nix checks. The
-  `validate` workflow verifies those same outputs on pushes to `main`.
+- `Terragrunt Plan` runs on pull requests targeting `main`. Its unprivileged
+  scope job detects whether the protected live plan is needed.
   Only trusted same-repository changes to the plan workflow,
   `IaC/**`, flake inputs, OpenTofu/Terragrunt policy inputs, or live-plan helper
   scripts enter the protected `homelab-plan` environment, connect through
   Octelium, and stream the live Terragrunt plan to the Actions log. Other
   changes skip the protected live job. The always-present `Terragrunt Gate`
-  checks the static result and the expected live job result. It records why
+  checks scope detection and the expected live job result. It records why
   the live job was skipped and rejects runtime changes from forks.
+- The required `validate / repo` job verifies signed offline Nix outputs on
+  pull requests and pushes to `main`. On pull requests it also runs static
+  checks, including Checkov and rendered Conftest policies, in parallel with
+  Terragrunt Plan.
 - `validate` compares the PR merge tree with the event's base commit before
   scheduling the isolated image admission, network enforcement, and Harbor
   Core runtime checks. Each check runs for its own inputs and shared flake
@@ -308,6 +310,11 @@ checks remain fresh.
   retiree it saves the binary destroy plan and JSON, checks the JSON against
   current Conftest policy, verifies the current main commit, and replays the
   same saved plan. Missing plans or policy rejections stop the apply.
+- For a single Application retirement, dispatch with `retire_argocd_app` set to
+  the exact removed app name. The saved plan can delete only that Application.
+  A live Application must already have the Argo CD cascading-deletion
+  finalizer. This dispatch skips the other affected units and leaves the full
+  apply checkpoint in place.
 - The full apply reconciles affected units in order. It handles retirements
   first, then backup storage, Argo CD bootstrap, SSM and Langfuse storage,
   node labels, AzureAD, Argo CD registrations, and Kubernetes Secrets.
@@ -315,18 +322,13 @@ checks remain fresh.
   prerequisite first. Explicit manual dispatches can still reconcile their
   requested unit when the comparison range is empty.
 
-## Terragrunt Gate Ruleset Rollout
+## Terragrunt Gate Verification
 
-1. Merge the workflow change while `Terragrunt Gate` is not required.
-2. From the merged `main` workflow, observe a same-repository PR with no live
-   inputs. `Static Policy And Security Checks` and `Terragrunt Gate` must
-   pass, and `Terragrunt Plan` must be skipped.
-3. Observe a trusted PR with live inputs. `Terragrunt Gate` must remain blocked until the protected
-   `Terragrunt Plan` succeeds. A fork must emit the gate without receiving the
-   protected environment or a write token.
-4. Add the exact `Terragrunt Gate` Actions context to ruleset `14700233` without
-   changing its existing checks, then refresh a no-live-plan PR and confirm the
-   strict ruleset does not deadlock.
+Ruleset `14700233` requires both `repo` and `Terragrunt Gate`. A PR without
+live inputs must pass both checks with the protected plan skipped. A trusted
+PR with live inputs must pass the protected plan before its Terragrunt Gate
+can succeed. Forks run repository validation and emit the gate without
+receiving the protected environment or a write token.
 
 References:
 
@@ -671,7 +673,9 @@ The reconciliation step keeps raw output private. Its fixed exit codes
 identify the failed phase: 10 missing catalog credential, 11 catalog
 selection or temporary setup, 12 pinned CLI preparation, 13 login, 14
 current-main verification, 15 initial apply, 16 repeat apply, and 17
-non-empty repeat diff.
+non-empty repeat diff. Octelium login returns 18 for unauthenticated,
+19 for permission denied, 20 for unavailable or deadline exceeded, and 21
+for invalid arguments. Other login failures keep code 13.
 
 This lane does not run Terragrunt or advance its successful full-apply
 checkpoint. Roll back through a PR that restores the prior Policies or Services,

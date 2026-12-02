@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: image-updater-busybox-canary
+  namespace: automation
+  annotations:
+    checkov.io/skip1: CKV_K8S_43=Harbor image coverage permits the mutable BusyBox alias only for this canary with a selected catalog digest.
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: image-updater-busybox-canary
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: image-updater-busybox-canary
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: busybox
+          image: harbor.stinkyboi.com/mirror/docker.io/library/busybox:issue-1846-canary
+          imagePullPolicy: Always
+          command: ["/bin/sleep", "86400"]
+          livenessProbe:
+            exec:
+              command: ["/bin/busybox", "pidof", "sleep"]
+          readinessProbe:
+            exec:
+              command: ["/bin/busybox", "pidof", "sleep"]
+          resources:
+            requests:
+              cpu: 5m
+              memory: 8Mi
+            limits:
+              cpu: 25m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]

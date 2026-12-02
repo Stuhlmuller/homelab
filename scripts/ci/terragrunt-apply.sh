@@ -8,7 +8,6 @@ repo_root="$(pwd)"
 source "${script_dir}/terragrunt-filter-base.sh"
 
 cleanup_dirs=()
-ssm_prerequisites_applied=false
 
 cleanup_temp_dirs() {
   local temp_dir
@@ -51,6 +50,8 @@ exclude_other_affected_units() {
 }
 
 destroy_deleted_terragrunt_units() {
+  local retire_app="${1:-}"
+  local guarded_app live_app
   local deleted_units=()
   local deleted_unit_paths
   local unit_dir source_dir plan_dir plan_file json_file index
@@ -61,6 +62,10 @@ destroy_deleted_terragrunt_units() {
     echo "Unable to determine deleted Terragrunt units; refusing to apply." >&2
     return 1
   fi
+  if [[ -n "$retire_app" ]]; then
+    deleted_unit_paths="$(terragrunt_retired_argocd_app_path "$retire_app" "$deleted_unit_paths")" || return 1
+  fi
+
   while IFS= read -r unit_dir; do
     [[ -n "$unit_dir" ]] && deleted_units+=("$unit_dir")
   done <<<"$deleted_unit_paths"
@@ -98,12 +103,33 @@ destroy_deleted_terragrunt_units() {
       return 1
     fi
     conftest test --policy "${repo_root}/policy" --output github "$json_file" || return 1
+    guarded_app="$retire_app"
+    if [[ "$unit_dir" == IaC/live/argocd-apps/kiali ]]; then
+      guarded_app=kiali
+    elif [[ "$unit_dir" == IaC/live/argocd-apps/media-backup ]]; then
+      guarded_app=media-backup
+    fi
+    if [[ -n "$guarded_app" ]]; then
+      live_app="$(kubectl -n argocd get application "$guarded_app" --ignore-not-found -o json |
+        jq -c '{apiVersion, kind, metadata: (.metadata | {name, namespace, finalizers})}')" || return 1
+      if [[ "$guarded_app" == kiali && -n "$live_app" ]]; then
+        terragrunt_kiali_teardown_complete || return 1
+      fi
+      if ! terragrunt_retired_argocd_app_plan "$guarded_app" "${live_app:-null}" "$json_file"; then
+        echo "Retirement plan must delete only the selected Application with cascading deletion enabled." >&2
+        return 1
+      fi
+    fi
     echo "::endgroup::"
   done
 
   for index in "${!source_dirs[@]}"; do
     echo "::group::Deleted Terragrunt unit state destroy: ${deleted_units[index]}"
     verify_current_main_commit
+    if [[ "${deleted_units[index]}" == IaC/live/argocd-apps/media-backup ]]; then
+      terragrunt_reconcile_media_owners || return 1
+      verify_current_main_commit
+    fi
     exclude_other_affected_units "${source_dirs[index]}"
     terragrunt run --all --non-interactive --filter-affected "${exclusions[@]}" --filter-allow-destroy \
       --out-dir "${plan_dirs[index]}/binary" -- apply -no-color
@@ -165,7 +191,6 @@ plan_and_apply_ssm_prerequisites() {
     verify_current_main_commit
     terragrunt apply -no-color plan.out
   )
-  ssm_prerequisites_applied=true
   echo "::endgroup::"
 }
 
@@ -207,36 +232,6 @@ plan_and_apply_application_backup_storage() {
   )
 }
 
-verify_media_backup_prerequisites() {
-  echo "::group::Media backup prerequisites"
-  kubectl get namespace media -o name >/dev/null
-  kubectl -n argocd get appproject homelab-workloads -o json | jq -e '
-    .spec |
-    (.sourceRepos | index("https://github.com/Stuhlmuller/homelab.git") != null) and
-    any(.destinations[]; .namespace == "media" and .server == "https://kubernetes.default.svc")
-  ' >/dev/null
-  kubectl -n argocd get applications cert-manager platform-storage external-secrets -o json | jq -e '
-    (.items | length == 3) and
-    all(.items[]; .status.sync.status == "Synced" and .status.health.status == "Healthy")
-  ' >/dev/null
-  kubectl wait --for=condition=Established --timeout=0s \
-    crd/certificates.cert-manager.io crd/issuers.cert-manager.io \
-    crd/externalsecrets.external-secrets.io crd/clustersecretstores.external-secrets.io
-  kubectl wait --for=condition=Ready --timeout=0s clustersecretstore/aws-ssm
-  kubectl get clustersecretstore aws-ssm -o json | jq -e '
-    any(.spec.conditions[]?.namespaces[]?; . == "media")
-  ' >/dev/null
-  kubectl -n media get pvc media-movies media-tv -o json | jq -e '
-    (.items | length == 2) and all(.items[]; .status.phase == "Bound")
-  ' >/dev/null
-  # IAM Roles Anywhere and its trust material are administrator-owned. The
-  # workload CI role only consumes the operator-created runtime contracts.
-  kubectl -n media get configmap homelab-media-backup-runtime -o json | jq -e '
-    .data.repository == "s3:s3.us-east-1.amazonaws.com/homelab-media-backups-716182248480-us-east-1/restic/"
-  ' >/dev/null
-  echo "::endgroup::"
-}
-
 plan_and_apply_argocd_apps() {
   local filters=() plan_json_files=()
   local live_apps=""
@@ -268,18 +263,6 @@ plan_and_apply_argocd_apps() {
     return
   fi
 
-  if [[ -z "${TERRAGRUNT_ARGOCD_APP:-}" ]]; then
-    for app_unit in "${filters[@]}"; do
-      if [[ "$app_unit" == "./media-backup/argocd" ]]; then
-        verify_media_backup_prerequisites
-        if [[ "$ssm_prerequisites_applied" == false ]]; then
-          plan_and_apply_ssm_prerequisites
-        fi
-        break
-      fi
-    done
-  fi
-
   plan_dir="$(mktemp -d "${RUNNER_TEMP:-/tmp}/terragrunt-argocd-apps.XXXXXX")"
   cleanup_dirs+=("$plan_dir")
   (
@@ -301,6 +284,13 @@ plan_and_apply_argocd_apps() {
   python3 -I scripts/ci/argocd-registration-plan-check.py \
     --existing-only "$existing_argocd_only" "${plan_json_files[@]}"
 
+  for app_unit in "${filters[@]}"; do
+    if [[ "$app_unit" == "./descheduler/argocd" ]]; then
+      python3 -I scripts/ci/descheduler-release-check.py --activation-preflight
+      break
+    fi
+  done
+
   (
     cd IaC/homelab/us-west-2/apps
     verify_current_main_commit
@@ -321,7 +311,7 @@ esac
 backup_storage_scope="${TERRAGRUNT_APPLICATION_BACKUP_STORAGE:-false}"
 case "$backup_storage_scope" in
   true)
-    [[ -z "${TERRAGRUNT_ARGOCD_APP:-}" && "${TERRAGRUNT_REPAIR_ARGOCD_APP_STATE:-false}" == false && "$existing_argocd_only" == false ]] || {
+    [[ -z "${TERRAGRUNT_ARGOCD_APP:-}" && -z "${TERRAGRUNT_RETIRE_ARGOCD_APP:-}" && "${TERRAGRUNT_REPAIR_ARGOCD_APP_STATE:-false}" == false && "$existing_argocd_only" == false ]] || {
       echo "The backup-storage scope cannot be combined with an Argo CD target, existing-only mode or state repair." >&2
       exit 2
     }
@@ -338,14 +328,22 @@ if [[ "$backup_storage_scope" == true ]]; then
   exit 0
 fi
 
+if [[ -n "${TERRAGRUNT_RETIRE_ARGOCD_APP:-}" ]]; then
+  if [[ "${GITHUB_EVENT_NAME:-}" != workflow_dispatch ||
+        -n "${TERRAGRUNT_ARGOCD_APP:-}" || "$existing_argocd_only" != false ||
+        "${TERRAGRUNT_REPAIR_ARGOCD_APP_STATE:-false}" != false ]]; then
+    echo "Application retirement requires a protected dispatch without another apply scope." >&2
+    exit 2
+  fi
+  affected_units="$(terragrunt_affected_units)"
+  destroy_deleted_terragrunt_units "$TERRAGRUNT_RETIRE_ARGOCD_APP"
+  exit 0
+fi
+
 repair_argocd_app_state_unit="$(
   cd IaC/homelab/us-west-2/apps
   terragrunt_argocd_app_state_repair_unit
 )"
-if [[ "${TERRAGRUNT_ARGOCD_APP:-}" == "media-backup" ]]; then
-  (cd IaC/homelab/us-west-2/apps && terragrunt_argocd_app_filter) >/dev/null
-  verify_media_backup_prerequisites
-fi
 if [[ "${TERRAGRUNT_ARGOCD_APP:-}" == "langfuse" || "${TERRAGRUNT_ARGOCD_APP:-}" == "litellm" || "${TERRAGRUNT_ARGOCD_APP:-}" == "fleet" || "${TERRAGRUNT_ARGOCD_APP:-}" == "mastodon" || "${TERRAGRUNT_ARGOCD_APP:-}" == "traefik" || "${TERRAGRUNT_ARGOCD_APP:-}" == "codex-cloud-signer" || "${TERRAGRUNT_ARGOCD_APP:-}" == "uptime-kuma" || "${TERRAGRUNT_ARGOCD_APP:-}" == "immich" || "${TERRAGRUNT_ARGOCD_APP:-}" == "adguard" ]]; then
   # This path skips bootstrap/platform reconciliation. Fail before any state
   # repair, import or apply if those existing prerequisites are not ready.
@@ -486,8 +484,6 @@ fi
 if [[ -n "${TERRAGRUNT_ARGOCD_APP:-}" ]]; then
   if [[ "$TERRAGRUNT_ARGOCD_APP" == "langfuse" ]]; then
     plan_and_apply_langfuse_prerequisites
-  elif [[ "$TERRAGRUNT_ARGOCD_APP" == "media-backup" ]]; then
-    plan_and_apply_ssm_prerequisites
   elif [[ "$TERRAGRUNT_ARGOCD_APP" == "immich" || "$TERRAGRUNT_ARGOCD_APP" == "litellm" || "$TERRAGRUNT_ARGOCD_APP" == "fleet" || "$TERRAGRUNT_ARGOCD_APP" == "mastodon" || "$TERRAGRUNT_ARGOCD_APP" == "codex-cloud-signer" || "$TERRAGRUNT_ARGOCD_APP" == "uptime-kuma" || "${TERRAGRUNT_ARGOCD_APP:-}" == "adguard" || "$TERRAGRUNT_ARGOCD_APP" == "kagent" ]]; then
     plan_and_apply_ssm_prerequisites
   fi
@@ -559,6 +555,7 @@ if terragrunt_active_unit_affected "IaC/homelab/us-west-2/shared/kubernetes-node
     terragrunt plan -out plan.out -no-color
     terragrunt --log-disable show -json plan.out >plan.json
     conftest test --policy "${repo_root}/policy" --output github plan.json
+    python3 -I "${repo_root}/scripts/ci/octelium-dataplane-plan-check.py" plan.json
     verify_current_main_commit
     terragrunt apply -no-color plan.out
   )

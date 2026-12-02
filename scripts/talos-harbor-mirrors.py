@@ -25,7 +25,23 @@ TALOSCTL = "talosctl"
 REGISTRY_HOST = "harbor.stinkyboi.com"
 REGISTRY_USERNAME = "robot$mirror+pull"
 PRIVATE_REGISTRY_HOST = {"ip": "10.96.0.50", "aliases": [REGISTRY_HOST]}
+BOOTSTRAP_WORKLOADS = {
+    "kube-system": ("daemonset/kube-flannel", "daemonset/kube-multus-ds", "daemonset/kube-proxy", "deployment/coredns"),
+    "argocd": ("statefulset/argocd-application-controller", "deployment/argocd-repo-server", "deployment/argocd-redis"),
+    "cert-manager": ("deployment/cert-manager", "deployment/cert-manager-cainjector", "deployment/cert-manager-webhook"),
+    "external-secrets": ("deployment/external-secrets", "deployment/external-secrets-cert-controller",
+                         "deployment/external-secrets-webhook"),
+    "istio-system": ("daemonset/istio-cni-node", "daemonset/ztunnel", "deployment/istiod"),
+    "storage": ("deployment/nfs-subdir-external-provisioner",),
+    "traefik": ("deployment/traefik",),
+    "harbor": ("deployment/harbor-core", "deployment/harbor-nginx", "deployment/harbor-jobservice",
+               "deployment/harbor-registry", "statefulset/harbor-postgres", "statefulset/harbor-redis"),
+}
 _UNCHANGED = object()
+
+
+class BootstrapRouteError(RuntimeError):
+    """A safe-to-report rejection of a Harbor-dependent boot image route."""
 
 
 def run(*command, binary=False):
@@ -185,8 +201,8 @@ def verify_copies(expected, registry_auth=None):
             published = all(run("git", "show", f"{revision}:{path}", binary=True) ==
                             run("git", "show", f"{expected}:{path}", binary=True) for path in (
                                 "scripts/config/harbor-images.json", ".github/workflows/harbor-mirror.yml",
-                                "scripts/ci/harbor-publish.sh", "scripts/ci/install-kubeconfig.sh",
-                                "flake.nix", "flake.lock"))
+                                "scripts/ci/harbor-publish.sh", "scripts/ci/harbor-publication-source.sh",
+                                "scripts/ci/install-kubeconfig.sh", "flake.nix", "flake.lock"))
         except subprocess.CalledProcessError:
             continue  # Missing local history or blobs cannot establish publication provenance.
         if published:
@@ -245,6 +261,49 @@ def documents(path):
     if not isinstance(value, list) or not value or any(not isinstance(item, dict) for item in value):
         raise RuntimeError("Invalid Talos document stream")
     return value
+
+
+def image_routes_to_harbor(image, mirrors):
+    first, separator, _ = image.partition("/")
+    if not separator or ("." not in first and ":" not in first and first != "localhost"):
+        first = "docker.io"
+    registry = "docker.io" if first == "index.docker.io" else first.lower()
+    mirror = mirrors.get(registry, mirrors.get("*", {}))
+    endpoints = {(urllib.parse.urlsplit(endpoint).hostname or "").rstrip(".")
+                 for endpoint in mirror.get("endpoints", [])}
+    harbor_hosts = {REGISTRY_HOST, PRIVATE_REGISTRY_HOST["ip"]}
+    return registry.split(":", 1)[0].rstrip(".") in harbor_hosts or bool(endpoints & harbor_hosts)
+
+
+def require_independent_bootstrap(mirrors, config):
+    """Refuse registry routes that make the Harbor startup path depend on Harbor."""
+    images = {
+        ("Talos pod sandbox", "registry.k8s.io/pause:3.10"),
+        ("Talos kubelet", config["machine"].get("kubelet", {}).get("image") or "ghcr.io/siderolabs/kubelet"),
+    }
+    for component in ("apiServer", "controllerManager", "scheduler", "etcd"):
+        image = config.get("cluster", {}).get(component, {}).get("image")
+        if image:
+            images.add((f"Talos {component}", image))
+    for namespace, names in BOOTSTRAP_WORKLOADS.items():
+        result = json.loads(run("kubectl", "get", "--namespace", namespace, *names, "-o", "json"))
+        workloads = result.get("items", [result])
+        if len(workloads) != len(names):
+            raise RuntimeError(f"Incomplete Harbor bootstrap workload inventory in {namespace}")
+        for workload in workloads:
+            owner = f"{namespace}/{workload['metadata']['name']}"
+            pod = workload["spec"]["template"]["spec"]
+            for container in pod["containers"] + pod.get("initContainers", []):
+                images.add((owner, container["image"]))
+    for filename in ("bootstrap-job.yaml", "backup-job.yaml"):
+        for job in documents(ROOT / "clusters/homelab/apps/harbor" / filename):
+            pod = job["spec"]["template"]["spec"]
+            for container in pod["containers"] + pod.get("initContainers", []):
+                images.add((f"harbor/{job['metadata']['name']}", container["image"]))
+
+    blocked = {owner for owner, image in images if image_routes_to_harbor(image, mirrors)}
+    if blocked:
+        raise BootstrapRouteError("Harbor bootstrap image routes depend on Harbor: " + ", ".join(sorted(blocked)))
 
 
 def registry_auth_config(registries, registry_auth, rollback):
@@ -555,6 +614,7 @@ def reconcile(node, execute, expected, rollback, talosconfig=None, registry_host
         if not isinstance(registries, dict):
             raise RuntimeError("Existing registry configuration is invalid")
         if execute and not rollback and not registry_host_only:
+            require_independent_bootstrap(wanted, configs[0])
             require_private_registry_host(configs[0]["machine"].get("network", {}).get("extraHostEntries", []))
             verified_registry_auth = registry_auth or owned_registry_auth(registries)
             if verified_registry_auth is None:
@@ -643,5 +703,7 @@ if __name__ == "__main__":
         raise SystemExit("Run this operator command with python3 -I")
     try:
         main()
+    except BootstrapRouteError as error:
+        raise SystemExit(str(error)) from None
     except (RuntimeError, ValueError, KeyError, TypeError, IndexError, subprocess.SubprocessError, OSError):
         raise SystemExit("Talos Harbor mirror operation failed; private command output withheld") from None

@@ -181,9 +181,9 @@
   },
   {
     "chart": "k8s-gateway",
-    "repoURL": "harbor.stinkyboi.com/mirror/helm",
+    "repoURL": "codeberg.org/k8s-gateway/charts",
     "source": "IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl",
-    "targetRevision": "4.0.0"
+    "targetRevision": "sha256:b02209df03b08706179875b6e1887cb6064a589b591a0ce1e809a354811e37a7"
   },
   {
     "chart": "kagent",
@@ -196,12 +196,6 @@
     "repoURL": "ghcr.io/kagent-dev/kagent/helm",
     "source": "IaC/homelab/us-west-2/apps/kagent/stack.hcl",
     "targetRevision": "0.10.6"
-  },
-  {
-    "chart": "kiali-operator",
-    "repoURL": "https://kiali.org/helm-charts",
-    "source": "IaC/homelab/us-west-2/apps/kiali/stack.hcl",
-    "targetRevision": "2.26.0"
   },
   {
     "chart": "kube-prometheus-stack",

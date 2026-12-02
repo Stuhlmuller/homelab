@@ -1,0 +1,59 @@
+"""Exercise the probe shipped in the QNAP canary ConfigMap."""
+
+import json
+from pathlib import Path
+import subprocess
+from types import SimpleNamespace
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[2]
+MANIFEST = ROOT / "clusters/homelab/platform/storage/qnap-pvc-canary.yaml"
+
+
+class QnapProbe(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        documents = subprocess.check_output(
+            ["yq", "-o=json", "-I=0", ".", str(MANIFEST)], text=True, timeout=10
+        )
+        resources = [json.loads(line) for line in documents.splitlines() if line and line != "---"]
+        config = next(resource for resource in resources if resource["kind"] == "ConfigMap")
+        jobs = {resource["metadata"]["name"]: resource["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+                for resource in resources if resource["kind"] == "CronJob"}
+        cls.writer = jobs["qnap-pvc-canary-writer"]["nodeSelector"]["kubernetes.io/hostname"]
+        cls.reader = jobs["qnap-pvc-canary-reader"]["nodeSelector"]["kubernetes.io/hostname"]
+        cls.expected_writer = jobs["qnap-pvc-canary-reader"]["containers"][0]["command"][-1]
+        cls.hour = "2026120208"
+        cls.payload = f"{cls.writer}\n{cls.hour}\n".encode()
+        probe = {"__name__": "probe"}
+        exec(compile(config["data"]["probe.py"], str(MANIFEST), "exec"), probe)
+        cls.verify = staticmethod(probe["verify_payload"])
+
+    def test_verified_writer_and_guest_mode(self):
+        self.assertEqual(self.expected_writer, self.writer)
+        self.verify(self.payload, self.metadata(), self.expected_writer, self.reader, self.hour)
+
+    def test_invalid_payloads(self):
+        for payload, who_reads in (
+            (f"wrong-worker\n{self.hour}\n".encode(), self.reader),
+            (f"{self.writer}\nwrong-hour\n".encode(), self.reader),
+            (self.payload, self.writer),
+        ):
+            with self.subTest(payload=payload, reader=who_reads):
+                with self.assertRaisesRegex(RuntimeError, "payload verification failed"):
+                    self.verify(payload, self.metadata(), self.expected_writer, who_reads, self.hour)
+
+    def test_invalid_ownership_or_mode(self):
+        for attributes in (self.metadata(10001, 10001), self.metadata(mode=0o644)):
+            with self.subTest(attributes=attributes):
+                with self.assertRaisesRegex(RuntimeError, "owner or permissions"):
+                    self.verify(self.payload, attributes, self.expected_writer, self.reader, self.hour)
+
+    @staticmethod
+    def metadata(uid=65534, gid=65534, mode=0o600):
+        return SimpleNamespace(st_uid=uid, st_gid=gid, st_mode=mode)
+
+
+if __name__ == "__main__":
+    unittest.main()

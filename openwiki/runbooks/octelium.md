@@ -50,10 +50,22 @@ live writes. The policy is attached to `kubernetes-api-ci` in source only;
 merging this change does not apply the catalog or issue a plan token. Offline
 fixtures check the declared rules, not live enforcement.
 
-Bootstrap and upgrade require the dataplane label on `zimaboard-0`, the
-control-plane label on `zimaboard-1`, and no dataplane label on `zimaboard-2`.
-The bootstrap script refuses to mutate the cluster if these selectors fail,
-including a missing node or failed API lookup.
+Bootstrap and upgrade require the dataplane label on all three ZimaBoards,
+the control-plane label on `zimaboard-1`, and no dataplane label on `acer`.
+The protected node-label apply checks allocatable requests and live memory
+before adding a gateway agent to a worker. For a fresh bootstrap, the check
+uses the memory budget from pinned Octelium v0.35.0 Genesis. Once the gateway
+exists, it checks the live DaemonSet template. The worker's LAN IPv4 annotation
+keeps its gateway on the existing tailnet route. Existing proxies keep their
+placements until a subsequent scheduling event.
+
+The first expansion of the existing cluster adds `zimaboard-1`. Its
+node-label apply must still pass the gateway memory check. Verify the
+DaemonSet has a ready gateway on both labeled nodes and check where the
+generated service pods actually run. The third worker remains outside the
+dataplane until it can pass the same memory check. The Descheduler Application
+keeps its CronJob suspended during this stage. A later activation still
+requires all three worker labels and live capacity evidence.
 
 The retained Cloudflare Tunnel provides old browser and native carrier routes
 until mesh acceptance. Its DNS-restoration workflow and old DNS writer are
@@ -185,3 +197,6 @@ endpoint reachability, public gRPC, and authorization.
 
 Run `bash scripts/ci/octelium-proxy-alert-check.sh` in the repository's Nix
 devShell to exercise generated-proxy failure and recovery.
+
+The [app Service retirement procedure](../../docs/octelium.md#retire-an-app-service)
+identifies the archived ownership evidence for the Kiali legacy Service.

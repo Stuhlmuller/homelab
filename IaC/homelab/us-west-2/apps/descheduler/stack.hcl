@@ -33,7 +33,7 @@ inputs = {
       {
         repoURL = local.shared.repo_url
         path    = "."
-        # The chart-source overrides keep this stage suspended across values revisions.
+        # The protected Application apply owns activation. The values file defaults to suspended.
         targetRevision = "main"
         ref            = "values"
         directory = {

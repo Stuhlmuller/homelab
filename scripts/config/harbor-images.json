@@ -208,9 +208,6 @@
       "source": "docker.io/library/busybox:1.28@sha256:141c253bc4c3fd0a201d32dc1f493bcf3fff003b6df416dea4f41046e0f37d47"
     },
     {
-      "source": "docker.io/library/busybox:1.38.0-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6"
-    },
-    {
       "source": "docker.io/library/busybox:1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e"
     },
     {
@@ -340,9 +337,6 @@
       "source": "docker.io/rancher/local-path-provisioner:v0.0.36@sha256:1eba82e9c386038b4af6d69cca7519fac738c28c42735ed48ce70c882ad0d80f"
     },
     {
-      "source": "docker.io/restic/restic:0.19.1@sha256:136600b6ff6843d61d355f7f71f460a166429f35de6fd11b568fece3c9a4d510"
-    },
-    {
       "source": "docker.io/tailscale/k8s-operator:v1.102.3@sha256:d86a8be7ad9d38714968f5d4e010ba8dad30c8f672736ef94eda9b250febeb12"
     },
     {
@@ -458,6 +452,9 @@
     },
     {
       "source": "ghcr.io/n8n-io/n8n:3.3.0@sha256:e06707c78ef5adb302b47909f8fee5caf8d389a7e5f3f0e03165214f6178565e"
+    },
+    {
+      "source": "ghcr.io/n8n-io/n8n:3.5.0@sha256:cbc1b633ca02c086a4dd66d21edb6a5a0b2cec43f9399c85fc8179bcd5801790"
     },
     {
       "source": "ghcr.io/n8n-io/n8n:stable@sha256:3db21366be1d3c77c1708963129c051948573019659e8873e0294be035ffc1b2"
@@ -634,6 +631,9 @@
       "source": "lscr.io/linuxserver/deluge:18.04.1@sha256:0ac8716243944d28890565f759c7cedfc9e36a3fd5a827c9d0927abc0c8f97c9"
     },
     {
+      "source": "lscr.io/linuxserver/deluge:2.2.0-ls387@sha256:e2a537991884a514b64d7adf857e39b5e9239a1c76e52114e52bf10707dde772"
+    },
+    {
       "source": "lscr.io/linuxserver/prowlarr:2.5.2@sha256:aaa16ba7d66e413db6d0358d3b6c68d833578ba7f176f24a51807181e7637fce"
     },
     {
@@ -695,12 +695,6 @@
     },
     {
       "source": "quay.io/jetstack/cert-manager-webhook:v1.20.5@sha256:85367b4b5a6662e5a05c0f2465815e2dd9e4eb1957a2123be2b20f9de5135252"
-    },
-    {
-      "source": "quay.io/kiali/kiali-operator:v2.26.0@sha256:ca2e4c356e946849883f42e9c9fe41080145cb442f93200cfca4e55a89a62039"
-    },
-    {
-      "source": "quay.io/kiali/kiali:v2.26.0@sha256:59cce98a9811ce53ff3da771225d1df00f0ca4ae0819311291ae7316349a13e9"
     },
     {
       "source": "quay.io/prometheus-operator/prometheus-config-reloader:v0.90.1@sha256:693faa0b87243cddca2cffb13586e4e2778b0cdf319cb2e601ba7af3fd19ef7d"

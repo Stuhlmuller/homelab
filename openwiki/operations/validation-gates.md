@@ -389,31 +389,21 @@ A new publisher run for the same PR replaces the prior run and reads the
 latest PR head and trusted review receipt. See the
 [CI/CD security model](../../docs/ci-cd.md#security-model).
 
-For Descheduler values or chart changes, run
-`bash scripts/ci/descheduler-cadence-check.sh`. During staging it verifies
-chart `0.33.0` renders one suspended CronJob and no Deployment. It applies
-the same chart overrides to both the repaired values and a pre-repair values
-fixture. Update the check alongside the pinned chart when upgrading. The same render feeds
-`scripts/ci/descheduler-policy-check.py`, which requires configuration for each
-enabled strategy, valid LowNodeUtilization thresholds and the existing
-DefaultEvictor guards, `nodeFit: true` and a global one-Pod eviction limit per
-cycle. The protected live-plan job runs
-[`descheduler-release-check.py`](../../scripts/ci/descheduler-release-check.py)
-for runtime and gate changes. It requires the Argo values source to track
-`main` and explicit chart overrides for `kind=CronJob` and `suspend=true`.
-After protected staging, verify the exact reconciled revision, a suspended
-CronJob, and zero live Descheduler Pods. A separate activation change needs a
-repo-owned protected manual gate that binds the exact activation revision and
-checks fresh node, Pod, lease, Job and kubelet evidence immediately before
-removing the suspension. The prepared capacity
-helper fails on stale timestamps, changed inventory, or unknown demand; an
-earlier PR check cannot authorize later eviction. NodeFit remains a subset of
-scheduler checks; this helper does not establish N-1 capacity or later cycles. Missing
-strategy configuration prevents profile construction even while the Pod remains Ready.
-After activation, verify the live revision, 30-minute interval and two
-cycles without profile-construction errors. Zero evictions is acceptable.
-The pinned [chart defaults](https://github.com/kubernetes-sigs/descheduler/blob/v0.33.0/charts/descheduler/values.yaml#L125-L136)
-use CPU, memory and Pod thresholds of 20% with 50% targets.
+For Descheduler changes, run `bash scripts/ci/descheduler-cadence-check.sh`.
+The pinned chart must render a 30-minute CronJob with no overlap and a
+two-minute deadline to start missed runs. The values source tracks `main`
+and defaults to suspended. Only the Terragrunt-owned Application override
+can enable the CronJob. The rendered policy preserves PVC, replica count,
+system-critical Pod and node-fit guards, with at most one eviction per run.
+
+Before enabling the CronJob, the protected Terragrunt Apply verifies all
+three dataplane labels and runs the live-capacity check against fresh node,
+Pod, lease, Job and kubelet evidence. The check includes the rendered job
+that activation will schedule. It rejects unsettled placements, stale
+metrics and insufficient destination headroom. Rolling back the override to
+suspended requires no capacity check. After activation, verify two scheduled
+cycles without profile errors. Zero evictions is expected when no nodes have
+room below the 70% request threshold. The overutilization target is 85%.
 
 On November 2, 2026, revision-bound inspection verified cadence PR #1803:
 Argo applied `07672f6d13114a6e695c28339dd99e401c840972`, then compared its
@@ -870,10 +860,10 @@ child fixtures; it does not change infrastructure inputs. The artifact scanner
 still rejects saved plan/state files in ignored checkout paths. See the
 [validation runbook](../../docs/validation-runbook.md).
 
-The required `Terragrunt Gate` covers signed offline Nix checks on every PR
-targeting `main`, including forks and changes that do not need a live plan.
-The `validate / repo` job verifies the same outputs on pushes to `main` and
-runs its other repository checks on both events.
+The required `validate / repo` job verifies signed offline Nix outputs on
+every PR targeting `main` and on pushes to `main`. It also runs static
+policy and security checks on PRs, including forks and changes that do not
+need a live plan.
 
 A September 26 protected squash was blocked by an unsigned ancestor despite a
 verified tip. Check GitHub's verification for every PR-introduced commit.
@@ -941,13 +931,13 @@ previous action references and their matching workflow security hashes.
 ### Workflow security contracts
 
 The pull-request `Terragrunt Gate` is an always-present aggregate. Its
-unprivileged static job runs for every PR and owns live-scope detection. Only a
+unprivileged scope job runs for every PR and owns live-scope detection. Only a
 trusted same-repository PR whose diff contains a declared live input may enter
 the `homelab-plan` environment; forks and other changes must leave the live job
-skipped. An unreadable base diff fails the static job before it can emit a
-successful skip decision; the offline fixture exercises this failure. The
-aggregate uses `ubuntu-slim` to check static success and the expected live plan
-result. It logs the reason for a skipped live plan. Keep the
+skipped. An unreadable base diff fails scope detection before it can emit a
+successful skip decision. The offline fixture exercises this failure. The
+aggregate uses `ubuntu-slim` to check scope detection and the expected live
+plan result. It logs the reason for a skipped live plan. Keep the
 exact workflow contract asserted in `scripts/ci/static-checks.sh`.
 That assertion pins the normalized live-scope and aggregate-gate bodies by
 SHA-256 and pins each credentialed job as normalized JSON, so comments, dead
@@ -985,7 +975,13 @@ inventories both jobs. Private recovery and capacity receipts gate live
 activation. The read-only `cilium-route-preflight` stage can run before
 activation using the protected Kubernetes and Talos connections. Dispatch
 Platform Maintenance from `main` with `stage=cilium-route-preflight` and its
-current commit as `expected_sha`. It requires the Cilium DaemonSet to be absent
+current commit as `expected_sha`. The source gate can reuse successful
+offline Nix checks from the trusted `validate.yml` main-push workflow, bound
+to the same SHA and run attempt. It runs offline checks locally if evidence
+is missing or mismatched, and runs the remaining static checks and stage
+fixtures in either case. The cache signature test builds its own
+input-addressed fixture on the current runner. Preflight requires the
+Cilium DaemonSet to be absent
 and checks the proposed Cilium pool against Kubernetes Pod and Service CIDRs
 and the four reviewed Talos nodes' routes. The encrypted, versioned
 `openclaw-enterprise/platform/<sha>/<run>/cilium-route-preflight-<attempt>.json`
@@ -1145,6 +1141,10 @@ zero, with no migration Job in either render. Its
 [workload runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/n8n/README.md#inactive-paired-backup-maintenance-fence)
 requires exact Argo revision, zero-writer, and PostgreSQL readiness checks
 before a paired capture; source rendering alone is not a live backup.
+The [AFFiNE checkpoint](../../docs/affine-checkpoint.md) checks the stopped writer,
+three PVC/PV bindings and restored workspace blobs. CI exercises negative cases
+for a live writer, jobs, writable reader mounts, unsafe archives and missing blobs.
+
 The staged [paired checkpoint workflow](../../.github/workflows/n8n-paired-checkpoint.yml)
 is manual and exact-main. It pins the capture script, restore helper,
 excluded reader Job, and deny-all policy by SHA-256 before AWS or Octelium
@@ -1287,6 +1287,17 @@ inspector's exact-label NetworkPolicy. The Argo guard reads the live
 Application's single `spec.sources` and `status.sync.revisions` entries;
 singular source/revision fields do not exist there. It rejects extra entries,
 source drift, and any revision other than the reviewed `main` SHA.
+
+The protected [resource-store backup workflow](../../.github/workflows/octelium-rscstore-backup.yml)
+reports a fixed category when the cluster stage fails. A revision mismatch
+means the dispatch, checkout, or current main differ. Dispatch against current
+main after the intended changes land. A missing binding points to the dedicated
+Kubernetes and Talos credentials in the backup environment. A transport or
+remote-command failure calls for checking endpoint access and client setup.
+A scratch failure points to runner storage permissions, mount type, or capacity.
+A live evidence failure calls for checking inspector, writer and volume state
+against the [capture checks](../../scripts/octelium-rscstore-capture.py).
+The workflow keeps command output private for all categories.
 
 ## Octelium Cutover Checks
 
@@ -1858,8 +1869,8 @@ that route is the failed dependency, restore reviewed
 Terragrunt plan, and the Terraform-plan Conftest gate documented in
 `docs/ci-cd.md`. No repository kubeconfig secret is part of that recovery path.
 
-Terragrunt Plan serializes protected live jobs per PR. Static checks for a
-new revision can start while an older live plan is running. Interrupting
+Terragrunt Plan serializes protected live jobs per PR. The required
+`validate / repo` job runs static checks in parallel with live planning. Interrupting
 OpenTofu while it holds an S3 backend lock can leave a stale lock that blocks
 later plans. Terragrunt Apply keeps its separate
 production lock and queues each pending apply, subject to GitHub's queue limit.

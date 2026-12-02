@@ -42,8 +42,8 @@ def check(policy):
     for resource in low:
         assert type(low[resource]) in (int, float) and type(high[resource]) in (int, float)
         assert 0 <= low[resource] <= high[resource] <= 100
-    assert set(low.values()) == {20} and set(high.values()) == {50}, \
-        "Keep the pinned chart's reviewed 20/50 percent defaults"
+    assert set(low.values()) == {70} and set(high.values()) == {85}, \
+        "Keep utilization within the reviewed 70/85 percent thresholds"
 
 
 def main():

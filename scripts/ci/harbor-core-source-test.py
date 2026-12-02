@@ -6,15 +6,40 @@ import gzip
 import importlib.util
 import io
 import json
+import os
 from collections import Counter
 from pathlib import Path
 import shutil
+import subprocess
 import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+class BootstrapPublicationTests(unittest.TestCase):
+    def test_rejects_unreviewed_source_before_configuring_the_registry(self):
+        script = ROOT / "builds/harbor-core/publish-bootstrap.sh"
+        with tempfile.TemporaryDirectory() as directory:
+            scratch = Path(directory)
+            inspected = scratch / "inspected"
+            escaped = scratch / "escaped"
+            git = scratch / "git"
+            git.write_text('#!/bin/sh\ntouch "$INSPECTED"\nprintf "%s\\n" "$FAKE_HEAD"\n')
+            git.chmod(0o700)
+            aws = scratch / "aws"
+            aws.write_text('#!/bin/sh\ntouch "$ESCAPED"\n')
+            aws.chmod(0o700)
+            env = dict(os.environ, PATH=f"{scratch}:{os.environ['PATH']}",
+                       GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_RUN_ID="1", GITHUB_RUN_ATTEMPT="1",
+                       GITHUB_SHA="a" * 40, FAKE_HEAD="b" * 40, INSPECTED=str(inspected), ESCAPED=str(escaped))
+            env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/harbor-core-images.yml@refs/heads/main"
+            result = subprocess.run(["bash", str(script)], env=env, check=False, capture_output=True)
+            self.assertEqual(result.returncode, 1)
+            self.assertTrue(inspected.exists())
+            self.assertFalse(escaped.exists())
 
 
 class RegistryFixtureTests(unittest.TestCase):

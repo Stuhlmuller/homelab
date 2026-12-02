@@ -157,10 +157,40 @@ defaults match the External Secrets API to prevent persistent Argo drift.
 | kagent | `/homelab/kagent/litellm-token` | The private assistant calls `openrouter/free` with its own inference-only key. |
 | n8n | `/homelab/n8n/litellm-token` | Secret-backed OpenAI credential override targets LiteLLM. One-time workflow conversion overlays have been removed. The gateway key never enters workflow JSON. |
 
+The [Kagent alert adapter](../../docs/kagent.md#argo-cd-health-alert-triage)
+uses the same inference-only route. It stages synthetic Argo CD health
+notifications with only fixed health and lifecycle values in model input.
+
 AFFiNE has no active AI workload. Cordium
 may host user workloads and remains outside this cluster-owned routing contract.
 
 ## Current rollout dependency
+
+### December 2, 2026 — Kagent inference awaits LiteLLM rollout capacity
+
+At 08:48 UTC, Alertmanager accepted a two-minute synthetic health alert on
+the staged route from [#2171](https://github.com/Stuhlmuller/homelab/pull/2171).
+The adapter recorded 21 failed deliveries and the serving gateway recorded
+21 HTTP 401 responses on the chat endpoint. The alert expired without a
+successful firing or resolution receipt.
+
+Both ExternalSecrets reported Ready and referenced the same dedicated SSM
+parameter. Kagent reads `kagent-litellm/token`. The
+[gateway startup hook](../../clusters/homelab/apps/litellm/gateway.py) invokes
+the [native key importer](../../clusters/homelab/apps/litellm/native_keys.py)
+during application startup. The serving gateway still ran identity revision
+12. Kubernetes reported insufficient memory for revision 13 on its only
+eligible node, `acer`.
+
+At observation, the node had 15,626,920 KiB allocatable and 15,070 MiB in
+requests. The 1 GiB replacement needed another 833.34 MiB of schedulable
+memory while the existing replica served traffic. The
+[rollout capacity check](../../scripts/ci/litellm-release-check.py) also
+accounts for scheduled jobs and physical headroom. Reclaim sufficient capacity
+through a reviewed placement or hardware change, retain the serving replica
+throughout the rollout, and verify revision 13 becomes Ready. Repeat the
+[synthetic firing and resolution test](../../docs/kagent.md#argo-cd-health-alert-triage)
+before enabling production alert routing.
 
 ### October 10, 2026: Langfuse queue recovery pending
 

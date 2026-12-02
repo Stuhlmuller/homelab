@@ -300,6 +300,129 @@ terragrunt_deleted_unit_paths() {
   done <<<"$candidates"
 }
 
+terragrunt_retired_argocd_app_path() {
+  local app="$1"
+  local deleted_units="$2"
+  local unit="IaC/live/argocd-apps/$app"
+
+  if [[ ! "$app" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] ||
+     ! grep -Fxq "$unit" <<<"$deleted_units"; then
+    echo "Unknown deleted Argo CD Application unit: ${app}" >&2
+    return 1
+  fi
+  printf '%s\n' "$unit"
+}
+
+# Bind legacy children to their native owners before Argo cascades the app.
+# The saved Application-only plan has already been validated at this point.
+terragrunt_media_owner_patches() {
+  jq -ce '
+    def tracked($id): .metadata.annotations["argocd.argoproj.io/tracking-id"] == $id;
+    def patch($object; $owner):
+      ($object.metadata.ownerReferences // []) as $refs |
+      if ($object.metadata.uid // "") == "" or ($object.metadata.resourceVersion // "") == ""
+        or ($owner.metadata.uid // "") == "" then error("missing resource identity")
+      elif ($refs | length) == 1 and $refs[0].uid == $owner.metadata.uid
+        and $refs[0].name == $owner.metadata.name and $refs[0].kind == $owner.kind then empty
+      elif $refs != [] then error("foreign owner")
+      else {resource: ($object.kind + "/" + $object.metadata.name), patch: [
+        {op:"test",path:"/metadata/uid",value:$object.metadata.uid},
+        {op:"test",path:"/metadata/resourceVersion",value:$object.metadata.resourceVersion},
+        {op:"add",path:"/metadata/ownerReferences",value:[
+          ($owner | {apiVersion,kind,name:.metadata.name,uid:.metadata.uid})]}]} end;
+    .cron as $c | .cert as $t |
+    if ($c | tracked("media-backup:batch/CronJob:media/media-cloud-backup") | not)
+      or ($t | tracked("media-backup:cert-manager.io/Certificate:media/media-restic") | not)
+      or $c.spec.suspend != true or (($c.status.active // []) | length) != 0
+      or $t.spec.secretName != "media-restic" or $t.spec.issuerRef.name != "media-backup"
+      then error("unexpected media owners or active scheduler") else . end |
+    $c.spec.jobTemplate.spec.template.spec.containers[0].image as $image |
+    [.jobs.items[] |
+      if (.metadata.namespace != "media" or .metadata.labels["app.kubernetes.io/name"] != "media-backup"
+        or .metadata.labels["app.kubernetes.io/part-of"] != "homelab-media"
+        or (.spec.template.spec.containers | length) != 1
+        or .spec.template.spec.containers[0].image != $image
+        or .spec.template.spec.containers[0].command[:3] != ["/tools/busybox","sh","/script/backup.sh"]
+        or (.spec.template.spec.containers[0].command | length) != 4
+        or (.spec.template.spec.containers[0].command[3] | IN("initialize","verify","backup","probe") | not)
+        or (any(.status.conditions[]?; .status=="True" and (.type=="Complete" or .type=="Failed")) | not))
+        then error("unexpected or unfinished media Job") else patch(.; $c) end] +
+    [.leaf | select(. != null) |
+      if (.metadata.namespace != "media" or .metadata.name != "media-restic"
+        or .type != "kubernetes.io/tls" or .metadata.annotations["cert-manager.io/certificate-name"] != $t.metadata.name
+        or .metadata.annotations["cert-manager.io/issuer-name"] != $t.spec.issuerRef.name)
+        then error("unexpected leaf Secret") else patch(.; $t) end]'
+}
+
+terragrunt_reconcile_media_owners() {
+  local app cron cert jobs leaf patches entry account location
+  account="$(aws sts get-caller-identity --region us-east-1 --query Account --output text)" || return 1
+  if [[ "$account" != 716182248480 ]]; then
+    echo "Unexpected AWS account for media retirement." >&2
+    return 1
+  fi
+  if location="$(aws s3api get-bucket-location --region us-east-1 --expected-bucket-owner "$account" \
+    --bucket homelab-media-backups-716182248480-us-east-1 2>&1)" || [[ "$location" != *"(NoSuchBucket)"* ]]; then
+    echo "Media retirement requires verified absence of the dedicated bucket: $location" >&2
+    return 1
+  fi
+  app="$(kubectl -n argocd get application media-backup --ignore-not-found -o name)" || return 1
+  if [[ -z "$app" ]]; then
+    return 0
+  fi
+  cron="$(kubectl -n media get cronjob media-cloud-backup -o json)" || return 1
+  cert="$(kubectl -n media get certificate media-restic -o json)" || return 1
+  jobs="$(kubectl -n media get jobs -l app.kubernetes.io/name=media-backup -o json)" || return 1
+  # Send only the certificate metadata and Secret type to the ownership check.
+  leaf="$(kubectl -n media get secret media-restic --ignore-not-found -o json |
+    jq -c '{kind,type,metadata:(.metadata | {name,namespace,uid,resourceVersion,annotations,ownerReferences})}')" || return 1
+  patches="$(printf '%s\n' "$cron" "$cert" "$jobs" "${leaf:-null}" |
+    jq -sc '{cron:.[0],cert:.[1],jobs:.[2],leaf:.[3]}' | terragrunt_media_owner_patches)" || return 1
+  while read -r entry; do
+    [[ -n "$entry" ]] || continue
+    kubectl -n media patch "$(jq -r .resource <<<"$entry")" --type=json -p "$(jq -c .patch <<<"$entry")" -o name || return 1
+  done < <(jq -c '.[]' <<<"$patches")
+}
+
+terragrunt_kiali_teardown_complete() {
+  local remaining
+  if ! remaining="$(kubectl --request-timeout=15s -n monitoring get \
+    kialis.kiali.io/kiali deployment.apps/kiali service/kiali --ignore-not-found -o name)"; then
+    echo "Unable to verify Kiali teardown before retiring the operator." >&2
+    return 1
+  fi
+  if [[ -n "$remaining" ]]; then
+    echo "Kiali retirement requires completed server teardown; Kiali resources still exist." >&2
+    return 1
+  fi
+}
+
+terragrunt_retired_argocd_app_plan() {
+  local app="$1"
+  local live_app="$2"
+  local plan="$3"
+
+  jq -e --arg app "$app" --argjson live "$live_app" '
+    def identity:
+      .apiVersion == "argoproj.io/v1alpha1" and .kind == "Application" and
+      .metadata.namespace == "argocd" and .metadata.name == $app;
+    def cascading:
+      identity and ((.metadata.finalizers // []) | index("resources-finalizer.argocd.argoproj.io") != null);
+
+    .resource_changes // [] |
+    if length == 0 then
+      $live == null
+    else
+      length == 1 and
+      (.[0] |
+        .address == "kubernetes_manifest.this" and .mode == "managed" and
+        .type == "kubernetes_manifest" and .change.actions == ["delete"] and
+        (.change.before.manifest | identity) and (.change.before.object | identity)) and
+      ($live == null or ($live | cascading))
+    end
+  ' "$plan" >/dev/null
+}
+
 # Resolve a stable backend identity to the configuration path at the base.
 terragrunt_deleted_unit_source() {
   local unit_dir="$1"

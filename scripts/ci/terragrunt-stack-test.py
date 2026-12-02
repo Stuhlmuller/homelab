@@ -323,6 +323,111 @@ inputs = { defaults = local.shared.argocd_defaults }
         self.assertEqual(self.shell("terragrunt_deleted_unit_paths", head),
                          "IaC/live/argocd-apps/retired")
 
+    def test_targeted_retirement_selects_only_a_removed_application(self):
+        retired = "IaC/live/argocd-apps/retired"
+        setup = f"deleted='IaC/live/azuread-applications/identity\n{retired}'\n"
+        self.assertEqual(self.shell(setup + 'terragrunt_retired_argocd_app_path retired "$deleted"'), retired)
+        for name in ("kept", "retired/../kept", "identity"):
+            with self.subTest(name=name), self.assertRaisesRegex(AssertionError, "Unknown deleted Argo CD Application"):
+                self.shell(setup + f'terragrunt_retired_argocd_app_path "{name}" "$deleted"')
+
+    def test_media_retirement_requires_confirmed_bucket_absence(self):
+        for account, location, status, accepted in [
+            ("716182248480", "null", 0, False),
+            ("716182248480", "(AccessDenied)", 254, False),
+            ("111111111111", "(NoSuchBucket)", 254, False),
+            ("716182248480", "(NoSuchBucket)", 254, True),
+        ]:
+            with self.subTest(account=account, location=location):
+                command = f'''aws() {{
+                    if [[ "$1 $2" == "sts get-caller-identity" ]]; then echo {account}; return; fi
+                    [[ "$*" == "s3api get-bucket-location --region us-east-1 --expected-bucket-owner 716182248480 --bucket homelab-media-backups-716182248480-us-east-1" ]] || return 1
+                    echo '{location}' >&2; return {status}
+                }}
+                kubectl() {{ return 0; }}
+                terragrunt_reconcile_media_owners'''
+                if accepted:
+                    self.shell(command)
+                else:
+                    with self.assertRaisesRegex(AssertionError, "Unexpected AWS account|verified absence"):
+                        self.shell(command)
+
+    def test_media_retirement_binds_only_owned_workload_children(self):
+        cron = {"kind": "CronJob", "apiVersion": "batch/v1", "metadata": {"uid": "cron", "name": "media-cloud-backup",
+                "annotations": {"argocd.argoproj.io/tracking-id": "media-backup:batch/CronJob:media/media-cloud-backup"}},
+                "spec": {"suspend": True, "jobTemplate": {"spec": {"template": {"spec": {"containers": [{"image": "pinned"}]}}}}}}
+        cert = {"kind": "Certificate", "metadata": {"uid": "cert", "name": "media-restic", "annotations": {
+                "argocd.argoproj.io/tracking-id": "media-backup:cert-manager.io/Certificate:media/media-restic"}},
+                "spec": {"secretName": "media-restic", "issuerRef": {"name": "media-backup"}}}
+        meta = {"uid": "child", "resourceVersion": "12", "name": "media-probe-example", "namespace": "media",
+                "labels": {"app.kubernetes.io/name": "media-backup", "app.kubernetes.io/part-of": "homelab-media"}}
+        container = {"image": "pinned", "command": ["/tools/busybox", "sh", "/script/backup.sh", "probe"]}
+        job = {"kind": "Job", "metadata": meta, "spec": {"template": {"spec": {"containers": [container]}}},
+               "status": {"conditions": [{"type": "Complete", "status": "True"}]}}
+        doc = {"cron": cron, "cert": cert, "jobs": {"items": [job]}, "leaf": None}
+
+        def evaluate():
+            return self.shell("terragrunt_media_owner_patches <<'JSON'\n" + json.dumps(doc) + "\nJSON")
+
+        patch = json.loads(evaluate())[0]["patch"]
+        self.assertEqual([op["path"] for op in patch], ["/metadata/uid", "/metadata/resourceVersion", "/metadata/ownerReferences"])
+        self.assertEqual(patch[-1]["value"][0]["uid"], "cron")
+        meta["ownerReferences"] = patch[-1]["value"]
+        self.assertEqual(json.loads(evaluate()), [])
+        meta["ownerReferences"] = [{"uid": "another"}]
+        with self.assertRaisesRegex(AssertionError, "foreign owner"):
+            evaluate()
+        meta.pop("ownerReferences")
+        container["image"] = "unrelated"
+        with self.assertRaisesRegex(AssertionError, "unexpected or unfinished"):
+            evaluate()
+
+    def test_kiali_teardown_requires_custom_resource_and_server_absence(self):
+        setup = '''kubectl() {
+  [[ "$*" == "--request-timeout=15s -n monitoring get kialis.kiali.io/kiali deployment.apps/kiali service/kiali --ignore-not-found -o name" ]] || return 95
+  printf '%s' "$remaining"
+}
+'''
+        self.shell(setup + "remaining='' terragrunt_kiali_teardown_complete")
+        for resource in ("kiali.kiali.io/kiali", "deployment.apps/kiali", "service/kiali"):
+            with self.subTest(resource=resource), self.assertRaisesRegex(AssertionError, "still exist"):
+                self.shell(setup + f'remaining="{resource}" terragrunt_kiali_teardown_complete')
+        with self.assertRaisesRegex(AssertionError, "Unable to verify Kiali teardown"):
+            self.shell("kubectl() { return 23; }; terragrunt_kiali_teardown_complete")
+
+    def test_targeted_retirement_plan_rejects_unrelated_changes_and_missing_finalizer(self):
+        app = {
+            "apiVersion": "argoproj.io/v1alpha1",
+            "kind": "Application",
+            "metadata": {"name": "retired", "namespace": "argocd"},
+        }
+        live = {**app, "metadata": {
+            **app["metadata"], "finalizers": ["resources-finalizer.argocd.argoproj.io"],
+        }}
+        change = {
+            "address": "kubernetes_manifest.this", "mode": "managed", "type": "kubernetes_manifest",
+            "change": {"actions": ["delete"], "before": {"manifest": app, "object": app}},
+        }
+        plan = self.root / "plan.json"
+
+        def verify(changes, live_application, valid):
+            plan.write_text(json.dumps({"resource_changes": changes}))
+            cmd = f"terragrunt_retired_argocd_app_plan retired '{json.dumps(live_application)}' plan.json"
+            if valid:
+                self.shell(cmd)
+            else:
+                with self.assertRaises(AssertionError):
+                    self.shell(cmd)
+
+        verify([change], live, True)
+        verify([change], None, True)
+        verify([], None, True)
+        verify([], live, False)
+        verify([change], app, False)
+        verify([change, {**change, "address": "kubernetes_manifest.other"}], live, False)
+        verify([{**change, "change": {**change["change"], "actions": ["delete", "create"]}}], live, False)
+        verify([change], {**live, "metadata": {**live["metadata"], "name": "other"}}, False)
+
     def test_deleted_app_preserves_backend_and_state_encryption_contract(self):
         for name in ("root.hcl", "kubernetes-provider.hcl"):
             shutil.copyfile(ROOT / "IaC" / name, self.root / "IaC" / name)

@@ -1,5 +1,5 @@
 image:
-  repository: harbor.stinkyboi.com/mirror/codeberg.org/k8s-gateway/k8s_gateway
+  repository: codeberg.org/k8s-gateway/k8s_gateway
   tag: 1.9.0@sha256:0b556f261d46873d7d2e86e5d345bb99db30de6b3869b83e32d273a466e980e4
 replicaCount: 2
 resources:
@@ -41,7 +41,7 @@ servers:
           'cleanuparr.stinkyboi.com.', 'maintainerr.stinkyboi.com.', 'compass.stinkyboi.com.', 'deluge.stinkyboi.com.',
           'dispatcharr.stinkyboi.com.', 'fleet.stinkyboi.com.',
           'grafana.stinkyboi.com.', 'harbor.stinkyboi.com.',
-          'kiali.stinkyboi.com.', 'langfuse.stinkyboi.com.',
+          'langfuse.stinkyboi.com.',
           'litellm.stinkyboi.com.', 'mastodon.stinkyboi.com.',
           'multica.stinkyboi.com.', 'uptime-kuma.stinkyboi.com.', 'immich.stinkyboi.com.',
           'n8n.stinkyboi.com.', 'nofx.stinkyboi.com.',

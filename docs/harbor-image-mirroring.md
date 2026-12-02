@@ -232,12 +232,20 @@ retain registry blobs together with Harbor database/encryption-key backups.
    Secrets to reconcile it and Harbor's PostSync bootstrap to finish
    Synced/Healthy before publication. The parameter alone does not create a
    Harbor robot, enable authenticated receipts, or change Talos.
-2. Run the protected copy workflow against exact reviewed current `main`:
+2. Dispatch the protected copy workflow with the exact reviewed current `main`
+   SHA. The checkout and receipt stay on that SHA throughout the run.
 
    ```sh
    reviewed_sha=$(git rev-parse HEAD)
    gh workflow run harbor-mirror.yml --ref main -f expected_sha="$reviewed_sha"
    ```
+
+   Before credentials and again before copying, the
+   [source guard](../scripts/ci/harbor-publication-source.sh) checks current
+   `main`. Regular scopes can continue from a proven ancestor when the workflow,
+   publisher, tools, policies, full inventory and selected scope are identical.
+   Dispatch again after a change to any of those inputs. The mutable image
+   updater canary still requires exact current `main`.
 
    For the Traefik ingress prerequisite, use the fixed two-image scope already
    selected from the full reviewed catalog:
@@ -303,7 +311,7 @@ retain registry blobs together with Harbor database/encryption-key backups.
    `image_scope` accepts only `all`, `fleet`, `bazarr`, `mastodon`, `traefik`,
    `dns`, `litellm`, `prometheus`, `immich`, `uptime-kuma`, `adguard`, `cilium`, `kagent`, `chainguard`, `harbor`, `renovate`,
    `image-updater-canary`, `bazel-cache`, `home-assistant`, `homepage`, `affine`,
-   `argocd`, `cleanuparr`, or `media-backup`; no image,
+   `argocd`, `cleanuparr`, or `maintainerr`; no image,
    digest, inventory path, or destination can be supplied by the caller.
    `scripts/config/harbor-traefik-images.json` selects the pinned public Traefik
    image and the pinned `pause:3.10` image used by native Talos pull acceptance.
@@ -421,7 +429,8 @@ retain registry blobs together with Harbor database/encryption-key backups.
    successful `main` dispatch on an ancestor is reusable only when its publication
    bundle is byte-identical to current reviewed `main`: `scripts/config/harbor-images.json`,
    `.github/workflows/harbor-mirror.yml`, `scripts/ci/harbor-publish.sh`,
-   `scripts/ci/install-kubeconfig.sh`, `flake.nix`, and `flake.lock`. A scoped
+   `scripts/ci/harbor-publication-source.sh`, `scripts/ci/install-kubeconfig.sh`,
+   `flake.nix`, and `flake.lock`. A scoped
    receipt additionally requires the same selected scope and byte-identical
    scope inventory (for Traefik, `scripts/config/harbor-traefik-images.json`).
    Run titles record the scope and full commit: `Mirror traefik @ <SHA>`, for
@@ -429,8 +438,7 @@ retain registry blobs together with Harbor database/encryption-key backups.
    title for full-catalog provenance; scoped or older untitled runs do not
    qualify. Publish `image_scope=all` if that evidence is absent.
    Missing commit history or blobs cannot establish that evidence. Probe or docs
-   changes alone therefore do not require another full image copy. New workflow
-   dispatches and credential access still require exact current `main`.
+   changes alone therefore do not require another full image copy.
    A running Harbor UI or manifest request alone does not prove complete copies.
    Missing artifacts are staged through an anonymous all-platform source download
    (`upstream-download`) and exact original-manifest hash check (`upstream-verify`)
@@ -703,6 +711,23 @@ the Harbor reader robot, enable publication receipt/readback, or change nodes.
 Keep that Secret `OnChange`: periodic reconciliation would regenerate its salted
 bcrypt registry password hash.
 
+## Historical scan backfill
+
+Harbor PostSync verifies scan-on-push and automatic SBOM generation.
+`harbor-scan-backfill` checks retained private `homelab` images once daily at
+05:15 Pacific and submits missing scans and SBOMs. The ten-minute Job deadline
+and `Forbid` concurrency apply to historical scans independently of app sync.
+
+```sh
+kubectl -n harbor get cronjob harbor-scan-backfill
+kubectl -n harbor get jobs -l app.kubernetes.io/component=scan-backfill
+kubectl -n harbor logs job/<backfill-job-name>
+```
+
+Verify the Job completed, then check that the submitted reports completed in
+Harbor. Failed Jobs remain visible to the existing Job failure alert. Revert
+the change through GitOps to restore the previous PostSync backfill path.
+
 ## Updates and coverage
 
 AdGuard Home v0.107.80 is staged in the full catalog by its upstream multi-platform
@@ -713,6 +738,30 @@ The inventory entry alone does not deploy AdGuard or change tailnet DNS.
 Add new image digests to the catalog in a prerequisite PR, publish/verify them,
 then merge the consuming image or chart upgrade. Never combine first publication
 and a new consuming reference in one rollout: Argo follows `main` immediately.
+
+### Verify a cold Core pull
+
+After the private Core publication succeeds and both `harbor-core-ecr-*`
+ExternalSecrets report `Ready`, use the successful publication run ID on a
+clean checkout of current `main`.
+
+```sh
+nix develop --command python3 -I scripts/harbor-full-sync.py \
+  --expected-sha "$reviewed_sha" --bootstrap-pull-run "$publication_run" \
+  --talosconfig /path/to/private/talosconfig
+```
+
+Repeat with `--execute` after the server dry run succeeds. The helper checks
+the publication receipt and verifies that the worker selected by the current
+Core Deployment has no image entry for that digest and no active registry
+route from ECR to Harbor. It runs a short-lived Job using the dedicated Core
+ServiceAccount and verifies the exact image the kubelet pulled. The Job name
+depends on the worker and digest, so concurrent runs cannot create duplicate
+proof Jobs. The Job expires ten minutes after it finishes.
+
+Use the receipt's image and worker in the cutover PR. An already cached digest
+fails the cold check. Keep the cache intact and use a reviewed placement on a
+worker that lacks the digest if another cold proof is needed.
 Run `scripts/harbor-image-inventory.py` and the coverage check when changing
 charts, generated-image settings or Talos versions. Include live Pod images and
 Talos system images; images created dynamically outside declared configuration
@@ -762,8 +811,15 @@ rollout health.
 An in-cluster registry cannot cold-start from itself on empty nodes. Fresh
 bootstrap uses upstream image names without the steady-state mirror patch.
 Bring up networking, DNS, secret management, ingress, Harbor and its retained
-storage, restore or republish the catalog, verify complete authenticated Harbor pulls, then enable
-strict mirrors. Preserve upstream references and recovery material.
+storage, then restore or republish the catalog and verify complete authenticated
+Harbor pulls. A strict Talos mirror rollout must preserve an independent pull
+path for the workloads and node components that bring Harbor online.
+
+The system-node-critical Multus DaemonSet uses the same upstream GHCR digest
+with `IfNotPresent` for its installer and daemon. A warm node can use its
+retained CRI cache. A cold node must be able to reach GHCR independently
+because Harbor core needs pod networking. After recovery, verify Multus
+readiness on every node and an HTTP 401 registry authentication challenge.
 
 Harbor core is pinned to `zimaboard-0`, where the deployed custom core digest
 was present in the node image inventory during the November 30 recovery.
@@ -775,6 +831,30 @@ publication. Moving core elsewhere requires verifying the same image is cached
 on that node first.
 
 This is recovery from a retained image cache, not a cold-bootstrap solution.
+
+### Independent private Core publication
+
+The `harbor-core-registry` operator unit declares one private ECR repository
+with immutable tags in `us-west-2`. The workflow's publisher role can publish
+only to that repository. The runtime reader has pull access to the same
+repository. Apply the operator unit and the shared SSM reader grants before
+activating any Kubernetes consumers of the new credentials.
+
+Publish Core through the existing protected build and scan workflow, using its
+independent registry input.
+
+```sh
+gh workflow run harbor-core-images.yml --ref main \
+  -f expected_sha="<reviewed-current-main-sha>" -f bootstrap_registry=true
+```
+
+The job downloads the complete ECR image, checks its digest and the config
+against the scanned build, and signs and verifies it using the exact workflow
+identity and source commit. Use the receipt's pinned reference for the later
+GitOps cutover. Confirm External Secrets has generated a rotating ECR pull
+Secret, then prove a fresh authenticated cold pull before changing the running
+Core reference. Verify Core readiness, the HTTP 401 registry challenge and a
+complete authenticated Harbor pull after the cutover.
 If the node is reset or its cache is removed, the custom image must be restored
 through an independent recovery path before this placement can work.
 
@@ -950,29 +1030,13 @@ gh workflow run harbor-mirror.yml --ref main \
 The upstream index includes Linux amd64 and arm64. This prerequisite changes
 no running workload or cleanup policy.
 
-## Media backup publication scope
+## Maintainerr publication scope
 
-Publish `image_scope=media-backup` before registering Maintainerr and the
-Restic backup workload. Its fixed four-image catalog pins Maintainerr 3.33.0,
-Restic 0.19.1, AWS Roles Anywhere credential helper 1.8.6, and BusyBox
-1.38.0-musl. The helper upstream publishes `latest`; its immutable index digest
-pins the reviewed 1.8.6 contents. All images include Linux amd64 and arm64.
+Publish `image_scope=maintainerr` to mirror the Maintainerr workload image and
+its BusyBox init container. The publisher checks both pins against the full
+inventory and verifies each image with an authenticated pull from Harbor.
 
 ```sh
 gh workflow run harbor-mirror.yml --ref main \
-  -f expected_sha="<reviewed-current-main-sha>" -f image_scope=media-backup
+  -f expected_sha="<reviewed-current-main-sha>" -f image_scope=maintainerr
 ```
-
-The protected publisher rejects missing, extra, changed, or non-catalog entries
-and retains all-platform digest preservation, fixed aliases, and a fresh
-complete authenticated Harbor pull for every image. Publication prepares image
-availability; it creates no AWS resources and changes no media or workload.
-
-The BusyBox musl amd64 binary was inspected as a static PIE executable. This
-lets init containers supply a shell and the static Restic binary to the official
-helper runtime without copying glibc or replacing its credential helper.
-
-The catalog also declares `public.ecr.aws` in the Talos mirror and recovery
-patches. Explicit Harbor workload references do not require applying those
-patches. A later Talos mirror activation still uses the existing full-catalog
-publication gate and node validation workflow.

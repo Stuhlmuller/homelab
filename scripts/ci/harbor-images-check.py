@@ -14,6 +14,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 ARGOCD_BOOTSTRAP = "IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl"
+HARBOR_VALUES = "clusters/homelab/apps/harbor/values.yaml"
+CORE_ECR_REPOSITORY = "716182248480.dkr.ecr.us-west-2.amazonaws.com/homelab-harbor-core"
+CORE_ECR_IMAGE = re.compile(re.escape(CORE_ECR_REPOSITORY) +
+                            r":homelab-[0-9a-f]{40}-[1-9][0-9]*-[1-9][0-9]*@sha256:[0-9a-f]{64}")
 CATALOG = ROOT / "scripts/config/harbor-images.json"
 FLEET_CATALOG = ROOT / "scripts/config/harbor-fleet-images.json"
 MASTODON_CATALOG = ROOT / "scripts/config/harbor-mastodon-images.json"
@@ -152,6 +156,22 @@ def yaml_documents(paths):
          *map(str, paths)], text=True))
 
 
+def runtime_tags(path, known_tags, known):
+    """Scope the publisher's BusyBox alias to the sole canary workload."""
+    if path != "clusters/homelab/apps/image-updater-busybox-canary/deployment.yaml":
+        return known_tags
+    inventory = ROOT / "scripts/config/harbor-image-updater-canary.json"
+    if not inventory.is_file():
+        return known_tags
+    sources = json.loads(inventory.read_text()).get("images")
+    if isinstance(sources, list) and len(sources) == 1 and isinstance(sources[0], dict):
+        source = sources[0].get("source")
+        if (isinstance(source, str) and re.fullmatch(r"docker\.io/library/busybox@sha256:[0-9a-f]{64}", source)
+                and source in known):
+            return known_tags | {"docker.io/library/busybox:issue-1846-canary"}
+    return known_tags
+
+
 def runtime_unmirrored(paths, known_mirrors, known, known_tags, allowed):
     """Retain source identity so one enrollment cannot exempt another file."""
     entries = json.loads(subprocess.check_output(
@@ -161,13 +181,22 @@ def runtime_unmirrored(paths, known_mirrors, known, known_tags, allowed):
     missing = set()
     for entry in entries:
         path = str(Path(entry["path"]).relative_to(ROOT))
-        for image in declared_images(entry["document"])[0]:
+        document = entry["document"]
+        if path == HARBOR_VALUES and isinstance(document, dict):
+            core = document.get("core")
+            image = core.get("image") if isinstance(core, dict) else None
+            if isinstance(image, dict) and image.keys() == {"repository", "tag"} and CORE_ECR_IMAGE.fullmatch(
+                    f"{image['repository']}:{image['tag']}"):
+                document = {**document, "core": {key: value for key, value in core.items() if key != "image"}}
+        for image in declared_images(document)[0]:
             if image.startswith("harbor.stinkyboi.com/homelab/"):
                 continue  # Native receipt validation remains unchanged below.
             if proxy_digest(image):
                 continue
             if image.startswith("harbor.stinkyboi.com/mirror/"):
-                if mirror_reference(image) in known_mirrors or RUNTIME_POLICY.permits(allowed, path, image, known_tags):
+                if mirror_reference(image) in known_mirrors or RUNTIME_POLICY.permits(
+                    allowed, path, image, runtime_tags(path, known_tags, known)
+                ):
                     continue
             elif catalog_reference(image) in known | known_tags:
                 continue
@@ -455,6 +484,8 @@ def argocd_bootstrap_image_error(catalog):
 
 def check():
     catalog = json.loads(CATALOG.read_text())["images"]
+    if any(item["source"].split("@", 1)[0].rsplit(":", 1)[0] == CORE_ECR_REPOSITORY for item in catalog):
+        raise SystemExit("The private Harbor Core ECR repository cannot enter the public mirror catalog")
     known = {normalize(item["source"]) for item in catalog}
     known_mirrors = {mirror_reference("harbor.stinkyboi.com/mirror/" + item["source"])
                      for item in catalog}
@@ -465,6 +496,7 @@ def check():
     paths = manifest_paths()
     documents = yaml_documents(paths)
     images, digests = declared_images(documents)
+    core_ecr_digests = {image.rsplit("@", 1)[-1] for image in images if CORE_ECR_IMAGE.fullmatch(image)}
     declared_native = native_references_by_path(paths)
     # Direct Harbor mirror references must retain the reviewed digest. Upstream
     # provenance refs may use a reviewed tag because Talos resolves them through
@@ -479,10 +511,10 @@ def check():
         runtime_owned = RUNTIME_POLICY.load(ROOT)
     except (ValueError, subprocess.SubprocessError) as error:
         raise SystemExit(f"Invalid Image Updater ownership: {error}") from error
-    if runtime_owned:
+    if runtime_owned or core_ecr_digests:
         missing = runtime_unmirrored(paths, known_mirrors, known, known_tags, runtime_owned)
     cache_digests = {digest for image in images if (digest := proxy_digest(image))}
-    missing_digests = sorted(digests - known_digests - cache_digests - {
+    missing_digests = sorted(digests - known_digests - cache_digests - core_ecr_digests - {
         image.rsplit("@", 1)[-1] for image in images if image.startswith("harbor.stinkyboi.com/homelab/")})
     errors = [*("Unmirrored declared image: " + image for image in missing),
               *("Unmirrored declared digest: " + digest for digest in missing_digests)]

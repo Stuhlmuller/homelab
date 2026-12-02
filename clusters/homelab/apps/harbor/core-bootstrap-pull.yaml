@@ -1,0 +1,80 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: harbor-core-ecr-reader
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: aws-ssm
+  target:
+    name: harbor-core-ecr-reader
+    creationPolicy: Owner
+  data:
+    # checkov:skip=CKV_SECRET_6: Secret key name and SSM reference only.
+    - secretKey: access-key-id
+      remoteRef:
+        key: /homelab/harbor/ecr-pull/access-key-id
+    - secretKey: secret-access-key
+      remoteRef:
+        key: /homelab/harbor/ecr-pull/secret-access-key
+---
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: ECRAuthorizationToken
+metadata:
+  name: harbor-core-ecr-pull
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  region: us-west-2
+  auth:
+    secretRef:
+      accessKeyIDSecretRef:
+        name: harbor-core-ecr-reader
+        key: access-key-id
+      secretAccessKeySecretRef:
+        name: harbor-core-ecr-reader
+        key: secret-access-key
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: harbor-core-ecr-pull
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  refreshInterval: 1h
+  target:
+    name: harbor-core-ecr-pull
+    creationPolicy: Owner
+    template:
+      engineVersion: v2
+      type: kubernetes.io/dockerconfigjson
+      metadata:
+        annotations:
+          homelab.rst.io/registry-token-expires-at: "{{ .expires_at }}"
+      data:
+        .dockerconfigjson: >-
+          {"auths":{"716182248480.dkr.ecr.us-west-2.amazonaws.com":{"auth":"{{ printf "%s:%s" .username .password | b64enc }}"}}}
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: ECRAuthorizationToken
+          name: harbor-core-ecr-pull
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: harbor-core-bootstrap
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+automountServiceAccountToken: false
+imagePullSecrets:
+  - name: harbor-core-ecr-pull

@@ -26,6 +26,18 @@ except ValueError as error:
 else:
     raise AssertionError("missing chart package was accepted")
 
+oci_pin = next(row for row in manifest["charts"] if "oci_digest" in row)
+stale_pin = {**manifest, "charts": [
+    {**row, "oci_digest": "sha256:" + "0" * 64} if row is oci_pin else row
+    for row in manifest["charts"]
+]}
+try:
+    publisher.validate(stale_pin, sources)
+except ValueError as error:
+    assert "Helm chart is not in the Argo CD inventory" in str(error)
+else:
+    raise AssertionError("OCI pin absent from Argo CD inventory was accepted")
+
 assert publisher.missing_harbor_artifact(
     "unknown: repository mirror/helm/example not found", "example")
 assert not publisher.missing_harbor_artifact(
