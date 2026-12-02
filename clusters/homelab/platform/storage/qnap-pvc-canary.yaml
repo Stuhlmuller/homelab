@@ -27,34 +27,38 @@ data:
     from sys import argv
     from time import monotonic, sleep
 
-    os.umask(0o077)
-    node = os.environ["NODE_NAME"]
-    # Both jobs are scheduled at minute 17 and have bounded start and run times.
-    hour = datetime.now(timezone.utc).strftime("%Y%m%d%H")
-    path = Path("/probe") / hour
-    if argv[1] == "write":
-        pending = path.with_suffix(".pending")
-        with pending.open("xb") as output:
-            output.write(f"{node}\n{hour}\n".encode())
-            output.flush()
-            os.fsync(output.fileno())
-        pending.replace(path)
-    else:
-        until = monotonic() + 180
-        while not path.exists():
-            if monotonic() >= until:
-                raise TimeoutError("Missing payload from writer")
-            sleep(1)
-        attributes = path.stat()
-        if (attributes.st_uid, attributes.st_gid, S_IMODE(attributes.st_mode)) != (os.getuid(), os.getgid(), 0o600):
+    def verify_payload(content, attributes, writer, reader, hour):
+        # QNAP /homelab maps every client identity to NAS guest.
+        owner_mode = (attributes.st_uid, attributes.st_gid, S_IMODE(attributes.st_mode))
+        if owner_mode != (65534, 65534, 0o600):
             raise RuntimeError("Unexpected payload owner or permissions")
-        content = path.read_bytes()
-        writer = content.partition(b"\n")[0].decode()
         expected = f"{writer}\n{hour}\n".encode()
-        if writer == node or sha256(content).digest() != sha256(expected).digest():
+        if writer == reader or sha256(content).digest() != sha256(expected).digest():
             raise RuntimeError("Cross-worker payload verification failed")
-        path.unlink()
-        print(f"Verified QNAP PVC write on {writer} and read on {node}")
+
+    if __name__ == "__main__":
+        os.umask(0o077)
+        node = os.environ["NODE_NAME"]
+        # Both jobs are scheduled at minute 17 and have bounded start and run times.
+        hour = datetime.now(timezone.utc).strftime("%Y%m%d%H")
+        path = Path("/probe") / hour
+        if argv[1] == "write":
+            pending = path.with_suffix(".pending")
+            with pending.open("xb") as output:
+                output.write(f"{node}\n{hour}\n".encode())
+                output.flush()
+                os.fsync(output.fileno())
+            pending.replace(path)
+        else:
+            until = monotonic() + 180
+            while not path.exists():
+                if monotonic() >= until:
+                    raise TimeoutError("Missing payload from writer")
+                sleep(1)
+            writer = argv[2]
+            verify_payload(path.read_bytes(), path.stat(), writer, node, hour)
+            path.unlink()
+            print(f"Verified QNAP PVC write on {writer} and read on {node}")
 ---
 apiVersion: batch/v1
 kind: CronJob
@@ -164,7 +168,7 @@ spec:
             - name: probe
               image: harbor.stinkyboi.com/mirror/docker.io/library/python:3.14.7-alpine3.23@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d
               imagePullPolicy: IfNotPresent
-              command: [python3, /opt/canary/probe.py, read]
+              command: [python3, /opt/canary/probe.py, read, zimaboard-0]
               env:
                 - name: NODE_NAME
                   valueFrom:
