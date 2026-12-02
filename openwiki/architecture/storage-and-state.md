@@ -75,6 +75,8 @@ There is no scheduled Restic copy of those libraries in S3.
 [Maintainerr's SQLite backup](../../docs/maintainerr.md) uses the online backup
 API and verifies snapshot integrity on QNAP. Its shared bootstrap uses Node's
 `import.meta.main` so projected ConfigMap symlinks execute the selected command.
+The reconciliation Job reads the Arr API keys from the read-only `active`
+subdirectories of their QNAP config claims.
 Verify actual Arr integrations and a verified SQLite snapshot beyond Job exit
 status; a successful Job with empty logs is insufficient.
 
@@ -233,6 +235,12 @@ policy and have no replication or backup; they are development scratch space,
 not durable workload storage. The provisioner and its `hostPath` helper Pods
 run in the dedicated privileged `cordium-storage` namespace so the broader
 `storage` namespace can keep baseline Pod Security enforcement.
+The helper image pins the cataloged Wolfi base with packaged BusyBox, which
+provides an APK inventory for both Linux architectures. Verify the protected
+mirror pull and fresh native scan and SBOM receipts before rollout, then
+verify the scratch PVC lifecycle. The [package-coverage receipt](../../docs/evidence/cordium-helper-package-coverage-2026-11-21.json)
+records the scanned digests and separate rollout checks under
+[#920](https://github.com/Stuhlmuller/homelab/issues/920).
 The Cordium worker patch also sets `user.max_user_namespaces=28633` only on
 `zimaboard-1`, because each Workspace starts a rootless Podman container and
 Talos otherwise disables the required user namespaces. The Cordium Application
@@ -278,11 +286,23 @@ Bazarr follows the media config pattern: retained local config/SQLite state on
 `zimaboard-0`, a separate retained NFS backup claim, and existing `media-tv` and
 `media-movies` claims mounted at `/tv` and `/movies`. Subtitle files are written
 beside the media files and belong to the NAS media backup scope; config/database
-archives alone do not protect captions. The init container reads Sonarr/Radarr
-local config claims read-only to obtain their API keys; the runtime container
-does not mount those claims. See the
+archives alone do not protect captions. The configure init container gets the
+Arr API keys from the `active` subdirectories of the QNAP config claims.
+These mounts are read-only and scoped to that init container. See the
 [Bazarr runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/bazarr/README.md) for backup,
 recovery, and live acceptance gates.
+
+The retained [Bazarr QNAP claim](../../clusters/homelab/apps/bazarr/qnap-storage.yaml)
+stages the configuration destination for the PostgreSQL cutover. The
+current writer and backup Jobs continue to use the local config and SQLite
+database. Bazarr enables SQLite WAL, which depends on shared memory and
+[does not support network filesystems](https://sqlite.org/wal.html).
+The pinned Bazarr image initialized an isolated PostgreSQL 14.23 database.
+A verified SQLite backup imported with all 17 table counts, all 2,472 rows,
+and the PostgreSQL constraints intact. Heap and index checks passed, and
+Bazarr restarted against the imported database. Stop the SQLite writer and
+verify a current snapshot at cutover. Load rows into the app-created schema,
+keep its migration revision, and reset sequences from the imported maxima.
 
 Cleanuparr follows the retained local configuration pattern on `zimaboard-0`.
 Its [bootstrap](../../clusters/homelab/apps/cleanuparr/bootstrap.py) enforces
@@ -361,6 +381,12 @@ ready, but they must not be treated as production-ready until:
 ## Stateful Apps
 
 AFFiNE declares one app replica and one replica each for PostgreSQL and Redis.
+The 0.27.0 [migration init container](../../clusters/homelab/apps/affine/deployment.yaml)
+runs upstream predeploy before the server starts. If its data-migration CLI
+reports a terminal failure, a [Node preload](../../clusters/homelab/apps/affine/configmap.yaml)
+propagates that failure to Kubernetes so the init container can retry. A
+healthy migration can run to completion. Reverting the preload and its mount
+restores upstream failure handling.
 Its [paired checkpoint](../../docs/affine-checkpoint.md) stages a GitOps writer
 fence and verifies versioned database, blob and config captures before migration.
 The reader component stays outside the active application by default.
@@ -837,6 +863,19 @@ needs a stopped writer, a verified QNAP guest-ownership path for private
 readers. The application and log databases use the separate media PostgreSQL
 service.
 
+Sonarr starts with its private `active` config directory on QNAP. On a fresh
+install, its init container creates the directory as the NAS guest before
+normalizing PostgreSQL and authentication settings. Its workload and backup
+mount the QNAP claim. The original claim is retained while the integration
+readers switch. Any rollback that changes the active claim requires a current
+verified QNAP config backup.
+
+Radarr and its 04:00 Pacific archive job use the retained
+`radarr-config-qnap` claim as UID/GID 65534. A fresh installation creates
+the guest-owned `active` directory and initializes PostgreSQL config there.
+Keep the local source for integration readers and recovery while readers
+switch. Verify a current QNAP backup before rolling back the active claim.
+
 Deluge keeps 30-minute startup and runtime liveness windows so guarded
 libtorrent recovery is not interrupted. The metrics sidecar refreshes cached
 health every 60 seconds with a 20-second RPC cap; Prometheus scrapes that cache
@@ -897,7 +936,15 @@ use Acer's unverified storage or reduce retention to bypass those requirements.
 `acer`, retained NFS registry blobs and retained NFS logical database backups.
 Recover the database and corresponding blobs together, retaining the SSM
 encryption key and signing certificate. NFS copies share the QNAP failure
-domain; off-NAS registry backup and an isolated restore drill remain open.
+domain. The database-only rehearsal restored all 49 public tables with the
+deployed PostgreSQL image. An off-NAS backup and coordinated database and blob
+restore remain open.
+
+The retained [`harbor-postgres-qnap` claim](../../clusters/homelab/apps/harbor/pvc.yaml)
+stages an empty restore target. Harbor still uses the local writer and the
+separate existing backup claim. Qualify PostgreSQL under the QNAP guest
+identity and fence all registry writers before the coordinated cutover.
+
 See [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/README.md) for the concrete restore contract.
 
 Harbor image signing adds the `harbor-image-signing` Kubernetes Secret to the

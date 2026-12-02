@@ -77,7 +77,7 @@ spec:
             - name: NODE_ENV
               value: production
             - name: NODE_OPTIONS
-              value: --max-old-space-size=3072
+              value: --max-old-space-size=3072 --require=/tmp/affine-migration-exit.cjs
           resources:
             requests:
               cpu: 250m
@@ -91,6 +91,10 @@ spec:
               drop:
                 - ALL
           volumeMounts:
+            - name: config-source
+              mountPath: /tmp/affine-migration-exit.cjs
+              subPath: migration-exit.cjs
+              readOnly: true
             - name: storage
               mountPath: /root/.affine/storage
             - name: config

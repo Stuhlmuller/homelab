@@ -434,6 +434,12 @@ class HarborPublicationGates(unittest.TestCase):
                         authfile = Path(args[args.index("--authfile") + 1])
                         assert json.loads(authfile.read_text()) == {"username": "robot$mirror+pull"}
                     if FIXTURE["mirror"] and ":" in reference and not reference.endswith(":stable"):
+                        fail_read("digest-lookup", {
+                            "mirror-digest-503-once": "HTTP status code: 503",
+                            "mirror-digest-503-always": "HTTP status code: 503",
+                            "mirror-digest-auth": "unauthorized; HTTP status code: 503",
+                            "mirror-digest-invalid": "digest mismatch; connection reset",
+                        })
                         if FIXTURE["failure"] == "mirror-lookup":
                             print("connection refused private-test-credential-must-never-appear", file=sys.stderr)
                             raise SystemExit(18)
@@ -1870,6 +1876,31 @@ fi
         sources = [image["source"] for image in self.mirror_manifest["images"]]
         self.assertTrue(any(image.startswith("factory.talos.dev/") for image in sources))
         self.assert_cleaned()
+
+    def test_mirror_digest_lookup_retries_transient_errors_only(self):
+        for failure, attempts, success in (
+            ("mirror-digest-503-once", 2, True),
+            ("mirror-digest-503-always", 3, False),
+            ("mirror-digest-auth", 1, False),
+            ("mirror-digest-invalid", 1, False),
+        ):
+            with self.subTest(failure=failure):
+                self.calls.unlink(missing_ok=True)
+                (self.root / "summary").unlink(missing_ok=True)
+                self.transport_mocks(failure=failure, mirror=True, resume=True, registries=("docker.io",))
+                result = self.run_helper(mode="mirror")
+                reads = [args for args in self.calls_for("skopeo") if args[0] == "inspect"
+                         and args[-1].startswith("docker://harbor.stinkyboi.com/")]
+                self.assertEqual(reads.count(reads[0]), attempts)
+                if success:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertTrue((self.root / "summary").read_text().strip())
+                else:
+                    self.assertEqual(result.returncode, 22)
+                    self.assertIn("phase=digest-lookup", self.public_status)
+                    self.assertFalse(any(args[0] == "copy" for args in self.calls_for("skopeo")))
+                    self.assertFalse((self.root / "summary").exists())
+                self.assert_cleaned()
 
     def test_mirror_accepts_only_expected_harbor_missing_content(self):
         for message, accepted in (

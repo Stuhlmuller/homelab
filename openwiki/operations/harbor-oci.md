@@ -927,6 +927,9 @@ before protected publication.
 The [December 2 runtime audit](https://github.com/Stuhlmuller/homelab/actions/runs/46841087867/job/143332498268)
 reported an available fix. The Core recipe now installs signed Photon
 `zlib-1.3.2-2.ph5` alongside the other pinned security updates.
+The Photon 5 updates repository subsequently retired OpenSSL 3.5.9-3. The
+recipe pins both `openssl` and `openssl-libs` to its signed 3.5.10-1.ph5
+release. [Build failure](https://github.com/Stuhlmuller/homelab/actions/runs/46906258312/job/143549142273)
 
 The active Harbor Kustomization renders a namespace-local Docker-config
 ExternalSecret from the already-declared `/homelab/harbor/robot-pull-password`.
@@ -983,8 +986,16 @@ The protected Core workflow can now publish the tested private image to an
 immutable ECR repository that is outside the cluster. A full ECR download and
 verification bind the published digest to the tested build and its signed
 workflow identity. The ECR publisher and runtime reader are separate, with
-access scoped to one repository. The cutover retains a pinned Core reference
-and uses External Secrets to refresh the short-lived pull credential.
+access scoped to one repository. Core uses the signed ECR digest and a
+short-lived pull credential refreshed by External Secrets. Kubernetes can
+schedule Core on an amd64 worker when a worker is unavailable.
+[Signed Core publication](https://github.com/Stuhlmuller/homelab/actions/runs/46864007892).
+
+The [ECR reader](../../clusters/homelab/apps/harbor/core-bootstrap-pull.yaml)
+declares the API's `Retain` deletion policy and its default conversion,
+decoding, and metadata behavior on both SSM references. The Harbor render
+check requires these fields so API defaulting keeps the live resource aligned
+with Argo CD's desired state.
 [Publication and cutover](../../docs/harbor-image-mirroring.md#independent-private-core-publication).
 
 ### Cloudflared 2026.9.3 prerequisite (HOME-17)
@@ -1155,6 +1166,9 @@ Harbor digest; if Skopeo cannot preserve the digest while copying an alias,
 `regctl` retries that alias from Harbor. These exact conversion fallbacks use
 `regctl` for the fresh complete authenticated pull. Other copy errors stop
 publication, and every selected artifact still needs digest and alias checks.
+The first digest lookup retries classified transport and server errors up to
+twice, using the same authenticated read before deciding whether to copy.
+
 Before copying an alias, the publisher retries a transient Harbor alias lookup
 up to three times, including HTTP 5xx responses. An expected missing-alias
 response proceeds to copy; an
@@ -1560,8 +1574,11 @@ authentication response after reconciliation. A reset or cleared cache still
 requires independent recovery material; this does not establish cold bootstrap.
 See [bootstrap and recovery](../../docs/harbor-image-mirroring.md#bootstrap-and-recovery).
 Before switching Core to private ECR, the [cold pull check](../../docs/harbor-image-mirroring.md#verify-a-cold-core-pull)
-uses the exact publication receipt and the Core worker's kubelet with the
-dedicated ServiceAccount. It verifies the completed proof Job's digest and node.
+uses the exact publication receipt and a Ready worker's kubelet with the
+dedicated ServiceAccount. It verifies the live Application spec and Core image
+while Core or Argo sync is unhealthy. The proof records the exact image digest
+and tested worker. Verify a direct ECR route on every eligible Core worker
+before rollout.
 
 
 ## Maintainerr image prerequisite
