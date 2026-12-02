@@ -117,6 +117,9 @@ class Adapter(ThreadingHTTPServer):
         self.delivered = {}
         self.delivery_lock = threading.Lock()
 
+    def handle_error(self, request, client_address):
+        print("triage request interrupted", file=sys.stderr, flush=True)
+
     def process(self, observed):
         # Keep HTTP health checks responsive while one batch waits for Kagent.
         # Alertmanager can retry busy requests without parallel duplicate calls.

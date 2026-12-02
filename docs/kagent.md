@@ -24,7 +24,9 @@ After Argo CD syncs, verify both ExternalSecrets and the controller, UI,
 database, and generated agent deployments are Ready. Forward the UI, select
 `homelab-assistant`, and ask it to explain a Kubernetes readiness probe.
 Confirm the reply and the corresponding LiteLLM generation attributed to
-`kagent`. Roll back the workload through a reviewed Git revert. Keep shared
+`kagent`. LiteLLM imports the dedicated caller key on gateway startup. The
+LiteLLM app-identity rollout revision causes a fresh startup when that import
+changes. Roll back the workload through a reviewed Git revert. Keep shared
 CRDs until their custom resources have been removed through GitOps.
 
 ## Argo CD health alert triage
@@ -41,7 +43,7 @@ Its delivery logs contain the lifecycle state and synthetic marker only.
 Successful deliveries suppress repeat notifications for the same incident and
 state for 24 hours within one adapter process. A restart clears that memory.
 A downstream failure returns a retryable HTTP status to Alertmanager.
-Session results are visible in Kagent. Kagent cannot triage its own outage
+Kagent stores results under the `argocd-health-triage` session identity. Kagent cannot triage its own outage
 while it is unavailable. Roll back the staged adapter and synthetic route
 through a reviewed Git revert.
 
@@ -51,7 +53,7 @@ staging revision, use the existing Kubernetes RBAC path to port-forward the
 Alertmanager Service to loopback. Submit a synthetic alert to
 `/api/v2/alerts` with labels `alertname=KagentArgoCDHealthSynthetic`,
 `name=synthetic-app`, `health_status=Degraded`, and an explicit start time.
-Use a short future end time. Confirm the adapter logs successful synthetic
+Use an end time about two minutes in the future. Confirm the adapter logs successful synthetic
 firing and resolved deliveries and the synthetic inference shows only
 sanitized fields. Also verify the adapter rejects other workload identities.
 
