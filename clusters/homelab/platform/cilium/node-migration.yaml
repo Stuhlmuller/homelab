@@ -3,10 +3,14 @@ kind: CiliumNodeConfig
 metadata:
   name: homelab-primary-cni-cutover
   namespace: kube-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   nodeSelector:
     matchLabels:
-      io.cilium.migration/cilium-default: "true"
+      kubernetes.io/hostname: zimaboard-2
+      homelab.stuhlmuller.net/cilium-primary: "true"
   defaults:
     write-cni-conf-when-ready: /host/etc/cni/net.d/05-cilium.conflist
     custom-cni-conf: "false"

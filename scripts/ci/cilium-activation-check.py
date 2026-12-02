@@ -1,12 +1,14 @@
-"""Verify route evidence, memory and DNS placement before activating Cilium coexistence."""
+"""Validate live Cilium coexistence and first-worker registration transitions."""
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import re
 import runpy
 import subprocess
 import sys
 import tempfile
+from urllib.request import urlopen
 
 CHECKS = runpy.run_path(str(Path(__file__).with_name("descheduler-release-check.py")))
 MIB = 1024 * 1024
@@ -45,6 +47,21 @@ def verify(read, clock):
         # Combined per-node working sets observed for the agent and Envoy in the pinned chart trial.
         if memory["availableBytes"] < (170 + 12) * MIB:
             raise ValueError(f"{name}: insufficient memory for Cilium coexistence")
+
+
+def tracks_worker(state):
+    if not enabled(state):
+        return False
+    sources = state["manifest"]["spec"].get("sources") or []
+    return any(source.get("path") == "clusters/homelab/platform/cilium"
+               and source.get("directory", {}).get("include") == "node-migration.yaml" for source in sources)
+
+
+def needs_worker(plan):
+    return any(resource.get("type") == "kubernetes_manifest"
+               and tracks_worker(resource["change"].get("after"))
+               and not tracks_worker(resource["change"].get("before"))
+               for resource in plan.get("resource_changes", []))
 
 
 def timestamp(value):
@@ -95,7 +112,90 @@ def verify_activation():
     verify(read, lambda: datetime.now(timezone.utc))
 
 
+def verify_registration(read):
+    node = read("get", "node", "zimaboard-2", "--ignore-not-found", "-o", "json")
+    if node and "homelab.stuhlmuller.net/cilium-primary" in node["metadata"].get("labels", {}):
+        raise ValueError("Remove stale Cilium activation state before staging the worker configuration")
+
+
+def verify_live_worker(ops):
+    get = ops["get"]
+    worker = get("node", ops["WORKER"])
+    nodes = get("nodes")["items"]
+    daemonsets = [get("daemonset", name, "-n", "kube-system")
+                  for name in ("cilium", "cilium-envoy", "kube-flannel", "kube-multus-ds")]
+    ops["require_overlay"](get("application", ops["APP"], "-n", "argocd"), nodes, daemonsets)
+    if (worker["spec"].get("unschedulable") is not True
+            or not any(c["type"] == "Ready" and c["status"] == "True" for c in worker["status"]["conditions"])):
+        raise ValueError("Expected a cordoned, Ready worker before activating the first CiliumNodeConfig")
+    ops["require_dormant_config"](get("ciliumnodeconfigs", "-A")["items"], worker)
+    pods = get("pods", "-A", "--field-selector", f"spec.nodeName={ops['WORKER']}")["items"]
+    if any(pod["status"]["phase"] not in {"Succeeded", "Failed"}
+           and not any(ref.get("controller") and ref.get("kind") == "DaemonSet" for ref in
+                       pod["metadata"].get("ownerReferences", [])) for pod in pods):
+        raise ValueError("Worker still has non-DaemonSet workloads")
+    if not (ops["ready_elsewhere"]("automation", "app.kubernetes.io/name=adguard")
+            and ops["ready_elsewhere"]("harbor", "component=core")):
+        raise ValueError("Harbor and AdGuard must be Ready on surviving nodes")
+    return worker, nodes, daemonsets[0]
+
+
+def verify_recovery(runs, sha, evacuated):
+    if not any(run["head_sha"] == sha and run["head_branch"] == "main"
+               and run["event"] == "workflow_dispatch" and run["conclusion"] == "success"
+               and run["path"] == ".github/workflows/harbor-mirror.yml" and run["run_attempt"] == 1
+               and run["display_title"] in {f"Mirror cilium @ {sha}", f"Mirror all @ {sha}"}
+               and timestamp(run["created_at"]) >= evacuated for run in runs):
+        raise ValueError("Missing successful post-evacuation Cilium mirror over tailnet DNS")
+
+
+def activate_worker():
+    sha = os.environ.get("GITHUB_SHA", "")
+    if (os.environ.get("GITHUB_ACTIONS") != "true" or os.environ.get("GITHUB_REF") != "refs/heads/main"
+            or os.environ.get("GITHUB_RUN_ATTEMPT") != "1" or not re.fullmatch(r"[0-9a-f]{40}", sha)
+            or subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() != sha):
+        raise ValueError("Worker activation requires the first attempt of the exact-main protected stage")
+    root = Path(__file__).resolve().parents[2]
+    ops = runpy.run_path(str(root / "scripts/cilium-evacuate-worker.py"))
+    platform = runpy.run_path(str(root / "scripts/platform-maintenance.py"))
+    store = platform["DurableReceipts"](platform["receipt_target"]())
+    worker, nodes, agent = verify_live_worker(ops)
+    rows = store.call("s3api", "list-objects-v2", ["--prefix", "openclaw-enterprise/platform/"]).get("Contents", [])
+    overlay = timestamp(agent["metadata"]["creationTimestamp"])
+    verify_route(store, rows, nodes, overlay, sha)
+    evacuated, receipt = latest_receipt(store, rows, r"cilium-evacuation-([1-9][0-9]*)", overlay,
+                                        datetime.now(timezone.utc))
+    if (receipt["stage"] != "cilium-evacuate-worker" or receipt["nodeUid"] != worker["metadata"]["uid"]
+            or receipt["bootId"] != worker["status"]["nodeInfo"]["bootID"]
+            or receipt["overlayUid"] != agent["metadata"]["uid"] or receipt["sourceSha"] != sha):
+        raise ValueError("Evacuation receipt does not identify this revision, worker boot and overlay")
+    url = ("https://api.github.com/repos/Stuhlmuller/homelab/actions/workflows/harbor-mirror.yml/runs"
+           f"?branch=main&head_sha={sha}&event=workflow_dispatch&status=success&per_page=100")
+    with urlopen(url, timeout=20) as response:
+        verify_recovery(json.load(response)["workflow_runs"], sha, evacuated)
+    final_worker, _, final_agent = verify_live_worker(ops)
+    if (final_worker["metadata"]["uid"] != worker["metadata"]["uid"]
+            or final_worker["status"]["nodeInfo"]["bootID"] != worker["status"]["nodeInfo"]["bootID"]
+            or final_agent["metadata"]["uid"] != agent["metadata"]["uid"]):
+        raise ValueError("Worker or overlay changed while checking cutover prerequisites")
+    ops["check_main"](sha)
+    label_path = "/metadata/labels/" + ops["ACTIVATION_LABEL"].replace("/", "~1")
+    patch = [{"op": "test", "path": "/metadata/uid", "value": final_worker["metadata"]["uid"]},
+             {"op": "test", "path": "/metadata/resourceVersion", "value": final_worker["metadata"]["resourceVersion"]},
+             {"op": "test", "path": "/spec/unschedulable", "value": True},
+             {"op": "add", "path": label_path, "value": "true"}]
+    ops["kube"]("patch", "node", ops["WORKER"], "--type=json", "-p", json.dumps(patch))
+
+
 if __name__ == "__main__":
-    if any(needs_activation(json.loads(Path(plan).read_text())) for plan in sys.argv[1:]):
+    if sys.argv[1:] == ["--activate-worker"]:
+        activate_worker()
+        print("Activated the reviewed Cilium configuration on the evacuated worker.")
+        sys.exit(0)
+    plans = [json.loads(Path(plan).read_text()) for plan in sys.argv[1:]]
+    if any(needs_activation(plan) for plan in plans):
         verify_activation()
         print("Cilium route preflight, coexistence memory and AdGuard placement verified.")
+    if any(needs_worker(plan) for plan in plans):
+        verify_registration(CHECKS["read_json"])
+        print("Cilium first-worker configuration will be registered dormant.")

@@ -6,7 +6,7 @@ umask 077
 
 stage="${RUN_STAGE:-}"
 case "$stage" in
-  inspect|cilium-route-preflight|cilium-evacuate-worker|canary-admit|canary-release|qualify|ownership-capture|ownership-approve|owned-cleanup|talos-1.11.6|talos-1.12.12|talos-1.13.11|talos-1.14.4|kubernetes-1.35.9) ;;
+  inspect|cilium-route-preflight|cilium-evacuate-worker|cilium-activate-worker|canary-admit|canary-release|qualify|ownership-capture|ownership-approve|owned-cleanup|talos-1.11.6|talos-1.12.12|talos-1.13.11|talos-1.14.4|kubernetes-1.35.9) ;;
   *) exit 2 ;;
 esac
 [[ "${GITHUB_ACTIONS:-}" == true && "${GITHUB_REF:-}" == refs/heads/main &&
@@ -18,7 +18,7 @@ config=scripts/config/platform-maintenance.json
 jq -e '.schemaVersion == 1 and .sourceRevisionPolicy == "exact-current-main-sha-from-protected-workflow"' "$config" >/dev/null
 if [[ "$stage" == canary-admit || "$stage" == canary-release ]]; then
   jq -e '(.canary.node | type) == "string"' "$config" >/dev/null
-elif [[ "$stage" != inspect && "$stage" != cilium-route-preflight && "$stage" != cilium-evacuate-worker ]]; then
+elif [[ "$stage" != inspect && "$stage" != cilium-route-preflight && "$stage" != cilium-evacuate-worker && "$stage" != cilium-activate-worker ]]; then
   jq -e '.activationEnabled == true and (.canary.node | type == "string")' "$config" >/dev/null
 fi
 
@@ -182,6 +182,19 @@ case "$stage" in
   cilium-evacuate-worker)
     bash scripts/ci/install-kubeconfig.sh
     python3 -I scripts/cilium-evacuate-worker.py --expected-sha "$GITHUB_SHA"
+    worker="$(kubectl get node zimaboard-2 -o json)"
+    overlay_uid="$(kubectl -n kube-system get daemonset cilium -o jsonpath='{.metadata.uid}')"
+    jq -en --argjson node "$worker" --arg overlay "$overlay_uid" --arg source "$GITHUB_SHA" \
+      --arg run "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" '
+      select($node.spec.unschedulable == true and ($overlay | length) > 0)
+      | {stage: "cilium-evacuate-worker", verified: true, sourceSha: $source, runId: $run,
+         runAttempt: $attempt, nodeUid: $node.metadata.uid, bootId: $node.status.nodeInfo.bootID,
+         overlayUid: $overlay}' >"$work/cilium-evacuation.json"
+    retain_result "$work/cilium-evacuation.json" "cilium-evacuation-$GITHUB_RUN_ATTEMPT"
+    ;;
+  cilium-activate-worker)
+    bash scripts/ci/install-kubeconfig.sh
+    python3 -I scripts/ci/cilium-activation-check.py --activate-worker
     ;;
   canary-admit|canary-release)
     [[ -n "${OCTELIUM_AUTH_TOKEN:-}" ]] || exit 1

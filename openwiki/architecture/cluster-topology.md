@@ -357,8 +357,10 @@ The [platform-cilium Terragrunt stack](../../IaC/homelab/us-west-2/apps/platform
 declares the Cilium 1.20.5 Argo CD Application in `kube-system`, after
 `platform-dns`. Argo CD automatically syncs the coexistence overlay. The chart values
 preserve Flannel, Multus, and kube-proxy and leave Cilium policy enforcement
-off. The standalone node migration manifest is outside the Application's
-sources. Use the [Cilium rollout checkpoints](../../clusters/homelab/platform/cilium/README.md#rollout-checkpoints)
+off. The first-worker configuration targets only `zimaboard-2`. The protected
+worker activation checks the cluster's route, evacuation, and post-evacuation
+Harbor evidence before labeling the cordoned node. Argo CD registers the
+configuration dormant during installation. Use the [Cilium rollout checkpoints](../../clusters/homelab/platform/cilium/README.md#rollout-checkpoints)
 to qualify live activation and node cutover separately.
 
 ## Canonical Endpoints
