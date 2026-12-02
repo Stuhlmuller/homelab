@@ -983,8 +983,11 @@ The protected Core workflow can now publish the tested private image to an
 immutable ECR repository that is outside the cluster. A full ECR download and
 verification bind the published digest to the tested build and its signed
 workflow identity. The ECR publisher and runtime reader are separate, with
-access scoped to one repository. The cutover retains a pinned Core reference
-and uses External Secrets to refresh the short-lived pull credential.
+access scoped to one repository. Core uses the signed ECR digest and a
+short-lived pull credential refreshed by External Secrets. Kubernetes can
+schedule Core on an amd64 worker when a worker is unavailable.
+[Signed Core publication](https://github.com/Stuhlmuller/homelab/actions/runs/46864007892).
+
 The [ECR reader](../../clusters/homelab/apps/harbor/core-bootstrap-pull.yaml)
 declares the API's `Retain` deletion policy and its default conversion,
 decoding, and metadata behavior on both SSM references. The Harbor render
@@ -1160,6 +1163,9 @@ Harbor digest; if Skopeo cannot preserve the digest while copying an alias,
 `regctl` retries that alias from Harbor. These exact conversion fallbacks use
 `regctl` for the fresh complete authenticated pull. Other copy errors stop
 publication, and every selected artifact still needs digest and alias checks.
+The first digest lookup retries classified transport and server errors up to
+twice, using the same authenticated read before deciding whether to copy.
+
 Before copying an alias, the publisher retries a transient Harbor alias lookup
 up to three times, including HTTP 5xx responses. An expected missing-alias
 response proceeds to copy; an
@@ -1583,8 +1589,11 @@ authentication response after reconciliation. A reset or cleared cache still
 requires independent recovery material; this does not establish cold bootstrap.
 See [bootstrap and recovery](../../docs/harbor-image-mirroring.md#bootstrap-and-recovery).
 Before switching Core to private ECR, the [cold pull check](../../docs/harbor-image-mirroring.md#verify-a-cold-core-pull)
-uses the exact publication receipt and the Core worker's kubelet with the
-dedicated ServiceAccount. It verifies the completed proof Job's digest and node.
+uses the exact publication receipt and a Ready worker's kubelet with the
+dedicated ServiceAccount. It verifies the live Application spec and Core image
+while Core or Argo sync is unhealthy. The proof records the exact image digest
+and tested worker. Verify a direct ECR route on every eligible Core worker
+before rollout.
 
 
 ## Maintainerr image prerequisite

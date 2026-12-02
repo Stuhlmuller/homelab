@@ -199,6 +199,10 @@ digest-tag hashes stop publication. Source-tag aliases are copied
 from the verified Harbor digest when missing or stale; exact existing aliases
 are reused. Every entry still receives a complete authenticated Harbor download
 and alias verification on each run.
+The initial digest lookup retries classified transport and HTTP 5xx errors
+after one and two seconds. Only an explicit missing manifest or repository
+allows copying from upstream.
+
 Authenticated OCI-index pulls retry classified transport and Harbor HTTP 5xx
 read failures up to five times, with 2/4/8/16-second delays. Other authenticated
 reads have at most three attempts. Before each retry, the
@@ -788,16 +792,23 @@ nix develop --command python3 -I scripts/harbor-full-sync.py \
 ```
 
 Repeat with `--execute` after the server dry run succeeds. The helper checks
-the publication receipt and verifies that the worker selected by the current
-Core Deployment has no image entry for that digest and no active registry
-route from ECR to Harbor. It runs a short-lived Job using the dedicated Core
-ServiceAccount and verifies the exact image the kubelet pulled. The Job name
-depends on the worker and digest, so concurrent runs cannot create duplicate
-proof Jobs. The Job expires ten minutes after it finishes.
+the exact Git revision, the Harbor Application spec, and the live Core
+Deployment image. The proof works during a Core outage or an incomplete Argo
+sync. By default it uses the worker pinned by the current Deployment. Pass
+`--bootstrap-worker <worker-name>` to prove the pull on another Ready, schedulable
+amd64 worker, including when the current Deployment has no hostname selector.
 
-Use the receipt's image and worker in the cutover PR. An already cached digest
-fails the cold check. Keep the cache intact and use a reviewed placement on a
-worker that lacks the digest if another cold proof is needed.
+The helper verifies the publication receipt, the worker's Talos identity and direct
+ECR route, and the absence of the digest from that worker's cache. It runs a
+short-lived Job with the dedicated Core ServiceAccount and verifies the exact
+image the kubelet pulled. The Job name depends on the worker and digest, so
+concurrent runs cannot create duplicate proof Jobs. The Job expires ten minutes
+after it finishes.
+
+Use the receipt's image in the cutover PR and verify direct ECR routes for
+every worker eligible for Core placement. The receipt identifies the worker
+that performed the cold pull. Keep existing caches intact and select an
+eligible worker that lacks the digest if another cold proof is needed.
 Run `scripts/harbor-image-inventory.py` and the coverage check when changing
 charts, generated-image settings or Talos versions. Include live Pod images and
 Talos system images; images created dynamically outside declared configuration
@@ -857,16 +868,9 @@ retained CRI cache. A cold node must be able to reach GHCR independently
 because Harbor core needs pod networking. After recovery, verify Multus
 readiness on every node and an HTTP 401 registry authentication challenge.
 
-Harbor core is pinned to `zimaboard-0`, where the deployed custom core digest
-was present in the node image inventory during the November 30 recovery.
-The existing `IfNotPresent` policy permits that cached image to start without
-fetching it from the unavailable registry. This scheduling change preserves
-the image, database, volumes, and credentials. Verify core readiness and that
-`/v2/` responds with the registry authentication challenge before retrying
-publication. Moving core elsewhere requires verifying the same image is cached
-on that node first.
-
-This is recovery from a retained image cache, not a cold-bootstrap solution.
+During the November 30 recovery, Harbor Core ran on `zimaboard-0` using the
+custom image already in its CRI cache. The independent ECR image allows Core
+to start on an amd64 worker after a cache loss or a worker outage.
 
 ### Independent private Core publication
 
