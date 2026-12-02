@@ -983,8 +983,11 @@ The protected Core workflow can now publish the tested private image to an
 immutable ECR repository that is outside the cluster. A full ECR download and
 verification bind the published digest to the tested build and its signed
 workflow identity. The ECR publisher and runtime reader are separate, with
-access scoped to one repository. The cutover retains a pinned Core reference
-and uses External Secrets to refresh the short-lived pull credential.
+access scoped to one repository. Core uses the signed ECR digest and a
+short-lived pull credential refreshed by External Secrets. Kubernetes can
+schedule Core on an amd64 worker when a worker is unavailable.
+[Signed Core publication](https://github.com/Stuhlmuller/homelab/actions/runs/46864007892).
+
 The [ECR reader](../../clusters/homelab/apps/harbor/core-bootstrap-pull.yaml)
 declares the API's `Retain` deletion policy and its default conversion,
 decoding, and metadata behavior on both SSM references. The Harbor render

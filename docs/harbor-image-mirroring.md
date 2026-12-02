@@ -828,16 +828,9 @@ retained CRI cache. A cold node must be able to reach GHCR independently
 because Harbor core needs pod networking. After recovery, verify Multus
 readiness on every node and an HTTP 401 registry authentication challenge.
 
-Harbor core is pinned to `zimaboard-0`, where the deployed custom core digest
-was present in the node image inventory during the November 30 recovery.
-The existing `IfNotPresent` policy permits that cached image to start without
-fetching it from the unavailable registry. This scheduling change preserves
-the image, database, volumes, and credentials. Verify core readiness and that
-`/v2/` responds with the registry authentication challenge before retrying
-publication. Moving core elsewhere requires verifying the same image is cached
-on that node first.
-
-This is recovery from a retained image cache, not a cold-bootstrap solution.
+During the November 30 recovery, Harbor Core ran on `zimaboard-0` using the
+custom image already in its CRI cache. The independent ECR image allows Core
+to start on an amd64 worker after a cache loss or a worker outage.
 
 ### Independent private Core publication
 
