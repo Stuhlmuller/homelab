@@ -121,4 +121,4 @@ IaC/homelab/**/terragrunt.values *.hcl
 *.bak
 *.orig
 *.rej
-/clusters/homelab/apps/compass/retired-pod-cleanup.yaml
+/clusters/homelab/apps/compass/

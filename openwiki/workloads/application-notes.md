@@ -57,12 +57,12 @@ workload README and [Storage And State](../architecture/storage-and-state.md). S
 outside git; repository-owned SSM paths and ExternalSecret contracts are
 tracked in [Secrets And Identity](../architecture/secrets-and-identity.md).
 
-## Compass image history
+## Compass dashboard
 
-Argo CD includes retained terminal pods in the Application image summary.
-Check the ready Deployment against the Harbor image in the
-[chart values](../../clusters/homelab/apps/compass/values.yaml) and check the
-Application image summary after rollout.
+The Compass Application deploys [Homepage](../../clusters/homelab/apps/homepage/README.md)
+from the `apps/homepage` source. Compare the live Deployment and Application
+image summary with the digest in the
+[Homepage Deployment](../../clusters/homelab/apps/homepage/deployment.yaml).
 
 ## Kiali retirement
 
