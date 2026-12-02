@@ -2844,7 +2844,9 @@ The fixed Traefik publication scope retains all-platform digest, tag alias and
 fresh complete authenticated Harbor-pull checks. The Talos regression rejects scoped,
 untitled and mismatched-revision run receipts as full-catalog evidence before
 provenance or registry access; cluster-wide mirror verification requires
-`Mirror all @ <run head SHA>` and the unchanged publication bundle.
+`Mirror all @ <run head SHA>` and the unchanged publication bundle. The full
+workflow runs up to eight serial production jobs. Its final check requires success from the complete matrix
+before the dispatch can authorize a consumer.
 
 The full Harbor chart is rendered twice to reject randomly generated state,
 then combined with the owned manifests to validate prerequisite references and

@@ -615,7 +615,7 @@ harbor_encrypted_diagnostic_step := {
 	"if": "failure()",
 	"uses": "chainguard-actions/actions-upload-artifact@ebf8f2543b7189e9a67dcac1af8cabbc5d7a3fd6",
 	"with": {
-		"name": "harbor-publication-error-${{ github.run_id }}-${{ github.run_attempt }}",
+		"name": "harbor-publication-error-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.batch }}",
 		"path": "${{ runner.temp }}/harbor-publication-error.gpg",
 		"if-no-files-found": "ignore",
 		"retention-days": 1,
@@ -1068,6 +1068,7 @@ trap 'rm -f "$private_log" "$public_status"' EXIT
 if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
 set -euo pipefail
 umask 077
+: "${HARBOR_MIRROR_BATCH:?Missing reviewed publication batch}"
 case "$IMAGE_SCOPE" in
   all)
     bash scripts/ci/harbor-publish.sh mirror --tailscale
@@ -1148,7 +1149,7 @@ case "$IMAGE_SCOPE" in
 esac
 EOF
 then
-  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'394272146d1deecf61075155cde8e6aa1510fc9da3d03023371f06b406fcc62a  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'b73b686b9e8e7699d9268f298e281aba2dbae8c38608143497d5b10f55d1b4e6  scripts/ci/harbor-publish.sh' 2>/dev/null; then
     cat "$public_status"
   fi
   echo "::error::Harbor mirror failed; private transport and registry output withheld."
@@ -1252,7 +1253,7 @@ approved_tailnet_harbor_mirror if {
 	# Normalize YAML 1.1 event-key spelling without accepting mixed aliases.
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "de0ae451a6219c0907dea1977d297447a44849e755c101d108c3e0c38aeed913"
+	crypto.sha256(json.marshal(canonical)) == "b3494518fda88c370ddadfbdc84b1543409c4ce08d5adaa8b5139012f3ffd4ce"
 }
 
 tailnet_workflow_requested if {
