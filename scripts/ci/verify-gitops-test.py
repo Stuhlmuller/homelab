@@ -159,6 +159,31 @@ class VerifyTests(unittest.TestCase):
         with self.assertRaisesRegex(CHECK.Failure, "external_source_not_pinned"):
             run(reader)
 
+    def test_oci_sources_require_expected_digests_in_comparison_and_operation(self):
+        reader = Reader(True)
+        uri = "oci://charts.example.invalid/example"
+        source = {"repoURL": uri, "targetRevision": "1.2.3", "path": "."}
+        sync = reader.app["status"]["sync"]
+        operation = reader.app["status"]["operationState"]["syncResult"]
+        for value in (reader.app["spec"], sync["comparedTo"], operation):
+            value["sources"][0] = source
+        sync["revisions"] = [DIGEST, SHA, SHA]
+        operation["revisions"] = [DIGEST, SHA, SHA]
+
+        def verify(digests):
+            return CHECK.verify("example", SHA, ["monitoring/example"], reader, digests)
+
+        self.assertEqual(verify({uri: DIGEST})["application"]["revisions"], [DIGEST, SHA, SHA])
+        with self.assertRaisesRegex(CHECK.Failure, "external_source_not_pinned"):
+            verify({})
+        with self.assertRaisesRegex(CHECK.Failure, "revision_mismatch"):
+            verify({uri: "sha256:" + "c" * 64})
+        with self.assertRaisesRegex(CHECK.Failure, "application_sources"):
+            verify({uri: DIGEST, uri + "-extra": DIGEST})
+        operation["revisions"][0] = "sha256:" + "d" * 64
+        with self.assertRaisesRegex(CHECK.Failure, "operation_revisions"):
+            verify({uri: DIGEST})
+
     def test_kubectl_generic_list_preserves_item_and_completeness_checks(self):
         for case in ("valid", "wrong-kind", "empty", "partial"):
             with self.subTest(case=case):

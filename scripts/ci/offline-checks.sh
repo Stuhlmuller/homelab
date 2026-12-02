@@ -48,6 +48,7 @@ python3 -I scripts/ci/argocd-image-updater-policy.py
 node --test scripts/ci/renovate-repository-test.js
 python3 -I scripts/ci/renovate-registry-relay-test.py
 python3 -I scripts/ci/verify-gitops-test.py
+python3 -I scripts/ci/kagent-alert-adapter-test.py
 ruby scripts/ci/mastodon-launch-test.rb
 ruby scripts/ci/mastodon-bootstrap-test.rb
 python3 -I scripts/ci/mastodon-database-role-test.py
@@ -68,6 +69,7 @@ ruby scripts/ci/traefik-sidecar-canary-test.rb
 python3 -I scripts/ci/network-policy-peers-test.py
 python3 -I scripts/ci/cilium-egress-audit-test.py
 python3 -I scripts/ci/install-kubeconfig-test.py
+python3 -I scripts/ci/deluge-vpn-credentials-test.py
 python3 -I scripts/ci/octelium-plan-policy-test.py
 python3 -I scripts/ci/octelium-ci-credential-test.py
 python3 -I scripts/ci/tailscale-ci-configure-test.py
@@ -178,6 +180,7 @@ python3 scripts/ci/talos-etcd-schedule-check.py
 python3 scripts/ci/etcd-offline-restore-check-test.py
 python3 -I scripts/ci/application-backup-test.py
 python3 -I scripts/ci/octelium-rscstore-capture-test.py
+python3 -I scripts/ci/octelium-rscstore-backup-receipt-test.py
 python3 -I scripts/ci/application-backup-restore-test.py
 python3 scripts/ci/job-alert-recovery-check.py
 python3 scripts/ci/renovate-alert-check.py
@@ -449,55 +452,6 @@ if rg -q '^[[:space:]]+N8N_ENCRYPTION_KEY:' "$n8n_values"; then
   echo "n8n must not inject N8N_ENCRYPTION_KEY directly; retained configs own the active key." >&2
   exit 1
 fi
-echo "::endgroup::"
-
-echo "::group::Kiali server digest and Prometheus readiness"
-kiali_values="clusters/homelab/apps/kiali/values.yaml"
-yq -o=json '.' "$kiali_values" |
-  jq -e --slurpfile catalog scripts/config/harbor-images.json '
-    .cr.spec.deployment as $deployment |
-    $deployment.image_name == "harbor.stinkyboi.com/mirror/quay.io/kiali/kiali" and
-    $deployment.image_digest == "sha256" and
-    ($deployment.image_version | test("^[0-9a-f]{64}$")) and
-    ([$catalog[0].images[] |
-      select(.source == ("quay.io/kiali/kiali:v2.26.0@sha256:" + $deployment.image_version))
-    ] | length == 1)
-  ' >/dev/null
-yq -o=json '.' "$kiali_values" |
-  jq -e '
-    [
-      .cr.spec.deployment.additional_pod_init_containers_yaml[]
-      | select(.name == "wait-for-prometheus")
-    ] | (
-      length == 1 and
-      (.[0].image | test("^harbor[.]stinkyboi[.]com/mirror/docker[.]io/curlimages/curl:[^@]+@sha256:[0-9a-f]{64}$")) and
-      .[0].imagePullPolicy == "IfNotPresent" and
-      .[0].command == ["curl"] and
-      .[0].args == [
-        "--fail", "--silent", "--show-error", "--max-time", "10", "--retry", "60",
-        "--retry-delay", "5", "--retry-all-errors",
-        "http://prometheus-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090/-/ready"
-      ] and
-      .[0].securityContext.runAsUser == 100 and
-      .[0].securityContext.runAsGroup == 101 and
-      .[0].securityContext.runAsNonRoot == true and
-      .[0].securityContext.allowPrivilegeEscalation == false and
-      .[0].securityContext.privileged == false and
-      .[0].securityContext.readOnlyRootFilesystem == true and
-      .[0].securityContext.capabilities.drop == ["ALL"] and
-      .[0].securityContext.seccompProfile.type == "RuntimeDefault"
-    )
-  ' >/dev/null
-jq -e '
-  [
-    .consumers[]
-    | select(.consumer_id == "kiali-prometheus-readiness")
-  ] |
-  length == 1 and
-  .[0].image_id == "chainguard-curl" and
-  .[0].migration_status == "candidate" and
-  .[0].automation_status == "not-enrolled"
-' clusters/homelab/apps/harbor/image-automation.json >/dev/null
 echo "::endgroup::"
 
 echo "::group::Kustomize overlays"
@@ -936,9 +890,10 @@ echo "::endgroup::"
 
 echo "::group::Terragrunt pull request gate"
 yq -o=json '.' .github/workflows/terragrunt-plan.yml |
-  jq -e '
-    [.jobs["static-policy"].steps[] | select(.id == "live-plan-scope")] as $scope |
-    [.jobs["static-policy"].steps[] | select(.name == "Run Static Checks")] as $conftest |
+  jq -e --slurpfile validation <(yq -o=json '.' .github/workflows/validate.yml) '
+    $validation[0] as $validate |
+    $validate.jobs.repo as $repo |
+    [.jobs["plan-scope"].steps[] | select(.id == "live-plan-scope")] as $scope |
     [.jobs["terragrunt-plan"].steps[] | select(.name == "Cache Terragrunt Providers")] as $provider_cache |
     [.jobs["terragrunt-plan"].steps[] | select(.name == "Verify Live Plan Inputs")] as $plan_inputs |
     [.jobs["terragrunt-plan"].steps[] | select(.name == "Configure AWS Credentials")] as $aws_credentials |
@@ -948,27 +903,35 @@ yq -o=json '.' .github/workflows/terragrunt-plan.yml |
     .on.pull_request.types == ["opened", "synchronize", "reopened", "ready_for_review", "edited"] and
     .on.pull_request.paths == null and
     .concurrency == null and
-    (.jobs | keys | sort) == ["static-policy", "terragrunt-gate", "terragrunt-plan"] and
-    .jobs["static-policy"].permissions == {"contents": "read"} and
-    .jobs["static-policy"].steps[0].with["fetch-depth"] == 0 and
-    .jobs["static-policy"].outputs["requires-live-plan"] == "${{ steps.live-plan-scope.outputs.requires-live-plan }}" and
+    (.jobs | keys | sort) == ["plan-scope", "terragrunt-gate", "terragrunt-plan"] and
+    .jobs["plan-scope"].permissions == {"contents": "read"} and
+    .jobs["plan-scope"].steps[0].with["fetch-depth"] == 0 and
+    .jobs["plan-scope"].outputs["requires-live-plan"] == "${{ steps.live-plan-scope.outputs.requires-live-plan }}" and
     ($scope | length) == 1 and
     $scope[0].env.BASE_REF == "${{ github.base_ref }}" and
     ($scope[0].run | type) == "string" and
-    ($conftest | length) == 1 and
-    ($conftest[0].run | contains("bash scripts/ci/nix-checks.sh --policy")) and
-    ($conftest[0].run | contains("git show origin/main:scripts/config/nix-cache.json")) and
-    .jobs["terragrunt-plan"].needs == ["static-policy"] and
+    ([.jobs["plan-scope"].steps[].name] == ["Check Out Repository", "Detect Live Terragrunt Plan Scope"]) and
+    $validate.on.pull_request == .on.pull_request and
+    $repo.if == null and $repo.needs == null and
+    ([$repo.steps[] | select(.name == "Verify Offline Nix Checks" or .name == "Run Static Checks" or .name == "Cache Nix Store")] |
+      length == 3 and
+      .[0].name == "Verify Offline Nix Checks" and .[0].if == null and
+      (.[0].run | contains("bash scripts/ci/nix-checks.sh --policy") and
+        contains("git show origin/main:scripts/config/nix-cache.json")) and
+      .[1].name == "Run Static Checks" and .[1].if == "github.event_name == '\''pull_request'\''" and
+      .[1].run == "nix develop --command bash scripts/ci/static-checks.sh --offline-verified" and
+      .[2].name == "Cache Nix Store") and
+    .jobs["terragrunt-plan"].needs == ["plan-scope"] and
     .jobs["terragrunt-plan"].concurrency == {
       "group": "terragrunt-plan-${{ github.event.pull_request.number }}",
       "cancel-in-progress": false,
       "queue": "max"
     } and
-    .jobs["static-policy"].concurrency == null and
+    .jobs["plan-scope"].concurrency == null and
     .jobs["terragrunt-gate"].concurrency == null and
     (.jobs["terragrunt-plan"].if |
       contains("github.event.pull_request.head.repo.full_name == github.repository") and
-      contains("needs.static-policy.outputs.requires-live-plan == '\''true'\''")) and
+      contains("needs.plan-scope.outputs.requires-live-plan == '\''true'\''")) and
     .jobs["terragrunt-plan"].environment == {"name": "homelab-plan"} and
     .jobs["terragrunt-plan"].permissions == {
       "contents": "read",
@@ -1003,7 +966,7 @@ yq -o=json '.' .github/workflows/terragrunt-plan.yml |
     (. | tostring | contains("pull-requests") | not) and
     ([.jobs | to_entries[] | select(.value.environment != null) | .key]) == ["terragrunt-plan"] and
     .jobs["terragrunt-gate"].if == "${{ !cancelled() }}" and
-    .jobs["terragrunt-gate"].needs == ["static-policy", "terragrunt-plan"] and
+    .jobs["terragrunt-gate"].needs == ["plan-scope", "terragrunt-plan"] and
     .jobs["terragrunt-gate"].permissions == {} and
     .jobs["terragrunt-gate"].environment == null and
     (.jobs["terragrunt-gate"] | tostring | contains("secrets") | not) and
@@ -1011,7 +974,7 @@ yq -o=json '.' .github/workflows/terragrunt-plan.yml |
     (.jobs["terragrunt-gate"].steps[0].run | type) == "string"
   ' >/dev/null
 scope_body_sha256="$(
-  yq -r '.jobs."static-policy".steps[] | select(.id == "live-plan-scope") | .run' \
+  yq -r '.jobs."plan-scope".steps[] | select(.id == "live-plan-scope") | .run' \
     .github/workflows/terragrunt-plan.yml |
     sha256sum |
     cut -d' ' -f1
@@ -1025,7 +988,7 @@ gate_body_sha256="$(
   echo "Live-plan scope body changed; review it and update its exact security hash." >&2
   exit 1
 }
-[[ "$gate_body_sha256" == "a763f0da3abffbde191ffb2c3d55fbc561c90b2b7f7a42f52a601de47d0d8194" ]] || {
+[[ "$gate_body_sha256" == "daf49edfc832bd4d292ec88853fe1eac7b2399f950bc527962c94c03dd8ab0ad" ]] || {
   echo "Terragrunt gate body changed; review it and update its exact security hash." >&2
   exit 1
 }
@@ -1091,6 +1054,11 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/cordium-runner-publish.yml:publish' \
     '.github/workflows/cordium-runner-publish.yml:published-digests' \
     '.github/workflows/cordium-runner-publish.yml:test-build' \
+    '.github/workflows/deluge-vpn-credentials.yml:credential' \
+    '.github/workflows/deluge-vpn-credentials.yml:static-policy' \
+    '.github/workflows/deluge-vpn-image.yml:published-digest' \
+    '.github/workflows/deluge-vpn-image.yml:publish' \
+    '.github/workflows/deluge-vpn-image.yml:test-build' \
     '.github/workflows/deployment-checks.yml:validate' \
     '.github/workflows/entra-oidc-verify.yml:verify' \
     '.github/workflows/harbor-core-images.yml:publish' \
@@ -1129,6 +1097,8 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/openclaw-enterprise-operations.yml:static-policy' \
     '.github/workflows/openclaw-enterprise-startup.yml:startup' \
     '.github/workflows/openclaw-enterprise-startup.yml:static-policy' \
+    '.github/workflows/octelium-rscstore-backup.yml:backup' \
+    '.github/workflows/octelium-rscstore-backup.yml:static-policy' \
     '.github/workflows/octelium-private-kubernetes-apply.yml:static-policy' \
     '.github/workflows/octelium-private-kubernetes-apply.yml:reconcile' \
     '.github/workflows/platform-maintenance.yml:maintenance' \
@@ -1137,7 +1107,7 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/terragrunt-apply-request.yml:request' \
     '.github/workflows/terragrunt-apply.yml:static-policy' \
     '.github/workflows/terragrunt-apply.yml:terragrunt-apply' \
-    '.github/workflows/terragrunt-plan.yml:static-policy' \
+    '.github/workflows/terragrunt-plan.yml:plan-scope' \
     '.github/workflows/terragrunt-plan.yml:terragrunt-gate' \
     '.github/workflows/terragrunt-plan.yml:terragrunt-plan' \
     '.github/workflows/validate.yml:harbor-core-compatibility' \
@@ -1187,11 +1157,13 @@ done <<'EOF'
 .github/workflows/cordium-login-denial.yml 1eb78dd60cec6f3be11729a9403aeae11c1a2e7e99117e7ffb3d043d697b6b6c
 .github/workflows/cordium-runner-credentials.yml d3b62fe8d9915f819c9ab105f9107a635cc8e7b0e0e289af5c188a2751a6b03f
 .github/workflows/cordium-runner-publish.yml 6e6b144bb533599bbd7152d56ac8f22086ade9187f09202b54588b54275be6b8
+.github/workflows/deluge-vpn-credentials.yml 781bcfdaec6eddd5cc3ae7b95a798da0668ed4153ad32a6f20767a7f26a34347
+.github/workflows/deluge-vpn-image.yml e9e9ea65f93071fcb790389af3edd5b8d89069eb495b82aa8b15dd3f0cef408e
 .github/workflows/deployment-checks.yml 2cfeeda43c50b922216f047a7eb7cdeb65d76a1f3a8ad0f73d1333db956c14da
 .github/workflows/entra-oidc-verify.yml bbbdb8c357cc218504342f2625d881b8a60602f0833219b00ab4d1d4e0f12df6
 .github/workflows/codeql.yml 4a748f0a98e47d440b0b2757b09bd5ef40f3ccb87295cf69170fd40233657b20
 .github/workflows/harbor-core-images.yml 0ae0df62b75f82932376b53644d91e6dd178bdbf97d04c764e4afeca2e6cfac7
-.github/workflows/harbor-mirror.yml 2c5a122fce4dfdc1070ee9f789f9fc9083b9de3e2384e4c533da3b733d98b962
+.github/workflows/harbor-mirror.yml 43bfec4c81068763bdbe8e0ff809552fa5efabdb24c13359e6b62dc1a4d697c0
 .github/workflows/harbor-native-chainguard-receipt-provenance.yml 1fd8b998454b8a2dc438c98bf521eda7deed6039e1706206f040bdf79c6ebd2d
 .github/workflows/harbor-native-chainguard-receipt.yml 578cf0f546ad41d88567aa696e907eff5d195a0565bd538dd2be918cefbf68ea
 .github/workflows/langfuse-postgres-checkpoint.yml 7b028ccb8580e20b1ea2e23e25d1ae1a149cc2c00a79c1e4c1726165f525213d
@@ -1208,12 +1180,13 @@ done <<'EOF'
 .github/workflows/mastodon-public-dns.yml a7eb99576302d118f72057b33c3724ae61435aa597fbd029fd782afd8d05ee98
 .github/workflows/mastodon-smtp-credential.yml 0d3bf6ba80b1bcb721445ee427870ca60ab95df62cadce967f328e32d92d0faf
 .github/workflows/n8n-paired-checkpoint.yml a62c86a206a11ed7c09170ed73d978b181b415ad88b06862b6942ae82764fb89
+.github/workflows/octelium-rscstore-backup.yml cbdfd780f10ff081c7862708b977005c1362f5502a580001dddc62af583e1462
 .github/workflows/octelium-private-kubernetes-apply.yml e80beae6f8b959749ae0f190bd3679b54a10e5a50d0fc9663178e310a16d0493
 .github/workflows/release.yml a409bab29dfef722cf3bf76cb0f379f4927c3875e6923ea1c0d9b65dbb76b95a
 .github/workflows/terragrunt-apply-request.yml 0dbfe8ce2f5900c5b40120f880b678166fd601869fd97996d5e29ef8ee2c0f7c
-.github/workflows/terragrunt-apply.yml 82a15380671c63e01cf4f248811c86ea65f92431497d3fd8d9d6c6282ee051c3
-.github/workflows/terragrunt-plan.yml fd14da374b313d09e6cd4789c96d0f1a7c7370c70d412a2e9ef829cf7ca8c76f
-.github/workflows/validate.yml 686757372b786655321d21baa8b2666ef8a57faafea37a183654b2ae7732bc33
+.github/workflows/terragrunt-apply.yml dff2d6caa6269456bfbbfbd4b072f9a85a95607546e96b11091243cc3e773c1b
+.github/workflows/terragrunt-plan.yml a9deec729fd86bfa1c8974517f3f916facff7a86c5cc4194a6983da14f81681f
+.github/workflows/validate.yml acdf35b1219acf80166088ee1c96458c14950c86f5782f1f897640b079094689
 EOF
 echo "::endgroup::"
 
@@ -1224,6 +1197,7 @@ for workflow_job in \
   '.github/workflows/cordium-runner-canary.yml:canary' \
   '.github/workflows/cordium-login-denial.yml:deny' \
   '.github/workflows/cordium-runner-credentials.yml:static-policy' \
+  '.github/workflows/deluge-vpn-image.yml:publish' \
   '.github/workflows/cordium-runner-publish.yml:test-build' \
   '.github/workflows/entra-oidc-verify.yml:verify' \
   '.github/workflows/harbor-core-images.yml:publish' \
@@ -1241,7 +1215,8 @@ for workflow_job in \
   '.github/workflows/litellm-provider-credential.yml:static-policy' \
   '.github/workflows/mastodon-public-dns.yml:static-policy' \
   '.github/workflows/mastodon-smtp-credential.yml:static-policy' \
-  '.github/workflows/n8n-paired-checkpoint.yml:static-policy'; do
+  '.github/workflows/n8n-paired-checkpoint.yml:static-policy' \
+  '.github/workflows/octelium-rscstore-backup.yml:static-policy'; do
   workflow="${workflow_job%%:*}"
   job="${workflow_job##*:}"
   yq -o=json '.' "$workflow" |
@@ -1401,7 +1376,12 @@ yq -o=json '.' .github/workflows/terragrunt-apply.yml |
     (.concurrency == null) and
     (.on | keys) == ["workflow_dispatch"] and
     (.jobs | keys) == ["static-policy", "terragrunt-apply"] and
-    (."run-name" | contains("Full @ {0}") and contains("Targeted {0} @ {1}") and contains("Backup storage @ {0}")) and
+    (."run-name" | contains("Full @ {0}") and contains("Targeted {0} @ {1}") and contains("Backup storage @ {0}") and contains("Retire {0} @ {1}")) and
+    .on.workflow_dispatch.inputs.retire_argocd_app == {
+      "description": "Optional exact deleted Argo CD Application unit to retire",
+      "required": false,
+      "type": "string"
+    } and
     .on.workflow_dispatch.inputs.repair_argocd_app_state == {
       "description": "Untaint the selected Argo CD Application before reconciling it",
       "required": false,
@@ -1438,12 +1418,14 @@ yq -o=json '.' .github/workflows/terragrunt-apply.yml |
       "TERRAGRUNT_APPLICATION_BACKUP_STORAGE",
       "TERRAGRUNT_ARGOCD_APP",
       "TERRAGRUNT_EXISTING_ARGOCD_ONLY",
-      "TERRAGRUNT_REPAIR_ARGOCD_APP_STATE"
+      "TERRAGRUNT_REPAIR_ARGOCD_APP_STATE",
+      "TERRAGRUNT_RETIRE_ARGOCD_APP"
     ] and
     (.jobs["terragrunt-apply"].env | tostring | contains("secrets") | not) and
     .jobs["terragrunt-apply"].env.TERRAGRUNT_ARGOCD_APP == "${{ inputs.argocd_app }}" and
     .jobs["terragrunt-apply"].env.TERRAGRUNT_EXISTING_ARGOCD_ONLY == "${{ inputs.existing_argocd_only }}" and
     .jobs["terragrunt-apply"].env.TERRAGRUNT_APPLICATION_BACKUP_STORAGE == "${{ inputs.application_backup_storage }}" and
+    .jobs["terragrunt-apply"].env.TERRAGRUNT_RETIRE_ARGOCD_APP == "${{ inputs.retire_argocd_app }}" and
     .jobs["terragrunt-apply"].env.TERRAGRUNT_REPAIR_ARGOCD_APP_STATE == "${{ inputs.repair_argocd_app_state }}" and
     .jobs["terragrunt-apply"].concurrency == {
       "group": "terragrunt-apply-production",

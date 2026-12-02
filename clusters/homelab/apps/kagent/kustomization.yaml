@@ -6,3 +6,9 @@ resources:
   - network-policy.yaml
   - postgres.yaml
   - identity.yaml
+  - alert-adapter.yaml
+configMapGenerator:
+  - name: kagent-alert-adapter
+    namespace: kagent
+    files:
+      - alert-adapter.py

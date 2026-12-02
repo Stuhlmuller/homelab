@@ -1277,7 +1277,7 @@ case, then reconcile all pinned chart renders and read-only runtime images
 before claiming complete migration coverage.
 
 The implementation is staged in repository desired state: public Chainguard
-replication is active, the Python and Kiali enrollments are candidates, the
+replication is active, the Python enrollment is a candidate, the
 updater remains paused, and deterministic contract checks plus the main-owned
 verification workflow are present. Workload migration, bot promotion, and
 live acceptance remain paused until their gates pass; existing images still use
@@ -1526,6 +1526,13 @@ changes no live workload or media. See the
 [publication runbook](../../docs/harbor-image-mirroring.md#cleanuparr-publication-scope).
 
 ## Core recovery placement
+
+[Multus](../../clusters/homelab/platform/multus/multus.yaml) uses the exact
+digest-pinned Harbor image with `IfNotPresent` in both containers. This lets
+a rebooted worker start pod networking from its retained CRI cache when
+Harbor core is waiting for a pod sandbox on the same worker. Verify the
+cached image on each node before maintenance and retain the independent
+bootstrap path for empty caches.
 
 [Harbor values](../../clusters/homelab/apps/harbor/values.yaml) pin the custom
 core to `zimaboard-0` with the existing `IfNotPresent` policy. November 30
