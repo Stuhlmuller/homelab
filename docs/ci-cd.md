@@ -671,7 +671,9 @@ The reconciliation step keeps raw output private. Its fixed exit codes
 identify the failed phase: 10 missing catalog credential, 11 catalog
 selection or temporary setup, 12 pinned CLI preparation, 13 login, 14
 current-main verification, 15 initial apply, 16 repeat apply, and 17
-non-empty repeat diff.
+non-empty repeat diff. Octelium login returns 18 for unauthenticated,
+19 for permission denied, 20 for unavailable or deadline exceeded, and 21
+for invalid arguments. Other login failures keep code 13.
 
 This lane does not run Terragrunt or advance its successful full-apply
 checkpoint. Roll back through a PR that restores the prior Policies or Services,
