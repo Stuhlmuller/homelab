@@ -183,7 +183,7 @@ during application startup. The serving gateway still ran identity revision
 eligible node, `acer`.
 
 At observation, the node had 15,626,920 KiB allocatable and 15,070 MiB in
-requests. The 1 GiB replacement needed at least another 833 MiB of schedulable
+requests. The 1 GiB replacement needed another 833.34 MiB of schedulable
 memory while the existing replica served traffic. The
 [rollout capacity check](../../scripts/ci/litellm-release-check.py) also
 accounts for scheduled jobs and physical headroom. Reclaim sufficient capacity
