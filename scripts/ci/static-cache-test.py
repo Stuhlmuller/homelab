@@ -115,8 +115,8 @@ source "$1" --offline-verified
         self.assertEqual(initialized, {
             "github-actions-role-policy", "azuread-ci-identities", "entra-stuhlmuller-domain",
             "entra-stuhlmuller-pilot-user", "entra-emergency-global-admin", "entra-owner-mail",
-            "entra-google-workspace-federation", "etcd-backup-storage", "kubernetes-node-labels",
-            "tailscale-access", "litellm-bedrock", "media-backup-storage",
+            "entra-google-workspace-federation", "etcd-backup-storage", "octelium-rscstore-backup",
+            "kubernetes-node-labels", "tailscale-access", "litellm-bedrock", "media-backup-storage",
         })
         tested = {Path(call["cwd"]).name for call in calls if "test" in call["args"]}
         self.assertLessEqual({"entra-stuhlmuller-domain", "entra-stuhlmuller-pilot-user", "media-backup-storage"}, tested)
