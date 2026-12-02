@@ -9,8 +9,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: '1'
 spec:
-  # Add an overnight recovery attempt while preserving the morning run.
-  schedule: 30 5,23 * * *
+  schedule: 30 5 * * *
   timeZone: America/Los_Angeles
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 3600
