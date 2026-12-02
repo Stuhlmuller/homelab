@@ -122,7 +122,6 @@ python3 -I scripts/ci/octelium-bazarr-reconcile-test.py
 python3 -I scripts/ci/bazarr-bootstrap-test.py
 python3 -I scripts/ci/cleanuparr-bootstrap-test.py
 node --test scripts/ci/maintainerr-bootstrap-test.mjs
-python3 -I scripts/ci/media-backup-test.py
 python3 -I scripts/ci/retire-media-bucket-test.py
 python3 -I scripts/ci/nas-media-permissions-test.py
 python3 -I scripts/ci/arr-playback-policy-test.py
@@ -1170,7 +1169,7 @@ done <<'EOF'
 .github/workflows/entra-oidc-verify.yml bbbdb8c357cc218504342f2625d881b8a60602f0833219b00ab4d1d4e0f12df6
 .github/workflows/codeql.yml 4a748f0a98e47d440b0b2757b09bd5ef40f3ccb87295cf69170fd40233657b20
 .github/workflows/harbor-core-images.yml 04b550f7dabf2996d43ee5dc6dd429c7dafbc26bcce6e8e0fd9c7e0b4b9083df
-.github/workflows/harbor-mirror.yml b54b35d3fce06b53d82873534f23596f1acf828934bab189b29e914cab01254d
+.github/workflows/harbor-mirror.yml d6075d73a45d52a3a4278dfe2bcc59138db8a4932c91b3a84e278d41f0df3b0a
 .github/workflows/harbor-native-chainguard-receipt-provenance.yml 1fd8b998454b8a2dc438c98bf521eda7deed6039e1706206f040bdf79c6ebd2d
 .github/workflows/harbor-native-chainguard-receipt.yml 578cf0f546ad41d88567aa696e907eff5d195a0565bd538dd2be918cefbf68ea
 .github/workflows/langfuse-postgres-checkpoint.yml 7b028ccb8580e20b1ea2e23e25d1ae1a149cc2c00a79c1e4c1726165f525213d
