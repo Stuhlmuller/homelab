@@ -57,6 +57,57 @@ def patch_operations(test, command):
 
 
 class RolloutTest(unittest.TestCase):
+    def test_bootstrap_image_routes_include_live_init_containers_and_rendered_hooks(self):
+        independent = f"123456789012.dkr.ecr.us-west-2.amazonaws.com/bootstrap@sha256:{DIGEST}"
+
+        def workload(name, image=independent, init_image=None):
+            pod = {"containers": [{"image": image}]}
+            if init_image:
+                pod["initContainers"] = [{"image": init_image}]
+            return {"metadata": {"name": name}, "spec": {"template": {"spec": pod}}}
+
+        for scenario, expected in (
+            ("independent", None),
+            ("direct", "harbor/harbor-core"),
+            ("init", "kube-system/kube-multus-ds"),
+            ("hook", "harbor/backup-job"),
+            ("talos", "Talos pod sandbox"),
+            ("wildcard", "traefik/traefik"),
+            ("missing", "Incomplete Harbor bootstrap workload inventory in argocd"),
+        ):
+            with self.subTest(scenario=scenario):
+                mirrors = copy.deepcopy(MIRRORS)
+                if scenario in ("init", "talos", "wildcard"):
+                    registry = {"init": "ghcr.io", "talos": "registry.k8s.io", "wildcard": "*"}[scenario]
+                    mirrors[registry] = {"endpoints": [f"https://{rollout.REGISTRY_HOST}/v2"]}
+
+                def run(*command):
+                    self.assertEqual(command[:3], ("kubectl", "get", "--namespace"))
+                    self.assertEqual(command[-2:], ("-o", "json"))
+                    namespace, names = command[3], command[4:-2]
+                    self.assertEqual(names, rollout.BOOTSTRAP_WORKLOADS[namespace])
+                    items = []
+                    for name in names:
+                        if scenario == "missing" and namespace == "argocd":
+                            continue
+                        image = (f"{rollout.REGISTRY_HOST}/homelab/core"
+                                 if name == "deployment/harbor-core" and scenario == "direct" else independent)
+                        init = ("ghcr.io/k8snetworkplumbingwg/multus-cni:tag"
+                                if name == "daemonset/kube-multus-ds" and scenario == "init" else None)
+                        items.append(workload(name.split("/")[1], image, init))
+                    return json.dumps(items[0] if len(items) == 1 else {"items": items})
+
+                def documents(path):
+                    image = "library/postgres:18" if scenario == "hook" and path.name == "backup-job.yaml" else independent
+                    return [workload(path.stem, image)]
+
+                with patch.object(rollout, "run", run), patch.object(rollout, "documents", documents):
+                    if expected:
+                        with self.assertRaisesRegex(RuntimeError, expected):
+                            rollout.require_independent_bootstrap(mirrors, ORIGINAL[0])
+                    else:
+                        rollout.require_independent_bootstrap(mirrors, ORIGINAL[0])
+
     def test_codeberg_mirror_has_matching_upstream_recovery(self):
         def mirrors(name):
             path = ROOT / ".talos/patches" / name
@@ -449,7 +500,7 @@ class RolloutTest(unittest.TestCase):
                          "fleet-only", "bazarr-only", "traefik-only", "untitled", "wrong-title-sha",
                          "fresh-boot", "pending-config", "try-without-persistent", "config-read-error",
                          "duplicate-config", "missing-active", "missing-reader-auth", "existing-reader-auth",
-                         "missing-private-route", "wrong-private-route"):
+                         "missing-private-route", "wrong-private-route", "bootstrap-route"):
             with self.subTest(scenario=scenario), tempfile.TemporaryDirectory() as temporary:
                 base = Path(temporary).resolve()
                 root = base / "repo"
@@ -635,13 +686,16 @@ class RolloutTest(unittest.TestCase):
                     raise AssertionError(f"Unexpected command: {command[0]}")
 
                 output = io.StringIO()
+                bootstrap_error = RuntimeError("Harbor bootstrap image routes depend on Harbor") if scenario == "bootstrap-route" else None
                 with patch.object(rollout, "ROOT", root), patch.object(rollout, "run", run), \
+                        patch.object(rollout, "require_independent_bootstrap", side_effect=bootstrap_error) as bootstrap_check, \
                         contextlib.redirect_stdout(output):
                     if scenario in ("dry", "apply", "rollback", "custom-config", "prior-success", "later-page-success", "fresh-boot", "existing-reader-auth"):
                         rollout.reconcile("10.1.0.202", scenario != "dry", SHA, scenario.startswith("rollback"), config_argument,
                                           registry_auth_file=registry_auth_file)
-                    elif scenario in ("missing-private-route", "wrong-private-route"):
-                        with self.assertRaisesRegex(RuntimeError, "exact private Harbor hostname mapping"):
+                    elif scenario in ("missing-private-route", "wrong-private-route", "bootstrap-route"):
+                        message = "bootstrap image routes" if bootstrap_error else "exact private Harbor hostname mapping"
+                        with self.assertRaisesRegex(RuntimeError, message):
                             rollout.reconcile("10.1.0.202", True, SHA, False, config_argument,
                                               registry_auth_file=registry_auth_file)
                     else:
@@ -668,11 +722,13 @@ class RolloutTest(unittest.TestCase):
                     self.assertFalse(any(call[:3] == ("talosctl", "machineconfig", "patch")
                                          and call[call.index("--patch") + 1].startswith("@")
                                          for call in calls))
-                if scenario in ("missing-private-route", "wrong-private-route"):
+                if scenario in ("missing-private-route", "wrong-private-route", "bootstrap-route"):
                     self.assertFalse(any(call[0] in ("gh", "curl") for call in calls))
                     self.assertFalse(any("apply-config" in call for call in calls))
+                    bootstrap_check.assert_called_once()
                 if scenario in ("dry", "rollback", "rollback-reboot"):
                     self.assertFalse(any(call[0] in ("gh", "curl") for call in calls))
+                    bootstrap_check.assert_not_called()
                 if scenario.startswith("rollback"):
                     self.assertFalse(any(call[0] == "kubectl" for call in calls))
                 self.assertFalse(any("patch" in call and "machineconfig" not in call for call in calls))
