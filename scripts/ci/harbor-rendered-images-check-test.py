@@ -56,6 +56,17 @@ class RenderedImagesTest(unittest.TestCase):
             with self.subTest(key=key), self.assertRaisesRegex(ValueError, "no unique verified package"):
                 check.package_for(entry, [{**package, key: package[key] + "-wrong"}], "harbor.invalid/mirror")
 
+    def test_oci_package_binds_the_upstream_repository_and_digest(self):
+        digest = "sha256:" + "a" * 64
+        entry = {"source": "dns/stack.hcl", "repoURL": "upstream.invalid/charts",
+                 "chart": "resolver", "targetRevision": digest}
+        package = {"chart": "resolver", "repository": entry["repoURL"], "version": "1.0", "oci_digest": digest}
+        destination = "harbor.invalid/mirror"
+        self.assertEqual(check.package_for(entry, [package], destination), package)
+        for change in ({"repoURL": destination}, {"targetRevision": package["version"]}):
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "no unique verified package"):
+                check.package_for({**entry, **change}, [package], destination)
+
     def test_empty_render_requires_helm_success_and_passes_argo_settings(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

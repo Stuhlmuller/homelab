@@ -1533,12 +1533,10 @@ changes no live workload or media. See the
 
 ## Core recovery placement
 
-[Multus](../../clusters/homelab/platform/multus/multus.yaml) uses the exact
-digest-pinned Harbor image with `IfNotPresent` in both containers. This lets
-a rebooted worker start pod networking from its retained CRI cache when
-Harbor core is waiting for a pod sandbox on the same worker. Verify the
-cached image on each node before maintenance and retain the independent
-bootstrap path for empty caches.
+[Multus](../../clusters/homelab/platform/multus/multus.yaml) uses the same
+upstream GHCR digest with `IfNotPresent` in both containers. The retained
+CRI cache covers warm reboots. On an empty cache, Multus must be able to
+reach GHCR while Harbor core waits for pod networking.
 
 [Harbor values](../../clusters/homelab/apps/harbor/values.yaml) pin the custom
 core to `zimaboard-0` with the existing `IfNotPresent` policy. November 30

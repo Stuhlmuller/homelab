@@ -654,7 +654,10 @@ retains its publisher-owned alias in its own container slot so Argo can observe
 the digest change. The five Deluge VPN gateway and canary slots use the staging
 tag in their detached overlays. The [Deluge manifest check](../builds/deluge-vpn/check-manifests.py)
 runs alongside the render check and rejects registration with that tag. Remove
-each exception when its consumer moves to a Harbor digest.
+each exception when its consumer moves to a Harbor digest. The
+[Harbor startup dependencies](../openwiki/architecture/cluster-topology.md#harbor-startup-dependencies)
+retain their exact upstream digests. The tailnet resolver uses its reviewed
+public OCI chart digest during rendering.
 
 Harbor's upstream bootstrap and recovery images, the Traefik listener that
 serves Harbor, and Istio ztunnel remain explicitly reviewed. They allow Harbor
@@ -796,13 +799,11 @@ Bring up networking, DNS, secret management, ingress, Harbor and its retained
 storage, restore or republish the catalog, verify complete authenticated Harbor pulls, then enable
 strict mirrors. Preserve upstream references and recovery material.
 
-The system-node-critical Multus DaemonSet uses `IfNotPresent` for its
-digest-pinned installer and daemon. This lets kubelet start Multus from the
-retained CRI cache after a reboot while Harbor core waits for pod networking.
-Verify the exact Harbor image reference and digest in each node's
-`talosctl image list` before maintenance. After recovery, verify Multus
+The system-node-critical Multus DaemonSet uses the same upstream GHCR digest
+with `IfNotPresent` for its installer and daemon. A warm node can use its
+retained CRI cache. A cold node must be able to reach GHCR independently
+because Harbor core needs pod networking. After recovery, verify Multus
 readiness on every node and an HTTP 401 registry authentication challenge.
-Use the independent bootstrap path when the pinned image is absent.
 
 Harbor core is pinned to `zimaboard-0`, where the deployed custom core digest
 was present in the node image inventory during the November 30 recovery.

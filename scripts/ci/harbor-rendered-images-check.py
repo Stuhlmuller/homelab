@@ -126,8 +126,9 @@ def package_for(entry, packages, destination):
         matches = [row for row in packages if (row["repository"], row.get("path"), row.get("revision"))
                    == (repository, chart.removeprefix("git:"), revision)]
     else:
-        matches = [row for row in packages if (row["chart"], row["version"]) == (chart, revision)
-                   and repository in (row["repository"], destination)]
+        matches = [row for row in packages if row["chart"] == chart
+                   and row.get("oci_digest", row["version"]) == revision
+                   and (repository == row["repository"] or ("oci_digest" not in row and repository == destination))]
     if len(matches) != 1:
         raise ValueError(f"{entry['source']}: no unique verified package for {repository}/{chart}@{revision}")
     return matches[0]
