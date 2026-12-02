@@ -1,0 +1,150 @@
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: qnap-pvc-canary
+  namespace: storage
+spec:
+  storageClassName: nfs-default
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 1Mi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: qnap-pvc-canary
+  namespace: storage
+spec:
+  schedule: "17 * * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      completionMode: Indexed
+      completions: 2
+      parallelism: 2
+      podReplacementPolicy: Failed
+      backoffLimit: 0
+      activeDeadlineSeconds: 240
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: qnap-pvc-canary
+            app.kubernetes.io/part-of: homelab-platform
+          annotations:
+            descheduler.alpha.kubernetes.io/prefer-no-eviction: "true"
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: In
+                        values: [zimaboard-0, zimaboard-1, zimaboard-2]
+            podAntiAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - topologyKey: kubernetes.io/hostname
+                  matchLabelKeys: [batch.kubernetes.io/controller-uid]
+                  labelSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: qnap-pvc-canary
+          containers:
+            - name: probe
+              image: harbor.stinkyboi.com/mirror/docker.io/library/python:3.14.7-alpine3.23@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d
+              imagePullPolicy: IfNotPresent
+              command:
+                - python3
+                - -c
+                - |
+                  from hashlib import sha256
+                  import os
+                  from pathlib import Path
+                  from stat import S_IMODE
+                  from time import monotonic, sleep
+
+                  def publish(target, data):
+                      pending = target.with_suffix(".pending")
+                      with pending.open("xb") as output:
+                          output.write(data)
+                          output.flush()
+                          os.fsync(output.fileno())
+                      pending.replace(target)
+
+                  def wait_for(target):
+                      until = monotonic() + 120
+                      while not target.exists():
+                          if monotonic() >= until:
+                              raise TimeoutError(f"Missing {target.name} from peer")
+                          sleep(1)
+
+                  os.umask(0o077)
+                  run_id = os.environ["JOB_UID"]
+                  node = os.environ["NODE_NAME"]
+                  run = Path("/probe") / run_id
+                  run.mkdir(exist_ok=True)
+                  reader = run / "reader"
+                  payload = run / "payload"
+                  if os.environ["JOB_COMPLETION_INDEX"] == "0":
+                      wait_for(reader)
+                      if reader.read_text() == node:
+                          raise RuntimeError("Writer and reader share a node")
+                      publish(payload, f"{node}\n{run_id}\n".encode())
+                  else:
+                      publish(reader, node.encode())
+                      wait_for(payload)
+                      attributes = payload.stat()
+                      actual = (attributes.st_uid, attributes.st_gid, S_IMODE(attributes.st_mode))
+                      if actual != (os.getuid(), os.getgid(), 0o600):
+                          raise RuntimeError("Unexpected payload owner or permissions")
+                      content = payload.read_bytes()
+                      writer = content.partition(b"\n")[0].decode()
+                      expected = f"{writer}\n{run_id}\n".encode()
+                      if writer == node or sha256(content).digest() != sha256(expected).digest():
+                          raise RuntimeError("Cross-worker payload verification failed")
+                      payload.unlink()
+                      reader.unlink()
+                      run.rmdir()
+                      print(f"Verified QNAP PVC write on {writer} and read on {node}")
+              env:
+                - name: NODE_NAME
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: spec.nodeName
+                - name: JOB_UID
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.labels['batch.kubernetes.io/controller-uid']
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  cpu: 100m
+                  memory: 32Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: probe
+                  mountPath: /probe
+          volumes:
+            - name: probe
+              persistentVolumeClaim:
+                claimName: qnap-pvc-canary

@@ -210,6 +210,20 @@ AirVPN key; protect those backups as credential-bearing data.
 
 Kubernetes persistent storage is backed by a QNAP NFS export.
 
+The [QNAP PVC canary](../../clusters/homelab/platform/storage/qnap-pvc-canary.yaml)
+runs hourly in `storage` with its own `nfs-default` claim. Two indexed Job pods
+land on separate ZimaBoards. One writes, syncs, and publishes a unique payload
+and the other verifies its checksum, owner, and mode through its own mount.
+The reader removes the test files after a successful check.
+
+Use `kubectl -n storage get pvc qnap-pvc-canary` and inspect the bound PV's NFS
+server and path. Use `kubectl -n storage get jobs` to find the latest
+`qnap-pvc-canary` Job and read the index-1 Pod log for both worker names. A pass
+proves cross-worker visibility and basic file permissions for this claim.
+Databases and other application state need their own recovery and filesystem
+compatibility tests before a cutover. Suspend the CronJob through GitOps to
+stop new probes while investigating a failure.
+
 | Setting        | Value                  |
 | -------------- | ---------------------- |
 | NAS address    | `10.1.0.2`             |
