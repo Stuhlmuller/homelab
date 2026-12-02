@@ -355,7 +355,17 @@ terragrunt_media_owner_patches() {
 }
 
 terragrunt_reconcile_media_owners() {
-  local app cron cert jobs leaf patches entry
+  local app cron cert jobs leaf patches entry account location
+  account="$(aws sts get-caller-identity --region us-east-1 --query Account --output text)" || return 1
+  if [[ "$account" != 716182248480 ]]; then
+    echo "Unexpected AWS account for media retirement." >&2
+    return 1
+  fi
+  if location="$(aws s3api get-bucket-location --region us-east-1 --expected-bucket-owner "$account" \
+    --bucket homelab-media-backups-716182248480-us-east-1 2>&1)" || [[ "$location" != *"(NoSuchBucket)"* ]]; then
+    echo "Media retirement requires verified absence of the dedicated bucket: $location" >&2
+    return 1
+  fi
   app="$(kubectl -n argocd get application media-backup --ignore-not-found -o name)" || return 1
   if [[ -z "$app" ]]; then
     return 0

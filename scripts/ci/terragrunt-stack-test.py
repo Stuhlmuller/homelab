@@ -331,6 +331,27 @@ inputs = { defaults = local.shared.argocd_defaults }
             with self.subTest(name=name), self.assertRaisesRegex(AssertionError, "Unknown deleted Argo CD Application"):
                 self.shell(setup + f'terragrunt_retired_argocd_app_path "{name}" "$deleted"')
 
+    def test_media_retirement_requires_confirmed_bucket_absence(self):
+        for account, location, status, accepted in [
+            ("716182248480", "null", 0, False),
+            ("716182248480", "(AccessDenied)", 254, False),
+            ("111111111111", "(NoSuchBucket)", 254, False),
+            ("716182248480", "(NoSuchBucket)", 254, True),
+        ]:
+            with self.subTest(account=account, location=location):
+                command = f'''aws() {{
+                    if [[ "$1 $2" == "sts get-caller-identity" ]]; then echo {account}; return; fi
+                    [[ "$*" == "s3api get-bucket-location --region us-east-1 --expected-bucket-owner 716182248480 --bucket homelab-media-backups-716182248480-us-east-1" ]] || return 1
+                    echo '{location}' >&2; return {status}
+                }}
+                kubectl() {{ return 0; }}
+                terragrunt_reconcile_media_owners'''
+                if accepted:
+                    self.shell(command)
+                else:
+                    with self.assertRaisesRegex(AssertionError, "Unexpected AWS account|verified absence"):
+                        self.shell(command)
+
     def test_media_retirement_binds_only_owned_workload_children(self):
         cron = {"kind": "CronJob", "apiVersion": "batch/v1", "metadata": {"uid": "cron", "name": "media-cloud-backup",
                 "annotations": {"argocd.argoproj.io/tracking-id": "media-backup:batch/CronJob:media/media-cloud-backup"}},
