@@ -926,6 +926,8 @@ test_allows_visible_terragrunt_plan if {
 
 test_rejects_changed_visible_terragrunt_plan if {
 	every changed in [
+		replace(visible_terragrunt_plan_run, `python3 -I scripts/ci/media-postgres-cutover-check.py --base-ref "origin/$BASE_REF"`, `kubectl get jobs -n media -o json`),
+		replace(visible_terragrunt_plan_run, `python3 -I scripts/ci/media-postgres-cutover-check.py --base-ref "origin/$BASE_REF"`, `python3 -I scripts/ci/media-postgres-cutover-check.py --base-ref "origin/$BASE_REF" || true`),
 		replace(visible_terragrunt_plan_run, `python3 -I scripts/ci/litellm-release-check.py --base-ref "origin/$BASE_REF"`, `kubectl get pods -A -o json`),
 		replace(visible_terragrunt_plan_run, `python3 -I scripts/ci/litellm-release-check.py --base-ref "origin/$BASE_REF"`, `python3 -I scripts/ci/litellm-release-check.py --base-ref "origin/$BASE_REF" || true`),
 		replace(visible_terragrunt_plan_run, `python3 -I scripts/ci/descheduler-release-check.py --base-ref "origin/$BASE_REF"`, `kubectl get pods -A -o json`),
