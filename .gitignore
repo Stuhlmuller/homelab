@@ -122,6 +122,7 @@ IaC/homelab/**/terragrunt.values *.hcl
 
 # Local migration output and retired artifacts
 /scripts/ci/sonarr-config-transfer-test.py
+/scripts/ci/radarr-config-transfer-test.py
 *.bak
 *.orig
 *.rej

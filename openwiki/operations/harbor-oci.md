@@ -928,6 +928,18 @@ The [December 2 runtime audit](https://github.com/Stuhlmuller/homelab/actions/ru
 reported an available fix. The Core recipe now installs signed Photon
 `zlib-1.3.2-2.ph5` alongside the other pinned security updates.
 
+Photon's rolling package index dropped OpenSSL 3.5.9-3 while its RPMs
+remained available. [PR #2265](https://github.com/Stuhlmuller/homelab/pull/2265)
+upgraded `openssl` and `openssl-libs` to signed 3.5.10-1.ph5 packages.
+The [Core recipe](../../builds/harbor-core/Dockerfile) pins official x86-64
+RPM URLs and SHA-256 digests. BuildKit mounts the downloads read-only for the
+network-disabled tdnf transaction. The transaction verifies signatures
+with the Photon key shipped in the pinned Core base and fails if a
+dependency cannot be satisfied by the base or the pinned RPMs. Update the
+URLs and checksums together when a retained RPM disappears or the runtime
+audit requires a security update.
+[Build failure](https://github.com/Stuhlmuller/homelab/actions/runs/46915833266)
+
 The active Harbor Kustomization renders a namespace-local Docker-config
 ExternalSecret from the already-declared `/homelab/harbor/robot-pull-password`.
 The vulnerability exporter references it only for kubelet pulls. The
