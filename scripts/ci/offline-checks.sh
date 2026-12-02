@@ -68,6 +68,7 @@ ruby scripts/ci/traefik-sidecar-canary-test.rb
 python3 -I scripts/ci/network-policy-peers-test.py
 python3 -I scripts/ci/cilium-egress-audit-test.py
 python3 -I scripts/ci/install-kubeconfig-test.py
+python3 -I scripts/ci/deluge-vpn-credentials-test.py
 python3 -I scripts/ci/octelium-plan-policy-test.py
 python3 -I scripts/ci/octelium-ci-credential-test.py
 python3 -I scripts/ci/tailscale-ci-configure-test.py
@@ -177,6 +178,7 @@ python3 scripts/ci/talos-etcd-schedule-check.py
 python3 scripts/ci/etcd-offline-restore-check-test.py
 python3 -I scripts/ci/application-backup-test.py
 python3 -I scripts/ci/octelium-rscstore-capture-test.py
+python3 -I scripts/ci/octelium-rscstore-backup-receipt-test.py
 python3 -I scripts/ci/application-backup-restore-test.py
 python3 scripts/ci/job-alert-recovery-check.py
 python3 scripts/ci/renovate-alert-check.py
@@ -448,55 +450,6 @@ if rg -q '^[[:space:]]+N8N_ENCRYPTION_KEY:' "$n8n_values"; then
   echo "n8n must not inject N8N_ENCRYPTION_KEY directly; retained configs own the active key." >&2
   exit 1
 fi
-echo "::endgroup::"
-
-echo "::group::Kiali server digest and Prometheus readiness"
-kiali_values="clusters/homelab/apps/kiali/values.yaml"
-yq -o=json '.' "$kiali_values" |
-  jq -e --slurpfile catalog scripts/config/harbor-images.json '
-    .cr.spec.deployment as $deployment |
-    $deployment.image_name == "harbor.stinkyboi.com/mirror/quay.io/kiali/kiali" and
-    $deployment.image_digest == "sha256" and
-    ($deployment.image_version | test("^[0-9a-f]{64}$")) and
-    ([$catalog[0].images[] |
-      select(.source == ("quay.io/kiali/kiali:v2.26.0@sha256:" + $deployment.image_version))
-    ] | length == 1)
-  ' >/dev/null
-yq -o=json '.' "$kiali_values" |
-  jq -e '
-    [
-      .cr.spec.deployment.additional_pod_init_containers_yaml[]
-      | select(.name == "wait-for-prometheus")
-    ] | (
-      length == 1 and
-      (.[0].image | test("^harbor[.]stinkyboi[.]com/mirror/docker[.]io/curlimages/curl:[^@]+@sha256:[0-9a-f]{64}$")) and
-      .[0].imagePullPolicy == "IfNotPresent" and
-      .[0].command == ["curl"] and
-      .[0].args == [
-        "--fail", "--silent", "--show-error", "--max-time", "10", "--retry", "60",
-        "--retry-delay", "5", "--retry-all-errors",
-        "http://prometheus-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090/-/ready"
-      ] and
-      .[0].securityContext.runAsUser == 100 and
-      .[0].securityContext.runAsGroup == 101 and
-      .[0].securityContext.runAsNonRoot == true and
-      .[0].securityContext.allowPrivilegeEscalation == false and
-      .[0].securityContext.privileged == false and
-      .[0].securityContext.readOnlyRootFilesystem == true and
-      .[0].securityContext.capabilities.drop == ["ALL"] and
-      .[0].securityContext.seccompProfile.type == "RuntimeDefault"
-    )
-  ' >/dev/null
-jq -e '
-  [
-    .consumers[]
-    | select(.consumer_id == "kiali-prometheus-readiness")
-  ] |
-  length == 1 and
-  .[0].image_id == "chainguard-curl" and
-  .[0].migration_status == "candidate" and
-  .[0].automation_status == "not-enrolled"
-' clusters/homelab/apps/harbor/image-automation.json >/dev/null
 echo "::endgroup::"
 
 echo "::group::Kustomize overlays"
@@ -1097,6 +1050,11 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/cordium-runner-publish.yml:publish' \
     '.github/workflows/cordium-runner-publish.yml:published-digests' \
     '.github/workflows/cordium-runner-publish.yml:test-build' \
+    '.github/workflows/deluge-vpn-credentials.yml:credential' \
+    '.github/workflows/deluge-vpn-credentials.yml:static-policy' \
+    '.github/workflows/deluge-vpn-image.yml:published-digest' \
+    '.github/workflows/deluge-vpn-image.yml:publish' \
+    '.github/workflows/deluge-vpn-image.yml:test-build' \
     '.github/workflows/deployment-checks.yml:validate' \
     '.github/workflows/entra-oidc-verify.yml:authorize' \
     '.github/workflows/entra-oidc-verify.yml:verify' \
@@ -1136,6 +1094,8 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/openclaw-enterprise-operations.yml:static-policy' \
     '.github/workflows/openclaw-enterprise-startup.yml:startup' \
     '.github/workflows/openclaw-enterprise-startup.yml:static-policy' \
+    '.github/workflows/octelium-rscstore-backup.yml:backup' \
+    '.github/workflows/octelium-rscstore-backup.yml:static-policy' \
     '.github/workflows/octelium-private-kubernetes-apply.yml:static-policy' \
     '.github/workflows/octelium-private-kubernetes-apply.yml:reconcile' \
     '.github/workflows/platform-maintenance.yml:maintenance' \
@@ -1188,38 +1148,41 @@ while read -r workflow expected_hash; do
     exit 1
   }
 done <<'EOF'
-.github/workflows/codex-review-gate.yml 8169b12c7d6ea1a3ecfcefff9c32cbbb50d1f123cde2af6afc949f685defece1
 .github/workflows/bulldozer-credential.yml 438d91af9ba8e9153d01e41db8d514260dc1ad3cd785a9428a9ff72c01d3ceae
+.github/workflows/codeql.yml 914692d49c9564653987f570756add39880fcf6a4eb8a08b4d6ecec217992f0d
+.github/workflows/codex-review-gate.yml 8169b12c7d6ea1a3ecfcefff9c32cbbb50d1f123cde2af6afc949f685defece1
 .github/workflows/cordium-check.yml bbf08e1c11b3e2135327878c1c9d72776621305a80d836b7f9f028b1ead3112e
-.github/workflows/cordium-runner-canary.yml e3466e10ba9e5807a3ea1bdb29abc090969eddc6ff63cf3c69f3f54efd416edf
 .github/workflows/cordium-login-denial.yml b870565ba14be90b4cb05bc6f6eddaeb17165a448e74bcfb16cdc5fe86011498
+.github/workflows/cordium-runner-canary.yml e3466e10ba9e5807a3ea1bdb29abc090969eddc6ff63cf3c69f3f54efd416edf
 .github/workflows/cordium-runner-credentials.yml 9c5ebcc4df864845cb2df8bfb294a3c370c711d60ea28b24fbc5bc3757985c4a
 .github/workflows/cordium-runner-publish.yml d0531d40bd0d9e0793ad413cb894d759e61301e03aef94184ee6962397f956b8
+.github/workflows/deluge-vpn-credentials.yml 781bcfdaec6eddd5cc3ae7b95a798da0668ed4153ad32a6f20767a7f26a34347
+.github/workflows/deluge-vpn-image.yml 49c7d613904ee2781c725bb62de3c74cfd96907e29332ffe6237dadef99c78e6
 .github/workflows/deployment-checks.yml 2cfeeda43c50b922216f047a7eb7cdeb65d76a1f3a8ad0f73d1333db956c14da
 .github/workflows/entra-oidc-verify.yml 9e88a954b35170d65ee55ebec2abf383a3cdb9f30509b06fd7d9cac490423685
-.github/workflows/codeql.yml 914692d49c9564653987f570756add39880fcf6a4eb8a08b4d6ecec217992f0d
 .github/workflows/harbor-core-images.yml d9acd1981aec36e8e86d369c66e3b59e3653a12c990e3e6192da92bcf2e6ff9f
-.github/workflows/harbor-mirror.yml 8bd281deede34a6472127f99174bbb8431304fc2d6196d173a1194f4cbee4f0c
+.github/workflows/harbor-mirror.yml 1f95e0b98640990a38825aed08d7edda9b0bc341b34b410c04ba9cc161fe729e
 .github/workflows/harbor-native-chainguard-receipt-provenance.yml 02b894878aa7b4a6d165f1e5d91cf659e7206a5bd8f33ccb64892373c612fa38
 .github/workflows/harbor-native-chainguard-receipt.yml c388da307b80856bdc992369e74a450c77624ddcd4e209fd41390baf592d3220
 .github/workflows/langfuse-postgres-checkpoint.yml 594136a7804846bcf9f4e4ad9b95db47446b43f89901eeb1b1e1471140e5ed42
 .github/workflows/langfuse-postgres-object-restore.yml 9bd739f2b07891588c25b8ec753d1309c18f64c6f1a0d61eca333f5a82075517
 .github/workflows/lint.yml f1154bba8c556b076e0f27cadb73f3b40007b2556536969d1fe989f19bfd1c49
+.github/workflows/litellm-provider-credential.yml 3c9489d59a7e73e752b90a4c958f44b7359171c2962896b2a18f214520d8ca55
+.github/workflows/mastodon-public-dns.yml 6278bb9a41e6f1dd341f35c46472bafe017093530bf7168725e289ab313ac4f1
+.github/workflows/mastodon-smtp-credential.yml e657363617c24f329ddd2a51182a0e6b2e1a2dfc2731a79d477f49859bb6ff2b
+.github/workflows/n8n-paired-checkpoint.yml 6607fb9af089a18a067ce3f6783b425382c0740cfeb60e0dcd27de4d20477227
 .github/workflows/nofx-images.yml dd49f5dce5278fc3344d92a7acadc15e68ee0f09a8e2288e0c983c8974897acf
+.github/workflows/nofx-registry-credential.yml 026cb29a63d09d80e2d2308a560acb9d262be3521d24678c231b47e83ddff43f
+.github/workflows/octelium-private-kubernetes-apply.yml e80beae6f8b959749ae0f190bd3679b54a10e5a50d0fc9663178e310a16d0493
+.github/workflows/octelium-rscstore-backup.yml cbdfd780f10ff081c7862708b977005c1362f5502a580001dddc62af583e1462
 .github/workflows/openclaw-enterprise-images.yml 60142254a2d8d644e591a01b3007de7a36195bad420ecb3bc5c2a7590cd63322
 .github/workflows/openclaw-enterprise-model-credential.yml c94744c908c8da44e1501d68f2f83f59492be0fec4924d4a340441857af63cdb
 .github/workflows/openclaw-enterprise-operations.yml 15074fd51c980e62338639d41ef2b0ac09613cba27ab561bba38c0e1a04bfcc9
 .github/workflows/openclaw-enterprise-startup.yml 2a84a47c8bd3b343fd2fa31714ac243f887fc711a199d0c2919b176223f7ee0a
 .github/workflows/platform-maintenance.yml 5c0b58b083778f8ecd1bf265720a8a4b49ab97dab48ceb8cb489f7046fb1337f
-.github/workflows/nofx-registry-credential.yml 026cb29a63d09d80e2d2308a560acb9d262be3521d24678c231b47e83ddff43f
-.github/workflows/litellm-provider-credential.yml 3c9489d59a7e73e752b90a4c958f44b7359171c2962896b2a18f214520d8ca55
-.github/workflows/mastodon-public-dns.yml 6278bb9a41e6f1dd341f35c46472bafe017093530bf7168725e289ab313ac4f1
-.github/workflows/mastodon-smtp-credential.yml e657363617c24f329ddd2a51182a0e6b2e1a2dfc2731a79d477f49859bb6ff2b
-.github/workflows/n8n-paired-checkpoint.yml 6607fb9af089a18a067ce3f6783b425382c0740cfeb60e0dcd27de4d20477227
-.github/workflows/octelium-private-kubernetes-apply.yml e80beae6f8b959749ae0f190bd3679b54a10e5a50d0fc9663178e310a16d0493
 .github/workflows/release.yml be119321ff94766bf7dd072f8a9b1893721a9d414e3857089f000412176fdce6
 .github/workflows/terragrunt-apply-request.yml 73a3bd6646a40f67f6d646e5d5bc1f55d884f4d813411c549711366f2df8c30c
-.github/workflows/terragrunt-apply.yml 82a15380671c63e01cf4f248811c86ea65f92431497d3fd8d9d6c6282ee051c3
+.github/workflows/terragrunt-apply.yml dff2d6caa6269456bfbbfbd4b072f9a85a95607546e96b11091243cc3e773c1b
 .github/workflows/terragrunt-plan.yml 56a2c40f51c121e71b1efd26af54511e8b5b19925133f1e611e5b1d20b29eb1f
 .github/workflows/validate.yml b3f6043ac9b0b6faf8ac2b6f686a650d8523660c570c1311d697e5ac71829b9a
 EOF
@@ -1232,6 +1195,7 @@ for workflow_job in \
   '.github/workflows/cordium-runner-canary.yml:canary' \
   '.github/workflows/cordium-login-denial.yml:deny' \
   '.github/workflows/cordium-runner-credentials.yml:static-policy' \
+  '.github/workflows/deluge-vpn-image.yml:publish' \
   '.github/workflows/cordium-runner-publish.yml:test-build' \
   '.github/workflows/entra-oidc-verify.yml:verify' \
   '.github/workflows/harbor-core-images.yml:publish' \
@@ -1249,7 +1213,8 @@ for workflow_job in \
   '.github/workflows/litellm-provider-credential.yml:static-policy' \
   '.github/workflows/mastodon-public-dns.yml:static-policy' \
   '.github/workflows/mastodon-smtp-credential.yml:static-policy' \
-  '.github/workflows/n8n-paired-checkpoint.yml:static-policy'; do
+  '.github/workflows/n8n-paired-checkpoint.yml:static-policy' \
+  '.github/workflows/octelium-rscstore-backup.yml:static-policy'; do
   workflow="${workflow_job%%:*}"
   job="${workflow_job##*:}"
   yq -o=json '.' "$workflow" |
@@ -1407,7 +1372,12 @@ yq -o=json '.' .github/workflows/terragrunt-apply.yml |
     (.concurrency == null) and
     (.on | keys) == ["workflow_dispatch"] and
     (.jobs | keys) == ["static-policy", "terragrunt-apply"] and
-    (."run-name" | contains("Full @ {0}") and contains("Targeted {0} @ {1}") and contains("Backup storage @ {0}")) and
+    (."run-name" | contains("Full @ {0}") and contains("Targeted {0} @ {1}") and contains("Backup storage @ {0}") and contains("Retire {0} @ {1}")) and
+    .on.workflow_dispatch.inputs.retire_argocd_app == {
+      "description": "Optional exact deleted Argo CD Application unit to retire",
+      "required": false,
+      "type": "string"
+    } and
     .on.workflow_dispatch.inputs.repair_argocd_app_state == {
       "description": "Untaint the selected Argo CD Application before reconciling it",
       "required": false,
@@ -1444,12 +1414,14 @@ yq -o=json '.' .github/workflows/terragrunt-apply.yml |
       "TERRAGRUNT_APPLICATION_BACKUP_STORAGE",
       "TERRAGRUNT_ARGOCD_APP",
       "TERRAGRUNT_EXISTING_ARGOCD_ONLY",
-      "TERRAGRUNT_REPAIR_ARGOCD_APP_STATE"
+      "TERRAGRUNT_REPAIR_ARGOCD_APP_STATE",
+      "TERRAGRUNT_RETIRE_ARGOCD_APP"
     ] and
     (.jobs["terragrunt-apply"].env | tostring | contains("secrets") | not) and
     .jobs["terragrunt-apply"].env.TERRAGRUNT_ARGOCD_APP == "${{ inputs.argocd_app }}" and
     .jobs["terragrunt-apply"].env.TERRAGRUNT_EXISTING_ARGOCD_ONLY == "${{ inputs.existing_argocd_only }}" and
     .jobs["terragrunt-apply"].env.TERRAGRUNT_APPLICATION_BACKUP_STORAGE == "${{ inputs.application_backup_storage }}" and
+    .jobs["terragrunt-apply"].env.TERRAGRUNT_RETIRE_ARGOCD_APP == "${{ inputs.retire_argocd_app }}" and
     .jobs["terragrunt-apply"].env.TERRAGRUNT_REPAIR_ARGOCD_APP_STATE == "${{ inputs.repair_argocd_app_state }}" and
     .jobs["terragrunt-apply"].concurrency == {
       "group": "terragrunt-apply-production",
