@@ -897,7 +897,15 @@ use Acer's unverified storage or reduce retention to bypass those requirements.
 `acer`, retained NFS registry blobs and retained NFS logical database backups.
 Recover the database and corresponding blobs together, retaining the SSM
 encryption key and signing certificate. NFS copies share the QNAP failure
-domain; off-NAS registry backup and an isolated restore drill remain open.
+domain. The database-only rehearsal restored all 49 public tables with the
+deployed PostgreSQL image. An off-NAS backup and coordinated database and blob
+restore remain open.
+
+The retained [`harbor-postgres-qnap` claim](../../clusters/homelab/apps/harbor/pvc.yaml)
+stages an empty restore target. Harbor still uses the local writer and the
+separate existing backup claim. Qualify PostgreSQL under the QNAP guest
+identity and fence all registry writers before the coordinated cutover.
+
 See [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/README.md) for the concrete restore contract.
 
 Harbor image signing adds the `harbor-image-signing` Kubernetes Secret to the
