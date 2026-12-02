@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import runpy
 import subprocess
+import tempfile
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -66,12 +67,21 @@ litellm = next(item["source"] for item in selected["images"]
 assert check({"containers": "ghcr.io/berriai/litellm-database:main-v1.80.8-stable@"
                              + litellm.split("@", 1)[1]})[0]["value"] == mapping[module.normalize(litellm)]
 check({"containers": "ghcr.io/berriai/litellm-database:main-v1.80.8-stable"}, allowed=False)
-rendered = subprocess.check_output(["kubectl", "kustomize", str(POLICY)], text=True)
-resources = json.loads(subprocess.check_output(
-    ["yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=rendered, text=True))
-webhook = next(doc for doc in resources if doc.get("kind") == "MutatingWebhookConfiguration")["webhooks"][0]
+def rendered_policy(directory):
+    rendered = subprocess.check_output(["kubectl", "kustomize", str(directory)], text=True)
+    return json.loads(subprocess.check_output(
+        ["yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=rendered, text=True))
+
+
+resources = rendered_policy(POLICY)
+webhook_config, = [doc for doc in resources if doc.get("kind") == "MutatingWebhookConfiguration"
+                   and doc["metadata"]["name"] == "generated-harbor-images"]
+webhook, = webhook_config["webhooks"]
 assert webhook["failurePolicy"] == "Fail" and webhook["timeoutSeconds"] <= 5
-assert webhook["namespaceSelector"]["matchExpressions"][0]["values"] == ["octelium", "monitoring", "ai"]
+namespaces = ["octelium", "monitoring", "ai"]
+assert webhook["namespaceSelector"] == {"matchExpressions": [
+    {"key": "kubernetes.io/metadata.name", "operator": "In", "values": namespaces}
+]}
 assert webhook["rules"][0]["resources"] == ["pods"] and webhook["rules"][0]["operations"] == ["CREATE"]
 assert webhook["rules"][1]["resources"] == ["pods/ephemeralcontainers"] and webhook["rules"][1]["operations"] == ["UPDATE"]
 deployment = next(doc for doc in resources if doc.get("kind") == "Deployment"
@@ -99,19 +109,27 @@ args = parser.parse_args()
 if args.publication_base:
     if not re.fullmatch(r"[0-9a-f]{40}", args.publication_base):
         parser.error("expected the full merge base commit")
-    path = (POLICY / "image-rewrite.yaml").relative_to(ROOT).as_posix()
+    path = POLICY.relative_to(ROOT)
     old_namespaces = set()
     if subprocess.check_output(["git", "ls-tree", "--name-only", args.publication_base, "--", path], cwd=ROOT):
-        before = subprocess.check_output(["git", "show", f"{args.publication_base}:{path}"], cwd=ROOT)
-        old = json.loads(subprocess.check_output(
-            ["yq", "ea", "-o=json", "-I=0", '[select(.kind == "MutatingWebhookConfiguration")]', "-"], input=before))
+        with tempfile.TemporaryDirectory(prefix="harbor-admission-base-") as directory:
+            # Render the reviewed base, including Kustomize resources and patches.
+            subprocess.run(["git", "clone", "--quiet", "--shared", "--no-checkout", "--", ROOT, directory], check=True)
+            subprocess.run(["git", "restore", f"--source={args.publication_base}", "--worktree", "--", path],
+                           cwd=directory, check=True)
+            old = [doc for doc in rendered_policy(Path(directory) / path)
+                   if doc.get("kind") == "MutatingWebhookConfiguration"
+                   and doc["metadata"]["name"] == "generated-harbor-images"]
         if old:
-            old_selector = old[0]["webhooks"][0]["namespaceSelector"]
-            expression, = old_selector["matchExpressions"]
-            if (set(old_selector) == {"matchExpressions"} and expression["key"] == "kubernetes.io/metadata.name"
-                    and expression["operator"] == "In"):
-                old_namespaces = set(expression["values"])
-    added = set(webhook["namespaceSelector"]["matchExpressions"][0]["values"]) - old_namespaces
+            old_config, = old
+            old_webhook, = old_config["webhooks"]
+            old_selector = old_webhook["namespaceSelector"]
+            expressions = old_selector.get("matchExpressions", [])
+            if set(old_selector) == {"matchExpressions"} and len(expressions) == 1:
+                expression = expressions[0]
+                if expression["key"] == "kubernetes.io/metadata.name" and expression["operator"] == "In":
+                    old_namespaces = set(expression["values"])
+    added = set(namespaces) - old_namespaces
     if added:
         print("Checking full Harbor publication for added namespaces:", ", ".join(sorted(added)), flush=True)
         tested = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, cwd=ROOT).strip()
