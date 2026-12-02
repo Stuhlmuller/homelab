@@ -602,6 +602,12 @@ removal, but provide neither off-node backup nor automatic failover. The 10 Gi
 capacity is a scheduling declaration, not a filesystem quota. Back up the
 runtime independently before relying on recovery from node or disk failure.
 
+The [retained workspace claim](../../clusters/homelab/apps/multica/runtime-storage.yaml)
+stages a QNAP target for workspace files. Before migration, stop workspace
+writers and verify the copy, Git ownership checks, and file permissions under
+the export identity. The OpenCode session database uses SQLite WAL and needs
+its own storage migration.
+
 The latest rscstore recovery preserves the unreplayable 2026-08-26 DuckDB WAL
 by renaming it on the retained PVC before starting from the last valid
 checkpoint. A new completion marker leaves the earlier 2026-08-21 recovery
@@ -1115,6 +1121,11 @@ of recorder backend.
 
 [Immich](../../clusters/homelab/apps/immich/README.md) stores media on the retained
 QNAP claim and keeps PostgreSQL on a separate retained local volume on `acer`.
+The [retained `immich-postgres-qnap` claim](../../clusters/homelab/apps/immich/storage.yaml)
+provides a separate recovery target. Before cutover, restore a verified dump
+with the deployed PostgreSQL and VectorChord versions, check the media catalog,
+and fence database writers. After the QNAP database accepts writes, preserve
+those writes before rolling back to the original claim.
 Nightly logical dumps on the QNAP claim protect against database node loss.
 Recovery after NAS loss requires a separately stored database dump and matching
 media copy. Valkey is ephemeral and interrupted queue work may need requeuing.
