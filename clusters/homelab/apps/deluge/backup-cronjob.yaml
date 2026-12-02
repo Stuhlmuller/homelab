@@ -5,7 +5,7 @@ metadata:
   namespace: media
   annotations:
     argocd.argoproj.io/sync-wave: "1"
-    checkov.io/skip1: CKV_K8S_40=The backup must run as Deluge UID 1000 to read mode-600 config files without weakening their permissions.
+    checkov.io/skip1: CKV_K8S_40=The backup reads Deluge config as the QNAP guest identity that owns the private files.
   labels:
     app.kubernetes.io/name: deluge-config-backup
     app.kubernetes.io/part-of: homelab-media
@@ -31,9 +31,9 @@ spec:
             kubernetes.io/hostname: zimaboard-0
           restartPolicy: Never
           securityContext:
-            runAsGroup: 1000
+            runAsGroup: 65534
             runAsNonRoot: true
-            runAsUser: 1000
+            runAsUser: 65534
             seccompProfile:
               type: RuntimeDefault
           containers:
@@ -76,15 +76,16 @@ spec:
                     - ALL
                 readOnlyRootFilesystem: true
               volumeMounts:
-                - name: local-config
+                - name: config
                   mountPath: /config
+                  subPath: active
                   readOnly: true
                 - name: backup-config
                   mountPath: /backup
           volumes:
-            - name: local-config
+            - name: config
               persistentVolumeClaim:
-                claimName: deluge-config-local
+                claimName: deluge-config-qnap
                 readOnly: true
             - name: backup-config
               persistentVolumeClaim:

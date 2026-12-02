@@ -110,15 +110,27 @@ def main():
     assert deploy["spec"]["replicas"] == 1 and deploy["spec"]["strategy"]["type"] == "Recreate"
     assert pod["dnsPolicy"] == "None" and pod["dnsConfig"] == {"nameservers": ["127.0.0.1"]}
     assert [container["name"] for container in pod["initContainers"]] == [
-        "vpn-guard", "vpn-client-preflight", "download-dirs",
+        "vpn-guard", "prepare-config", "vpn-client-preflight", "download-dirs",
     ]
     app = next(container for container in pod["containers"] if container["name"] == "app")
-    preflight = pod["initContainers"][1]
+    prepare, preflight = pod["initContainers"][1:3]
     assert preflight["image"] == app["image"]
     assert preflight["command"] == ["python3", "-B", "/scripts/vpn-client-preflight.py"]
-    assert {mount["mountPath"] for mount in preflight["volumeMounts"] if mount["readOnly"]} == {"/config", "/scripts"}
-    assert {volume["persistentVolumeClaim"]["claimName"] for volume in pod["volumes"]
-            if "persistentVolumeClaim" in volume} == {"deluge-config-local", "media-downloads"}
+    assert preflight["securityContext"]["runAsUser"] == preflight["securityContext"]["runAsGroup"] == 65534
+    preflight_mounts = {mount["mountPath"]: mount for mount in preflight["volumeMounts"]}
+    assert set(preflight_mounts) == {"/config", "/scripts"}
+    assert all(mount["readOnly"] for mount in preflight_mounts.values())
+    assert preflight_mounts["/config"]["subPath"] == "active"
+    claims = {volume["name"]: volume["persistentVolumeClaim"]["claimName"]
+              for volume in pod["volumes"] if "persistentVolumeClaim" in volume}
+    assert set(claims.values()) == {"deluge-config-local", "deluge-config-qnap", "media-downloads"}
+    assert claims[preflight_mounts["/config"]["name"]] == "deluge-config-qnap"
+    legacy = [mount for mount in prepare["volumeMounts"] if mount["mountPath"] == "/legacy-config"]
+    assert len(legacy) == 1 and legacy[0]["readOnly"]
+    assert claims[legacy[0]["name"]] == "deluge-config-local"
+    assert all(mount["name"] != legacy[0]["name"]
+               for container in pod["initContainers"] + pod["containers"] if container != prepare
+               for mount in container.get("volumeMounts", []))
     for container in pod["initContainers"] + pod["containers"]:
         name = container["name"]
         capabilities = container["securityContext"]["capabilities"]
