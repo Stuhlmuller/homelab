@@ -66,6 +66,11 @@ image summary with the digest in the
 
 ## Kiali retirement
 
+The media-backup Application uses Argo CD's cascading deletion finalizer for
+retirement. Apply the [Application unit](../../IaC/homelab/us-west-2/apps/media-backup/stack.hcl)
+and verify its live finalizer before removing the unit. The media PVCs belong
+to other Applications.
+
 <!-- uptime-kuma-retired: kiali -->
 
 The Kiali server and operator are removed from desired state along with their
