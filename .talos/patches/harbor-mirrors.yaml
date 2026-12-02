@@ -28,6 +28,11 @@ machine:
           - https://harbor.stinkyboi.com/v2/mirror/gcr.io
         overridePath: true
         skipFallback: true
+      public.ecr.aws:
+        endpoints:
+          - https://harbor.stinkyboi.com/v2/mirror/public.ecr.aws
+        overridePath: true
+        skipFallback: true
       ecr-public.aws.com:
         endpoints:
           - https://harbor.stinkyboi.com/v2/mirror/ecr-public.aws.com

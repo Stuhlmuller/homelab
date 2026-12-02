@@ -194,8 +194,6 @@ sources:
     resource: repo://scripts/ci/octelium-private-kubernetes-apply.sh
   - id: openwiki-source-c7852b586f8f1a45684f7ab4
     resource: repo://scripts/ci/offline-checks.sh
-  - id: openwiki-source-020791e1237c864b31f43a39
-    resource: repo://scripts/ci/offline-static-checks.sh
   - id: openwiki-source-4091442a62f62f0adc73ce96
     resource: repo://scripts/ci/openclaw-enterprise-access-test.py
   - id: openwiki-source-d070446e78bc2444fe729dec
@@ -346,6 +344,11 @@ verified:
 
 ## Default Gate
 
+The required `repo` check runs
+[the tracked-artifact check](../../scripts/ci/tracked-artifacts-check.sh)
+before installing tools. It rejects tracked paths matching the repository's
+root `.gitignore`, even when someone force-adds them.
+
 Run the smallest validation that proves the change and record unavailable
 checks in the PR or final response.
 
@@ -364,13 +367,13 @@ secret and saved-state scans remain checked.
 
 The static wrapper verifies source-bound offline fixture and manifest-policy
 Nix outputs, then runs remaining provider, network and security checks fresh.
-Fixture calls live in `scripts/ci/offline-checks.sh`; source contracts live in
-`offline-static-checks.sh`. CI uses protected-main cache trust with signatures
-and sandboxing. Cache reuse does not replace live plans or runtime acceptance.
-One hosted runner builds the private DNS, n8n recovery, Harbor publication, and
-remaining fixture groups concurrently. The offline Nix result requires each
-group's result. The n8n fixtures use the inputs listed in `flake.nix` and
-publish a separate signed result for reuse across unrelated changes.
+Fixture calls and source contracts live in `scripts/ci/offline-checks.sh`.
+One hosted runner builds the private DNS, n8n recovery, Harbor publication,
+and remaining groups concurrently. The offline result requires every group
+to pass. The n8n fixtures use the inputs listed in `flake.nix` and publish a
+separate signed result for reuse across unrelated changes. CI verifies signed
+results from the protected main cache and uses sandboxed builds. Live plans
+and runtime acceptance run separately.
 See [signed offline validation](../../docs/nix-cache.md).
 
 The offline Nix gate also runs the pinned XERJ release against the Octelium
@@ -386,31 +389,21 @@ A new publisher run for the same PR replaces the prior run and reads the
 latest PR head and trusted review receipt. See the
 [CI/CD security model](../../docs/ci-cd.md#security-model).
 
-For Descheduler values or chart changes, run
-`bash scripts/ci/descheduler-cadence-check.sh`. During staging it verifies
-chart `0.33.0` renders one suspended CronJob and no Deployment. It applies
-the same chart overrides to both the repaired values and a pre-repair values
-fixture. Update the check alongside the pinned chart when upgrading. The same render feeds
-`scripts/ci/descheduler-policy-check.py`, which requires configuration for each
-enabled strategy, valid LowNodeUtilization thresholds and the existing
-DefaultEvictor guards, `nodeFit: true` and a global one-Pod eviction limit per
-cycle. The protected live-plan job runs
-[`descheduler-release-check.py`](../../scripts/ci/descheduler-release-check.py)
-for runtime and gate changes. It requires the Argo values source to track
-`main` and explicit chart overrides for `kind=CronJob` and `suspend=true`.
-After protected staging, verify the exact reconciled revision, a suspended
-CronJob, and zero live Descheduler Pods. A separate activation change needs a
-repo-owned protected manual gate that binds the exact activation revision and
-checks fresh node, Pod, lease, Job and kubelet evidence immediately before
-removing the suspension. The prepared capacity
-helper fails on stale timestamps, changed inventory, or unknown demand; an
-earlier PR check cannot authorize later eviction. NodeFit remains a subset of
-scheduler checks; this helper does not establish N-1 capacity or later cycles. Missing
-strategy configuration prevents profile construction even while the Pod remains Ready.
-After activation, verify the live revision, 30-minute interval and two
-cycles without profile-construction errors. Zero evictions is acceptable.
-The pinned [chart defaults](https://github.com/kubernetes-sigs/descheduler/blob/v0.33.0/charts/descheduler/values.yaml#L125-L136)
-use CPU, memory and Pod thresholds of 20% with 50% targets.
+For Descheduler changes, run `bash scripts/ci/descheduler-cadence-check.sh`.
+The pinned chart must render a 30-minute CronJob with no overlap and a
+two-minute deadline to start missed runs. The values source tracks `main`
+and defaults to suspended. Only the Terragrunt-owned Application override
+can enable the CronJob. The rendered policy preserves PVC, replica count,
+system-critical Pod and node-fit guards, with at most one eviction per run.
+
+Before enabling the CronJob, the protected Terragrunt Apply verifies all
+three dataplane labels and runs the live-capacity check against fresh node,
+Pod, lease, Job and kubelet evidence. The check includes the rendered job
+that activation will schedule. It rejects unsettled placements, stale
+metrics and insufficient destination headroom. Rolling back the override to
+suspended requires no capacity check. After activation, verify two scheduled
+cycles without profile errors. Zero evictions is expected when no nodes have
+room below the 70% request threshold. The overutilization target is 85%.
 
 On November 2, 2026, revision-bound inspection verified cadence PR #1803:
 Argo applied `07672f6d13114a6e695c28339dd99e401c840972`, then compared its
@@ -867,10 +860,10 @@ child fixtures; it does not change infrastructure inputs. The artifact scanner
 still rejects saved plan/state files in ignored checkout paths. See the
 [validation runbook](../../docs/validation-runbook.md).
 
-The required `Terragrunt Gate` covers signed offline Nix checks on every PR
-targeting `main`, including forks and changes that do not need a live plan.
-The `validate / repo` job verifies the same outputs on pushes to `main` and
-runs its other repository checks on both events.
+The required `validate / repo` job verifies signed offline Nix outputs on
+every PR targeting `main` and on pushes to `main`. It also runs static
+policy and security checks on PRs, including forks and changes that do not
+need a live plan.
 
 A September 26 protected squash was blocked by an unsigned ancestor despite a
 verified tip. Check GitHub's verification for every PR-introduced commit.
@@ -938,13 +931,13 @@ previous action references and their matching workflow security hashes.
 ### Workflow security contracts
 
 The pull-request `Terragrunt Gate` is an always-present aggregate. Its
-unprivileged static job runs for every PR and owns live-scope detection. Only a
+unprivileged scope job runs for every PR and owns live-scope detection. Only a
 trusted same-repository PR whose diff contains a declared live input may enter
 the `homelab-plan` environment; forks and other changes must leave the live job
-skipped. An unreadable base diff fails the static job before it can emit a
-successful skip decision; the offline fixture exercises this failure. The
-aggregate uses `ubuntu-slim` to check static success and the expected live plan
-result. It logs the reason for a skipped live plan. Keep the
+skipped. An unreadable base diff fails scope detection before it can emit a
+successful skip decision. The offline fixture exercises this failure. The
+aggregate uses `ubuntu-slim` to check scope detection and the expected live
+plan result. It logs the reason for a skipped live plan. Keep the
 exact workflow contract asserted in `scripts/ci/static-checks.sh`.
 That assertion pins the normalized live-scope and aggregate-gate bodies by
 SHA-256 and pins each credentialed job as normalized JSON, so comments, dead
@@ -982,7 +975,11 @@ inventories both jobs. Private recovery and capacity receipts gate live
 activation. The read-only `cilium-route-preflight` stage can run before
 activation using the protected Kubernetes and Talos connections. Dispatch
 Platform Maintenance from `main` with `stage=cilium-route-preflight` and its
-current commit as `expected_sha`. It requires the Cilium DaemonSet to be absent
+current commit as `expected_sha`. The source gate can reuse successful
+offline Nix checks from the trusted `validate.yml` main-push workflow, bound
+to the same SHA and run attempt. It runs offline checks locally if evidence
+is missing or mismatched, and runs the remaining static checks and stage
+fixtures in either case. Preflight requires the Cilium DaemonSet to be absent
 and checks the proposed Cilium pool against Kubernetes Pod and Service CIDRs
 and the four reviewed Talos nodes' routes. The encrypted, versioned
 `openclaw-enterprise/platform/<sha>/<run>/cilium-route-preflight-<attempt>.json`
@@ -990,6 +987,17 @@ receipt records which credential check, transport setup, inventory read, or
 route comparison failed. A route comparison records any overlapping prefix.
 Transport output stays out of the receipt. A successful result requires the
 checksum-verified receipt.
+
+The protected catalog job and Talos transport stages use the existing
+production Tailscale CI identity to reach the private Octelium API. The
+enrollment helper checks the expected tag and rejects public DNS answers
+before either job authenticates to Octelium. Cleanup runs after failure too.
+
+If the dedicated Talos transport is absent, use the
+[private catalog workflow](../../docs/ci-cd.md#private-cluster-access-catalog-rollout)
+and its fixed reconciliation exit codes to diagnose the prerequisite without
+publishing raw output. Then use the documented Talos credential helper before
+retrying the protected route check.
 
 After Cilium coexistence is Synced and Healthy, use Platform Maintenance
 `stage=cilium-evacuate-worker` on current `main` to evacuate `zimaboard-2`.
@@ -1843,9 +1851,10 @@ that route is the failed dependency, restore reviewed
 Terragrunt plan, and the Terraform-plan Conftest gate documented in
 `docs/ci-cd.md`. No repository kubeconfig secret is part of that recovery path.
 
-Terragrunt Plan serializes runs per PR and keeps them queued while an earlier
-run finishes. Interrupting OpenTofu while it holds an S3 backend lock can leave
-a stale lock that blocks later plans. Terragrunt Apply keeps its separate
+Terragrunt Plan serializes protected live jobs per PR. The required
+`validate / repo` job runs static checks in parallel with live planning. Interrupting
+OpenTofu while it holds an S3 backend lock can leave a stale lock that blocks
+later plans. Terragrunt Apply keeps its separate
 production lock and queues each pending apply, subject to GitHub's queue limit.
 
 ## Live Rollout Rule

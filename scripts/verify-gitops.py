@@ -12,6 +12,7 @@ REPOSITORIES = {"https://github.com/Stuhlmuller/homelab", "https://github.com/St
 NAME = re.compile(r"[a-z0-9](?:[-a-z0-9.]{0,251}[a-z0-9])?\Z")
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 DIGEST = re.compile(r"(?:^|[@/])(sha256:[0-9a-f]{64})\Z")
+CHART_VERSION = re.compile(r"v?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?\Z")
 REVISION = "deployment.kubernetes.io/revision"
 
 
@@ -43,7 +44,7 @@ def revisions(value, multiple):
     return value["revisions"] if multiple else [value["revision"]]
 
 
-def application(item, name, expected):
+def application(item, name, expected, oci_digests=None):
     receipt = identity(item, "Application", "argocd", name)
     spec, status = item["spec"], item["status"]
     destination = spec["destination"]
@@ -52,19 +53,27 @@ def application(item, name, expected):
     declared = sources(spec)
     require(isinstance(declared, list) and 0 < len(declared) <= 16, "application_sources")
     wanted, positions = [], []
+    remaining_oci = dict(oci_digests or {})
     for position, source in enumerate(declared, 1):
         target = source["targetRevision"]
-        if source["repoURL"] in REPOSITORIES:
+        repository = source["repoURL"]
+        if repository in REPOSITORIES:
             require(target == "main", "application_sources")
             wanted.append(expected)
             positions.append(position)
+        elif repository.startswith("oci://"):
+            digest = remaining_oci.pop(repository, "")
+            require(re.fullmatch(r"sha256:[0-9a-f]{64}", digest) is not None
+                    and isinstance(target, str) and (target == digest or CHART_VERSION.fullmatch(target)),
+                    "external_source_not_pinned")
+            wanted.append(digest)
         else:
             require(isinstance(target, str) and
                     (bool(SHA.fullmatch(target)) or
-                     (bool(source.get("chart")) and bool(re.fullmatch(r"v?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?", target)))),
+                     (bool(source.get("chart")) and bool(CHART_VERSION.fullmatch(target)))),
                     "external_source_not_pinned")
             wanted.append(target)
-    require(positions, "application_sources")
+    require(positions and not remaining_oci, "application_sources")
     sync = status["sync"]
     compared = sync["comparedTo"]
     require(sources(compared) == declared and compared["destination"] == spec["destination"]
@@ -194,20 +203,20 @@ def tracked_deployments(app, targets):
                 "deployment_not_tracked")
 
 
-def verify(name, expected, deployments, read):
+def verify(name, expected, deployments, read, oci_digests=None):
     require(bool(NAME.fullmatch(name)) and bool(SHA.fullmatch(expected)), "invalid_arguments")
     require(1 <= len(deployments) <= 4 and len(set(deployments)) == len(deployments), "invalid_arguments")
     targets = [target.split("/") for target in deployments]
     require(all(len(target) == 2 and len(target[0]) <= 63
                 and all(NAME.fullmatch(part) for part in target) for target in targets), "invalid_arguments")
     app = read("argocd", "application", name)
-    app_receipt = application(app, name, expected)
+    app_receipt = application(app, name, expected, oci_digests)
     tracked_deployments(app, targets)
     proofs = []
     for namespace, target in targets:
         proofs.append(deployment(read, namespace, target))
     after = read("argocd", "application", name)
-    after_receipt = application(after, name, expected)
+    after_receipt = application(after, name, expected, oci_digests)
     tracked_deployments(after, targets)
     require(after["spec"] == app["spec"] and after_receipt["uid"] == app_receipt["uid"], "application_changed")
     return {"schema_version": 1, "controller_verified": True, "functional_acceptance": False,
@@ -226,7 +235,14 @@ def main(argv=None):
         parser.add_argument("--application", required=True)
         parser.add_argument("--expected-sha", required=True)
         parser.add_argument("--deployment", action="append", required=True, metavar="NAMESPACE/NAME")
+        parser.add_argument("--oci-digest", action="append", default=[], metavar="OCI_URL=SHA256")
         args = parser.parse_args(argv)
+        oci_digests = {}
+        for entry in args.oci_digest:
+            url, separator, digest = entry.rpartition("=")
+            require(separator and url.startswith("oci://") and url not in oci_digests
+                    and re.fullmatch(r"sha256:[0-9a-f]{64}", digest), "invalid_arguments")
+            oci_digests[url] = digest
         deadline = time.monotonic() + 120
 
         def read(namespace, kind, *arguments):
@@ -238,7 +254,8 @@ def main(argv=None):
             require(len(result.stdout) <= 4 * 1024 * 1024, "response_too_large")
             return json.loads(result.stdout)
 
-        print(json.dumps(verify(args.application, args.expected_sha, args.deployment, read), sort_keys=True))
+        print(json.dumps(verify(args.application, args.expected_sha, args.deployment, read, oci_digests),
+                         sort_keys=True))
         return 0
     except Failure as error:
         code = str(error)

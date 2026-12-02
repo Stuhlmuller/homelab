@@ -102,7 +102,7 @@ They create:
 - Clientless `KUBERNETES` Service `kubernetes-api-ci`, forwarding to
   `https://10.1.0.199:6443` for CI Kubernetes API access.
 - Public `WEB` Services `affine`, `argocd`, `bazarr`, `compass`, `deluge`, `dispatcharr`,
-  `grafana`, `kiali`, `litellm`, `langfuse`, `n8n`, `nofx`, `openclaw`,
+  `grafana`, `litellm`, `langfuse`, `n8n`, `nofx`, `openclaw`,
   `policy-bot`, `prowlarr`, `radarr`, and `sonarr`. Their public FQDNs are the
   existing app hostnames, such as `https://grafana.stinkyboi.com`.
 - Bazarr's public `WEB` Service at `https://bazarr.stinkyboi.com` requires
@@ -980,6 +980,11 @@ README documents that exact legacy Service. Legacy retirement is limited to
 private TCP port 443 routed through the Istio ingress gateway. It verifies the
 pinned CLI, transport, live identity and contract, deletes that exact Service,
 and checks absence. Already absent succeeds.
+
+For the Kiali retirement in #2111, use the full removal SHA
+`438de0c76d7a71f7a71cebba905eb5c502bb84c8`. The helper reads the Kiali
+README immediately before #1959 removed nested READMEs. That revision documents
+the exact `kiali.homelab` Service.
 
 For a future private app removal, change the Traefik route and approved Service
 hostname annotation together, then verify the resolver removes its locally

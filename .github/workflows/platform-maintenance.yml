@@ -44,6 +44,7 @@ jobs:
     name: Validate Platform Stage Source
     runs-on: ubuntu-24.04
     permissions:
+      actions: read
       contents: read
     steps:
       - name: Verify Dispatch Commit
@@ -73,11 +74,17 @@ jobs:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Run Static Checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_STAGE: ${{ inputs.stage }}
         run: |
-          git fetch --no-tags origin main
-          cache_policy="${RUNNER_TEMP}/nix-cache-policy.json"
-          git show origin/main:scripts/config/nix-cache.json >"$cache_policy"
-          bash scripts/ci/nix-checks.sh --policy "$cache_policy"
+          if [[ "$RUN_STAGE" != cilium-route-preflight ]] ||
+            ! bash scripts/ci/reuse-main-offline-validation.sh; then
+            git fetch --no-tags origin main
+            cache_policy="${RUNNER_TEMP}/nix-cache-policy.json"
+            git show origin/main:scripts/config/nix-cache.json >"$cache_policy"
+            bash scripts/ci/nix-checks.sh --policy "$cache_policy"
+          fi
           nix develop --command bash scripts/ci/static-checks.sh --offline-verified
           nix develop --command python3 -I scripts/ci/platform-maintenance-stage-test.py
 
@@ -148,6 +155,17 @@ jobs:
           role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB || secrets.AWS_ROLE_TO_ASSUME_HOMELAB }}
           unset-current-credentials: true
 
+      - name: Join Production Tailnet for Octelium
+        id: octelium-tailnet
+        if: inputs.stage == 'inspect' || inputs.stage == 'cilium-route-preflight' || startsWith(inputs.stage, 'talos-') || startsWith(inputs.stage, 'kubernetes-')
+        env:
+          TAILSCALE_AUTH_KEY: ${{ secrets.TAILSCALE_AUTH_KEY }}
+        run: |
+          set -euo pipefail
+          exec >/dev/null 2>&1
+          sha256sum --check --status <<<'c283bf8f43c12e6575232996917d105ef5ffe46b3e94fd5137c333aef7b31a30  scripts/ci/protected-octelium-tailnet.sh'
+          bash scripts/ci/protected-octelium-tailnet.sh join
+
       - name: Run Reviewed Platform Stage
         env:
           RUN_STAGE: ${{ inputs.stage }}
@@ -179,3 +197,11 @@ jobs:
             exit 1
           fi
           echo "Platform stage completed; private receipts withheld."
+
+      - name: Leave Production Tailnet for Octelium
+        if: always() && steps.octelium-tailnet.outcome != 'skipped'
+        run: |
+          set -euo pipefail
+          exec >/dev/null 2>&1
+          sha256sum --check --status <<<'c283bf8f43c12e6575232996917d105ef5ffe46b3e94fd5137c333aef7b31a30  scripts/ci/protected-octelium-tailnet.sh'
+          bash scripts/ci/protected-octelium-tailnet.sh leave

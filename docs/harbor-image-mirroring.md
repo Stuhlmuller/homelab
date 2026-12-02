@@ -302,7 +302,8 @@ retain registry blobs together with Harbor database/encryption-key backups.
 
    `image_scope` accepts only `all`, `fleet`, `bazarr`, `mastodon`, `traefik`,
    `dns`, `litellm`, `prometheus`, `immich`, `uptime-kuma`, `adguard`, `cilium`, `kagent`, `chainguard`, `harbor`, `renovate`,
-   `image-updater-canary`, `bazel-cache`, or `home-assistant`; no image,
+   `image-updater-canary`, `bazel-cache`, `home-assistant`, `homepage`, `affine`,
+   `argocd`, `cleanuparr`, or `media-backup`; no image,
    digest, inventory path, or destination can be supplied by the caller.
    `scripts/config/harbor-traefik-images.json` selects the pinned public Traefik
    image and the pinned `pause:3.10` image used by native Talos pull acceptance.
@@ -764,6 +765,25 @@ Bring up networking, DNS, secret management, ingress, Harbor and its retained
 storage, restore or republish the catalog, verify complete authenticated Harbor pulls, then enable
 strict mirrors. Preserve upstream references and recovery material.
 
+The system-node-critical Multus DaemonSet uses the same upstream GHCR digest
+with `IfNotPresent` for its installer and daemon. A warm node can use its
+retained CRI cache. A cold node must be able to reach GHCR independently
+because Harbor core needs pod networking. After recovery, verify Multus
+readiness on every node and an HTTP 401 registry authentication challenge.
+
+Harbor core is pinned to `zimaboard-0`, where the deployed custom core digest
+was present in the node image inventory during the November 30 recovery.
+The existing `IfNotPresent` policy permits that cached image to start without
+fetching it from the unavailable registry. This scheduling change preserves
+the image, database, volumes, and credentials. Verify core readiness and that
+`/v2/` responds with the registry authentication challenge before retrying
+publication. Moving core elsewhere requires verifying the same image is cached
+on that node first.
+
+This is recovery from a retained image cache, not a cold-bootstrap solution.
+If the node is reset or its cache is removed, the custom image must be restored
+through an independent recovery path before this placement can work.
+
 For an unavailable Harbor, the reviewed rollback patch restores direct upstream
 endpoints without requiring Harbor or a successful publication run:
 
@@ -904,3 +924,61 @@ gh workflow run harbor-mirror.yml --ref main \
 The scope selects the exact digest used by the AFFiNE application and migration
 container. Require the workflow's complete authenticated Harbor pull before
 merging the rollout.
+
+## Argo CD patch publication scope
+
+Use the existing protected mirror to publish and verify the reviewed
+Argo CD v3.4.14 digest independently of the full catalog.
+
+```sh
+gh workflow run harbor-mirror.yml --ref main \
+  -f expected_sha="<reviewed-current-main-sha>" -f image_scope=argocd
+```
+
+This artifact-specific check verifies the exact v3.4.14 manifest and
+completes an authenticated Harbor pull. Keep v3.4.2 available for rollback.
+[Issue #1948](https://github.com/Stuhlmuller/homelab/issues/1948) requires a
+successful `image_scope=all` publication before the reviewed bootstrap
+apply. Confirm the patched components are ready after apply.
+
+## Cleanuparr publication scope
+
+Publish the reviewed Cleanuparr 2.11.3 multi-platform image before registering
+the consuming workload. The fixed `cleanuparr` scope accepts only its exact
+catalog entry and retains the existing digest and complete authenticated
+Harbor pull verification.
+
+```sh
+gh workflow run harbor-mirror.yml --ref main \
+  -f expected_sha="<reviewed-current-main-sha>" -f image_scope=cleanuparr
+```
+
+The upstream index includes Linux amd64 and arm64. This prerequisite changes
+no running workload or cleanup policy.
+
+## Media backup publication scope
+
+Publish `image_scope=media-backup` before registering Maintainerr and the
+Restic backup workload. Its fixed four-image catalog pins Maintainerr 3.33.0,
+Restic 0.19.1, AWS Roles Anywhere credential helper 1.8.6, and BusyBox
+1.38.0-musl. The helper upstream publishes `latest`; its immutable index digest
+pins the reviewed 1.8.6 contents. All images include Linux amd64 and arm64.
+
+```sh
+gh workflow run harbor-mirror.yml --ref main \
+  -f expected_sha="<reviewed-current-main-sha>" -f image_scope=media-backup
+```
+
+The protected publisher rejects missing, extra, changed, or non-catalog entries
+and retains all-platform digest preservation, fixed aliases, and a fresh
+complete authenticated Harbor pull for every image. Publication prepares image
+availability; it creates no AWS resources and changes no media or workload.
+
+The BusyBox musl amd64 binary was inspected as a static PIE executable. This
+lets init containers supply a shell and the static Restic binary to the official
+helper runtime without copying glibc or replacing its credential helper.
+
+The catalog also declares `public.ecr.aws` in the Talos mirror and recovery
+patches. Explicit Harbor workload references do not require applying those
+patches. A later Talos mirror activation still uses the existing full-catalog
+publication gate and node validation workflow.

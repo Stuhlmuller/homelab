@@ -82,6 +82,9 @@ portal:
     timeoutSeconds: 5
     failureThreshold: 3
 core:
+  # The custom core image is cached here, allowing recovery while Harbor is down.
+  nodeSelector:
+    kubernetes.io/hostname: zimaboard-0
   image:
     repository: harbor.stinkyboi.com/homelab/homelab-harbor-core
     tag: homelab-83251682b2139d4cc9aa57e9504187a327f0f594@sha256:7e13007a9e2f45f23c96723fa3760ac930bdb60f2a3baa34bf94a7100075894b

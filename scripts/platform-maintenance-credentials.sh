@@ -111,7 +111,8 @@ publish_octelium_client() {
       }
   octeliumctl get service "$octelium_service" --domain "$domain" -o json >"$work/service.json"
   jq -e --arg name "$octelium_service" --arg policy "$octelium_policy" '
-    .metadata.name == $name and .spec.isPublic == false and
+    .metadata.name == $name and
+    ((.spec | has("isPublic") | not) or .spec.isPublic == false) and
     .spec.mode == "TCP" and .spec.port == 50000 and
     .spec.authorization.policies == [$policy] and
     .spec.config.upstream.url == "tcp://10.1.0.199:50000"

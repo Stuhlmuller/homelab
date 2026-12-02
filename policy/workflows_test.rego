@@ -170,11 +170,11 @@ test_rejects_platform_workflow_run_shell_default if {
 test_rejects_changed_platform_actions_and_credentials if {
 	steps := platform_maintenance_fixture.jobs.maintenance.steps
 	every candidate_steps in [
-		[steps[0], object.union(steps[1], {"uses": "attacker/checkout@0000000000000000000000000000000000000000"}), steps[2], steps[3], steps[4], steps[5]],
-		[steps[0], steps[1], object.union(steps[2], {"with": {"github_access_token": "${{ secrets.GITHUB_TOKEN }}", "enable_kvm": true}}), steps[3], steps[4], steps[5]],
-		[steps[0], steps[1], steps[2], steps[3], object.union(steps[4], {"uses": "attacker/credentials@0000000000000000000000000000000000000000"}), steps[5]],
-		[steps[0], steps[1], steps[2], object.union(steps[3], {"continue-on-error": true}), steps[4], steps[5]],
-		[steps[0], steps[1], steps[2], steps[3], steps[4], object.union(steps[5], {"env": object.union(steps[5].env, {"EXFIL": "${{ secrets.GITHUB_TOKEN }}"})})],
+		[steps[0], object.union(steps[1], {"uses": "attacker/checkout@0000000000000000000000000000000000000000"}), steps[2], steps[3], steps[4], steps[5], steps[6], steps[7]],
+		[steps[0], steps[1], object.union(steps[2], {"with": {"github_access_token": "${{ secrets.GITHUB_TOKEN }}", "enable_kvm": true}}), steps[3], steps[4], steps[5], steps[6], steps[7]],
+		[steps[0], steps[1], steps[2], steps[3], object.union(steps[4], {"uses": "attacker/credentials@0000000000000000000000000000000000000000"}), steps[5], steps[6], steps[7]],
+		[steps[0], steps[1], steps[2], object.union(steps[3], {"continue-on-error": true}), steps[4], steps[5], steps[6], steps[7]],
+		[steps[0], steps[1], steps[2], steps[3], steps[4], steps[5], object.union(steps[6], {"env": object.union(steps[6].env, {"EXFIL": "${{ secrets.GITHUB_TOKEN }}"})}), steps[7]],
 	] {
 		candidate_job := object.union(platform_maintenance_fixture.jobs.maintenance, {"steps": candidate_steps})
 		candidate := object.union(platform_maintenance_fixture, {"jobs": object.union(platform_maintenance_fixture.jobs, {"maintenance": candidate_job})})
@@ -198,11 +198,11 @@ platform_maintenance_fixture := {
 		"reviewed_snapshot_sha256": {},
 	}}},
 	"jobs": {
-		"static-policy": {"name": "Validate Platform Stage Source", "permissions": {"contents": "read"}, "runs-on": "ubuntu-24.04", "steps": [
+		"static-policy": {"name": "Validate Platform Stage Source", "permissions": {"actions": "read", "contents": "read"}, "runs-on": "ubuntu-24.04", "steps": [
 			{"name": "Verify Dispatch Commit", "env": {"ACTUAL_REF": "${{ github.ref }}", "ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "RUN_STAGE": "${{ inputs.stage }}"}, "run": platform_maintenance_dispatch_check},
 			platform_maintenance_static_checkout,
 			platform_maintenance_install_nix,
-			{"name": "Run Static Checks", "run": platform_maintenance_static_checks},
+			{"name": "Run Static Checks", "env": platform_maintenance_static_env, "run": platform_maintenance_static_checks},
 		]},
 		"maintenance": {
 			"name": "Protected Platform Stage",
@@ -219,7 +219,9 @@ platform_maintenance_fixture := {
 				platform_maintenance_install_nix,
 				{"name": "Recheck Current Main Commit Before AWS Credentials", "env": platform_maintenance_main_check_env, "run": platform_maintenance_main_check},
 				platform_maintenance_aws_credentials,
+				object.union(octelium_tailnet_join, {"if": octelium_tailnet_platform_stages}),
 				{"name": "Run Reviewed Platform Stage", "env": platform_maintenance_private_env, "run": platform_maintenance_private_run},
+				octelium_tailnet_leave,
 			],
 		},
 	},
@@ -1045,7 +1047,7 @@ test_rejects_modified_harbor_mirror_status if {
 		replace(harbor_mirror_private_run, `trap 'rm -f "$private_log" "$public_status"' EXIT`, `trap 'rm -f "$private_log"' EXIT`),
 		replace(harbor_mirror_private_run, "sha256sum --check --status", "true"),
 		replace(harbor_mirror_private_run, "&& sha256sum", "|| sha256sum"),
-		replace(harbor_mirror_private_run, "862a843df96e10f27709e63fbadb3111a0b6c3e186594a325d6619cf469917ba", "0000000000000000000000000000000000000000000000000000000000000000"),
+		replace(harbor_mirror_private_run, "401dadc21a019cd68d232caccf1e109798422e29fa8f842712cf821cb6dc5826", "0000000000000000000000000000000000000000000000000000000000000000"),
 		replace(harbor_mirror_private_run, "scripts/ci/harbor-publish.sh'", "scripts/ci/other.sh'"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror", "harbor-publish.sh publish"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-dns", "harbor-publish.sh mirror-other"),
@@ -1053,6 +1055,7 @@ test_rejects_modified_harbor_mirror_status if {
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-prometheus", "harbor-publish.sh mirror-other"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-uptime-kuma", "harbor-publish.sh mirror-other"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-adguard", "harbor-publish.sh mirror-other"),
+		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-media-backup", "harbor-publish.sh mirror-other"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-cilium", "harbor-publish.sh mirror-other"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-image-updater-canary", "harbor-publish.sh mirror-other"),
 		replace(harbor_mirror_private_run, `>"$private_log" 2>&1`, ""),
@@ -1366,4 +1369,10 @@ with_step_run_setting(workflow, job_name, index, setting) := candidate if {
 	)
 	job := object.union(workflow.jobs[job_name], {"steps": updated})
 	candidate := object.union(workflow, {"jobs": object.union(workflow.jobs, {job_name: job})})
+}
+
+test_rejects_octelium_catalog_tailnet_credential_override if {
+	steps := [{}, {}, {}, object.union(octelium_tailnet_join, {"env": {"TAILSCALE_AUTH_KEY": "${{ secrets.GITHUB_TOKEN }}"}}), {"name": "Reconcile Private Kubernetes Catalog"}, octelium_tailnet_leave]
+	candidate := {"name": "Octelium Private Kubernetes Apply", "jobs": {"reconcile": {"steps": steps}}}
+	"Private Kubernetes catalog requires the exact tailnet enrollment and cleanup steps" in deny with input as candidate
 }

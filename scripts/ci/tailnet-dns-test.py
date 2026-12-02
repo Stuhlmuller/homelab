@@ -19,8 +19,9 @@ CHART_PACKAGE_SHA256 = "dbffe7bbd71919d4a204be6821fa9266483824335dc593b319a4b9a1
 CHART_CATALOG = ROOT / "scripts/config/harbor-helm-charts.json"
 CHART_INVENTORY = ROOT / "scripts/config/harbor-image-charts.json"
 ARGO_SELF_MANAGEMENT = ROOT / "clusters/homelab/argocd/self-management"
-HARBOR_CHART_REPOSITORY = "harbor.stinkyboi.com/mirror/helm"
-IMAGE = ("harbor.stinkyboi.com/mirror/codeberg.org/k8s-gateway/k8s_gateway:1.9.0@"
+CHART_REPOSITORY = "codeberg.org/k8s-gateway/charts"
+CHART_OCI_DIGEST = "sha256:b02209df03b08706179875b6e1887cb6064a589b591a0ce1e809a354811e37a7"
+IMAGE = ("codeberg.org/k8s-gateway/k8s_gateway:1.9.0@"
          "sha256:0b556f261d46873d7d2e86e5d345bb99db30de6b3869b83e32d273a466e980e4")
 CORDIUM_RULE = r"^[^.]+\.cordium\.stinkyboi\.com$"
 OCE_RULE = r"^agent-[0-9a-f]{32}\.agents\.oce\.stinkyboi\.com$"
@@ -59,7 +60,8 @@ def approved_names(values, routes, inventory):
     require(all(names) and len(names) == len(set(names)), "blank or duplicate private DNS name")
     require(all(NAME.fullmatch(name) or name in WILDCARD_RULES.values() for name in names),
             "private DNS name is outside the approved zone or wildcard scope")
-    require(not set(names) & set(inventory["retired_hostnames"]), "retired name is republished")
+    retired = set(inventory["retired_hostnames"] + inventory["retired_private_hostnames"])
+    require(not set(names) & retired, "retired name is republished")
 
     routed = []
     for router in routes["http"]["routers"].values():
@@ -190,16 +192,11 @@ def chart_source_contract():
                if row["source"] == "IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl"]
     require(len(matches) == 1 and
             (matches[0]["chart"], matches[0]["targetRevision"], matches[0]["repoURL"])
-            == ("k8s-gateway", "4.0.0", HARBOR_CHART_REPOSITORY),
-            "resolver must use the reviewed Harbor chart")
+            == ("k8s-gateway", CHART_OCI_DIGEST, CHART_REPOSITORY),
+            "resolver must use the reviewed upstream OCI digest")
     project = load_yaml(ARGO_SELF_MANAGEMENT / "appproject.yaml")
-    require(HARBOR_CHART_REPOSITORY in project["spec"]["sourceRepos"],
-            "homelab project must allow the Harbor chart repository")
-    secret = load_yaml(ARGO_SELF_MANAGEMENT / "harbor-helm-repository.yaml")
-    repository = secret["spec"]["target"]["template"]["data"]
-    require(repository["url"] == HARBOR_CHART_REPOSITORY and repository["type"] == "helm"
-            and repository["enableOCI"] == "true",
-            "Argo CD must use its Helm OCI repository configuration")
+    require(f"oci://{CHART_REPOSITORY}/k8s-gateway" in project["spec"]["sourceRepos"],
+            "homelab project must allow the upstream OCI chart")
 
 
 def render_pinned_chart():
@@ -207,8 +204,9 @@ def render_pinned_chart():
     catalog = json.loads(CHART_CATALOG.read_text())
     matches = [row for row in catalog["charts"] if row["chart"] == "k8s-gateway"
                and row["version"] == "4.0.0"
-               and row["repository"] == "codeberg.org/k8s-gateway/charts"]
-    require(len(matches) == 1 and matches[0]["sha256"] == CHART_PACKAGE_SHA256,
+               and row["repository"] == CHART_REPOSITORY]
+    require(len(matches) == 1 and matches[0]["sha256"] == CHART_PACKAGE_SHA256
+            and matches[0].get("oci_digest") == CHART_OCI_DIGEST,
             "reviewed chart 4.0.0 catalog hash changed")
     require(CHART_PACKAGE.is_file()
             and hashlib.sha256(CHART_PACKAGE.read_bytes()).hexdigest() == CHART_PACKAGE_SHA256,

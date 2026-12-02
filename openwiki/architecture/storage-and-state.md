@@ -68,6 +68,32 @@ verified:
 
 # Storage And State
 
+During retirement GitOps suspends the media upload schedule and removes the initialization hook. Verify that upload Jobs have stopped before retiring the S3 repository.
+
+The [media cloud backup](../../docs/media-cloud-backup.md) adds a dedicated,
+versioned S3 repository for read-only QNAP movies/TV snapshots. Restic uses
+certificate federation through IAM Roles Anywhere, with hourly sessions and
+cert-manager leaf renewal; no static AWS access keys are created. Operator
+Terraform owns the bucket, CA and encrypted-state repository password. Data
+packs use online Intelligent-Tiering while metadata stays Standard. No media
+cleanup, object expiration or automatic pruning is enabled. Initialization's
+restore probe is separate from completion of the first full library upload.
+Full uploads normally start through the native daily CronJob schedule. The
+operator's short source/restore probe does not advance full-backup freshness.
+The backup workload tolerates short node reachability interruptions for up
+to 30 minutes before taint-based eviction.
+The retained full Job carries a matched disruption or container exit even when
+its Pod is gone. Use the [failure diagnostics](../../docs/media-cloud-backup.md#diagnose-a-failed-scheduled-backup)
+to correlate that outcome with Pod evidence.
+Manual full uploads require a suspended schedule because Kubernetes does not
+include manually created child Jobs in the CronJob's active-job overlap guard.
+
+[Maintainerr's SQLite backup](../../docs/maintainerr.md) uses the online backup
+API and verifies snapshot integrity on QNAP. Its shared bootstrap uses Node's
+`import.meta.main` so projected ConfigMap symlinks execute the selected command.
+Verify actual Arr integrations and a verified SQLite snapshot beyond Job exit
+status; a successful Job with empty logs is insufficient.
+
 Langfuse's October 10 Valkey AOF repair retained a SHA-256-verified original
 off-NAS and promoted a native-checker-validated prefix repair, discarding
 340,520 bytes of the incremental log (event count unknown). The GitOps recovery
@@ -248,6 +274,15 @@ does not mount those claims. See the
 [Bazarr runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/bazarr/README.md) for backup,
 recovery, and live acceptance gates.
 
+Cleanuparr follows the retained local configuration pattern on `zimaboard-0`.
+Its [bootstrap](../../clusters/homelab/apps/cleanuparr/bootstrap.py) enforces
+dry-run before enabling hourly public stalled-download observation. It mounts
+no media directories and leaves download/orphan cleanup disabled. Initial and
+daily backups use SQLite online snapshots, preserve account and data-protection
+files, and retain 14 days of archives on NFS. This is source intent; the
+[runbook](../../clusters/homelab/apps/cleanuparr/README.md) defines live acceptance
+and recovery. A shared media mount/hardlink migration remains separate work.
+
 Read-only inspection during Bazarr onboarding on 2026-10-04 found registered
 media hidden from Sonarr by owner-1000 directories with mode `0770`. The QNAP
 export squashes every NFS client to guest, so container groups cannot repair
@@ -264,6 +299,23 @@ The existing QNAP is also an unproven iSCSI block-storage candidate for
 monitoring. See [QNAP Block Storage Candidate For Monitoring](../operations/qnap-monitoring-block-storage-research-2026-09-12.md)
 for pinned driver compatibility, missing Talos/NAS prerequisites, and retained
 restore/fencing gates. No storage class or active workload has changed.
+
+On December 1, 2026 Pacific, the cluster had 73 QNAP NFS PVs and 21 node-local
+PVs, with 20 of the latter bound. Seven local claims were tied to
+`zimaboard-0`. The QNAP iSCSI port refused a connection and authenticated
+Talos inventory reported no system extensions on any node. These checks
+establish that the candidate block-storage path is unavailable. Confirm QTS
+pool capacity and add the managed portal and Talos initiator before testing a
+disposable volume. Migrate one workload at a time with a verified restore and
+retain the source claim until functional acceptance. Remove workload node
+selectors after their storage can attach on the intended destination.
+
+Moving the volumes does not release workload memory requests by itself.
+Before adding Octelium dataplane eligibility to more workers, validate
+destination headroom and proxy placement. Descheduler activation is separate.
+Its live preflight returned `unsettled_placement` while the image-updater
+canary, Harbor vulnerability exporter and Octelium Enterprise resource store
+were unready. Keep the PVC and node-fit eviction protections during activation.
 
 Stateful workloads can be registered before they are considered operationally
 ready, but they must not be treated as production-ready until:
@@ -544,6 +596,35 @@ local receipt files alone do not qualify. This is a prepared path, not a
 deployed backup or a DuckDB reopen proof. No WAL file is changed or store
 writer resumed by this stage. See the [workload runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/octelium-enterprise/README.md#dormant-resource-store-capture-stage).
 
+The separate operator `octelium-rscstore-backup` unit declares a dedicated
+`homelab-octelium-rscstore-backup` GitHub OIDC role. Configure the
+`octelium-rscstore-backup` GitHub environment to allow deployments only from
+`main` before enabling credentialed publication. The role can check bucket
+versioning and encryption, read explicit object versions, and conditionally
+create SSE-KMS objects under `applications/octelium-rscstore/`. Retrieval can
+discover the current version of a `complete.json` marker or a preflight
+receipt and uses explicit version IDs for downloads. Publication records the version ID returned by
+each successful conditional creation before verifying that version.
+
+The [Octelium Resource Store Backup workflow](../../.github/workflows/octelium-rscstore-backup.yml)
+uses a clean exact-`main` checkout. Its dedicated environment supplies
+`OCTELIUM_RSCSTORE_BACKUP_ROLE_ARN` and scoped Kubernetes, native Talos relay,
+and Talos mTLS credentials. `preflight` runs with one desired writer replica
+and a ready read-only inspector. Its API, kubelet, and Talos checks must agree
+on the writer identity and report either a ready container or a verified
+crash loop. It discovers and verifies the bound storage UIDs inside
+the protected job, then retains them in its versioned private S3 receipt. It
+also checks live transport, private runner disk, and encrypted readback.
+Preserve a working rollback route and verify successful preflight with current
+storage before merging the fence. After the fence reconciles to exact `main`,
+dispatch `backup` with the successful preflight run ID. It checks unchanged
+backup code and the receipt's source SHA, run ID, and four-hour age limit.
+The backup then verifies live PVC and PV UIDs against the receipt before
+reading the volume. It stores the
+verified archive and fresh extraction proof in S3. GitHub logs report the
+source revision and result. Archive contents, storage UIDs, and object versions
+remain in private receipts.
+
 AFFiNE Redis deliberately disables AOF and RDB persistence and uses node-local
 `emptyDir` storage, matching the upstream deployment's ephemeral Redis model.
 This prevents per-second AOF `fsync` calls and snapshot/AOF rewrite bursts from
@@ -573,12 +654,10 @@ termination grace remain.
 
 After the statistics-storage fix deployed, n8n on `zimaboard-0` still failed
 database DNS lookups while unrelated node controllers restarted under high
-CPU, memory, and I/O pressure. A temporary
-[n8n node selector](../../clusters/homelab/apps/n8n/values.yaml) places it on
-`zimaboard-1`; its NFS PVC has no node affinity and remains unchanged. The
-single-writer `Recreate` strategy is preserved. This contains the application
-outage rather than repairing the overloaded node; remove the selector after
-node recovery and capacity verification, and verify DNS after relocation.
+CPU, memory, and I/O pressure. The [n8n scheduling preference](../../clusters/homelab/apps/n8n/values.yaml)
+favors `zimaboard-1` and allows another node with enough capacity to run the
+pod. Its NFS PVC can mount across nodes, and the single-writer `Recreate`
+strategy is preserved. Verify database DNS and n8n readiness after relocation.
 
 The 2026-11-17 investigation found n8n database ping timeouts alongside
 PostgreSQL 14 collector warnings and a collector waiting on file I/O. Database
@@ -597,13 +676,13 @@ take a logical database dump and n8n PVC backup, restore into PostgreSQL 17+
 instead of changing the major image in place, then verify SQL, n8n readiness,
 and the public webhook before retiring the old PVC.
 
-The inactive [n8n maintenance fence](../../clusters/homelab/apps/n8n/maintenance-fence.values.yaml)
-renders the Deployment at zero replicas only when a reviewed GitOps revision
-adds it to Helm `valueFiles`; the active stack omits it. A future paired
-checkpoint must verify that Argo CD synced the exact fence revision, no n8n
-writer Pods or Jobs remain, PostgreSQL is Ready, and both PVC/PV bindings stay
-fixed across the dump and PVC archive. An off-NAS receipt and isolated restore
-are still required before a separate GitOps revision restores one n8n replica.
+The active n8n stack runs one replica. Adding the [maintenance fence](../../clusters/homelab/apps/n8n/maintenance-fence.values.yaml)
+to Helm `valueFiles` scales n8n to zero for a paired checkpoint. After the
+targeted Terragrunt Apply, the checkpoint must verify the exact Argo CD revision,
+the absence of writer Pods and Jobs, PostgreSQL readiness, and stable PVC/PV
+bindings across the database dump and PVC archive. Remove the overlay through
+GitOps when ending the maintenance window.
+
 The staged [one-shot paired checkpoint](../../.github/workflows/n8n-paired-checkpoint.yml)
 uses an excluded [read-only reader Job](../../clusters/homelab/apps/n8n/checkpoint-reader.job.yaml)
 under a temporary deny-all NetworkPolicy
@@ -620,8 +699,8 @@ PostgreSQL image from its public upstream before capturing the volumes. It
 uploads the PostgreSQL dump and PVC tar as exact versioned SSE-KMS objects,
 downloads and restores both in disposable runner storage, then publishes a
 checksum-bound manifest. A failed run reports a fixed phase label while
-keeping command output private. Backup activation requires a separate
-reviewed fence revision and a successful live receipt.
+keeping command output private. A successful live receipt binds both exact
+object versions and records the isolated restore.
 
 `media-postgres` uses 30-minute startup and runtime liveness windows plus a
 120-second termination grace period. Its readiness and liveness probes execute
@@ -942,3 +1021,11 @@ PostgreSQL and Redis serve inbound clients without initiating egress.
 retained local claim on `zimaboard-0` for configuration, credentials, and the
 SQLite recorder. The documented backup and recovery path uses Home Assistant
 archives downloaded and stored off the node.
+
+## Immich
+
+[Immich](../../clusters/homelab/apps/immich/README.md) stores media on the retained
+QNAP claim and keeps PostgreSQL on a separate retained local volume on `acer`.
+Nightly logical dumps on the QNAP claim protect against database node loss.
+Recovery after NAS loss requires a separately stored database dump and matching
+media copy. Valkey is ephemeral and interrupted queue work may need requeuing.

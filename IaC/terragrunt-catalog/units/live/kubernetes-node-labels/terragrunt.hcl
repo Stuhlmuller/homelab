@@ -19,6 +19,9 @@ inputs = {
     zimaboard-0 = {
       "octelium.com/override-gw-ip" = "10.1.0.200"
     }
+    zimaboard-1 = {
+      "octelium.com/override-gw-ip" = "10.1.0.201"
+    }
   }
   node_labels = {
     zimaboard-0 = {
@@ -27,9 +30,9 @@ inputs = {
     zimaboard-1 = {
       "octelium.com/node-mode-controlplane" = ""
       "octelium.com/node-mode-cordium"      = ""
+      "octelium.com/node-mode-dataplane"    = ""
     }
-    # Keep label ownership while removing dataplane eligibility: 1.28 GiB
-    # allocatable cannot hold the measured 2.7 GiB retained Octelium fleet.
+    # Keep ownership while the third worker lacks gateway memory headroom.
     zimaboard-2 = {}
   }
 }

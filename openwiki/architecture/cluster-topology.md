@@ -55,6 +55,15 @@ capacity, eMMC qualification, endpoint, and restore requirements; no roles chang
 
 ## Worker Recovery History
 
+On December 1, 2026, `zimaboard-0` stopped posting kubelet heartbeats under
+severe memory and local eMMC I/O pressure. Talos remained reachable and
+Maintainerr returned HTTP 502 because its SQLite volume is local to the
+worker. The trigger remains unconfirmed. The [degraded worker recovery
+path](../../docs/talos-control-plane-maintenance.md#degraded-zimaboard-0-recovery)
+captures and checks a private SQLite copy before reboot, retains the original
+volume, and verifies a new boot ID and private Maintainerr access.
+
+
 Initial inspection on 2026-09-02 found `acer`, `zimaboard-0`, and
 `zimaboard-1` Ready. `zimaboard-2` was NotReady; its last kubelet
 heartbeat was `2026-08-26T16:56:41Z`. Istio was Degraded and Multus was
@@ -248,6 +257,11 @@ reboot and PodList alone do not order older persisted writes. This path still
 needs a reviewed source-owned operation, tested guard, etcd backup, outage
 acceptance, and live proof before activation.
 
+The [application egress policy overlay](../../docs/runtime-isolation.md#application-egress-policy-overlays)
+packages egress isolation and opt-in CoreDNS access for admitted namespaces.
+Each application declares the other destinations it needs.
+
+
 The durable recovery requirement is a dedicated third dataplane-capable worker
 with enough real memory and pod capacity for that retained fleet plus startup
 and rolling-update headroom. No hardware choice or sizing is declared yet.
@@ -263,7 +277,7 @@ uniquely named temporary Deployments on `acer`: the Octelium ingress, shared
 Octovigil authorization service, Portal, login, Auth API, admin API,
 CI Kubernetes API, and 18 public WEB Service proxies. The
 public set is AFFiNE, Argo CD, Homepage (at `compass.stinkyboi.com`), Cordium, the Enterprise
-console, Deluge, Dispatcharr, Grafana, Kiali, LiteLLM, Multica, n8n, NOFX,
+console, Deluge, Dispatcharr, Grafana, LiteLLM, Multica, n8n, NOFX,
 OpenClaw, Policy Bot, Prowlarr, Radarr, and Sonarr. Existing Service selector
 labels restore these paths without a new Service, ingress, port, node label, or
 controller-owned Deployment patch. Cordium and the Enterprise console retain
@@ -329,6 +343,14 @@ and addresses the version-independent condition in
 It cannot revive an unreachable kubelet; the NotReady workers still require an
 operator reboot or physical recovery before GitOps can roll out this hardening.
 
+The Multus installer and daemon pull the same digest from upstream GHCR.
+Harbor Core needs Multus to create a pod, so pulling the CNI from Harbor can
+stall recovery even when the image layers are already cached. The Cilium
+coexistence trial installs the declared Multus manifest and checks both
+admitted image references before waiting for the DaemonSet. After a rollout,
+verify four Ready Multus pods, the Harbor registry authentication challenge,
+and ready Octelium service proxy endpoints.
+
 ## Staged Cilium Migration
 
 The [platform-cilium Terragrunt stack](../../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)
@@ -391,6 +413,25 @@ public app address records stay until a later guarded retirement.
 AdGuard is placed away from `zimaboard-2` to reserve memory for the planned
 Cilium agent and Envoy. Its NFS-backed work volume permits rescheduling to
 another eligible node. Verify the tailnet DNS path after rescheduling.
+
+## Harbor Startup Dependencies
+
+[CoreDNS](../../clusters/homelab/platform/dns/coredns-deployment.yaml),
+[External Secrets](../../clusters/homelab/apps/external-secrets/values.yaml),
+[cert-manager](../../clusters/homelab/apps/cert-manager/values-v1.20.3.yaml),
+and the [NFS provisioner](../../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)
+use upstream digest pins. Harbor needs them to resolve cluster service names,
+read secrets, issue certificates, and provision new NFS claims on a cold
+installation. A bound NFS claim mounts without waiting for the provisioner.
+
+Traefik's registry listener uses the Istio ambient dataplane. Its
+[Istio control plane and CNI](../../IaC/homelab/us-west-2/apps/istio/stack.hcl),
+the [Tailscale operator and generated proxies](../../clusters/homelab/apps/tailscale/values.yaml),
+and the [tailnet DNS resolver](../../IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl)
+also use upstream pins. Argo CD fetches the resolver chart by its reviewed
+Codeberg OCI digest, so the tailnet publisher route can be rebuilt while
+Harbor is offline. See [image mirroring](../../docs/harbor-image-mirroring.md)
+for the remaining bootstrap image and rollout checks.
 
 ## Source Files
 

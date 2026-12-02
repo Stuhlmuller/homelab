@@ -72,17 +72,12 @@ The current service access contract is:
 | `n8n` | `automation` | `cluster.local/ns/automation/sa/n8n` | Authenticated n8n workflows calling the same instance through its in-cluster Service. |
 | `grafana` | `monitoring` | `cluster.local/ns/ai/sa/openclaw` | Authenticated homelab monitoring through Grafana datasource queries. |
 | `grafana` | `monitoring` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Octelium service-proxy app access through the Istio gateway. |
-| `grafana` | `monitoring` | `cluster.local/ns/monitoring/sa/kiali-service-account` | Kiali dashboard links and health checks. |
 | `grafana` | `monitoring` | `cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-prometheus` | Prometheus scrapes Grafana metrics. |
 | `grafana` | `monitoring` | `cluster.local/ns/octelium-client/sa/octelium-client` | Octelium private service bridge. |
-| `kiali` | `monitoring` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Octelium service-proxy app access through the Istio gateway. |
-| `kiali` | `monitoring` | `cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-prometheus` | Prometheus scrape or health access. |
-| `kiali` | `monitoring` | `cluster.local/ns/octelium-client/sa/octelium-client` | Octelium private service bridge. |
 | Homepage (`compass` Service) | `monitoring` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Octelium service-proxy app access through the Istio gateway. |
 | Homepage (`compass` Service) | `monitoring` | `cluster.local/ns/traefik/sa/traefik` | Tailnet browser access through Traefik. |
 | Homepage (`compass` Service) | `monitoring` | `cluster.local/ns/octelium-client/sa/octelium-client` | Octelium private service bridge. |
 | `prometheus` | `monitoring` | `cluster.local/ns/monitoring/sa/grafana` | Grafana Prometheus datasource queries. |
-| `prometheus` | `monitoring` | `cluster.local/ns/monitoring/sa/kiali-service-account` | Kiali graph and health queries. |
 | `prometheus` | `monitoring` | `cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-prometheus` | Prometheus self-scrape and in-stack access. |
 | `alertmanager` | `monitoring` | `cluster.local/ns/monitoring/sa/grafana` | Grafana Alertmanager datasource and contact point. |
 | `alertmanager` | `monitoring` | `cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-prometheus` | Prometheus alert delivery. |
@@ -567,3 +562,52 @@ narrowed in this review. Changing the `kube-dns` Service selector or CoreDNS
 Pod labels requires updating all nine policies together, then proving TCP and
 UDP 53 through the Service on the
 isolated canary before firewall enforcement.
+
+### Application egress policy overlays
+
+For a namespace admitted to the workload egress rollout, set its actual
+`namespace` in the application Kustomization and compose
+`../../components/workload-egress`. The component instates namespace-wide
+egress isolation. An application that needs cluster DNS sets
+`homelab.stuhlmuller.dev/egress-dns: "true"` on its Pod template. The shared
+grant selects the CoreDNS Pods in `kube-system` on both UDP and TCP port 53.
+
+Keep the remaining grants in the application overlay. Use the application's
+Pod labels as the source selector and the exact destination Pod and namespace
+labels, protocol, and port. For example, a client can use this policy in its
+own namespace:
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: client-egress-to-api
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: client
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: dependency
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: api
+      ports:
+        - protocol: TCP
+          port: 8080
+```
+
+Audit all existing policies selecting those Pods. Kubernetes combines grants
+additively, so a broad rule can undo the intended restriction. Account for
+mesh, Kubernetes API, and other dependencies before enrolling the namespace.
+Current overlays gain this policy only when they explicitly include the
+component. Use the existing protected NetworkPolicy qualification path to
+verify the dataplane first. For each first application namespace, validate
+DNS, the declared dependency, and a healthy but undeclared destination from
+the intended workload before extending the rollout. Revert the enrollment
+through GitOps if an application dependency fails. Inventory host-network
+Pods and secondary Multus attachments through their respective dataplanes.
+Node-originated Harbor image pulls have a separate Talos runtime control.

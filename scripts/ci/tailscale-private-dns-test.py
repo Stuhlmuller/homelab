@@ -23,13 +23,16 @@ spec.loader.exec_module(check)
 class Readiness(unittest.TestCase):
     def test_fixed_inventory_covers_apps_and_only_intended_legacy_names(self):
         value = check.inventory()
-        apps = 'affine argocd bazarr compass deluge dispatcharr fleet grafana harbor kiali langfuse litellm multica n8n nofx openclaw policy-bot prowlarr radarr sonarr'.split()
+        apps = 'affine argocd bazarr cleanuparr maintainerr compass deluge dispatcharr fleet grafana harbor kiali langfuse litellm multica n8n nofx openclaw policy-bot prowlarr radarr sonarr'.split()
         self.assertEqual(set(value['hostnames']), {f'{app}.stinkyboi.com' for app in apps} | {
             'stinkyboi.com', 'cordium.stinkyboi.com', '*.cordium.stinkyboi.com', 'console.stinkyboi.com',
             'octelium.stinkyboi.com', 'octelium-api.stinkyboi.com', 'portal.stinkyboi.com',
-            'console.oce.stinkyboi.com', '*.agents.oce.stinkyboi.com', 'uptime-kuma.stinkyboi.com'})
+            'console.oce.stinkyboi.com', '*.agents.oce.stinkyboi.com', 'uptime-kuma.stinkyboi.com',
+            'immich.stinkyboi.com'})
         self.assertEqual(set(value['retired_hostnames']), {f'{name}.stinkyboi.com' for name in (
             'octelium-transport', 'kubernetes-api-ci', 'n8n-webhook', 'policy-bot-hook')})
+        self.assertEqual(value['retired_private_hostnames'], ['kiali.stinkyboi.com'])
+        self.assertNotIn('kiali.stinkyboi.com', check.active_names(value))
         self.assertEqual(check.retirement_names(value), value['hostnames'][1:27])
         self.assertEqual(len(check.retirement_names(value)), 26)
         self.assertNotIn('stinkyboi.com', check.retirement_names(value))
@@ -40,13 +43,15 @@ class Readiness(unittest.TestCase):
             with patch.object(check, 'INVENTORY', changed), self.assertRaisesRegex(RuntimeError, 'fixed 27-name'):
                 check.inventory()
 
-    def test_private_kuma_addition_never_expands_public_retirement(self):
+    def test_private_app_additions_never_expand_public_retirement(self):
         value = check.inventory()
         self.assertEqual(value['hostnames'][27:], check.PRIVATE_ONLY_NAMES)
         self.assertEqual(len(value['hostnames'][:27]), 27)
-        self.assertEqual(len(check.retirement_names(value)), 26)
-        self.assertNotIn('uptime-kuma.stinkyboi.com', check.retirement_names(value))
-        self.assertNotIn('uptime-kuma.stinkyboi.com', value['retired_hostnames'])
+        public_retirement = check.retirement_names(value)
+        self.assertEqual(len(public_retirement), 26)
+        for host in ('uptime-kuma.stinkyboi.com', 'immich.stinkyboi.com', 'maintainerr.stinkyboi.com'):
+            self.assertNotIn(host, public_retirement)
+            self.assertNotIn(host, value['retired_hostnames'])
         with tempfile.TemporaryDirectory() as directory:
             changed = Path(directory) / 'inventory.json'
             for suffix in [check.PRIVATE_ONLY_NAMES + ['unreviewed.stinkyboi.com'],
@@ -118,7 +123,8 @@ class Readiness(unittest.TestCase):
         commands = self.exercise()
         self.assertEqual(commands[0], ('kubectl', '-n', 'traefik', 'get', 'service', 'traefik-private', '-o', 'json'))
         probes = [command for command in commands if command[0] == 'curl']
-        self.assertEqual(len(probes), 31)
+        self.assertEqual(len(probes), len(check.inventory()['hostnames']) + 1)
+        self.assertEqual(sum('https://immich.stinkyboi.com/' in command for command in probes), 1)
         self.assertTrue(all('--connect-to' in command and '--disable' in command and '--insecure' not in command
                             for command in probes))
         for failure in ('hostname', 'unpublished', 'config', 'grpc', 'realm', 'backend', 'address', 'peer'):
@@ -128,7 +134,7 @@ class Readiness(unittest.TestCase):
     def test_ipv4_service_does_not_publish_dualstack_peers_unsupported_ipv6(self):
         commands = self.exercise(dualstack_peer=True)
         probes = [command for command in commands if command[0] == 'curl']
-        self.assertEqual(len(probes), 31)
+        self.assertEqual(len(probes), len(check.inventory()['hostnames']) + 1)
         self.assertTrue(all(command[command.index('--connect-to') + 1].endswith(':100.100.100.1:443')
                             for command in probes))
 
@@ -288,7 +294,7 @@ class Readiness(unittest.TestCase):
 
     def test_retirement_route_check_excludes_staged_oce_backends(self):
         value = check.inventory()
-        for args, expected in ((['--check'], 30), (['--retire-private', '--check'], 27)):
+        for args, expected in ((['--check'], len(value['hostnames']) - 1), (['--retire-private', '--check'], 26)):
             with self.subTest(args=args), patch.object(sys, 'argv', ['check', *args]), \
                     patch.object(check, 'mesh_addresses', return_value={'A':['100.100.100.1'], 'AAAA':[]}), \
                     patch.object(check, 'declared_routes'), patch.object(check, 'routes') as routes:
@@ -299,8 +305,9 @@ class Readiness(unittest.TestCase):
                 return_value=[(None,None,None,None,('100.100.100.1',443))]) as dns, \
                 patch.object(check, 'routes') as routes, contextlib.redirect_stderr(io.StringIO()):
             check.verify_private_dns(value, {'A':['100.100.100.1'], 'AAAA':[]}, '100.100.100.2')
-            self.assertEqual(dns.call_count, 30)
-            self.assertEqual(routes.call_args.args[0]['hostnames'], value['hostnames'][:27])
+            self.assertEqual(dns.call_count, len(value['hostnames']) - 1)
+            self.assertEqual(routes.call_args.args[0]['hostnames'],
+                             [name for name in value['hostnames'][:27] if name != 'kiali.stinkyboi.com'])
 
     def test_private_preflight_requires_direct_and_normal_client_dns_without_connection_override(self):
         commands = []
@@ -308,7 +315,8 @@ class Readiness(unittest.TestCase):
         def run(*command):
             commands.append(command)
             return 'HTTP/2 200\n\n200'
-        value = {'hostnames':['stinkyboi.com', '*.cordium.stinkyboi.com'], 'retired_hostnames':[]}
+        value = {'hostnames':['stinkyboi.com', '*.cordium.stinkyboi.com'], 'retired_hostnames':[],
+                 'retired_private_hostnames':[]}
         with patch.object(check, 'run', side_effect=run), patch.object(check.socket, 'getaddrinfo',
                 return_value=[(None,None,None,None,('100.100.100.1',443))]), contextlib.redirect_stderr(io.StringIO()):
             check.verify_private_dns(value, addresses, '100.100.100.2')
