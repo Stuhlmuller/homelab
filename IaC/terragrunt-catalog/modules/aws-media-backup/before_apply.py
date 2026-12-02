@@ -160,42 +160,6 @@ def saved_plan(args):
     return pathlib.Path(args[0])
 
 
-def orphan_job(job):
-    metadata = job["metadata"]
-    name = metadata["name"]
-    modes = {"media-backup-initialize": "initialize",
-             "media-probe-20261130210914": "probe", "media-verify-20261201072731": "verify"}
-    if (name not in modes or metadata["namespace"] != "media" or metadata.get("ownerReferences")
-            or metadata["labels"].get("app.kubernetes.io/name") != "media-backup"
-            or job["spec"]["template"]["spec"]["containers"][0]["command"]
-            != ["/tools/busybox", "sh", "/script/backup.sh", modes[name]]
-            or not any(c["type"] in {"Complete", "Failed"} and c["status"] == "True"
-                       for c in job["status"].get("conditions", []))):
-        raise ValueError("Unexpected Job remaining after Application retirement")
-    return name, metadata["uid"]
-
-
-def remove_orphans():
-    jobs = json.loads(read("kubectl", "-n", "media", "get", "jobs", "-l",
-                           "app.kubernetes.io/name=media-backup", "-o", "json"))
-    targets = []
-    for job in jobs["items"]:
-        name, uid = orphan_job(job)
-        targets.append((f"/apis/batch/v1/namespaces/media/jobs/{name}", uid))
-    # Project metadata only. The leaf Secret can outlive its Certificate.
-    leaf = read("kubectl", "-n", "media", "get", "secret/media-restic", "--ignore-not-found",
-                "-o", 'go-template={{.metadata.uid}} {{.type}} {{index .metadata.annotations "cert-manager.io/certificate-name"}} {{index .metadata.annotations "cert-manager.io/issuer-name"}}')
-    if leaf:
-        uid, *identity = leaf.split()
-        if identity != ["kubernetes.io/tls", "media-restic", "media-backup"]:
-            raise ValueError("Unexpected media-restic Secret identity")
-        targets.append(("/api/v1/namespaces/media/secrets/media-restic", uid))
-    for path, uid in targets:
-        options = {"apiVersion": "v1", "kind": "DeleteOptions", "propagationPolicy": "Foreground",
-                   "preconditions": {"uid": uid}}
-        read("kubectl", "delete", "--raw", path, "-f", "-", payload=json.dumps(options))
-
-
 def main():
     plan = saved_plan(sys.argv[1:])
     expected = read("git", "rev-parse", "HEAD")
@@ -220,10 +184,14 @@ def main():
                                 ("media", "issuer/media-backup")):
         if read("kubectl", "-n", namespace, "get", resource, "--ignore-not-found", "-o", "name"):
             raise ValueError("Application retirement pending for " + resource)
+    if read("kubectl", "-n", "media", "get", "jobs,pods", "-l", "app.kubernetes.io/name=media-backup", "-o", "name"):
+        raise ValueError("Waiting for Kubernetes garbage collection of media Jobs and Pods")
+    for name in ("media-restic", "homelab-media-backup-ca", "homelab-media-backup-repository"):
+        if read("kubectl", "-n", "media", "get", "secret/" + name, "--ignore-not-found", "-o", "name"):
+            raise ValueError("Waiting for Kubernetes garbage collection of media credentials")
     validate_identity_plan(json.loads(report))
     read("conftest", "test", "--parser", "json", "--policy", str(ROOT / "policy"), "-", payload=report)
     check_main(expected)
-    remove_orphans()
     print("Validated saved media identity retirement plan")
 
 
