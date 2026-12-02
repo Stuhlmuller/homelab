@@ -9,6 +9,7 @@ import os
 import signal
 from pathlib import Path
 import subprocess
+import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -26,6 +27,10 @@ RECOVER = module("harbor_recovery", ROOT / "scripts/harbor-full-sync.py")
 FIXTURE = module("gitops_fixtures", ROOT / "scripts/ci/verify-gitops-test.py")
 SHA = FIXTURE.SHA
 IMAGE = "harbor.stinkyboi.com/homelab/homelab-harbor-core:homelab-" + SHA + "@" + FIXTURE.DIGEST
+ECR_IMAGE = ("716182248480.dkr.ecr.us-west-2.amazonaws.com/homelab-harbor-core:homelab-"
+             + SHA + "-1234-1@" + FIXTURE.DIGEST)
+CRI_ROOT = "/etc/cri/conf.d/hosts"
+CRI_CONFIG = '[plugins."io.containerd.cri.v1.images".registry]\nconfig_path = "' + CRI_ROOT + '"\n'
 ENDPOINT = "127.0.0.1:45678"
 
 
@@ -177,6 +182,145 @@ class RecoveryTests(unittest.TestCase):
     def test_preview_has_no_argocd_mutation(self):
         self.assertEqual(RECOVER.recover(SHA), {"ready": True, "executed": False, "expected_sha": SHA})
         self.assertFalse(any(args[0] == "argocd" for args, _ in self.commands.calls))
+
+    def test_ecr_core_image_requires_the_exact_declaration_and_runtime_pin(self):
+        self.commands.image = ECR_IMAGE
+        resources = self.cluster.resources["harbor-core"]
+        for kind in ("deployment", "replicasets"):
+            resources[kind]["spec"]["template"]["spec"]["containers"][0]["image"] = ECR_IMAGE
+        pod = resources["pods"]
+        pod["spec"]["containers"][0]["image"] = ECR_IMAGE
+        pod["status"]["containerStatuses"][0]["imageID"] = ECR_IMAGE
+        self.assertTrue(RECOVER.recover(SHA)["ready"])
+        for ref in (ECR_IMAGE.replace("-1234-1@", "@"), ECR_IMAGE.replace("-1234-1@", "-1234-0@"),
+                    ECR_IMAGE.replace("716182248480", "123456789012"), ECR_IMAGE.split("@")[0],
+                    IMAGE.replace("@", "-1234-1@")):
+            with self.subTest(ref=ref):
+                self.commands.image = ref
+                with self.assertRaisesRegex(RECOVER.Failure, "declared_core_image"):
+                    RECOVER.recover(SHA)
+
+    def test_bootstrap_reference_requires_exact_successful_publisher_run_and_receipt(self):
+        publication = {"id": 1234, "path": ".github/workflows/harbor-core-images.yml", "head_sha": SHA,
+                       "run_attempt": 1, "head_branch": "main", "event": "workflow_dispatch",
+                       "status": "completed", "conclusion": "success"}
+
+        def run(*args):
+            if args[:2] == ("gh", "api"):
+                self.assertTrue(args[-1].endswith("/runs/1234"))
+                return json.dumps(publication)
+            if args[:3] == ("git", "merge-base", "--is-ancestor"):
+                self.assertEqual(args[3:], (SHA, SHA))
+                return ""
+            self.assertEqual(args[:3], ("gh", "run", "download"))
+            self.assertEqual(args[args.index("--name") + 1], "harbor-core-published-image-" + SHA)
+            (Path(args[-1]) / "harbor-core-published-image.txt").write_text(reference + "\n")
+            return ""
+
+        with patch.object(RECOVER, "run", run):
+            reference = ECR_IMAGE
+            self.assertEqual(RECOVER.bootstrap_reference(SHA, "1234"), ECR_IMAGE)
+            for reference in (IMAGE, ECR_IMAGE.replace("-1234-1@", "-1234-2@")):
+                with self.assertRaisesRegex(RECOVER.Failure, "invalid_bootstrap_receipt"):
+                    RECOVER.bootstrap_reference(SHA, "1234")
+            publication["path"] = ".github/workflows/other.yml"
+            with self.assertRaisesRegex(RECOVER.Failure, "unverified_bootstrap_publication"):
+                RECOVER.bootstrap_reference(SHA, "1234")
+
+    def test_bootstrap_job_is_bounded_and_requires_a_cold_matching_worker_pull(self):
+        worker, boot = "zimaboard-0", "stable-boot"
+        job_name = "harbor-core-pull-zimaboard-0-" + FIXTURE.DIGEST.removeprefix("sha256:")[:32]
+        job = {"kind": "Job", "metadata": FIXTURE.metadata(job_name, "harbor", 44)}
+        self.cluster.resources["harbor-core"]["deployment"]["spec"]["template"]["spec"]["nodeSelector"] = {
+            "kubernetes.io/hostname": worker}
+        node = {"metadata": {"name": worker}, "status": {"nodeInfo": {"architecture": "amd64", "bootID": boot},
+                "addresses": [{"type": "InternalIP", "address": "10.1.0.200"}],
+                "conditions": [{"type": "Ready", "status": "True"}]}}
+        account = {"automountServiceAccountToken": False,
+                   "imagePullSecrets": [{"name": RECOVER.BOOTSTRAP_SECRET}]}
+        pod = {"kind": "Pod", "metadata": {**FIXTURE.metadata("pull-pod", "harbor", 45),
+                                            "ownerReferences": FIXTURE.owner("Job", job)},
+               "spec": {"nodeName": worker, "serviceAccountName": RECOVER.BOOTSTRAP_ACCOUNT,
+                        "imagePullSecrets": account["imagePullSecrets"],
+                        "automountServiceAccountToken": False,
+                        "containers": [{"name": "pull", "image": ECR_IMAGE, "imagePullPolicy": "Always"}]},
+               "status": {"phase": "Succeeded", "containerStatuses": [{"name": "pull", "imageID": ECR_IMAGE,
+                           "state": {"terminated": {"exitCode": 0}}}]}}
+
+        def read(namespace, kind, *args):
+            if kind == "node":
+                self.assertEqual(args, (worker,))
+                return node
+            if kind == "externalsecret":
+                self.assertIn(args[0], {"harbor-core-ecr-reader", RECOVER.BOOTSTRAP_SECRET})
+                return {"status": {"conditions": [{"type": "Ready", "status": "True"}]}}
+            if kind == "serviceaccount":
+                self.assertEqual(args, (RECOVER.BOOTSTRAP_ACCOUNT,))
+                return account
+            if kind == "pods":
+                self.assertEqual(args, ("-l", f"batch.kubernetes.io/controller-uid={job['metadata']['uid']}"))
+                return {"kind": "PodList", "items": [pod]}
+            return self.cluster.read(namespace, kind, *args)
+
+        creates = []
+
+        def run(*args, timeout=30, input_data=None):
+            if args[0] == "talosctl":
+                self.assertEqual(args[args.index("--nodes") + 1], "10.1.0.200")
+                if args[-2:] == ("read", "/proc/sys/kernel/random/boot_id"):
+                    return boot + "\n"
+                if args[-2:] == ("read", "/etc/cri/conf.d/cri.toml"):
+                    return CRI_CONFIG
+                if args[-2:] == ("ls", CRI_ROOT):
+                    return "NODE NAME\n10.1.0.200 .\n" + (f"10.1.0.200 {mirror}\n" if mirror else "")
+                if mirror and args[-2:] == ("ls", f"{CRI_ROOT}/{mirror}"):
+                    return "NODE NAME\n10.1.0.200 .\n10.1.0.200 hosts.toml\n"
+                if mirror and args[-2:] == ("read", f"{CRI_ROOT}/{mirror}/hosts.toml"):
+                    if mirror != "_default":
+                        return 'server = "harbor.stinkyboi.com:443/v2/mirror/ecr"\n'
+                    return ('[host."https://harbor.stinkyboi.com/v2/mirror/ecr"]\n'
+                            'capabilities = ["PULL", "RESOLVE"]\n')
+                self.assertEqual(args[-4:], ("image", "list", "--namespace", "cri"))
+                return inventory
+            if "create" in args:
+                self.assertEqual(args[:5], ("kubectl", "--context", "operator", "-n", "harbor"))
+                manifest = json.loads(input_data)
+                self.assertEqual(manifest["kind"], "Job")
+                self.assertEqual(manifest["metadata"]["name"], job_name)
+                self.assertNotIn("generateName", manifest["metadata"])
+                self.assertEqual(manifest["spec"]["ttlSecondsAfterFinished"], 600)
+                template = manifest["spec"]["template"]["spec"]
+                self.assertEqual(template["nodeSelector"], {"kubernetes.io/hostname": worker})
+                self.assertFalse(template["automountServiceAccountToken"])
+                self.assertNotIn("volumes", template)
+                self.assertEqual(template["containers"][0]["imagePullPolicy"], "Always")
+                self.assertEqual(template["containers"][0]["image"], ECR_IMAGE)
+                self.assertEqual(template["serviceAccountName"], RECOVER.BOOTSTRAP_ACCOUNT)
+                creates.append("--dry-run=server" in args)
+                return json.dumps(job)
+            if "wait" in args:
+                self.assertIn(f"job/{job_name}", args)
+                return ""
+            return self.commands(*args, timeout=timeout)
+
+        with tempfile.NamedTemporaryFile() as config, patch.object(RECOVER, "run", run), \
+                patch.object(RECOVER, "read", read), patch.object(RECOVER, "bootstrap_reference", return_value=ECR_IMAGE):
+            inventory = "NODE IMAGE DIGEST SIZE CREATED\n"
+            mirror = None
+            self.assertFalse(RECOVER.verify_bootstrap_pull(SHA, "1234", config.name)["executed"])
+            self.assertTrue(RECOVER.verify_bootstrap_pull(SHA, "1234", config.name, True)["cold_pull_verified"])
+            inventory += FIXTURE.DIGEST
+            with self.assertRaisesRegex(RECOVER.Failure, "bootstrap_image_not_cold"):
+                RECOVER.verify_bootstrap_pull(SHA, "1234", config.name, True)
+            inventory = "NODE IMAGE DIGEST SIZE CREATED\n"
+            for mirror in (ECR_IMAGE.split("/", 1)[0], "_default"):
+                with self.subTest(mirror=mirror), self.assertRaisesRegex(RECOVER.Failure, "bootstrap_registry_routes_to_harbor"):
+                    RECOVER.verify_bootstrap_pull(SHA, "1234", config.name, True)
+            mirror = None
+            pod["spec"]["imagePullSecrets"] = []
+            with self.assertRaisesRegex(RECOVER.Failure, "bootstrap_pull_unverified"):
+                RECOVER.verify_bootstrap_pull(SHA, "1234", config.name, True)
+        self.assertEqual(creates, [True, False, False])
 
     def test_execute_pins_every_source_and_verifies_hooks(self):
         result = RECOVER.recover(SHA, True)

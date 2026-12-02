@@ -57,6 +57,7 @@ python3 -I scripts/ci/terragrunt-app-equivalence-test.py
 python3 -I scripts/ci/mastodon-release-check-test.py
 python3 -I scripts/ci/litellm-release-check-test.py
 python3 -I scripts/ci/descheduler-release-check-test.py
+python3 -I scripts/ci/qnap-pvc-canary-test.py
 python3 -I scripts/ci/mastodon-smtp-credential-test.py
 python3 -I scripts/ci/mastodon-public-dns-test.py
 python3 -I scripts/ci/public-dns-validate-test.py
@@ -121,7 +122,7 @@ python3 -I scripts/ci/octelium-bazarr-reconcile-test.py
 python3 -I scripts/ci/bazarr-bootstrap-test.py
 python3 -I scripts/ci/cleanuparr-bootstrap-test.py
 node --test scripts/ci/maintainerr-bootstrap-test.mjs
-python3 -I scripts/ci/media-backup-test.py
+python3 -I scripts/ci/retire-media-bucket-test.py
 python3 -I scripts/ci/nas-media-permissions-test.py
 python3 -I scripts/ci/arr-playback-policy-test.py
 python3 -I scripts/ci/harbor-bootstrap-test.py
@@ -174,6 +175,7 @@ python3 scripts/ci/istio-ambient-log-check-test.py
 python3 scripts/ci/istio-ambient-probe-check.py
 python3 -I scripts/ci/istio-egress-test.py
 python3 -I scripts/ci/affine-suspension-probe-check.py
+python3 -I scripts/ci/affine-checkpoint-test.py
 python3 scripts/ci/talos-etcd-backup-check.py
 python3 scripts/ci/talos-etcd-schedule-check.py
 python3 scripts/ci/etcd-offline-restore-check-test.py
@@ -596,8 +598,10 @@ yq -e '.metadata.namespace == "kube-system" and
 echo "::endgroup::"
 
 echo "::group::Cordium genesis privilege lifecycle"
-yq -e '.data."controller.sync.timeout.seconds" == "900"' \
-  clusters/homelab/argocd/self-management/cmd-params-configmap.yaml >/dev/null
+terragrunt --log-disable --working-dir IaC/homelab/us-west-2/bootstrap/argocd \
+  render --json --write=false --no-color |
+  jq -er '.inputs.values | select(length == 1) | .[0]' |
+  yq -e '.configs.params."controller.sync.timeout.seconds" == "900"' - >/dev/null
 yq ea -o=json -I=0 '[.]' clusters/homelab/argocd/self-management/appproject.yaml |
   jq -e '
     [.[] | select(.kind == "AppProject" and .metadata.name == "homelab")][0].spec as $project |
@@ -915,7 +919,7 @@ yq -o=json '.' .github/workflows/terragrunt-plan.yml |
     ([$repo.steps[] | select(.name == "Verify Offline Nix Checks" or .name == "Run Static Checks" or .name == "Cache Nix Store")] |
       length == 3 and
       .[0].name == "Verify Offline Nix Checks" and .[0].if == null and
-      (.[0].run | contains("bash scripts/ci/nix-checks.sh --policy") and
+      (.[0].run | contains("nix run .#bazel-offline -- --policy") and
         contains("git show origin/main:scripts/config/nix-cache.json")) and
       .[1].name == "Run Static Checks" and .[1].if == "github.event_name == '\''pull_request'\''" and
       .[1].run == "nix develop --command bash scripts/ci/static-checks.sh --offline-verified" and
@@ -1041,6 +1045,8 @@ jq -en '
 ' >/dev/null
 expected_credentialed_job_inventory="$({
   printf '%s\n' \
+    '.github/workflows/affine-paired-checkpoint.yml:checkpoint' \
+    '.github/workflows/affine-paired-checkpoint.yml:static-policy' \
     '.github/workflows/bulldozer-credential.yml:credential' \
     '.github/workflows/bulldozer-credential.yml:static-policy' \
     '.github/workflows/codeql.yml:analyze-actions' \
@@ -1149,6 +1155,7 @@ while read -r workflow expected_hash; do
     exit 1
   }
 done <<'EOF'
+.github/workflows/affine-paired-checkpoint.yml 78a8dcf2814ec0f78f7d6e52122f52094a74cd2a2b20d0b6167be9d91a697273
 .github/workflows/codex-review-gate.yml 1adf9da4236b2427450c6418b14f6e46e250acd738b2534893bb89984d7e8102
 .github/workflows/bulldozer-credential.yml 1787f54c991165c5fcc60f7ba1f025e5f3685b814e21c1fe0d171c90b2dd1e21
 .github/workflows/cordium-check.yml 957fe1074da565fc355d2727727a71984ff13ad8023ceac60dbcab048eeba22c
@@ -1161,8 +1168,8 @@ done <<'EOF'
 .github/workflows/deployment-checks.yml 2cfeeda43c50b922216f047a7eb7cdeb65d76a1f3a8ad0f73d1333db956c14da
 .github/workflows/entra-oidc-verify.yml bbbdb8c357cc218504342f2625d881b8a60602f0833219b00ab4d1d4e0f12df6
 .github/workflows/codeql.yml 4a748f0a98e47d440b0b2757b09bd5ef40f3ccb87295cf69170fd40233657b20
-.github/workflows/harbor-core-images.yml 0ae0df62b75f82932376b53644d91e6dd178bdbf97d04c764e4afeca2e6cfac7
-.github/workflows/harbor-mirror.yml 43bfec4c81068763bdbe8e0ff809552fa5efabdb24c13359e6b62dc1a4d697c0
+.github/workflows/harbor-core-images.yml 04b550f7dabf2996d43ee5dc6dd429c7dafbc26bcce6e8e0fd9c7e0b4b9083df
+.github/workflows/harbor-mirror.yml d6075d73a45d52a3a4278dfe2bcc59138db8a4932c91b3a84e278d41f0df3b0a
 .github/workflows/harbor-native-chainguard-receipt-provenance.yml 1fd8b998454b8a2dc438c98bf521eda7deed6039e1706206f040bdf79c6ebd2d
 .github/workflows/harbor-native-chainguard-receipt.yml 578cf0f546ad41d88567aa696e907eff5d195a0565bd538dd2be918cefbf68ea
 .github/workflows/langfuse-postgres-checkpoint.yml 7b028ccb8580e20b1ea2e23e25d1ae1a149cc2c00a79c1e4c1726165f525213d
@@ -1176,16 +1183,16 @@ done <<'EOF'
 .github/workflows/platform-maintenance.yml c09284e9f0fddb5c7e242ea82475fb082493fd1a68bb8902b606b17aeb8bb471
 .github/workflows/nofx-registry-credential.yml 26f1c1b7d31dece4a1c68c8f14e7b9470a889dc54315ff99f2991367f577e7c5
 .github/workflows/litellm-provider-credential.yml 5beb1f14e97a8f8e0c6d8ac456f4d05fde57d8aa951cbd7dd0017a1a4ba06aaa
-.github/workflows/mastodon-public-dns.yml a7eb99576302d118f72057b33c3724ae61435aa597fbd029fd782afd8d05ee98
+.github/workflows/mastodon-public-dns.yml fe10156af19bbeee6f514f25362be8e7c72481ea8b5e64927a585073c7738dbc
 .github/workflows/mastodon-smtp-credential.yml 0d3bf6ba80b1bcb721445ee427870ca60ab95df62cadce967f328e32d92d0faf
 .github/workflows/n8n-paired-checkpoint.yml a62c86a206a11ed7c09170ed73d978b181b415ad88b06862b6942ae82764fb89
-.github/workflows/octelium-rscstore-backup.yml cbdfd780f10ff081c7862708b977005c1362f5502a580001dddc62af583e1462
+.github/workflows/octelium-rscstore-backup.yml 1f872bf88b1fb342e066cb8cc50b919bb9069ce58a305a30059824c635402f60
 .github/workflows/octelium-private-kubernetes-apply.yml e80beae6f8b959749ae0f190bd3679b54a10e5a50d0fc9663178e310a16d0493
 .github/workflows/release.yml a409bab29dfef722cf3bf76cb0f379f4927c3875e6923ea1c0d9b65dbb76b95a
 .github/workflows/terragrunt-apply-request.yml 0dbfe8ce2f5900c5b40120f880b678166fd601869fd97996d5e29ef8ee2c0f7c
 .github/workflows/terragrunt-apply.yml dff2d6caa6269456bfbbfbd4b072f9a85a95607546e96b11091243cc3e773c1b
 .github/workflows/terragrunt-plan.yml a9deec729fd86bfa1c8974517f3f916facff7a86c5cc4194a6983da14f81681f
-.github/workflows/validate.yml acdf35b1219acf80166088ee1c96458c14950c86f5782f1f897640b079094689
+.github/workflows/validate.yml b00c6505b8ed11f4e3140533959caf694f43ae6842ecba4858a1756d3d2d7538
 EOF
 echo "::endgroup::"
 
@@ -1229,7 +1236,7 @@ for workflow_job in \
       (.jobs[$job].steps[0].run | contains("test \"${ACTUAL_SHA}\" = \"${EXPECTED_SHA}\""))
     ' >/dev/null
 done
-for workflow in terragrunt-apply octelium-private-kubernetes-apply; do
+for workflow in affine-paired-checkpoint terragrunt-apply octelium-private-kubernetes-apply; do
   yq -o=json '.' ".github/workflows/$workflow.yml" |
     jq -e '
       .on.workflow_dispatch.inputs.expected_sha.required == true and

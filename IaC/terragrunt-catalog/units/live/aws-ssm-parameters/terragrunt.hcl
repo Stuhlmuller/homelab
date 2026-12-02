@@ -55,11 +55,9 @@ inputs = {
     "/homelab/grafana/azuread/allowed-organizations",
     "/homelab/langfuse/s3-access-key-id",
     "/homelab/langfuse/s3-secret-access-key",
+    "/homelab/harbor/ecr-pull/access-key-id",
+    "/homelab/harbor/ecr-pull/secret-access-key",
     "/homelab/litellm/bedrock-credentials",
-    # Operator-owned trust material: reader grants only, no duplicate parameter ownership.
-    "/homelab/media-backup/ca-certificate",
-    "/homelab/media-backup/ca-private-key",
-    "/homelab/media-backup/repository-password",
   ]
 
   parameters = {
@@ -408,6 +406,12 @@ inputs = {
     "/homelab/octelium/client-auth-token" = {
       description   = "Octelium authentication token for the homelab workload client connector."
       initial_value = local.placeholder
+    }
+    "/homelab/octelium/bazel-cache-writer-password" = {
+      description = "Writer password for the Homelab Bazel remote cache."
+      generated = {
+        length = 48
+      }
     }
     "/homelab/octelium/cloudflare-tunnel-credentials-json" = {
       description   = "Cloudflare Tunnel credentials JSON for the public Octelium control-plane connector."

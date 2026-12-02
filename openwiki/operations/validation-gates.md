@@ -863,7 +863,9 @@ still rejects saved plan/state files in ignored checkout paths. See the
 The required `validate / repo` job verifies signed offline Nix outputs on
 every PR targeting `main` and on pushes to `main`. It also runs static
 policy and security checks on PRs, including forks and changes that do not
-need a live plan.
+need a live plan. Bazel can reuse offline check results from the trusted
+writer to the [Homelab Bazel cache](../../docs/bazel-cache.md). On a miss, Nix
+uses the signed release cache or builds the check locally.
 
 A September 26 protected squash was blocked by an unsigned ancestor despite a
 verified tip. Check GitHub's verification for every PR-introduced commit.
@@ -979,7 +981,9 @@ current commit as `expected_sha`. The source gate can reuse successful
 offline Nix checks from the trusted `validate.yml` main-push workflow, bound
 to the same SHA and run attempt. It runs offline checks locally if evidence
 is missing or mismatched, and runs the remaining static checks and stage
-fixtures in either case. Preflight requires the Cilium DaemonSet to be absent
+fixtures in either case. The cache signature test builds its own
+input-addressed fixture on the current runner. Preflight requires the
+Cilium DaemonSet to be absent
 and checks the proposed Cilium pool against Kubernetes Pod and Service CIDRs
 and the four reviewed Talos nodes' routes. The encrypted, versioned
 `openclaw-enterprise/platform/<sha>/<run>/cilium-route-preflight-<attempt>.json`
@@ -1146,6 +1150,10 @@ zero, with no migration Job in either render. Its
 [workload runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/n8n/README.md#inactive-paired-backup-maintenance-fence)
 requires exact Argo revision, zero-writer, and PostgreSQL readiness checks
 before a paired capture; source rendering alone is not a live backup.
+The [AFFiNE checkpoint](../../docs/affine-checkpoint.md) checks the stopped writer,
+three PVC/PV bindings and restored workspace blobs. CI exercises negative cases
+for a live writer, jobs, writable reader mounts, unsafe archives and missing blobs.
+
 The staged [paired checkpoint workflow](../../.github/workflows/n8n-paired-checkpoint.yml)
 is manual and exact-main. It pins the capture script, restore helper,
 excluded reader Job, and deny-all policy by SHA-256 before AWS or Octelium
@@ -1288,6 +1296,17 @@ inspector's exact-label NetworkPolicy. The Argo guard reads the live
 Application's single `spec.sources` and `status.sync.revisions` entries;
 singular source/revision fields do not exist there. It rejects extra entries,
 source drift, and any revision other than the reviewed `main` SHA.
+
+The protected [resource-store backup workflow](../../.github/workflows/octelium-rscstore-backup.yml)
+reports a fixed category when the cluster stage fails. A revision mismatch
+means the dispatch, checkout, or current main differ. Dispatch against current
+main after the intended changes land. A missing binding points to the dedicated
+Kubernetes and Talos credentials in the backup environment. A transport or
+remote-command failure calls for checking endpoint access and client setup.
+A scratch failure points to runner storage permissions, mount type, or capacity.
+A live evidence failure calls for checking inspector, writer and volume state
+against the [capture checks](../../scripts/octelium-rscstore-capture.py).
+The workflow keeps command output private for all categories.
 
 ## Octelium Cutover Checks
 
