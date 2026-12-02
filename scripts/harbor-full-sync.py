@@ -33,6 +33,11 @@ SOURCES = [
 ]
 DEPLOYMENTS = ["harbor/harbor-core", "harbor/harbor-vulnerability-exporter"]
 HOOKS = {"harbor-bootstrap", "harbor-postgres-backup-initial"}
+CORE_IMAGE_TAGS = {
+    "harbor.stinkyboi.com/homelab/homelab-harbor-core": r"homelab-[0-9a-f]{40}@sha256:[0-9a-f]{64}",
+    "716182248480.dkr.ecr.us-west-2.amazonaws.com/homelab-harbor-core":
+        r"homelab-[0-9a-f]{40}-[1-9][0-9]*-[1-9][0-9]*@sha256:[0-9a-f]{64}",
+}
 TIMEOUT_MESSAGE = re.compile(
     r"Operation terminated, triggered by controller sync timeout(?: \(retried [1-9][0-9]* times\)\.)?\Z")
 
@@ -76,9 +81,9 @@ def verify_main(expected):
 
 def core_image():
     image = json.loads(run("yq", "-o=json", ".core.image", "clusters/homelab/apps/harbor/values.yaml"))
-    require(image.get("repository") == "harbor.stinkyboi.com/homelab/homelab-harbor-core"
-            and isinstance(image.get("tag"), str)
-            and re.fullmatch(r"homelab-[0-9a-f]{40}@sha256:[0-9a-f]{64}", image["tag"]),
+    require(isinstance(image, dict) and image.keys() == {"repository", "tag"}
+            and isinstance(image["repository"], str) and image["repository"] in CORE_IMAGE_TAGS
+            and isinstance(image["tag"], str) and re.fullmatch(CORE_IMAGE_TAGS[image["repository"]], image["tag"]),
             "declared_core_image")
     return image["repository"] + ":" + image["tag"]
 

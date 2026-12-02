@@ -26,6 +26,8 @@ RECOVER = module("harbor_recovery", ROOT / "scripts/harbor-full-sync.py")
 FIXTURE = module("gitops_fixtures", ROOT / "scripts/ci/verify-gitops-test.py")
 SHA = FIXTURE.SHA
 IMAGE = "harbor.stinkyboi.com/homelab/homelab-harbor-core:homelab-" + SHA + "@" + FIXTURE.DIGEST
+ECR_IMAGE = ("716182248480.dkr.ecr.us-west-2.amazonaws.com/homelab-harbor-core:homelab-"
+             + SHA + "-1234-1@" + FIXTURE.DIGEST)
 ENDPOINT = "127.0.0.1:45678"
 
 
@@ -177,6 +179,23 @@ class RecoveryTests(unittest.TestCase):
     def test_preview_has_no_argocd_mutation(self):
         self.assertEqual(RECOVER.recover(SHA), {"ready": True, "executed": False, "expected_sha": SHA})
         self.assertFalse(any(args[0] == "argocd" for args, _ in self.commands.calls))
+
+    def test_ecr_core_image_requires_the_exact_declaration_and_runtime_pin(self):
+        self.commands.image = ECR_IMAGE
+        resources = self.cluster.resources["harbor-core"]
+        for kind in ("deployment", "replicasets"):
+            resources[kind]["spec"]["template"]["spec"]["containers"][0]["image"] = ECR_IMAGE
+        pod = resources["pods"]
+        pod["spec"]["containers"][0]["image"] = ECR_IMAGE
+        pod["status"]["containerStatuses"][0]["imageID"] = ECR_IMAGE
+        self.assertTrue(RECOVER.recover(SHA)["ready"])
+        for ref in (ECR_IMAGE.replace("-1234-1@", "@"), ECR_IMAGE.replace("-1234-1@", "-1234-0@"),
+                    ECR_IMAGE.replace("716182248480", "123456789012"), ECR_IMAGE.split("@")[0],
+                    IMAGE.replace("@", "-1234-1@")):
+            with self.subTest(ref=ref):
+                self.commands.image = ref
+                with self.assertRaisesRegex(RECOVER.Failure, "declared_core_image"):
+                    RECOVER.recover(SHA)
 
     def test_execute_pins_every_source_and_verifies_hooks(self):
         result = RECOVER.recover(SHA, True)
