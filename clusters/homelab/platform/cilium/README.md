@@ -76,6 +76,15 @@ snapshots with `scripts/cilium-cutover-check.py --pods <pods.json> --endpoints
 <endpoints.json> --cidr 10.245.0.0/16`. The check rejects stale endpoint
 ownership, unready endpoints and legacy primary IP addresses. Repeat it
 around the cutover and verify host-network and Multus traffic separately.
+After the protected reboot, dispatch Platform Maintenance with
+`stage=cilium-probe-worker` and the recorded pre-reboot boot ID. The stage
+requires a new Ready boot while `zimaboard-2` is still cordoned. It creates
+the `worker-probe/` Job, checks its Ready Pod and matching Cilium endpoint,
+and verifies DNS, Kubernetes Service access and the Multus secondary
+attachment. It removes the probe namespace by UID before restoring scheduling
+to that same worker and boot. Verify the Octelium attachment on the actual
+Octelium dataplane separately.
+
 
 
 The [rollback patch](../../../../.talos/patches/cilium-cni-rollback.yaml)
