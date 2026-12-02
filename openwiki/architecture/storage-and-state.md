@@ -75,6 +75,8 @@ There is no scheduled Restic copy of those libraries in S3.
 [Maintainerr's SQLite backup](../../docs/maintainerr.md) uses the online backup
 API and verifies snapshot integrity on QNAP. Its shared bootstrap uses Node's
 `import.meta.main` so projected ConfigMap symlinks execute the selected command.
+The reconciliation Job reads the Arr API keys from the read-only `active`
+subdirectories of their QNAP config claims.
 Verify actual Arr integrations and a verified SQLite snapshot beyond Job exit
 status; a successful Job with empty logs is insufficient.
 
@@ -278,9 +280,9 @@ Bazarr follows the media config pattern: retained local config/SQLite state on
 `zimaboard-0`, a separate retained NFS backup claim, and existing `media-tv` and
 `media-movies` claims mounted at `/tv` and `/movies`. Subtitle files are written
 beside the media files and belong to the NAS media backup scope; config/database
-archives alone do not protect captions. The init container reads Sonarr/Radarr
-local config claims read-only to obtain their API keys; the runtime container
-does not mount those claims. See the
+archives alone do not protect captions. The configure init container gets the
+Arr API keys from the `active` subdirectories of the QNAP config claims.
+These mounts are read-only and scoped to that init container. See the
 [Bazarr runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/bazarr/README.md) for backup,
 recovery, and live acceptance gates.
 
