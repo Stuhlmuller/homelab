@@ -690,6 +690,13 @@ establish full-inventory mirror completion.
 
 ## Image Publication
 
+Public mirror dispatches pin the reviewed `main` commit as `expected_sha`.
+The [source guard](../../scripts/ci/harbor-publication-source.sh) allows normal
+scopes to finish on that commit as `main` advances if Git proves ancestry and
+the workflow, publisher, validation rules and selected inputs have identical
+content. A changed or missing input means redispatch is required. The mutable
+canary requires the exact current commit.
+
 ### October 11 duplicate-index failure
 
 Full-catalog runs `38108370598` and `38117127796` failed at the pinned LiteLLM

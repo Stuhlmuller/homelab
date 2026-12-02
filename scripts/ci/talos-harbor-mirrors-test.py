@@ -712,7 +712,8 @@ class RolloutTest(unittest.TestCase):
                 if scenario in ("prior-success", "later-page-success"):
                     self.assertEqual({call[2].split(":", 1)[1] for call in calls if call[:2] == ("git", "show")},
                                      {"scripts/config/harbor-images.json", ".github/workflows/harbor-mirror.yml",
-                                      "scripts/ci/harbor-publish.sh", "scripts/ci/install-kubeconfig.sh", "flake.nix", "flake.lock"})
+                                      "scripts/ci/harbor-publish.sh", "scripts/ci/harbor-publication-source.sh",
+                                      "scripts/ci/install-kubeconfig.sh", "flake.nix", "flake.lock"})
                 if scenario in ("bundle-changed", "non-ancestor", "missing-history", "missing-blob", "wrong-branch",
                                 "wrong-event", "wrong-status", "wrong-conclusion", "short-sha",
                                 "fleet-only", "bazarr-only", "traefik-only", "untitled", "wrong-title-sha"):
