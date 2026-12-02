@@ -301,6 +301,13 @@ plan_and_apply_argocd_apps() {
   python3 -I scripts/ci/argocd-registration-plan-check.py \
     --existing-only "$existing_argocd_only" "${plan_json_files[@]}"
 
+  for app_unit in "${filters[@]}"; do
+    if [[ "$app_unit" == "./descheduler/argocd" ]]; then
+      python3 -I scripts/ci/descheduler-release-check.py --activation-preflight
+      break
+    fi
+  done
+
   (
     cd IaC/homelab/us-west-2/apps
     verify_current_main_commit
@@ -559,6 +566,7 @@ if terragrunt_active_unit_affected "IaC/homelab/us-west-2/shared/kubernetes-node
     terragrunt plan -out plan.out -no-color
     terragrunt --log-disable show -json plan.out >plan.json
     conftest test --policy "${repo_root}/policy" --output github plan.json
+    python3 -I "${repo_root}/scripts/ci/octelium-dataplane-plan-check.py" plan.json
     verify_current_main_commit
     terragrunt apply -no-color plan.out
   )

@@ -4,7 +4,7 @@ name: validate
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, edited]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
   push:
     branches:
       - main
@@ -150,8 +150,6 @@ jobs:
         uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
 
       - name: Verify Offline Nix Checks
-        # On PRs, the required Terragrunt Gate already verifies these outputs.
-        if: github.event_name == 'push'
         run: |
           git fetch --no-tags origin main
           cache_policy="${RUNNER_TEMP}/nix-cache-policy.json"
@@ -161,6 +159,10 @@ jobs:
             printf '%s\n' '{"url":"","publicKey":""}' >"$cache_policy"
           fi
           nix run .#bazel-offline -- --policy "$cache_policy"
+
+      - name: Run Static Checks
+        if: github.event_name == 'pull_request'
+        run: nix develop --command bash scripts/ci/static-checks.sh --offline-verified
 
       # Verify signed offline outputs before restoring any GitHub Actions store archive.
       - name: Cache Nix Store
