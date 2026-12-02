@@ -9,6 +9,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: '1'
 spec:
+  suspend: true
   schedule: 30 5 * * *
   timeZone: America/Los_Angeles
   concurrencyPolicy: Forbid

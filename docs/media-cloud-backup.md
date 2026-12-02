@@ -92,38 +92,17 @@ rm -rf -- "$backup_plan_dir"
 ```
 
 Keep plan/state output private: it can contain the CA and encryption password.
-Then dispatch **Terragrunt Apply** for `maintainerr` and `media-backup`, each
-bound to exact current `main`. Application initialization opens an existing
-repository, or initializes only on Restic's specific missing-repository exit
-code 10. It backs up a small receipt, restores it with verification and compares
-the contents before enabling the scheduled workload.
-
-Full backups start through the native daily schedule at 05:30
-America/Los_Angeles, with overlapping scheduled jobs forbidden. The first full
-upload may take days; its maximum duration is seven
-days. Only completed snapshots protect the captured files. Missing/empty media
-mounts, unreadable files and credential failures fail the job. On the first UTC
-day of each month, the completed backup is followed by sampled data verification
-and a fresh restore probe. The [operator helper](../scripts/media-cloud-backup.py)
-can check read-only media access and an encrypted restore with a short `probe`
-job, or run cloud-only sampled verification with `verify`, through the reviewed
-CronJob template. For example, from the clean reviewed checkout:
+Retirement is in progress. GitOps suspends the daily schedule and omits
+the initializer hook. The manual Job launcher has been retired. Check the
+live scheduler and all media backup Jobs and Pods before removing storage.
 
 ```sh
-python3 -I scripts/media-cloud-backup.py probe
-python3 -I scripts/media-cloud-backup.py probe --execute --expected-sha FULL_MAIN_SHA
+kubectl -n media get cronjob media-cloud-backup -o jsonpath='{.spec.suspend}'
+kubectl -n media get jobs,pods -l app.kubernetes.io/name=media-backup
 ```
 
-The preview is read-only. Execution refuses a stale/dirty checkout or an active
-backup Job. Kubernetes does not add manually created Jobs to the CronJob's
-active list, so `Forbid` cannot prevent their overlap with a scheduled upload.
-The helper therefore refuses manual full backups unless the schedule was
-explicitly suspended through GitOps. Leave it suspended until that manual upload
-finishes. Normal initial uploads use the daily schedule. Probe and verification
-jobs do not advance backup freshness; the source probe checks a readable sample
-from each media mount and restores a small receipt, not a full media snapshot.
-Restic repository locks also prevent unsafe concurrent operations.
-Its retained Kubernetes logs contain outcomes, not keys.
+Expect `true`, terminal Jobs, and no running, pending or terminating Pods.
+Suspending a CronJob allows an existing Job to finish.
 
 Kuma tracks successful daily snapshots with a 36-hour freshness threshold. It
 will report the initial upload as pending/unhealthy until it completes. An

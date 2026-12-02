@@ -48,6 +48,7 @@ python3 -I scripts/ci/argocd-image-updater-policy.py
 node --test scripts/ci/renovate-repository-test.js
 python3 -I scripts/ci/renovate-registry-relay-test.py
 python3 -I scripts/ci/verify-gitops-test.py
+python3 -I scripts/ci/kagent-alert-adapter-test.py
 ruby scripts/ci/mastodon-launch-test.rb
 ruby scripts/ci/mastodon-bootstrap-test.rb
 python3 -I scripts/ci/mastodon-database-role-test.py
@@ -1179,7 +1180,7 @@ done <<'EOF'
 .github/workflows/openclaw-enterprise-model-credential.yml c94744c908c8da44e1501d68f2f83f59492be0fec4924d4a340441857af63cdb
 .github/workflows/openclaw-enterprise-operations.yml 15074fd51c980e62338639d41ef2b0ac09613cba27ab561bba38c0e1a04bfcc9
 .github/workflows/openclaw-enterprise-startup.yml 2a84a47c8bd3b343fd2fa31714ac243f887fc711a199d0c2919b176223f7ee0a
-.github/workflows/platform-maintenance.yml 5c0b58b083778f8ecd1bf265720a8a4b49ab97dab48ceb8cb489f7046fb1337f
+.github/workflows/platform-maintenance.yml c067a01999db407f98e60cfbb7573a2c4b050e25f6d74d12018d58649a878d4e
 .github/workflows/release.yml be119321ff94766bf7dd072f8a9b1893721a9d414e3857089f000412176fdce6
 .github/workflows/terragrunt-apply-request.yml 73a3bd6646a40f67f6d646e5d5bc1f55d884f4d813411c549711366f2df8c30c
 .github/workflows/terragrunt-apply.yml dff2d6caa6269456bfbbfbd4b072f9a85a95607546e96b11091243cc3e773c1b

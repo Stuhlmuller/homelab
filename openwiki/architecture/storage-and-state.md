@@ -68,6 +68,8 @@ verified:
 
 # Storage And State
 
+During retirement GitOps suspends the media upload schedule and removes the initialization hook. Verify that upload Jobs have stopped before retiring the S3 repository.
+
 The [media cloud backup](../../docs/media-cloud-backup.md) adds a dedicated,
 versioned S3 repository for read-only QNAP movies/TV snapshots. Restic uses
 certificate federation through IAM Roles Anywhere, with hourly sessions and
