@@ -1163,6 +1163,9 @@ Harbor digest; if Skopeo cannot preserve the digest while copying an alias,
 `regctl` retries that alias from Harbor. These exact conversion fallbacks use
 `regctl` for the fresh complete authenticated pull. Other copy errors stop
 publication, and every selected artifact still needs digest and alias checks.
+The first digest lookup retries classified transport and server errors up to
+twice, using the same authenticated read before deciding whether to copy.
+
 Before copying an alias, the publisher retries a transient Harbor alias lookup
 up to three times, including HTTP 5xx responses. An expected missing-alias
 response proceeds to copy; an

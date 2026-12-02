@@ -197,6 +197,10 @@ digest-tag hashes stop publication. Source-tag aliases are copied
 from the verified Harbor digest when missing or stale; exact existing aliases
 are reused. Every entry still receives a complete authenticated Harbor download
 and alias verification on each run.
+The initial digest lookup retries classified transport and HTTP 5xx errors
+after one and two seconds. Only an explicit missing manifest or repository
+allows copying from upstream.
+
 Authenticated OCI-index pulls retry classified transport and Harbor HTTP 5xx
 read failures up to five times, with 2/4/8/16-second delays. Other authenticated
 reads have at most three attempts. Before each retry, the
