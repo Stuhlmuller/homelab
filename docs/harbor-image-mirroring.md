@@ -752,16 +752,23 @@ nix develop --command python3 -I scripts/harbor-full-sync.py \
 ```
 
 Repeat with `--execute` after the server dry run succeeds. The helper checks
-the publication receipt and verifies that the worker selected by the current
-Core Deployment has no image entry for that digest and no active registry
-route from ECR to Harbor. It runs a short-lived Job using the dedicated Core
-ServiceAccount and verifies the exact image the kubelet pulled. The Job name
-depends on the worker and digest, so concurrent runs cannot create duplicate
-proof Jobs. The Job expires ten minutes after it finishes.
+the exact Git revision, the Harbor Application spec, and the live Core
+Deployment image. The proof works during a Core outage or an incomplete Argo
+sync. By default it uses the worker pinned by the current Deployment. Pass
+`--bootstrap-worker <worker-name>` to prove the pull on another Ready, schedulable
+amd64 worker, including when the current Deployment has no hostname selector.
 
-Use the receipt's image and worker in the cutover PR. An already cached digest
-fails the cold check. Keep the cache intact and use a reviewed placement on a
-worker that lacks the digest if another cold proof is needed.
+The helper verifies the publication receipt, the worker's Talos identity and direct
+ECR route, and the absence of the digest from that worker's cache. It runs a
+short-lived Job with the dedicated Core ServiceAccount and verifies the exact
+image the kubelet pulled. The Job name depends on the worker and digest, so
+concurrent runs cannot create duplicate proof Jobs. The Job expires ten minutes
+after it finishes.
+
+Use the receipt's image in the cutover PR and verify direct ECR routes for
+every worker eligible for Core placement. The receipt identifies the worker
+that performed the cold pull. Keep existing caches intact and select an
+eligible worker that lacks the digest if another cold proof is needed.
 Run `scripts/harbor-image-inventory.py` and the coverage check when changing
 charts, generated-image settings or Talos versions. Include live Pod images and
 Talos system images; images created dynamically outside declared configuration

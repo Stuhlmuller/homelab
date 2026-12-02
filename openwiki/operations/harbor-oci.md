@@ -1565,8 +1565,11 @@ authentication response after reconciliation. A reset or cleared cache still
 requires independent recovery material; this does not establish cold bootstrap.
 See [bootstrap and recovery](../../docs/harbor-image-mirroring.md#bootstrap-and-recovery).
 Before switching Core to private ECR, the [cold pull check](../../docs/harbor-image-mirroring.md#verify-a-cold-core-pull)
-uses the exact publication receipt and the Core worker's kubelet with the
-dedicated ServiceAccount. It verifies the completed proof Job's digest and node.
+uses the exact publication receipt and a Ready worker's kubelet with the
+dedicated ServiceAccount. It verifies the live Application spec and Core image
+while Core or Argo sync is unhealthy. The proof records the exact image digest
+and tested worker. Verify a direct ECR route on every eligible Core worker
+before rollout.
 
 
 ## Maintainerr image prerequisite
