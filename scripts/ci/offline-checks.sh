@@ -1220,11 +1220,6 @@ done <<'EOF'
 EOF
 echo "::endgroup::"
 
-echo "::group::Octelium resource-store backup helper checksums"
-yq -er '.jobs.backup.steps[] | select(.name == "Verify Reviewed Backup Helpers") | .run' \
-  .github/workflows/octelium-rscstore-backup.yml | bash -e -o pipefail
-echo "::endgroup::"
-
 echo "::group::Exact workflow dispatch commits"
 for workflow_job in \
   '.github/workflows/bulldozer-credential.yml:static-policy' \

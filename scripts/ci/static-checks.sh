@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+echo "::group::Octelium resource-store backup helper checksums"
+yq -er '.jobs.backup.steps[] | select(.name == "Verify Reviewed Backup Helpers") | .run' \
+  .github/workflows/octelium-rscstore-backup.yml | bash -e -o pipefail
+echo "::endgroup::"
+
+
 # GitHub checksum metadata can exceed OpenTofu's ten-second default.
 if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
   export TF_REGISTRY_CLIENT_TIMEOUT=60
