@@ -189,14 +189,14 @@ case "$stage" in
     ;;
   cilium-reboot-worker)
     connect_talos
-    python3 -I scripts/cilium-reboot-worker.py --expected-sha "$GITHUB_SHA" \
+    python3 -I scripts/platform-maintenance.py execute --config "$config" --stage "$stage" --expected-sha "$GITHUB_SHA" \
       --previous-boot-id "$PREVIOUS_BOOT_ID" --talosconfig "$work/talosconfig"
     ;;
   cilium-probe-worker)
     bash scripts/ci/install-kubeconfig.sh
     pool="$(yq -o=json '.ipam.operator.clusterPoolIPv4PodCIDRList' \
       clusters/homelab/platform/cilium/values-migration.yaml | jq -er 'select(length == 1) | .[0]')"
-    python3 -I scripts/cilium-probe-worker.py --expected-sha "$GITHUB_SHA" \
+    python3 -I scripts/platform-maintenance.py execute --config "$config" --stage "$stage" --expected-sha "$GITHUB_SHA" \
       --previous-boot-id "$PREVIOUS_BOOT_ID" --pool "$pool"
     ;;
   canary-admit|canary-release)

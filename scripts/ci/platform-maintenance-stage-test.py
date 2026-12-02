@@ -186,9 +186,17 @@ cleanup() { touch "$work/cleaned"; }
         self.assertEqual(result.returncode, 2)
         self.assertFalse(external)
 
+    def test_missing_recovery_manifests_stop_before_worker_reboot(self):
+        reboot = runpy.run_path(str(ROOT / "scripts/cilium-evacuate-worker.py"))["reboot_worker"]
+        with tempfile.TemporaryDirectory() as temp, mock.patch.dict(reboot.__globals__, {"PROBE": Path(temp)}):
+            with mock.patch.object(subprocess, "run") as command:
+                with self.assertRaisesRegex(ValueError, "probe manifests are missing"):
+                    reboot(SHA, {}, "previous", Path(temp) / "talosconfig")
+                command.assert_not_called()
+
     def test_failed_cilium_probe_leaves_worker_cordoned_and_cleans_up(self):
-        script = ROOT / "scripts/cilium-probe-worker.py"
-        main = runpy.run_path(str(script))["main"]
+        script = ROOT / "scripts/cilium-evacuate-worker.py"
+        qualify = runpy.run_path(str(script))["qualify_worker"]
         node = {
             "metadata": {"name": "zimaboard-2", "uid": "worker-uid", "resourceVersion": "1"},
             "spec": {"unschedulable": True},
@@ -196,18 +204,14 @@ cleanup() { touch "$work/cleaned"; }
                        "conditions": [{"type": "Ready", "status": "True"}]},
         }
         probe_id = "9cf43e2f-6f84-4f57-a2d7-eb034e6081ba"
-        args = [str(script), "--expected-sha", SHA, "--previous-boot-id", probe_id,
-                "--pool", "10.245.0.0/16"]
         cluster = mock.Mock(return_value=json.dumps({"metadata": {"uid": "probe-namespace-uid"}}))
         cleanup = mock.Mock()
         functions = {"get": mock.Mock(return_value=node), "kube": cluster, "check_main": mock.Mock(),
                      "wait_for_probe": mock.Mock(side_effect=RuntimeError("probe timed out")),
                      "delete_namespace": cleanup}
-        with mock.patch.dict(main.__globals__, functions), mock.patch.object(sys, "argv", args), mock.patch.dict(
-            os.environ, {"GITHUB_ACTIONS": "true", "GITHUB_REF": "refs/heads/main", "GITHUB_SHA": SHA}
-        ), mock.patch.object(subprocess, "check_output", return_value=SHA):
+        with mock.patch.dict(qualify.__globals__, functions):
             with self.assertRaisesRegex(RuntimeError, "probe timed out"):
-                main()
+                qualify(SHA, probe_id, "10.245.0.0/16")
         cleanup.assert_called_once_with("probe-namespace-uid")
         self.assertEqual([call.args[0] for call in cluster.call_args_list], ["create", "create"])
 

@@ -4,9 +4,11 @@
 import argparse
 import base64
 import hashlib
+import ipaddress
 import json
 import os
 import re
+import runpy
 import stat
 import subprocess
 import sys
@@ -1093,6 +1095,8 @@ def main():
     parser.add_argument("--control-plane-config", type=Path)
     parser.add_argument("--worker-config", type=Path)
     parser.add_argument("--receipt-dir", type=Path)
+    parser.add_argument("--previous-boot-id")
+    parser.add_argument("--pool", type=ipaddress.ip_network)
     parser.add_argument("--stage")
     parser.add_argument("--expected-sha")
     args = parser.parse_args()
@@ -1103,6 +1107,20 @@ def main():
         else:
             config_bytes = args.config.read_bytes()
         config = validate_config(json.loads(config_bytes))
+        if args.command == "execute" and args.stage in ("cilium-reboot-worker", "cilium-probe-worker"):
+            if (os.environ.get("GITHUB_RUN_ATTEMPT") != "1"
+                    or not re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", args.previous_boot_id or "")
+                    or subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() != args.expected_sha
+                    or current_main_sha() != args.expected_sha):
+                raise ValueError("Worker maintenance requires its first attempt, reviewed boot ID and exact checkout")
+            worker = runpy.run_path(str(ROOT / "scripts/cilium-evacuate-worker.py"))
+            if args.stage == "cilium-reboot-worker":
+                worker["reboot_worker"](args.expected_sha, config, args.previous_boot_id, args.talosconfig)
+            elif args.pool is None:
+                raise ValueError("Worker qualification requires the reviewed address pool")
+            else:
+                worker["qualify_worker"](args.expected_sha, args.previous_boot_id, args.pool)
+            return 0
         if args.command == "inspect":
             output = private_output(args.output)
             save_inspection(output, read_only_inspection(config, args.talosconfig))

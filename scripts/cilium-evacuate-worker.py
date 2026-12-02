@@ -1,17 +1,24 @@
 #!/usr/bin/env python3
-"""Evacuate the fixed first worker through the protected Cilium rollout."""
+"""Guard worker evacuation, reboot and return to scheduling during CNI maintenance."""
 
 import argparse
 import json
 import os
 import re
 import subprocess
+import runpy
+import time
+from pathlib import Path
 
 
 REPOSITORY = "Stuhlmuller/homelab"
 WORKER = "zimaboard-2"
 NODES = {"acer", "zimaboard-0", "zimaboard-1", WORKER}
 APP = "platform-cilium"
+ROOT = Path(__file__).resolve().parents[1]
+NAMESPACE = "cilium-worker-probe"
+JOB = "cilium-first-worker-probe"
+PROBE = ROOT / "clusters/homelab/platform/cilium/worker-probe"
 
 
 def run(*args, timeout=30):
@@ -64,6 +71,149 @@ def ready_elsewhere(namespace, labels):
                and any(condition["type"] == "Ready" and condition["status"] == "True"
                        for condition in pod.get("status", {}).get("conditions", []))
                for pod in pods)
+
+
+def require_ready_for_reboot(node, config, pods, address, previous_boot):
+    if node["metadata"]["name"] != WORKER or node["spec"].get("unschedulable") is not True:
+        raise ValueError("The first worker must remain cordoned")
+    if not any(entry["type"] == "InternalIP" and entry["address"] == address
+               for entry in node["status"]["addresses"]):
+        raise ValueError("The Kubernetes and reviewed Talos worker addresses differ")
+    if node["status"]["nodeInfo"]["bootID"] != previous_boot:
+        raise ValueError("Worker boot ID changed since the reviewed preflight")
+    if config["spec"] != {
+        "nodeSelector": {"matchLabels": {"kubernetes.io/hostname": WORKER}},
+        "defaults": {
+            "write-cni-conf-when-ready": "/host/etc/cni/net.d/05-cilium.conflist",
+            "custom-cni-conf": "false",
+            "cni-chaining-mode": "none",
+            "cni-exclusive": "false",
+        },
+    }:
+        raise ValueError("Cilium cutover configuration does not select exactly the first worker")
+    for pod in pods:
+        if pod.get("status", {}).get("phase") in {"Succeeded", "Failed"}:
+            continue
+        owners = pod["metadata"].get("ownerReferences", [])
+        if not any(owner.get("controller") and owner["kind"] == "DaemonSet" for owner in owners):
+            raise ValueError("The worker still has active non-DaemonSet Pods")
+
+
+def await_new_boot(uid, previous_boot):
+    deadline = time.monotonic() + 600
+    while time.monotonic() < deadline:
+        node = get("node", WORKER)
+        if node["metadata"]["uid"] != uid or node["spec"].get("unschedulable") is not True:
+            raise ValueError("The worker identity or scheduling state changed during reboot")
+        status = node["status"]
+        if (status["nodeInfo"]["bootID"] != previous_boot
+                and any(c["type"] == "Ready" and c["status"] == "True" for c in status["conditions"])):
+            return
+        time.sleep(10)
+    raise RuntimeError("The worker did not report a new Ready boot before the deadline")
+
+
+def reboot_worker(sha, platform, previous_boot, talosconfig):
+    # A reviewed recovery Job must exist before taking the worker offline.
+    for resource in ("namespace.yaml", "secondary.yaml", "probe.yaml"):
+        if not (PROBE / resource).is_file():
+            raise ValueError("Cilium recovery probe manifests are missing")
+    address = platform["expectedStart"]["nodes"][WORKER]["address"]
+    node = get("node", WORKER)
+    require_ready_for_reboot(
+        node,
+        get("ciliumnodeconfig", "homelab-primary-cni-cutover", "-n", "kube-system"),
+        get("pods", "-A", "--field-selector", f"spec.nodeName={WORKER}")["items"],
+        address,
+        previous_boot,
+    )
+    if not (ready_elsewhere("automation", "app.kubernetes.io/name=adguard")
+            and ready_elsewhere("harbor", "component=core")):
+        raise SystemExit("AdGuard and Harbor must be Ready on surviving nodes")
+    check_main(sha)
+    subprocess.run(
+        ("talosctl", "--talosconfig", str(talosconfig),
+         "--endpoints", platform["protectedTalosEndpoint"], "--nodes", address, "reboot"),
+        check=True, timeout=120,
+    )
+    await_new_boot(node["metadata"]["uid"], previous_boot)
+    check_main(sha)
+    print("First worker reports a new Ready boot and remains cordoned for Cilium probes.")
+
+
+def check_worker(node, previous_boot):
+    status = node["status"]
+    if (node["metadata"]["name"] != WORKER or not node["spec"].get("unschedulable")
+            or not status["nodeInfo"].get("bootID")
+            or status["nodeInfo"]["bootID"] == previous_boot
+            or not any(item["type"] == "Ready" and item["status"] == "True"
+                       for item in status["conditions"])):
+        raise ValueError("Expected a Ready, rebooted and still-cordoned first worker")
+
+
+def wait_for_probe():
+    selector = f"batch.kubernetes.io/job-name={JOB}"
+    deadline = time.monotonic() + 45
+    while time.monotonic() < deadline:
+        pods = get("pods", "-n", NAMESPACE, "-l", selector)["items"]
+        if pods:
+            if len(pods) != 1:
+                raise ValueError("Expected one first-worker probe")
+            name = pods[0]["metadata"]["name"]
+            kube("-n", NAMESPACE, "wait", "--for=condition=Ready",
+                 f"pod/{name}", "--timeout=180s", timeout=185)
+            pod = get("pod", name, "-n", NAMESPACE)
+            if pod["metadata"]["uid"] != pods[0]["metadata"]["uid"] or pod["spec"].get("nodeName") != WORKER:
+                raise ValueError("The Ready probe identity or assignment changed")
+            return pod
+        time.sleep(2)
+    raise RuntimeError("The worker probe Pod was not created in time")
+
+
+def delete_namespace(uid):
+    options = {"apiVersion": "v1", "kind": "DeleteOptions", "preconditions": {"uid": uid}}
+    subprocess.run(("kubectl", "--request-timeout=30s", "delete", "--raw",
+                    f"/api/v1/namespaces/{NAMESPACE}", "-f", "-"),
+                   input=json.dumps(options), text=True, check=True,
+                   stdout=subprocess.DEVNULL, timeout=40)
+
+
+def qualify_worker(sha, previous_boot, pool):
+    verify = runpy.run_path(str(ROOT / "scripts/cilium-cutover-check.py"))["verify"]
+    check_main(sha)
+    initial_node = get("node", WORKER)
+    check_worker(initial_node, previous_boot)
+    namespace = json.loads(kube("create", "-f", str(PROBE / "namespace.yaml"), "-o", "json"))
+    namespace_uid = namespace["metadata"]["uid"]
+    try:
+        kube("create", "-f", str(PROBE / "secondary.yaml"), "-f", str(PROBE / "probe.yaml"))
+        pod = wait_for_probe()
+        attachments = json.loads(pod["metadata"]["annotations"]["k8s.v1.cni.cncf.io/network-status"])
+        if not any(entry["name"] == f"{NAMESPACE}/secondary" and entry.get("interface") == "net1"
+                   and entry.get("ips") and not entry.get("default") for entry in attachments):
+            raise ValueError("The probe lacks the expected Multus secondary network status")
+        endpoint = get("ciliumendpoint", pod["metadata"]["name"], "-n", NAMESPACE)
+        _, failures = verify([pod], [endpoint], pool)
+        if failures:
+            raise ValueError("; ".join(failures))
+    finally:
+        delete_namespace(namespace_uid)
+    kube("wait", "--for=delete", f"namespace/{NAMESPACE}", "--timeout=90s", timeout=95)
+
+    node = get("node", WORKER)
+    check_worker(node, previous_boot)
+    if (node["metadata"]["uid"] != initial_node["metadata"]["uid"]
+            or node["status"]["nodeInfo"]["bootID"] != initial_node["status"]["nodeInfo"]["bootID"]):
+        raise ValueError("Worker identity or boot changed while the probe ran")
+    check_main(sha)
+    patch = [
+        {"op": "test", "path": "/metadata/uid", "value": node["metadata"]["uid"]},
+        {"op": "test", "path": "/metadata/resourceVersion", "value": node["metadata"]["resourceVersion"]},
+        {"op": "test", "path": "/spec/unschedulable", "value": True},
+        {"op": "replace", "path": "/spec/unschedulable", "value": False},
+    ]
+    kube("patch", "node", WORKER, "--type=json", "-p", json.dumps(patch))
+    print("Cilium primary attachment, Multus secondary attachment, DNS and Service checks passed.")
 
 
 def main():
