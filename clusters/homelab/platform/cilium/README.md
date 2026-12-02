@@ -1,7 +1,7 @@
 # Cilium migration trial
 
 `values-migration.yaml` renders the initial overlay for chart 1.20.5.
-The `platform-cilium` registration has automatic sync disabled. The trial values keep kube-proxy,
+The `platform-cilium` Application syncs the coexistence overlay automatically. The trial values keep kube-proxy,
 disable Cilium policy enforcement during coexistence, and let Flannel and
 Multus own the active CNI configuration. Talos supplies cgroup v2 and agents
 run without the kernel-module loading capability.
@@ -17,7 +17,7 @@ overlay. Verify that the CIDR is unused by cluster, LAN and tailnet routes and
 that the port is available across nodes before registering the chart.
 The Homelab values keep operator replicas off the smallest worker,
 `zimaboard-2`. The hosted lab measured 170 MiB for its worker agent and
-12 MiB for Envoy. Measure host headroom and Cilium working sets under live
+12 MiB for Envoy. Before enabling automatic sync, the protected Application apply verifies that AdGuard is Ready off the smallest worker and each node has at least this combined 182 MiB available in fresh kubelet statistics. Measure host headroom and Cilium working sets under live
 load before advancing node cutover.
 
 
@@ -28,15 +28,22 @@ load before advancing node cutover.
    attachment as nodes switch over. Confirm Multus delegates primary network
    setup to the correct plugin, and rehearse restoring its Flannel delegation.
 2. Publish and admit the exact chart images through the Harbor image pipeline.
-   Register the suspended Application through GitOps, then implement the protected
+   Deploy the coexistence Application through GitOps, then implement the protected
    node-by-node cutover and rollback. Include eviction feasibility and retain
    a working route to the Talos and Kubernetes APIs throughout the cutover.
-   The standalone `node-migration.yaml` selector is for the cutover stage
-   after the chart installs its CRD. It allows Cilium to write its primary
-   CNI configuration on a selected node while retaining the Multus and
-   Flannel configuration files. The staged Helm Application does not include
-   this manifest. Validate Multus delegation and rollback on the trial node
-   before introducing the first selector label in the live cluster.
+   The Application tracks `node-migration.yaml`, which selects only
+   `zimaboard-2` by hostname. When the agent starts on the selected worker,
+   it writes the primary CNI configuration and retains the Multus and Flannel
+   files. Before syncing this stage, verify the coexistence overlay, host-route
+   preflight, completed eviction and registry recovery. The protected registration
+   apply checks the immutable route receipt from before this overlay and the
+   evacuation receipt for the current worker UID, boot ID, overlay UID and main
+   revision. After evacuation, dispatch the protected Harbor mirror with the
+   `cilium` or `all` scope at the same revision. A successful run checks
+   tailnet DNS and authenticates registry pulls. Re-run the protected Application
+   registration apply. It rechecks the worker is still cordoned and drained
+   before allowing Argo CD to track the hostname-specific config. Recreate the worker
+   workloads through the guarded cutover so their sandboxes use Cilium.
 
 3. Inventory effective egress and install explicit workload grants for DNS,
    API access, internal peers and approved external destinations. Verify
@@ -66,6 +73,17 @@ snapshots with `scripts/cilium-cutover-check.py --pods <pods.json> --endpoints
 <endpoints.json> --cidr 10.245.0.0/16`. The check rejects stale endpoint
 ownership, unready endpoints and legacy primary IP addresses. Repeat it
 around the cutover and verify host-network and Multus traffic separately.
+Before uncordoning `zimaboard-2`, run the same check against private Pod and
+CiliumEndpoint snapshots containing the Cilium probe. Supply
+`--worker zimaboard-2 --nodes <nodes.json> --previous-boot-id <boot-id>`
+to require a changed boot ID, a Ready node and a current Cilium endpoint
+while the worker remains cordoned. The `worker-probe/` fixture starts a
+temporary Job on the cordoned worker. Its readiness checks the secondary
+interface, cluster DNS and TCP access to the Kubernetes Service. Verify
+the Cilium endpoint while the Job is Ready and remove the fixture before
+restoring scheduling. Its test bridge exercises Multus delegation. Verify
+the Octelium attachment on the actual Octelium dataplane separately.
+
 
 
 The [rollback patch](../../../../.talos/patches/cilium-cni-rollback.yaml)

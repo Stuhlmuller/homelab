@@ -26,11 +26,19 @@ inputs = {
         repoURL        = local.shared.repo_url
         targetRevision = local.shared.target_revision
         ref            = "values"
+      },
+      {
+        repoURL        = local.shared.repo_url
+        path           = "clusters/homelab/platform/cilium"
+        targetRevision = local.shared.target_revision
+        directory = {
+          include = "node-migration.yaml"
+        }
       }
     ]
     syncPolicy = {
       automated = {
-        enabled = false
+        enabled = true
         prune   = false
       }
       syncOptions = ["CreateNamespace=false", "ServerSideApply=true"]
@@ -38,7 +46,7 @@ inputs = {
     info = [
       {
         name  = "activation"
-        value = "automatic sync disabled for staged coexistence rollout"
+        value = "coexistence overlay; node migration is a separate stage"
       }
     ]
   }

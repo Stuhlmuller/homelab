@@ -48,6 +48,7 @@ jobs:
     name: Validate Platform Stage Source
     runs-on: ubuntu-24.04
     permissions:
+      actions: read
       contents: read
     steps:
       - name: Verify Dispatch Commit
@@ -77,11 +78,17 @@ jobs:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Run Static Checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_STAGE: ${{ inputs.stage }}
         run: |
-          git fetch --no-tags origin main
-          cache_policy="${RUNNER_TEMP}/nix-cache-policy.json"
-          git show origin/main:scripts/config/nix-cache.json >"$cache_policy"
-          bash scripts/ci/nix-checks.sh --policy "$cache_policy"
+          if [[ "$RUN_STAGE" != cilium-route-preflight ]] ||
+            ! bash scripts/ci/reuse-main-offline-validation.sh; then
+            git fetch --no-tags origin main
+            cache_policy="${RUNNER_TEMP}/nix-cache-policy.json"
+            git show origin/main:scripts/config/nix-cache.json >"$cache_policy"
+            bash scripts/ci/nix-checks.sh --policy "$cache_policy"
+          fi
           nix develop --command bash scripts/ci/static-checks.sh --offline-verified
           nix develop --command python3 -I scripts/ci/platform-maintenance-stage-test.py
 
@@ -187,7 +194,7 @@ jobs:
           set -euo pipefail
           umask 077
           talosctl version --client >/dev/null
-          sha256sum --check --status <<<'3fca6465e54ef0d9aecde257ea84d4d86df150b623163163940cbefb7fb665c4  scripts/ci/platform-maintenance-stage.sh'
+          sha256sum --check --status <<<'eab1a72128aec4c4c82843f850c0f4bde7de89df81aca75dc7157663afeb3625  scripts/ci/platform-maintenance-stage.sh'
           bash scripts/ci/platform-maintenance-stage.sh
           EOF
           then

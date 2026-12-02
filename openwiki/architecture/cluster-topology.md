@@ -343,14 +343,23 @@ and addresses the version-independent condition in
 It cannot revive an unreachable kubelet; the NotReady workers still require an
 operator reboot or physical recovery before GitOps can roll out this hardening.
 
-## Staged Cilium Migration
+The Multus installer and daemon pull the same digest from upstream GHCR.
+Harbor Core needs Multus to create a pod, so pulling the CNI from Harbor can
+stall recovery even when the image layers are already cached. The Cilium
+coexistence trial installs the declared Multus manifest and checks both
+admitted image references before waiting for the DaemonSet. After a rollout,
+verify four Ready Multus pods, the Harbor registry authentication challenge,
+and ready Octelium service proxy endpoints.
+
+## Cilium coexistence and node migration
 
 The [platform-cilium Terragrunt stack](../../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)
 declares the Cilium 1.20.5 Argo CD Application in `kube-system`, after
-`platform-dns`. Automatic sync is disabled. The coexistence values
+`platform-dns`. Argo CD automatically syncs the coexistence overlay. The chart values
 preserve Flannel, Multus, and kube-proxy and leave Cilium policy enforcement
-off. The standalone node migration manifest is outside the Application's
-sources. Use the [Cilium rollout checkpoints](../../clusters/homelab/platform/cilium/README.md#rollout-checkpoints)
+off. The first-worker configuration targets only `zimaboard-2`. The protected
+registration apply checks the cluster's route, evacuation, and post-evacuation
+Harbor evidence before Argo CD tracks that manifest. Use the [Cilium rollout checkpoints](../../clusters/homelab/platform/cilium/README.md#rollout-checkpoints)
 to qualify live activation and node cutover separately.
 
 ## Canonical Endpoints
@@ -405,6 +414,25 @@ public app address records stay until a later guarded retirement.
 AdGuard is placed away from `zimaboard-2` to reserve memory for the planned
 Cilium agent and Envoy. Its NFS-backed work volume permits rescheduling to
 another eligible node. Verify the tailnet DNS path after rescheduling.
+
+## Harbor Startup Dependencies
+
+[CoreDNS](../../clusters/homelab/platform/dns/coredns-deployment.yaml),
+[External Secrets](../../clusters/homelab/apps/external-secrets/values.yaml),
+[cert-manager](../../clusters/homelab/apps/cert-manager/values-v1.20.3.yaml),
+and the [NFS provisioner](../../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)
+use upstream digest pins. Harbor needs them to resolve cluster service names,
+read secrets, issue certificates, and provision new NFS claims on a cold
+installation. A bound NFS claim mounts without waiting for the provisioner.
+
+Traefik's registry listener uses the Istio ambient dataplane. Its
+[Istio control plane and CNI](../../IaC/homelab/us-west-2/apps/istio/stack.hcl),
+the [Tailscale operator and generated proxies](../../clusters/homelab/apps/tailscale/values.yaml),
+and the [tailnet DNS resolver](../../IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl)
+also use upstream pins. Argo CD fetches the resolver chart by its reviewed
+Codeberg OCI digest, so the tailnet publisher route can be rebuilt while
+Harbor is offline. See [image mirroring](../../docs/harbor-image-mirroring.md)
+for the remaining bootstrap image and rollout checks.
 
 ## Source Files
 

@@ -26,5 +26,6 @@ spec:
       scrapeTimeout: 30s
       honorLabels: false
       relabelings:
-        - targetLabel: service
+        - action: replace
+          targetLabel: service
           replacement: deluge

@@ -130,7 +130,7 @@ test_rejects_unreviewed_platform_stage_helper if {
 	steps := platform_maintenance_fixture.jobs.maintenance.steps
 	changed := object.union(steps[5], {"run": replace(
 		platform_maintenance_private_run,
-		"3fca6465e54ef0d9aecde257ea84d4d86df150b623163163940cbefb7fb665c4",
+		"eab1a72128aec4c4c82843f850c0f4bde7de89df81aca75dc7157663afeb3625",
 		"0000000000000000000000000000000000000000000000000000000000000000",
 	)})
 	candidate_steps := [steps[0], steps[1], steps[2], steps[3], steps[4], changed]
@@ -199,11 +199,11 @@ platform_maintenance_fixture := {
 		"reviewed_snapshot_sha256": {},
 	}}},
 	"jobs": {
-		"static-policy": {"name": "Validate Platform Stage Source", "permissions": {"contents": "read"}, "runs-on": "ubuntu-24.04", "steps": [
+		"static-policy": {"name": "Validate Platform Stage Source", "permissions": {"actions": "read", "contents": "read"}, "runs-on": "ubuntu-24.04", "steps": [
 			{"name": "Verify Dispatch Commit", "env": {"ACTUAL_REF": "${{ github.ref }}", "ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "RUN_STAGE": "${{ inputs.stage }}"}, "run": platform_maintenance_dispatch_check},
 			platform_maintenance_static_checkout,
 			platform_maintenance_install_nix,
-			{"name": "Run Static Checks", "run": platform_maintenance_static_checks},
+			{"name": "Run Static Checks", "env": platform_maintenance_static_env, "run": platform_maintenance_static_checks},
 		]},
 		"maintenance": {
 			"name": "Protected Platform Stage",

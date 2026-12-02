@@ -3,12 +3,15 @@
 import copy
 import json
 import os
+import runpy
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from datetime import datetime, timedelta, timezone
+from unittest import mock
 
 SOURCE = Path(__file__).parent
 FIXTURE_SHA = "f" * 40
@@ -303,6 +306,98 @@ else:
 
 
 class TerragruntApplyTest(unittest.TestCase):
+    def test_worker_registration_requires_completed_cutover_evidence(self):
+        gate = runpy.run_path(str(SOURCE / "cilium-activation-check.py"))
+        sha = "a" * 40
+        stamp = datetime.now(timezone.utc)
+        app = {"kind": "Application", "metadata": {"namespace": "argocd", "name": "platform-cilium"},
+               "spec": {"syncPolicy": {"automated": {"enabled": True}}, "sources": []}}
+        new = copy.deepcopy(app)
+        new["spec"]["sources"].append({"path": "clusters/homelab/platform/cilium",
+                                      "directory": {"include": "node-migration.yaml"}})
+        change = {"before": {"manifest": app}, "after": {"manifest": new}}
+        plan = {"resource_changes": [{"type": "kubernetes_manifest", "change": change}]}
+        self.assertTrue(gate["needs_worker"](plan))
+        change["before"] = change["after"]
+        self.assertFalse(gate["needs_worker"](plan))
+        run = {"head_sha": sha, "head_branch": "main", "event": "workflow_dispatch", "conclusion": "success",
+               "path": ".github/workflows/harbor-mirror.yml", "run_attempt": 1,
+               "display_title": f"Mirror cilium @ {sha}", "created_at": stamp.isoformat()}
+        gate["verify_recovery"]([run], sha, stamp)
+        for override in ({"event": "pull_request"}, {"head_branch": "feature"}, {"head_sha": "b" * 40},
+                         {"conclusion": "failure"}, {"path": ".github/workflows/other.yml"}, {"run_attempt": 2},
+                         {"display_title": f"Mirror dns @ {sha}"},
+                         {"created_at": (stamp - timedelta(seconds=1)).isoformat()}):
+            with self.subTest(override=override), self.assertRaisesRegex(ValueError, "post-evacuation"):
+                gate["verify_recovery"]([dict(run, **override)], sha, stamp)
+        store = mock.Mock()
+        bound = stamp + timedelta(seconds=5)
+        args = (r"cilium-route-preflight-([1-9][0-9]*)", stamp, bound)
+        with self.assertRaisesRegex(ValueError, "Missing protected receipt"):
+            gate["latest_receipt"](store, [], *args)
+        row = {"LastModified": stamp.isoformat(),
+               "Key": f"openclaw-enterprise/platform/{sha}/42/cilium-route-preflight-1.json"}
+        receipt = {"sourceSha": sha, "runId": "42", "runAttempt": "1", "verified": True}
+        store.load_one.side_effect = lambda key, path: path.write_text(json.dumps(receipt))
+        self.assertEqual(gate["latest_receipt"](store, [row], *args), (stamp, receipt))
+        for key, bad in (("runId", "43"), ("runAttempt", "2"), ("verified", False)):
+            with self.subTest(key=key):
+                valid, receipt[key] = receipt[key], bad
+                with self.assertRaisesRegex(ValueError, "receipt identity"):
+                    gate["latest_receipt"](store, [row], *args)
+                receipt[key] = valid
+
+    def test_worker_registration_rejects_unfinished_evacuation(self):
+        gate = runpy.run_path(str(SOURCE / "cilium-activation-check.py"))
+        node = {"spec": {"unschedulable": True}, "status": {"conditions": [{"type": "Ready", "status": "True"}]}}
+        pods = {"items": []}
+        docs = {"node": node, "nodes": {"items": [node]}, "daemonset": {}, "application": {},
+                "ciliumnodeconfigs": {"items": []}, "pods": pods}
+        ops = {"WORKER": "zimaboard-2", "APP": "platform-cilium", "get": lambda kind, *args: docs[kind],
+               "require_overlay": mock.Mock(), "ready_elsewhere": mock.Mock(return_value=True)}
+        gate["verify_live_worker"](ops)
+        node["spec"]["unschedulable"] = False
+        with self.assertRaisesRegex(ValueError, "cordoned"):
+            gate["verify_live_worker"](ops)
+        node["spec"]["unschedulable"] = True
+        pods["items"].append({"status": {"phase": "Running"}, "metadata": {"ownerReferences": []}})
+        with self.assertRaisesRegex(ValueError, "non-DaemonSet"):
+            gate["verify_live_worker"](ops)
+        pods["items"].clear()
+        ops["ready_elsewhere"].return_value = False
+        with self.assertRaisesRegex(ValueError, "surviving"):
+            gate["verify_live_worker"](ops)
+
+    def test_cilium_activation_rejects_low_available_memory(self):
+        gate = runpy.run_path(str(SOURCE / "cilium-activation-check.py"))
+        after = {"manifest": {"kind": "Application", "metadata": {"namespace": "argocd", "name": "platform-cilium"},
+                             "spec": {"syncPolicy": {"automated": {"enabled": True}}}}}
+        change = {"before": None, "after": after}
+        plan = {"resource_changes": [{"type": "kubernetes_manifest", "change": change}]}
+        self.assertTrue(gate["needs_activation"](plan))
+        change["before"] = after
+        self.assertFalse(gate["needs_activation"](plan))
+
+        now = datetime.now(timezone.utc)
+        dns_node = "zimaboard-1"
+        small_memory = 182 * 1024 ** 2
+
+        def read(*args):
+            if "pods" in args:
+                return {"items": [{"metadata": {}, "spec": {"nodeName": dns_node}, "status": {
+                    "phase": "Running", "conditions": [{"type": "Ready", "status": "True"}]}}]}
+            name = args[-1].split("/")[4]
+            available = small_memory if name == "zimaboard-2" else 2**30
+            return {"node": {"nodeName": name, "memory": {"time": now.isoformat(), "availableBytes": available}}}
+
+        gate["verify"](read, now)
+        small_memory -= 1
+        with self.assertRaisesRegex(ValueError, "zimaboard-2: insufficient"):
+            gate["verify"](read, now)
+        dns_node = "zimaboard-2"
+        with self.assertRaisesRegex(ValueError, "AdGuard"):
+            gate["verify"](read, now)
+
     def run_apply(self, target="langfuse", repair="false", scope="false", **overrides):
         project = json.loads(json.dumps(PROJECT))
         app_names = APPS
@@ -386,7 +481,7 @@ class TerragruntApplyTest(unittest.TestCase):
             scripts = root / "scripts/ci"
             scripts.mkdir(parents=True)
             for name in ("terragrunt-apply.sh", "terragrunt-filter-base.sh",
-                         "terragrunt-current-main.sh", "argocd-registration-plan-check.py",
+                         "terragrunt-current-main.sh", "argocd-registration-plan-check.py", "cilium-activation-check.py",
                          "terragrunt-affected-units.py", "octelium-dataplane-plan-check.py",
                          "descheduler-release-check.py", "descheduler-policy-check.py"):
                 shutil.copyfile(SOURCE / name, scripts / name)
