@@ -72,6 +72,10 @@
           archive = xerjArchives.${system};
         in
         {
+          cache-signature-fixture = pkgs.runCommand "homelab-cache-signature-fixture" { } ''
+            printf 'signature verification fixture\n' > "$out"
+          '';
+
           bazel-offline = pkgs.writeShellApplication {
             name = "bazel-offline";
             runtimeInputs = [ pkgs.bazel_8 pkgs.jq pkgs.nixVersions.latest ];

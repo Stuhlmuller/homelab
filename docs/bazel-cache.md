@@ -11,6 +11,8 @@ n8n recovery fixtures, OpenWiki setup, and XERJ autoindex. A single target can
 be selected with `--target`. Each action includes the exact corresponding
 Nix derivation and signature policy in its inputs. On a Bazel miss, Nix
 can substitute a signed output or run the original check in the Nix sandbox.
+The signature test builds its own small fixture so it can verify trusted,
+unknown-key, and unsigned imports on a fresh runner after a Bazel cache hit.
 
 To share your results with CI, use an x86-64 Linux Nix environment and an AWS
 session allowed to decrypt `/homelab/octelium/bazel-cache-writer-password`.

@@ -13,10 +13,11 @@ def run(*args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", help="Already-built check output; defaults to this platform's manifest check")
+    parser.add_argument("--output", help="Already-built output to verify; defaults to an independently built fixture")
     args = parser.parse_args()
-    system = run("nix", "eval", "--impure", "--raw", "--expr", "builtins.currentSystem")
-    output = args.output or run("nix", "eval", "--raw", f".#checks.{system}.manifest-policy.outPath")
+    output = args.output or run("nix", "build", "--no-link", "--print-out-paths",
+                                "--no-update-lock-file", "--no-write-lock-file",
+                                ".#cache-signature-fixture")
     with tempfile.TemporaryDirectory(prefix="nix-signature-proof-") as temporary:
         root = Path(temporary).resolve()
         key, public_file, cache = root / "signing.key", root / "signing.pub", root / "cache"
