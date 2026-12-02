@@ -284,6 +284,18 @@ does not mount those claims. See the
 [Bazarr runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/bazarr/README.md) for backup,
 recovery, and live acceptance gates.
 
+The retained [Bazarr QNAP claim](../../clusters/homelab/apps/bazarr/qnap-storage.yaml)
+stages the configuration destination for the PostgreSQL cutover. The
+current writer and backup Jobs continue to use the local config and SQLite
+database. Bazarr enables SQLite WAL, which depends on shared memory and
+[does not support network filesystems](https://sqlite.org/wal.html).
+The pinned Bazarr image initialized an isolated PostgreSQL 14.23 database.
+A verified SQLite backup imported with all 17 table counts, all 2,472 rows,
+and the PostgreSQL constraints intact. Heap and index checks passed, and
+Bazarr restarted against the imported database. Stop the SQLite writer and
+verify a current snapshot at cutover. Load rows into the app-created schema,
+keep its migration revision, and reset sequences from the imported maxima.
+
 Cleanuparr follows the retained local configuration pattern on `zimaboard-0`.
 Its [bootstrap](../../clusters/homelab/apps/cleanuparr/bootstrap.py) enforces
 dry-run before enabling hourly public stalled-download observation. It mounts
