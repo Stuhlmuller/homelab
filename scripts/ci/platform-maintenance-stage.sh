@@ -100,6 +100,36 @@ load_receipt() {
   [[ "$actual" == "$checksum" ]]
 }
 
+read_talos_routes() {
+    local node="$1" address="$2" status reason diagnostic="$work/talos-route.stderr"
+    preflight_phase=talos-route-inventory
+    if talosctl --talosconfig "$work/talosconfig" --endpoints "$endpoint" --nodes "$address" \
+        get routes -o json >"$work/routes.json" 2>"$diagnostic"; then
+      preflight_phase=talos-route-decode
+      jq -r '.spec.dst // empty' "$work/routes.json" >"$work/$node.routes"
+    else
+      status=$?
+      # Only fixed categories and the reviewed node name enter the receipt.
+      if grep -Eiq 'certificate has expired|certificate is not yet valid' "$diagnostic"; then
+        reason=certificate-validity
+      elif grep -Eiq 'x509:|tls:|certificate verify failed' "$diagnostic"; then
+        reason=tls
+      elif grep -Eiq 'PermissionDenied|Unauthenticated|permission denied' "$diagnostic"; then
+        reason=authorization
+      elif grep -Eiq 'NotFound|resource .*not (found|registered)' "$diagnostic"; then
+        reason=resource-not-found
+      elif grep -Eiq 'DeadlineExceeded|deadline exceeded|timed out' "$diagnostic"; then
+        reason=timeout
+      elif grep -Eiq 'Unavailable|connection refused|connection reset|unexpected EOF|dial tcp' "$diagnostic"; then
+        reason=connection
+      else
+        reason=unclassified
+      fi
+      printf '%s %s\n' "$node" "$reason" >"$work/cilium-route-check.log"
+      return "$status"
+    fi
+}
+
 connect_talos() {
     # Octelium clientless credentials cannot reach TCP Services. This separate
     # CLIENT credential is limited by homelab-platform-talos-ci-access.
@@ -168,9 +198,7 @@ case "$stage" in
       jq -e --arg node "$node" --arg address "$address" \
         'any(.items[]; .metadata.name == $node and any(.status.addresses[]; .address == $address))' \
         "$work/nodes.json" >/dev/null
-      preflight_phase=talos-route-inventory
-      talosctl --talosconfig "$work/talosconfig" --endpoints "$endpoint" --nodes "$address" \
-        get routes -o json | jq -r '.spec.dst // empty' >"$work/$node.routes"
+      read_talos_routes "$node" "$address"
       route_args+=(--node-routes "$node=$work/$node.routes")
     done
     preflight_phase=route-check
