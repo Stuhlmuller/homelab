@@ -198,18 +198,20 @@ The [QNAP PVC canary](../../clusters/homelab/platform/storage/qnap-pvc-canary.ya
 runs hourly in `storage` with its own `nfs-default` claim. The writer runs on
 `zimaboard-0` and the reader runs on `zimaboard-2`. The previous reader
 verified the claim on `zimaboard-1`, which also mounts live QNAP claims.
-The new placement checks the worker without established QNAP mounts. The writer
-syncs and atomically publishes the payload. The reader verifies the checksum
-against its declared writer and schedule, checks the NAS guest identity
-(`65534:65534`) and mode `0600`, then removes the test file. Each CronJob
-has one pod so the Descheduler preflight can reserve both memory budgets.
+The writer syncs and atomically publishes the payload while holding an SQLite
+write transaction in a disposable DELETE-journal database. The reader verifies
+the checksum, NAS guest owner (`65534:65534`) and mode `0600`, then confirms
+it cannot obtain a second write lock. The writer exits with its transaction
+open. The reader verifies rollback of the interrupted write, commits a new
+value, reopens the database to confirm it, then removes the test files.
+Each CronJob has one pod so Descheduler can reserve both memory budgets.
 
 Use `kubectl -n storage get pvc qnap-pvc-canary` and inspect the bound PV's NFS
 server and path. Find the latest `qnap-pvc-canary-reader` Job with
 `kubectl -n storage get jobs` and read its Pod log for both worker names.
-A pass proves cross-worker visibility and basic file permissions for this claim.
-Databases and other application state need their own recovery and filesystem
-compatibility tests before a cutover. Suspend both CronJobs through GitOps to
+A pass records cross-worker visibility, file permissions, SQLite lock
+exclusion, and recovery after a writer process exits on this claim. NAS power
+loss, application recovery, and other journaling modes need separate evidence. Suspend both CronJobs through GitOps to
 stop new probes while investigating a failure.
 
 | Setting        | Value                  |
