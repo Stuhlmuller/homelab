@@ -154,6 +154,10 @@ exceptions are:
   [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/renovate/README.md).
 - `media-postgres-local`, a retained static `hostPath` PV pinned to `acer` and
   backed by `/var/lib/media-postgres` on the Talos `EPHEMERAL` filesystem.
+  `media-postgres-qnap` stages a separate retained restore target for a
+  PostgreSQL rehearsal. Preserve the existing `data-media-postgres-0` backup
+  claim and verify PostgreSQL write durability and latency on the new claim
+  before switching the active writer.
 - `deluge-config-local`, `radarr-config-local`, and `sonarr-config-local`,
   retained static `hostPath` PVs pinned to `zimaboard-0`. Their former NFS
   config claims remain backup and recovery targets rather than active app

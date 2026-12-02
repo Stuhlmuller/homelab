@@ -262,6 +262,20 @@ class HarborRenderPrerequisites(unittest.TestCase):
                 errors = CHECK.harbor_pull_secret_errors(changed)
                 self.assertTrue(any(expected in error for error in errors))
 
+    def test_ecr_core_requires_independent_credentials_before_startup(self):
+        core = workload(name="harbor-core", pod={"containers": [{"name": "core", "image":
+            f"{CHECK.ECR_REGISTRY}/homelab-harbor-core@sha256:{'a' * 64}"}]})
+        self.assertEqual(CHECK.bootstrap_auth_errors([]), [])
+        self.assertIn("requires the reader", CHECK.bootstrap_auth_errors([core])[0])
+        reader = resource("ExternalSecret", CHECK.ECR_READER, wave=-5,
+                          spec={"secretStoreRef": {"kind": "ClusterSecretStore", "name": "aws-ssm"}})
+        generator = resource("ECRAuthorizationToken", CHECK.ECR_PULL, wave=-4)
+        pull = resource("ExternalSecret", CHECK.ECR_PULL, wave=-3)
+        account = resource("ServiceAccount", CHECK.ECR_ACCOUNT, wave=-2)
+        self.assertIn("dedicated SSM reader", CHECK.bootstrap_auth_errors([core, reader, generator, pull, account])[0])
+        account["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] = "1"
+        self.assertIn("before the Core workload", CHECK.bootstrap_auth_errors([core, reader, generator, pull, account])[0])
+
     def test_enrolled_native_harbor_image_requires_harbor_pull(self):
         image = "harbor.stinkyboi.com/homelab/chainguard-python:latest"
         pod = {"containers": [{"name": "app", "image": image}]}
