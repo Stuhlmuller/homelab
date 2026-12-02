@@ -48,7 +48,7 @@ jobs:
       contents: read
     with:
       expected_sha: ${{ inputs.expected_sha }}
-      reuse_main_offline: ${{ inputs.argocd_app == 'n8n' && !inputs.retire_argocd_app && !inputs.existing_argocd_only && !inputs.repair_argocd_app_state && !inputs.application_backup_storage }}
+      reuse_main_offline: ${{ inputs.argocd_app != '' && !inputs.retire_argocd_app && !inputs.existing_argocd_only && !inputs.repair_argocd_app_state && !inputs.application_backup_storage }}
 
   terragrunt-apply:
     name: Terragrunt Apply

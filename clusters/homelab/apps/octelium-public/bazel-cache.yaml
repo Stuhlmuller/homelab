@@ -9,20 +9,26 @@ metadata:
     homelab.stuhlmuller.dev/credential-refresh: "1"
 spec:
   refreshPolicy: OnChange
+  refreshInterval: 1h0m0s
   secretStoreRef:
     kind: ClusterSecretStore
     name: aws-ssm
   target:
     name: bazel-cache-auth
     creationPolicy: Owner
+    deletionPolicy: Retain
     template:
       engineVersion: v2
+      mergePolicy: Replace
       data:
         htpasswd: '{{ htpasswd "bazel-writer" .writerPassword "bcrypt" }}'
   data:
     - secretKey: writerPassword
       remoteRef:
         key: /homelab/octelium/bazel-cache-writer-password
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
 ---
 apiVersion: apps/v1
 kind: Deployment

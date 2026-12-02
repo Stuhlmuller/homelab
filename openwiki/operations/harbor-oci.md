@@ -927,6 +927,9 @@ before protected publication.
 The [December 2 runtime audit](https://github.com/Stuhlmuller/homelab/actions/runs/46841087867/job/143332498268)
 reported an available fix. The Core recipe now installs signed Photon
 `zlib-1.3.2-2.ph5` alongside the other pinned security updates.
+The Photon 5 updates repository subsequently retired OpenSSL 3.5.9-3. The
+recipe pins both `openssl` and `openssl-libs` to its signed 3.5.10-1.ph5
+release. [Build failure](https://github.com/Stuhlmuller/homelab/actions/runs/46906258312/job/143549142273)
 
 The active Harbor Kustomization renders a namespace-local Docker-config
 ExternalSecret from the already-declared `/homelab/harbor/robot-pull-password`.
