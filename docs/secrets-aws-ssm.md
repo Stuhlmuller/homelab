@@ -910,3 +910,19 @@ protected parameter privately after checking the homelab AWS account and records
 only ARN/version metadata. Administrator recovery requires independent access to
 SSM and encrypted IaC state. The [app runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/adguard/README.md)
 describes private password files, isolated recovery and retention limits.
+
+## Media backup certificate identity
+
+The [media backup operator unit](../IaC/homelab/us-west-2/operator/terragrunt.stack.hcl)
+creates three SecureString parameters in `us-west-2`:
+`/homelab/media-backup/ca-certificate`, `/homelab/media-backup/ca-private-key`
+and `/homelab/media-backup/repository-password`. The shared catalog grants
+External Secrets read access to those exact paths without owning their values.
+The operator state enforces OpenTofu encryption independently of SSM encryption.
+
+External Secrets materializes `media/homelab-media-backup-ca` (`tls.crt`,
+`tls.key`) and `media/homelab-media-backup-repository` (`password`), using
+`OnChange` refresh and retained target data. cert-manager owns the renewing
+`media/media-restic` leaf Secret. Only that leaf and the repository password
+mount into backup jobs; the CA private key does not. No new static AWS access
+keys are created. See [rotation and independent recovery](media-cloud-backup.md).

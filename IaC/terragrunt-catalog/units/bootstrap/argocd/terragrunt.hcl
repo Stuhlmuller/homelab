@@ -3,14 +3,38 @@ include "root" {
 }
 
 locals {
-  root_config                          = read_terragrunt_config(find_in_parent_folders("root.hcl"))
-  kubernetes_config_path               = local.root_config.locals.kubernetes_config_path
-  self_management_application_manifest = "${dirname(find_in_parent_folders("root.hcl"))}/../clusters/homelab/argocd/self-management/application.yaml"
-  self_management_project_manifest     = "${dirname(find_in_parent_folders("root.hcl"))}/../clusters/homelab/argocd/self-management/appproject.yaml"
-  workloads_project_manifest           = "${dirname(find_in_parent_folders("root.hcl"))}/../clusters/homelab/argocd/self-management/workloads-appproject.yaml"
-  oidc_sso_secret_name                 = "argocd-oidc-sso"
-  oidc_sso_issuer                      = "https://login.microsoftonline.com/2aee152b-5281-40d0-8f4b-60faf40514ab/v2.0"
-  oidc_sso_admin_group                 = "argocd-admins"
+  root_config            = read_terragrunt_config(find_in_parent_folders("root.hcl"))
+  kubernetes_config_path = local.root_config.locals.kubernetes_config_path
+  self_management_dir    = "${dirname(find_in_parent_folders("root.hcl"))}/../clusters/homelab/argocd/self-management"
+  root_manifests = [
+    for filename in ["appproject.yaml", "workloads-appproject.yaml", "application.yaml"] :
+    yamldecode(file("${local.self_management_dir}/${filename}"))
+  ]
+  root_registration_postrender_args = [
+    "-ec",
+    "if [[ \"$GITHUB_REF\" == refs/heads/main ]]; then bash \"$1\"; fi; exec cat",
+    "argocd-root-registration",
+    "${get_parent_terragrunt_dir()}/../scripts/ci/terragrunt-current-main.sh",
+  ]
+  root_release_values = {
+    itemTemplates = [{
+      template = "{{ toYaml .manifest }}"
+      items = [
+        for manifest in local.root_manifests : {
+          manifest = merge(manifest, {
+            metadata = merge(manifest.metadata, {
+              annotations = merge(manifest.metadata.annotations, {
+                "helm.sh/resource-policy" = "keep"
+              })
+            })
+          })
+        }
+      ]
+    }]
+  }
+  oidc_sso_secret_name = "argocd-oidc-sso"
+  oidc_sso_issuer      = "https://login.microsoftonline.com/2aee152b-5281-40d0-8f4b-60faf40514ab/v2.0"
+  oidc_sso_admin_group = "argocd-admins"
   # Entra object ID for the existing rodman@stinkyboi.com administrator.
   # Argo CD v3 authorizes this immutable Dex federated user ID, not an email.
   oidc_sso_admin_entra_object_id = "08dfba7f-71ea-4eae-ae56-b3fb6cb2ad45"
@@ -47,26 +71,32 @@ provider "helm" {
 EOF
 }
 
+generate "root_registration" {
+  path      = "root-registration.tf"
+  if_exists = "overwrite_terragrunt"
+  contents  = <<EOF
+resource "helm_release" "root_registration" {
+  depends_on = [helm_release.this]
+
+  name           = "argocd-root-registration"
+  namespace      = "argocd"
+  repository     = "https://argoproj.github.io/argo-helm"
+  chart          = "argocd-apps"
+  version        = "2.0.5"
+  take_ownership = true
+  values         = [${jsonencode(yamlencode(local.root_release_values))}]
+
+  # The controller release can take long enough for the reviewed main SHA to advance.
+  postrender = {
+    binary_path = "bash"
+    args        = ${jsonencode(local.root_registration_postrender_args)}
+  }
+}
+EOF
+}
+
 terraform {
   source = "${dirname(find_in_parent_folders("root.hcl"))}/terragrunt-catalog/modules/helm-release"
-
-  after_hook "apply_self_management_application" {
-    commands = ["apply"]
-    execute = [
-      "sh",
-      "-c",
-      join(" && ", [
-        "kubectl wait --for=condition=Established crd/applications.argoproj.io --timeout=180s",
-        "kubectl wait --for=condition=Established crd/appprojects.argoproj.io --timeout=180s",
-        "bash '${get_parent_terragrunt_dir()}/../scripts/ci/terragrunt-current-main.sh'",
-        "kubectl apply -f '${local.self_management_project_manifest}'",
-        "bash '${get_parent_terragrunt_dir()}/../scripts/ci/terragrunt-current-main.sh'",
-        "kubectl apply -f '${local.workloads_project_manifest}'",
-        "bash '${get_parent_terragrunt_dir()}/../scripts/ci/terragrunt-current-main.sh'",
-        "kubectl apply -f '${local.self_management_application_manifest}'",
-      ]),
-    ]
-  }
 }
 
 inputs = {

@@ -534,6 +534,13 @@ The recovery command uses a temporary loopback Argo API with explicit namespace
 and Kubernetes context: CLI v3.3.6 ignores `--kube-context` during `--core`
 startup. This transport does not edit kubeconfig and is stopped on exit.
 See [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/README.md).
+The sync request uses the Application's declared targets. For an automated
+application, Argo CD checks those target strings before resolving revisions,
+so requesting an explicit Git SHA for a `main` source fails. The helper's
+preflight and postflight detect current-main drift and require the exact
+resolved revision. These checks cannot lock the branch during the sync.
+The postflight comparison accepts Argo CD's omission of an empty
+`directory.jsonnet` default on the fixed values-reference source.
 
 Grafana receives `harbor_vulnerability_critical_total` from the repository-owned
 Harbor vulnerability collector. It queries only completed scan summaries for the
@@ -1495,3 +1502,42 @@ pins the agent, Envoy, and generic operator from chart 1.20.5. The protected
 mirror workflow uses the fixed `cilium` scope and verifies the complete
 authenticated Harbor pulls before the chart can be registered. Image publication
 does not change the active CNI.
+
+## Cleanuparr image prerequisite
+
+The [Cleanuparr inventory](../../scripts/config/harbor-cleanuparr-images.json)
+pins upstream 2.11.3 by its amd64/arm64 index digest. The protected mirror
+workflow's fixed `cleanuparr` scope checks the exact catalog entry before
+credentials and verifies the complete authenticated Harbor pull. Publish it
+before the consuming application reaches main; this catalog preparation
+changes no live workload or media. See the
+[publication runbook](../../docs/harbor-image-mirroring.md#cleanuparr-publication-scope).
+
+## Core recovery placement
+
+[Multus](../../clusters/homelab/platform/multus/multus.yaml) uses the exact
+digest-pinned Harbor image with `IfNotPresent` in both containers. This lets
+a rebooted worker start pod networking from its retained CRI cache when
+Harbor core is waiting for a pod sandbox on the same worker. Verify the
+cached image on each node before maintenance and retain the independent
+bootstrap path for empty caches.
+
+[Harbor values](../../clusters/homelab/apps/harbor/values.yaml) pin the custom
+core to `zimaboard-0` with the existing `IfNotPresent` policy. November 30
+read-only inspection found the desired digest cached on that Ready node while
+core on `zimaboard-1` could not pull it from the unavailable registry. This
+placement preserves the image and state; verify core readiness and the registry
+authentication response after reconciliation. A reset or cleared cache still
+requires independent recovery material; this does not establish cold bootstrap.
+See [bootstrap and recovery](../../docs/harbor-image-mirroring.md#bootstrap-and-recovery).
+
+
+## Media backup image prerequisite
+
+The [media backup inventory](../../scripts/config/harbor-media-backup-images.json)
+contains immutable multi-platform images for Maintainerr, Restic, the AWS Roles
+Anywhere credential helper, and static BusyBox musl. The fixed `media-backup`
+publication scope checks all four exact entries against the full inventory and
+verifies complete authenticated Harbor pulls. The
+[publication runbook](../../docs/harbor-image-mirroring.md#media-backup-publication-scope)
+keeps this prerequisite separate from the consuming workload deployment.

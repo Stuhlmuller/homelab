@@ -145,7 +145,7 @@ class PrivatePlanStageTest(unittest.TestCase):
         workflow = WORKFLOW.read_text()
         scope = textwrap.dedent(workflow.split(
             "      - name: Detect Live Terragrunt Plan Scope\n", 1)[1]
-            .split("\n      - name: Install Nix\n", 1)[0]
+            .split("\n  terragrunt-plan:\n", 1)[0]
             .split("        run: |\n", 1)[1])
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -165,13 +165,14 @@ class PrivatePlanStageTest(unittest.TestCase):
             self.assertIn("Unable to determine live Terragrunt plan scope", result.stderr)
             self.assertFalse(output.exists())
 
-    def test_provider_cache_contract_rejects_state_paths_and_extra_credentials(self):
+    def test_workflow_contract_rejects_unsafe_cache_and_missing_static_checks(self):
         source = HELPER.with_name("offline-checks.sh").read_text()
         gate = source.split('echo "::group::Terragrunt pull request gate"', 1)[1]
         gate = gate.split("scope_body_sha256=", 1)[0]
         original = json.loads(subprocess.check_output(
             ["yq", "-o=json", ".", str(WORKFLOW)], text=True))
-        for mutation in (None, "path", "action", "credentials"):
+        validation_workflow = WORKFLOW.with_name("validate.yml")
+        for mutation in (None, "path", "action", "credentials", "non-main-base", "static-checks-skipped"):
             with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as tmp:
                 document = json.loads(json.dumps(original))
                 cache = next(step for step in document["jobs"]["terragrunt-plan"]["steps"]
@@ -182,9 +183,19 @@ class PrivatePlanStageTest(unittest.TestCase):
                     cache["uses"] = "actions/cache@main"
                 elif mutation == "credentials":
                     cache["env"] = {"EXTRA_CREDENTIAL": "fixture"}
+                elif mutation == "non-main-base":
+                    job = document["jobs"]["terragrunt-plan"]
+                    job["if"] = job["if"].replace("github.base_ref == 'main' && ", "")
                 target = Path(tmp) / ".github/workflows/terragrunt-plan.yml"
                 target.parent.mkdir(parents=True)
                 target.write_text(json.dumps(document))
+                validation = validation_workflow.read_text()
+                if mutation == "static-checks-skipped":
+                    validation = validation.replace(
+                        "- name: Run Static Checks\n        if: github.event_name == 'pull_request'",
+                        "- name: Run Static Checks\n        if: github.event_name == 'push'",
+                    )
+                target.with_name(validation_workflow.name).write_text(validation)
                 result = subprocess.run(["bash", "-euo", "pipefail", "-c", gate],
                                         cwd=tmp, capture_output=True, text=True, timeout=15)
                 self.assertEqual(result.returncode == 0, mutation is None, result.stderr)

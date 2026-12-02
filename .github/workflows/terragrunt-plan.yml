@@ -16,8 +16,8 @@ env:
   KUBE_API_SERVER_URL: https://kubernetes-api-ci.stinkyboi.com
 
 jobs:
-  static-policy:
-    name: Static Policy And Security Checks
+  plan-scope:
+    name: Terragrunt Plan Scope
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -70,32 +70,14 @@ jobs:
             echo "No live Terragrunt plan inputs changed; skipping Octelium, Kubernetes, and OpenTofu plan steps."
           fi
 
-      - name: Install Nix
-        uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
-        with:
-          enable_kvm: false
-          github_access_token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Run Static Checks
-        run: |
-          git fetch --no-tags origin main
-          cache_policy="${RUNNER_TEMP}/nix-cache-policy.json"
-          if git cat-file -e origin/main:scripts/config/nix-cache.json 2>/dev/null; then
-            git show origin/main:scripts/config/nix-cache.json >"$cache_policy"
-          else
-            # Bootstrap before the policy lands on main: build without this cache.
-            printf '%s\n' '{"url":"","publicKey":""}' >"$cache_policy"
-          fi
-          bash scripts/ci/nix-checks.sh --policy "$cache_policy"
-          nix develop --command bash scripts/ci/static-checks.sh --offline-verified
-
   terragrunt-plan:
     name: Terragrunt Plan
     if: >-
+      github.base_ref == 'main' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      needs.static-policy.outputs.requires-live-plan == 'true'
+      needs.plan-scope.outputs.requires-live-plan == 'true'
     needs:
-      - static-policy
+      - plan-scope
     concurrency:
       group: terragrunt-plan-${{ github.event.pull_request.number }}
       cancel-in-progress: false
@@ -189,23 +171,23 @@ jobs:
     # Report failed dependencies, but let superseded PR runs cancel.
     if: ${{ !cancelled() }}
     needs:
-      - static-policy
+      - plan-scope
       - terragrunt-plan
     runs-on: ubuntu-slim
     permissions: {}
     steps:
       - name: Require Applicable Checks
         env:
-          LIVE_PLAN_REQUIRED: ${{ needs.static-policy.outputs.requires-live-plan }}
-          RUNTIME_CHECK_REQUIRED: ${{ needs.static-policy.outputs.requires-runtime-check }}
+          LIVE_PLAN_REQUIRED: ${{ needs.plan-scope.outputs.requires-live-plan }}
+          RUNTIME_CHECK_REQUIRED: ${{ needs.plan-scope.outputs.requires-runtime-check }}
           LIVE_PLAN_RESULT: ${{ needs.terragrunt-plan.result }}
-          STATIC_RESULT: ${{ needs.static-policy.result }}
-          TRUSTED_HEAD: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+          SCOPE_RESULT: ${{ needs.plan-scope.result }}
+          TRUSTED_HEAD: ${{ github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository }}
         run: |
           set -euo pipefail
 
-          test "${STATIC_RESULT}" = "success" || {
-            echo "::error::Static policy and security checks ended ${STATIC_RESULT}."
+          test "${SCOPE_RESULT}" = "success" || {
+            echo "::error::Terragrunt plan scope detection ended ${SCOPE_RESULT}."
             exit 1
           }
           case "${LIVE_PLAN_REQUIRED}" in

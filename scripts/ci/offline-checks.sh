@@ -117,6 +117,9 @@ python3 -I scripts/ci/octelium-harbor-reconcile-test.py
 python3 -I scripts/ci/octelium-langfuse-reconcile-test.py
 python3 -I scripts/ci/octelium-bazarr-reconcile-test.py
 python3 -I scripts/ci/bazarr-bootstrap-test.py
+python3 -I scripts/ci/cleanuparr-bootstrap-test.py
+node --test scripts/ci/maintainerr-bootstrap-test.mjs
+python3 -I scripts/ci/media-backup-test.py
 python3 -I scripts/ci/nas-media-permissions-test.py
 python3 -I scripts/ci/arr-playback-policy-test.py
 python3 -I scripts/ci/harbor-bootstrap-test.py
@@ -932,9 +935,10 @@ echo "::endgroup::"
 
 echo "::group::Terragrunt pull request gate"
 yq -o=json '.' .github/workflows/terragrunt-plan.yml |
-  jq -e '
-    [.jobs["static-policy"].steps[] | select(.id == "live-plan-scope")] as $scope |
-    [.jobs["static-policy"].steps[] | select(.name == "Run Static Checks")] as $conftest |
+  jq -e --slurpfile validation <(yq -o=json '.' .github/workflows/validate.yml) '
+    $validation[0] as $validate |
+    $validate.jobs.repo as $repo |
+    [.jobs["plan-scope"].steps[] | select(.id == "live-plan-scope")] as $scope |
     [.jobs["terragrunt-plan"].steps[] | select(.name == "Cache Terragrunt Providers")] as $provider_cache |
     [.jobs["terragrunt-plan"].steps[] | select(.name == "Verify Live Plan Inputs")] as $plan_inputs |
     [.jobs["terragrunt-plan"].steps[] | select(.name == "Configure AWS Credentials")] as $aws_credentials |
@@ -943,27 +947,34 @@ yq -o=json '.' .github/workflows/terragrunt-plan.yml |
     .on.pull_request.types == ["opened", "synchronize", "reopened", "ready_for_review", "edited"] and
     .on.pull_request.paths == null and
     .concurrency == null and
-    (.jobs | keys | sort) == ["static-policy", "terragrunt-gate", "terragrunt-plan"] and
-    .jobs["static-policy"].permissions == {"contents": "read"} and
-    .jobs["static-policy"].steps[0].with["fetch-depth"] == 0 and
-    .jobs["static-policy"].outputs["requires-live-plan"] == "${{ steps.live-plan-scope.outputs.requires-live-plan }}" and
+    (.jobs | keys | sort) == ["plan-scope", "terragrunt-gate", "terragrunt-plan"] and
+    .jobs["plan-scope"].permissions == {"contents": "read"} and
+    .jobs["plan-scope"].steps[0].with["fetch-depth"] == 0 and
+    .jobs["plan-scope"].outputs["requires-live-plan"] == "${{ steps.live-plan-scope.outputs.requires-live-plan }}" and
     ($scope | length) == 1 and
     $scope[0].env.BASE_REF == "${{ github.base_ref }}" and
     ($scope[0].run | type) == "string" and
-    ($conftest | length) == 1 and
-    ($conftest[0].run | contains("bash scripts/ci/nix-checks.sh --policy")) and
-    ($conftest[0].run | contains("git show origin/main:scripts/config/nix-cache.json")) and
-    .jobs["terragrunt-plan"].needs == ["static-policy"] and
+    ([.jobs["plan-scope"].steps[].name] == ["Check Out Repository", "Detect Live Terragrunt Plan Scope"]) and
+    $validate.on.pull_request == .on.pull_request and
+    $repo.if == null and $repo.needs == null and
+    ([$repo.steps[] | select(.name == "Verify Offline Nix Checks" or .name == "Run Static Checks" or .name == "Restore Nix Store Cache")] |
+      length == 3 and
+      .[0].name == "Verify Offline Nix Checks" and .[0].if == null and
+      (.[0].run | contains("bash scripts/ci/nix-checks.sh --policy") and
+        contains("git show origin/main:scripts/config/nix-cache.json")) and
+      .[1].name == "Run Static Checks" and .[1].if == "github.event_name == '\''pull_request'\''" and
+      .[1].run == "nix develop --command bash scripts/ci/static-checks.sh --offline-verified" and
+      .[2].name == "Restore Nix Store Cache") and
+    .jobs["terragrunt-plan"].needs == ["plan-scope"] and
     .jobs["terragrunt-plan"].concurrency == {
       "group": "terragrunt-plan-${{ github.event.pull_request.number }}",
       "cancel-in-progress": false,
       "queue": "max"
     } and
-    .jobs["static-policy"].concurrency == null and
+    .jobs["plan-scope"].concurrency == null and
     .jobs["terragrunt-gate"].concurrency == null and
-    (.jobs["terragrunt-plan"].if |
-      contains("github.event.pull_request.head.repo.full_name == github.repository") and
-      contains("needs.static-policy.outputs.requires-live-plan == '\''true'\''")) and
+    .jobs["terragrunt-plan"].if == "github.base_ref == '\''main'\'' && github.event.pull_request.head.repo.full_name == github.repository && needs.plan-scope.outputs.requires-live-plan == '\''true'\''" and
+    .jobs["terragrunt-gate"].steps[0].env.TRUSTED_HEAD == "${{ github.base_ref == '\''main'\'' && github.event.pull_request.head.repo.full_name == github.repository }}" and
     .jobs["terragrunt-plan"].environment == {"name": "homelab-plan"} and
     .jobs["terragrunt-plan"].permissions == {
       "contents": "read",
@@ -998,7 +1009,7 @@ yq -o=json '.' .github/workflows/terragrunt-plan.yml |
     (. | tostring | contains("pull-requests") | not) and
     ([.jobs | to_entries[] | select(.value.environment != null) | .key]) == ["terragrunt-plan"] and
     .jobs["terragrunt-gate"].if == "${{ !cancelled() }}" and
-    .jobs["terragrunt-gate"].needs == ["static-policy", "terragrunt-plan"] and
+    .jobs["terragrunt-gate"].needs == ["plan-scope", "terragrunt-plan"] and
     .jobs["terragrunt-gate"].permissions == {} and
     .jobs["terragrunt-gate"].environment == null and
     (.jobs["terragrunt-gate"] | tostring | contains("secrets") | not) and
@@ -1006,7 +1017,7 @@ yq -o=json '.' .github/workflows/terragrunt-plan.yml |
     (.jobs["terragrunt-gate"].steps[0].run | type) == "string"
   ' >/dev/null
 scope_body_sha256="$(
-  yq -r '.jobs."static-policy".steps[] | select(.id == "live-plan-scope") | .run' \
+  yq -r '.jobs."plan-scope".steps[] | select(.id == "live-plan-scope") | .run' \
     .github/workflows/terragrunt-plan.yml |
     sha256sum |
     cut -d' ' -f1
@@ -1020,7 +1031,7 @@ gate_body_sha256="$(
   echo "Live-plan scope body changed; review it and update its exact security hash." >&2
   exit 1
 }
-[[ "$gate_body_sha256" == "a763f0da3abffbde191ffb2c3d55fbc561c90b2b7f7a42f52a601de47d0d8194" ]] || {
+[[ "$gate_body_sha256" == "daf49edfc832bd4d292ec88853fe1eac7b2399f950bc527962c94c03dd8ab0ad" ]] || {
   echo "Terragrunt gate body changed; review it and update its exact security hash." >&2
   exit 1
 }
@@ -1133,7 +1144,7 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/terragrunt-apply-request.yml:request' \
     '.github/workflows/terragrunt-apply.yml:static-policy' \
     '.github/workflows/terragrunt-apply.yml:terragrunt-apply' \
-    '.github/workflows/terragrunt-plan.yml:static-policy' \
+    '.github/workflows/terragrunt-plan.yml:plan-scope' \
     '.github/workflows/terragrunt-plan.yml:terragrunt-gate' \
     '.github/workflows/terragrunt-plan.yml:terragrunt-plan' \
     '.github/workflows/validate.yml:cache-publish' \
@@ -1188,7 +1199,7 @@ done <<'EOF'
 .github/workflows/entra-oidc-verify.yml 9e88a954b35170d65ee55ebec2abf383a3cdb9f30509b06fd7d9cac490423685
 .github/workflows/codeql.yml 914692d49c9564653987f570756add39880fcf6a4eb8a08b4d6ecec217992f0d
 .github/workflows/harbor-core-images.yml d9acd1981aec36e8e86d369c66e3b59e3653a12c990e3e6192da92bcf2e6ff9f
-.github/workflows/harbor-mirror.yml 1d44af2b65217d8f70136b446bc46c3137efb13c0a796ab35dc96bd05f7d6ce9
+.github/workflows/harbor-mirror.yml 8bd281deede34a6472127f99174bbb8431304fc2d6196d173a1194f4cbee4f0c
 .github/workflows/harbor-native-chainguard-receipt-provenance.yml 02b894878aa7b4a6d165f1e5d91cf659e7206a5bd8f33ccb64892373c612fa38
 .github/workflows/harbor-native-chainguard-receipt.yml c388da307b80856bdc992369e74a450c77624ddcd4e209fd41390baf592d3220
 .github/workflows/langfuse-postgres-checkpoint.yml 594136a7804846bcf9f4e4ad9b95db47446b43f89901eeb1b1e1471140e5ed42
@@ -1199,18 +1210,18 @@ done <<'EOF'
 .github/workflows/openclaw-enterprise-model-credential.yml c94744c908c8da44e1501d68f2f83f59492be0fec4924d4a340441857af63cdb
 .github/workflows/openclaw-enterprise-operations.yml 15074fd51c980e62338639d41ef2b0ac09613cba27ab561bba38c0e1a04bfcc9
 .github/workflows/openclaw-enterprise-startup.yml 2a84a47c8bd3b343fd2fa31714ac243f887fc711a199d0c2919b176223f7ee0a
-.github/workflows/platform-maintenance.yml d02b6e219e8aa0202b5ae3c329c273750ed527ce5e613be29a91188a260432a4
+.github/workflows/platform-maintenance.yml 5c0b58b083778f8ecd1bf265720a8a4b49ab97dab48ceb8cb489f7046fb1337f
 .github/workflows/nofx-registry-credential.yml 026cb29a63d09d80e2d2308a560acb9d262be3521d24678c231b47e83ddff43f
 .github/workflows/litellm-provider-credential.yml 3c9489d59a7e73e752b90a4c958f44b7359171c2962896b2a18f214520d8ca55
 .github/workflows/mastodon-public-dns.yml 6278bb9a41e6f1dd341f35c46472bafe017093530bf7168725e289ab313ac4f1
 .github/workflows/mastodon-smtp-credential.yml e657363617c24f329ddd2a51182a0e6b2e1a2dfc2731a79d477f49859bb6ff2b
 .github/workflows/n8n-paired-checkpoint.yml 6607fb9af089a18a067ce3f6783b425382c0740cfeb60e0dcd27de4d20477227
-.github/workflows/octelium-private-kubernetes-apply.yml 46d6cc499a0f292ca8fca194dbff9d348fdf80e7c32030c5652c2b97155699c5
+.github/workflows/octelium-private-kubernetes-apply.yml e80beae6f8b959749ae0f190bd3679b54a10e5a50d0fc9663178e310a16d0493
 .github/workflows/release.yml be119321ff94766bf7dd072f8a9b1893721a9d414e3857089f000412176fdce6
 .github/workflows/terragrunt-apply-request.yml 73a3bd6646a40f67f6d646e5d5bc1f55d884f4d813411c549711366f2df8c30c
 .github/workflows/terragrunt-apply.yml 82a15380671c63e01cf4f248811c86ea65f92431497d3fd8d9d6c6282ee051c3
-.github/workflows/terragrunt-plan.yml 76647c8179253683f7e7a81db24daf38934fe808333fcb3da31a169c62f6f1af
-.github/workflows/validate.yml 50e9d83a4d18230371dbca7b84c5167f0b97f33c93ce121dfb7a31c05cd32ee2
+.github/workflows/terragrunt-plan.yml 56a2c40f51c121e71b1efd26af54511e8b5b19925133f1e611e5b1d20b29eb1f
+.github/workflows/validate.yml b3f6043ac9b0b6faf8ac2b6f686a650d8523660c570c1311d697e5ac71829b9a
 EOF
 echo "::endgroup::"
 
@@ -1538,11 +1549,12 @@ yq -o=json '.' .github/workflows/octelium-private-kubernetes-apply.yml |
     (.jobs.reconcile | tostring | contains("kubectl") | not) and
     ($catalog_steps[0].run | contains("terragrunt") | not)
   ' >/dev/null
+sha256sum --check --status <<<'c283bf8f43c12e6575232996917d105ef5ffe46b3e94fd5137c333aef7b31a30  scripts/ci/protected-octelium-tailnet.sh'
 bash -n \
   scripts/ci/octelium-private-kubernetes-apply.sh \
   scripts/octelium-private-kubernetes-credential.sh
 [[ "$(sha256sum scripts/ci/octelium-private-kubernetes-apply.sh | cut -d' ' -f1)" == \
-  "4937adc1a5f41201c17e83fc777ac0e76a5678a93bd1c8d9d5fccef697d364af" ]] || {
+  "649d50e12073fe6d601076fd7daa40d020cfb2e0049fe95a4cfec3fcd984512d" ]] || {
   echo "Octelium private Kubernetes apply helper changed; review its exact security hash." >&2
   exit 1
 }

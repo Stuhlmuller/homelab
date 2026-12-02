@@ -25,7 +25,7 @@ Use this feature description with `$speckit-specify`. The [decision](decision.md
 ## Evidence to carry forward
 
 - `scripts/config/tailscale-private-dns.json` declares 27 names; `clusters/homelab/apps/traefik/routes.yaml` declares 28 routers. Neither count proves current live DNS state.
-- `clusters/homelab/apps/compass/ingress-discovery.yaml` is catalog discovery, not an application traffic route. Do not treat every Ingress as an approved private DNS source.
+- [historical Compass discovery Ingress](https://github.com/Stuhlmuller/homelab/blob/3cd0e81e1fad60102e0635fafaea85dbf00dc489/clusters/homelab/apps/compass/ingress-discovery.yaml) was used only for catalog discovery. Do not treat every Ingress as an approved private DNS source.
 - `IaC/modules/tailscale-access/main.tf` declares tailnet policy and identity, but no current repository-owned nameserver setting was found. The specification needs a declarative ownership boundary for that desired state.
 - `clusters/homelab/apps/traefik/CUTOVER.md` distinguishes ingress preflight from DNS cutover and includes client HTTPS, Fleet, Harbor node pulls, native API, and public callback checks. `clusters/homelab/apps/octelium-public/configmap.yaml` still declares public routes for the apex and Cordium wildcard; their off-tailnet use needs explicit acceptance before DNS retirement.
 - [Tailscale split DNS](https://tailscale.com/docs/reference/dns-in-tailscale) sends matching suffix queries to a restricted resolver; the docs do not promise fallback to public DNS for missing names. [ExternalDNS Service source](https://kubernetes-sigs.github.io/external-dns/v0.21.0/docs/sources/service/) needs an approved hostname source and a tailnet-reachable target.
