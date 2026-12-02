@@ -1,3 +1,8 @@
+# Retired delivery evidence retained in Git history
+/docs/evidence/local-path-provisioner-rebuild-2026-11-02.json
+/specs/20261115-185603-adguard-tailnet-dns/checkpoints/draft-delivery-scheduling.md
+/specs/20261115-185603-adguard-tailnet-dns/checkpoints/analyze-source-preparation.md
+
 # Local .terraform directories
 .terraform/
 
