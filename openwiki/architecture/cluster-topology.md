@@ -334,6 +334,12 @@ gets pod state through CRI sandbox and container lists, not CNI. No controlled
 reproduction ties the limit to the worker hang, and rollback would remove its
 burst-memory protection while restarting the thick daemon.
 
+Multus uses `IfNotPresent` for its digest-pinned Harbor image in both
+containers. A warm worker can start its CNI from the local image cache when
+Harbor Core is unavailable and needs Multus to create its own Pod sandbox.
+Check that each node reports the pinned Harbor reference before maintenance.
+A cold node still needs registry access to fetch the image.
+
 `kube-multus-ds` uses `system-node-critical` to prevent ordinary pods from
 starving node CNI on a recovered or saturated worker. This follows Kubernetes
 [critical DaemonSet guidance](https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/#how-daemon-pods-are-scheduled),
