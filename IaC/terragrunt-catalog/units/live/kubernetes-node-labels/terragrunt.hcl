@@ -22,9 +22,6 @@ inputs = {
     zimaboard-1 = {
       "octelium.com/override-gw-ip" = "10.1.0.201"
     }
-    zimaboard-2 = {
-      "octelium.com/override-gw-ip" = "10.1.0.202"
-    }
   }
   node_labels = {
     zimaboard-0 = {
@@ -35,8 +32,7 @@ inputs = {
       "octelium.com/node-mode-cordium"      = ""
       "octelium.com/node-mode-dataplane"    = ""
     }
-    zimaboard-2 = {
-      "octelium.com/node-mode-dataplane" = ""
-    }
+    # Keep ownership while the third worker lacks gateway memory headroom.
+    zimaboard-2 = {}
   }
 }

@@ -97,21 +97,11 @@ jobs:
           primary-key: nix-develop-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
           restore-prefixes-first-match: nix-develop-${{ runner.os }}-
 
-      - name: Verify Current Main Commit Before Credentials
+      - name: Verify Publication Source Before Credentials
         env:
-          ACTUAL_REF: ${{ github.ref }}
-          ACTUAL_SHA: ${{ github.sha }}
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           IMAGE_SCOPE: ${{ inputs.image_scope || 'all' }}
-        run: |
-          set -euo pipefail
-          case "$IMAGE_SCOPE" in all|fleet|bazarr|mastodon|traefik|chainguard|harbor|renovate|n8n|dns|litellm|prometheus|immich|uptime-kuma|adguard|cilium|kagent|image-updater-canary|bazel-cache|home-assistant|homepage|affine|argocd|cleanuparr|media-backup) ;; *) exit 2 ;; esac
-          test "${ACTUAL_REF}" = refs/heads/main
-          [[ "${ACTUAL_SHA}" =~ ^[0-9a-f]{40}$ ]]
-          test "${ACTUAL_SHA}" = "${EXPECTED_SHA}"
-          test "$(git rev-parse HEAD)" = "${ACTUAL_SHA}"
-          current_main_sha="$(git ls-remote https://github.com/Stuhlmuller/homelab.git refs/heads/main | cut -f1)"
-          test "${ACTUAL_SHA}" = "${current_main_sha}"
+        run: bash scripts/ci/harbor-publication-source.sh "$IMAGE_SCOPE"
 
       - name: Install Verified Tailscale Client
         run: |
@@ -253,7 +243,7 @@ jobs:
           esac
           EOF
           then
-            if [[ -f "$public_status" ]] && sha256sum --check --status <<<'36a4827c249486dfc47cfaf0e8201bb66f6ce07c7739ff066e80aa26a06ef5b6  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+            if [[ -f "$public_status" ]] && sha256sum --check --status <<<'b1581b74ef666b8fc090055908f41544510ae09ebeaaeb38a04c7684ed797054  scripts/ci/harbor-publish.sh' 2>/dev/null; then
               cat "$public_status"
             fi
             echo "::error::Harbor mirror failed; private transport and registry output withheld."

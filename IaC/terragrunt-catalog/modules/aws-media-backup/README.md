@@ -1,7 +1,7 @@
 # Media backup storage and workload identity
 
-This module owns a private, versioned S3 repository and a dedicated IAM Roles
-Anywhere identity. Kubernetes workloads authenticate with rotating X.509 leaf
+The bucket declaration has been removed for retirement. The operator unit
+still owns the dedicated IAM Roles Anywhere identity. Kubernetes workloads authenticate with rotating X.509 leaf
 certificates; no IAM user or static AWS access key is created.
 
 ```hcl

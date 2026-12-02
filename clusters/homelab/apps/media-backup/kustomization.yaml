@@ -5,7 +5,6 @@ resources:
   - externalsecret.yaml
   - identity.yaml
   - networkpolicy.yaml
-  - initialize-job.yaml
   - backup-cronjob.yaml
 configMapGenerator:
   - name: media-backup-script

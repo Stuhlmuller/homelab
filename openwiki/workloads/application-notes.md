@@ -66,11 +66,17 @@ image summary with the digest in the
 
 ## Kiali retirement
 
-Argo CD prunes the Kiali custom resource when the chart disables CR creation.
-The operator remains running to finalize that deletion, and Uptime Kuma
-monitors the operator during this stage. Verify the server Deployment and
-Service are absent before removing the operator registration. See the
-[rollback and teardown runbook](../../docs/rollback-argocd-apps.md).
+The media-backup Application uses Argo CD's cascading deletion finalizer for
+retirement. Apply the [Application unit](../../IaC/homelab/us-west-2/apps/media-backup/stack.hcl)
+and verify its live finalizer before removing the unit. The media PVCs belong
+to other Applications.
+
+<!-- uptime-kuma-retired: kiali -->
+
+The Kiali server and operator are removed from desired state along with their
+routes and access rules. Uptime Kuma retains a paused workload monitor for
+history. Prometheus continues scraping Istio through the
+[Istio PodMonitors](../../clusters/homelab/apps/prometheus/istio-podmonitors.yaml).
 
 ### Historical mesh visibility incidents
 

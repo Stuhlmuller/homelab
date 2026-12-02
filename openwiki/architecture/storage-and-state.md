@@ -68,6 +68,8 @@ verified:
 
 # Storage And State
 
+During retirement GitOps suspends the media upload schedule and removes the initialization hook. The [operator unit](../../IaC/terragrunt-catalog/units/operator/media-backup-storage/terragrunt.hcl) checks the AWS destination and stopped writers before draining versions and applying the dedicated bucket deletion plan.
+
 The [media cloud backup](../../docs/media-cloud-backup.md) adds a dedicated,
 versioned S3 repository for read-only QNAP movies/TV snapshots. Restic uses
 certificate federation through IAM Roles Anywhere, with hourly sessions and
@@ -207,6 +209,22 @@ Removing a device profile does not erase historical backups or revoke the
 AirVPN key; protect those backups as credential-bearing data.
 
 Kubernetes persistent storage is backed by a QNAP NFS export.
+
+The [QNAP PVC canary](../../clusters/homelab/platform/storage/qnap-pvc-canary.yaml)
+runs hourly in `storage` with its own `nfs-default` claim. The writer runs on
+`zimaboard-0` and the reader runs on `zimaboard-1`. The writer
+syncs and atomically publishes the payload. The reader verifies the checksum
+against its declared writer and schedule, checks the NAS guest identity
+(`65534:65534`) and mode `0600`, then removes the test file. Each CronJob
+has one pod so the Descheduler preflight can reserve both memory budgets.
+
+Use `kubectl -n storage get pvc qnap-pvc-canary` and inspect the bound PV's NFS
+server and path. Find the latest `qnap-pvc-canary-reader` Job with
+`kubectl -n storage get jobs` and read its Pod log for both worker names.
+A pass proves cross-worker visibility and basic file permissions for this claim.
+Databases and other application state need their own recovery and filesystem
+compatibility tests before a cutover. Suspend both CronJobs through GitOps to
+stop new probes while investigating a failure.
 
 | Setting        | Value                  |
 | -------------- | ---------------------- |
@@ -349,6 +367,9 @@ ready, but they must not be treated as production-ready until:
 ## Stateful Apps
 
 AFFiNE declares one app replica and one replica each for PostgreSQL and Redis.
+Its [paired checkpoint](../../docs/affine-checkpoint.md) stages a GitOps writer
+fence and verifies versioned database, blob and config captures before migration.
+The reader component stays outside the active application by default.
 All four existing PVCs are retained. Dispatcharr now declares one app and
 one dedicated PostgreSQL replica for IPTV-org USA setup, reusing its two retained
 PVCs. No durable data is removed. See [Monitoring Resource Requests](../operations/monitoring-resource-requests.md)
@@ -594,6 +615,35 @@ local receipt files alone do not qualify. This is a prepared path, not a
 deployed backup or a DuckDB reopen proof. No WAL file is changed or store
 writer resumed by this stage. See the [workload runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/octelium-enterprise/README.md#dormant-resource-store-capture-stage).
 
+The separate operator `octelium-rscstore-backup` unit declares a dedicated
+`homelab-octelium-rscstore-backup` GitHub OIDC role. Configure the
+`octelium-rscstore-backup` GitHub environment to allow deployments only from
+`main` before enabling credentialed publication. The role can check bucket
+versioning and encryption, read explicit object versions, and conditionally
+create SSE-KMS objects under `applications/octelium-rscstore/`. Retrieval can
+discover the current version of a `complete.json` marker or a preflight
+receipt and uses explicit version IDs for downloads. Publication records the version ID returned by
+each successful conditional creation before verifying that version.
+
+The [Octelium Resource Store Backup workflow](../../.github/workflows/octelium-rscstore-backup.yml)
+uses a clean exact-`main` checkout. Its dedicated environment supplies
+`OCTELIUM_RSCSTORE_BACKUP_ROLE_ARN` and scoped Kubernetes, native Talos relay,
+and Talos mTLS credentials. `preflight` runs with one desired writer replica
+and a ready read-only inspector. Its API, kubelet, and Talos checks must agree
+on the writer identity and report either a ready container or a verified
+crash loop. It discovers and verifies the bound storage UIDs inside
+the protected job, then retains them in its versioned private S3 receipt. It
+also checks live transport, private runner disk, and encrypted readback.
+Preserve a working rollback route and verify successful preflight with current
+storage before merging the fence. After the fence reconciles to exact `main`,
+dispatch `backup` with the successful preflight run ID. It checks unchanged
+backup code and the receipt's source SHA, run ID, and four-hour age limit.
+The backup then verifies live PVC and PV UIDs against the receipt before
+reading the volume. It stores the
+verified archive and fresh extraction proof in S3. GitHub logs report the
+source revision and result. Archive contents, storage UIDs, and object versions
+remain in private receipts.
+
 AFFiNE Redis deliberately disables AOF and RDB persistence and uses node-local
 `emptyDir` storage, matching the upstream deployment's ephemeral Redis model.
 This prevents per-second AOF `fsync` calls and snapshot/AOF rewrite bursts from
@@ -762,6 +812,12 @@ bounded health timeout remains necessary even though NFS is no longer in that
 path.
 The first scheduled NFS archive, `20260731T103003Z.tar.gz`, completed and passed
 the CronJob's archive listing validation.
+
+The retained `deluge-config-qnap` claim provides an independent restore target.
+The Deployment and daily backup still use `deluge-config-local` as their
+source. Before switching, restore with the deployed Deluge image and verify
+config ownership, torrent and fast-resume state, and startup latency on QNAP.
+Keep the original config and archive claims for recovery.
 
 During torrent-catalog rebuilding, the
 [recovery script](../../clusters/homelab/apps/deluge/recover-torrent-catalog.py)

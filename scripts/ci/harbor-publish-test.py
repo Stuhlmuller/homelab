@@ -25,6 +25,8 @@ class HarborPublicationGates(unittest.TestCase):
         for directory in ("scripts/ci", "scripts/config", "clusters/homelab/apps/harbor", "bin", "home", "runner"):
             (self.root / directory).mkdir(parents=True)
         shutil.copyfile(ROOT / "scripts/ci/harbor-publish.sh", self.root / "scripts/ci/harbor-publish.sh")
+        shutil.copyfile(ROOT / "scripts/ci/harbor-publication-source.sh",
+                        self.root / "scripts/ci/harbor-publication-source.sh")
         shutil.copyfile(ROOT / "scripts/ci/cordium-publication-source.sh",
                         self.root / "scripts/ci/cordium-publication-source.sh")
         shutil.copyfile(ROOT / "clusters/homelab/apps/harbor/signing-job.yaml",
@@ -65,6 +67,7 @@ class HarborPublicationGates(unittest.TestCase):
             "GITHUB_REF": "refs/heads/main",
             "GITHUB_SHA": SHA,
             "GITHUB_EVENT_NAME": "workflow_dispatch",
+            "GITHUB_WORKFLOW_REF": "Stuhlmuller/homelab/.github/workflows/harbor-mirror.yml@refs/heads/main",
             "GITHUB_STEP_SUMMARY": str(self.root / "summary"),
             "GITHUB_OUTPUT": str(self.root / "outputs"),
             "EXPECTED_SHA": SHA,
@@ -72,9 +75,13 @@ class HarborPublicationGates(unittest.TestCase):
             "KUBE_API_SERVER_URL": "https://kubernetes-api-ci.stinkyboi.com",
         }
         self.executable("uname", "printf '%s\\n' Linux\n")
-        self.executable("git", f"printf '%s\\n' {SHA}\n")
+        self.git_current_main()
         for command in ("aws", "skopeo", "regctl", "docker", "kubectl", "sudo", "curl", "cosign"):
             self.executable(command, f"printf '%s\\n' {command} >>'{self.calls}'\nexit 97\n")
+
+    def git_current_main(self):
+        self.executable("git", f'if [ "$1" = ls-remote ]; then printf "%s\trefs/heads/main\n" {SHA}; '
+                        f'else printf "%s\\n" {SHA}; fi\n')
 
     def executable(self, name, body):
         script = self.root / "bin" / name
@@ -218,7 +225,7 @@ class HarborPublicationGates(unittest.TestCase):
                         missing_error="manifest unknown", registries=("docker.io", "quay.io"),
                         source_error="toomanyrequests", destination_error="502 Bad Gateway",
                         core=False, cordium=False, enterprise=False,
-                        forward_start_delay=0, canary=False, home_assistant=False, mirror_names=None):
+                        forward_start_delay=0, canary=False, home_assistant=False, mirror_names=None, deluge=False):
         """Replace service clients and runner sudo; never modify real host routing."""
         manifests = {}
         names = ["homelab-harbor-core"] if core else ["homelab-nofx-backend", "homelab-nofx-frontend"]
@@ -231,6 +238,9 @@ class HarborPublicationGates(unittest.TestCase):
             self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/cordium-runner-publish.yml@refs/heads/main"
             self.executable("git", f'if [ "$1" = ls-remote ]; then printf "%s\\trefs/heads/main\\n" {SHA}; '
                             f'else printf "%s\\n" {SHA}; fi\n')
+        if deluge:
+            names = ["homelab-deluge-vpn"]
+            self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/deluge-vpn-image.yml@refs/heads/main"
         if enterprise:
             names = ["homelab-oce-controller", "homelab-oce-runtime", "homelab-oce-cli",
                      "homelab-oce-operator"]
@@ -780,8 +790,10 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
                     self.executable("git", f"""if [ "$1" = ls-remote ]; then
   if [ -e {str(checked_main)!r} ]; then printf '%s\n' {'0' * 40}; exit 0; fi
   touch {str(checked_main)!r}
+  printf '%s\trefs/heads/main\n' {SHA}
+else
+  printf '%s\n' {SHA}
 fi
-printf '%s\n' {SHA}
 """)
                     result = self.run_helper("mirror-image-updater-canary", tailnet=True)
                     self.assertNotEqual(result.returncode, 0, "main advanced before the alias write")
@@ -789,7 +801,7 @@ printf '%s\n' {SHA}
                     self.assertFalse(published.exists())
                     self.assertFalse(any(args[:2] == ["image", "copy"] for args in self.calls_for("regctl")))
                     self.calls.write_text("")
-                    self.executable("git", f"printf '%s\n' {SHA}\n")
+                    self.git_current_main()
                 result = self.run_helper("mirror-image-updater-canary", tailnet=True)
                 self.assertEqual(result.returncode, 0, result.stderr + self.public_status)
                 copies = [args for args in self.calls_for("skopeo") if args[0] == "copy"]
@@ -884,7 +896,6 @@ printf '%s\n' {SHA}
         self.assertNotIn("3305291fc9fa1b53196e21567a97f4c51e3a38bdc4e19704e38a551ee7712cd8",
                          json.dumps(catalog))
         self.assertIn("bash scripts/ci/harbor-publish.sh mirror-litellm", workflow)
-        self.assertIn("all|fleet|bazarr|mastodon|traefik|chainguard|harbor|renovate|n8n|dns|litellm|prometheus|immich|uptime-kuma|adguard|cilium|kagent|image-updater-canary|bazel-cache|home-assistant|homepage|affine|argocd|cleanuparr|media-backup)", workflow)
 
     def test_litellm_scope_rejects_tampering_before_credentials(self):
         source = "ghcr.io/berriai/litellm-database@sha256:2791e3241d7fa59ad942c54c237fb0d53a140b52fad2bd4b40c14a873dbc14a8"
@@ -909,7 +920,6 @@ printf '%s\n' {SHA}
         self.assertEqual(selected, {"images": [{"source": source}]})
         self.assertIn(selected["images"][0], catalog["images"])
         self.assertIn("bash scripts/ci/harbor-publish.sh mirror-prometheus", workflow)
-        self.assertIn("all|fleet|bazarr|mastodon|traefik|chainguard|harbor|renovate|n8n|dns|litellm|prometheus|immich|uptime-kuma|adguard|cilium|kagent|image-updater-canary|bazel-cache|home-assistant|homepage|affine|argocd|cleanuparr|media-backup)", workflow)
 
     def test_prometheus_scope_rejects_tampering_and_invalid_dispatch_before_credentials(self):
         source = "quay.io/prometheus/prometheus:v3.11.3-distroless@sha256:cff72a3f49918f41c4b5c8a6174dd8433036bebf7878120da538b3720ba3fa0d"
@@ -1217,7 +1227,6 @@ printf '%s\n' {SHA}
         self.assertEqual(selected, {"images": [{"source": source}]})
         self.assertIn(selected["images"][0], catalog["images"])
         self.assertIn("bash scripts/ci/harbor-publish.sh mirror-uptime-kuma", workflow)
-        self.assertIn("all|fleet|bazarr|mastodon|traefik|chainguard|harbor|renovate|n8n|dns|litellm|prometheus|immich|uptime-kuma|adguard|cilium|kagent|image-updater-canary|bazel-cache|home-assistant|homepage|affine|argocd|cleanuparr|media-backup)", workflow)
 
     def test_uptime_kuma_scope_rejects_tampering_and_invalid_dispatch_before_credentials(self):
         source = "docker.io/louislam/uptime-kuma:2.5.11@sha256:7554dba313c84e44fee921ef3b5626ba1c711e412e82815e8c957517026112a9"
@@ -1256,7 +1265,6 @@ printf '%s\n' {SHA}
         for entry in selected["images"]:
             self.assertIn(entry, catalog["images"])
         self.assertIn("bash scripts/ci/harbor-publish.sh mirror-adguard", workflow)
-        self.assertIn("all|fleet|bazarr|mastodon|traefik|chainguard|harbor|renovate|n8n|dns|litellm|prometheus|immich|uptime-kuma|adguard|cilium|kagent|image-updater-canary|bazel-cache|home-assistant|homepage|affine|argocd|cleanuparr|media-backup)", workflow)
 
     def test_adguard_scope_rejects_tampering_and_invalid_dispatch_before_credentials(self):
         source = 'docker.io/adguard/adguardhome:v0.107.80@sha256:e2e1b48c832f7705be915873f95de0d5114de573736441d7f2923a8a6293027c'
@@ -1327,7 +1335,7 @@ printf '%s\n' {SHA}
         self.assert_mirror_copy_credentials(copies)
         self.assert_cleaned()
 
-    def test_mirror_requires_current_main_dispatch_before_credentials(self):
+    def test_mirror_requires_exact_dispatch_context_before_credentials(self):
         for key, value in (("GITHUB_EVENT_NAME", "push"), ("GITHUB_REF", "refs/heads/test"),
                            ("EXPECTED_SHA", "b" * 40)):
             with self.subTest(key=key):
@@ -2504,6 +2512,23 @@ printf '%s\n' {SHA}
         self.assertEqual(len(self.calls_for("cosign")), 2)
         self.assert_cleaned()
 
+    def test_deluge_publication_uses_only_the_signed_runtime_digest(self):
+        self.transport_mocks(deluge=True)
+        result = self.run_helper(mode="publish-deluge-vpn")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        digest = self.published_digests["homelab-deluge-vpn"]
+        repository = "harbor.stinkyboi.com/homelab/homelab-deluge-vpn"
+        self.assertEqual((self.root / "outputs").read_text(), f"image={repository}:homelab-{SHA}@{digest}\n")
+        self.assertEqual([args[-1] for args in self.calls_for("cosign")], [f"{repository}@{digest}"])
+        self.assert_cleaned()
+
+    def test_deluge_publication_refuses_unrelated_workflow_and_implicit_push(self):
+        self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/nofx-images.yml@refs/heads/main"
+        self.rejected(mode="publish-deluge-vpn")
+        self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/deluge-vpn-image.yml@refs/heads/main"
+        self.env["GITHUB_EVENT_NAME"] = "push"
+        self.rejected(mode="publish-deluge-vpn")
+
     def test_cordium_push_cannot_reach_credentials_or_publication(self):
         self.env["GITHUB_EVENT_NAME"] = "push"
         self.rejected(mode="publish-cordium")
@@ -2818,7 +2843,9 @@ class TailnetMirrorWorkflow(unittest.TestCase):
             "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-mirror.yml"),
         ], text=True))
         steps = {s["name"]: s for s in workflow["jobs"]["mirror"]["steps"]}
-        phases = ["Verify Current Main Commit Before Credentials", "Install Verified Tailscale Client",
+        self.assertEqual(steps["Verify Publication Source Before Credentials"]["run"].strip(),
+                         'bash scripts/ci/harbor-publication-source.sh "$IMAGE_SCOPE"')
+        phases = ["Verify Publication Source Before Credentials", "Install Verified Tailscale Client",
                   "Join Production Tailnet", "Configure AWS Credentials", "Copy And Verify Fixed Public Digests",
                   "Leave Production Tailnet"]
         self.assertEqual([name for name in steps if name in phases], phases)
@@ -2906,26 +2933,25 @@ class MirrorWorkflowStatusPin(unittest.TestCase):
             self.assertIn(digest, (ROOT / name).read_text())
 
 
-class CordiumPublicationSource(unittest.TestCase):
+class PublicationSourceFixture(unittest.TestCase):
     def setUp(self):
-        temporary = tempfile.TemporaryDirectory(prefix="cordium-publication-source-")
+        temporary = tempfile.TemporaryDirectory(prefix="publication-source-")
         self.addCleanup(temporary.cleanup)
-        root = Path(temporary.name)
-        self.main = root / "main"
+        self.main = Path(temporary.name) / "main"
         self.main.mkdir()
-        self.checkout = root / "checkout"
+        self.checkout = self.main.with_name("checkout")
         self.env = dict(os.environ, GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL="/dev/null")
         self.git(self.main, "init", "--initial-branch=main")
-        self.commit("flake.lock", "pinned source")
+
+    def check_out(self, workflow):
         self.sha = self.git(self.main, "rev-parse", "HEAD").strip()
-        self.git(root, "clone", "--depth=1", self.main.as_uri(), str(self.checkout))
+        self.git(self.main.parent, "clone", "--depth=1", self.main.as_uri(), str(self.checkout))
         self.git(self.checkout, "config", f"url.{self.main.as_uri()}.insteadOf",
                  "https://github.com/Stuhlmuller/homelab.git")
         self.env.update(GITHUB_ACTIONS="true", GITHUB_REPOSITORY="Stuhlmuller/homelab",
                         GITHUB_REF="refs/heads/main", GITHUB_SHA=self.sha,
                         EXPECTED_SHA=self.sha, GITHUB_EVENT_NAME="workflow_dispatch",
-                        GITHUB_WORKFLOW_REF="Stuhlmuller/homelab/.github/workflows/"
-                                            "cordium-runner-publish.yml@refs/heads/main")
+                        GITHUB_WORKFLOW_REF=f"Stuhlmuller/homelab/.github/workflows/{workflow}@refs/heads/main")
 
     def git(self, cwd, *args):
         return subprocess.check_output(
@@ -2939,6 +2965,12 @@ class CordiumPublicationSource(unittest.TestCase):
         target.write_text(contents)
         self.git(self.main, "add", "--", path)
         self.git(self.main, "commit", "-m", "update " + path)
+
+class CordiumPublicationSource(PublicationSourceFixture):
+    def setUp(self):
+        super().setUp()
+        self.commit("flake.lock", "pinned source")
+        self.check_out("cordium-runner-publish.yml")
 
     def verify(self):
         return subprocess.run(["bash", str(ROOT / "scripts/ci/cordium-publication-source.sh")],
@@ -2973,6 +3005,95 @@ class CordiumPublicationSource(unittest.TestCase):
         self.assertIn("no longer an ancestor", result.stderr)
         self.env["EXPECTED_SHA"] = "0" * 40
         self.assertIn("Invalid Cordium publication dispatch context", self.verify().stderr)
+
+
+class HarborPublicationSource(PublicationSourceFixture):
+    def setUp(self):
+        super().setUp()
+        for entry in (
+            ".github/workflows/harbor-mirror.yml", ".checkov.yaml", "flake.nix", "flake.lock",
+            "scripts/ci/harbor-publication-source.sh", "scripts/ci/harbor-publish.sh",
+            "scripts/ci/harbor-publish-test.py", "scripts/ci/install-kubeconfig.sh",
+            "scripts/ci/harbor-encrypt-diagnostic.py", "scripts/ci/nix-checks.sh",
+            "scripts/ci/static-checks.sh", "scripts/ci/offline-checks.sh",
+            "scripts/config/nix-cache.json", "scripts/config/harbor-images.json",
+            "scripts/config/harbor-n8n-images.json", "scripts/config/harbor-image-updater-canary.json",
+            "policy/workflows.rego",
+        ):
+            target = self.main / entry
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("reviewed input\n")
+        self.git(self.main, "add", "--all")
+        self.git(self.main, "commit", "-m", "reviewed publication inputs")
+        self.check_out("harbor-mirror.yml")
+
+    def verify(self, scope="n8n"):
+        return subprocess.run(["bash", str(ROOT / "scripts/ci/harbor-publication-source.sh"), scope],
+                              cwd=self.checkout, env=self.env, capture_output=True, text=True, timeout=10)
+
+    def test_unchanged_inputs_allow_ancestor_without_moving_shallow_checkout(self):
+        self.assertEqual(self.git(self.checkout, "rev-parse", "--is-shallow-repository").strip(), "true")
+        self.assertEqual(self.verify().returncode, 0)
+        self.commit("clusters/homelab/apps/unrelated/deployment.yaml", "unrelated deployment")
+        self.commit("scripts/config/harbor-renovate-images.json", "unrelated scope")
+        result = self.verify()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.git(self.checkout, "rev-parse", "HEAD").strip(), self.sha)
+        self.assertEqual(self.verify("all").returncode, 0)
+
+    def test_changed_publisher_policy_or_catalog_requires_redispatch(self):
+        for path in (".github/workflows/harbor-mirror.yml", "scripts/ci/harbor-publication-source.sh",
+                     "scripts/ci/harbor-publish.sh", "scripts/ci/install-kubeconfig.sh", "flake.lock",
+                     "scripts/config/nix-cache.json", "policy/workflows.rego",
+                     "scripts/config/harbor-images.json", "scripts/config/harbor-n8n-images.json"):
+            with self.subTest(path=path):
+                self.commit(path, "updated publication input")
+                result = self.verify()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("publication inputs changed", result.stderr)
+                self.git(self.main, "reset", "--hard", self.sha)
+
+    def test_missing_scope_and_rewritten_main_fail_closed(self):
+        self.commit("README.md", "unrelated change")
+        result = self.verify("homepage")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("inputs are missing", result.stderr)
+        self.git(self.main, "checkout", "--orphan", "rewritten")
+        self.commit("README.md", "new branch")
+        self.git(self.main, "branch", "-M", "main")
+        result = self.verify()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("no longer a proven ancestor", result.stderr)
+
+    def test_guard_supports_every_fixed_workflow_scope(self):
+        workflow = json.loads(subprocess.check_output([
+            "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-mirror.yml"),
+        ], text=True))
+        scopes = workflow["on"]["workflow_dispatch"]["inputs"]["image_scope"]["options"]
+        for scope in scopes:
+            with self.subTest(scope=scope):
+                result = self.verify(scope)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_canary_and_dispatch_identity_remain_exact(self):
+        self.assertEqual(self.verify("image-updater-canary").returncode, 0)
+        self.commit("README.md", "unrelated change")
+        self.assertIn("mutable canary requires the exact current main commit",
+                      self.verify("image-updater-canary").stderr)
+        for key, wrong in (
+            ("EXPECTED_SHA", "0" * 40),
+            ("GITHUB_EVENT_NAME", "push"),
+            ("GITHUB_REF", "refs/heads/other"),
+            ("GITHUB_WORKFLOW_REF", "Stuhlmuller/homelab/.github/workflows/other.yml@refs/heads/main"),
+        ):
+            with self.subTest(key=key):
+                original = self.env[key]
+                self.env[key] = wrong
+                self.assertIn("Invalid Harbor mirror dispatch context", self.verify().stderr)
+                self.env[key] = original
+        self.assertEqual(self.verify("unknown").returncode, 2)
+        self.git(self.checkout, "commit", "--allow-empty", "-m", "incorrect checkout")
+        self.assertIn("checkout differs from the dispatch commit", self.verify().stderr)
 
 
 if __name__ == "__main__":

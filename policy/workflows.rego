@@ -254,7 +254,7 @@ approved_platform_maintenance if {
 	static := input.jobs["static-policy"]
 	count(object.keys(static)) == 4
 	static.name == "Validate Platform Stage Source"
-	static.permissions == {"contents": "read"}
+	static.permissions == {"actions": "read", "contents": "read"}
 	static["runs-on"] == "ubuntu-24.04"
 	count(static.steps) == 4
 	count(object.keys(static.steps[0])) == 3
@@ -263,7 +263,8 @@ approved_platform_maintenance if {
 	trim(static.steps[0].run, "\n") == platform_maintenance_dispatch_check
 	static.steps[1] == platform_maintenance_static_checkout
 	static.steps[2] == platform_maintenance_install_nix
-	count(object.keys(static.steps[3])) == 2
+	count(object.keys(static.steps[3])) == 3
+	static.steps[3].env == platform_maintenance_static_env
 	static.steps[3].name == "Run Static Checks"
 	trim(static.steps[3].run, "\n") == platform_maintenance_static_checks
 	job := input.jobs.maintenance
@@ -342,10 +343,15 @@ if [ "$RUN_STAGE" = ownership-approve ]; then
   test "$GITHUB_RUN_ATTEMPT" = 1
 fi`
 
-platform_maintenance_static_checks := `git fetch --no-tags origin main
-cache_policy="${RUNNER_TEMP}/nix-cache-policy.json"
-git show origin/main:scripts/config/nix-cache.json >"$cache_policy"
-bash scripts/ci/nix-checks.sh --policy "$cache_policy"
+platform_maintenance_static_env := {"GH_TOKEN": "${{ github.token }}", "RUN_STAGE": "${{ inputs.stage }}"}
+
+platform_maintenance_static_checks := `if [[ "$RUN_STAGE" != cilium-route-preflight ]] ||
+  ! bash scripts/ci/reuse-main-offline-validation.sh; then
+  git fetch --no-tags origin main
+  cache_policy="${RUNNER_TEMP}/nix-cache-policy.json"
+  git show origin/main:scripts/config/nix-cache.json >"$cache_policy"
+  bash scripts/ci/nix-checks.sh --policy "$cache_policy"
+fi
 nix develop --command bash scripts/ci/static-checks.sh --offline-verified
 nix develop --command python3 -I scripts/ci/platform-maintenance-stage-test.py`
 
@@ -1142,7 +1148,7 @@ case "$IMAGE_SCOPE" in
 esac
 EOF
 then
-  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'36a4827c249486dfc47cfaf0e8201bb66f6ce07c7739ff066e80aa26a06ef5b6  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'b1581b74ef666b8fc090055908f41544510ae09ebeaaeb38a04c7684ed797054  scripts/ci/harbor-publish.sh' 2>/dev/null; then
     cat "$public_status"
   fi
   echo "::error::Harbor mirror failed; private transport and registry output withheld."
@@ -1246,7 +1252,7 @@ approved_tailnet_harbor_mirror if {
 	# Normalize YAML 1.1 event-key spelling without accepting mixed aliases.
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "8a3e76e1d81421de08996266f5c908e9ed2094ce71eb71c120ccb719f4892fa0"
+	crypto.sha256(json.marshal(canonical)) == "6b6f51e1b4c65b37cdd3d27254e387706b9f28b9f18358514ce37b30fbafdda2"
 }
 
 tailnet_workflow_requested if {

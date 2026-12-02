@@ -72,6 +72,15 @@ revisions.
 The bootstrap chart carries a revision annotation on the application-controller
 Pod so command-parameter changes restart the controller and take effect.
 
+Bootstrap Helm declares `argocd-cmd-params-cm` with both command parameters.
+It retains `Prune=false` and `IgnoreExtraneous` to protect the live ConfigMap
+as the self-management Application stops declaring it. The static gate
+checks the values and annotations in the pinned chart, verifies the controller
+restart marker and rejects a second ConfigMap in the self-management render.
+The handoff starts with a protected bootstrap apply of both source declarations.
+Verify the live Helm ownership, parameters, annotations, and controller health
+before removing the self-management copy.
+
 Terragrunt and private-access catalog applies reuse [Deployment Checks](../../.github/workflows/deployment-checks.yml)
 to validate the exact current `main` checkout before production access.
 Protected apply uses the existing deployment commands and their exit codes.
@@ -320,7 +329,11 @@ uses `--filter-affected` and `--filter-allow-destroy` to plan from the last succ
 revision. It checks the saved plan's JSON against current Conftest policy
 before applying the same binary plan. Previously unencrypted records require
 the adoption described in the [state encryption guide](../../docs/state-encryption.md).
-Existing policy gates protect retained secret and backup data.
+Existing policy gates protect retained secret and backup data. A
+`retire_argocd_app` dispatch targets one removed Application. Its saved plan
+may delete only that registration, and an existing Application must have the
+Argo CD cascading-deletion finalizer. The dispatch leaves the full-apply
+checkpoint in place.
 
 ## CI unit selection
 

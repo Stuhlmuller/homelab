@@ -64,66 +64,37 @@ the entire library. There are no lifecycle expiration rules or automatic
 `forget`/`prune` jobs. Versioning also retains overwritten versions and lock
 delete markers; reviewing their cost is separate from deleting media backups.
 
-## Deploy
+## Retire the dedicated repository
 
-First merge and successfully publish the fixed `media-backup` Harbor image
-scope. Merge consuming manifests only after that publication. The XERJ peer
-corpus was unavailable on this executor; implementation references were the
-pinned Restic/MinIO and AWS helper source plus official AWS documentation.
-
-Use an administrator's existing federated AWS session for the operator unit;
-do not give the workload CI role IAM administration. From reviewed current
-`main`, with the normal private `~/.kube/config` present:
+The reviewed operator unit now plans removal of the bucket. Use the repository
+dev shell and the operator's existing federated AWS session with the homelab
+kubeconfig at `~/.kube/config`. Generate and initialize the operator unit:
 
 ```sh
 nix develop
-terragrunt --working-dir IaC stack generate
-umask 077
-backup_plan_dir=$(mktemp -d /tmp/media-backup-plan.XXXXXX)
-backup_unit=IaC/homelab/us-west-2/operator/media-backup-storage
-terragrunt --working-dir "$backup_unit" init
-terragrunt --working-dir "$backup_unit" plan -out "$backup_plan_dir/plan.out"
-terragrunt --working-dir "$backup_unit" --log-disable show -json \
-  "$backup_plan_dir/plan.out" > "$backup_plan_dir/plan.json"
-conftest test --policy policy "$backup_plan_dir/plan.json"
-# Review this private plan, then apply those exact bytes.
-terragrunt --working-dir "$backup_unit" apply "$backup_plan_dir/plan.out"
-rm -rf -- "$backup_plan_dir"
+terragrunt --working-dir IaC/homelab/us-west-2/operator stack generate
+terragrunt --working-dir IaC/homelab/us-west-2/operator/media-backup-storage init
 ```
 
-Keep plan/state output private: it can contain the CA and encryption password.
-Then dispatch **Terragrunt Apply** for `maintainerr` and `media-backup`, each
-bound to exact current `main`. Application initialization opens an existing
-repository, or initializes only on Restic's specific missing-repository exit
-code 10. It backs up a small receipt, restores it with verification and compares
-the contents before enabling the scheduled workload.
-
-Full backups start through the native daily schedule at 05:30
-America/Los_Angeles, with overlapping scheduled jobs forbidden. The first full
-upload may take days; its maximum duration is seven
-days. Only completed snapshots protect the captured files. Missing/empty media
-mounts, unreadable files and credential failures fail the job. On the first UTC
-day of each month, the completed backup is followed by sampled data verification
-and a fresh restore probe. The [operator helper](../scripts/media-cloud-backup.py)
-can check read-only media access and an encrypted restore with a short `probe`
-job, or run cloud-only sampled verification with `verify`, through the reviewed
-CronJob template. For example, from the clean reviewed checkout:
+From clean current main, save a private OpenTofu plan and inspect its changes.
+Applying that exact plan through Terragrunt runs the unit's retirement hook.
+This step permanently removes the repository.
 
 ```sh
-python3 -I scripts/media-cloud-backup.py probe
-python3 -I scripts/media-cloud-backup.py probe --execute --expected-sha FULL_MAIN_SHA
+umask 077
+plan_dir=$(mktemp -d)
+unit=IaC/homelab/us-west-2/operator/media-backup-storage
+terragrunt --working-dir "$unit" plan -out "$plan_dir/retire.tfplan"
+terragrunt --working-dir "$unit" apply "$plan_dir/retire.tfplan"
 ```
 
-The preview is read-only. Execution refuses a stale/dirty checkout or an active
-backup Job. Kubernetes does not add manually created Jobs to the CronJob's
-active list, so `Forbid` cannot prevent their overlap with a scheduled upload.
-The helper therefore refuses manual full backups unless the schedule was
-explicitly suspended through GitOps. Leave it suspended until that manual upload
-finishes. Normal initial uploads use the daily schedule. Probe and verification
-jobs do not advance backup freshness; the source probe checks a readable sample
-from each media mount and restores a small receipt, not a full media snapshot.
-Restic repository locks also prevent unsafe concurrent operations.
-Its retained Kubernetes logs contain outcomes, not keys.
+The hook checks the exact saved plan, live CronJob, Jobs and Pods before
+emptying the bucket. It checks the AWS account and bucket region and binds
+every S3 request to the expected owner. It aborts incomplete uploads and
+removes versions and delete markers. OpenTofu applies the validated plan.
+A partial S3 failure stops the apply. Generate a fresh plan before retrying.
+Deleted backups cannot be recovered. Verify absence with an owner-scoped
+S3 HeadBucket request and distinguish a 404 from an access error.
 
 Kuma tracks successful daily snapshots with a 36-hour freshness threshold. It
 will report the initial upload as pending/unhealthy until it completes. An

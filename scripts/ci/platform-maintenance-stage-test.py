@@ -29,6 +29,56 @@ class PlatformStageTests(unittest.TestCase):
         pins = re.findall(rf"sha256sum --check --status <<<'([0-9a-f]{{64}})  {script}'", workflow)
         self.assertEqual(pins, [hashlib.sha256(STAGE.read_bytes()).hexdigest()])
 
+    def test_offline_validation_reuse_is_bound_to_main_push_job_and_attempt(self):
+        verifier = ROOT / "scripts/ci/reuse-main-offline-validation.sh"
+        repo = "Stuhlmuller/homelab"
+        run = {"id": 123, "run_attempt": 2, "repository": {"full_name": repo},
+               "head_repository": {"full_name": repo}, "head_sha": SHA,
+               "head_branch": "main", "event": "push", "path": ".github/workflows/validate.yml",
+               "status": "completed", "conclusion": "success"}
+        step = {"name": "Verify Offline Nix Checks", "status": "completed", "conclusion": "success"}
+        job = {"name": "repo", "run_id": 123, "head_sha": SHA,
+               "status": "completed", "conclusion": "success", "steps": [step]}
+        cases = (
+            ("success", {}, {}, 0, True),
+            ("wrong head", {"head_sha": "b" * 40}, {}, 0, False),
+            ("PR run", {"event": "pull_request"}, {}, 0, False),
+            ("wrong branch", {"head_branch": "feature"}, {}, 0, False),
+            ("fork run", {"head_repository": {"full_name": "fork/homelab"}}, {}, 0, False),
+            ("wrong workflow", {"path": ".github/workflows/elsewhere.yml"}, {}, 0, False),
+            ("failed run", {"conclusion": "failure"}, {}, 0, False),
+            ("wrong job run", {}, {"run_id": 222}, 0, False),
+            ("wrong job head", {}, {"head_sha": "b" * 40}, 0, False),
+            ("missing step", {}, {"steps": []}, 0, False),
+            ("skipped step", {}, {"steps": [dict(step, conclusion="skipped")]}, 0, False),
+            ("API error", {}, {}, 1, False),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            gh = path / "gh"
+            gh.write_text(
+                '#!/bin/sh\n'
+                'case "$*" in\n'
+                '  *"/actions/workflows/validate.yml/runs "*) cat "$RUN_JSON"; exit "$RUN_EXIT";;\n'
+                '  *"/actions/runs/123/attempts/2/jobs?per_page=100") cat "$JOBS_JSON";;\n'
+                '  *) exit 2;;\n'
+                'esac\n'
+            )
+            gh.chmod(0o700)
+            runs, jobs = path / "runs.json", path / "jobs.json"
+            for name, run_override, job_override, api_exit, valid in cases:
+                with self.subTest(case=name):
+                    runs.write_text(json.dumps({"workflow_runs": [run | run_override]}))
+                    jobs.write_text(json.dumps({"jobs": [job | job_override]}))
+                    env = dict(os.environ, PATH=f"{path}:{os.environ['PATH']}",
+                               GITHUB_ACTIONS="true", GITHUB_REF="refs/heads/main",
+                               GITHUB_REPOSITORY=repo, GITHUB_SHA=SHA,
+                               RUN_JSON=str(runs), JOBS_JSON=str(jobs), RUN_EXIT=str(api_exit))
+                    result = subprocess.run(["bash", str(verifier)], env=env,
+                                            capture_output=True, text=True, timeout=5)
+                    self.assertEqual(result.returncode == 0, valid, result.stderr)
+                    self.assertEqual("/actions/runs/123/attempts/2" in result.stdout, valid)
+
     def run_stage(self, stage, canary_node=None):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)

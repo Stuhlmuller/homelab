@@ -547,38 +547,11 @@ spec:
   displayName: Homelab demo
   mode: WEB
   port: 80
+  deployment:
+    replicas: 2
   config:
     upstream:
       url: http://octelium-demo.octelium-client.svc.cluster.local:8080
----
-kind: Service
-metadata:
-  name: kiali
-spec:
-  displayName: Kiali
-  isPublic: true
-  mode: WEB
-  port: 80
-  authorization:
-    policies:
-      - homelab-human-web-access
-  config:
-    upstream:
-      url: https://istio-ingressgateway.istio-system.svc.cluster.local:443
-    tls:
-      insecureSkipVerify: true
-    http:
-      header:
-        forwardedMode: TRANSPARENT
-        host:
-          value: kiali.stinkyboi.com
-        addRequestHeaders:
-          - key: X-Forwarded-Host
-            value: kiali.stinkyboi.com
-          - key: X-Forwarded-Port
-            value: "443"
-          - key: X-Forwarded-Proto
-            value: https
 ---
 kind: Service
 metadata:

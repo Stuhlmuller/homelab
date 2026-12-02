@@ -102,7 +102,7 @@ They create:
 - Clientless `KUBERNETES` Service `kubernetes-api-ci`, forwarding to
   `https://10.1.0.199:6443` for CI Kubernetes API access.
 - Public `WEB` Services `affine`, `argocd`, `bazarr`, `compass`, `deluge`, `dispatcharr`,
-  `grafana`, `kiali`, `litellm`, `langfuse`, `n8n`, `nofx`, `openclaw`,
+  `grafana`, `litellm`, `langfuse`, `n8n`, `nofx`, `openclaw`,
   `policy-bot`, `prowlarr`, `radarr`, and `sonarr`. Their public FQDNs are the
   existing app hostnames, such as `https://grafana.stinkyboi.com`.
 - Bazarr's public `WEB` Service at `https://bazarr.stinkyboi.com` requires
@@ -124,7 +124,10 @@ They create:
   workspace access and WORKLOAD User `homelab-cordium-agent` for agent API
   automation through Cordium's package-managed API, plus the matching
   `cordium-users` and `cordium-agents` Groups those Users reference.
-- WEB Service `homelab-demo.homelab` for service-proxy smoke tests.
+- WEB Service `homelab-demo.homelab` with two proxy replicas for service-proxy
+  smoke tests. With at least two Ready dataplane gateways, verify that the
+  Service has two Ready endpoints on distinct workers and that an authenticated
+  request through the demo route succeeds.
 
 The Enterprise console hostname `https://console.stinkyboi.com` is not an
 Octelium app catalog Service. The public tunnel forwards it to the Istio
@@ -980,6 +983,11 @@ README documents that exact legacy Service. Legacy retirement is limited to
 private TCP port 443 routed through the Istio ingress gateway. It verifies the
 pinned CLI, transport, live identity and contract, deletes that exact Service,
 and checks absence. Already absent succeeds.
+
+For the Kiali retirement in #2111, use the full removal SHA
+`438de0c76d7a71f7a71cebba905eb5c502bb84c8`. The helper reads the Kiali
+README immediately before #1959 removed nested READMEs. That revision documents
+the exact `kiali.homelab` Service.
 
 For a future private app removal, change the Traefik route and approved Service
 hostname annotation together, then verify the resolver removes its locally
