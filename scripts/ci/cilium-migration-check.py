@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import ipaddress
 import json
+import re
 from pathlib import Path
 import subprocess
 import tarfile
@@ -110,12 +111,14 @@ def install_flannel_plugins(directory):
 
 
 def install_multus(kubectl):
-    manifest = (ROOT / "clusters/homelab/platform/multus/multus.yaml").read_text()
-    manifest = manifest.replace(
-        "harbor.stinkyboi.com/mirror/ghcr.io/k8snetworkplumbingwg/",
-        "ghcr.io/k8snetworkplumbingwg/",
-    )
-    run(*kubectl, "apply", "-f", "-", input=manifest)
+    manifest = ROOT / "clusters/homelab/platform/multus/multus.yaml"
+    run(*kubectl, "apply", "-f", str(manifest))
+    daemonset = json.loads(run(*kubectl, "-n", "kube-system", "get", "ds/kube-multus-ds", "-o", "json"))
+    template = daemonset["spec"]["template"]["spec"]
+    images = [container["image"] for container in template["initContainers"] + template["containers"]]
+    if not all(re.fullmatch(r"ghcr\.io/k8snetworkplumbingwg/multus-cni:[^@]+@sha256:[0-9a-f]{64}", image)
+               for image in images):
+        raise ValueError("Multus bootstrap containers require digest-pinned upstream images")
     run(*kubectl, "wait", "--for=condition=Established",
         "crd/network-attachment-definitions.k8s.cni.cncf.io", "--timeout=60s")
     run(*kubectl, "-n", "kube-system", "rollout", "status", "ds/kube-multus-ds", "--timeout=180s")

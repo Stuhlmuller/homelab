@@ -765,13 +765,11 @@ Bring up networking, DNS, secret management, ingress, Harbor and its retained
 storage, restore or republish the catalog, verify complete authenticated Harbor pulls, then enable
 strict mirrors. Preserve upstream references and recovery material.
 
-The system-node-critical Multus DaemonSet uses `IfNotPresent` for its
-digest-pinned installer and daemon. This lets kubelet start Multus from the
-retained CRI cache after a reboot while Harbor core waits for pod networking.
-Verify the exact Harbor image reference and digest in each node's
-`talosctl image list` before maintenance. After recovery, verify Multus
+The system-node-critical Multus DaemonSet uses the same upstream GHCR digest
+with `IfNotPresent` for its installer and daemon. A warm node can use its
+retained CRI cache. A cold node must be able to reach GHCR independently
+because Harbor core needs pod networking. After recovery, verify Multus
 readiness on every node and an HTTP 401 registry authentication challenge.
-Use the independent bootstrap path when the pinned image is absent.
 
 Harbor core is pinned to `zimaboard-0`, where the deployed custom core digest
 was present in the node image inventory during the November 30 recovery.
