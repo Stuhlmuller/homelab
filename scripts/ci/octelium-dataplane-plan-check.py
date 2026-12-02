@@ -23,6 +23,21 @@ def additions(plan):
     )
 
 
+def gateway_template(daemonset):
+    if daemonset is not None:
+        return daemonset["spec"]["template"]
+    bootstrap = Path(__file__).resolve().parents[1] / "octelium-cluster-bootstrap.sh"
+    CHECKS["require"]('version="0.35.0"' in bootstrap.read_text().splitlines(),
+                      "bootstrap_gateway_budget_requires_review")
+    # Genesis v0.35.0 creates this gateway after the labels are applied.
+    # octelium/octelium@5e4eb3e36911ba4f66f5f43df2cc4b264211c4ce
+    # cluster/genesis/genesis/components/{common,gwagent}.go
+    return {"spec": {"nodeSelector": {LABEL: ""}, "containers": [{
+        "name": "octelium-gwagent", "resources": {"requests": {"memory": "5Mi"},
+                                                "limits": {"memory": "1200Mi"}},
+    }]}}
+
+
 def verify(node, pods, summary, template, now):
     name = node["metadata"]["name"]
     conditions = {condition["type"]: condition for condition in node["status"]["conditions"]}
@@ -60,8 +75,9 @@ def main(path):
         return
     CHECKS["require"](set(nodes) <= CHECKS["NODES"] - {"acer"}, "unexpected_dataplane_node")
     read = CHECKS["read_json"]
-    ds = read("-n", "octelium", "get", "daemonset", "octelium-gwagent", "-o", "json")
-    template = ds["spec"]["template"]
+    daemonset = read("-n", "octelium", "get", "daemonset", "octelium-gwagent",
+                     "--ignore-not-found", "-o", "json")
+    template = gateway_template(daemonset)
     CHECKS["require"](template["spec"].get("nodeSelector", {}).get(LABEL) == "", "unexpected_gateway_selector")
     for name in nodes:
         node = read("get", "node", name, "-o", "json")

@@ -99,6 +99,20 @@ class Activation(unittest.TestCase):
         change["change"]["after"]["labels"] = {}
         self.assertEqual(gate["additions"](plan), [])
 
+    def test_dataplane_first_install_uses_pinned_gateway_budget(self):
+        gate = runpy.run_path(str(Path(__file__).with_name("octelium-dataplane-plan-check.py")))
+        template = gate["gateway_template"](None)
+        live = {"spec": {"template": {"spec": {"containers": []}}}}
+        self.assertIs(gate["gateway_template"](live), live["spec"]["template"])
+        nodes, _, _, _, _, summaries = fixture()
+        worker = next(node for node in nodes if node["metadata"]["name"] == "zimaboard-2")
+        summary = summaries["zimaboard-2"]
+        summary["node"]["memory"]["availableBytes"] = 1200 * MIB
+        gate["verify"](worker, [], summary, template, NOW)
+        summary["node"]["memory"]["availableBytes"] -= 1
+        with self.assertRaisesRegex(ValueError, "insufficient_gateway_memory"):
+            gate["verify"](worker, [], summary, template, NOW)
+
     def test_stale_capacity_snapshot_rejected(self):
         with self.assertRaises(ValueError):
             release.fresh((NOW - timedelta(seconds=361)).isoformat(), NOW, 360)
