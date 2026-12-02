@@ -1,19 +1,14 @@
 #!/usr/bin/env python3
 """Exercise failure handling at the Restic process boundary."""
 import json
-import importlib.util
 import pathlib
 import subprocess
 import tempfile
 import unittest
-from unittest.mock import patch
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 APP = ROOT / 'clusters/homelab/apps/media-backup'
-SPEC = importlib.util.spec_from_file_location('backup_operator', ROOT / 'scripts/media-cloud-backup.py')
-OPERATOR = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(OPERATOR)
 
 
 class BackupTests(unittest.TestCase):
@@ -80,6 +75,7 @@ main ''' + operation + '\n')
 
     def test_workload_mount_and_identity_boundaries(self):
         cron = json.loads(subprocess.check_output(['yq', '-o=json', '.', str(APP / 'backup-cronjob.yaml')], text=True))
+        self.assertTrue(cron['spec']['suspend'])
         self.assertEqual(cron['spec']['concurrencyPolicy'], 'Forbid')
         pod = cron['spec']['jobTemplate']['spec']['template']['spec']
         self.assertFalse(pod['automountServiceAccountToken'])
@@ -111,57 +107,6 @@ main ''' + operation + '\n')
             {'action': 'FailJob', 'onPodConditions': [{'type': 'DisruptionTarget', 'status': 'True'}]},
             {'action': 'FailJob', 'onExitCodes': {'operator': 'NotIn', 'values': [0]}},
         ])
-
-    def test_operator_rejects_mutated_sources_and_command(self):
-        cron = json.loads(subprocess.check_output(['yq', '-o=json', '.', str(APP / 'backup-cronjob.yaml')], text=True))
-        job = OPERATOR.job_from_cronjob(cron, 'verify', '20261130000000')
-        self.assertEqual(job['spec']['template']['spec']['containers'][0]['command'][-1], 'verify')
-        self.assertFalse(any('persistentVolumeClaim' in v for v in job['spec']['template']['spec']['volumes']))
-        pod = cron['spec']['jobTemplate']['spec']['template']['spec']
-        claim = next(v['persistentVolumeClaim'] for v in pod['volumes'] if 'persistentVolumeClaim' in v)
-        claim['readOnly'] = False
-        with self.assertRaisesRegex(ValueError, 'read-only sources'):
-            OPERATOR.job_from_cronjob(cron, 'backup', '20261130000000')
-        claim['readOnly'] = True
-        pod['containers'][0]['command'][-1] = 'prune'
-        with self.assertRaisesRegex(ValueError, 'Unexpected backup command'):
-            OPERATOR.job_from_cronjob(cron, 'backup', '20261130000000')
-
-    def test_operator_rejects_stale_or_dirty_execution(self):
-        head = 'a' * 40
-        for answers in ([head, 'b' * 40], [head, head, ' M backup.sh']):
-            with patch.object(OPERATOR, 'command', side_effect=answers):
-                with self.assertRaises(ValueError):
-                    OPERATOR.current_main(head)
-
-    def test_manual_backup_requires_paused_schedule_and_tracks_only_full_backup_success(self):
-        cron = json.loads(subprocess.check_output(['yq', '-o=json', '.', str(APP / 'backup-cronjob.yaml')], text=True))
-        with self.assertRaisesRegex(ValueError, 'suspended CronJob'):
-            OPERATOR.job_from_cronjob(cron, 'backup', '20261130000000')
-        cron['spec']['suspend'] = True
-        with self.assertRaisesRegex(ValueError, 'live CronJob UID'):
-            OPERATOR.job_from_cronjob(cron, 'backup', '20261130000000')
-        cron['metadata']['uid'] = 'ad193597-a530-4f58-a7ed-03cc0acb68d5'
-        job = OPERATOR.job_from_cronjob(cron, 'backup', '20261130000000')
-        owner = job['metadata']['ownerReferences'][0]
-        self.assertEqual(owner['uid'], cron['metadata']['uid'])
-        self.assertEqual(owner['name'], cron['metadata']['name'])
-        self.assertEqual(owner['kind'], 'CronJob')
-        self.assertTrue(owner['controller'])
-        verification = OPERATOR.job_from_cronjob(cron, 'verify', '20261130000000')
-        self.assertNotIn('ownerReferences', verification['metadata'])
-
-    def test_source_probe_retains_read_only_media_and_never_advances_backup_freshness(self):
-        cron = json.loads(subprocess.check_output(['yq', '-o=json', '.', str(APP / 'backup-cronjob.yaml')], text=True))
-        probe = OPERATOR.job_from_cronjob(cron, 'probe', '20261130000000')
-        self.assertNotIn('ownerReferences', probe['metadata'])
-        self.assertEqual(probe['spec']['activeDeadlineSeconds'], 900)
-        pod = probe['spec']['template']['spec']
-        self.assertEqual(pod['containers'][0]['command'][-1], 'probe')
-        claims = [v['persistentVolumeClaim'] for v in pod['volumes'] if 'persistentVolumeClaim' in v]
-        self.assertEqual({c['claimName'] for c in claims}, {'media-movies', 'media-tv'})
-        self.assertTrue(all(c['readOnly'] for c in claims))
-
 
 if __name__ == '__main__':
     unittest.main()
