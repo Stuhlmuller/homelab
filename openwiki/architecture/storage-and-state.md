@@ -1115,6 +1115,11 @@ of recorder backend.
 
 [Immich](../../clusters/homelab/apps/immich/README.md) stores media on the retained
 QNAP claim and keeps PostgreSQL on a separate retained local volume on `acer`.
+The [retained `immich-postgres-qnap` claim](../../clusters/homelab/apps/immich/storage.yaml)
+provides a separate recovery target. Before cutover, restore a verified dump
+with the deployed PostgreSQL and VectorChord versions, check the media catalog,
+and fence database writers. After the QNAP database accepts writes, preserve
+those writes before rolling back to the original claim.
 Nightly logical dumps on the QNAP claim protect against database node loss.
 Recovery after NAS loss requires a separately stored database dump and matching
 media copy. Valkey is ephemeral and interrupted queue work may need requeuing.
