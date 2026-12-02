@@ -152,6 +152,15 @@ jobs:
       - name: Install Nix
         uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
 
+      - name: Verify Harbor admission scope
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if ! git diff --quiet "$BASE_SHA" HEAD -- clusters/homelab/platform/image-policy; then
+            nix develop --command python3 -I scripts/ci/image-rewrite-check.py --publication-base "$BASE_SHA"
+          fi
+
       - name: Verify AFFiNE Migration Checkpoint
         if: github.event_name == 'pull_request'
         env:

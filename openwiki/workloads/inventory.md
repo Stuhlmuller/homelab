@@ -767,6 +767,9 @@ uses the existing file-mounted Harbor administrator credential, and emits no
 artifact, digest, or CVE labels. The [Talos mirror rollout](../../docs/harbor-image-mirroring.md)
 covers Helm/operator-generated workloads and system images; publication must
 precede node cutover or new consumer versions.
+The scoped admission webhook rewrites newly created Octelium, monitoring and AI
+Pods. Existing Octelium service proxies pick up the reviewed image on their
+next controller-managed replacement.
 New builds use a local signing Job and the cert-manager-owned
 `harbor-image-signing` Secret; see the rollout status below.
 Its database uses retained local storage on `acer`; registry blobs and logical

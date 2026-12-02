@@ -2601,6 +2601,11 @@ is a projection, not rollout acceptance.
 
 ## Harbor OCI rollout
 
+The required repository check verifies the protected full-catalog mirror
+receipt when the [admission selector](../../clusters/homelab/platform/image-policy/image-rewrite.yaml)
+adds namespaces. A successful scoped mirror or an older publication with
+different catalog or publisher inputs fails that check.
+
 The core compatibility candidate adds `scripts/ci/harbor-core-source-test.py`
 to offline fixtures. It checks verified source preparation, patch validation,
 retained original-manager baseline, hash mismatch refusal, unexpected archive

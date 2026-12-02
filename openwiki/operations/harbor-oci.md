@@ -1412,6 +1412,15 @@ has created and metadata-verified the parameter, but it does not prove GitOps
 reconciliation, publication, or node authentication. Private `homelab` artifacts
 retain their existing authentication/signing contract.
 
+The webhook accepts a digest-only Harbor mirror reference when its repository
+and digest match a reviewed catalog entry.
+
+Argo reconciles the pinned Octelium manifests. Octelium owns the generated
+service-proxy Deployments. Their controllers pass each new Pod through the
+[admission webhook](../../clusters/homelab/platform/image-policy/image-rewrite.yaml)
+on creation. Existing Pods keep their image until normal replacement. Record
+the live image inventory and Pod readiness after reconciliation.
+
 The [first copy](https://github.com/Stuhlmuller/homelab/actions/runs/36382200622)
 and [retry](https://github.com/Stuhlmuller/homelab/actions/runs/36388691071)
 stopped during the second upstream copy used for PostgreSQL tag aliases (17.5,
