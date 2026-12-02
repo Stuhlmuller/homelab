@@ -98,7 +98,12 @@ repository, or initializes only on Restic's specific missing-repository exit
 code 10. It backs up a small receipt, restores it with verification and compares
 the contents before enabling the scheduled workload.
 
-Full backups start through the native daily schedule at 05:30
+The recovery schedule adds a 23:30 Pacific run alongside the 05:30 run.
+Remove the extra time after Kubernetes records the recovery Job. The native
+concurrency guard continues tracking any running upload through the schedule
+change.
+
+Full backups normally start through the native daily schedule at 05:30
 America/Los_Angeles, with overlapping scheduled jobs forbidden. The first full
 upload may take days; its maximum duration is seven
 days. Only completed snapshots protect the captured files. Missing/empty media
