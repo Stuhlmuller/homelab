@@ -19,10 +19,12 @@ metadata:
   namespace: storage
 data:
   probe.py: |
+    from contextlib import closing
     from datetime import datetime, timezone
     from hashlib import sha256
     import os
     from pathlib import Path
+    import sqlite3
     from stat import S_IMODE
     from sys import argv
     from time import monotonic, sleep
@@ -36,6 +38,66 @@ data:
         if writer == reader or sha256(content).digest() != sha256(expected).digest():
             raise RuntimeError("Cross-worker payload verification failed")
 
+    def wait_for_file(path, timeout=180):
+        until = monotonic() + timeout
+        while not path.exists():
+            if monotonic() >= until:
+                raise TimeoutError(f"Missing canary file: {path.name}")
+            sleep(1)
+
+    def write_probe(path, content):
+        db = path.with_suffix(".sqlite")
+        db.touch(exist_ok=False)
+        writer = sqlite3.connect(db)
+        if writer.execute("PRAGMA journal_mode=DELETE").fetchone() != ("delete",):
+            raise RuntimeError("Could not start a rollback journal")
+        writer.execute("PRAGMA synchronous=FULL")
+        writer.execute("PRAGMA cache_size=1")
+        writer.execute("CREATE TABLE probe (value TEXT, payload BLOB)")
+        writer.execute("INSERT INTO probe VALUES ('committed', zeroblob(65536))")
+        writer.commit()
+        writer.execute("BEGIN IMMEDIATE")
+        writer.execute("UPDATE probe SET value='interrupted', payload=randomblob(65536)")
+        if db.with_suffix(".sqlite-journal").stat().st_size <= 4096:
+            raise RuntimeError("Rollback journal has no page data")
+
+        pending = path.with_suffix(".pending")
+        with pending.open("xb") as output:
+            output.write(content)
+            output.flush()
+            os.fsync(output.fileno())
+        pending.replace(path)
+        wait_for_file(path.with_suffix(".lock-ok"))
+        # Leave a rollback journal for the peer and release this process's locks.
+        os._exit(0)
+
+    def verify_lock_probe(path, timeout=180):
+        db = path.with_suffix(".sqlite")
+        uri = db.as_uri() + "?mode=rw"
+        with closing(sqlite3.connect(uri, uri=True, timeout=0)) as reader:
+            try:
+                reader.execute("BEGIN IMMEDIATE")
+            except sqlite3.OperationalError as error:
+                if error.sqlite_errorcode != sqlite3.SQLITE_BUSY:
+                    raise
+            else:
+                raise RuntimeError("Peer acquired a second SQLite write lock")
+        ack = path.with_suffix(".lock-ok")
+        ack.touch(exist_ok=False)
+        with closing(sqlite3.connect(uri, uri=True, timeout=timeout)) as reader:
+            reader.execute("PRAGMA synchronous=FULL")
+            reader.execute("BEGIN IMMEDIATE")
+            if (reader.execute("PRAGMA integrity_check").fetchone() != ("ok",)
+                    or reader.execute("SELECT value FROM probe").fetchone() != ("committed",)):
+                raise RuntimeError("Interrupted SQLite transaction did not recover")
+            reader.execute("UPDATE probe SET value='recovered'")
+            reader.commit()
+        with closing(sqlite3.connect(uri, uri=True)) as reader:
+            if reader.execute("SELECT value FROM probe").fetchone() != ("recovered",):
+                raise RuntimeError("SQLite recovery write did not persist")
+        db.unlink()
+        ack.unlink()
+
     if __name__ == "__main__":
         os.umask(0o077)
         node = os.environ["NODE_NAME"]
@@ -43,22 +105,15 @@ data:
         hour = datetime.now(timezone.utc).strftime("%Y%m%d%H")
         path = Path("/probe") / hour
         if argv[1] == "write":
-            pending = path.with_suffix(".pending")
-            with pending.open("xb") as output:
-                output.write(f"{node}\n{hour}\n".encode())
-                output.flush()
-                os.fsync(output.fileno())
-            pending.replace(path)
+            write_probe(path, f"{node}\n{hour}\n".encode())
         else:
-            until = monotonic() + 180
-            while not path.exists():
-                if monotonic() >= until:
-                    raise TimeoutError("Missing payload from writer")
-                sleep(1)
+            wait_for_file(path)
             writer = argv[2]
             verify_payload(path.read_bytes(), path.stat(), writer, node, hour)
+            verify_lock_probe(path)
             path.unlink()
             print(f"Verified QNAP PVC write on {writer} and read on {node}")
+            print("Verified cross-worker SQLite write lock and rollback recovery")
 ---
 apiVersion: batch/v1
 kind: CronJob
