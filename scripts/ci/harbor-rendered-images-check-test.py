@@ -3,7 +3,6 @@
 
 import importlib.util
 import json
-import runpy
 from pathlib import Path
 import tempfile
 import unittest
@@ -171,16 +170,6 @@ spec:
         self.assertTrue(check.image_policy_errors([], [approved])[0].startswith("Unused"))
         with self.assertRaisesRegex(ValueError, "duplicate"):
             check.image_policy_errors([approved], [approved, approved])
-
-    def test_registered_deluge_gateway_cannot_use_the_detached_placeholder(self):
-        gate = runpy.run_path(str(check.ROOT / "builds/deluge-vpn/check-manifests.py"))
-        image = gate["VPN_IMAGE"] + ":staged"
-        gateway = {("Deployment", "deluge-vpn-a"): {
-            "spec": {"template": {"spec": {"containers": [{"name": "gateway", "image": image}]}}}
-        }}
-        stack = 'path = "clusters/homelab/apps/deluge/active-active"'
-        with self.assertRaisesRegex(AssertionError, "published immutable Harbor image"):
-            gate["check_registration"](stack, gateway, {}, {})
 
     def test_harbor_digest_must_be_exact(self):
         image = "harbor.stinkyboi.com/mirror/docker.io/library/busybox@sha256:"

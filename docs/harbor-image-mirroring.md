@@ -651,10 +651,10 @@ settings that generate images. [The checked exceptions](../scripts/config/harbor
 name the source, release, namespace, workload, image slot and exact reference.
 The [BusyBox updater canary](argocd-image-updater.md#disposable-busybox-canary)
 retains its publisher-owned alias in its own container slot so Argo can observe
-the digest change. The five Deluge VPN gateway and canary slots use the staging
-tag in their detached overlays. The [Deluge manifest check](../builds/deluge-vpn/check-manifests.py)
-runs alongside the render check and rejects registration with that tag. Remove
-each exception when its consumer moves to a Harbor digest. The
+the digest change. The detached Deluge VPN overlays use the
+[verified publisher digest](https://github.com/Stuhlmuller/homelab/actions/runs/46848868789).
+The current Deluge Application still selects Gluetun. Remove each upstream
+exception when its consumer moves to a Harbor digest. The
 [Harbor startup dependencies](../openwiki/architecture/cluster-topology.md#harbor-startup-dependencies)
 retain their exact upstream digests. The tailnet resolver uses its reviewed
 public OCI chart digest during rendering.

@@ -210,7 +210,6 @@ jobs:
               flake.nix flake.lock .github/workflows/validate.yml \
               scripts/config/harbor-image-charts.json scripts/config/harbor-helm-charts.json \
               scripts/config/harbor-rendered-upstream.json scripts/ci/harbor-chart-publish.py \
-              builds/deluge-vpn/check-manifests.py \
               'scripts/ci/harbor-rendered-images-check*.py'; then
               exit 0
             fi
