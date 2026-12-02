@@ -89,6 +89,29 @@ def latest_receipt(store, rows, filename, after, before):
     return modified, receipt
 
 
+def verify_route(store, rows, nodes, before, sha):
+    if {node["metadata"]["name"] for node in nodes} != CHECKS["NODES"]:
+        raise ValueError("Expected the reviewed four-node route inventory")
+    after = max(timestamp(node["metadata"]["creationTimestamp"]) for node in nodes)
+    _, route = latest_receipt(store, rows, r"cilium-route-preflight-([1-9][0-9]*)", after, before)
+    if route["stage"] != "cilium-route-preflight" or route["phase"] != "route-check" or route["exitCode"] != 0:
+        raise ValueError("Protected route preflight did not finish its route check")
+    subprocess.run(["git", "merge-base", "--is-ancestor", route["sourceSha"], sha], check=True)
+    subprocess.run(["git", "diff", "--quiet", route["sourceSha"], sha, "--",
+                    "scripts/config/platform-maintenance.json", "scripts/cilium-route-preflight.py",
+                    "clusters/homelab/platform/cilium/values-migration.yaml", ".talos"], check=True)
+
+
+def verify_activation():
+    platform = runpy.run_path(str(Path(__file__).resolve().parents[1] / "platform-maintenance.py"))
+    store = platform["DurableReceipts"](platform["receipt_target"]())
+    rows = store.call("s3api", "list-objects-v2", ["--prefix", "openclaw-enterprise/platform/"]).get("Contents", [])
+    read = CHECKS["read_json"]
+    nodes = read("get", "nodes", "-o", "json")["items"]
+    verify_route(store, rows, nodes, datetime.now(timezone.utc), "HEAD")
+    verify(read, lambda: datetime.now(timezone.utc))
+
+
 def verify_registration(read):
     node = read("get", "node", "zimaboard-2", "--ignore-not-found", "-o", "json")
     if node and "homelab.stuhlmuller.net/cilium-primary" in node["metadata"].get("labels", {}):
@@ -138,15 +161,8 @@ def activate_worker():
     store = platform["DurableReceipts"](platform["receipt_target"]())
     worker, nodes, agent = verify_live_worker(ops)
     rows = store.call("s3api", "list-objects-v2", ["--prefix", "openclaw-enterprise/platform/"]).get("Contents", [])
-    latest_node = max(timestamp(node["metadata"]["creationTimestamp"]) for node in nodes)
     overlay = timestamp(agent["metadata"]["creationTimestamp"])
-    _, route = latest_receipt(store, rows, r"cilium-route-preflight-([1-9][0-9]*)", latest_node, overlay)
-    if route["stage"] != "cilium-route-preflight" or route["phase"] != "route-check" or route["exitCode"] != 0:
-        raise ValueError("Protected route preflight did not finish its route check")
-    subprocess.run(["git", "merge-base", "--is-ancestor", route["sourceSha"], sha], check=True)
-    subprocess.run(["git", "diff", "--quiet", route["sourceSha"], sha, "--",
-                    "scripts/config/platform-maintenance.json", "scripts/cilium-route-preflight.py",
-                    "clusters/homelab/platform/cilium/values-migration.yaml", ".talos"], check=True)
+    verify_route(store, rows, nodes, overlay, sha)
     evacuated, receipt = latest_receipt(store, rows, r"cilium-evacuation-([1-9][0-9]*)", overlay,
                                         datetime.now(timezone.utc))
     if (receipt["stage"] != "cilium-evacuate-worker" or receipt["nodeUid"] != worker["metadata"]["uid"]
@@ -178,8 +194,8 @@ if __name__ == "__main__":
         sys.exit(0)
     plans = [json.loads(Path(plan).read_text()) for plan in sys.argv[1:]]
     if any(needs_activation(plan) for plan in plans):
-        verify(CHECKS["read_json"], lambda: datetime.now(timezone.utc))
-        print("Cilium coexistence memory and AdGuard placement verified.")
+        verify_activation()
+        print("Cilium route preflight, coexistence memory and AdGuard placement verified.")
     if any(needs_worker(plan) for plan in plans):
         verify_registration(CHECKS["read_json"])
         print("Cilium first-worker configuration will be registered dormant.")

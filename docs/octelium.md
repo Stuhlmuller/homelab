@@ -124,7 +124,10 @@ They create:
   workspace access and WORKLOAD User `homelab-cordium-agent` for agent API
   automation through Cordium's package-managed API, plus the matching
   `cordium-users` and `cordium-agents` Groups those Users reference.
-- WEB Service `homelab-demo.homelab` for service-proxy smoke tests.
+- WEB Service `homelab-demo.homelab` with two proxy replicas for service-proxy
+  smoke tests. With at least two Ready dataplane gateways, verify that the
+  Service has two Ready endpoints on distinct workers and that an authenticated
+  request through the demo route succeeds.
 
 The Enterprise console hostname `https://console.stinkyboi.com` is not an
 Octelium app catalog Service. The public tunnel forwards it to the Istio

@@ -42,8 +42,12 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "exclusion lacks"):
             CHECK.validate(self.catalog)
 
-    def test_media_backup_schedule_and_freshness_are_bounded(self):
+    def test_retired_media_backup_preserves_its_freshness_history(self):
+        app = next(a for a in self.catalog["apps"] if a["id"] == "media-backup")
+        self.assertEqual(app["lifecycle"], "retired")
+        self.assertEqual(app["monitorIds"], ["media-backup-freshness"])
         monitor = next(m for m in self.catalog["monitors"] if m["key"] == "media-backup-freshness")
+        self.assertFalse(monitor["enabled"])
         self.assertEqual(monitor["workloads"], [
             {"kind": "cronjob", "namespace": "media", "name": "media-cloud-backup"}])
         self.assertEqual(monitor["schedule"], "30 5 * * *")

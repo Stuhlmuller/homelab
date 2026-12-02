@@ -34,6 +34,13 @@ NATIVE_RECEIPT_IMPORT_SPEC = importlib.util.spec_from_file_location(
 NATIVE_RECEIPT_IMPORT = importlib.util.module_from_spec(NATIVE_RECEIPT_IMPORT_SPEC)
 NATIVE_RECEIPT_IMPORT_SPEC.loader.exec_module(NATIVE_RECEIPT_IMPORT)
 HARBOR_PULL_SECRET = "harbor-pull"
+ECR_READER = "harbor-core-ecr-reader"
+ECR_PULL = "harbor-core-ecr-pull"
+ECR_ACCOUNT = "harbor-core-bootstrap"
+ECR_API = "generators.external-secrets.io/v1alpha1"
+ECR_REGISTRY = "716182248480.dkr.ecr.us-west-2.amazonaws.com"
+ECR_DOCKER_CONFIG = ('{"auths":{"' + ECR_REGISTRY + '":{"auth":"'
+                     '{{ printf "%s:%s" .username .password | b64enc }}"}}}')
 HARBOR_PULL_PARAMETER = "/homelab/harbor/robot-pull-password"
 HARBOR_PULL_TEMPLATE = (
     '{"auths":{"harbor.stinkyboi.com":{"username":"robot$homelab+pull",'
@@ -230,17 +237,59 @@ def harbor_pull_secret_errors(resources):
             refs = [volume.get("secret", {}).get("secretName")]
             refs += [source.get("secret", {}).get("name")
                      for source in volume.get("projected", {}).get("sources", [])]
-            if HARBOR_PULL_SECRET in refs:
-                errors.append(f"{label(identity(resource))} must not mount harbor-pull")
+            if protected := {HARBOR_PULL_SECRET, ECR_READER, ECR_PULL}.intersection(refs):
+                errors.append(f"{label(identity(resource))} must not mount {', '.join(sorted(protected))}")
         containers = pod.get("containers", []) + pod.get("initContainers", [])
         containers += pod.get("ephemeralContainers", [])
         for container in containers:
             refs = [entry.get("secretRef", {}).get("name") for entry in container.get("envFrom", [])]
             refs += [entry.get("valueFrom", {}).get("secretKeyRef", {}).get("name")
                      for entry in container.get("env", [])]
-            if HARBOR_PULL_SECRET in refs:
-                errors.append(f"{label(identity(resource))} must not expose harbor-pull as environment")
+            if protected := {HARBOR_PULL_SECRET, ECR_READER, ECR_PULL}.intersection(refs):
+                errors.append(f"{label(identity(resource))} must not expose {', '.join(sorted(protected))} as environment")
     return errors
+
+
+def bootstrap_auth_errors(resources):
+    candidates = {identity(resource): resource for resource in resources}
+    chain = [("ExternalSecret", NAMESPACE, ECR_READER), ("ECRAuthorizationToken", NAMESPACE, ECR_PULL),
+             ("ExternalSecret", NAMESPACE, ECR_PULL), ("ServiceAccount", NAMESPACE, ECR_ACCOUNT)]
+    core = candidates.get(("Deployment", NAMESPACE, "harbor-core"))
+    uses_ecr = core and any(image_repository(image) == ECR_REGISTRY + "/homelab-harbor-core"
+                            for image in _images(pod_spec(core)))
+    if not uses_ecr and not any(key in candidates for key in chain):
+        return []
+    if not all(key in candidates for key in chain):
+        return ["Harbor bootstrap ECR requires the reader, generator, pull Secret and ServiceAccount"]
+    reader, generator, pull, account = (candidates[key] for key in chain)
+    if [sync_order(item) for item in (reader, generator, pull, account)] != [
+        (PHASES["Sync"], wave) for wave in (-5, -4, -3, -2)
+    ]:
+        return ["Harbor bootstrap ECR credentials must reconcile before the Core workload"]
+    keys = {"accessKeyIDSecretRef": "access-key-id", "secretAccessKeySecretRef": "secret-access-key"}
+    expected_reader = {"refreshInterval": "1h", "secretStoreRef": {"kind": "ClusterSecretStore", "name": "aws-ssm"},
+                       "target": {"name": ECR_READER, "creationPolicy": "Owner"},
+                       "data": [{"secretKey": key, "remoteRef": {"key": "/homelab/harbor/ecr-pull/" + key}}
+                                for key in keys.values()]}
+    expected_generator = {"region": "us-west-2", "auth": {"secretRef": {
+        name: {"name": ECR_READER, "key": key} for name, key in keys.items()}}}
+    if reader["spec"] != expected_reader or generator["spec"] != expected_generator or generator["apiVersion"] != ECR_API:
+        return ["Harbor bootstrap ECR generator must use only its dedicated SSM reader"]
+    spec = pull["spec"]
+    target = spec.get("target", {})
+    template = target.get("template", {})
+    source = {"sourceRef": {"generatorRef": {"apiVersion": ECR_API, "kind": "ECRAuthorizationToken", "name": ECR_PULL}}}
+    if (set(spec) != {"refreshInterval", "target", "dataFrom"} or spec["refreshInterval"] != "1h"
+            or spec["dataFrom"] != [source] or target.get("creationPolicy") != "Owner" or target.get("name") != ECR_PULL
+            or template.get("type") != "kubernetes.io/dockerconfigjson" or template.get("engineVersion") != "v2"
+            or template.get("data") != {".dockerconfigjson": ECR_DOCKER_CONFIG} or template.get("templateFrom")):
+        return ["Harbor bootstrap ECR pull Secret must refresh hourly and scope the token to its registry"]
+    if account.get("automountServiceAccountToken") is not False or account.get("imagePullSecrets") != [{"name": ECR_PULL}]:
+        return ["Harbor bootstrap ServiceAccount must expose only its ECR kubelet pull Secret"]
+    if uses_ecr and (pod_spec(core).get("serviceAccountName") != ECR_ACCOUNT
+                     or (sync_order(core) or (-1, 0)) <= sync_order(account)):
+        return ["Harbor Core must use its dedicated ECR ServiceAccount after credentials reconcile"]
+    return []
 
 
 def native_harbor_pull_errors(resources, repositories):
@@ -359,6 +408,7 @@ def main():
     resources = json.loads(source)
     errors = validate(resources)
     errors.extend(harbor_pull_secret_errors(resources))
+    errors.extend(bootstrap_auth_errors(resources))
     errors.extend(proxy_cache_adapter_errors(resources))
     errors.extend(receipt_errors(
         resources,

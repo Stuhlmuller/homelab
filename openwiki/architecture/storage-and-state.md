@@ -68,25 +68,9 @@ verified:
 
 # Storage And State
 
-During retirement GitOps suspends the media upload schedule and removes the initialization hook. Verify that upload Jobs have stopped before retiring the S3 repository.
-
-The [media cloud backup](../../docs/media-cloud-backup.md) adds a dedicated,
-versioned S3 repository for read-only QNAP movies/TV snapshots. Restic uses
-certificate federation through IAM Roles Anywhere, with hourly sessions and
-cert-manager leaf renewal; no static AWS access keys are created. Operator
-Terraform owns the bucket, CA and encrypted-state repository password. Data
-packs use online Intelligent-Tiering while metadata stays Standard. No media
-cleanup, object expiration or automatic pruning is enabled. Initialization's
-restore probe is separate from completion of the first full library upload.
-Full uploads normally start through the native daily CronJob schedule. The
-operator's short source/restore probe does not advance full-backup freshness.
-The backup workload tolerates short node reachability interruptions for up
-to 30 minutes before taint-based eviction.
-The retained full Job carries a matched disruption or container exit even when
-its Pod is gone. Use the [failure diagnostics](../../docs/media-cloud-backup.md#diagnose-a-failed-scheduled-backup)
-to correlate that outcome with Pod evidence.
-Manual full uploads require a suspended schedule because Kubernetes does not
-include manually created child Jobs in the CronJob's active-job overlap guard.
+The dedicated [Restic media repository](../../docs/media-cloud-backup.md) was
+retired. Radarr and Sonarr continue to use the QNAP movies and TV claims.
+There is no scheduled Restic copy of those libraries in S3.
 
 [Maintainerr's SQLite backup](../../docs/maintainerr.md) uses the online backup
 API and verifies snapshot integrity on QNAP. Its shared bootstrap uses Node's
@@ -210,6 +194,22 @@ AirVPN key; protect those backups as credential-bearing data.
 
 Kubernetes persistent storage is backed by a QNAP NFS export.
 
+The [QNAP PVC canary](../../clusters/homelab/platform/storage/qnap-pvc-canary.yaml)
+runs hourly in `storage` with its own `nfs-default` claim. The writer runs on
+`zimaboard-0` and the reader runs on `zimaboard-1`. The writer
+syncs and atomically publishes the payload. The reader verifies the checksum
+against its declared writer and schedule, checks the NAS guest identity
+(`65534:65534`) and mode `0600`, then removes the test file. Each CronJob
+has one pod so the Descheduler preflight can reserve both memory budgets.
+
+Use `kubectl -n storage get pvc qnap-pvc-canary` and inspect the bound PV's NFS
+server and path. Find the latest `qnap-pvc-canary-reader` Job with
+`kubectl -n storage get jobs` and read its Pod log for both worker names.
+A pass proves cross-worker visibility and basic file permissions for this claim.
+Databases and other application state need their own recovery and filesystem
+compatibility tests before a cutover. Suspend both CronJobs through GitOps to
+stop new probes while investigating a failure.
+
 | Setting        | Value                  |
 | -------------- | ---------------------- |
 | NAS address    | `10.1.0.2`             |
@@ -248,6 +248,14 @@ QNAP latency from the live database but couples recovery to the single
 control-plane node and its system disk. GitOps explicitly declares the retained
 `data-media-postgres-0` claim with `Prune=false,Delete=false`, so clean bootstrap
 creates the backup target independently of the active StatefulSet.
+
+The separate `media-postgres-qnap` claim stages a fresh 20 GiB restore
+target. The StatefulSet and backup CronJob still use their existing claims.
+Keep the backup claim mounted read-only during rehearsal. Verify startup and
+logical restore as UID/GID 65534 on the new claim, then measure write and
+checkpoint latency under representative traffic before fencing the active
+writer for cutover. Confirm the effective hard client mount and server-side
+write durability for the `/homelab` export.
 
 Before placing or expanding retained local state, check per-node `/var` free
 bytes, inodes, depletion rate and recent node I/O pressure in the
@@ -351,6 +359,9 @@ ready, but they must not be treated as production-ready until:
 ## Stateful Apps
 
 AFFiNE declares one app replica and one replica each for PostgreSQL and Redis.
+Its [paired checkpoint](../../docs/affine-checkpoint.md) stages a GitOps writer
+fence and verifies versioned database, blob and config captures before migration.
+The reader component stays outside the active application by default.
 All four existing PVCs are retained. Dispatcharr now declares one app and
 one dedicated PostgreSQL replica for IPTV-org USA setup, reusing its two retained
 PVCs. No durable data is removed. See [Monitoring Resource Requests](../operations/monitoring-resource-requests.md)
@@ -786,6 +797,12 @@ path.
 The first scheduled NFS archive, `20260731T103003Z.tar.gz`, completed and passed
 the CronJob's archive listing validation.
 
+The retained `deluge-config-qnap` claim provides an independent restore target.
+The Deployment and daily backup still use `deluge-config-local` as their
+source. Before switching, restore with the deployed Deluge image and verify
+config ownership, torrent and fast-resume state, and startup latency on QNAP.
+Keep the original config and archive claims for recovery.
+
 During torrent-catalog rebuilding, the
 [recovery script](../../clusters/homelab/apps/deluge/recover-torrent-catalog.py)
 checks current fast-resume data before opening retained archives. Fallback
@@ -806,6 +823,17 @@ retention. Read-only inspection on 2026-08-27 found both Applications `Synced`,
 both local claims `Bound`, and successful backup Jobs through 2026-08-25. The
 steady app pods no longer mount the legacy NFS claims; only the backup CronJobs
 mount them as archive and rollback targets.
+
+The retained [Sonarr](../../clusters/homelab/apps/sonarr/media-storage.yaml)
+and [Radarr](../../clusters/homelab/apps/radarr/media-storage.yaml)
+`*-config-qnap` claims stage separate, empty config destinations. ReadWriteMany
+permits cross-node mounts for the single app writer and read-only backup and
+integration consumers. The Deployments and jobs still use the local claims.
+The Dec 2 archives passed integrity and configuration checks. The cutover
+needs a stopped writer, a verified QNAP guest-ownership path for private
+`config.xml`, and coordinated updates to the app, backups and integration
+readers. The application and log databases use the separate media PostgreSQL
+service.
 
 Deluge keeps 30-minute startup and runtime liveness windows so guarded
 libtorrent recovery is not interrupted. The metrics sidecar refreshes cached
@@ -1021,6 +1049,18 @@ PostgreSQL and Redis serve inbound clients without initiating egress.
 retained local claim on `zimaboard-0` for configuration, credentials, and the
 SQLite recorder. The documented backup and recovery path uses Home Assistant
 archives downloaded and stored off the node.
+
+The pinned recorder enables SQLite WAL, which requires shared memory on a
+local filesystem. A portable QNAP layout separates the `/config` claim
+from a supported external recorder database. An isolated rehearsal of the
+pinned Home Assistant image restored the current config and reopened its
+SQLite history. A separate synthetic rehearsal recorded events on
+PostgreSQL 14.23. Home Assistant supports PostgreSQL for new recorder state
+and documents that migrating existing recorder history between engines is
+unsupported. Preserve the verified SQLite archive when evaluating a change
+of recorder backend.
+[SQLite WAL documentation](https://sqlite.org/wal.html) and
+[Home Assistant Recorder](https://www.home-assistant.io/integrations/recorder/).
 
 ## Immich
 

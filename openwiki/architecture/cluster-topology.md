@@ -414,7 +414,9 @@ public app address records stay until a later guarded retirement.
 
 AdGuard is placed away from `zimaboard-2` to reserve memory for the planned
 Cilium agent and Envoy. Its NFS-backed work volume permits rescheduling to
-another eligible node. Verify the tailnet DNS path after rescheduling.
+another eligible node. Verify the tailnet DNS path after rescheduling. The
+[protected Cilium activation check](../../scripts/ci/cilium-activation-check.py)
+requires the pre-install route receipt before the Application first enables automatic sync.
 
 ## Harbor Startup Dependencies
 

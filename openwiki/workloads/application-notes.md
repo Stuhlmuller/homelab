@@ -66,6 +66,8 @@ image summary with the digest in the
 
 ## Kiali retirement
 
+The [media backup retirement](../../docs/media-cloud-backup.md) covers the former Restic workload and its cloud identity. Maintainerr and the QNAP movies and TV claims have separate owners.
+
 <!-- uptime-kuma-retired: kiali -->
 
 The Kiali server and operator are removed from desired state along with their

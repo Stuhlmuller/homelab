@@ -153,7 +153,7 @@ if tool == "git":
         unexpected()
 elif tool == "kubectl":
     if args == ["-n", "argocd", "get", "appproject",
-                "homelab-workloads" if config["target"] in ("codex-cloud-signer", "adguard", "media-backup") or config.get("media_backup_selected") else "homelab", "-o", "json"]:
+                "homelab-workloads" if config["target"] in ("codex-cloud-signer", "adguard") else "homelab", "-o", "json"]:
         event("preflight.project")
         print(json.dumps(config["project"]))
     elif args == ["-n", "argocd", "get", "applications", "-o", "json"]:
@@ -183,14 +183,6 @@ elif tool == "kubectl":
     elif args == ["get", "node", "acer", "-o", "json"]:
         event("preflight.node")
         print(json.dumps(config["node"]))
-    elif args == ["get", "namespace", "media", "-o", "name"]:
-        event("preflight.namespace")
-    elif args == ["-n", "media", "get", "pvc", "media-movies", "media-tv", "-o", "json"]:
-        event("preflight.media_volumes")
-        print(json.dumps(config["media_volumes"]))
-    elif args == ["-n", "media", "get", "configmap", "homelab-media-backup-runtime", "-o", "json"]:
-        event("preflight.media_config")
-        print(json.dumps(config["media_config"]))
     elif args == ["get", "namespace", "monitoring", "-o", "name"]:
         event("preflight.namespace")
     elif args == ["get", "namespace", "automation", "-o", "name"]:
@@ -223,7 +215,7 @@ elif tool == "terragrunt":
     command = [arg for arg in args if arg != "--log-disable"]
     if command == ["stack", "generate"] and cwd == "IaC":
         event("generate")
-        for name in ("langfuse", "fleet", "mastodon", "traefik", "nofx", "codex-cloud-signer", "adguard", *([config["target"]] if config["target"] in {"immich", "uptime-kuma", "media-backup"} else []), *(["media-backup"] if config.get("media_backup_selected") else [])):
+        for name in ("langfuse", "fleet", "mastodon", "traefik", "nofx", "codex-cloud-signer", "adguard", *([config["target"]] if config["target"] in {"immich", "uptime-kuma"} else [])):
             if name != config.get("missing_target"):
                 path = root / "IaC/homelab/us-west-2/apps" / name / "argocd/terragrunt.hcl"
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -376,6 +368,39 @@ class TerragruntApplyTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "surviving"):
             gate["verify_live_worker"](ops)
 
+    def test_cilium_first_sync_requires_a_compatible_pre_install_route_receipt(self):
+        gate = runpy.run_path(str(SOURCE / "cilium-activation-check.py"))
+        now = datetime.now(timezone.utc)
+        created = now - timedelta(minutes=2)
+        nodes = [{"metadata": {"name": name, "creationTimestamp": created.isoformat()}}
+                 for name in gate["CHECKS"]["NODES"]]
+        sha = "a" * 40
+        row = {"LastModified": (now - timedelta(minutes=1)).isoformat(),
+               "Key": f"openclaw-enterprise/platform/{sha}/42/cilium-route-preflight-1.json"}
+        receipt = {"sourceSha": sha, "runId": "42", "runAttempt": "1", "verified": True,
+                   "phase": "route-check", "stage": "cilium-route-preflight", "exitCode": 0}
+        store = mock.Mock()
+        store.load_one.side_effect = lambda key, path: path.write_text(json.dumps(receipt))
+        verify = gate["verify_route"]
+        with self.assertRaisesRegex(ValueError, "Missing protected receipt"):
+            verify(store, [], nodes, now, "HEAD")
+        for old in (created - timedelta(seconds=1), now + timedelta(seconds=1)):
+            with self.assertRaisesRegex(ValueError, "Missing protected receipt"):
+                verify(store, [dict(row, LastModified=old.isoformat())], nodes, now, "HEAD")
+        with self.assertRaisesRegex(ValueError, "four-node route inventory"):
+            verify(store, [row], nodes[:-1], now, "HEAD")
+        for key, bad in (("phase", "transport-inputs"), ("verified", False), ("runId", "41"), ("exitCode", 1)):
+            with self.subTest(key=key), mock.patch.dict(receipt, {key: bad}), self.assertRaises(ValueError):
+                verify(store, [row], nodes, now, "HEAD")
+        with mock.patch.object(subprocess, "run") as git:
+            verify(store, [row], nodes, now, "HEAD")
+            self.assertEqual(git.call_args_list[0], mock.call(["git", "merge-base", "--is-ancestor", sha, "HEAD"],
+                                                              check=True))
+            self.assertIn("scripts/cilium-route-preflight.py", git.call_args_list[1].args[0])
+            git.side_effect = [None, subprocess.CalledProcessError(1, ["git", "diff"])]
+            with self.assertRaises(subprocess.CalledProcessError):
+                verify(store, [row], nodes, now, "HEAD")
+
     def test_cilium_activation_rejects_low_available_memory(self):
         gate = runpy.run_path(str(SOURCE / "cilium-activation-check.py"))
         after = {"manifest": {"kind": "Application", "metadata": {"namespace": "argocd", "name": "platform-cilium"},
@@ -421,13 +446,6 @@ class TerragruntApplyTest(unittest.TestCase):
                     {"group": "", "kind": "PersistentVolume"},
                     {"group": "storage.k8s.io", "kind": "StorageClass"},
                 ]
-        elif target == "media-backup":
-            project["spec"]["destinations"][0]["namespace"] = "media"
-            project["spec"]["sourceRepos"] = project["spec"]["sourceRepos"][:1]
-            project["spec"]["clusterResourceWhitelist"] = []
-            app_names = ["cert-manager", "platform-storage", "external-secrets"]
-            crds = ["certificates.cert-manager.io", "issuers.cert-manager.io",
-                    "externalsecrets.external-secrets.io", "clustersecretstores.external-secrets.io"]
         elif target == "immich":
             project["spec"]["destinations"][0]["namespace"] = target
             project["spec"]["sourceRepos"] = project["spec"]["sourceRepos"][:1]
@@ -464,12 +482,9 @@ class TerragruntApplyTest(unittest.TestCase):
                   "traefik_certificate": {"metadata": {"generation": 2},
                       "spec": {"secretName": "traefik-tls", "dnsNames": ["*.stinkyboi.com"]},
                       "status": {"conditions": [{"type": "Ready", "status": "True", "observedGeneration": 2}]}},
-                  "media_config": {"data": {"repository": "s3:s3.us-east-1.amazonaws.com/homelab-media-backups-716182248480-us-east-1/restic/"}},
-                  "media_volumes": {"items": [
-                      {"status": {"phase": "Bound"}}, {"status": {"phase": "Bound"}}]},
                   "app_names": app_names, "crds": crds,
                   "node": {"status": {"conditions": [{"type": "Ready", "status": "True"}]}},
-                  "store": {"spec": {"conditions": [{"namespaces": ["automation" if target in ("codex-cloud-signer", "adguard") else "monitoring" if target == "uptime-kuma" else "media" if target == "media-backup" else target]}]}},
+                  "store": {"spec": {"conditions": [{"namespaces": ["automation" if target in ("codex-cloud-signer", "adguard") else "monitoring" if target == "uptime-kuma" else target]}]}},
                   "apps": [{"metadata": {"name": name}, "status": {
                       "sync": {"status": "Synced"}, "health": {"status": "Healthy"}
                   }} for name in app_names], **overrides}
@@ -547,68 +562,7 @@ class TerragruntApplyTest(unittest.TestCase):
             "s3.plan", "s3.show", "s3.policy", "s3.apply", "apps.plan", "apps.policy", "apps.apply",
         ])
 
-    def test_media_backup_checks_operator_contract_before_registration(self):
-        result, events = self.run_apply(target="media-backup", without_azuread=True)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(events, [
-            "generate", "preflight.namespace", "preflight.project", "preflight.apps",
-            "preflight.crds", "preflight.store", "preflight.store_scope",
-            "preflight.media_volumes", "preflight.media_config", "ssm.init", "ssm.state",
-            "ssm.lookup", "ssm.import", "ssm.lookup", "ssm.import", "ssm.lookup", "ssm.import", "ssm.lookup", "ssm.import",
-            "ssm.plan", "ssm.show", "ssm.policy", "ssm.apply", "apps.plan", "apps.policy", "apps.apply",
-        ])
-        self.assertFalse(any(event.startswith("media-storage.") for event in events))
-
-    def test_media_backup_fails_before_registration_on_missing_operator_contract(self):
-        for failure in ("preflight.namespace", "preflight.crds", "preflight.media_volumes",
-                        "preflight.media_config", "preflight.store", "preflight.store_scope",
-                        "ssm.plan", "ssm.policy", "ssm.apply"):
-            with self.subTest(failure=failure):
-                result, events = self.run_apply(target="media-backup", fail=failure)
-                self.assertNotEqual(result.returncode, 0)
-                self.assertNotIn("apps.plan", events)
-        for overrides in (
-            {"media_volumes": {"items": [{"status": {"phase": "Pending"}}]}},
-            {"apps": [{"status": {"sync": {"status": "OutOfSync"}, "health": {"status": "Healthy"}}}]},
-            {"project": {"spec": {"sourceRepos": [], "destinations": []}}},
-            {"media_config": {"data": {"repository": "s3:wrong-bucket"}}},
-            {"store": {"spec": {"conditions": [{"namespaces": ["other"]}]}}},
-        ):
-            with self.subTest(overrides=overrides):
-                result, events = self.run_apply(target="media-backup", **overrides)
-                self.assertNotEqual(result.returncode, 0)
-                self.assertNotIn("apps.plan", events)
-
-    def test_media_backup_rechecks_main_before_registration(self):
-        result, events = self.run_apply(target="media-backup", github_actions=True)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(events[events.index("apps.apply") - 1], "main.check")
-        result, events = self.run_apply(target="media-backup", github_actions=True, stale_at=1)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertNotIn("apps.apply", events)
-
-    def test_full_media_registration_checks_operator_contract_without_applying_storage(self):
-        project = {"spec": {"sourceRepos": ["https://github.com/Stuhlmuller/homelab.git"],
-            "destinations": [{"namespace": "media", "server": "https://kubernetes.default.svc"}]}}
-        app_names = ["cert-manager", "platform-storage", "external-secrets"]
-        overrides = {"media_backup_selected": True, "project": project,
-            "affected_units": ["IaC/homelab/us-west-2/apps/media-backup/argocd"],
-            "app_names": app_names, "crds": ["certificates.cert-manager.io", "issuers.cert-manager.io",
-                "externalsecrets.external-secrets.io", "clustersecretstores.external-secrets.io"],
-            "store": {"spec": {"conditions": [{"namespaces": ["media"]}]}},
-            "apps": [{"metadata": {"name": name}, "status": {
-                "sync": {"status": "Synced"}, "health": {"status": "Healthy"}}} for name in app_names]}
-        result, events = self.run_apply(target="", without_azuread=True, **overrides)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("preflight.media_config", events)
-        self.assertFalse(any(event.startswith("media-storage.") for event in events))
-        self.assertEqual(events[-3:], ["apps.plan", "apps.policy", "apps.apply"])
-        result, events = self.run_apply(target="", without_azuread=True,
-            fail="preflight.store", **overrides)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertNotIn("apps.plan", events)
-
-    def test_media_backup_ssm_reader_does_not_own_operator_parameters(self):
+    def test_retired_media_parameters_are_absent_from_reader_and_owned_parameters(self):
         repo = SOURCE.parent.parent
         result = subprocess.run(
             ["terragrunt", "--log-disable", "--working-dir",
@@ -619,7 +573,7 @@ class TerragruntApplyTest(unittest.TestCase):
         inputs = json.loads(result.stdout)["inputs"]
         for name in ("ca-certificate", "ca-private-key", "repository-password"):
             parameter = "/homelab/media-backup/" + name
-            self.assertIn(parameter, inputs["additional_parameter_reader_names"])
+            self.assertNotIn(parameter, inputs["additional_parameter_reader_names"])
             self.assertNotIn(parameter, inputs["parameters"])
 
     def test_full_apply_never_manages_operator_media_storage(self):

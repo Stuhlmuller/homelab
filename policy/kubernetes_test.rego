@@ -553,18 +553,11 @@ test_uptime_kuma_secret_is_exact_and_monitoring_only if {
 	contains(namespace_msg, "outside its allowed application prefixes")
 }
 
-test_media_backup_secrets_are_exact_and_media_only if {
+test_retired_media_backup_secrets_are_denied if {
 	every key in {"/homelab/media-backup/ca-certificate", "/homelab/media-backup/ca-private-key", "/homelab/media-backup/repository-password"} {
-		allowed := deny with input as oce_secret("media", key)
-		count(allowed) == 0
-		wrong_namespace := deny with input as oce_secret("ai", key)
-		some namespace_msg in wrong_namespace
-		contains(namespace_msg, "outside its allowed application prefixes")
-	}
-	every key in {"/homelab/media-backup/", "/homelab/media-backup/ca-private-key-extra", "/homelab/media-backup/repository-password/other"} {
-		wrong_key := deny with input as oce_secret("media", key)
-		some key_msg in wrong_key
-		contains(key_msg, "outside its allowed application prefixes")
+		denied := deny with input as oce_secret("media", key)
+		some msg in denied
+		contains(msg, "outside its allowed application prefixes")
 	}
 }
 

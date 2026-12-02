@@ -145,7 +145,13 @@ concurrency group for canary runs.
 
 After a protected merge, publish A by dispatching the selected scope on exact
 `main`. The [BusyBox canary](../clusters/homelab/apps/image-updater-busybox-canary)
-uses a separate Application and starts at zero replicas with enrollment paused.
+uses a separate Application in the `automation` namespace and starts at zero
+replicas with enrollment paused. Its probes check that the BusyBox sleep
+process is running. The Deployment's digest-pin exception applies to this
+canary because the [image coverage check](../scripts/ci/harbor-images-check.py)
+accepts the exact mutable alias on this path only when the selected BusyBox
+digest exists in the reviewed mirror catalog.
+
 Require the successful alias
 and digest receipt before scaling to one replica and unpausing enrollment
 through a protected change. Once the baseline runs, advance the inventory to B

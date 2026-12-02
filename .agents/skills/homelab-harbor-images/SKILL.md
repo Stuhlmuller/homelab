@@ -25,8 +25,9 @@ For private custom builds, also read the workload's image runbook, such as
    The `mirror` project must not receive private custom artifacts;
    those belong in `homelab` through their existing protected build workflow.
 3. After protected merge, use the authorized `harbor-mirror.yml` dispatch with
-   exact current `main` as `expected_sha`. Choose a scoped input only when the
-   workflow and runbook explicitly support that scope.
+   exact current `main` as `expected_sha`. Choose a supported fixed scope. The
+   workflow can finish a regular copy after `main` advances if the reviewed
+   inputs match. The mutable canary still requires exact current `main`.
 4. Require successful digest/platform-preserving copies, aliases and fresh
    complete authenticated Harbor pulls. Public source reads remain anonymous. A manifest lookup, Harbor UI, successful build,
    or queued publication does not prove artifacts are available. Reuse an
