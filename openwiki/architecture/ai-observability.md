@@ -161,7 +161,6 @@ The [Kagent alert adapter](../../docs/kagent.md#argo-cd-health-alert-triage)
 uses the same inference-only route. It stages synthetic Argo CD health
 notifications with only fixed health and lifecycle values in model input.
 
-
 AFFiNE has no active AI workload. Cordium
 may host user workloads and remains outside this cluster-owned routing contract.
 

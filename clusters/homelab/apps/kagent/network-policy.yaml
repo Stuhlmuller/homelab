@@ -93,6 +93,14 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
+        - protocol: TCP
+          port: 15008
+    - from:
+        - ipBlock:
+            cidr: 169.254.7.127/32
+      ports:
+        - protocol: TCP
+          port: 8080
   egress:
     - to:
         - podSelector:
@@ -102,6 +110,8 @@ spec:
       ports:
         - protocol: TCP
           port: 8083
+        - protocol: TCP
+          port: 15008
     - to:
         - namespaceSelector:
             matchLabels:

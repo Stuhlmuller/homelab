@@ -47,6 +47,12 @@ Kagent stores results under the `argocd-health-triage` session identity. Kagent 
 while it is unavailable. Roll back the staged adapter and synthetic route
 through a reviewed Git revert.
 
+Verify the Kagent release with `scripts/verify-gitops.py`, supplying
+`--oci-digest OCI_URL=SHA256` for each pinned Kagent chart. Resolve and
+check the OCI manifest digest independently for both chart references.
+The verifier checks the comparison and successful sync operation against
+the expected digests.
+
 The first stage enables only `KagentArgoCDHealthSynthetic`. After Argo CD
 reports the Kagent and Prometheus applications healthy and synced to the
 staging revision, use the existing Kubernetes RBAC path to port-forward the
