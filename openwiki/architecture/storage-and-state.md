@@ -249,6 +249,14 @@ control-plane node and its system disk. GitOps explicitly declares the retained
 `data-media-postgres-0` claim with `Prune=false,Delete=false`, so clean bootstrap
 creates the backup target independently of the active StatefulSet.
 
+The separate `media-postgres-qnap` claim stages a fresh 20 GiB restore
+target. The StatefulSet and backup CronJob still use their existing claims.
+Keep the backup claim mounted read-only during rehearsal. Verify startup and
+logical restore as UID/GID 65534 on the new claim, then measure write and
+checkpoint latency under representative traffic before fencing the active
+writer for cutover. Confirm the effective hard client mount and server-side
+write durability for the `/homelab` export.
+
 Before placing or expanding retained local state, check per-node `/var` free
 bytes, inodes, depletion rate and recent node I/O pressure in the
 [EPHEMERAL monitoring runbook](../../docs/talos-ephemeral-monitoring.md).
