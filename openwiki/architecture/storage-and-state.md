@@ -304,6 +304,10 @@ through the same write fence. Qualify Registry and Jobservice restart images on
 eligible Talos nodes before stopping both Deployments. The repository's
 [Harbor recovery helper](../../docs/harbor-image-mirroring.md#bootstrap-and-recovery)
 checks the deployed pins and prepares their CRI caches using Docker Hub.
+The [Harbor registration](../../IaC/homelab/us-west-2/apps/harbor/stack.hcl)
+selects both maintenance inputs during the transfer. Verify the reconciled
+writer fence before the database copy, then restore normal sources together
+after validating the database and registry blob pair.
 
 Before placing or expanding retained local state, check per-node `/var` free
 bytes, inodes, depletion rate and recent node I/O pressure in the
