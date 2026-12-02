@@ -106,8 +106,6 @@ destroy_deleted_terragrunt_units() {
     guarded_app="$retire_app"
     if [[ "$unit_dir" == IaC/live/argocd-apps/kiali ]]; then
       guarded_app=kiali
-    elif [[ "$unit_dir" == IaC/live/argocd-apps/media-backup ]]; then
-      guarded_app=media-backup
     fi
     if [[ -n "$guarded_app" ]]; then
       live_app="$(kubectl -n argocd get application "$guarded_app" --ignore-not-found -o json |
@@ -126,10 +124,6 @@ destroy_deleted_terragrunt_units() {
   for index in "${!source_dirs[@]}"; do
     echo "::group::Deleted Terragrunt unit state destroy: ${deleted_units[index]}"
     verify_current_main_commit
-    if [[ "${deleted_units[index]}" == IaC/live/argocd-apps/media-backup ]]; then
-      terragrunt_reconcile_media_owners || return 1
-      verify_current_main_commit
-    fi
     exclude_other_affected_units "${source_dirs[index]}"
     terragrunt run --all --non-interactive --filter-affected "${exclusions[@]}" --filter-allow-destroy \
       --out-dir "${plan_dirs[index]}/binary" -- apply -no-color

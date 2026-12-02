@@ -56,7 +56,6 @@ units = {
     "IaC/homelab/us-west-2/bootstrap/argocd": "bootstrap",
     "IaC/homelab/us-west-2/shared/aws-ssm-parameters": "ssm",
     "IaC/homelab/us-west-2/apps/langfuse/blob-storage": "s3",
-    "IaC/homelab/us-west-2/operator/media-backup-storage": "media-storage",
     "IaC/homelab/us-west-2/operator/application-backup-storage": "archive-bucket",
     "IaC/homelab/us-west-2/shared/kubernetes-node-labels": "nodes",
     "IaC/homelab/us-west-2/shared/kubernetes-secrets": "secrets",
@@ -377,7 +376,6 @@ class TerragruntApplyTest(unittest.TestCase):
             for unit in ("homelab/us-west-2/bootstrap/argocd",
                          "homelab/us-west-2/shared/aws-ssm-parameters",
                          "homelab/us-west-2/apps/langfuse/blob-storage",
-                         "homelab/us-west-2/operator/media-backup-storage",
                          "homelab/us-west-2/operator/application-backup-storage",
                          "homelab/us-west-2/shared/kubernetes-node-labels",
                          "homelab/us-west-2/shared/kubernetes-secrets/external-secrets-aws-ssm-auth",
@@ -439,12 +437,6 @@ class TerragruntApplyTest(unittest.TestCase):
             parameter = "/homelab/media-backup/" + name
             self.assertNotIn(parameter, inputs["additional_parameter_reader_names"])
             self.assertNotIn(parameter, inputs["parameters"])
-
-    def test_full_apply_never_manages_operator_media_storage(self):
-        result, events = self.run_apply(target="", without_azuread=True,
-            affected_units=["IaC/homelab/us-west-2/operator/media-backup-storage"])
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(events, ["generate"])
 
     def test_failed_deleted_inventory_stops_full_apply_before_writes(self):
         result, events = self.run_apply(target="", inventory_error=True)
