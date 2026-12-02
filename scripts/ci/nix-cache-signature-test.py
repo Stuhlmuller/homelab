@@ -13,11 +13,14 @@ def run(*args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", help="Already-built output to verify; defaults to an independently built fixture")
+    parser.add_argument("--output", help="Already-built input-addressed store path")
     args = parser.parse_args()
-    output = args.output or run("nix", "build", "--no-link", "--print-out-paths",
-                                "--no-update-lock-file", "--no-write-lock-file",
-                                ".#cache-signature-fixture")
+    output = args.output
+    if output is None:
+        system = run("nix", "eval", "--impure", "--raw", "--expr", "builtins.currentSystem")
+        # Build a local input-addressed path so the signature rules apply on fresh runners.
+        output = run("nix", "build", "--no-link", "--print-out-paths", "--no-update-lock-file",
+                     f".#checks.{system}.nix-signature-fixture")
     with tempfile.TemporaryDirectory(prefix="nix-signature-proof-") as temporary:
         root = Path(temporary).resolve()
         key, public_file, cache = root / "signing.key", root / "signing.pub", root / "cache"

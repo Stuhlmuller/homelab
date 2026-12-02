@@ -15,14 +15,19 @@ import subprocess
 import socket
 import tempfile
 import time
+import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("verify_gitops", ROOT / "scripts/verify-gitops.py")
 VERIFY = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(VERIFY)
+TALOS_SPEC = importlib.util.spec_from_file_location("talos_harbor_mirrors", ROOT / "scripts/talos-harbor-mirrors.py")
+TALOS = importlib.util.module_from_spec(TALOS_SPEC)
+TALOS_SPEC.loader.exec_module(TALOS)
 Failure = VERIFY.Failure
 require = VERIFY.require
 REPOSITORY = "https://github.com/Stuhlmuller/homelab.git"
+GITHUB_REPOSITORY = "Stuhlmuller/homelab"
 CHART = "1.19.2"
 SOURCES = [
     {"repoURL": "https://helm.goharbor.io", "chart": "harbor", "path": ".", "targetRevision": CHART,
@@ -33,12 +38,19 @@ SOURCES = [
 ]
 DEPLOYMENTS = ["harbor/harbor-core", "harbor/harbor-vulnerability-exporter"]
 HOOKS = {"harbor-bootstrap", "harbor-postgres-backup-initial"}
+ECR_CORE = "716182248480.dkr.ecr.us-west-2.amazonaws.com/homelab-harbor-core"
+BOOTSTRAP_ACCOUNT = "harbor-core-bootstrap"
+BOOTSTRAP_SECRET = "harbor-core-ecr-pull"
+CORE_IMAGE_TAGS = {
+    "harbor.stinkyboi.com/homelab/homelab-harbor-core": r"homelab-[0-9a-f]{40}@sha256:[0-9a-f]{64}",
+    ECR_CORE: r"homelab-[0-9a-f]{40}-[1-9][0-9]*-[1-9][0-9]*@sha256:[0-9a-f]{64}",
+}
 TIMEOUT_MESSAGE = re.compile(
     r"Operation terminated, triggered by controller sync timeout(?: \(retried [1-9][0-9]* times\)\.)?\Z")
 
 
-def run(*command, timeout=30):
-    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True,
+def run(*command, timeout=30, input_data=None):
+    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, input=input_data,
                             check=True, timeout=timeout)
     require(len(result.stdout) <= 4 * 1024 * 1024, "response_too_large")
     return result.stdout
@@ -76,9 +88,9 @@ def verify_main(expected):
 
 def core_image():
     image = json.loads(run("yq", "-o=json", ".core.image", "clusters/homelab/apps/harbor/values.yaml"))
-    require(image.get("repository") == "harbor.stinkyboi.com/homelab/homelab-harbor-core"
-            and isinstance(image.get("tag"), str)
-            and re.fullmatch(r"homelab-[0-9a-f]{40}@sha256:[0-9a-f]{64}", image["tag"]),
+    require(isinstance(image, dict) and image.keys() == {"repository", "tag"}
+            and isinstance(image["repository"], str) and image["repository"] in CORE_IMAGE_TAGS
+            and isinstance(image["tag"], str) and re.fullmatch(CORE_IMAGE_TAGS[image["repository"]], image["tag"]),
             "declared_core_image")
     return image["repository"] + ":" + image["tag"]
 
@@ -182,6 +194,153 @@ def runtime(expected_image):
     return proofs
 
 
+def bootstrap_reference(expected, publication_run):
+    require(bool(re.fullmatch(r"[1-9][0-9]*", publication_run)), "invalid_bootstrap_publication_run")
+    detail = json.loads(run("gh", "api", f"repos/{GITHUB_REPOSITORY}/actions/runs/{publication_run}"))
+    source, attempt = detail["head_sha"], detail["run_attempt"]
+    require(detail["id"] == int(publication_run) and detail["path"] == ".github/workflows/harbor-core-images.yml"
+            and detail["head_branch"] == "main" and detail["event"] == "workflow_dispatch"
+            and detail["status"] == "completed" and detail["conclusion"] == "success"
+            and VERIFY.SHA.fullmatch(source) and type(attempt) is int and attempt > 0,
+            "unverified_bootstrap_publication")
+    run("git", "merge-base", "--is-ancestor", source, expected)
+    with tempfile.TemporaryDirectory(prefix="harbor-bootstrap-publication-") as directory:
+        run("gh", "run", "download", publication_run, "--repo", GITHUB_REPOSITORY,
+            "--name", f"harbor-core-published-image-{source}", "--dir", directory)
+        path = Path(directory) / "harbor-core-published-image.txt"
+        require(path.is_file() and not path.is_symlink() and path.stat().st_size <= 512, "invalid_bootstrap_receipt")
+        reference = path.read_text().strip()
+    prefix = f"{ECR_CORE}:homelab-{source}-{publication_run}-{attempt}@"
+    require(reference.startswith(prefix) and re.fullmatch(r"sha256:[0-9a-f]{64}", reference.removeprefix(prefix)),
+            "invalid_bootstrap_receipt")
+    return reference
+
+
+def bootstrap_pull_job(reference, worker):
+    labels = {"app.kubernetes.io/name": "harbor-core-pull-check", "app.kubernetes.io/part-of": "homelab"}
+    digest = reference.rsplit(":", 1)[-1]
+    return {"apiVersion": "batch/v1", "kind": "Job",
+            "metadata": {"name": f"harbor-core-pull-{worker}-{digest[:32]}", "namespace": "harbor", "labels": labels},
+            "spec": {"backoffLimit": 0, "activeDeadlineSeconds": 300, "ttlSecondsAfterFinished": 600,
+                     "template": {"metadata": {"labels": labels}, "spec": {
+                         "serviceAccountName": BOOTSTRAP_ACCOUNT, "automountServiceAccountToken": False,
+                         "restartPolicy": "Never", "nodeSelector": {"kubernetes.io/hostname": worker},
+                         "securityContext": {"runAsUser": 10000, "runAsNonRoot": True,
+                                             "seccompProfile": {"type": "RuntimeDefault"}},
+                         "containers": [{"name": "pull", "image": reference, "imagePullPolicy": "Always",
+                                         "command": ["/bin/sh", "-ec", ":"],
+                                         "resources": {"requests": {"cpu": "10m", "memory": "16Mi"},
+                                                       "limits": {"cpu": "100m", "memory": "64Mi"}},
+                                         "securityContext": {"allowPrivilegeEscalation": False,
+                                                             "readOnlyRootFilesystem": True,
+                                                             "capabilities": {"drop": ["ALL"]}}}],
+                     }}}}
+
+
+def bootstrap_registry_route(client, reference):
+    directory = "/etc/cri/conf.d/hosts"
+    config = tomllib.loads(run(*client, "read", "/etc/cri/conf.d/cri.toml"))
+    registry = config["plugins"]["io.containerd.cri.v1.images"]["registry"]
+    require(registry["config_path"] == directory and not registry.get("mirrors"), "bootstrap_resolver_unverified")
+
+    def entries(path):
+        lines = run(*client, "ls", path).splitlines()
+        require(lines and lines[0].split() == ["NODE", "NAME"], "bootstrap_resolver_unverified")
+        rows = [line.split(maxsplit=1) for line in lines[1:]]
+        require(rows and rows[0] == [client[-1], "."] and all(len(row) == 2 and row[0] == client[-1] for row in rows),
+                "bootstrap_resolver_unverified")
+        return {row[1] for row in rows}
+
+    host = reference.split("/", 1)[0]
+    hosts = entries(directory)
+    scope = host if host in hosts else "_default"
+    endpoints = []
+    if scope in hosts and "hosts.toml" in entries(f"{directory}/{scope}"):
+        resolver = tomllib.loads(run(*client, "read", f"{directory}/{scope}/hosts.toml"))
+        if resolver.get("server"):
+            endpoints.append(resolver["server"])
+        endpoints.extend(url for url, options in resolver.get("host", {}).items()
+                         if not options.get("capabilities") or
+                         {"pull", "resolve"}.intersection(capability.lower() for capability in options["capabilities"]))
+    endpoints = [url if url.startswith("http") else f"https://{url}" for url in endpoints]
+    require(not TALOS.image_routes_to_harbor(reference, {host: {"endpoints": endpoints}}),
+            "bootstrap_registry_routes_to_harbor")
+    return scope, tuple(endpoints)
+
+
+def verify_bootstrap_pull(expected, publication_run, talosconfig, execute=False):
+    verify_main(expected)
+    context = kube_context()
+    reference = bootstrap_reference(expected, publication_run)
+    digest = reference.rsplit("@", 1)[1]
+    contract(read_for_verification("argocd", "application", "harbor"), expected)
+    core = read("harbor", "deployment", "harbor-core")
+    template = core["spec"]["template"]
+    require(VERIFY.images(template) == {"core": core_image()}, "core_image_mismatch")
+    worker = template["spec"].get("nodeSelector", {}).get("kubernetes.io/hostname")
+    node_ips = {name: ip for ip, name in TALOS.NODES.items()}
+    require(worker in node_ips, "bootstrap_worker_unverified")
+    node = read("default", "node", worker)
+    status = node["status"]
+    ip = node_ips[worker]
+    boot_id = status["nodeInfo"]["bootID"]
+    require(node["metadata"]["name"] == worker and status["nodeInfo"]["architecture"] == "amd64"
+            and "node-role.kubernetes.io/control-plane" not in node["metadata"].get("labels", {})
+            and {item["address"] for item in status["addresses"] if item["type"] == "InternalIP"} == {ip}
+            and any(item["type"] == "Ready" and item["status"] == "True" for item in status["conditions"])
+            and not node.get("spec", {}).get("unschedulable"), "bootstrap_worker_unverified")
+    client = ("talosctl", "--talosconfig", str(Path(talosconfig).expanduser().resolve(strict=True)),
+              "--endpoints", "10.1.0.199", "--nodes", ip)
+    require(boot_id and run(*client, "read", "/proc/sys/kernel/random/boot_id").strip() == boot_id,
+            "bootstrap_worker_unverified")
+    for name in ("harbor-core-ecr-reader", BOOTSTRAP_SECRET):
+        secret = read("harbor", "externalsecret", name)
+        require(any(item["type"] == "Ready" and item["status"] == "True"
+                    for item in secret.get("status", {}).get("conditions", [])), "bootstrap_secret_not_ready")
+    account = read("harbor", "serviceaccount", BOOTSTRAP_ACCOUNT)
+    require(account["automountServiceAccountToken"] is False and account["imagePullSecrets"] == [{"name": BOOTSTRAP_SECRET}],
+            "bootstrap_service_account_unverified")
+    verify_main(expected)
+    require(kube_context() == context, "kube_context_changed")
+    route = bootstrap_registry_route(client, reference)
+    inventory = run(*client, "image", "list", "--namespace", "cri")
+    require(inventory.startswith("NODE") and digest not in inventory, "bootstrap_image_not_cold")
+    kubectl = ("kubectl", "--context", context["name"], "-n", "harbor")
+    command = (*kubectl, "--request-timeout=15s", "create", "-f", "-", "-o", "json")
+    manifest = bootstrap_pull_job(reference, worker)
+    job_json = json.dumps(manifest)
+    receipt = {"ready": True, "executed": execute, "expected_sha": expected, "worker": worker,
+               "image": reference, "publication_run": publication_run}
+    if not execute:
+        run(*command, "--dry-run=server", input_data=job_json)
+        return receipt
+    job = json.loads(run(*command, input_data=job_json))
+    name = job["metadata"]["name"]
+    require(name == manifest["metadata"]["name"], "bootstrap_job_identity")
+    identity = VERIFY.identity(job, "Job", "harbor", name)
+    run(*kubectl, "--request-timeout=315s", "wait", "--for=condition=Complete",
+        f"job/{name}", "--timeout=310s", timeout=320)
+    require(kube_context() == context, "kube_context_changed")
+    pods = VERIFY.items(read("harbor", "pods", "-l", f"batch.kubernetes.io/controller-uid={identity['uid']}"), "Pod")
+    require(len(pods) == 1 and VERIFY.owned(pods[0], "Job", identity["uid"]), "bootstrap_pod_identity")
+    pod = pods[0]
+    spec, status = pod["spec"], pod["status"]
+    containers = status["containerStatuses"]
+    require(spec["nodeName"] == worker and spec["serviceAccountName"] == BOOTSTRAP_ACCOUNT
+            and spec["imagePullSecrets"] == [{"name": BOOTSTRAP_SECRET}]
+            and spec["automountServiceAccountToken"] is False and not spec.get("initContainers")
+            and spec["containers"][0]["imagePullPolicy"] == "Always"
+            and VERIFY.images(pod) == {"pull": reference} and status["phase"] == "Succeeded"
+            and len(containers) == 1 and containers[0]["name"] == "pull"
+            and containers[0]["imageID"].rsplit("@", 1)[-1] == digest
+            and containers[0]["state"]["terminated"]["exitCode"] == 0, "bootstrap_pull_unverified")
+    require(run(*client, "read", "/proc/sys/kernel/random/boot_id").strip() == boot_id, "bootstrap_worker_changed")
+    require(bootstrap_registry_route(client, reference) == route, "bootstrap_resolver_changed")
+    require(kube_context() == context, "kube_context_changed")
+    verify_main(expected)
+    return {**receipt, "job_uid": identity["uid"], "cold_pull_verified": True}
+
+
 def preflight(expected):
     verify_main(expected)
     context = kube_context()
@@ -249,8 +408,13 @@ def main(argv=None):
         parser = VERIFY.Parser(description=__doc__)
         parser.add_argument("--expected-sha", required=True)
         parser.add_argument("--execute", action="store_true")
+        parser.add_argument("--bootstrap-pull-run", metavar="RUN_ID")
+        parser.add_argument("--talosconfig", type=Path)
         args = parser.parse_args(argv)
-        print(json.dumps(recover(args.expected_sha, args.execute), sort_keys=True))
+        require(bool(args.bootstrap_pull_run) == bool(args.talosconfig), "bootstrap_pull_options")
+        result = (verify_bootstrap_pull(args.expected_sha, args.bootstrap_pull_run, args.talosconfig, args.execute)
+                  if args.bootstrap_pull_run else recover(args.expected_sha, args.execute))
+        print(json.dumps(result, sort_keys=True))
         return 0
     except Failure as error:
         code = str(error)

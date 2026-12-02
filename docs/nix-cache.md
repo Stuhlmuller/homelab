@@ -193,6 +193,11 @@ after Nix realizes both expected outputs and remaining validation passes.
 `require-sigs` and the build sandbox remain enabled. Missing entries build;
 signature or content corruption fails verification.
 
+The cache signature regression test builds a small input-addressed fixture
+on the current runner. It exercises trusted, unknown-key, and unsigned
+substitution when Platform Maintenance reuses offline validation from
+another runner.
+
 The Terragrunt static job and the `validate / repo` push job first try the
 [Homelab Bazel cache](bazel-cache.md). On a Bazel miss, the test invokes Nix,
 which verifies signatures when it substitutes a released result and builds

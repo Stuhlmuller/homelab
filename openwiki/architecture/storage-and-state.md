@@ -249,6 +249,14 @@ control-plane node and its system disk. GitOps explicitly declares the retained
 `data-media-postgres-0` claim with `Prune=false,Delete=false`, so clean bootstrap
 creates the backup target independently of the active StatefulSet.
 
+The separate `media-postgres-qnap` claim stages a fresh 20 GiB restore
+target. The StatefulSet and backup CronJob still use their existing claims.
+Keep the backup claim mounted read-only during rehearsal. Verify startup and
+logical restore as UID/GID 65534 on the new claim, then measure write and
+checkpoint latency under representative traffic before fencing the active
+writer for cutover. Confirm the effective hard client mount and server-side
+write durability for the `/homelab` export.
+
 Before placing or expanding retained local state, check per-node `/var` free
 bytes, inodes, depletion rate and recent node I/O pressure in the
 [EPHEMERAL monitoring runbook](../../docs/talos-ephemeral-monitoring.md).
@@ -1030,6 +1038,18 @@ PostgreSQL and Redis serve inbound clients without initiating egress.
 retained local claim on `zimaboard-0` for configuration, credentials, and the
 SQLite recorder. The documented backup and recovery path uses Home Assistant
 archives downloaded and stored off the node.
+
+The pinned recorder enables SQLite WAL, which requires shared memory on a
+local filesystem. A portable QNAP layout separates the `/config` claim
+from a supported external recorder database. An isolated rehearsal of the
+pinned Home Assistant image restored the current config and reopened its
+SQLite history. A separate synthetic rehearsal recorded events on
+PostgreSQL 14.23. Home Assistant supports PostgreSQL for new recorder state
+and documents that migrating existing recorder history between engines is
+unsupported. Preserve the verified SQLite archive when evaluating a change
+of recorder backend.
+[SQLite WAL documentation](https://sqlite.org/wal.html) and
+[Home Assistant Recorder](https://www.home-assistant.io/integrations/recorder/).
 
 ## Immich
 

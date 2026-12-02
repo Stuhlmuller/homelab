@@ -72,10 +72,6 @@
           archive = xerjArchives.${system};
         in
         {
-          cache-signature-fixture = pkgs.runCommand "homelab-cache-signature-fixture" { } ''
-            printf 'signature verification fixture\n' > "$out"
-          '';
-
           bazel-offline = pkgs.writeShellApplication {
             name = "bazel-offline";
             runtimeInputs = [ pkgs.bazel_8 pkgs.jq pkgs.nixVersions.latest ];
@@ -287,6 +283,7 @@
               printf 'passed\n' > "$out/result"
             '';
           manifest-policy = check "homelab-manifest-policy" source "bash scripts/ci/conftest-policies.sh";
+          nix-signature-fixture = pkgs.writeText "homelab-nix-signature-fixture" "cache signature proof\n";
         }
       );
 
