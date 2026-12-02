@@ -10,7 +10,7 @@ metadata:
     argocd.argoproj.io/sync-wave: '1'
 spec:
   # Temporary December 1 retry. Restore the daily schedule after this tick.
-  schedule: 45 22 1 12 *
+  schedule: 25 23 1 12 *
   timeZone: America/Los_Angeles
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 3600
