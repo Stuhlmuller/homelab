@@ -69,6 +69,50 @@ def volume_pod(kind, name):
 
 
 class HarborRenderPrerequisites(unittest.TestCase):
+    def test_maintenance_sources_must_switch_together(self):
+        source_check = Path(__file__).with_name("harbor-check.sh")
+        base = '"$values/clusters/homelab/apps/harbor/values.yaml"'
+        fence = '"$values/clusters/homelab/apps/harbor/maintenance-fence.values.yaml"'
+        with tempfile.TemporaryDirectory() as directory:
+            stack = Path(directory, "IaC/homelab/us-west-2/apps/harbor/stack.hcl")
+            stack.parent.mkdir(parents=True)
+            for helm_fenced, kustomize_fenced in ((False, False), (True, True), (True, False), (False, True)):
+                with self.subTest(helm=helm_fenced, kustomize=kustomize_fenced):
+                    values = ", ".join((base, fence)) if helm_fenced else base
+                    component = '  components = ["maintenance-fence"]\n' if kustomize_fenced else ""
+                    stack.write_text(f"  valueFiles = [{values}]\n{component}")
+                    result = subprocess.run(["bash", str(source_check), "--source-only"], cwd=directory,
+                                            text=True, capture_output=True, check=False)
+                    self.assertEqual(result.returncode, int(helm_fenced != kustomize_fenced), result.stderr)
+
+    def test_maintenance_fence_rejects_unfenced_or_missing_resources(self):
+        fenced = [
+            resource("Deployment", "harbor-core", spec={"replicas": 0}),
+            resource("Deployment", "harbor-registry", spec={"replicas": 0}),
+            resource("Deployment", "harbor-jobservice", spec={"replicas": 0}),
+            resource("Deployment", "harbor-exporter", spec={"replicas": 0}),
+            resource("StatefulSet", "harbor-postgres", spec={"replicas": 1}),
+            resource("CronJob", "harbor-postgres-backup", spec={"suspend": True}),
+            resource("CronJob", "harbor-scan-backfill", spec={"suspend": True}),
+            resource("Job", "harbor-bootstrap", hook="Skip"),
+            resource("Job", "harbor-postgres-backup-initial", hook="Skip"),
+        ]
+        self.assertEqual(CHECK.maintenance_fence_errors(fenced), [])
+        for manifest in fenced:
+            _, _, name = CHECK.identity(manifest)
+            with self.subTest(name=name):
+                rest = [item for item in fenced if item is not manifest]
+                self.assertIn(name, CHECK.maintenance_fence_errors(rest)[0])
+                self.assertIn(name, CHECK.maintenance_fence_errors([*fenced, manifest])[0])
+                active = copy.deepcopy(manifest)
+                if active["kind"] == "Job":
+                    active["metadata"]["annotations"]["argocd.argoproj.io/hook"] = "PostSync"
+                elif active["kind"] == "CronJob":
+                    active["spec"]["suspend"] = False
+                else:
+                    active["spec"]["replicas"] = 1 - active["spec"]["replicas"]
+                self.assertIn(name, CHECK.maintenance_fence_errors([*rest, active])[0])
+
     def test_proxy_cache_adapter_must_be_in_both_rendered_allowlists(self):
         core = resource("ConfigMap", "harbor-core")
         bootstrap = resource("ConfigMap", "harbor-bootstrap")

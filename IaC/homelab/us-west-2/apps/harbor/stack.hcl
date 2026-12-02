@@ -14,7 +14,7 @@ inputs = {
         targetRevision = "1.19.2"
         helm = {
           releaseName = "harbor"
-          valueFiles  = ["$values/clusters/homelab/apps/harbor/values.yaml"]
+          valueFiles  = ["$values/clusters/homelab/apps/harbor/values.yaml", "$values/clusters/homelab/apps/harbor/maintenance-fence.values.yaml"]
         }
       },
       {
@@ -30,6 +30,9 @@ inputs = {
         repoURL        = local.shared.repo_url
         path           = "clusters/homelab/apps/harbor"
         targetRevision = local.shared.target_revision
+        kustomize = {
+          components = ["maintenance-fence"]
+        }
       }
     ]
     syncPolicy = {

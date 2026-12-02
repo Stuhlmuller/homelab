@@ -62,6 +62,25 @@ def verify_main(expected):
         raise RuntimeError("Checkout and current main must match the reviewed SHA")
 
 
+def prepull_origin_images(client, node, sources, execute):
+    for source in sources:
+        tagged, digest = source.rsplit("@", 1)
+        repository, _ = tagged.rsplit(":", 1)
+        alias = f"{repository}@{digest}"
+        listed = {line.split()[1] for line in run(*client, "image", "list").splitlines()[1:] if len(line.split()) > 1}
+        result = "cached"
+        if alias not in listed:
+            if not execute:
+                print(f"{NODES[node]}: missing {alias}")
+                continue
+            run(*client, "image", "pull", source)
+            listed = {line.split()[1] for line in run(*client, "image", "list").splitlines()[1:] if len(line.split()) > 1}
+            if alias not in listed:
+                raise RuntimeError("Harbor image pull did not populate the node cache")
+            result = "pulled and verified"
+        print(f"{NODES[node]}: {result} {alias}")
+
+
 def prepull_registry_runtime(node, execute, expected, talosconfig):
     images = json.loads((ROOT / "scripts/config/harbor-runtime-images.json").read_text())["images"]
     selected = [item["source"] for item in images if item["source"].startswith(
@@ -73,19 +92,53 @@ def prepull_registry_runtime(node, execute, expected, talosconfig):
     client = ("talosctl", "--talosconfig", str(talosconfig), "--endpoints", "10.1.0.199", "--nodes", node)
     if execute:
         verify_main(expected)
-    for source in selected:
-        repository, digest = source.split(":v2.15.4@", 1)
-        alias = f"{repository}@{digest}"
-        listed = {line.split()[1] for line in run(*client, "image", "list").splitlines()[1:] if len(line.split()) > 1}
-        if alias not in listed:
-            if not execute:
-                print(f"{NODES[node]}: missing {alias}")
-                continue
-            run(*client, "image", "pull", source)
-            listed = {line.split()[1] for line in run(*client, "image", "list").splitlines()[1:] if len(line.split()) > 1}
-            if alias not in listed:
-                raise RuntimeError("Harbor registry image pull did not populate the node cache")
-        print(f"{NODES[node]}: cached {alias}")
+    prepull_origin_images(client, node, selected, execute)
+
+
+def maintenance_images():
+    components = {
+        "harbor-registry": {"registry-photon", "harbor-registryctl"},
+        "harbor-jobservice": {"harbor-jobservice"},
+    }
+    catalog = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())["images"]
+    reviewed = {item["source"] for item in catalog}
+    deployments = json.loads(run("kubectl", "-n", "harbor", "get", "deployment", *components, "-o", "json"))["items"]
+    if len(deployments) != len(components) or {item["metadata"]["name"] for item in deployments} != components.keys():
+        raise RuntimeError("Harbor maintenance workload inventory is incomplete")
+    images = []
+    for item in deployments:
+        pod = item["spec"]["template"]["spec"]
+        names = components[item["metadata"]["name"]]
+        containers = pod["containers"] + pod.get("initContainers", [])
+        if len(containers) != len(names):
+            raise RuntimeError("Harbor maintenance container scope changed")
+        for container in containers:
+            image = container["image"]
+            match = re.fullmatch(r"docker\.io/goharbor/([a-z-]+):v\d+\.\d+\.\d+@sha256:[0-9a-f]{64}", image)
+            if (not match or match[1] not in names or image not in reviewed
+                    or container.get("imagePullPolicy") != "IfNotPresent"):
+                raise RuntimeError("Harbor maintenance requires the reviewed Docker Hub pins with IfNotPresent")
+            names.remove(match[1])
+            images.append(image)
+    return sorted(images)
+
+
+def prepull_maintenance_runtime(node, execute, expected, talosconfig):
+    client = ("talosctl", "--talosconfig", str(talosconfig), "--endpoints", "10.1.0.199", "--nodes", node)
+    if execute:
+        verify_main(expected)
+    images = maintenance_images()
+    active = json.loads(run(*client, "get", "machineconfig", "v1alpha1", "-o", "json"))
+    mirrors = json.loads(subprocess.run(
+        ["yq", "-o=json", "select(.version == \"v1alpha1\") | .machine.registries.mirrors // {}", "-"],
+        input=active["spec"], text=True, capture_output=True, check=True, timeout=30,
+    ).stdout)
+    docker_hub = mirrors.get("docker.io", mirrors.get("*", {}))
+    endpoints = docker_hub.get("endpoints", [])
+    if ((not endpoints and docker_hub.get("skipFallback", False))
+            or any(endpoint.rstrip("/") != "https://registry-1.docker.io/v2" for endpoint in endpoints)):
+        raise BootstrapRouteError("Harbor maintenance requires a direct Docker Hub image route")
+    prepull_origin_images(client, node, images, execute)
 
 
 def prepull_active_harbor_runtime(node, execute, expected, talosconfig):
@@ -684,23 +737,26 @@ def main():
     parser.add_argument("--rollback", action="store_true")
     parser.add_argument("--registry-host-only", action="store_true",
                         help="Change only Harbor's private node hostname mapping; preserve all registry mirrors")
-    parser.add_argument("--prepull-registry-runtime", action="store_true",
-                        help="Verify or pull both reviewed Harbor registry images into this node's CRI cache")
-    parser.add_argument("--prepull-active-harbor-runtime", action="store_true",
-                        help="Verify or pull all nine active Harbor 2.15.2 images through Harbor")
+    prepull = parser.add_mutually_exclusive_group()
+    prepull.add_argument("--prepull-registry-runtime", action="store_true",
+                         help="Verify or pull both reviewed Harbor registry images into this node's CRI cache")
+    prepull.add_argument("--prepull-active-harbor-runtime", action="store_true",
+                         help="Verify or pull all nine active Harbor 2.15.2 images through Harbor")
+    prepull.add_argument("--prepull-maintenance-runtime", action="store_true",
+                         help="Verify or pull the deployed Harbor registry and Jobservice pins from Docker Hub")
     parser.add_argument("--registry-auth-file", type=Path,
                         help="Absolute 0600 robot credential file in a private directory")
     args = parser.parse_args()
     TALOSCTL = args.talosctl
     os.umask(0o077)
     signal.signal(signal.SIGTERM, lambda signum, _: sys.exit(128 + signum))
-    if args.prepull_registry_runtime or args.prepull_active_harbor_runtime:
+    if args.prepull_registry_runtime or args.prepull_active_harbor_runtime or args.prepull_maintenance_runtime:
         if args.audit or args.rollback or args.registry_host_only or args.registry_auth_file:
             raise RuntimeError("Registry pre-pull cannot be combined with mirror operations")
-        if args.prepull_registry_runtime and args.prepull_active_harbor_runtime:
-            raise RuntimeError("Choose one pre-pull scope")
         if args.prepull_registry_runtime:
             prepull_registry_runtime(args.node, args.execute, args.expected_sha, args.talosconfig)
+        elif args.prepull_maintenance_runtime:
+            prepull_maintenance_runtime(args.node, args.execute, args.expected_sha, args.talosconfig)
         else:
             prepull_active_harbor_runtime(args.node, args.execute, args.expected_sha, args.talosconfig)
     else:

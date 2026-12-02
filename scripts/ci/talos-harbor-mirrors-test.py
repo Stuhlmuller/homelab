@@ -57,6 +57,61 @@ def patch_operations(test, command):
 
 
 class RolloutTest(unittest.TestCase):
+    def test_maintenance_prepull_rejects_unreviewed_pins_and_mirrors(self):
+        catalog = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())["images"]
+        components = {"harbor-jobservice", "registry-photon", "harbor-registryctl"}
+        images = {item["source"].split("/")[2].split(":")[0]: item["source"] for item in catalog
+                  if "/goharbor/" in item["source"] and ":v2.15.2@" in item["source"]}
+        registry = {"registry-photon", "harbor-registryctl"}
+        node = "10.1.0.201"
+
+        for failure in (None, "unreviewed image", "docker.io mirror", "default mirror", "missing cache"):
+            with self.subTest(failure=failure):
+                pulled = []
+                aliases = set()
+
+                def run(*command):
+                    if command[0] == "kubectl":
+                        def deployment(name, names):
+                            containers = [{"image": images[n], "imagePullPolicy": "IfNotPresent"} for n in sorted(names)]
+                            if failure == "unreviewed image":
+                                containers[0]["image"] = containers[0]["image"].split("@")[0] + "@sha256:" + "0" * 64
+                            return {"metadata": {"name": name},
+                                    "spec": {"template": {"spec": {"containers": containers}}}}
+                        return json.dumps({"items": [deployment("harbor-registry", registry),
+                                                     deployment("harbor-jobservice", components - registry)]})
+                    if "machineconfig" in command:
+                        mirrors = {"docker.io": MIRRORS["docker.io"]} if failure == "docker.io mirror" else {}
+                        if failure == "default mirror":
+                            mirrors["*"] = MIRRORS["docker.io"]
+                        config = {"version": "v1alpha1", "machine": {"registries": {"mirrors": mirrors}}}
+                        return json.dumps({"spec": json.dumps(config)})
+                    if command[-2:] == ("image", "list"):
+                        return "NODE REF\n" + "\n".join(f"{node} {alias}" for alias in aliases)
+                    self.assertEqual(command[-3:-1], ("image", "pull"))
+                    source = command[-1]
+                    pulled.append(source)
+                    if failure != "missing cache":
+                        repository, digest = source.split(":v2.15.2@")
+                        aliases.add(repository + "@" + digest)
+                    return ""
+
+                with patch.object(rollout, "run", run), patch.object(rollout, "verify_main") as verify, \
+                        contextlib.redirect_stdout(io.StringIO()) as output:
+                    if failure:
+                        with self.assertRaises(RuntimeError):
+                            rollout.prepull_maintenance_runtime(node, True, SHA, Path("/unused"))
+                        self.assertEqual(len(pulled), 1 if failure == "missing cache" else 0)
+                    else:
+                        rollout.prepull_maintenance_runtime(node, False, None, Path("/unused"))
+                        self.assertEqual(pulled, [])
+                        self.assertEqual(output.getvalue().count("missing "), 3)
+                        verify.assert_not_called()
+                        rollout.prepull_maintenance_runtime(node, True, SHA, Path("/unused"))
+                        self.assertEqual(pulled, sorted(images[name] for name in components))
+                        self.assertEqual(output.getvalue().count("pulled and verified "), 3)
+                    verify.assert_called_once_with(SHA)
+
     def test_bootstrap_image_routes_include_live_init_containers_and_rendered_hooks(self):
         independent = f"123456789012.dkr.ecr.us-west-2.amazonaws.com/bootstrap@sha256:{DIGEST}"
 
