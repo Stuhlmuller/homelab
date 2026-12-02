@@ -347,6 +347,14 @@ class TerragruntApplyTest(unittest.TestCase):
                     gate["latest_receipt"](store, [row], *args)
                 receipt[key] = valid
 
+    def test_fresh_registration_does_not_need_cilium_or_prior_evacuation(self):
+        gate = runpy.run_path(str(SOURCE / "cilium-activation-check.py"))
+        gate["verify_registration"](mock.Mock(return_value=None))
+        gate["verify_registration"](mock.Mock(return_value={"metadata": {"labels": {}}}))
+        with self.assertRaisesRegex(ValueError, "stale Cilium activation"):
+            gate["verify_registration"](mock.Mock(return_value={"metadata": {
+                "labels": {"homelab.stuhlmuller.net/cilium-primary": "true"}}}))
+
     def test_worker_registration_rejects_unfinished_evacuation(self):
         gate = runpy.run_path(str(SOURCE / "cilium-activation-check.py"))
         node = {"spec": {"unschedulable": True}, "status": {"conditions": [{"type": "Ready", "status": "True"}]}}
@@ -354,7 +362,7 @@ class TerragruntApplyTest(unittest.TestCase):
         docs = {"node": node, "nodes": {"items": [node]}, "daemonset": {}, "application": {},
                 "ciliumnodeconfigs": {"items": []}, "pods": pods}
         ops = {"WORKER": "zimaboard-2", "APP": "platform-cilium", "get": lambda kind, *args: docs[kind],
-               "require_overlay": mock.Mock(), "ready_elsewhere": mock.Mock(return_value=True)}
+               "require_overlay": mock.Mock(), "require_dormant_config": mock.Mock(), "ready_elsewhere": mock.Mock(return_value=True)}
         gate["verify_live_worker"](ops)
         node["spec"]["unschedulable"] = False
         with self.assertRaisesRegex(ValueError, "cordoned"):

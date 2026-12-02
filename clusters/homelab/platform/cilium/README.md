@@ -31,18 +31,18 @@ load before advancing node cutover.
    Deploy the coexistence Application through GitOps, then implement the protected
    node-by-node cutover and rollback. Include eviction feasibility and retain
    a working route to the Talos and Kubernetes APIs throughout the cutover.
-   The Application tracks `node-migration.yaml`, which selects only
-   `zimaboard-2` by hostname. When the agent starts on the selected worker,
-   it writes the primary CNI configuration and retains the Multus and Flannel
-   files. Before syncing this stage, verify the coexistence overlay, host-route
-   preflight, completed eviction and registry recovery. The protected registration
-   apply checks the immutable route receipt from before this overlay and the
-   evacuation receipt for the current worker UID, boot ID, overlay UID and main
-   revision. After evacuation, dispatch the protected Harbor mirror with the
-   `cilium` or `all` scope at the same revision. A successful run checks
-   tailnet DNS and authenticates registry pulls. Re-run the protected Application
-   registration apply. It rechecks the worker is still cordoned and drained
-   before allowing Argo CD to track the hostname-specific config. Recreate the worker
+   The Application registers the first-worker CiliumNodeConfig after the chart
+   installs its CRD. The selector requires both the hostname `zimaboard-2` and
+   the protected `homelab.stuhlmuller.net/cilium-primary=true` label. On a fresh
+   install it matches no worker. The registration checks for stale labels.
+   After the overlay is healthy, the existing evacuation stage records the worker
+   UID, boot ID and overlay UID in a protected receipt. Dispatch the `cilium`
+   or `all` Harbor mirror on that same main revision after the evacuation
+   completes, then run Platform Maintenance with `stage=cilium-activate-worker`.
+   Activation checks the pre-overlay route receipt, the evacuation receipt,
+   the successful authenticated Harbor pulls over tailnet DNS and current
+   worker state. It adds the label with UID and resource-version preconditions
+   while the worker remains cordoned. Recreate the worker
    workloads through the guarded cutover so their sandboxes use Cilium.
 
 3. Inventory effective egress and install explicit workload grants for DNS,
