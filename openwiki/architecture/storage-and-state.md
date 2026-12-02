@@ -267,6 +267,12 @@ checkpoint latency under representative traffic before fencing the active
 writer for cutover. Confirm the effective hard client mount and server-side
 write durability for the `/homelab` export.
 
+Harbor's staged PostgreSQL move must preserve the database and registry blobs
+through the same write fence. Qualify Registry and Jobservice restart images on
+eligible Talos nodes before stopping both Deployments. The repository's
+[Harbor recovery helper](../../docs/harbor-image-mirroring.md#bootstrap-and-recovery)
+checks the deployed pins and prepares their CRI caches using Docker Hub.
+
 Before placing or expanding retained local state, check per-node `/var` free
 bytes, inodes, depletion rate and recent node I/O pressure in the
 [EPHEMERAL monitoring runbook](../../docs/talos-ephemeral-monitoring.md).
