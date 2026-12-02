@@ -77,7 +77,9 @@ packs use online Intelligent-Tiering while metadata stays Standard. No media
 cleanup, object expiration or automatic pruning is enabled. Initialization's
 restore probe is separate from completion of the first full library upload.
 Full uploads normally start through the native daily CronJob schedule. The
-operator's short source/restore probe does not advance full-backup freshness.
+December 1 recovery uses a single dated tick before restoring the daily
+schedule. Kubernetes tracks the running Job through the schedule change.
+The operator's short source/restore probe does not advance full-backup freshness.
 The backup workload tolerates short node reachability interruptions for up
 to 30 minutes before taint-based eviction.
 The retained full Job carries a matched disruption or container exit even when
