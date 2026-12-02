@@ -78,6 +78,9 @@ cleanup, object expiration or automatic pruning is enabled. Initialization's
 restore probe is separate from completion of the first full library upload.
 Full uploads normally start through the native daily CronJob schedule. The
 operator's short source/restore probe does not advance full-backup freshness.
+The retained full Job carries a matched disruption or container exit even when
+its Pod is gone. Use the [failure diagnostics](../../docs/media-cloud-backup.md#diagnose-a-failed-scheduled-backup)
+to correlate that outcome with Pod evidence.
 Manual full uploads require a suspended schedule because Kubernetes does not
 include manually created child Jobs in the CronJob's active-job overlap guard.
 

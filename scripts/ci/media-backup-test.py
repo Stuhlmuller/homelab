@@ -95,6 +95,17 @@ main ''' + operation + '\n')
         self.assertEqual(cert['spec']['privateKey']['rotationPolicy'], 'Always')
         self.assertEqual(cert['spec']['duration'], '24h')
 
+    def test_full_job_records_disruption_or_nonzero_exit_without_retries(self):
+        cron = json.loads(subprocess.check_output(['yq', '-o=json', '.', str(APP / 'backup-cronjob.yaml')], text=True))
+        spec = cron['spec']['jobTemplate']['spec']
+        self.assertEqual(spec['backoffLimit'], 0)
+        self.assertEqual(cron['spec']['failedJobsHistoryLimit'], 5)
+        self.assertEqual(spec['template']['spec']['restartPolicy'], 'Never')
+        self.assertEqual(spec['podFailurePolicy']['rules'], [
+            {'action': 'FailJob', 'onPodConditions': [{'type': 'DisruptionTarget', 'status': 'True'}]},
+            {'action': 'FailJob', 'onExitCodes': {'operator': 'NotIn', 'values': [0]}},
+        ])
+
     def test_operator_rejects_mutated_sources_and_command(self):
         cron = json.loads(subprocess.check_output(['yq', '-o=json', '.', str(APP / 'backup-cronjob.yaml')], text=True))
         job = OPERATOR.job_from_cronjob(cron, 'verify', '20261130000000')
