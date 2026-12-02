@@ -58,16 +58,23 @@ the PostgreSQL PVC unless intentionally rebuilding the media apps from backups.
 
 ### Media PostgreSQL logical recovery
 
-Preserve both `media-postgres-local` and `data-media-postgres-0`. The retained
-NFS physical copy became stale when local writes began. Use the repository-owned
+Preserve `media-postgres-local`, `media-postgres-qnap`, and
+`data-media-postgres-0`. During the cutover, the stopped local volume is the
+rollback source and the QNAP claim receives a verified physical copy. Keep
+Sonarr, Radarr, and Prowlarr paused until PostgreSQL and their integrations pass
+acceptance. After those clients resume, the local source becomes stale; preserve
+it for forensics and recover later writes from a verified logical backup.
+
+Use the repository-owned
 [logical recovery overlay](../clusters/homelab/apps/media-postgres-recovery/kustomization.yaml)
-with a verified backup set on the retained claim.
+with a verified backup set on the active QNAP claim. Keep both data claims and
+the separate `media-postgres-restore-scratch` claim through recovery.
 
 1. Choose the exact `BACKUP_ID` from a successful backup Job and check that the
-   local claim can retain the previous data directory and build the restored
-   one. Keep the selected published backup directory unchanged for the whole
-   recovery. The Job checks the digests for exactly `globals.sql` and the six
-   application dumps before restoring and again before promoting the data.
+   active QNAP claim can retain the previous data directory and build the
+   restored one. Keep the selected published backup directory unchanged for
+   the whole recovery. The Job checks the digests for exactly `globals.sql` and
+   the six application dumps before restoring and again before promoting data.
 2. Set both `BACKUP_ID` and `RESTORE_ID` in the [restore Job](../clusters/homelab/apps/media-postgres-recovery/restore-job.yaml)
    in the reviewed recovery revision. Use the selected backup directory for
    `BACKUP_ID` and a fresh UTC ID in `YYYYMMDDTHHMMSSZ` format for `RESTORE_ID`.

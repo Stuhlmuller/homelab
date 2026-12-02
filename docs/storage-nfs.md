@@ -3,9 +3,12 @@
 Stateful apps use a default QNAP-backed NFS StorageClass named `nfs-default`
 unless an app-specific exception is documented here.
 
-`media-postgres` is the first database exception: its active PostgreSQL data is
-on a static node-local volume on `acer`. The retained NFS claim stores verified
-nightly logical backups at 03:00 `America/Los_Angeles` with 14-day retention.
+`media-postgres` uses its retained `media-postgres-qnap` claim for active
+PostgreSQL data. The stopped pre-cutover source remains on the retained static
+`media-postgres-local` volume on `acer`; `data-media-postgres-0` stores verified
+nightly logical backups, and `media-postgres-restore-scratch` is reserved for
+the daily isolated restore verifier. Backups run at 03:00
+`America/Los_Angeles` with 14-day retention.
 The nominal RPO is 24 hours, but the actual RPO is the age of the newest
 verified set and can exceed that. The Grafana backup-age alert covers
 Deluge, Radarr and Sonarr configuration backups and media PostgreSQL dumps
@@ -153,15 +156,13 @@ exceptions are:
   continues to use `nfs-default` but is no longer the active runner cache. See
   [Renovate runbook](renovate.md).
 - `media-postgres-local`, a retained static `hostPath` PV pinned to `acer` and
-  backed by `/var/lib/media-postgres` on the Talos `EPHEMERAL` filesystem.
-  `media-postgres-qnap` stages a separate retained restore target for a
-  PostgreSQL rehearsal. Preserve the existing `data-media-postgres-0` backup
-  claim and verify PostgreSQL write durability and latency on the new claim
-  before switching the active writer. The daily `media-postgres-restore-verification`
-  Job reports completion through Kubernetes and writes its private
-  `.restore-verification` receipt at the root of the rehearsal claim. Match
-  its UTC backup ID and completion time to the Job. Use a Git revert to stop
-  the daily verifier while retaining the claim and last receipt.
+  backed by `/var/lib/media-postgres` on the Talos `EPHEMERAL` filesystem, keeps
+  the stopped pre-cutover source for rollback. `media-postgres-qnap` is the
+  active retained PostgreSQL claim. The separate
+  `media-postgres-restore-scratch` claim holds the daily isolated verifier's
+  restored data and private `.restore-verification` receipt. Match the receipt's
+  UTC backup ID and completion time to the controller-owned Job before relying
+  on it. Keep the old source, backup claim, active claim, and scratch claim.
 - `deluge-config-local`, a retained static `hostPath` PV on `zimaboard-0`
   for active Deluge configuration. Deluge writes archives to its NFS claim.
 - `radarr-config-local` and `sonarr-config-local` are retained static
@@ -305,7 +306,7 @@ coverage and identifies retained recovery data for retired workloads.
 | affine | PostgreSQL/pgvector database, uploaded blobs, instance config; ephemeral Redis cache/jobs | `nfs-default` for durable state; node-local `emptyDir` for Redis; former Redis AOF claim retained but unmounted | Coordinated NFS backup plus `pg_dump` before upgrades; Redis is excluded | Restore PostgreSQL and blob/config claims from one recovery point; Redis rebuilds empty and queued work may be lost | Preserve durable claims and the ECDSA signing key; preserve the inactive former Redis AOF claim during the tuning rollback window |
 | deluge | active config on `deluge-config-local`, retained NFS config/archive claim, shared downloads on `media-downloads` backed by `/media` | static local config PV plus retained `nfs-default` and static `/media` PV | Nightly verified config archive to NFS with 14-day retention plus `/media/downloads` backup | Stop Deluge, restore one validated config archive into the local claim through a reviewed Job, then verify `/media/downloads` before app sync | Preserve the local PV, retained NFS claim, and `/media/downloads` |
 | dispatcharr | file-backed runtime data plus dedicated `dispatcharr-postgres` database | `nfs-default` | NFS backup for data PVC and `dispatcharr-postgres` PVC plus PostgreSQL logical dump | Restore data PVC and `dispatcharr-postgres` PVC or logical dump before app sync | Preserve PVCs and database unless intentionally resetting IPTV state |
-| media-postgres | Sonarr, Radarr, and Prowlarr PostgreSQL databases | static `media-postgres-local` on `acer`; retained `nfs-default` backup claim | Nightly role globals without password hashes, six custom-format dumps, and checksums on retained NFS; 14-day retention; nominal 24-hour RPO, but actual RPO is the newest verified set; Grafana warns after 30 hours without a verified success | Fence the writer with the repository recovery overlay, restore globals plus all six matching dumps, then restart the media apps | Preserve both claims; the NFS physical copy is stale after local writes begin |
+| media-postgres | Sonarr, Radarr, and Prowlarr PostgreSQL databases | Active retained `media-postgres-qnap`; stopped source on retained `media-postgres-local`; separate NFS backup and restore-scratch claims | Nightly verified role globals plus six logical dumps and checksums on retained NFS; 14-day retention; daily isolated restore drill with a private receipt | Keep clients paused through cutover acceptance; preserve the local source for pre-cutover rollback. After clients resume, restore later writes from a verified logical backup to QNAP | Preserve active, source, backup, and scratch claims; the local source becomes stale after clients write to QNAP |
 | multica backend | pgvector PostgreSQL database and backend uploads | `nfs-default` | NFS backup plus PostgreSQL logical dump before upgrades | Restore database and uploads PVCs from the same recovery point before app sync | Preserve PVCs unless intentionally rebuilding the Multica instance |
 | multica runtime | CLI identity, agent state and workspaces | Retained static `multica-runtime-local` on `acer`; staged QNAP workspace target | Capture local state independently with the runtime stopped | Restore runtime files and separately approve recovery or re-enrollment of private credentials. Follow the [runtime recovery contract](application-recovery.md#inventory-and-recovery-contracts) | Preserve local state and the retained workspace claim |
 | Octelium (retired) | Former PostgreSQL, Redis AOF and Enterprise package state | Retained QNAP backing data | PostgreSQL capture has ended | Follow the [retained archive procedure](application-recovery.md#retained-octelium-archives) for an approved historical recovery | Preserve retained data and S3 archive versions |

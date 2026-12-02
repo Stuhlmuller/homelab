@@ -5,8 +5,8 @@ metadata:
   namespace: media
   annotations:
     argocd.argoproj.io/sync-wave: "0"
-    checkov.io/skip1: CKV_K8S_40=PostgreSQL runs as the UID that owns the local data.
-    checkov.io/skip2: CKV_K8S_22=PostgreSQL requires writable image-managed runtime paths; persistent data is isolated on the local PVC.
+    checkov.io/skip1: CKV_K8S_40=PostgreSQL runs as the UID that owns the data.
+    checkov.io/skip2: CKV_K8S_22=PostgreSQL requires writable image-managed runtime paths; persistent data is isolated on the QNAP PVC.
     checkov.io/skip3: CKV_K8S_43=Image tags are pinned for GitOps review; digest pinning is tracked separately for homelab images.
     checkov.io/skip4: CKV2_K8S_6=media-postgres-local is covered by networkpolicy.yaml; diff-only scans do not include sibling manifests.
   labels:
@@ -70,26 +70,99 @@ spec:
             - name: auth
               mountPath: /run/secrets/media-postgres
               readOnly: true
-        - name: require-local-data
+        - name: import-stopped-database
           image: harbor.stinkyboi.com/mirror/docker.io/library/postgres:70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa@sha256:70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa
           imagePullPolicy: Always
           command:
-            - /bin/sh
+            - /bin/bash
             - -ec
             - |
-              data=/var/lib/postgresql/data/pgdata
-              test "$(cat "$data/PG_VERSION")" = "14"
-              if [ -e /var/lib/postgresql/data/.logical-restore-in-progress ]; then
-                echo "a logical restore is still in progress" >&2
-                exit 1
+              set -u -o pipefail
+              umask 077
+              export LC_ALL=C
+              source=/source/pgdata
+              target=/var/lib/postgresql/data
+              data="$target/pgdata"
+              stage=inspect
+              scratch=
+
+              cleanup() {
+                code=$?
+                if [ -n "$scratch" ]; then
+                  rm -rf -- "$scratch"
+                fi
+                if [ "$code" -ne 0 ]; then
+                  echo "media PostgreSQL QNAP cutover stopped at $stage" >&2
+                fi
+                exit "$code"
+              }
+              trap cleanup EXIT
+              trap 'exit 1' HUP INT TERM
+              test ! -e "$target/.logical-restore-in-progress"
+              test ! -L "$data"
+              if [ -d "$data" ]; then
+                test "$(cat "$data/PG_VERSION")" = 14
+                if [ ! -e "$data/.qnap-cutover" ] && [ -s "$data/.logical-restore-complete" ]; then
+                  exit 0
+                fi
+                identity="$(pg_controldata "$data" | sed -n 's/^Database system identifier: *//p')"
+                test -n "$identity"
+                grep -qx "source_system_id=$identity" "$data/.qnap-cutover"
+                exit
               fi
+
+              stage=rehearsal
+              receipt="$target/.restore-verification"
+              test ! -L "$receipt"
+              grep -qx 'databases=6' "$receipt"
+              completed="$(sed -n 's/^completed_at=//p' "$receipt")"
+              printf '%s\n' "$completed" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'
+              completed_epoch="$(date -u -d "$completed" +%s)"
+              age="$(($(date -u +%s) - completed_epoch))"
+              test "$age" -ge 0
+              test "$age" -le 86400
+
+              stage=source
+              test ! -e /source/.logical-restore-in-progress
+              test ! -e "$source/postmaster.pid"
+              test "$(cat "$source/PG_VERSION")" = 14
+              test -z "$(find "$source" ! -type d ! -type f -print -quit)"
+              control="$(pg_controldata "$source")"
+              printf '%s\n' "$control" | grep -Eq '^Database cluster state: +shut down$'
+              identity="$(printf '%s\n' "$control" | sed -n 's/^Database system identifier: *//p')"
+              checkpoint="$(printf '%s\n' "$control" | sed -n 's/^Latest checkpoint location: *//p')"
+              test -n "$identity"
+              test -n "$checkpoint"
+
+              stage=copy
+              staging="$target/.qnap-copy"
+              test ! -L "$staging"
+              if [ -d "$staging" ]; then
+                rm -rf -- "$staging"
+              fi
+              mkdir "$staging"
+              scratch="$staging"
+              cp -a --no-preserve=ownership "$source" "$scratch/data"
+              (cd "$source"; find . -type f -print0 | sort -z | xargs -0 sha256sum) > "$scratch/source.sha256"
+              (cd "$scratch/data"; sha256sum --strict --check "$scratch/source.sha256" >/dev/null)
+              test "$control" = "$(pg_controldata "$source")"
+              test "$control" = "$(pg_controldata "$scratch/data")"
+              test "$(stat -c '%u:%g:%a' "$scratch/data")" = 65534:65534:700
+              printf 'source_system_id=%s\nsource_checkpoint=%s\n' "$identity" "$checkpoint" > "$scratch/data/.qnap-cutover"
+
+              stage=publish
+              initdb --sync-only --pgdata="$scratch/data"
+              mv -T --no-clobber "$scratch/data" "$data"
+              test ! -e "$scratch/data"
+              sync -f "$target"
+              echo "media PostgreSQL copied and verified the stopped database on QNAP"
           resources:
             requests:
               cpu: 10m
-              memory: 16Mi
+              memory: 32Mi
             limits:
               cpu: 100m
-              memory: 32Mi
+              memory: 128Mi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -97,8 +170,11 @@ spec:
                 - ALL
             readOnlyRootFilesystem: true
           volumeMounts:
-            - name: local-data
+            - name: qnap-data
               mountPath: /var/lib/postgresql/data
+            - name: retired-data
+              mountPath: /source
+              readOnly: true
       containers:
         - name: postgres
           image: harbor.stinkyboi.com/mirror/docker.io/library/postgres:70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa@sha256:70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa
@@ -107,7 +183,7 @@ spec:
             - -c
             - "listen_addresses=*"
             - -c
-            - unix_socket_directories=/var/run/postgresql,/var/lib/postgresql/data
+            - unix_socket_directories=/var/run/postgresql
           env:
             - name: POSTGRES_USER_FILE
               value: /run/secrets/media-postgres/POSTGRES_USER
@@ -171,12 +247,16 @@ spec:
             - name: auth
               mountPath: /run/secrets/media-postgres
               readOnly: true
-            - name: local-data
+            - name: qnap-data
               mountPath: /var/lib/postgresql/data
       volumes:
         - name: auth
           secret:
             secretName: media-postgres-auth
-        - name: local-data
+        - name: qnap-data
+          persistentVolumeClaim:
+            claimName: media-postgres-qnap
+        - name: retired-data
           persistentVolumeClaim:
             claimName: media-postgres-local
+            readOnly: true

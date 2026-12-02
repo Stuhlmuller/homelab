@@ -134,7 +134,7 @@ Check the active database and scheduled backup:
 
 ```sh
 kubectl get storageclass,persistentvolume media-postgres-local
-kubectl -n media get pvc media-postgres-local data-media-postgres-0
+kubectl -n media get pvc media-postgres-local media-postgres-qnap data-media-postgres-0
 kubectl -n media get statefulset media-postgres-local
 kubectl -n media get pod media-postgres-local-0 -o wide
 kubectl -n media get endpointslice \
@@ -147,13 +147,16 @@ kubectl -n media get cronjob media-postgres-backup
 kubectl -n media get job -l app.kubernetes.io/name=media-postgres-backup
 ```
 
-Require a Ready local Pod on `acer`, only that Pod in the Service endpoints,
-all six application databases, writable SQL access, and a completed scheduled
-backup with seven checksum successes. The backup uses the Service endpoint and
-mounts only the QNAP PVC for persistent storage. Test indexer searches in
-Prowlarr, Sonarr and Radarr. Use the
+Require the QNAP PVC to be Bound to a QNAP PV, the Ready database Pod to mount
+that claim, only that Pod in the Service endpoints, all six application
+databases, writable SQL access, and a completed scheduled backup with seven
+checksum successes. Before resuming clients, verify the cutover receipt,
+PostgreSQL startup, and the Prowlarr, Sonarr, and Radarr integrations. The
+backup uses the Service endpoint and mounts only the separate QNAP backup PVC.
+Use the
 [database restore procedure](rollback-argocd-apps.md#media-postgresql-logical-recovery)
-for recovery; preserve both claims.
+for recovery; preserve the QNAP claim, stopped local source, backup claim, and
+restore scratch claim.
 
 For Radarr access lockout checks, validate that the auth-normalized
 `config.xml` contains exactly one `AuthenticationMethod=External` entry and
