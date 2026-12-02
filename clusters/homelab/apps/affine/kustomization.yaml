@@ -13,3 +13,5 @@ resources:
   - networkpolicy.yaml
   - authorizationpolicy.yaml
   - virtualservice.yaml
+components:
+  - checkpoint
