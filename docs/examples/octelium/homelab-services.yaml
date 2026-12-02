@@ -547,6 +547,8 @@ spec:
   displayName: Homelab demo
   mode: WEB
   port: 80
+  deployment:
+    replicas: 2
   config:
     upstream:
       url: http://octelium-demo.octelium-client.svc.cluster.local:8080
