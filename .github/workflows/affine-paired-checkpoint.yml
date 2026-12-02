@@ -1,0 +1,118 @@
+name: AFFiNE Paired Checkpoint
+run-name: AFFiNE paired checkpoint @ ${{ github.sha }}
+
+# checkov:skip=CKV_GHA_7: Both inputs constrain the reviewed revision and retained volume identities.
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Current main revision with the AFFiNE checkpoint component active
+        required: true
+        type: string
+      expected_bindings_sha256:
+        description: SHA-256 printed by the read-only inventory before the maintenance window
+        required: true
+        type: string
+
+permissions: {}
+concurrency:
+  group: affine-paired-checkpoint-production
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    uses: ./.github/workflows/deployment-checks.yml
+    permissions:
+      contents: read
+    with:
+      expected_sha: ${{ inputs.expected_sha }}
+
+  checkpoint:
+    needs: validate
+    if: github.repository == 'Stuhlmuller/homelab' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    environment: homelab-production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      EXPECTED_SHA: ${{ inputs.expected_sha }}
+      EXPECTED_BINDINGS_SHA256: ${{ inputs.expected_bindings_sha256 }}
+      KUBE_API_SERVER_URL: https://kubernetes-api-ci.stinkyboi.com
+    steps:
+      - name: Check Out Reviewed Revision
+        uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check Dispatch
+        run: |
+          set -euo pipefail
+          test "$GITHUB_WORKFLOW_SHA" = "$EXPECTED_SHA"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          [[ "$EXPECTED_BINDINGS_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          bash scripts/ci/terragrunt-current-main.sh
+          python3 -I scripts/ci/affine-checkpoint-test.py
+
+      - name: Install Nix
+        uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
+        with:
+          enable_kvm: false
+
+      - name: Capture Fenced Database and Volumes
+        env:
+          OCTELIUM_AUTH_TOKEN: ${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}
+        run: |
+          set -euo pipefail
+          umask 077
+          nix develop --command bash -euc '
+            bash scripts/ci/install-kubeconfig.sh
+            python3 -I scripts/ci/affine-checkpoint.py capture "$RUNNER_TEMP/affine-checkpoint"
+          ' >"$RUNNER_TEMP/affine-capture.log" 2>&1
+
+      - name: Recheck Current Main
+        run: bash scripts/ci/terragrunt-current-main.sh
+
+      - name: Assume Session Limited to AFFiNE Backups
+        uses: chainguard-actions/aws-actions-configure-aws-credentials@2ea09546a514e2cbdbe87dd880db44555f7d3508 # v6.2.0
+        with:
+          aws-region: us-east-1
+          role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB || secrets.AWS_ROLE_TO_ASSUME_HOMELAB }}
+          role-session-name: affine-checkpoint-${{ github.run_id }}
+          role-duration-seconds: 3600
+          mask-aws-account-id: true
+          unset-current-credentials: true
+          inline-session-policy: >-
+            {"Version":"2012-10-17","Statement":[
+              {"Effect":"Allow","Action":"s3:GetBucketVersioning","Resource":"arn:aws:s3:::homelab-application-backups-716182248480-us-east-1"},
+              {"Effect":"Allow","Action":["s3:PutObject","s3:GetObject","s3:GetObjectVersion"],"Resource":"arn:aws:s3:::homelab-application-backups-716182248480-us-east-1/applications/affine/*"},
+              {"Effect":"Allow","Action":["kms:GenerateDataKey","kms:Decrypt"],"Resource":"*","Condition":{"StringEquals":{"kms:ViaService":"s3.us-east-1.amazonaws.com","kms:CallerAccount":"716182248480","kms:EncryptionContext:aws:s3:arn":"arn:aws:s3:::homelab-application-backups-716182248480-us-east-1"}}}
+            ]}
+
+      - name: Publish and Restore Exact Versions
+        run: |
+          set -euo pipefail
+          umask 077
+          profile_home="$RUNNER_TEMP/affine-checkpoint/aws-home"
+          install -m 0700 -d "$profile_home/.aws"
+          printf '[affine-checkpoint]\naws_access_key_id=%s\naws_secret_access_key=%s\naws_session_token=%s\n' \
+            "$AWS_ACCESS_KEY_ID" "$AWS_SECRET_ACCESS_KEY" "$AWS_SESSION_TOKEN" >"$profile_home/.aws/credentials"
+          nix develop --command env HOME="$profile_home" python3 -I scripts/ci/affine-checkpoint.py \
+            verify "$RUNNER_TEMP/affine-checkpoint" >"$RUNNER_TEMP/affine-restore.log" 2>&1
+
+      - name: Recheck Fence and Publish Recovery Locator
+        run: |
+          set -euo pipefail
+          umask 077
+          nix develop --command python3 -I scripts/ci/affine-checkpoint.py confirm \
+            "$RUNNER_TEMP/affine-checkpoint" >"$RUNNER_TEMP/affine-receipt" 2>"$RUNNER_TEMP/affine-confirm.log"
+          grep -Ex 'Verified AFFiNE paired checkpoint [0-9]{8}T[0-9]{6}Z-[0-9a-f]{64} at [0-9a-f]{40}; marker version [a-zA-Z0-9._~+/=-]+' \
+            "$RUNNER_TEMP/affine-receipt" >>"$GITHUB_STEP_SUMMARY"
+
+      - name: Remove Private Capture and Restore Files
+        if: always()
+        run: |
+          rm -rf -- "${RUNNER_TEMP:?}/affine-checkpoint"
+          rm -f -- "$RUNNER_TEMP/affine-capture.log" "$RUNNER_TEMP/affine-restore.log" \
+            "$RUNNER_TEMP/affine-confirm.log" "$RUNNER_TEMP/affine-receipt" "$HOME/.kube/config"
