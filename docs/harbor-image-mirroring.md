@@ -844,6 +844,18 @@ image. Omit `--execute` to audit cache coverage before the window. The helper
 only adds cache entries. Workload stops, database recovery and workload restarts
 stay in GitOps.
 
+For PostgreSQL maintenance, the staged
+[Helm values](../clusters/homelab/apps/harbor/maintenance-fence.values.yaml)
+stop Core, Registry, Jobservice and the database exporter. The
+[Kustomize component](../clusters/homelab/apps/harbor/maintenance-fence/kustomization.yaml)
+suspends the database and scan CronJobs and skips the bootstrap and initial
+backup hooks while PostgreSQL stays running. The maintenance revision selects
+both inputs together in the Harbor Application. The repository's Harbor check
+renders both modes and verifies the fenced workloads, schedules and hooks.
+The live cutover must verify the reconciled fence before transferring data.
+Restore both source inputs together after the database and registry blob pair
+is ready for service.
+
 The system-node-critical Multus DaemonSet uses the same upstream GHCR digest
 with `IfNotPresent` for its installer and daemon. A warm node can use its
 retained CRI cache. A cold node must be able to reach GHCR independently
