@@ -65,7 +65,7 @@ def affine_receipt(sha):
     # Compare the checked-out test merge with its actual base. A source-only
     # change, the initial fence, or rollback to the same images needs no receipt.
     if not run("git", "diff", "--name-only", sha, "HEAD", "--", APP).strip():
-        return
+        return None
     with tempfile.TemporaryDirectory() as tmp:
         archive = Path(tmp) / "base.tar"
         subprocess.run(["git", "archive", "-o", str(archive), sha, "--", APP], check=True)
