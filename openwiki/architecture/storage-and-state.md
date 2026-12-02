@@ -68,25 +68,9 @@ verified:
 
 # Storage And State
 
-During retirement GitOps suspends the media upload schedule and removes the initialization hook. The [operator unit](../../IaC/terragrunt-catalog/units/operator/media-backup-storage/terragrunt.hcl) checks the AWS destination and stopped writers before draining versions and applying the dedicated bucket deletion plan.
-
-The [media cloud backup](../../docs/media-cloud-backup.md) adds a dedicated,
-versioned S3 repository for read-only QNAP movies/TV snapshots. Restic uses
-certificate federation through IAM Roles Anywhere, with hourly sessions and
-cert-manager leaf renewal; no static AWS access keys are created. Operator
-Terraform owns the bucket, CA and encrypted-state repository password. Data
-packs use online Intelligent-Tiering while metadata stays Standard. No media
-cleanup, object expiration or automatic pruning is enabled. Initialization's
-restore probe is separate from completion of the first full library upload.
-Full uploads normally start through the native daily CronJob schedule. The
-operator's short source/restore probe does not advance full-backup freshness.
-The backup workload tolerates short node reachability interruptions for up
-to 30 minutes before taint-based eviction.
-The retained full Job carries a matched disruption or container exit even when
-its Pod is gone. Use the [failure diagnostics](../../docs/media-cloud-backup.md#diagnose-a-failed-scheduled-backup)
-to correlate that outcome with Pod evidence.
-Manual full uploads require a suspended schedule because Kubernetes does not
-include manually created child Jobs in the CronJob's active-job overlap guard.
+The dedicated [Restic media repository](../../docs/media-cloud-backup.md) was
+retired. Radarr and Sonarr continue to use the QNAP movies and TV claims.
+There is no scheduled Restic copy of those libraries in S3.
 
 [Maintainerr's SQLite backup](../../docs/maintainerr.md) uses the online backup
 API and verifies snapshot integrity on QNAP. Its shared bootstrap uses Node's
@@ -264,6 +248,14 @@ QNAP latency from the live database but couples recovery to the single
 control-plane node and its system disk. GitOps explicitly declares the retained
 `data-media-postgres-0` claim with `Prune=false,Delete=false`, so clean bootstrap
 creates the backup target independently of the active StatefulSet.
+
+The separate `media-postgres-qnap` claim stages a fresh 20 GiB restore
+target. The StatefulSet and backup CronJob still use their existing claims.
+Keep the backup claim mounted read-only during rehearsal. Verify startup and
+logical restore as UID/GID 65534 on the new claim, then measure write and
+checkpoint latency under representative traffic before fencing the active
+writer for cutover. Confirm the effective hard client mount and server-side
+write durability for the `/homelab` export.
 
 Before placing or expanding retained local state, check per-node `/var` free
 bytes, inodes, depletion rate and recent node I/O pressure in the
@@ -1058,6 +1050,18 @@ PostgreSQL and Redis serve inbound clients without initiating egress.
 retained local claim on `zimaboard-0` for configuration, credentials, and the
 SQLite recorder. The documented backup and recovery path uses Home Assistant
 archives downloaded and stored off the node.
+
+The pinned recorder enables SQLite WAL, which requires shared memory on a
+local filesystem. A portable QNAP layout separates the `/config` claim
+from a supported external recorder database. An isolated rehearsal of the
+pinned Home Assistant image restored the current config and reopened its
+SQLite history. A separate synthetic rehearsal recorded events on
+PostgreSQL 14.23. Home Assistant supports PostgreSQL for new recorder state
+and documents that migrating existing recorder history between engines is
+unsupported. Preserve the verified SQLite archive when evaluating a change
+of recorder backend.
+[SQLite WAL documentation](https://sqlite.org/wal.html) and
+[Home Assistant Recorder](https://www.home-assistant.io/integrations/recorder/).
 
 ## Immich
 

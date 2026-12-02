@@ -439,9 +439,9 @@ and no artifact deletion; the reader has pull only. Source-controlled bootstrap
 credentials stay outside this public repository.
 
 The bootstrap Job logs fixed phase names for API readiness, project and robot
-policy, registry policy, and scan backfill. Use the last phase message to
-locate a timeout. Verify Job completion separately from the Harbor health
-endpoint, which can report healthy while bootstrap is still running.
+policy, and registry policy. Use the last phase message to locate a timeout.
+Verify Job completion separately from the Harbor health endpoint, which can
+report healthy while bootstrap is still running.
 
 The reviewed Stage A saved plan created and metadata-verified
 `/homelab/harbor/mirror-robot-pull-password` without exposing its value. It made
@@ -511,18 +511,22 @@ pre-commit text selection; malformed selected text still fails closed.
 
 The chart enables Trivy with a retained 5 Gi cache. The repository-owned
 PostSync bootstrap sets and verifies `auto_scan: "true"` and
-`auto_sbom_generation: "true"` for the `homelab` and `mirror` projects on creation and subsequent syncs. New image pushes
-trigger scans and SBOM generation. Bootstrap also submits missing reports of each type for retained private
-`homelab` image artifacts, leaving existing reports and active scans alone and
-excluding signatures and attestations. Verify completed reports after sync;
-successful submission does not prove a successful scan.
+`auto_sbom_generation: "true"` for the `homelab` and `mirror` projects on
+creation and subsequent syncs. New image pushes trigger scans and SBOM
+generation. The [historical backfill CronJob](../../clusters/homelab/apps/harbor/scan-backfill-cronjob.yaml)
+submits missing reports of each type for retained private `homelab` images at
+05:15 Pacific daily. It verifies private project scan policy, leaves existing
+reports and active scans alone, and excludes signatures and attestations.
+Check Job status and completed reports separately. See the
+[backfill runbook](../../docs/harbor-image-mirroring.md#historical-scan-backfill).
+
 Backfill traverses the complete repository/artifact inventory, including histories
 over 1,000 artifacts, bounded at 1,000 repositories and 10,000 total artifacts
 before submitting scans; duplicate IDs and inconsistent pagination fail closed.
 Scan-summary requests use ten-artifact pages: a 100-artifact page exceeded the
-ten-second request timeout during the Distribution v3 rollout. The PostSync
-hook allows ten minutes for the full inventory without relaxing its count or
-duplicate checks. Argo CD's 15-minute operation budget also includes runtime
+ten-second request timeout during the Distribution v3 rollout. The recurring
+Job has a ten-minute deadline, forbids overlapping runs, and reports failure
+independently of Argo sync. Argo CD's 15-minute operation budget includes runtime
 readiness: the cold exporter reached readiness and bootstrap succeeded, but
 the initial backup was terminated at that limit. The reviewed
 `scripts/harbor-full-sync.py` recovery path checks current main, exact sources,
@@ -1554,14 +1558,14 @@ placement preserves the image and state; verify core readiness and the registry
 authentication response after reconciliation. A reset or cleared cache still
 requires independent recovery material; this does not establish cold bootstrap.
 See [bootstrap and recovery](../../docs/harbor-image-mirroring.md#bootstrap-and-recovery).
+Before switching Core to private ECR, the [cold pull check](../../docs/harbor-image-mirroring.md#verify-a-cold-core-pull)
+uses the exact publication receipt and the Core worker's kubelet with the
+dedicated ServiceAccount. It verifies the completed proof Job's digest and node.
 
 
-## Media backup image prerequisite
+## Maintainerr image prerequisite
 
-The [media backup inventory](../../scripts/config/harbor-media-backup-images.json)
-contains immutable multi-platform images for Maintainerr, Restic, the AWS Roles
-Anywhere credential helper, and static BusyBox musl. The fixed `media-backup`
-publication scope checks all four exact entries against the full inventory and
-verifies complete authenticated Harbor pulls. The
-[publication runbook](../../docs/harbor-image-mirroring.md#media-backup-publication-scope)
-keeps this prerequisite separate from the consuming workload deployment.
+The [Maintainerr inventory](../../scripts/config/harbor-maintainerr-images.json)
+pins the workload and its BusyBox init container. The protected
+[`maintainerr` publication scope](../../docs/harbor-image-mirroring.md#maintainerr-publication-scope)
+checks both entries against the full inventory and verifies authenticated pulls.

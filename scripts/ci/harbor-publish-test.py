@@ -54,7 +54,7 @@ class HarborPublicationGates(unittest.TestCase):
         self.homepage_mirror_manifest = None
         self.affine_mirror_manifest = None
         self.cleanuparr_mirror_manifest = None
-        self.media_backup_mirror_manifest = None
+        self.maintainerr_mirror_manifest = None
         self.argocd_mirror_manifest = None
         self.canary_mirror_manifest = None
         self.calls = self.root / "external-calls"
@@ -178,11 +178,11 @@ class HarborPublicationGates(unittest.TestCase):
             affine_path.unlink(missing_ok=True)
         else:
             affine_path.write_text(json.dumps(self.affine_mirror_manifest))
-        media_backup_path = self.root / "scripts/config/harbor-media-backup-images.json"
-        if self.media_backup_mirror_manifest is None:
-            media_backup_path.unlink(missing_ok=True)
+        maintainerr_path = self.root / "scripts/config/harbor-maintainerr-images.json"
+        if self.maintainerr_mirror_manifest is None:
+            maintainerr_path.unlink(missing_ok=True)
         else:
-            media_backup_path.write_text(json.dumps(self.media_backup_mirror_manifest))
+            maintainerr_path.write_text(json.dumps(self.maintainerr_mirror_manifest))
         cleanuparr_path = self.root / "scripts/config/harbor-cleanuparr-images.json"
         if self.cleanuparr_mirror_manifest is None:
             cleanuparr_path.unlink(missing_ok=True)
@@ -1021,10 +1021,10 @@ fi
         result = self.rejected(mode="mirror-affine")
         self.assertIn("The production Octelium CI credential is required", result.stderr)
 
-    def test_media_backup_scope_requires_exact_catalog_and_dispatch(self):
-        selected = json.loads((ROOT / "scripts/config/harbor-media-backup-images.json").read_text())
+    def test_maintainerr_scope_requires_exact_catalog_and_dispatch(self):
+        selected = json.loads((ROOT / "scripts/config/harbor-maintainerr-images.json").read_text())
         catalog = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
-        self.assertEqual(len(selected["images"]), 4)
+        self.assertEqual(len(selected["images"]), 2)
         for entry in selected["images"]:
             self.assertIn(entry, catalog["images"])
         self.mirror_manifest = selected
@@ -1033,46 +1033,46 @@ fi
         for scope in (None, {"images": []}, {"images": selected["images"][:-1]}, tampered,
                       {"images": [*selected["images"], {"source": "docker.io/example/other:1@sha256:" + "c" * 64}]}):
             with self.subTest(scope=scope):
-                self.media_backup_mirror_manifest = scope
-                self.rejected(mode="mirror-media-backup")
-        self.media_backup_mirror_manifest = selected
+                self.maintainerr_mirror_manifest = scope
+                self.rejected(mode="mirror-maintainerr")
+        self.maintainerr_mirror_manifest = selected
         self.mirror_manifest = {"images": selected["images"][:-1]}
-        self.rejected(mode="mirror-media-backup")
+        self.rejected(mode="mirror-maintainerr")
         self.mirror_manifest = selected
         for key, value in (("GITHUB_EVENT_NAME", "push"), ("GITHUB_REF", "refs/heads/test"),
                            ("EXPECTED_SHA", "b" * 40)):
             with self.subTest(key=key):
                 previous = self.env[key]
                 self.env[key] = value
-                self.rejected(mode="mirror-media-backup")
+                self.rejected(mode="mirror-maintainerr")
                 self.env[key] = previous
-        self.rejected(mode="mirror-media-backup:docker.io/other")
+        self.rejected(mode="mirror-maintainerr:docker.io/other")
         workflow = (ROOT / ".github/workflows/harbor-mirror.yml").read_text()
-        self.assertIn("mirror-media-backup --tailscale", workflow)
+        self.assertIn("mirror-maintainerr --tailscale", workflow)
         del self.env["OCTELIUM_AUTH_TOKEN"]
-        result = self.rejected(mode="mirror-media-backup")
+        result = self.rejected(mode="mirror-maintainerr")
         self.assertIn("The production Octelium CI credential is required", result.stderr)
 
-    def test_media_backup_scope_preserves_all_image_pulls_and_digest_failures(self):
-        reviewed = json.loads((ROOT / "scripts/config/harbor-media-backup-images.json").read_text())
+    def test_maintainerr_scope_preserves_all_image_pulls_and_digest_failures(self):
+        reviewed = json.loads((ROOT / "scripts/config/harbor-maintainerr-images.json").read_text())
         for failure in (None, "digest", "mirror-tag", "pull", "pull-digest"):
             with self.subTest(failure=failure):
                 self.transport_mocks(failure=failure, mirror=True,
-                                     registries=("docker.io", "docker.io", "ghcr.io", "public.ecr.aws"),
-                                     mirror_names=("busybox", "restic", "maintainerr", "credential-helper-controller"))
-                self.media_backup_mirror_manifest = self.mirror_manifest
+                                     registries=("docker.io", "ghcr.io"),
+                                     mirror_names=("busybox", "maintainerr-controller"))
+                self.maintainerr_mirror_manifest = self.mirror_manifest
                 source = (ROOT / "scripts/ci/harbor-publish.sh").read_text()
                 for old, replacement in zip(reviewed["images"], self.mirror_manifest["images"]):
                     source = source.replace(old["source"], replacement["source"])
                 (self.root / "scripts/ci/harbor-publish.sh").write_text(source)
-                result = self.run_helper(mode="mirror-media-backup")
+                result = self.run_helper(mode="mirror-maintainerr")
                 self.assertEqual(result.returncode == 0, failure is None, result.stderr)
                 copies = [args for args in self.calls_for("skopeo") if args[0] == "copy"]
                 if failure is None:
-                    self.assertEqual(len(copies), 16)
+                    self.assertEqual(len(copies), 8)
                     self.assertEqual(sum(args[-1].startswith("dir:") and
                                          args[-2].startswith("docker://harbor.stinkyboi.com/")
-                                         for args in copies), 4)
+                                         for args in copies), 2)
                     self.assert_mirror_copy_credentials(copies)
                 self.assert_cleaned()
 

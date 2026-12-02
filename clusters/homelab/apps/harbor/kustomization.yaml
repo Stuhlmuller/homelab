@@ -5,12 +5,14 @@ resources:
   - serviceaccount.yaml
   - externalsecret.yaml
   - harbor-pull-secret.yaml
+  - core-bootstrap-pull.yaml
   - token-certificate.yaml
   - image-signing-certificate.yaml
   - local-storage.yaml
   - pvc.yaml
   - postgres.yaml
   - backup-cronjob.yaml
+  - scan-backfill-cronjob.yaml
   - backup-job.yaml
   - vulnerability-exporter.yaml
   - networkpolicy.yaml
