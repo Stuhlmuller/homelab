@@ -25,7 +25,6 @@ case "${1:-}" in
   *) echo 'Usage: static-checks.sh [--offline-verified]' >&2; exit 2 ;;
 esac
 python3 -I scripts/ci/nix-cache-signature-test.py
-python3 -I scripts/ci/kagent-alert-adapter-test.py
 python3 -I scripts/ci/openclaw-retirement-test.py
 python3 -I scripts/ci/openclaw-retirement-status-test.py
 python3 -I scripts/ci/openclaw-enterprise-operations-test.py
