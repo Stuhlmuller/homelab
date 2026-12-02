@@ -985,6 +985,11 @@ verification bind the published digest to the tested build and its signed
 workflow identity. The ECR publisher and runtime reader are separate, with
 access scoped to one repository. The cutover retains a pinned Core reference
 and uses External Secrets to refresh the short-lived pull credential.
+The [ECR reader](../../clusters/homelab/apps/harbor/core-bootstrap-pull.yaml)
+declares the API's `Retain` deletion policy and its default conversion,
+decoding, and metadata behavior on both SSM references. The Harbor render
+check requires these fields so API defaulting keeps the live resource aligned
+with Argo CD's desired state.
 [Publication and cutover](../../docs/harbor-image-mirroring.md#independent-private-core-publication).
 
 ### Cloudflared 2026.9.3 prerequisite (HOME-17)
