@@ -22,6 +22,14 @@ spec:
       image: harbor.stinkyboi.com/mirror/docker.io/library/busybox:1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e
       imagePullPolicy: Always
       command: [sleep, "86400"]
+      readinessProbe:
+        exec:
+          command: [sh, -ec, "test -r /source/blobs && test -r /source/config"]
+        periodSeconds: 10
+      livenessProbe:
+        exec:
+          command: [sh, -ec, "kill -0 1"]
+        periodSeconds: 30
       resources:
         requests: {cpu: 10m, memory: 16Mi}
         limits: {cpu: 100m, memory: 64Mi}

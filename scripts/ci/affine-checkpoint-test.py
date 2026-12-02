@@ -6,6 +6,7 @@ import importlib.util
 import io
 import tarfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -13,6 +14,49 @@ from tempfile import TemporaryDirectory
 spec = importlib.util.spec_from_file_location("checkpoint", Path(__file__).with_name("affine-checkpoint.py"))
 checkpoint = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(checkpoint)
+
+
+gate_spec = importlib.util.spec_from_file_location("gate", Path(__file__).with_name("affine-upgrade-gate.py"))
+gate = importlib.util.module_from_spec(gate_spec)
+gate_spec.loader.exec_module(gate)
+
+
+class UpgradeGateTests(unittest.TestCase):
+    def test_upgrade_requires_fenced_base_and_run(self):
+        base = {"metadata": {}, "spec": {"replicas": 1, "template": {"spec": {
+            "initContainers": [{"name": "migration", "image": "v1"}],
+            "containers": [{"name": "affine", "image": "v1"}]}}}}
+        candidate = copy.deepcopy(base)
+        self.assertIsNone(gate.require_receipt(base, candidate))
+        candidate["spec"]["template"]["spec"]["containers"][0]["image"] = "v2"
+        with self.assertRaises(ValueError):
+            gate.require_receipt(base, candidate)
+        candidate["spec"]["template"]["spec"]["initContainers"][0]["image"] = "v2"
+        with self.assertRaises(ValueError):
+            gate.require_receipt(base, candidate)
+        base["spec"]["replicas"] = 0
+        with self.assertRaises(ValueError):
+            gate.require_receipt(base, candidate)
+        candidate["metadata"]["annotations"] = {gate.ANNOTATION: "123"}
+        self.assertEqual(gate.require_receipt(base, candidate), "123")
+
+    def test_receipt_requires_successful_exact_fresh_restore(self):
+        now = datetime.now(timezone.utc)
+        result = {"head_sha": "a" * 40, "head_branch": "main", "path": gate.WORKFLOW,
+                  "event": "workflow_dispatch", "status": "completed", "conclusion": "success",
+                  "created_at": now.isoformat()}
+        jobs = [{"name": "checkpoint", "conclusion": "success",
+                 "steps": [{"name": "Publish Recovery Locator", "conclusion": "success"}]}]
+        gate.check_run(result, jobs, "a" * 40, now)
+        for field, bad in [("head_sha", "b" * 40), ("path", "other.yml"), ("head_branch", "test"),
+                           ("conclusion", "failure"), ("created_at", (now - timedelta(days=2)).isoformat())]:
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                gate.check_run({**result, field: bad}, jobs, "a" * 40, now)
+        with self.assertRaises(ValueError):
+            gate.check_run(result, [], "a" * 40, now)
+        jobs[0]["steps"][0]["conclusion"] = "skipped"
+        with self.assertRaises(ValueError):
+            gate.check_run(result, jobs, "a" * 40, now)
 
 
 class CheckpointTests(unittest.TestCase):
@@ -24,6 +68,7 @@ class CheckpointTests(unittest.TestCase):
             for name in [checkpoint.POSTGRES, "affine-redis-0", checkpoint.READER]
         ]
         self.reader = self.pods[-1]
+        self.reader["status"]["containerStatuses"] = [{"name": "reader", "ready": True}]
         names = [("blobs", "affine-storage"), ("config", "affine-config")]
         self.reader["spec"] = {
             "automountServiceAccountToken": False,

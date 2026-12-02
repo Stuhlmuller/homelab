@@ -60,6 +60,8 @@ def check_writer_fence(deployment, pods, jobs, cronjobs):
                 "unstable Pod in AFFiNE namespace")
         if p["metadata"]["name"] != READER:
             continue
+        require(any(c["name"] == "reader" and c["ready"] for c in p["status"]["containerStatuses"]),
+                "checkpoint reader is not ready")
         ps = p["spec"]
         require(ps.get("automountServiceAccountToken") is False
                 and not ps.get("initContainers") and not ps.get("ephemeralContainers")

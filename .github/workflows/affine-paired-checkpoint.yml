@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  validate:
+  static-policy:
     uses: ./.github/workflows/deployment-checks.yml
     permissions:
       contents: read
@@ -30,7 +30,7 @@ jobs:
       expected_sha: ${{ inputs.expected_sha }}
 
   checkpoint:
-    needs: validate
+    needs: static-policy
     if: github.repository == 'Stuhlmuller/homelab' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 100

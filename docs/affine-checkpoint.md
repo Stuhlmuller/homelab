@@ -43,7 +43,12 @@ revision. Redis stays online during the window.
    main revision in the job summary. A failed step yields no migration receipt.
 
 4. On success, remove the component and update both server and migration init
-   images in the same reviewed GitOps change. On failure, remove only the
+   images in the same reviewed GitOps change. Add the successful workflow run
+   ID as the string Deployment annotation
+   `homelab.stuhlmuller.dev/affine-checkpoint-run`. The required `repo` check
+   renders base and candidate images and verifies a protected checkpoint of
+   the exact fenced base with a successful recovery locator, within 30 hours.
+   If main advances, refresh the PR base and checkpoint. On failure, remove only the
    component and verify Argo restores the previous serving image. After a
    migration has started, keep the writers fenced during recovery, retrieve
    the verified set by capture ID, confirm its marker version against the
