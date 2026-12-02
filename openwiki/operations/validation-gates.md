@@ -863,7 +863,9 @@ still rejects saved plan/state files in ignored checkout paths. See the
 The required `validate / repo` job verifies signed offline Nix outputs on
 every PR targeting `main` and on pushes to `main`. It also runs static
 policy and security checks on PRs, including forks and changes that do not
-need a live plan.
+need a live plan. Bazel can reuse offline check results from the trusted
+writer to the [Homelab Bazel cache](../../docs/bazel-cache.md). On a miss, Nix
+uses the signed release cache or builds the check locally.
 
 A September 26 protected squash was blocked by an unsigned ancestor despite a
 verified tip. Check GitHub's verification for every PR-introduced commit.
@@ -979,7 +981,9 @@ current commit as `expected_sha`. The source gate can reuse successful
 offline Nix checks from the trusted `validate.yml` main-push workflow, bound
 to the same SHA and run attempt. It runs offline checks locally if evidence
 is missing or mismatched, and runs the remaining static checks and stage
-fixtures in either case. Preflight requires the Cilium DaemonSet to be absent
+fixtures in either case. The cache signature test builds its own
+input-addressed fixture on the current runner. Preflight requires the
+Cilium DaemonSet to be absent
 and checks the proposed Cilium pool against Kubernetes Pod and Service CIDRs
 and the four reviewed Talos nodes' routes. The encrypted, versioned
 `openclaw-enterprise/platform/<sha>/<run>/cilium-route-preflight-<attempt>.json`
