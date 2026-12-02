@@ -42,8 +42,15 @@ def check_writers():
     app = json.loads(read("kubectl", "-n", "argocd", "get", "application", "media-backup", "-o", "json"))
     if (app["spec"]["sources"] != [{"path": "clusters/homelab/apps/media-backup",
                                      "repoURL": REPO, "targetRevision": "main"}]
+            or app["spec"]["destination"] != {"namespace": "media", "server": "https://kubernetes.default.svc"}
+            or app.get("operation") or app["status"]["operationState"]["phase"] != "Succeeded"
             or app["status"]["sync"]["status"] != "Synced"):
         raise ValueError("Media backup application must be synced from the reviewed repository")
+    revisions = app["status"]["sync"]["revisions"]
+    if len(revisions) != 1 or not re.fullmatch(r"[0-9a-f]{40}", revisions[0]):
+        raise ValueError("Unverified media backup source revision")
+    read("git", "merge-base", "--is-ancestor", revisions[0], "HEAD")
+    read("git", "diff", "--exit-code", "--quiet", revisions[0], "HEAD", "--", "clusters/homelab/apps/media-backup")
     runtime = get("configmap", "homelab-media-backup-runtime")
     if runtime["data"]["repository"] != f"s3:s3.{REGION}.amazonaws.com/{BUCKET}/restic/":
         raise ValueError("Unexpected cluster backup destination")
