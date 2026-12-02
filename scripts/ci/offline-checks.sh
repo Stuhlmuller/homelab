@@ -68,6 +68,7 @@ ruby scripts/ci/traefik-sidecar-canary-test.rb
 python3 -I scripts/ci/network-policy-peers-test.py
 python3 -I scripts/ci/cilium-egress-audit-test.py
 python3 -I scripts/ci/install-kubeconfig-test.py
+python3 -I scripts/ci/deluge-vpn-credentials-test.py
 python3 -I scripts/ci/octelium-plan-policy-test.py
 python3 -I scripts/ci/octelium-ci-credential-test.py
 python3 -I scripts/ci/tailscale-ci-configure-test.py
@@ -1051,6 +1052,11 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/cordium-runner-publish.yml:publish' \
     '.github/workflows/cordium-runner-publish.yml:published-digests' \
     '.github/workflows/cordium-runner-publish.yml:test-build' \
+    '.github/workflows/deluge-vpn-credentials.yml:credential' \
+    '.github/workflows/deluge-vpn-credentials.yml:static-policy' \
+    '.github/workflows/deluge-vpn-image.yml:published-digest' \
+    '.github/workflows/deluge-vpn-image.yml:publish' \
+    '.github/workflows/deluge-vpn-image.yml:test-build' \
     '.github/workflows/deployment-checks.yml:validate' \
     '.github/workflows/entra-oidc-verify.yml:verify' \
     '.github/workflows/harbor-core-images.yml:publish' \
@@ -1149,11 +1155,13 @@ done <<'EOF'
 .github/workflows/cordium-login-denial.yml 1eb78dd60cec6f3be11729a9403aeae11c1a2e7e99117e7ffb3d043d697b6b6c
 .github/workflows/cordium-runner-credentials.yml d3b62fe8d9915f819c9ab105f9107a635cc8e7b0e0e289af5c188a2751a6b03f
 .github/workflows/cordium-runner-publish.yml 6e6b144bb533599bbd7152d56ac8f22086ade9187f09202b54588b54275be6b8
+.github/workflows/deluge-vpn-credentials.yml 781bcfdaec6eddd5cc3ae7b95a798da0668ed4153ad32a6f20767a7f26a34347
+.github/workflows/deluge-vpn-image.yml e9e9ea65f93071fcb790389af3edd5b8d89069eb495b82aa8b15dd3f0cef408e
 .github/workflows/deployment-checks.yml 2cfeeda43c50b922216f047a7eb7cdeb65d76a1f3a8ad0f73d1333db956c14da
 .github/workflows/entra-oidc-verify.yml bbbdb8c357cc218504342f2625d881b8a60602f0833219b00ab4d1d4e0f12df6
 .github/workflows/codeql.yml 4a748f0a98e47d440b0b2757b09bd5ef40f3ccb87295cf69170fd40233657b20
 .github/workflows/harbor-core-images.yml 0ae0df62b75f82932376b53644d91e6dd178bdbf97d04c764e4afeca2e6cfac7
-.github/workflows/harbor-mirror.yml 2c5a122fce4dfdc1070ee9f789f9fc9083b9de3e2384e4c533da3b733d98b962
+.github/workflows/harbor-mirror.yml 43bfec4c81068763bdbe8e0ff809552fa5efabdb24c13359e6b62dc1a4d697c0
 .github/workflows/harbor-native-chainguard-receipt-provenance.yml 1fd8b998454b8a2dc438c98bf521eda7deed6039e1706206f040bdf79c6ebd2d
 .github/workflows/harbor-native-chainguard-receipt.yml 578cf0f546ad41d88567aa696e907eff5d195a0565bd538dd2be918cefbf68ea
 .github/workflows/langfuse-postgres-checkpoint.yml 7b028ccb8580e20b1ea2e23e25d1ae1a149cc2c00a79c1e4c1726165f525213d
@@ -1187,6 +1195,7 @@ for workflow_job in \
   '.github/workflows/cordium-runner-canary.yml:canary' \
   '.github/workflows/cordium-login-denial.yml:deny' \
   '.github/workflows/cordium-runner-credentials.yml:static-policy' \
+  '.github/workflows/deluge-vpn-image.yml:publish' \
   '.github/workflows/cordium-runner-publish.yml:test-build' \
   '.github/workflows/entra-oidc-verify.yml:verify' \
   '.github/workflows/harbor-core-images.yml:publish' \
