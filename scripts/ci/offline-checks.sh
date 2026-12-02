@@ -988,7 +988,7 @@ gate_body_sha256="$(
     sha256sum |
     cut -d' ' -f1
 )"
-[[ "$scope_body_sha256" == "1fee4aac6decf54b55fd68f4a1f530b26160a1c57f7181d534443d71e10d4807" ]] || {
+[[ "$scope_body_sha256" == "89bd960749b99cb126ba5466475facef91a50a93ad6c8f22eacb69f2f51dd419" ]] || {
   echo "Live-plan scope body changed; review it and update its exact security hash." >&2
   exit 1
 }
@@ -1199,7 +1199,7 @@ done <<'EOF'
 .github/workflows/release.yml a409bab29dfef722cf3bf76cb0f379f4927c3875e6923ea1c0d9b65dbb76b95a
 .github/workflows/terragrunt-apply-request.yml 0dbfe8ce2f5900c5b40120f880b678166fd601869fd97996d5e29ef8ee2c0f7c
 .github/workflows/terragrunt-apply.yml 648f4709f8a8020e3f5dda345bccd06b1a4ab1e6759ac6771e84815cdb4fd770
-.github/workflows/terragrunt-plan.yml 24471d1da5d9fb86d76def42028f7da839624bba27dd68b7f7e7382cd9831d9f
+.github/workflows/terragrunt-plan.yml c9190129495cb1fbde11c4b2a8f23e333ba7705cd62befbf1ebffdf09e54c8e9
 .github/workflows/validate.yml de0f064c73680752a18637e90e6e0de3c0da46855917d435c0711ce27b271096
 EOF
 echo "::endgroup::"
