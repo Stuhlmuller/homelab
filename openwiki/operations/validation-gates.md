@@ -860,10 +860,10 @@ child fixtures; it does not change infrastructure inputs. The artifact scanner
 still rejects saved plan/state files in ignored checkout paths. See the
 [validation runbook](../../docs/validation-runbook.md).
 
-The required `Terragrunt Gate` covers signed offline Nix checks on every PR
-targeting `main`, including forks and changes that do not need a live plan.
-The `validate / repo` job verifies the same outputs on pushes to `main` and
-runs its other repository checks on both events.
+The required `validate / repo` job verifies signed offline Nix outputs on
+every PR targeting `main` and on pushes to `main`. It also runs static
+policy and security checks on PRs, including forks and changes that do not
+need a live plan.
 
 A September 26 protected squash was blocked by an unsigned ancestor despite a
 verified tip. Check GitHub's verification for every PR-introduced commit.
@@ -931,13 +931,13 @@ previous action references and their matching workflow security hashes.
 ### Workflow security contracts
 
 The pull-request `Terragrunt Gate` is an always-present aggregate. Its
-unprivileged static job runs for every PR and owns live-scope detection. Only a
+unprivileged scope job runs for every PR and owns live-scope detection. Only a
 trusted same-repository PR whose diff contains a declared live input may enter
 the `homelab-plan` environment; forks and other changes must leave the live job
-skipped. An unreadable base diff fails the static job before it can emit a
-successful skip decision; the offline fixture exercises this failure. The
-aggregate uses `ubuntu-slim` to check static success and the expected live plan
-result. It logs the reason for a skipped live plan. Keep the
+skipped. An unreadable base diff fails scope detection before it can emit a
+successful skip decision. The offline fixture exercises this failure. The
+aggregate uses `ubuntu-slim` to check scope detection and the expected live
+plan result. It logs the reason for a skipped live plan. Keep the
 exact workflow contract asserted in `scripts/ci/static-checks.sh`.
 That assertion pins the normalized live-scope and aggregate-gate bodies by
 SHA-256 and pins each credentialed job as normalized JSON, so comments, dead
@@ -1848,8 +1848,8 @@ that route is the failed dependency, restore reviewed
 Terragrunt plan, and the Terraform-plan Conftest gate documented in
 `docs/ci-cd.md`. No repository kubeconfig secret is part of that recovery path.
 
-Terragrunt Plan serializes protected live jobs per PR. Static checks for a
-new revision can start while an older live plan is running. Interrupting
+Terragrunt Plan serializes protected live jobs per PR. The required
+`validate / repo` job runs static checks in parallel with live planning. Interrupting
 OpenTofu while it holds an S3 backend lock can leave a stale lock that blocks
 later plans. Terragrunt Apply keeps its separate
 production lock and queues each pending apply, subject to GitHub's queue limit.
