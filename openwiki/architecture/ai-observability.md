@@ -155,12 +155,12 @@ defaults match the External Secrets API to prevent persistent Argo drift.
 | Multica | `/homelab/multica/litellm-token` | OpenCode uses the internal gateway; Codex runtime removed. |
 | NOFX | `/homelab/nofx/litellm-token` | Backend uses the internal gateway through a file-backed route and dedicated read-only token mount; its pinned image includes patch `0013`. |
 | kagent | `/homelab/kagent/litellm-token` | The private assistant calls `openrouter/free` with its own inference-only key. |
+| n8n | `/homelab/n8n/litellm-token` | Secret-backed OpenAI credential override targets LiteLLM. One-time workflow conversion overlays have been removed. The gateway key never enters workflow JSON. |
 
 The [Kagent alert adapter](../../docs/kagent.md#argo-cd-health-alert-triage)
 uses the same inference-only route. It stages synthetic Argo CD health
 notifications with only fixed health and lifecycle values in model input.
 
-| n8n | `/homelab/n8n/litellm-token` | Secret-backed OpenAI credential override targets LiteLLM. One-time workflow conversion overlays have been removed. The gateway key never enters workflow JSON. |
 
 AFFiNE has no active AI workload. Cordium
 may host user workloads and remains outside this cluster-owned routing contract.
