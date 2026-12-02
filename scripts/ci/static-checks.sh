@@ -260,15 +260,6 @@ for backup_unit in etcd-backup-storage octelium-rscstore-backup; do
 done
 echo "::endgroup::"
 
-echo "::group::Media backup identity and storage guards"
-(
-  cd IaC/homelab/us-west-2/operator/media-backup-storage
-  terragrunt --log-disable init -backend=false -no-color
-  terragrunt --log-disable run --no-auto-init -- validate -no-color
-  terragrunt --log-disable run --no-auto-init -- test -no-color
-)
-echo "::endgroup::"
-
 echo "::group::Octelium bootstrap node containment"
 (
   cd IaC/homelab/us-west-2/shared/kubernetes-node-labels

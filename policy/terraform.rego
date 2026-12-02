@@ -9,24 +9,9 @@ sensitive_delete_resource_types := {
 	"kubernetes_secret_v1",
 }
 
-# Only the three exact SecureStrings in the retired operator unit can be
-# destroyed. Replacements, other accounts, and shared keys stay protected.
-retired_media_parameter(change) if {
-	change.type == "aws_ssm_parameter"
-	change.change.actions == ["delete"]
-	some key, suffix in {"ca_certificate": "ca-certificate", "ca_private_key": "ca-private-key", "repository_password": "repository-password"}
-	change.address == sprintf("aws_ssm_parameter.runtime[%s]", [json.marshal(key)])
-	before := change.change.before
-	before.name == concat("", ["/homelab/media-backup/", suffix])
-	before.arn == concat("", ["arn:aws:ssm:us-west-2:716182248480:parameter", before.name])
-	before.type == "SecureString"
-	before.tags.Purpose == "media-offsite-backup"
-}
-
 deny contains msg if {
 	some change in terraform_resource_changes
 	change.type in sensitive_delete_resource_types
-	not retired_media_parameter(change)
 	action_deletes(change.change.actions)
 	msg := sprintf("Terraform plan must not delete sensitive resource %q of type %s", [change.address, change.type])
 }

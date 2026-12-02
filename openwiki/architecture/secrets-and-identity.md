@@ -126,16 +126,10 @@ verified:
 
 # Secrets And Identity
 
-The [operator unit](../../IaC/terragrunt-catalog/units/operator/media-backup-storage/terragrunt.hcl) removes this identity after the dedicated S3 bucket and Argo Application are gone.
-
-[Media backups](../../docs/media-cloud-backup.md) use a dedicated IAM Roles
-Anywhere trust anchor and exact certificate subject/issuer conditions. A
-24-hour cert-manager leaf certificate obtains at most one-hour AWS sessions;
-Restic refreshes them through the official signing helper. The root CA and
-stable Restic encryption password live in enforced encrypted operator state
-and named Kubernetes Secrets, not in Git or the backup container's environment.
-The ordinary GitHub deployment role retains no authority to create these IAM
-identities; an existing federated administrator applies the operator unit.
+The former [media backup](../../docs/media-cloud-backup.md) used dedicated
+Roles Anywhere and SSM resources. Its retirement removes the dedicated
+identity and read grants. The shared SSM reader and KMS keys continue to
+serve other workloads.
 
 ## Boundary
 
