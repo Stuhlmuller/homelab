@@ -189,3 +189,6 @@ endpoint reachability, public gRPC, and authorization.
 
 Run `bash scripts/ci/octelium-proxy-alert-check.sh` in the repository's Nix
 devShell to exercise generated-proxy failure and recovery.
+
+The [app Service retirement procedure](../../docs/octelium.md#retire-an-app-service)
+identifies the archived ownership evidence for the Kiali legacy Service.

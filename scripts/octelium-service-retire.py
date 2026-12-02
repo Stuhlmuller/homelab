@@ -19,6 +19,13 @@ spec.loader.exec_module(native)
 CATALOG = "docs/examples/octelium/homelab-services.yaml"
 
 
+def owner_readme_revision(name, removal_sha):
+    # The repository-wide README cleanup in #1959 preceded Kiali retirement.
+    if (name, removal_sha) == ("kiali.homelab", "438de0c76d7a71f7a71cebba905eb5c502bb84c8"):
+        return "0b2333c3c6ba375e3a38ba388e3fae50db661f79^"
+    return f"{removal_sha}^"
+
+
 def removed_service(name, removal_sha="HEAD"):
     if not re.fullmatch(r"[a-z][a-z0-9-]*(?:\.homelab)?", name):
         raise ValueError("Use an app name or its documented .homelab Service")
@@ -40,7 +47,7 @@ def removed_service(name, removal_sha="HEAD"):
         owner = f"clusters/homelab/apps/{app}"
         if (ROOT / owner).exists():
             raise ValueError("Legacy Service owner must remain removed")
-        previous_readme = native.run("git", "-C", str(ROOT), "show", f"{removal_sha}^:{owner}/README.md").stdout
+        previous_readme = native.run("git", "-C", str(ROOT), "show", f"{owner_readme_revision(name, removal_sha)}:{owner}/README.md").stdout
         if not re.search(r"(?<![a-z0-9.-])" + re.escape(name) + r"(?![a-z0-9.-])", previous_readme):
             raise ValueError("Legacy Service must be documented by the removed app")
         return name
