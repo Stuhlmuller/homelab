@@ -49,6 +49,22 @@ def read(namespace, kind, *arguments):
                           "get", kind, *arguments, "-o", "json", timeout=20))
 
 
+def read_for_verification(namespace, kind, *arguments):
+    item = read(namespace, kind, *arguments)
+    if (namespace, kind, arguments) != ("argocd", "application", ("harbor",)):
+        return item
+    # Argo CD materializes this empty default on the values-reference source
+    # in the Application spec and comparison, then omits it in the sync result.
+    values_source = SOURCES[1]
+    with_default = {**values_source, "directory": {**values_source["directory"], "jsonnet": {}}}
+    status = item["status"]
+    for group in (item["spec"], status["sync"]["comparedTo"], status["operationState"]["syncResult"]):
+        sources = group.get("sources", [])
+        if len(sources) > 1 and sources[1] == with_default:
+            del sources[1]["directory"]["jsonnet"]
+    return item
+
+
 def verify_main(expected):
     require(bool(VERIFY.SHA.fullmatch(expected)), "invalid_revision")
     require(not run("git", "status", "--porcelain=v1", "--untracked-files=all", "--ignore-submodules=none"),
@@ -170,7 +186,7 @@ def preflight(expected):
     verify_main(expected)
     context = kube_context()
     image = core_image()
-    app = read("argocd", "application", "harbor")
+    app = read_for_verification("argocd", "application", "harbor")
     contract(app, expected)
     operation = app["status"]["operationState"]
     require(operation["phase"] == "Failed" and operation.get("finishedAt") and operation.get("startedAt")
@@ -184,8 +200,8 @@ def preflight(expected):
 
 
 def postflight(expected, before):
-    receipt = VERIFY.verify("harbor", expected, DEPLOYMENTS, read)
-    app = read("argocd", "application", "harbor")
+    receipt = VERIFY.verify("harbor", expected, DEPLOYMENTS, read_for_verification)
+    app = read_for_verification("argocd", "application", "harbor")
     contract(app, expected)
     operation = app["status"]["operationState"]
     require(app["metadata"]["uid"] == before["uid"] and operation["phase"] == "Succeeded"
