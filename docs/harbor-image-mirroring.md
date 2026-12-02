@@ -751,6 +751,8 @@ Harbor PostSync verifies scan-on-push and automatic SBOM generation.
 `harbor-scan-backfill` checks retained private `homelab` images once daily at
 05:15 Pacific and submits missing scans and SBOMs. The ten-minute Job deadline
 and `Forbid` concurrency apply to historical scans independently of app sync.
+The scheduled Job pulls its pinned Python image through the Harbor service
+account. It runs against an available registry after bootstrap.
 
 ```sh
 kubectl -n harbor get cronjob harbor-scan-backfill
