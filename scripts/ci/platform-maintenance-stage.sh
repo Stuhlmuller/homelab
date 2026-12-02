@@ -130,11 +130,38 @@ read_talos_routes() {
     fi
 }
 
+enable_cilium_gateway_route() {
+    local dir="${RUNNER_TEMP:?}/octelium-tailnet" node address peer
+    local -a client=(sudo "$dir/tailscale_1.102.3_amd64/tailscale" "--socket=$dir/tailscaled.sock")
+    preflight_phase=tailnet-subnet-peer
+    # Check the control plane's active subnet owners before accepting any route.
+    peer="$("${client[@]}" status --json | jq -er '
+      select(.BackendState == "Running" and .Self.Tags == ["tag:homelab-ci-apply"]) |
+      [.Peer[] | select((.PrimaryRoutes // []) | length > 0)] |
+      select(length == 1) | .[0] |
+      select(.Online == true and .DNSName == "homelab-exit-node.tail67beb.ts.net." and
+             .Tags == ["tag:k8s"] and .PrimaryRoutes == ["10.1.0.0/24"]) |
+      .TailscaleIPs[] | select(test("^100[.]"))')"
+    [[ -n "$peer" && "$peer" != *$'\n'* ]]
+    preflight_phase=tailnet-subnet-reachability
+    "${client[@]}" ping --tsmp --c=1 --timeout=10s "$peer" >/dev/null
+    "${client[@]}" set --accept-routes=true
+    # Require the declared LAN on the Tailscale interface for both native gateways.
+    for node in zimaboard-0 zimaboard-1; do
+      address="$(jq -er --arg node "$node" '.expectedStart.nodes[$node].address' "$config")"
+      ip -j route get "$address" | jq -e --arg dst "$address" '
+        length == 1 and .[0].dst == $dst and .[0].dev == "tailscale0"' >/dev/null
+    done
+}
+
 connect_talos() {
     # Octelium clientless credentials cannot reach TCP Services. This separate
     # CLIENT credential is limited by homelab-platform-talos-ci-access.
     [[ -n "${OCTELIUM_AUTH_TOKEN:-}" && -n "${OCE_OCTELIUM_CLIENT_AUTH_TOKEN:-}" &&
        -n "${OCE_TALOSCONFIG_B64:-}" ]] || exit 1
+    if [[ "$stage" == cilium-route-preflight ]]; then
+      enable_cilium_gateway_route
+    fi
     preflight_phase=kubeconfig-install
     bash scripts/ci/install-kubeconfig.sh
     preflight_phase=talosconfig-decode
