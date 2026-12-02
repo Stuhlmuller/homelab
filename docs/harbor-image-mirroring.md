@@ -949,6 +949,16 @@ publication approval wait does not reserve the public mirror lane. Neither lane
 bypasses production environment approval, reviewed-main checks, digest checks,
 or complete destination pulls. Registry readiness remains a shared prerequisite.
 
+A full dispatch divides the reviewed catalog across up to eight sequential
+production jobs. Each job has its own six-hour runner budget and repeats
+the source checks before loading credentials and publishing. Entries are assigned
+by their position modulo eight, preserving each source exactly once. Fixed scopes
+use one job. Every job verifies its ordered source list and finishes its fresh
+authenticated pulls before recording digests. The run earns a full receipt
+when every planned job succeeds. Use **Re-run failed jobs** to retry a failed
+part at the same dispatch revision. If publication inputs changed, dispatch from
+current `main`. A revert restores the single-job publisher.
+
 ## Publication failure diagnostics
 
 The mirror workflow keeps transport and registry logs private. On failure it

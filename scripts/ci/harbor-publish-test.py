@@ -745,6 +745,76 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
                 self.mirror_manifest = catalog
                 self.rejected(mode="mirror")
 
+    def test_full_batches_cover_every_source_once_after_authenticated_pull(self):
+        names = [f"fixture-{i}" for i in range(11)]
+        self.tailnet_mocks(registries=["docker.io"] * len(names), mirror_names=names)
+        summary = self.root / "summary"
+        for batch in range(8):
+            self.env["HARBOR_MIRROR_BATCH"] = str(batch)
+            result = self.run_helper("mirror", tailnet=True)
+            self.assertEqual(result.returncode, 0, result.stderr + self.public_status)
+            expected = []
+            for name in names[batch::8]:
+                digest = self.published_digests[name]
+                repository = f"harbor.stinkyboi.com/mirror/docker.io/library/{name}"
+                expected.append(f"{repository}:{digest.removeprefix('sha256:')}@{digest}")
+                self.assertTrue(any(args[0] == "copy" and "--src-authfile" in args
+                                    and f"docker://{repository}@{digest}" in args
+                                    and args[-1].startswith("dir:")
+                                    for args in self.calls_for("skopeo")))
+            self.assertEqual(summary.read_text().splitlines(), expected)
+            summary.unlink()
+
+    def test_planned_batches_cover_actual_catalog_without_overlap(self):
+        catalog = ROOT / "scripts/config/harbor-images.json"
+        self.mirror_manifest = json.loads(catalog.read_text())
+        expected = [image["source"] for image in self.mirror_manifest["images"]]
+        workflow = json.loads(subprocess.check_output([
+            "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-mirror.yml"),
+        ], text=True))
+        plan = next(step for step in workflow["jobs"]["static-policy"]["steps"] if step.get("id") == "plan")
+        subprocess.run(["bash", "-c", plan["run"]], cwd=ROOT, env={**self.env, "IMAGE_SCOPE": "all"}, check=True)
+        batches = json.loads((self.root / "outputs").read_text().removeprefix("batches="))
+        # Inspect the publisher's selected sources at the first service boundary.
+        # Exiting here avoids a real transfer and must never earn a receipt.
+        (self.root / "scripts/ci/install-kubeconfig.sh").write_text(
+            'set -eu\ncp "$RUNNER_TEMP"/harbor-publish.*/expected-sources "$RUNNER_TEMP/part"\nexit 86\n'
+        )
+        covered = set()
+        for batch in batches:
+            self.env["HARBOR_MIRROR_BATCH"] = str(batch)
+            observed = self.run_helper("mirror")
+            self.assertEqual(observed.returncode, 86)
+            sources = (self.root / "runner/part").read_text().splitlines()
+            self.assertEqual(sources, expected[batch::8])
+            self.assertTrue(sources)
+            self.assertTrue(covered.isdisjoint(sources))
+            covered.update(sources)
+        self.assertEqual(covered, set(expected))
+        self.assertEqual(len(covered), len(expected))
+        self.assertFalse((self.root / "summary").exists())
+
+    def test_batch_failure_and_empty_selection_withhold_receipt(self):
+        self.tailnet_mocks(failure="pull-digest")
+        for batch in ("1", "3", "8", "-1", "scope"):
+            self.env["HARBOR_MIRROR_BATCH"] = batch
+            with self.subTest(batch=batch):
+                self.assertNotEqual(self.run_helper("mirror", tailnet=True).returncode, 0)
+                self.assertFalse((self.root / "summary").exists())
+
+    def test_failed_last_source_withholds_earlier_digests_in_same_batch(self):
+        names = [f"fixture-{i}" for i in range(8)] + ["frontend"]
+        self.tailnet_mocks(failure="pull-digest", registries=["docker.io"] * len(names), mirror_names=names)
+        self.env["HARBOR_MIRROR_BATCH"] = "0"
+        self.assertNotEqual(self.run_helper("mirror", tailnet=True).returncode, 0)
+        self.assertIn("source=docker.io/library/frontend:", self.public_status)
+        self.assertIn("phase=pull-verify", self.public_status)
+        self.assertFalse((self.root / "summary").exists())
+
+    def test_scoped_mirror_rejects_numeric_batch_before_credentials(self):
+        self.env["HARBOR_MIRROR_BATCH"] = "0"
+        self.rejected(mode="mirror-fleet")
+
     def test_image_updater_canary_rejects_other_artifacts_before_credentials(self):
         source = "docker.io/library/busybox@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e"
         first = {"source": source}
@@ -1379,6 +1449,7 @@ fi
         self.rejected(mode="mirror-fleet:docker.io/library/busybox")
 
     def test_fleet_scope_excludes_unrelated_images_and_verifies_complete_pulls(self):
+        self.env["HARBOR_MIRROR_BATCH"] = "scope"
         self.transport_mocks(mirror=True)
         selected = self.mirror_manifest["images"][1]
         self.fleet_mirror_manifest = {"images": [selected]}
@@ -2833,7 +2904,7 @@ class MirrorProjectQueue(unittest.TestCase):
             return json.loads(subprocess.check_output([
                 "yq", "-o=json", ".", str(ROOT / ".github/workflows" / name),
             ], text=True))
-        mirror = workflow("harbor-mirror.yml")["jobs"]["mirror"]
+        mirror = workflow("harbor-mirror.yml")
         canary_group = "harbor-mirror-image-updater-canary-production"
         ordinary_group = "harbor-mirror-production"
         self.assertEqual(mirror["concurrency"], {
@@ -2846,6 +2917,49 @@ class MirrorProjectQueue(unittest.TestCase):
             private = [job["concurrency"]["group"] for job in jobs.values() if "concurrency" in job]
             self.assertIn("harbor-packages-production", private)
             self.assertTrue({canary_group, ordinary_group}.isdisjoint(private))
+
+    def test_complete_matrix_is_required_for_workflow_success(self):
+        workflow = json.loads(subprocess.check_output([
+            "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-mirror.yml"),
+        ], text=True))
+        jobs = workflow["jobs"]
+        plan = next(step for step in jobs["static-policy"]["steps"] if step.get("id") == "plan")
+        self.assertEqual(jobs["static-policy"]["outputs"], {"batches": "${{ steps.plan.outputs.batches }}"})
+        mirror = jobs["mirror"]
+        self.assertEqual(mirror["strategy"], {
+            "fail-fast": False, "max-parallel": 1,
+            "matrix": {"batch": "${{ fromJSON(needs.static-policy.outputs.batches) }}"},
+        })
+        copy = next(step for step in mirror["steps"] if step["name"] == "Copy And Verify Fixed Public Digests")
+        self.assertEqual(copy["env"]["HARBOR_MIRROR_BATCH"], "${{ matrix.batch }}")
+        receipt = jobs["receipt"]
+        self.assertEqual(receipt["needs"], ["static-policy", "mirror"])
+        self.assertEqual(receipt["if"], "always()")
+        step, = receipt["steps"]
+        self.assertEqual(step["env"], {"PLAN": "${{ needs.static-policy.result }}", "MIRROR": "${{ needs.mirror.result }}"})
+        for phase in ("PLAN", "MIRROR"):
+            for status in ("success", "cancelled", "skipped", "failure"):
+                env = {**os.environ, "PLAN": "success", "MIRROR": "success", phase: status}
+                result = subprocess.run(["bash", "-c", step["run"]], env=env)
+                self.assertEqual(result.returncode == 0, status == "success")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            catalog = root / "scripts/config/harbor-images.json"
+            catalog.parent.mkdir(parents=True)
+            output = root / "outputs"
+            for count, scope, expected in ((0, "all", None), (1, "all", [0]), (3, "all", [0, 1, 2]),
+                                           (254, "all", list(range(8))), (254, "fleet", ["scope"])):
+                output.unlink(missing_ok=True)
+                catalog.write_text(json.dumps({"images": [None] * count}))
+                result = subprocess.run(["bash", "-c", plan["run"]], cwd=root, env={
+                    **os.environ, "IMAGE_SCOPE": scope, "GITHUB_OUTPUT": str(output),
+                })
+                if expected is None:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertFalse(output.exists())
+                else:
+                    self.assertEqual(result.returncode, 0)
+                    self.assertEqual(json.loads(output.read_text().removeprefix("batches=")), expected)
 
 
 class TailnetMirrorWorkflow(unittest.TestCase):
