@@ -1554,6 +1554,9 @@ placement preserves the image and state; verify core readiness and the registry
 authentication response after reconciliation. A reset or cleared cache still
 requires independent recovery material; this does not establish cold bootstrap.
 See [bootstrap and recovery](../../docs/harbor-image-mirroring.md#bootstrap-and-recovery).
+Before switching Core to private ECR, the [cold pull check](../../docs/harbor-image-mirroring.md#verify-a-cold-core-pull)
+uses the exact publication receipt and the Core worker's kubelet with the
+dedicated ServiceAccount. It verifies the completed proof Job's digest and node.
 
 
 ## Maintainerr image prerequisite

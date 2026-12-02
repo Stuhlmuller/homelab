@@ -721,6 +721,30 @@ The inventory entry alone does not deploy AdGuard or change tailnet DNS.
 Add new image digests to the catalog in a prerequisite PR, publish/verify them,
 then merge the consuming image or chart upgrade. Never combine first publication
 and a new consuming reference in one rollout: Argo follows `main` immediately.
+
+### Verify a cold Core pull
+
+After the private Core publication succeeds and both `harbor-core-ecr-*`
+ExternalSecrets report `Ready`, use the successful publication run ID on a
+clean checkout of current `main`.
+
+```sh
+nix develop --command python3 -I scripts/harbor-full-sync.py \
+  --expected-sha "$reviewed_sha" --bootstrap-pull-run "$publication_run" \
+  --talosconfig /path/to/private/talosconfig
+```
+
+Repeat with `--execute` after the server dry run succeeds. The helper checks
+the publication receipt and verifies that the worker selected by the current
+Core Deployment has no image entry for that digest and no active registry
+route from ECR to Harbor. It runs a short-lived Job using the dedicated Core
+ServiceAccount and verifies the exact image the kubelet pulled. The Job name
+depends on the worker and digest, so concurrent runs cannot create duplicate
+proof Jobs. The Job expires ten minutes after it finishes.
+
+Use the receipt's image and worker in the cutover PR. An already cached digest
+fails the cold check. Keep the cache intact and use a reviewed placement on a
+worker that lacks the digest if another cold proof is needed.
 Run `scripts/harbor-image-inventory.py` and the coverage check when changing
 charts, generated-image settings or Talos versions. Include live Pod images and
 Talos system images; images created dynamically outside declared configuration
