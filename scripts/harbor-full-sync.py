@@ -212,11 +212,9 @@ def recover(expected, execute=False):
     with argocd_server(before["context"], before["uid"]) as flags:
         # Server startup can take time; repeat every precondition after readiness.
         require(preflight(expected) == before, "preflight_changed")
-        run("argocd", "app", "sync", "harbor", *flags,
-            "--revisions", CHART, "--source-positions", "1",
-            "--revisions", expected, "--source-positions", "2",
-            "--revisions", expected, "--source-positions", "3",
-            "--timeout", "900", timeout=930)
+        # Automated Applications sync their declared targets. The verified
+        # current-main and exact-result checks bracket that resolution.
+        run("argocd", "app", "sync", "harbor", *flags, "--timeout", "900", timeout=930)
         run("argocd", "app", "wait", "harbor", *flags,
             "--sync", "--health", "--operation", "--timeout", "900", timeout=930)
     require(kube_context() == before["context"], "kube_context_changed")
