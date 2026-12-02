@@ -101,6 +101,7 @@
       "chart": "k8s-gateway",
       "version": "4.0.0",
       "repository": "codeberg.org/k8s-gateway/charts",
+      "oci_digest": "sha256:b02209df03b08706179875b6e1887cb6064a589b591a0ce1e809a354811e37a7",
       "sha256": "dbffe7bbd71919d4a204be6821fa9266483824335dc593b319a4b9a156f9ebca"
     },
     {
