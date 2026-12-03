@@ -35,6 +35,9 @@ PROXY_CACHES = {
     "proxy-ghcr": ("https://ghcr.io", "github-ghcr"),
     "proxy-quay": ("https://quay.io", "docker-registry"),
 }
+DAILY_SCAN = {"type": "Daily", "cron": "0 0 0 * * *"}
+PROXY_ROBOTS = {project: ("pull",) for project in PROXY_CACHES}
+PROXY_ROBOTS["proxy-ghcr"] = ("pull", "pilot-evidence")
 PROXY_METADATA = {"public": "false", "auto_scan": "true", "auto_sbom_generation": "true"}
 CHAINGUARD_REPLICATION = {
     "schedule": "0 0 * * * *",
@@ -60,6 +63,7 @@ ROBOTS = {
     "pull": (("repository", "pull"),),
     "publisher": (("repository", "pull"), ("repository", "push")),
     "scan": (("artifact", "read"),),
+    "pilot-evidence": (("artifact", "read"), ("repository", "list"), ("log", "list")),
 }
 SECRET_FILES = {
     ("homelab", "pull"): "robot-pull-password",
@@ -67,6 +71,8 @@ SECRET_FILES = {
     ("homelab", "scan"): "robot-scan-password",
     ("mirror", "pull"): "mirror-robot-pull-password",
     ("mirror", "publisher"): "mirror-robot-push-password",
+    **{(project, "pull"): f"{project}-pull-password" for project in PROXY_CACHES},
+    ("proxy-ghcr", "pilot-evidence"): "proxy-ghcr-pilot-evidence-password",
 }
 MAX_RESPONSE_BYTES = 1024 * 1024
 MAX_SCAN_REPOSITORIES = 1000
@@ -629,6 +635,38 @@ def robot_matches(robot, desired):
     )
 
 
+def reconcile_robot(client, project_name, name, robot, password):
+    desired = desired_robot(name, project_name)
+    if robot is None:
+        created, _ = client.request("POST", "/robots", {**desired, "name": name}, expected=(201,))
+        if not isinstance(created, dict) or created.get("name") != robot_name(name, project_name):
+            raise BootstrapError("Harbor created an unexpected robot")
+        identifier = positive_id(created.get("id"))
+    else:
+        identifier = validate_robot(robot, name, project_name)
+    path = f"/robots/{identifier}"
+    # Re-read by immutable ID before mutating credentials or permissions.
+    robot, _ = client.request("GET", path)
+    validate_robot(robot, name, project_name, identifier)
+    if not robot_matches(robot, desired):
+        client.request("PUT", path, desired, json_response=False)
+    client.request("PATCH", path, {"secret": password})
+    verified, _ = client.request("GET", path)
+    validate_robot(verified, name, project_name, identifier)
+    if not robot_matches(verified, desired):
+        raise BootstrapError("Harbor robot desired-state verification failed")
+
+
+def reconcile_daily_scan(client):
+    path = "/system/scanAll/schedule"
+    # Harbor's PUT upserts the schedule and preserves an identical entry.
+    client.request("PUT", path, {"schedule": DAILY_SCAN}, json_response=False)
+    response, _ = client.request("GET", path)
+    schedule = response.get("schedule") if isinstance(response, dict) else None
+    if not isinstance(schedule, dict) or any(schedule.get(key) != value for key, value in DAILY_SCAN.items()):
+        raise BootstrapError("Harbor daily scan schedule verification failed")
+
+
 def reconcile(client, robot_passwords, replication_policy=None):
     # Finish the relevant read-only identity and schema checks before writing.
     print("Harbor bootstrap is checking project and robot policies.", flush=True)
@@ -665,26 +703,8 @@ def reconcile(client, robot_passwords, replication_policy=None):
 
         robots = project_robots[project_name]
         for name in settings["robots"]:
-            desired = desired_robot(name, project_name)
-            robot = robots.get(robot_name(name, project_name))
-            if robot is None:
-                created, _ = client.request("POST", "/robots", {**desired, "name": name}, expected=(201,))
-                if not isinstance(created, dict) or created.get("name") != robot_name(name, project_name):
-                    raise BootstrapError("Harbor created an unexpected robot")
-                identifier = positive_id(created.get("id"))
-            else:
-                identifier = validate_robot(robot, name, project_name)
-            path = f"/robots/{identifier}"
-            # Re-read by immutable ID before mutating credentials or permissions.
-            robot, _ = client.request("GET", path)
-            validate_robot(robot, name, project_name, identifier)
-            if not robot_matches(robot, desired):
-                client.request("PUT", path, desired, json_response=False)
-            client.request("PATCH", path, {"secret": robot_passwords[(project_name, name)]})
-            verified, _ = client.request("GET", path)
-            validate_robot(verified, name, project_name, identifier)
-            if not robot_matches(verified, desired):
-                raise BootstrapError("Harbor robot desired-state verification failed")
+            reconcile_robot(client, project_name, name, robots.get(robot_name(name, project_name)),
+                            robot_passwords[(project_name, name)])
 
     config, _ = client.request("GET", "/configurations")
     current = config_values(config)
@@ -695,7 +715,21 @@ def reconcile(client, robot_passwords, replication_policy=None):
     if replication_policy is not None:
         reconcile_replication(client, replication_policy)
     reconcile_proxy_caches(client)
-    print("Harbor homelab is private, mirror is public; project-scoped robots reconciled.")
+    proxy_robots = {}
+    for project_name, names in PROXY_ROBOTS.items():
+        project = read_project(client, project_name, proxy=True)
+        if project is None:
+            raise BootstrapError("Harbor proxy project is missing")
+        robots = read_robots(client, project["project_id"])
+        for name in names:
+            robot = robots.get(robot_name(name, project_name))
+            if robot is not None:
+                validate_robot(robot, name, project_name)
+            proxy_robots[(project_name, name)] = robot
+    for (project_name, name), robot in proxy_robots.items():
+        reconcile_robot(client, project_name, name, robot, robot_passwords[(project_name, name)])
+    reconcile_daily_scan(client)
+    print("Harbor reconciled project credentials and verified the daily scan schedule.", flush=True)
 
 
 def read_secret(name):

@@ -83,6 +83,14 @@ spec:
                 path: mirror-robot-pull-password
               - key: mirror-robot-push-password
                 path: mirror-robot-push-password
+              - key: proxy-dockerhub-pull-password
+                path: proxy-dockerhub-pull-password
+              - key: proxy-ghcr-pull-password
+                path: proxy-ghcr-pull-password
+              - key: proxy-quay-pull-password
+                path: proxy-quay-pull-password
+              - key: proxy-ghcr-pilot-evidence-password
+                path: proxy-ghcr-pilot-evidence-password
         - name: replication
           configMap:
             name: harbor-chainguard-replication

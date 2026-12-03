@@ -587,3 +587,17 @@ test_kuma_recursive_ownership_denied if {
 	denied := deny with input as bad
 	"Kuma ownership init must only own the initial data mount root" in denied
 }
+
+test_homepage_proxy_secret_is_scoped if {
+	secret := oce_secret("monitoring", "/homelab/harbor/proxy-ghcr-pull-password")
+	homepage := object.union(secret, {"metadata": {"namespace": "monitoring", "name": "homepage-harbor-pull"}})
+	allowed := deny with input as homepage
+	not any_external_secret_prefix_denial(allowed)
+	denied := deny with input as secret
+	any_external_secret_prefix_denial(denied)
+}
+
+any_external_secret_prefix_denial(messages) if {
+	some msg in messages
+	contains(msg, "outside its allowed application prefixes")
+}

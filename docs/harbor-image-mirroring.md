@@ -30,6 +30,33 @@ blobs, then confirm the artifact is listed in Harbor. Migrate workloads using
 the current `mirror` prefix once the workload has pull authorization and the
 cache path has been verified.
 
+Harbor PostSync reconciles a separate pull-only robot for each proxy project
+and reads back the native daily vulnerability scan schedule at midnight UTC.
+The daily run revisits retained scannable images. Project auto-scan covers
+fresh cached artifacts and the historical backfill continues to fill missing
+reports and SBOMs for the private `homelab` project.
+
+The existing critical-CVE exporter includes all three proxy projects. The
+Security Overview dashboard also shows scannable platform images without a
+successful report. A stale or failed scrape is visible separately from an
+empty project. [Harbor Configure Proxy Cache](https://goharbor.io/docs/main/administration/configure-proxy-cache/)
+
+For the Homepage pilot, apply the generated SSM credentials and verify Harbor
+bootstrap before applying the workload route. Verify the exact digest is
+absent using the artifact metadata API before the rollout. A previously
+cached image requires a different approved pilot reference. Use the
+[pilot quickstart](../specs/20261202-192813-scan-workload-caches/quickstart.md)
+to correlate the authenticated pull with Trivy. To roll back, restore the
+reviewed prepublished Homepage image reference through GitOps, then remove its
+proxy pull Secret once its Pods no longer use it.
+The main-only `harbor-proxy-pilot.yml` workflow uses a project audit and
+artifact reader to record cache absence, then verify the running image,
+authenticated pull and Trivy report. The required `Lint` check validates the
+promotion receipt before allowing enrolled fleet proxy routes to merge.
+Rollback workload references through GitOps before removing their enrollments.
+See the [pilot verification commands](../specs/20261202-192813-scan-workload-caches/quickstart.md).
+
+
 ## Helm charts
 
 `scripts/config/harbor-helm-charts.json` pins the package SHA-256 for every
