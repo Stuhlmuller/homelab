@@ -431,6 +431,11 @@ shared SSM unit to revoke workload reads for their connector and database
 parameters. Encrypted values and OpenTofu state remain available for authorized
 recovery. Cloudflare Tunnel and Bazel cache have separate readers.
 
+Set `reserve_reader_slot` when revoking a parameter already assigned to one of
+the managed reader policies. It retains the name's place in the sorted shard
+assignment while `reader_access = false` removes its grant. Review the saved
+plan per policy so active grants stay in their original shards during rollout.
+
 For Argo CD, `/homelab/argocd/oidc/issuer` is a compatibility copy for the
 generated Secret and should match the literal Microsoft Entra issuer committed
 in `IaC/homelab/us-west-2/bootstrap/argocd/terragrunt.hcl`; do not reset it to `REPLACE_ME`.

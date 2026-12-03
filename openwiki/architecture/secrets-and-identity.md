@@ -138,6 +138,11 @@ its existing project destination while Mastodon still declares it as a
 dependency. The public connector and Cordium runner retain their namespace
 access. The SSM parameters and backup objects stay in their existing stores.
 
+The SSM reader module reserves the previous policy positions of the four
+retired Octelium and Cordium grants. Revocation removes their ARNs while
+keeping active readers assigned to the same policies during apply. See the
+[SSM reader policy notes](../../docs/secrets-aws-ssm.md).
+
 This public repo may commit secret references, ExternalSecret names, SSM
 parameter paths, non-secret defaults, encrypted material, and templates. It must
 not commit secret values, kubeconfigs with private credentials, Talos secrets,
