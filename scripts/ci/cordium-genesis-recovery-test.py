@@ -160,5 +160,75 @@ class RecoveryFenceTest(unittest.TestCase):
         process.terminate.assert_called_once()
 
 
+class OcteliumDefaultFenceTest(unittest.TestCase):
+    def listings(self):
+        cluster_uid, job_uid, account_uid = UIDS
+        job = {"metadata": {"name": "octelium-genesis", "uid": job_uid},
+               "status": {"conditions": [{"type": "Complete", "status": "True"}]},
+               "spec": {"template": {"spec": {"serviceAccountName": "octelium-genesis"}}}}
+        pod = {"metadata": {"uid": "pod", "ownerReferences": [{
+                    "name": "octelium-genesis", "kind": "Job", "uid": job_uid, "controller": True}]},
+               "spec": {"serviceAccountName": "octelium-genesis"}, "status": {"phase": "Succeeded"}}
+        account = {"metadata": {"name": "octelium-genesis", "uid": account_uid}}
+        return cluster_uid, [{"kind": kind, "metadata": {"resourceVersion": "1"}, "items": [resource]}
+                             for kind, resource in (("JobList", job), ("PodList", pod), ("ServiceAccountList", account))]
+
+    def snapshot(self, listings, remaining=""):
+        cluster_uid, resources = listings
+        with (mock.patch.object(MODULE, "kubectl_json", return_value={"metadata": {"uid": cluster_uid}}),
+              mock.patch.object(MODULE, "command", return_value=remaining),
+              mock.patch.object(MODULE, "kubectl_raw_json", side_effect=resources)):
+            return MODULE.octelium_default_targets(*UIDS)
+
+    def test_exact_job_precedes_service_account(self):
+        self.assertEqual(self.snapshot(self.listings()), [
+            ("/apis/batch/v1/namespaces/default/jobs/octelium-genesis", UIDS[1], True),
+            ("/api/v1/namespaces/default/serviceaccounts/octelium-genesis", UIDS[2], False),
+        ])
+
+    def test_refuses_live_cluster_and_unreviewed_artifacts(self):
+        with self.assertRaises(ValueError):
+            self.snapshot(self.listings(), remaining="clusterrole/octelium-genesis")
+        changes = (
+            lambda r: r[0]["items"][0]["status"].update(active=1),
+            lambda r: r[0]["items"][0]["metadata"].update(uid="replaced"),
+            lambda r: r[1]["items"][0]["status"].update(phase="Running"),
+            lambda r: r[1]["items"][0]["spec"].update(volumes=[{"persistentVolumeClaim": {"claimName": "keep"}}]),
+            lambda r: r[1]["items"][0]["metadata"].update(ownerReferences=[]),
+            lambda r: r[2]["items"][0].update(secrets=[{"name": "legacy"}]),
+        )
+        for change in changes:
+            with self.subTest(change=change):
+                cluster_uid, resources = self.listings()
+                change(resources)
+                with self.assertRaises(ValueError):
+                    self.snapshot((cluster_uid, resources))
+
+    def test_foreground_job_deletion_uses_uid(self):
+        with mock.patch.object(MODULE, "proxy_request", return_value=200) as request:
+            MODULE.delete_with_uid("/private/kubernetes.sock", "/fixed-job", UIDS[1], foreground=True)
+        self.assertEqual(json.loads(request.call_args.args[3]), {
+            "apiVersion": "meta.k8s.io/v1", "kind": "DeleteOptions",
+            "preconditions": {"uid": UIDS[1]}, "propagationPolicy": "Foreground",
+        })
+
+    def test_target_set_is_rechecked_between_deletions(self):
+        targets = self.snapshot(self.listings())
+        process = mock.Mock()
+        with (mock.patch.object(MODULE, "source_guard") as source,
+              mock.patch.object(MODULE, "octelium_default_targets", side_effect=[targets, targets, targets[1:], []]),
+              mock.patch.object(MODULE, "proxy_start", return_value=(process, "/private/kubernetes.sock", "/private")),
+              mock.patch.object(MODULE, "delete_with_uid") as delete,
+              mock.patch.object(MODULE, "verify_absent"),
+              mock.patch.object(MODULE.shutil, "rmtree"),
+              mock.patch("builtins.print")):
+            MODULE.retire_octelium_default(["a" * 40, *UIDS, "--execute"])
+        self.assertEqual(source.call_count, 3)
+        self.assertEqual(delete.call_args_list, [
+            mock.call("/private/kubernetes.sock", path, uid, foreground=foreground)
+            for path, uid, foreground in targets
+        ])
+
+
 if __name__ == "__main__":
     unittest.main()

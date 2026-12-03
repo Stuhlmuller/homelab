@@ -119,9 +119,11 @@ def proxy_request(socket_path, method, path, body=None):
         connection.close()
 
 
-def delete_with_uid(socket_path, path, uid):
-    body = json.dumps({"apiVersion": "meta.k8s.io/v1", "kind": "DeleteOptions",
-                       "preconditions": {"uid": uid}}).encode()
+def delete_with_uid(socket_path, path, uid, *, foreground=False):
+    options = {"apiVersion": "meta.k8s.io/v1", "kind": "DeleteOptions", "preconditions": {"uid": uid}}
+    if foreground:
+        options["propagationPolicy"] = "Foreground"
+    body = json.dumps(options).encode()
     if proxy_request(socket_path, "DELETE", path, body) not in {200, 202}:
         raise ValueError("Kubernetes did not accept the guarded deletion")
 
@@ -159,7 +161,95 @@ def proxy_start():
     raise ValueError("Private Kubernetes proxy did not start")
 
 
+def octelium_default_targets(cluster_uid, job_uid, account_uid):
+    actual = kubectl_json("get", "namespace", "kube-system")["metadata"]["uid"]
+    if actual != cluster_uid:
+        raise ValueError("Unexpected Kubernetes cluster")
+    if command("kubectl", "--request-timeout=20s", "get", "namespace/octelium",
+               "clusterrole/octelium-genesis", "clusterrolebinding/octelium-genesis",
+               "--ignore-not-found", "-o", "name").strip():
+        raise ValueError("Octelium namespace or bootstrap RBAC remains")
+
+    name = "octelium-genesis"
+    jobs_path = "/apis/batch/v1/namespaces/default/jobs"
+    accounts_path = "/api/v1/namespaces/default/serviceaccounts"
+    jobs = complete(kubectl_raw_json(jobs_path + "?limit=500"), "JobList")
+    pods = complete(kubectl_raw_json("/api/v1/namespaces/default/pods?limit=500"), "PodList")
+    accounts = complete(kubectl_raw_json(accounts_path + "?limit=500"), "ServiceAccountList")
+    targets = []
+    for job in jobs:
+        meta, status = job["metadata"], job["status"]
+        template = job["spec"]["template"]["spec"]
+        account = template.get("serviceAccountName")
+        if meta["name"] != name and account != name:
+            continue
+        if (meta["name"] != name or meta["uid"] != job_uid or account != name
+                or status.get("active", 0) or template.get("volumes") or not any(
+                    condition["type"] == "Complete" and condition["status"] == "True"
+                    for condition in status.get("conditions", []))):
+            raise ValueError("Unexpected default-namespace Octelium Job")
+        targets.append((f"{jobs_path}/{name}", job_uid, True))
+
+    for pod in pods:
+        if pod["spec"].get("serviceAccountName") != name:
+            continue
+        if (not targets or pod["status"].get("phase") not in {"Succeeded", "Failed"}
+                or any("persistentVolumeClaim" in v or "ephemeral" in v for v in pod["spec"].get("volumes", []))
+                or not any(owner.get("kind") == "Job" and owner.get("name") == name
+                           and owner.get("uid") == job_uid and owner.get("controller") is True
+                           for owner in pod["metadata"].get("ownerReferences", []))):
+            raise ValueError("Unexpected Pod uses the default Octelium bootstrap identity")
+
+    for account in accounts:
+        meta = account["metadata"]
+        if meta["name"] == name:
+            if meta["uid"] != account_uid or account.get("secrets"):
+                raise ValueError("Unexpected default-namespace Octelium ServiceAccount")
+            targets.append((f"{accounts_path}/{name}", account_uid, False))
+    return targets
+
+
+def retire_octelium_default(argv):
+    parser = argparse.ArgumentParser(description="Retire the stopped Octelium default-namespace bootstrap.")
+    parser.add_argument("expected_main_sha")
+    parser.add_argument("cluster_uid")
+    parser.add_argument("job_uid")
+    parser.add_argument("serviceaccount_uid")
+    parser.add_argument("--execute", action="store_true")
+    args = parser.parse_args(argv)
+    identities = (args.cluster_uid, args.job_uid, args.serviceaccount_uid)
+    if not SHA.fullmatch(args.expected_main_sha) or not all(UUID.fullmatch(uid) for uid in identities):
+        parser.error("expected main SHA, kube-system namespace UID, Job UID and ServiceAccount UID are required")
+    source_guard(args.expected_main_sha)
+    targets = octelium_default_targets(*identities)
+    if not args.execute or not targets:
+        print(f"Default Octelium bootstrap resources matched: {len(targets)}.")
+        return
+
+    process, socket_path, private_dir = proxy_start()
+    try:
+        for index, (path, uid, foreground) in enumerate(targets):
+            source_guard(args.expected_main_sha)
+            if octelium_default_targets(*identities) != targets[index:]:
+                raise ValueError("Default bootstrap targets changed during retirement")
+            delete_with_uid(socket_path, path, uid, foreground=foreground)
+            verify_absent(socket_path, path)
+        if octelium_default_targets(*identities):
+            raise ValueError("Default Octelium bootstrap artifacts remain")
+    finally:
+        try:
+            process.terminate()
+            process.wait(timeout=5)
+        finally:
+            shutil.rmtree(private_dir)
+    print("Default Octelium bootstrap Job, owned Pods and ServiceAccount are absent.")
+
+
 def main():
+    if sys.argv[1:2] == ["retire-octelium-default"]:
+        retire_octelium_default(sys.argv[2:])
+        return
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("expected_main_sha")
     parser.add_argument("clusterrolebinding_uid")
@@ -214,5 +304,5 @@ if __name__ == "__main__":
     try:
         main()
     except (ValueError, subprocess.SubprocessError, OSError, http.client.HTTPException) as error:
-        print(f"Cordium bootstrap recovery stopped: {type(error).__name__}; details withheld.", file=sys.stderr)
+        print(f"Bootstrap recovery stopped: {type(error).__name__}; details withheld.", file=sys.stderr)
         sys.exit(1)
