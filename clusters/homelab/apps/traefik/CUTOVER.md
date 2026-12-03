@@ -5,7 +5,27 @@ utilities were established. Keep Octelium routes, Cloudflare Tunnel, callback
 URLs, native catalog, and macOS carrier until their separate replacement gates
 pass. Fleet has no Funnel route; its application hostname uses private mesh DNS.
 
-## Current tailnet DNS cutover
+## Octelium native ingress retirement
+
+After the Terragrunt transport cutover and the shared public connector handoff,
+withdraw the Octelium and Cordium private control hostnames and the dedicated
+Istio API gateway. Keep the OpenClaw Enterprise Agent wildcard, Mastodon
+federation, Fleet, webhook routes, and Harbor registry on their existing
+backends. The former OpenClaw Enterprise console alias used Octelium and
+retires with that backend.
+
+Confirm exact Argo CD revisions for Traefik, Istio, CoreDNS, the tailnet resolver
+and the legacy connector. Verify that the retired hostnames no longer return
+the private ingress Service address and that direct routing to the old private
+or public listeners fails. For surviving routes verify the canonical hostname,
+authentication boundary, and backend response. The historical public DNS
+deletion inventory stays fixed. The apex A record that points to private
+Traefik and the four native CNAMEs (`octelium-transport.stinkyboi.com`,
+`kubernetes-api-ci.stinkyboi.com`, `octelium-api.octelium.stinkyboi.com`, and
+`portal.octelium.stinkyboi.com`) need their own DNS cleanup after cutover.
+Preserve the apex MX and TXT records.
+
+## Initial tailnet DNS cutover
 
 The separate [tailnet resolver](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/tailnet-dns/README.md) serves all
 30 current approved names, including `stinkyboi.com`; Traefik retains HTTPS and host

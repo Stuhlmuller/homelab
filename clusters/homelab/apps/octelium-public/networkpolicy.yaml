@@ -36,12 +36,8 @@ spec:
             matchLabels:
               kubernetes.io/metadata.name: istio-system
           podSelector:
-            matchExpressions:
-              - key: istio
-                operator: In
-                values:
-                  - ingressgateway
-                  - octelium-api-ingressgateway
+            matchLabels:
+              istio: ingressgateway
       ports:
         - protocol: TCP
           port: 443

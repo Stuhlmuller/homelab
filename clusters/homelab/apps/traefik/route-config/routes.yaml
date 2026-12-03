@@ -111,11 +111,6 @@ http:
       rule: Host(`openclaw.stinkyboi.com`)
       service: openclaw
       tls: {}
-    oce-console:
-      entryPoints: [websecure]
-      rule: Host(`console.oce.stinkyboi.com`)
-      service: octelium-cluster
-      tls: {}
     oce-native-admin:
       entryPoints: [websecure]
       rule: HostRegexp(`^agent-[0-9a-f]{32}\.agents\.oce\.stinkyboi\.com$`)
@@ -140,32 +135,6 @@ http:
       entryPoints: [websecure]
       rule: Host(`sonarr.stinkyboi.com`)
       service: sonarr
-      tls: {}
-    cordium:
-      entryPoints: [websecure]
-      rule: Host(`cordium.stinkyboi.com`) || HostRegexp(`^[^.]+\.cordium\.stinkyboi\.com$`)
-      service: cordium
-      tls: {}
-    octelium-cluster:
-      entryPoints: [websecure]
-      rule: Host(`stinkyboi.com`) || Host(`portal.stinkyboi.com`)
-      service: octelium-cluster
-      tls: {}
-    octelium-alias:
-      entryPoints: [websecure]
-      rule: Host(`octelium.stinkyboi.com`)
-      middlewares: [octelium-canonical-host]
-      service: octelium-cluster
-      tls: {}
-    octelium-api:
-      entryPoints: [websecure]
-      rule: Host(`octelium-api.stinkyboi.com`)
-      service: octelium-api
-      tls: {}
-    octelium-console:
-      entryPoints: [websecure]
-      rule: Host(`console.stinkyboi.com`)
-      service: octelium-console
       tls: {}
     n8n-webhook:
       entryPoints: [funnel]
@@ -206,15 +175,9 @@ http:
       # Matchers preserve encoded reserved characters; backends may decode them.
       encodedCharacters:
         allowEncodedSlash: false
-    octelium-canonical-host:
-      headers:
-        customRequestHeaders:
-          Host: stinkyboi.com
   serversTransports:
     mastodon:
       serverName: mastodon.stinkyboi.com
-    octelium-console:
-      serverName: console.stinkyboi.com
   services:
     immich:
       loadBalancer:
@@ -330,21 +293,3 @@ http:
       loadBalancer:
         servers:
           - url: http://sonarr.media.svc.cluster.local:8989
-    cordium:
-      loadBalancer:
-        servers:
-          - url: http://svc-default-cordium.octelium.svc.cluster.local:8080
-    octelium-cluster:
-      loadBalancer:
-        servers:
-          - url: http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
-    octelium-api:
-      loadBalancer:
-        servers:
-          - url: h2c://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
-    octelium-console:
-      loadBalancer:
-        # Retain Istio's conditional Octelium login-return redirect fix.
-        serversTransport: octelium-console
-        servers:
-          - url: https://istio-ingressgateway.istio-system.svc.cluster.local:443

@@ -84,21 +84,25 @@ verified:
 
 # Tailnet And App Ingress
 
+The [native ingress retirement](../../clusters/homelab/apps/traefik/CUTOVER.md#octelium-native-ingress-retirement)
+withdraws private Octelium and Cordium control names and the dedicated Istio
+API gateway after their consumers move. Shared ingress uses independent
+backends and remains covered by the route fixtures.
+
 The staged migration declares Traefik as the reverse proxy for private
 application URLs. Fleet devices and administrators use the Tailscale mesh;
-Fleet has no Funnel route. Octelium remains for Cordium and its required portal,
-API and console. Existing DNS and Cloudflare transport remain until cutover
-acceptance; foundation source alone does not establish deployed traffic changes.
+Fleet has no Funnel route. The Octelium-only portal, API and console retire
+after their Cordium and CI consumers move.
 
 The [shared public connector](../../clusters/homelab/apps/public-tunnel/README.md)
 is staged at zero replicas. Its handoff uses the existing tunnel identity
 and keeps the Istio origins and route restrictions for Mastodon federation,
 Fleet, and the n8n and Policy Bot public webhooks. Both connectors use the
 same Bazel backend. They also retain the configured OpenWiki origin while
-public DNS for it remains unpublished. Keep the apex on the legacy connector
-while Octelium login and callbacks still use it. Retire those
-consumers and their apex DNS separately from the shared route handoff before
-draining the legacy connector.
+public DNS for it remains unpublished. Retire the Octelium login and callback
+consumers, withdraw the legacy apex and native routes, and clear their fixed
+DNS records before starting the replacement replicas. The incumbent connector
+serves the shared origins through that sequence.
 
 Canonical desired state and validation:
 [Traefik README](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/traefik/README.md),
