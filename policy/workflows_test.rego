@@ -1040,7 +1040,7 @@ test_rejects_modified_plan_stage_classifier if {
 }
 
 test_quiet_deploy_commands_must_withhold_both_streams_and_propagate_failure if {
-	count(quiet_deploy_runs) == 2
+	count(quiet_deploy_runs) == 3
 	every run in quiet_deploy_runs {
 		private_live_output(run)
 		every unsafe in [
@@ -1397,4 +1397,16 @@ test_rejects_octelium_catalog_tailnet_credential_override if {
 	steps := [{}, {}, {}, object.union(octelium_tailnet_join, {"env": {"TAILSCALE_AUTH_KEY": "${{ secrets.GITHUB_TOKEN }}"}}), {"name": "Reconcile Private Kubernetes Catalog"}, octelium_tailnet_leave]
 	candidate := {"name": "Octelium Private Kubernetes Apply", "jobs": {"reconcile": {"steps": steps}}}
 	"Private Kubernetes catalog requires the exact tailnet enrollment and cleanup steps" in deny with input as candidate
+}
+
+test_rejects_terragrunt_tailnet_enrollment_outside_exact_workflow if {
+	every name in ["Terragrunt Plan", "Terragrunt Apply"] {
+		candidate := {"name": name, "on": {"pull_request_target": {}}, "jobs": {"plan": {"steps": [
+			{"uses": "tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd", "with": {
+				"oauth-client-id": "${{ secrets.TS_OIDC_CLIENT_ID }}",
+				"tags": "tag:homelab-ci-apply",
+			}},
+		]}}}
+		"Tailnet workflow access requires an exact reviewed workflow contract" in deny with input as candidate
+	}
 }

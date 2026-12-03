@@ -113,10 +113,10 @@ On failure, [Terragrunt Apply](../../.github/workflows/terragrunt-apply.yml)
 reports the last recognized phase from a fixed list. The underlying CLI
 output stays private and the runner deletes it on step exit.
 
-The Octelium catalog stages a separate `homelab-ci-plan` User and a
-read-or-dry-run Policy for `kubernetes-api-ci`. Merging the source neither
-applies the catalog nor issues a plan token; the PR plan still reads its
-environment secret.
+Terragrunt uses GitHub OIDC to enroll in Tailscale. Kubernetes impersonates
+the job's scoped identity through the operator API proxy. The plan verifies
+read and dry-run access plus the live-write admission denial. Protected apply
+verifies the separate administration identity.
 
 An AzureAD stack, shared root, or plan-input change requires
 `AZUREAD_CLIENT_ID` and `AZUREAD_TENANT_ID` in `homelab-plan` plus a complete

@@ -44,7 +44,7 @@ prose does not change pipeline behavior.
   Only trusted same-repository changes to the plan workflow,
   `IaC/**`, flake inputs, OpenTofu/Terragrunt policy inputs, or live-plan helper
   scripts enter the protected `homelab-plan` environment, connect through
-  Octelium, and stream the live Terragrunt plan to the Actions log. Other
+  Tailscale, and stream the live Terragrunt plan to the Actions log. Other
   changes skip the protected live job. The always-present `Terragrunt Gate`
   checks scope detection and the expected live job result. It records why
   the live job was skipped and rejects runtime changes from forks.
@@ -217,17 +217,19 @@ checks remain fresh.
   a short successful run does not prove that boundary. If an apply stops
   partway, inspect state read-only and prepare a fresh reviewed plan from
   current `main`; do not reuse expired credentials or manually undo resources.
-- Octelium access uses an access-token credential for workload User `homelab-ci`
-  and the public clientless `KUBERNETES` Service `kubernetes-api-ci`. Live
-  Terragrunt and diagnostic jobs run on GitHub-hosted Ubuntu and use the
-  existing Cloudflare Tunnel endpoint at `https://kubernetes-api-ci.stinkyboi.com`.
-  This avoids the IPv6-only Gateway QUIC path, while the
-  `homelab-ci-kubernetes-api-access` policy remains the hard access boundary.
-  The dedicated User gives both its clientless session and access token a
-  30-day lifetime; rotate the credential every 21 days.
+- Terragrunt uses separate GitHub OIDC identities to reach the Tailscale
+  Kubernetes API proxy. Each job verifies the Kubernetes identity and its
+  access before OpenTofu runs. The plan job requires a successful Argo CD
+  Application dry run and the expected admission denial for a live no-op
+  patch. The apply job verifies its protected administration binding.
+  The tailnet currently has Tailnet Lock disabled. If enabled, the runner
+  must be signed before either job proceeds. Runners direct only the
+  homelab MagicDNS suffix to Tailscale's local resolver and keep the system
+  resolver for public endpoints.
   Trusted pull requests only open this live access path when the diff includes
   the plan workflow, IaC, flake, OpenTofu/Terragrunt policy, or live-plan helper
-  inputs.
+  inputs. Workflows still using Octelium authenticate to the clientless
+  `kubernetes-api-ci` Service with a separate access token.
 - The private cluster-access catalog lane uses a different, one-authentication
   `AUTH_TOKEN` Credential. Octelium auto-deletes it when the job logs in; the
   unused Credential expires after 30 minutes, the resulting client Session
@@ -384,17 +386,13 @@ has been configured:
 | `AWS_ROLE_TO_ASSUME_HOMELAB` | repository, `homelab-plan`, or `homelab-production` | AWS role used by trusted PR plans and protected post-merge applies. |
 | `AZUREAD_CLIENT_ID` | both environments, distinct per environment | Entra OIDC application selector; published from Terraform outputs as an environment secret to mask its value. |
 | `AZUREAD_TENANT_ID` | both environments | Existing Entra tenant selector, published with the client ID. |
+| `TS_OIDC_CLIENT_ID` | both environments, distinct per environment | Tailscale federated identity selector for the Terragrunt workflow. |
 
 ## Octelium CI Access Setup
 
-The normal plan and apply path must keep using `OCTELIUM_CI_AUTH_TOKEN` and the
-clientless `kubernetes-api-ci` Service. Do not add kubeconfig material to the
-normal plan or apply jobs.
-
-GitHub-hosted runners have no independent route to the private Kubernetes API.
-The targeted `Terragrunt Apply` dispatch also installs its kubeconfig through
-Octelium, so it cannot repair an Octelium outage and does not consume a
-repository kubeconfig secret.
+Legacy callers use `OCTELIUM_CI_AUTH_TOKEN` and the clientless
+`kubernetes-api-ci` Service. Terragrunt plan and apply use the tailnet path
+described above.
 
 Node label and annotation resources must use distinct server-side apply field
 managers. Full apply

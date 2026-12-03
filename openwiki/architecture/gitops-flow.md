@@ -117,12 +117,11 @@ It also owns state-bucket encryption configuration through
 CI. See [State Encryption](../operations/state-encryption.md) for current configuration and recovery
 requirements.
 
-Octelium recovery has one transport exception, not a desired-state exception:
-a trusted LAN operator may apply the reviewed `kubernetes-node-labels`
-Terragrunt unit through the canonical private API and shared remote backend when
-GitHub-hosted runners cannot reach that API through Octelium. The repository
-unit, saved plan, policy check, and normal Terragrunt state remain authoritative;
-no ad hoc Kubernetes mutation or GitHub kubeconfig secret is introduced.
+GitHub-hosted Terragrunt jobs reach Kubernetes through the Tailscale operator
+API proxy. GitHub OIDC enrolls each runner with its plan or apply identity.
+If the proxy is unavailable during recovery, a trusted LAN operator can use
+the canonical private API with the same reviewed Terragrunt unit, saved plan,
+policy check, and remote state.
 
 Renovate owns unenrolled workload image updates through reviewed pull requests.
 Explicit `image_update` enrollment instead keeps an operator-selected mutable tag

@@ -107,6 +107,7 @@ deny contains msg if {
 deny contains msg if {
 	live_homelab_workflow
 	not approved_tailnet_harbor_mirror
+	not approved_tailnet_terragrunt
 	not workflow_step_env_has("OCTELIUM_AUTH_TOKEN")
 	name := object.get(input, "name", "<unnamed workflow>")
 	msg := sprintf("workflow %q touches live homelab access but does not provide an Octelium clientless access token", [name])
@@ -115,6 +116,7 @@ deny contains msg if {
 deny contains msg if {
 	live_homelab_workflow
 	not approved_tailnet_harbor_mirror
+	not approved_tailnet_terragrunt
 	value := workflow_env_value("KUBE_API_SERVER_URL")
 	value != "https://kubernetes-api-ci.stinkyboi.com"
 	name := object.get(input, "name", "<unnamed workflow>")
@@ -931,6 +933,10 @@ quiet_deploy_runs := {
 nix develop --command bash scripts/ci/install-kubeconfig.sh >/dev/null 2>&1
 nix develop --command kubectl --request-timeout=15s version >/dev/null 2>&1`,
 	`umask 077
+nix develop --command bash scripts/ci/install-kubeconfig.sh --tailscale >/dev/null 2>&1
+nix develop --command python3 -I scripts/ci/tailscale-access-check.py apply
+nix develop --command kubectl --request-timeout=15s version >/dev/null 2>&1`,
+	`umask 077
 nix develop --command bash scripts/ci/octelium-private-kubernetes-apply.sh >/dev/null 2>&1`,
 }
 
@@ -978,7 +984,8 @@ HOMELAB_AZUREAD_PLAN_REPORT_FILE="$azuread_report" nix develop --command bash <<
 set -euo pipefail
 umask 077
 echo "::group::Kubeconfig setup"
-bash scripts/ci/install-kubeconfig.sh
+bash scripts/ci/install-kubeconfig.sh --tailscale
+python3 -I scripts/ci/tailscale-access-check.py plan
 echo "::group::Kubernetes API check"
 kubectl --request-timeout=15s version >/dev/null
 echo "::group::Mastodon database release checks"
@@ -1313,10 +1320,21 @@ deny contains "Cilium route preflight requires the exact reviewed read-only prod
 	not approved_cilium_route_preflight
 }
 
-deny contains "Tailnet workflow access requires the exact reviewed production Harbor mirror contract or an exact protected Octelium contract" if {
+approved_tailnet_terragrunt if {
+	expected := {
+		"Terragrunt Plan": "3ea394df24c80debc1ec202e552466cc6b0449270dab21549cf8bdb9fc4d3a66",
+		"Terragrunt Apply": "4dd63a105a4f7c0966cc759e6028c2c3acd70244e36d65801ac03b106fb1f6f3",
+	}
+	count({"on", "true", true} & object.keys(input)) == 1
+	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
+	crypto.sha256(json.marshal(canonical)) == expected[input.name]
+}
+
+deny contains "Tailnet workflow access requires an exact reviewed workflow contract" if {
 	tailnet_workflow_requested
 	not approved_tailnet_harbor_mirror
 	not approved_platform_maintenance
 	not approved_tailnet_octelium_catalog
 	not approved_cilium_route_preflight
+	not approved_tailnet_terragrunt
 }
