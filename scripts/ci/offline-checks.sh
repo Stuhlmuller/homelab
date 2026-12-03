@@ -1210,19 +1210,20 @@ done <<'EOF'
 .github/workflows/codex-review-gate.yml 1adf9da4236b2427450c6418b14f6e46e250acd738b2534893bb89984d7e8102
 .github/workflows/bulldozer-credential.yml 1787f54c991165c5fcc60f7ba1f025e5f3685b814e21c1fe0d171c90b2dd1e21
 .github/workflows/deluge-vpn-credentials.yml 781bcfdaec6eddd5cc3ae7b95a798da0668ed4153ad32a6f20767a7f26a34347
-.github/workflows/deluge-vpn-image.yml e9e9ea65f93071fcb790389af3edd5b8d89069eb495b82aa8b15dd3f0cef408e
+.github/workflows/deluge-vpn-image.yml e8a1a16331480e6d7a2cd87dbcc7fe69e979243df95f90465e0bf8843ab81102
 .github/workflows/deployment-checks.yml 9aa2fb1335ea98a219a91afb38a831a5ea3b1efb3354ea45299d16c66854690e
 .github/workflows/entra-oidc-verify.yml bbbdb8c357cc218504342f2625d881b8a60602f0833219b00ab4d1d4e0f12df6
 .github/workflows/codeql.yml 4a748f0a98e47d440b0b2757b09bd5ef40f3ccb87295cf69170fd40233657b20
-.github/workflows/harbor-core-images.yml 04b550f7dabf2996d43ee5dc6dd429c7dafbc26bcce6e8e0fd9c7e0b4b9083df
-.github/workflows/harbor-mirror.yml 20013291f03b5cf8948359d18827c97bafb03ad0656cb1a6b81ef131bf8942ea
+.github/workflows/harbor-core-images.yml eb4ed59dbce76ae808a0b2db83b3a03a92e06784dc69575576b565a546e39bdf
+.github/workflows/harbor-helm-charts.yml 026f24d3fc0cdec64e8c2bdcb4c3ecf7ce43c7fa0cd51e68e596bf80cb4e9279
+.github/workflows/harbor-mirror.yml 99f1c0da1726e31fcd19297209523d068b43f8563271d731a60388ec8bb18f13
 .github/workflows/harbor-native-chainguard-receipt-provenance.yml 1fd8b998454b8a2dc438c98bf521eda7deed6039e1706206f040bdf79c6ebd2d
-.github/workflows/harbor-native-chainguard-receipt.yml 578cf0f546ad41d88567aa696e907eff5d195a0565bd538dd2be918cefbf68ea
+.github/workflows/harbor-native-chainguard-receipt.yml a54acf8ff1f8c12e703f94c88dce58affa05eb645d26c79cd25167af91634701
 .github/workflows/langfuse-postgres-checkpoint.yml 4a13e12458da0e2bde59c9c17b89d61c165b9f93e13e65074651f6bf640a49de
 .github/workflows/langfuse-postgres-object-restore.yml 82c087cdd4030a8444f78374cf6e27f0aa22c91ddb691aabb44ddb1e7a862aec
 .github/workflows/lint.yml a0348d00b52e0e8d7269fa1ba98ed45615bee45c5ce94cef3d8e300e06b76819
-.github/workflows/nofx-images.yml a25ee2e23e3774ba6459badb3d03e29511778b1190ee6a605da3c63a30738c09
-.github/workflows/openclaw-enterprise-images.yml bb5ca9da4a9c2b3909129d71e574496aa4a5c7b4c118eed5f2dfac190ab24cbd
+.github/workflows/nofx-images.yml f19164cdf12d3a2876af44729c2ce13e26917ece052d5e322ae45307866fc335
+.github/workflows/openclaw-enterprise-images.yml 6b0e3d5a5f80491f2b545decc29ca58d5e5effdfddba7137ac0e3e2d4e44a486
 .github/workflows/openclaw-enterprise-model-credential.yml df104c8914cdc9985652389046c788a09395ba650be0f181dfd2bebb4e21ed9f
 .github/workflows/nofx-registry-credential.yml 26f1c1b7d31dece4a1c68c8f14e7b9470a889dc54315ff99f2991367f577e7c5
 .github/workflows/litellm-provider-credential.yml 5beb1f14e97a8f8e0c6d8ac456f4d05fde57d8aa951cbd7dd0017a1a4ba06aaa
@@ -1296,7 +1297,7 @@ yq -o=json '.' .github/workflows/harbor-native-chainguard-receipt.yml |
       }
     } and
     .permissions == {} and
-    .env == {"KUBE_API_SERVER_URL": "https://kubernetes-api-ci.stinkyboi.com"} and
+    .env == null and
     (.jobs | keys | sort) == ["receipt", "static-policy"] and
     .jobs["static-policy"].permissions == {"contents": "read"} and
     .jobs.receipt.needs == ["static-policy"] and
@@ -1311,8 +1312,7 @@ yq -o=json '.' .github/workflows/harbor-native-chainguard-receipt.yml |
       contains("parameter/homelab/harbor/robot-scan-password") and
       contains("ssm:GetParameter") and contains("kms:ViaService")) and
     ([.jobs.receipt.steps[] | select(.name == "Verify Native Imports Without Exposing Transport Output")][0].env == {
-      "EXPECTED_SHA": "${{ inputs.expected_sha }}",
-      "OCTELIUM_AUTH_TOKEN": "${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}"
+      "EXPECTED_SHA": "${{ inputs.expected_sha }}"
     }) and
     ([.jobs.receipt.steps[] | select(.name == "Upload Native Receipt")][0].with == {
       "name": "harbor-native-chainguard-receipt-${{ github.sha }}",

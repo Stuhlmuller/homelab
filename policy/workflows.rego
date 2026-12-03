@@ -108,6 +108,7 @@ deny contains msg if {
 	live_homelab_workflow
 	not approved_tailnet_harbor_mirror
 	not approved_tailnet_kubernetes_workflow
+	not approved_tailnet_harbor_publishers
 	not workflow_step_env_has("OCTELIUM_AUTH_TOKEN")
 	name := object.get(input, "name", "<unnamed workflow>")
 	msg := sprintf("workflow %q touches live homelab access but does not provide an Octelium clientless access token", [name])
@@ -117,6 +118,7 @@ deny contains msg if {
 	live_homelab_workflow
 	not approved_tailnet_harbor_mirror
 	not approved_tailnet_kubernetes_workflow
+	not approved_tailnet_harbor_publishers
 	value := workflow_env_value("KUBE_API_SERVER_URL")
 	value != "https://kubernetes-api-ci.stinkyboi.com"
 	name := object.get(input, "name", "<unnamed workflow>")
@@ -1059,7 +1061,7 @@ trap 'rm -f "$private_log"' EXIT
 if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
 set -euo pipefail
 umask 077
-bash scripts/ci/harbor-publish.sh publish-openclaw-enterprise
+bash scripts/ci/harbor-publish.sh publish-openclaw-enterprise --tailscale-kubernetes
 EOF
 then
   python3 -I scripts/ci/harbor-encrypt-diagnostic.py "$private_log" \
@@ -1170,7 +1172,7 @@ case "$IMAGE_SCOPE" in
 esac
 EOF
 then
-  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'bad1496660cb29fc573bfb0cad191a1e28993f83129a5c836b1b5af615470240  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'e29d6a28f2d2e8cd34d7e7e2a99fb101b83a98bc58014a3c7822c0c273e39d19  scripts/ci/harbor-publish.sh' 2>/dev/null; then
     cat "$public_status"
   fi
   echo "::error::Harbor mirror failed; private transport and registry output withheld."
@@ -1274,7 +1276,7 @@ approved_tailnet_harbor_mirror if {
 	# Normalize YAML 1.1 event-key spelling without accepting mixed aliases.
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "810e4a2fe1eec705ed19c1bcfc105b1631a7f3b0fa6952ae69a2f6fda7d58aa3"
+	crypto.sha256(json.marshal(canonical)) == "be7ec5081fe6b6c21da1d3009e39c1d5a777d0563e7e43b75dd24cf2e1f029c5"
 }
 
 tailnet_workflow_requested if {
@@ -1333,6 +1335,20 @@ approved_tailnet_kubernetes_workflow if {
 	crypto.sha256(json.marshal(canonical)) == expected[input.name]
 }
 
+approved_tailnet_harbor_publishers if {
+	expected := {
+		"Deluge VPN Image": "4350f192a7276ee6ffd5addc18776a1f95c190c1d8c56240fd94d998c5678eb3",
+		"Harbor Core Images": "ec4aee9fee267152f388abaa34c15f3a57390f67160140ab85cfc4d255d5f10b",
+		"NOFX Images": "d77fcf641d6957589e2ad7fe1c45c4a38b897e254cf5cf4bc23f580f2500d7ab",
+		"OpenClaw Enterprise Images": "befea4f3f012c35af3293135c187c26014563751073b78b6317c25fcfa9ffda7",
+		"Publish Reviewed Helm Charts To Harbor": "552a8cbfde3e44dc50fcc07386ea65ad86940af382fe13a7f6e7a72e8e3f0ba8",
+		"Verify Native Chainguard Harbor Imports": "e7ed18787721957335cec1bbc8c95bb5c361783fcc05e1b74a3391e3347b572e",
+	}
+	count({"on", "true", true} & object.keys(input)) == 1
+	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
+	crypto.sha256(json.marshal(canonical)) == expected[input.name]
+}
+
 deny contains "Tailnet workflow access requires an exact reviewed workflow contract" if {
 	tailnet_workflow_requested
 	not approved_tailnet_harbor_mirror
@@ -1340,4 +1356,5 @@ deny contains "Tailnet workflow access requires an exact reviewed workflow contr
 	not approved_tailnet_octelium_catalog
 	not approved_cilium_route_preflight
 	not approved_tailnet_kubernetes_workflow
+	not approved_tailnet_harbor_publishers
 }

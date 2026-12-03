@@ -4,8 +4,6 @@ set -euo pipefail
 [[ $# -eq 0 && "${GITHUB_ACTIONS:-}" == true && "${GITHUB_REPOSITORY:-}" == Stuhlmuller/homelab ]]
 [[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch && "${GITHUB_REF:-}" == refs/heads/main ]]
 [[ "${GITHUB_SHA:-}" =~ ^[0-9a-f]{40}$ && "${EXPECTED_SHA:-}" == "$GITHUB_SHA" ]]
-[[ "${KUBE_API_SERVER_URL:-}" == https://kubernetes-api-ci.stinkyboi.com ]]
-: "${OCTELIUM_AUTH_TOKEN:?The protected CI cluster credential is required}"
 : "${RUNNER_TEMP:?RUNNER_TEMP must be set}"
 [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
 [[ "$(git ls-remote https://github.com/Stuhlmuller/homelab.git refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
@@ -42,7 +40,8 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 kubeconfig_added=true
-bash scripts/ci/install-kubeconfig.sh
+bash scripts/ci/install-kubeconfig.sh --tailscale
+python3 -I scripts/ci/tailscale-access-check.py apply
 kubectl --request-timeout=15s version >/dev/null
 cp "$(command -v kubectl)" "$scratch/kubectl"
 chmod 700 "$scratch/kubectl"
