@@ -34,6 +34,14 @@ postgres:
       memory: 2Gi
 
 backend:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values: [acer]
   replicas: 1
   uploads:
     persistence:
@@ -65,7 +73,7 @@ backend:
   resources:
     requests:
       cpu: 100m
-      memory: 128Mi
+      memory: 72Mi
     limits:
       memory: 2Gi
 

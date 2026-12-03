@@ -139,6 +139,11 @@ prometheus:
 alertmanager:
   enabled: true
   alertmanagerSpec:
+    nodeSelector:
+      kubernetes.io/hostname: acer
+    resources:
+      requests:
+        memory: 72Mi
     image:
       registry: harbor.stinkyboi.com
       repository: mirror/quay.io/prometheus/alertmanager
