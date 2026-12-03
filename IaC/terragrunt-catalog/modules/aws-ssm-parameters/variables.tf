@@ -12,6 +12,10 @@ variable "parameters" {
       special          = optional(bool, false)
       upper            = optional(bool, true)
     }))
+    write_only = optional(object({
+      version          = number
+      source_parameter = optional(string)
+    }))
     initial_value = optional(string, "REPLACE_ME")
     reader_access = optional(bool, true)
     tier          = optional(string, "Standard")
@@ -31,6 +35,21 @@ variable "parameters" {
       try(parameter.generated.source_parameter, null) == null || try(parameter.generated.kind, "password") == "password"
     ])
     error_message = "source_parameter is supported only for generated password values."
+  }
+
+  validation {
+    condition = alltrue([
+      for name, parameter in var.parameters : parameter.write_only == null ? true : (
+        parameter.generated == null &&
+        parameter.write_only.version > 0 &&
+        floor(parameter.write_only.version) == parameter.write_only.version &&
+        (parameter.write_only.source_parameter == null ? true : (
+          name != parameter.write_only.source_parameter &&
+          can(regex("^/homelab/[A-Za-z0-9_./-]+$", parameter.write_only.source_parameter))
+        ))
+      )
+    ])
+    error_message = "A write-only parameter must have no generated source, a positive integer version, and an optional different SSM source under /homelab/."
   }
 }
 

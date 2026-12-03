@@ -1,21 +1,27 @@
 # Shared public Cloudflare tunnel
 
 This Application stages a replacement for the legacy shared connector at zero
-replicas. It uses the same Istio ingress gateway for the apex, Mastodon,
-Fleet, Policy Bot callback, and n8n callback. Mastodon allows only the
-federation paths in the Cloudflare configuration. Fleet setup and webhook
+replicas. It uses the same Istio ingress gateway for Mastodon, Fleet, Policy
+Bot callback, and n8n callback. Mastodon allows only the federation paths in
+the Cloudflare configuration. Fleet setup and webhook
 path restrictions remain in their owning Istio routes. The final ingress rule
 rejects unrecognized hostnames.
 
 ## Activate the handoff
 
-Apply the placeholder SSM contracts through the protected Terragrunt path.
-The replacement needs the existing tunnel identity so published DNS names
-keep their CNAME target. Provision the two new SSM values through a reviewed
-credential transfer that copies the UUID and matching credentials JSON from
-the legacy contracts without exposing either value. If External Secrets read
-the placeholders, bump the ExternalSecret's credential-refresh annotation
-through reviewed GitOps after transfer.
+Keep both connectors declared while staging the credential transfer. Verify
+that the retained Cloudflare records point to the incumbent tunnel and that
+the credentials JSON matches that tunnel UUID. Review and run the protected
+Terragrunt apply for the shared SSM unit. OpenTofu reads the two legacy values
+ephemerally and supplies the new SecureStrings through write-only attributes.
+External Secrets refreshes the staged pair every five minutes. Verify the
+new target matches the legacy identity without printing either credential.
+
+Once the transfer and replacement are verified, remove the two
+`source_parameter` references while keeping their write-only versions. Keep
+the descriptions and encryption settings stable through that change. A
+future write-only version bump replaces the parameter value with its configured
+input. A fresh install supplies external tunnel credentials separately.
 
 Verify the retained DNS and routes, finish retiring Bazel and OpenWiki, and
 move remaining Octelium consumers before increasing the replica count. Compare
