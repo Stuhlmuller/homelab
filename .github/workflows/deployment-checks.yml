@@ -6,9 +6,13 @@ on:
       expected_sha:
         required: true
         type: string
+      reuse_main_offline:
+        description: Check for an exact-main push receipt for the offline Nix tests
+        type: boolean
+        default: false
 
-permissions:
-  contents: read
+# Each trusted caller explicitly grants read-only permissions. Terragrunt Apply
+# also grants actions: read for the optional offline receipt lookup.
 
 jobs:
   validate:
@@ -33,4 +37,13 @@ jobs:
           enable_kvm: false
 
       - name: Run Static Checks
-        run: nix develop --command bash scripts/ci/static-checks.sh
+        env:
+          REUSE_MAIN_OFFLINE: ${{ inputs.reuse_main_offline }}
+          GH_TOKEN: ${{ inputs.reuse_main_offline && github.token || '' }}
+        run: |
+          flags=()
+          if [[ "$REUSE_MAIN_OFFLINE" == true ]] && bash scripts/ci/reuse-main-offline-validation.sh; then
+            flags=(--offline-verified)
+          fi
+          unset GH_TOKEN
+          nix develop --command bash scripts/ci/static-checks.sh "${flags[@]}"

@@ -293,8 +293,8 @@ if [ "${FAILURES}" -gt 0 ]; then
 fi
 
 AFFINE_SUSPENDED="$(
-  yq -r '.spec.replicas | (. == 0 and tag == "!!int")' \
-    "$(dirname "${BASH_SOURCE[0]}")/../clusters/homelab/apps/affine/deployment.yaml"
+  kubectl kustomize "$(dirname "${BASH_SOURCE[0]}")/../clusters/homelab/apps/affine" |
+    yq -r 'select(.kind == "Deployment" and .metadata.name == "affine") | .spec.replicas | (. == 0 and tag == "!!int")'
 )"
 
 note "Checking Kubernetes control-plane and connector state"

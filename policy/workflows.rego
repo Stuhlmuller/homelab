@@ -382,7 +382,7 @@ if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
 set -euo pipefail
 umask 077
 talosctl version --client >/dev/null
-sha256sum --check --status <<<'3f079f91f47a9007e0f8afb7fc312952c8074c7a0c0055214b5e4ab4e6adf731  scripts/ci/platform-maintenance-stage.sh'
+sha256sum --check --status <<<'fd7b2570423383b85514c997bf2e82c7b0c1bb25414d38bea869f95f5d54c745  scripts/ci/platform-maintenance-stage.sh'
 bash scripts/ci/platform-maintenance-stage.sh
 EOF
 then
@@ -459,7 +459,7 @@ fi`)
 	contains(step.run, `if [[ "$RUN_STAGE" == network-preflight ]]; then
   printf '%s\n' network-source >"$OPENCLAW_PHASE_FILE"
 fi`)
-	contains(step.run, concat("", [`sha256sum --check --status <<<'fac3034c426bd1539fee8cad06cb838e9b55681784d6eadd12fda30ea79a63fa  scripts/ci/openclaw-enterprise-operations.sh'`, "\n", `sha256sum --check --status <<<'24e540b78832995a011f37441701dc98167dc905fafb391c098d43e6db41e278  scripts/ci/openclaw-legacy-netns-preflight.py'`, "\n", `sha256sum --check --status <<<'71dffb033928d510d91a252b056ce540c8a377314b44dafb2b732d6fa8822d79  scripts/ci/openclaw-enterprise-upload.py'`, "\n", `sha256sum --check --status <<<'c32a6d36d561e9f3903193aae0bbbea0db66ee4bb19aa146be20ec55605a6708  scripts/ci/openclaw-enterprise-download.py'`, "\n", `sha256sum --check --status <<<'be00c82ecc835d07b2a0da4b002ec075d81e998a6bf98a643269e89d218b3a59  scripts/openclaw-discord-offline-cache.py'`, "\n", `sha256sum --check --status <<<'97c41edc52cc7370f97433824f3d9211e9f1ae8497e52a80c7cf75191c6a5037  scripts/ci/openclaw-discord-cache-publication.py'`, "\n", `bash scripts/ci/openclaw-enterprise-operations.sh "$RUN_STAGE"`, "\n"]))
+	contains(step.run, concat("", [`sha256sum --check --status <<<'5961619fd0e633a144d4230617067e16c8c87a6ea6773e8e4de172317085eced  scripts/ci/openclaw-enterprise-operations.sh'`, "\n", `sha256sum --check --status <<<'ad8cc3e6a959d69adbe3116a2af3e4c226f08221e51d0610e8df5c27dc20cfc6  scripts/openclaw-archive-status.py'`, "\n", `sha256sum --check --status <<<'24e540b78832995a011f37441701dc98167dc905fafb391c098d43e6db41e278  scripts/ci/openclaw-legacy-netns-preflight.py'`, "\n", `sha256sum --check --status <<<'71dffb033928d510d91a252b056ce540c8a377314b44dafb2b732d6fa8822d79  scripts/ci/openclaw-enterprise-upload.py'`, "\n", `sha256sum --check --status <<<'c32a6d36d561e9f3903193aae0bbbea0db66ee4bb19aa146be20ec55605a6708  scripts/ci/openclaw-enterprise-download.py'`, "\n", `sha256sum --check --status <<<'be00c82ecc835d07b2a0da4b002ec075d81e998a6bf98a643269e89d218b3a59  scripts/openclaw-discord-offline-cache.py'`, "\n", `sha256sum --check --status <<<'97c41edc52cc7370f97433824f3d9211e9f1ae8497e52a80c7cf75191c6a5037  scripts/ci/openclaw-discord-cache-publication.py'`, "\n", `bash scripts/ci/openclaw-enterprise-operations.sh "$RUN_STAGE"`, "\n"]))
 }
 
 
@@ -614,7 +614,7 @@ harbor_encrypted_diagnostic_step := {
 	"if": "failure()",
 	"uses": "chainguard-actions/actions-upload-artifact@ebf8f2543b7189e9a67dcac1af8cabbc5d7a3fd6",
 	"with": {
-		"name": "harbor-publication-error-${{ github.run_id }}-${{ github.run_attempt }}",
+		"name": "harbor-publication-error-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.batch }}",
 		"path": "${{ runner.temp }}/harbor-publication-error.gpg",
 		"if-no-files-found": "ignore",
 		"retention-days": 1,
@@ -1073,6 +1073,7 @@ trap 'rm -f "$private_log" "$public_status"' EXIT
 if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
 set -euo pipefail
 umask 077
+: "${HARBOR_MIRROR_BATCH:?Missing reviewed publication batch}"
 case "$IMAGE_SCOPE" in
   all)
     bash scripts/ci/harbor-publish.sh mirror --tailscale
@@ -1137,8 +1138,8 @@ case "$IMAGE_SCOPE" in
   affine)
     bash scripts/ci/harbor-publish.sh mirror-affine --tailscale
     ;;
-  media-backup)
-    bash scripts/ci/harbor-publish.sh mirror-media-backup --tailscale
+  maintainerr)
+    bash scripts/ci/harbor-publish.sh mirror-maintainerr --tailscale
     ;;
   cleanuparr)
     bash scripts/ci/harbor-publish.sh mirror-cleanuparr --tailscale
@@ -1153,7 +1154,7 @@ case "$IMAGE_SCOPE" in
 esac
 EOF
 then
-  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'bb3afef72a99d7f9d6a103125b4c8bd5501ca4dc0bdb275569604bac80454b3b  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'46db153a2a5d8d44e5603d51461067b046a429d641cd5907a2e64c926f120dca  scripts/ci/harbor-publish.sh' 2>/dev/null; then
     cat "$public_status"
   fi
   echo "::error::Harbor mirror failed; private transport and registry output withheld."
@@ -1257,7 +1258,7 @@ approved_tailnet_harbor_mirror if {
 	# Normalize YAML 1.1 event-key spelling without accepting mixed aliases.
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "3f0e67f2c9c9696bce05356843f4f7b231da57b909e74cb2832ad8b4158a26bf"
+	crypto.sha256(json.marshal(canonical)) == "4fa372a7ec1b3554a535c1f287279fa19eb2c7c0b1ace48c1a08a7d717a92aab"
 }
 
 tailnet_workflow_requested if {

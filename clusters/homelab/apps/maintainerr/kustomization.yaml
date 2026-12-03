@@ -4,6 +4,7 @@ namespace: media
 resources:
 - local-storage.yaml
 - backup-pvc.yaml
+- qnap-storage.yaml
 - backup-cronjob.yaml
 - backup-job.yaml
 - networkpolicy.yaml

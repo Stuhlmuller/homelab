@@ -1,0 +1,12 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: affine-checkpoint-reader
+  namespace: affine
+  annotations:
+    argocd.argoproj.io/sync-wave: "9"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: affine-checkpoint-reader
+  policyTypes: [Ingress, Egress]

@@ -193,9 +193,16 @@ after Nix realizes both expected outputs and remaining validation passes.
 `require-sigs` and the build sandbox remain enabled. Missing entries build;
 signature or content corruption fails verification.
 
-The Terragrunt static job verifies the signed outputs with a fresh Nix store.
-The `validate` repository job verifies the signed outputs on pushes. After
-successful repository validation, the publisher job uses the
+The cache signature regression test builds a small input-addressed fixture
+on the current runner. It exercises trusted, unknown-key, and unsigned
+substitution when Platform Maintenance reuses offline validation from
+another runner.
+
+The Terragrunt static job and the `validate / repo` push job first try the
+[Homelab Bazel cache](bazel-cache.md). On a Bazel miss, the test invokes Nix,
+which verifies signatures when it substitutes a released result and builds
+missing outputs in the sandbox.
+After successful repository validation, the publisher job uses the
 `homelab-production` environment to limit publication to `main`. It checks
 the archive key without downloading it and saves the pinned development
 shell dependencies on a miss. The key includes the runner OS, architecture,

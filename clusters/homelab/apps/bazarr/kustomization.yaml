@@ -5,6 +5,7 @@ resources:
   - backup-cronjob.yaml
   - backup-job.yaml
   - backup-pvc.yaml
+  - qnap-storage.yaml
   - local-storage.yaml
   - networkpolicy.yaml
   - reconcile-job.yaml

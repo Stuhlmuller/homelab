@@ -506,11 +506,13 @@ output.write_text('verified')
                   'cronJobSuspended': True, 'readerPod': 'reader',
                   'readerPodUid': 'uid', 'claims': {'state': 'pvc'},
                   'volumes': {'state': {'pvUid': 'pv'}},
-                  'roots': {'local': {'inode': 1}}}
+                  'roots': {'local': {'inode': 1}}, 'deploymentUid': 'legacy-uid',
+                  'deploymentGeneration': 7}
         shell = '''set -euo pipefail
 work="$1"
 status_refresh_count=0
 stage=verify
+status_script=scripts/openclaw-archive-status.py
 reader_input=(true)
 python3() { cp "$TEST_STATUS" "${@: -1}"; }
 source <(sed -n '/^refresh_status() {/,/^}/p' "$2")
@@ -521,6 +523,8 @@ refresh_status "$3"
             (work / 'status.json').write_text(json.dumps(status))
             for changes, stage, expected in (({}, 'stopped', 0), ({'pods': 1}, 'stopped', 1),
                                              ({'pods': 1}, 'inventory', 0),
+                                             ({'deploymentGeneration': 8}, 'stopped', 1),
+                                             ({'deploymentUid': 'new-legacy-uid'}, 'stopped', 1),
                                              ({'volumes': {'state': {'pvUid': 'changed'}}},
                                               'inventory', 1)):
                 (work / 'next.json').write_text(json.dumps({**status, **changes}))
@@ -537,7 +541,7 @@ refresh_status "$3"
         preflight = 'validate_archive_identity "$work/receipt.json" "$recheck"'
         self.assertLess(prepare.index(preflight),
                         prepare.index('restore_version "$prefix/legacy.tar.gz"'))
-        self.assertIn('refresh_status stopped\n      ' + preflight, prepare)
+        self.assertIn('refresh_status stopped\n    ' + preflight, prepare)
         claims = {'localClaim': 'local', 'nasClaim': 'nas'}
         volumes = {claim: {'pvcUid': 'pvc-' + claim, 'pvName': claim,
                            'pvUid': 'pv-' + claim} for claim in claims.values()}

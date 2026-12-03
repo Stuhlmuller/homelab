@@ -154,6 +154,14 @@ exceptions are:
   [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/renovate/README.md).
 - `media-postgres-local`, a retained static `hostPath` PV pinned to `acer` and
   backed by `/var/lib/media-postgres` on the Talos `EPHEMERAL` filesystem.
+  `media-postgres-qnap` stages a separate retained restore target for a
+  PostgreSQL rehearsal. Preserve the existing `data-media-postgres-0` backup
+  claim and verify PostgreSQL write durability and latency on the new claim
+  before switching the active writer. The daily `media-postgres-restore-verification`
+  Job reports completion through Kubernetes and writes its private
+  `.restore-verification` receipt at the root of the rehearsal claim. Match
+  its UTC backup ID and completion time to the Job. Use a Git revert to stop
+  the daily verifier while retaining the claim and last receipt.
 - `deluge-config-local`, `radarr-config-local`, and `sonarr-config-local`,
   retained static `hostPath` PVs pinned to `zimaboard-0`. Their former NFS
   config claims remain backup and recovery targets rather than active app
@@ -173,6 +181,26 @@ The media apps own bounded directory-setup Jobs that create the required
 `/media` subdirectories and set guest-compatible permissions without copying
 existing data. QNAP squashes client UIDs to its guest identity; access is
 constrained by the NAS export allow-list and Kubernetes namespace.
+
+### Media PostgreSQL restore isolation
+
+The QNAP restore rehearsal uses a [Talos seccomp declaration](../.talos/patches/media-postgres-seccomp.yaml)
+qualified for `zimaboard-1` on Talos 1.11.3 and containerd 2.1.4. The profile
+permits Unix sockets for local PostgreSQL checks and blocks IP socket creation.
+Preview the machine configuration with authenticated access and a Talos
+1.11.3 client. Replace the executable path with the installed client path.
+
+```sh
+nix develop --command python3 -I scripts/talos-nix-builder-seccomp.py \
+  --profile media-postgres --node 10.1.0.201 --talosconfig ~/.talos/config \
+  --talosctl /path/to/talosctl-1.11.3
+```
+
+The preview validates the rendered machine configuration. Deliver the profile
+from the reviewed commit with the helper's `--execute --expected-sha` options
+and verify readback before reconciling the separate restore Job. Revert workload
+selection and wait for pods and the media Job and CronJob templates to clear
+their references before using `--rollback`.
 
 ## Validation
 

@@ -5,6 +5,7 @@ Read a JSON array from stdin. This checks declared availability and Argo sync
 ordering; controller readiness and registry acceptance still need live checks.
 """
 
+import argparse
 import ast
 import importlib.util
 import json
@@ -34,6 +35,13 @@ NATIVE_RECEIPT_IMPORT_SPEC = importlib.util.spec_from_file_location(
 NATIVE_RECEIPT_IMPORT = importlib.util.module_from_spec(NATIVE_RECEIPT_IMPORT_SPEC)
 NATIVE_RECEIPT_IMPORT_SPEC.loader.exec_module(NATIVE_RECEIPT_IMPORT)
 HARBOR_PULL_SECRET = "harbor-pull"
+ECR_READER = "harbor-core-ecr-reader"
+ECR_PULL = "harbor-core-ecr-pull"
+ECR_ACCOUNT = "harbor-core-bootstrap"
+ECR_API = "generators.external-secrets.io/v1alpha1"
+ECR_REGISTRY = "716182248480.dkr.ecr.us-west-2.amazonaws.com"
+ECR_DOCKER_CONFIG = ('{"auths":{"' + ECR_REGISTRY + '":{"auth":"'
+                     '{{ printf "%s:%s" .username .password | b64enc }}"}}}')
 HARBOR_PULL_PARAMETER = "/homelab/harbor/robot-pull-password"
 HARBOR_PULL_TEMPLATE = (
     '{"auths":{"harbor.stinkyboi.com":{"username":"robot$homelab+pull",'
@@ -164,6 +172,34 @@ def validate(resources):
     return errors
 
 
+def maintenance_fence_errors(resources):
+    stopped = ("harbor-core", "harbor-registry", "harbor-jobservice", "harbor-exporter")
+    expected = {
+        **{("Deployment", name): (("spec", "replicas"), 0) for name in stopped},
+        ("StatefulSet", "harbor-postgres"): (("spec", "replicas"), 1),
+        ("CronJob", "harbor-postgres-backup"): (("spec", "suspend"), True),
+        ("CronJob", "harbor-scan-backfill"): (("spec", "suspend"), True),
+        ("Job", "harbor-bootstrap"): (("metadata", "annotations", "argocd.argoproj.io/hook"), "Skip"),
+        ("Job", "harbor-postgres-backup-initial"): (("metadata", "annotations", "argocd.argoproj.io/hook"), "Skip"),
+    }
+    indexed = {}
+    for resource in resources:
+        indexed.setdefault(identity(resource), []).append(resource)
+    errors = []
+    for (kind, name), (fields, wanted) in expected.items():
+        key = (kind, NAMESPACE, name)
+        matches = indexed.get(key, [])
+        if len(matches) != 1:
+            errors.append(f"maintenance fence requires exactly one {label(key)}")
+            continue
+        value = matches[0]
+        for field in fields:
+            value = value.get(field) if isinstance(value, dict) else None
+        if type(value) is not type(wanted) or value != wanted:
+            errors.append(f"maintenance fence requires {label(key)} {'.'.join(fields)} = {wanted}")
+    return errors
+
+
 def _images(value):
     if isinstance(value, dict):
         for key in ("containers", "initContainers", "ephemeralContainers"):
@@ -230,17 +266,62 @@ def harbor_pull_secret_errors(resources):
             refs = [volume.get("secret", {}).get("secretName")]
             refs += [source.get("secret", {}).get("name")
                      for source in volume.get("projected", {}).get("sources", [])]
-            if HARBOR_PULL_SECRET in refs:
-                errors.append(f"{label(identity(resource))} must not mount harbor-pull")
+            if protected := {HARBOR_PULL_SECRET, ECR_READER, ECR_PULL}.intersection(refs):
+                errors.append(f"{label(identity(resource))} must not mount {', '.join(sorted(protected))}")
         containers = pod.get("containers", []) + pod.get("initContainers", [])
         containers += pod.get("ephemeralContainers", [])
         for container in containers:
             refs = [entry.get("secretRef", {}).get("name") for entry in container.get("envFrom", [])]
             refs += [entry.get("valueFrom", {}).get("secretKeyRef", {}).get("name")
                      for entry in container.get("env", [])]
-            if HARBOR_PULL_SECRET in refs:
-                errors.append(f"{label(identity(resource))} must not expose harbor-pull as environment")
+            if protected := {HARBOR_PULL_SECRET, ECR_READER, ECR_PULL}.intersection(refs):
+                errors.append(f"{label(identity(resource))} must not expose {', '.join(sorted(protected))} as environment")
     return errors
+
+
+def bootstrap_auth_errors(resources):
+    candidates = {identity(resource): resource for resource in resources}
+    chain = [("ExternalSecret", NAMESPACE, ECR_READER), ("ECRAuthorizationToken", NAMESPACE, ECR_PULL),
+             ("ExternalSecret", NAMESPACE, ECR_PULL), ("ServiceAccount", NAMESPACE, ECR_ACCOUNT)]
+    core = candidates.get(("Deployment", NAMESPACE, "harbor-core"))
+    uses_ecr = core and any(image_repository(image) == ECR_REGISTRY + "/homelab-harbor-core"
+                            for image in _images(pod_spec(core)))
+    if not uses_ecr and not any(key in candidates for key in chain):
+        return []
+    if not all(key in candidates for key in chain):
+        return ["Harbor bootstrap ECR requires the reader, generator, pull Secret and ServiceAccount"]
+    reader, generator, pull, account = (candidates[key] for key in chain)
+    if [sync_order(item) for item in (reader, generator, pull, account)] != [
+        (PHASES["Sync"], wave) for wave in (-5, -4, -3, -2)
+    ]:
+        return ["Harbor bootstrap ECR credentials must reconcile before the Core workload"]
+    keys = {"accessKeyIDSecretRef": "access-key-id", "secretAccessKeySecretRef": "secret-access-key"}
+    expected_reader = {"refreshInterval": "1h", "secretStoreRef": {"kind": "ClusterSecretStore", "name": "aws-ssm"},
+                       "target": {"name": ECR_READER, "creationPolicy": "Owner", "deletionPolicy": "Retain"},
+                       "data": [{"secretKey": key, "remoteRef": {
+                           "key": "/homelab/harbor/ecr-pull/" + key, "conversionStrategy": "Default",
+                           "decodingStrategy": "None", "metadataPolicy": "None",
+                       }} for key in keys.values()]}
+    expected_generator = {"region": "us-west-2", "auth": {"secretRef": {
+        name: {"name": ECR_READER, "key": key} for name, key in keys.items()}}}
+    if reader["spec"] != expected_reader or generator["spec"] != expected_generator or generator["apiVersion"] != ECR_API:
+        return ["Harbor bootstrap ECR generator must use only its dedicated SSM reader "
+                "with explicit ExternalSecret API defaults"]
+    spec = pull["spec"]
+    target = spec.get("target", {})
+    template = target.get("template", {})
+    source = {"sourceRef": {"generatorRef": {"apiVersion": ECR_API, "kind": "ECRAuthorizationToken", "name": ECR_PULL}}}
+    if (set(spec) != {"refreshInterval", "target", "dataFrom"} or spec["refreshInterval"] != "1h"
+            or spec["dataFrom"] != [source] or target.get("creationPolicy") != "Owner" or target.get("name") != ECR_PULL
+            or template.get("type") != "kubernetes.io/dockerconfigjson" or template.get("engineVersion") != "v2"
+            or template.get("data") != {".dockerconfigjson": ECR_DOCKER_CONFIG} or template.get("templateFrom")):
+        return ["Harbor bootstrap ECR pull Secret must refresh hourly and scope the token to its registry"]
+    if account.get("automountServiceAccountToken") is not False or account.get("imagePullSecrets") != [{"name": ECR_PULL}]:
+        return ["Harbor bootstrap ServiceAccount must expose only its ECR kubelet pull Secret"]
+    if uses_ecr and (pod_spec(core).get("serviceAccountName") != ECR_ACCOUNT
+                     or (sync_order(core) or (-1, 0)) <= sync_order(account)):
+        return ["Harbor Core must use its dedicated ECR ServiceAccount after credentials reconcile"]
+    return []
 
 
 def native_harbor_pull_errors(resources, repositories):
@@ -348,23 +429,22 @@ def proxy_cache_adapter_errors(resources):
 
 
 def main():
-    if len(sys.argv) not in (1, 3, 5) or len(sys.argv[1:]) % 2:
-        raise ValueError("usage: harbor-render-check.py [--automation-config FILE --automation-state FILE] < combined-render.json")
-    options = dict(zip(sys.argv[1::2], sys.argv[2::2]))
-    if set(options) - {"--automation-config", "--automation-state"}:
-        raise ValueError("unsupported option")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--automation-config", type=Path, default=DEFAULT_AUTOMATION)
+    parser.add_argument("--automation-state", type=Path, default=DEFAULT_STATE)
+    parser.add_argument("--maintenance-fence", action="store_true")
+    options = parser.parse_args()
     source = sys.stdin.buffer.read(MAX_INPUT_BYTES + 1)
     if len(source) > MAX_INPUT_BYTES:
         raise ValueError("combined render exceeds the 4 MiB input limit")
     resources = json.loads(source)
     errors = validate(resources)
     errors.extend(harbor_pull_secret_errors(resources))
+    errors.extend(bootstrap_auth_errors(resources))
     errors.extend(proxy_cache_adapter_errors(resources))
-    errors.extend(receipt_errors(
-        resources,
-        Path(options.get("--automation-config", DEFAULT_AUTOMATION)),
-        Path(options.get("--automation-state", DEFAULT_STATE)),
-    ))
+    errors.extend(receipt_errors(resources, options.automation_config, options.automation_state))
+    if options.maintenance_fence:
+        errors.extend(maintenance_fence_errors(resources))
     if errors:
         raise ValueError("; ".join(errors))
     print("Harbor rendered prerequisites: required Secrets, ConfigMaps, PVCs and sync ordering verified")

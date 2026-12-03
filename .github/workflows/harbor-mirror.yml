@@ -1,7 +1,7 @@
 name: Mirror Kubernetes Images To Harbor
 run-name: Mirror ${{ inputs.image_scope || 'all' }} @ ${{ github.sha }}
 
-# checkov:skip=CKV_GHA_7: expected_sha binds reviewed current main; image_scope selects only fixed all/Fleet/Bazarr/Mastodon/Traefik/Chainguard/Harbor/Renovate/n8n/DNS/LiteLLM/Prometheus/Immich/Kuma/AdGuard/Cilium/kagent/Image Updater canary/Bazel cache/Home Assistant/Homepage/AFFiNE/Argo CD/Cleanuparr/media backup inventories with exact destinations and verification.
+# checkov:skip=CKV_GHA_7: expected_sha binds reviewed current main; image_scope selects only fixed all/Fleet/Bazarr/Mastodon/Traefik/Chainguard/Harbor/Renovate/n8n/DNS/LiteLLM/Prometheus/Immich/Kuma/AdGuard/Cilium/kagent/Image Updater canary/Bazel cache/Home Assistant/Homepage/AFFiNE/Argo CD/Cleanuparr/Maintainerr inventories with exact destinations and verification.
 on:
   workflow_dispatch:
     inputs:
@@ -14,13 +14,20 @@ on:
         required: true
         default: all
         type: choice
-        options: [all, fleet, bazarr, mastodon, traefik, chainguard, harbor, renovate, n8n, dns, litellm, prometheus, immich, uptime-kuma, adguard, cilium, kagent, image-updater-canary, bazel-cache, home-assistant, homepage, affine, argocd, cleanuparr, media-backup]
+        options: [all, fleet, bazarr, mastodon, traefik, chainguard, harbor, renovate, n8n, dns, litellm, prometheus, immich, uptime-kuma, adguard, cilium, kagent, image-updater-canary, bazel-cache, home-assistant, homepage, affine, argocd, cleanuparr, maintainerr]
 
 permissions: {}
+
+# Hold the writer for the entire run, including transitions between catalog parts.
+concurrency:
+  group: ${{ inputs.image_scope == 'image-updater-canary' && 'harbor-mirror-image-updater-canary-production' || 'harbor-mirror-production' }}
+  cancel-in-progress: false
 
 jobs:
   static-policy:
     name: Validate Harbor Mirror
+    outputs:
+      batches: ${{ steps.plan.outputs.batches }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
@@ -62,16 +69,29 @@ jobs:
       - name: Validate Harbor Publication Gates
         run: nix develop --command python3 -I scripts/ci/harbor-publish-test.py
 
+      - name: Select Reviewed Publication Batches
+        id: plan
+        env:
+          IMAGE_SCOPE: ${{ inputs.image_scope || 'all' }}
+        run: |
+          set -euo pipefail
+          batches='["scope"]'
+          if [[ "$IMAGE_SCOPE" == all ]]; then
+            batches="$(jq -ce '(.images | length) as $n | [range(0; ([$n, 8] | min))] | select(length > 0)' scripts/config/harbor-images.json)"
+          fi
+          printf 'batches=%s\n' "$batches" >>"$GITHUB_OUTPUT"
+
   mirror:
-    name: Copy Reviewed Public Images
+    name: Copy Reviewed Public Images (${{ matrix.batch }})
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        batch: ${{ fromJSON(needs.static-policy.outputs.batches) }}
     needs: [static-policy]
     if: github.repository == 'Stuhlmuller/homelab'
     runs-on: ubuntu-24.04
     timeout-minutes: 360
-    concurrency:
-      # The dedicated canary tag never shares a writer with normal mirrors.
-      group: ${{ inputs.image_scope == 'image-updater-canary' && 'harbor-mirror-image-updater-canary-production' || 'harbor-mirror-production' }}
-      cancel-in-progress: false
     environment:
       name: homelab-production
     permissions:
@@ -149,6 +169,7 @@ jobs:
 
       - name: Copy And Verify Fixed Public Digests
         env:
+          HARBOR_MIRROR_BATCH: ${{ matrix.batch }}
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           IMAGE_SCOPE: ${{ inputs.image_scope || 'all' }}
         run: |
@@ -161,6 +182,7 @@ jobs:
           if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
           set -euo pipefail
           umask 077
+          : "${HARBOR_MIRROR_BATCH:?Missing reviewed publication batch}"
           case "$IMAGE_SCOPE" in
             all)
               bash scripts/ci/harbor-publish.sh mirror --tailscale
@@ -225,8 +247,8 @@ jobs:
             affine)
               bash scripts/ci/harbor-publish.sh mirror-affine --tailscale
               ;;
-            media-backup)
-              bash scripts/ci/harbor-publish.sh mirror-media-backup --tailscale
+            maintainerr)
+              bash scripts/ci/harbor-publish.sh mirror-maintainerr --tailscale
               ;;
             cleanuparr)
               bash scripts/ci/harbor-publish.sh mirror-cleanuparr --tailscale
@@ -241,7 +263,7 @@ jobs:
           esac
           EOF
           then
-            if [[ -f "$public_status" ]] && sha256sum --check --status <<<'bb3afef72a99d7f9d6a103125b4c8bd5501ca4dc0bdb275569604bac80454b3b  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+            if [[ -f "$public_status" ]] && sha256sum --check --status <<<'46db153a2a5d8d44e5603d51461067b046a429d641cd5907a2e64c926f120dca  scripts/ci/harbor-publish.sh' 2>/dev/null; then
               cat "$public_status"
             fi
             echo "::error::Harbor mirror failed; private transport and registry output withheld."
@@ -253,7 +275,7 @@ jobs:
         if: failure()
         uses: chainguard-actions/actions-upload-artifact@ebf8f2543b7189e9a67dcac1af8cabbc5d7a3fd6 # v7.0.2-r0
         with:
-          name: harbor-publication-error-${{ github.run_id }}-${{ github.run_attempt }}
+          name: harbor-publication-error-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.batch }}
           path: ${{ runner.temp }}/harbor-publication-error.gpg
           if-no-files-found: ignore
           retention-days: 1
@@ -272,3 +294,16 @@ jobs:
           sudo "$dir/tailscale_1.102.3_amd64/tailscaled" --cleanup >/dev/null 2>&1 || result=1
           sudo rm -rf -- "$dir"
           exit "$result"
+
+  receipt:
+    name: Verify All Publication Batches Completed
+    if: always()
+    needs: [static-policy, mirror]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require Successful Plan And Complete Matrix
+        env:
+          PLAN: ${{ needs.static-policy.result }}
+          MIRROR: ${{ needs.mirror.result }}
+        run: test "$PLAN" = success && test "$MIRROR" = success

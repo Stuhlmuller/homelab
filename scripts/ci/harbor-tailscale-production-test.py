@@ -309,7 +309,7 @@ class WorkflowPolicy(unittest.TestCase):
                 if change == 'name':
                     bad['name'] = 'Unreviewed workflow'
                 if change == 'concurrency':
-                    job['concurrency']['group'] = 'harbor-mirror-production'
+                    bad['concurrency']['group'] = 'harbor-mirror-production'
                 with self.subTest(change=change):
                     result = verdict(bad)
                     self.assertNotEqual(result.returncode, 0)
