@@ -26,34 +26,6 @@ data:
           httpHostHeader: mastodon.stinkyboi.com
       - hostname: mastodon.stinkyboi.com
         service: http_status:404
-      - hostname: affine.stinkyboi.com
-        service: http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
-        originRequest:
-          httpHostHeader: affine.stinkyboi.com
-      - hostname: argocd.stinkyboi.com
-        service: http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
-        originRequest:
-          httpHostHeader: argocd.stinkyboi.com
-      - hostname: bazarr.stinkyboi.com
-        service: http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
-        originRequest:
-          httpHostHeader: bazarr.stinkyboi.com
-      - hostname: compass.stinkyboi.com
-        service: http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
-        originRequest:
-          httpHostHeader: compass.stinkyboi.com
-      - hostname: deluge.stinkyboi.com
-        service: http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
-        originRequest:
-          httpHostHeader: deluge.stinkyboi.com
-      - hostname: dispatcharr.stinkyboi.com
-        service: http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
-        originRequest:
-          httpHostHeader: dispatcharr.stinkyboi.com
-      - hostname: grafana.stinkyboi.com
-        service: http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
-        originRequest:
-          httpHostHeader: grafana.stinkyboi.com
       # Fleet agents and MDM clients cannot perform Octelium browser login.
       # Fleet authenticates users/devices; Istio permanently blocks first setup.
       - hostname: fleet.stinkyboi.com
@@ -61,62 +33,18 @@ data:
         originRequest:
           originServerName: fleet.stinkyboi.com
           httpHostHeader: fleet.stinkyboi.com
-      - hostname: harbor.stinkyboi.com
-        service: http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
-        originRequest:
-          httpHostHeader: harbor.stinkyboi.com
-      - hostname: litellm.stinkyboi.com
-        service: http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
-        originRequest:
-          httpHostHeader: litellm.stinkyboi.com
-      - hostname: langfuse.stinkyboi.com
-        service: http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
-        originRequest:
-          httpHostHeader: langfuse.stinkyboi.com
-      - hostname: multica.stinkyboi.com
-        service: http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
-        originRequest:
-          httpHostHeader: multica.stinkyboi.com
-      - hostname: n8n.stinkyboi.com
-        service: http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
-        originRequest:
-          httpHostHeader: n8n.stinkyboi.com
       - hostname: n8n-webhook.stinkyboi.com
         service: https://istio-ingressgateway.istio-system.svc.cluster.local:443
         originRequest:
           originServerName: n8n-webhook.stinkyboi.com
           httpHostHeader: n8n-webhook.stinkyboi.com
-      - hostname: nofx.stinkyboi.com
-        service: http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
-        originRequest:
-          httpHostHeader: nofx.stinkyboi.com
       - hostname: openwiki.stinkyboi.com
         service: http://openwiki.openwiki.svc.cluster.local:8080
-      - hostname: openclaw.stinkyboi.com
-        service: http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
-        originRequest:
-          httpHostHeader: openclaw.stinkyboi.com
-      - hostname: policy-bot.stinkyboi.com
-        service: http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
-        originRequest:
-          httpHostHeader: policy-bot.stinkyboi.com
       - hostname: policy-bot-hook.stinkyboi.com
         service: https://istio-ingressgateway.istio-system.svc.cluster.local:443
         originRequest:
           originServerName: policy-bot-hook.stinkyboi.com
           httpHostHeader: policy-bot-hook.stinkyboi.com
-      - hostname: prowlarr.stinkyboi.com
-        service: http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
-        originRequest:
-          httpHostHeader: prowlarr.stinkyboi.com
-      - hostname: radarr.stinkyboi.com
-        service: http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
-        originRequest:
-          httpHostHeader: radarr.stinkyboi.com
-      - hostname: sonarr.stinkyboi.com
-        service: http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
-        originRequest:
-          httpHostHeader: sonarr.stinkyboi.com
       - hostname: bazel-cache.stinkyboi.com
         path: ^/(ac|cas)/[a-f0-9]{64}$
         service: http://bazel-cache.public-tunnel.svc.cluster.local:8080
