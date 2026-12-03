@@ -11,9 +11,12 @@ rejects unrecognized hostnames.
 
 Keep both connectors declared while staging the credential transfer. Verify
 that the retained Cloudflare records point to the incumbent tunnel and that
-the credentials JSON matches that tunnel UUID. Review and run the protected
-Terragrunt apply for the shared SSM unit. OpenTofu reads the two legacy values
-ephemerally and supplies the new SecureStrings through write-only attributes.
+the credentials JSON matches that tunnel UUID. Dispatch the protected
+`Terragrunt Apply` workflow at the exact current main revision with
+`argocd_app: public-tunnel`. The workflow checks the app's prerequisites
+and applies the policy-checked shared SSM plan before registering the app.
+OpenTofu reads the two legacy values ephemerally and supplies the new
+SecureStrings through write-only attributes.
 External Secrets refreshes the staged pair every five minutes. Verify the
 new target matches the legacy identity without printing either credential.
 

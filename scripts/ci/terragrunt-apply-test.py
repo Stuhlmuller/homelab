@@ -212,7 +212,7 @@ elif tool == "terragrunt":
     command = [arg for arg in args if arg != "--log-disable"]
     if command == ["stack", "generate"] and cwd == "IaC":
         event("generate")
-        for name in ("langfuse", "fleet", "mastodon", "traefik", "nofx", "codex-cloud-signer", "adguard", *([config["target"]] if config["target"] in {"immich", "uptime-kuma"} else [])):
+        for name in ("langfuse", "fleet", "mastodon", "traefik", "nofx", "codex-cloud-signer", "adguard", *([config["target"]] if config["target"] in {"immich", "uptime-kuma", "public-tunnel"} else [])):
             if name != config.get("missing_target"):
                 path = root / "IaC/homelab/us-west-2/apps" / name / "argocd/terragrunt.hcl"
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -310,6 +310,9 @@ class TerragruntApplyTest(unittest.TestCase):
                     {"group": "", "kind": "PersistentVolume"},
                     {"group": "storage.k8s.io", "kind": "StorageClass"},
                 ]
+        elif target == "public-tunnel":
+            project["spec"]["destinations"][0]["namespace"] = target
+            project["spec"]["sourceRepos"] = project["spec"]["sourceRepos"][:1]
         elif target == "immich":
             project["spec"]["destinations"][0]["namespace"] = target
             project["spec"]["sourceRepos"] = project["spec"]["sourceRepos"][:1]
@@ -813,7 +816,7 @@ class TerragruntApplyTest(unittest.TestCase):
                                     for event in events), events)
 
     def test_generated_secret_apps_check_ssm_then_only_target_without_azuread(self):
-        for target in ("fleet", "mastodon"):
+        for target in ("fleet", "mastodon", "public-tunnel"):
             with self.subTest(target=target):
                 result, events = self.run_apply(target=target, without_azuread=True)
                 self.assertEqual(result.returncode, 0, result.stderr)
@@ -826,7 +829,7 @@ class TerragruntApplyTest(unittest.TestCase):
                 ])
 
     def test_generated_secret_apps_missing_prerequisites_fail_before_any_write(self):
-        for target, access_app in (("fleet", "traefik"), ("mastodon", "octelium-public")):
+        for target, access_app in (("fleet", "traefik"), ("mastodon", "octelium-public"), ("public-tunnel", None)):
             app_names = [*APPS, *([access_app] if access_app else [])]
             variants = [
                 {"project": PROJECT},  # Project permits Langfuse, not this target.
@@ -850,7 +853,7 @@ class TerragruntApplyTest(unittest.TestCase):
                                         for event in events), events)
 
     def test_generated_secret_apps_failures_stop_later_stages(self):
-        for target in ("fleet", "mastodon"):
+        for target in ("fleet", "mastodon", "public-tunnel"):
             for failure in ("ssm.plan", "ssm.policy", "ssm.apply", "apps.plan", "apps.policy"):
                 with self.subTest(target=target, failure=failure):
                     result, events = self.run_apply(target=target, fail=failure)
