@@ -374,12 +374,13 @@ cluster CA is intentionally rotated.
 | argocd-image-updater | retired; no ExternalSecret consumer | none | `/homelab/argocd-image-updater/github-app/id`, `/homelab/argocd-image-updater/github-app/installation-id`, `/homelab/argocd-image-updater/github-app/private-key` state tombstones |
 | affine | `affine-secrets` | `affine-secrets` | `/homelab/affine/postgres-password`, `/homelab/affine/redis-password`, `/homelab/affine/private-key` |
 | cert-manager | `cert-manager-cloudflare-api-token` | `cloudflare-api-token` | `/homelab/cert-manager/cloudflare-api-token` |
-| cordium | `cordium-agent-auth` | `cordium-agent-auth-v1` | `/homelab/cordium/agent-auth-token` |
+| cordium | Retired cluster configuration reader | none | `/homelab/cordium/agent-auth-token` state tombstone |
 | cordium-runners | `cordium-runner-credentials` | `cordium-runner-credentials` | `/homelab/cordium-runners/github-app-private-key`, `/homelab/cordium-runners/auth-token` |
 | external-secrets | Terragrunt-managed Kubernetes provider Secret | `aws-ssm-auth` | `/homelab/external-secrets/aws-ssm/access-key-id`, `/homelab/external-secrets/aws-ssm/secret-access-key` |
 | cert-manager | reserved for DNS-01 issuer | `cloudflare-api-token` | `/homelab/cert-manager/cloudflare-api-token` |
 | tailscale | `tailscale-oauth` | `operator-oauth` | `/homelab/tailscale/oauth-client-id`, `/homelab/tailscale/oauth-client-secret` |
-| octelium | `octelium-client-auth` | `octelium-client-auth-v5` | `/homelab/octelium/client-auth-token` |
+| octelium | Retired client connector reader | none | `/homelab/octelium/client-auth-token` state tombstone |
+| octelium-storage | Retired datastore reader | none | `/homelab/octelium/postgres-password`, `/homelab/octelium/redis-password` retained for operator recovery |
 | public-tunnel | legacy Cloudflare transfer sources | none | `/homelab/octelium/cloudflare-tunnel-credentials-json`, `/homelab/octelium/cloudflare-tunnel-id` (retained until the transfer source references are removed) |
 | public-tunnel | legacy Bazel writer generation source | none | `/homelab/octelium/bazel-cache-writer-password` (retained until the generator state moves) |
 | public-tunnel | `bazel-cache-auth` | `bazel-cache-auth` (bcrypt htpasswd only) | `/homelab/public-tunnel/bazel-cache-writer-password` (same managed writer generator) |
@@ -424,6 +425,11 @@ The retired `/homelab/argocd-image-updater/github-app/*` parameters likewise
 have no ExternalSecret, workload consumer, or reader IAM grant. They remain
 declared only as OpenTofu state tombstones; remove their values and state
 through a separate reviewed secret-retirement workflow.
+
+After Cordium and the dedicated Octelium runtime are absent, reconcile the
+shared SSM unit to revoke workload reads for their connector and database
+parameters. Encrypted values and OpenTofu state remain available for authorized
+recovery. Cloudflare Tunnel and Bazel cache have separate readers.
 
 For Argo CD, `/homelab/argocd/oidc/issuer` is a compatibility copy for the
 generated Secret and should match the literal Microsoft Entra issuer committed

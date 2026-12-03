@@ -628,6 +628,10 @@ homelab-octelium-public`. This retained tunnel supports legacy callers only
   `octelium-storage-auth`; `scripts/octelium-cluster-bootstrap.sh` reads those
   Kubernetes Secret values into a temporary `octops init` bootstrap file that is
   never committed.
+  After Cordium and Octelium runtime retirement, the existing parameter-reader
+  policy drops the Cordium agent token, Octelium connector token and both
+  datastore passwords. The parameters remain in encrypted state for authorized
+  recovery. Cloudflare Tunnel and Bazel cache keep separate active grants.
   Octelium Enterprise license material, if required for commercial or
   production use, also stays outside git; add only a safe SSM or
   ExternalSecret contract in a future change if the package needs one.

@@ -383,7 +383,8 @@ inputs = {
       initial_value = local.placeholder
     }
     "/homelab/cordium/agent-auth-token" = {
-      description   = "Octelium authentication token used to apply the Cordium ClusterConfig."
+      description   = "Retired Cordium cluster configuration token. Retain as a state tombstone."
+      reader_access = false
       initial_value = local.placeholder
     }
     "/homelab/renovate/github-app/issuer-id" = {
@@ -426,7 +427,8 @@ inputs = {
       initial_value = local.placeholder
     }
     "/homelab/octelium/client-auth-token" = {
-      description   = "Octelium authentication token for the homelab workload client connector."
+      description   = "Retired Octelium connector token. Retain as a state tombstone."
+      reader_access = false
       initial_value = local.placeholder
     }
     "/homelab/octelium/bazel-cache-writer-password" = {
@@ -449,7 +451,8 @@ inputs = {
       reader_access = false
     }
     "/homelab/octelium/postgres-password" = {
-      description = "Octelium Cluster PostgreSQL password."
+      description   = "Retained Octelium PostgreSQL recovery password. Operator access only."
+      reader_access = false
       generated = {
         length  = 40
         special = false
@@ -457,7 +460,8 @@ inputs = {
       initial_value = local.placeholder
     }
     "/homelab/octelium/redis-password" = {
-      description = "Octelium Cluster Redis password."
+      description   = "Retained Octelium Redis recovery password. Operator access only."
+      reader_access = false
       generated = {
         length  = 40
         special = false
