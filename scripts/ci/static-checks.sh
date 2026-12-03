@@ -91,8 +91,10 @@ if [[ "${GITHUB_EVENT_NAME:-}" == pull_request ]]; then
   argocd_changes="$(git diff --name-only origin/main...HEAD -- \
     IaC/terragrunt-catalog/units/bootstrap/argocd \
     clusters/homelab/argocd/self-management \
-    scripts/ci/argocd-root-registration-test.py)"
+    scripts/ci/argocd-root-registration-test.py \
+    scripts/ci/argocd-root-registration-readiness-test.py)"
   if [[ -n "$argocd_changes" ]]; then
+    python3 -I scripts/ci/argocd-root-registration-readiness-test.py
     python3 -I scripts/ci/argocd-root-registration-test.py
   fi
 fi
