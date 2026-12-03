@@ -119,8 +119,10 @@ and Enterprise. Storage retirement waits for the native and Enterprise
 Applications and the Octelium namespace.
 
 Mastodon retains its dependency on the legacy `octelium-public` connector.
-The connector remains registered and continues serving shared public origins.
-Keep the workload monitors active through foreground deletion.
+The legacy Application remains registered, while `public-tunnel` serves the
+shared public origins. Keep the five private workload monitors active through
+foreground deletion. The catalog retires their ownership records afterward
+so Kuma can preserve their history.
 See the [Terragrunt Apply workflow](../../.github/workflows/terragrunt-apply.yml).
 
 ### Default-namespace Genesis cleanup
