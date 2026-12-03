@@ -42,7 +42,7 @@ remain usable without the integration.
 The upstream skill, installer receipt, package integrity and source revision
 are recorded in `skills-lock.json` and
 `.agents/skills/openwiki/.openwiki-install.json`.
-[Third-party notices](../../THIRD_PARTY_NOTICES.md) retains the MIT license.
+The vendored skills share the [OpenWiki MIT license](../../.agents/skills/LICENSE.openwiki).
 
 ## Read and Update
 
