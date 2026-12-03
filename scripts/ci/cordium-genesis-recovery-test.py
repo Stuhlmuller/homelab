@@ -230,5 +230,165 @@ class OcteliumDefaultFenceTest(unittest.TestCase):
         ])
 
 
+def nfs_receipt():
+    entries = []
+    for index, (namespace, name) in enumerate(sorted(MODULE.RETAINED_PV_CLAIMS), start=10):
+        claim_uid = f"00000000-0000-0000-0000-{index:012d}"
+        pv_name = f"pvc-{claim_uid}"
+        entries.append({
+            "pv": pv_name,
+            "pv_uid": f"00000000-0000-0000-0000-{index + 100:012d}",
+            "claim": {"namespace": namespace, "name": name, "uid": claim_uid},
+            "nfs": {"server": MODULE.NFS_SERVER, "path": f"/homelab/{namespace}-{name}-{pv_name}"},
+            "reclaim": "Retain",
+            "storage_class": MODULE.NFS_CLASS,
+        })
+    return entries
+
+
+class OcteliumRetainedPVTest(unittest.TestCase):
+    def fixtures(self):
+        receipt = nfs_receipt()
+        volumes = [{
+            "metadata": {
+                "name": entry["pv"], "uid": entry["pv_uid"], "resourceVersion": "12",
+                "annotations": {"pv.kubernetes.io/provisioned-by": MODULE.NFS_PROVISIONER},
+                "finalizers": ["kubernetes.io/pv-protection"],
+            },
+            "spec": {
+                "nfs": entry["nfs"].copy(), "claimRef": entry["claim"].copy(),
+                "persistentVolumeReclaimPolicy": "Retain", "storageClassName": MODULE.NFS_CLASS,
+            },
+            "status": {"phase": "Released"},
+        } for entry in receipt]
+        return receipt, volumes
+
+    def snapshot(self, receipt, volumes, *, claims=(), namespaces="", owners="", cluster_uid=UIDS[0]):
+        volume_list = {"kind": "PersistentVolumeList", "metadata": {"resourceVersion": "22"}, "items": volumes}
+        claim_list = {"kind": "PersistentVolumeClaimList", "metadata": {"resourceVersion": "23"}, "items": list(claims)}
+        with (mock.patch.object(MODULE, "kubectl_json", return_value={"metadata": {"uid": cluster_uid}}),
+              mock.patch.object(MODULE, "command", side_effect=[namespaces, owners]),
+              mock.patch.object(MODULE, "kubectl_raw_json", side_effect=[claim_list, volume_list])):
+            return MODULE.retained_pv_targets(UIDS[0], MODULE.retained_pv_receipt(receipt))
+
+    def test_only_expected_released_pvs_match(self):
+        receipt, volumes = self.fixtures()
+        cordium = copy.deepcopy(volumes[0])
+        cordium["metadata"]["name"] = "other-pv"
+        cordium["spec"].update(claimRef={"namespace": "cordium", "name": "workspace"},
+                               nfs={"server": MODULE.NFS_SERVER, "path": "/homelab/cordium-workspace"})
+        remaining = self.snapshot(receipt, [cordium, *volumes[1:]])
+        self.assertEqual(remaining, sorted((entry["pv"], entry["pv_uid"], "12") for entry in receipt[1:]))
+
+    def test_receipt_rejects_missing_duplicate_or_unrelated_volume(self):
+        receipt = nfs_receipt()
+        foreign = copy.deepcopy(receipt)
+        foreign[0]["claim"]["namespace"] = "cordium"
+        wrong_path = copy.deepcopy(receipt)
+        wrong_path[0]["nfs"]["path"] = "/homelab"
+        for entries in (receipt[:-1], [receipt[0], *receipt[:-1]], foreign, wrong_path):
+            with self.assertRaises(ValueError):
+                MODULE.retained_pv_receipt(entries)
+
+    def test_cluster_owner_and_rebound_claim_stop_before_cleanup(self):
+        receipt, volumes = self.fixtures()
+        for kwargs in ({"cluster_uid": UIDS[1]}, {"namespaces": "namespace/octelium-storage"},
+                       {"owners": "application.argoproj.io/octelium-storage"},
+                       {"claims": [{"spec": {"volumeName": receipt[0]["pv"]}}]}):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                self.snapshot(receipt, volumes, **kwargs)
+
+    def test_replaced_bound_or_nonretaining_volume_is_denied(self):
+        for group, key, value in (
+            ("metadata", "uid", UIDS[2]), ("metadata", "resourceVersion", ""),
+            ("metadata", "finalizers", ["external-provisioner.volume.kubernetes.io/finalizer"]),
+            ("status", "phase", "Bound"), ("spec", "persistentVolumeReclaimPolicy", "Delete"),
+            ("spec", "claimRef", {"uid": UIDS[2]}), ("spec", "nfs", {"path": "/homelab/other"}),
+        ):
+            receipt, volumes = self.fixtures()
+            volumes[0][group][key] = value
+            with self.subTest(group=group, key=key), self.assertRaises(ValueError):
+                self.snapshot(receipt, volumes)
+
+    def test_reprovisioned_pv_or_aliased_nfs_path_is_denied(self):
+        receipt, volumes = self.fixtures()
+        replacement = copy.deepcopy(volumes[0])
+        replacement["metadata"]["name"] = "replacement"
+        replacement["spec"]["nfs"]["path"] = "/homelab/other"
+        with self.assertRaises(ValueError):
+            self.snapshot(receipt, [*volumes[1:], replacement])
+        alias = copy.deepcopy(volumes[0])
+        alias["metadata"]["name"] = "alias"
+        alias["spec"]["claimRef"] = {}
+        with self.assertRaises(ValueError):
+            self.snapshot(receipt, [*volumes, alias])
+
+    def test_pv_dry_run_never_starts_the_delete_proxy(self):
+        receipt, volumes = self.fixtures()
+        with (mock.patch("builtins.open", mock.mock_open(read_data=json.dumps(receipt))),
+              mock.patch.object(MODULE, "source_guard"),
+              mock.patch.object(MODULE, "retained_pv_targets", return_value=self.snapshot(receipt, volumes)),
+              mock.patch.object(MODULE, "proxy_start") as proxy,
+              mock.patch("builtins.print") as report):
+            MODULE.retire_octelium_pvs(["a" * 40, UIDS[0], "/private/receipt.json"])
+        proxy.assert_not_called()
+        report.assert_called_once_with("Released Octelium PV records matched: 6.")
+
+    def test_pv_delete_uses_uid_and_resource_version_and_requires_acceptance(self):
+        for status in (200, 409):
+            with mock.patch.object(MODULE, "proxy_request", return_value=status) as request:
+                if status == 200:
+                    MODULE.delete_with_uid("/private/kubernetes.sock", "/pv", UIDS[0], resource_version="12")
+                else:
+                    with self.assertRaises(ValueError):
+                        MODULE.delete_with_uid("/private/kubernetes.sock", "/pv", UIDS[0], resource_version="12")
+            self.assertEqual(json.loads(request.call_args.args[3])["preconditions"],
+                             {"uid": UIDS[0], "resourceVersion": "12"})
+
+    def test_pv_execution_rechecks_untouched_versions_after_each_deletion(self):
+        receipt, volumes = self.fixtures()
+        targets = self.snapshot(receipt, volumes[:2])
+        name, uid, version = targets[0]
+        changed = [(targets[1][0], targets[1][1], "13")]
+        process = mock.Mock()
+        with (mock.patch("builtins.open", mock.mock_open(read_data=json.dumps(receipt))),
+              mock.patch.object(MODULE, "source_guard"),
+              mock.patch.object(MODULE, "retained_pv_targets", side_effect=[targets, targets, changed]),
+              mock.patch.object(MODULE, "proxy_start", return_value=(process, "/private/kubernetes.sock", "/private")),
+              mock.patch.object(MODULE, "delete_with_uid") as delete,
+              mock.patch.object(MODULE, "verify_absent") as absent,
+              mock.patch.object(MODULE.shutil, "rmtree")):
+            with self.assertRaises(ValueError):
+                MODULE.retire_octelium_pvs(["a" * 40, UIDS[0], "/private/receipt.json", "--execute"])
+        path = f"{MODULE.PV_PATH}/{name}"
+        delete.assert_called_once_with("/private/kubernetes.sock", path, uid, resource_version=version)
+        absent.assert_called_once_with("/private/kubernetes.sock", path)
+        process.terminate.assert_called_once()
+
+    def test_pv_execution_retries_safely_after_partial_completion(self):
+        receipt, volumes = self.fixtures()
+        targets = self.snapshot(receipt, volumes[-1:])
+        name, uid, version = targets[0]
+        process = mock.Mock()
+        with (mock.patch("builtins.open", mock.mock_open(read_data=json.dumps(receipt))),
+              mock.patch.object(MODULE, "source_guard"),
+              mock.patch.object(MODULE, "retained_pv_targets", side_effect=[targets, targets, [], []]),
+              mock.patch.object(MODULE, "proxy_start", return_value=(process, "/private/kubernetes.sock", "/private")),
+              mock.patch.object(MODULE, "delete_with_uid") as delete,
+              mock.patch.object(MODULE, "verify_absent") as absent,
+              mock.patch.object(MODULE.shutil, "rmtree"),
+              mock.patch("builtins.print") as report):
+            args = ["a" * 40, UIDS[0], "/private/receipt.json"]
+            MODULE.retire_octelium_pvs([*args, "--execute"])
+            MODULE.retire_octelium_pvs(args)
+        path = f"{MODULE.PV_PATH}/{name}"
+        delete.assert_called_once_with("/private/kubernetes.sock", path, uid, resource_version=version)
+        absent.assert_called_once_with("/private/kubernetes.sock", path)
+        self.assertEqual(report.call_args_list, [
+            mock.call("All six Octelium PV records are absent."),
+            mock.call("Released Octelium PV records matched: 0."),
+        ])
+
+
 if __name__ == "__main__":
     unittest.main()
