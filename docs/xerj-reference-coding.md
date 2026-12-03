@@ -16,12 +16,10 @@ publishes a pointer to the local admin key for each loopback port. Check for
 `using the admin key at` in the `autoindex` startup output. If indexing
 returns 401, check the node URL and its pointer under `~/.xerj/by-port/`.
 
-Codex runs the flake package from this repository's `main` branch through
-[`.codex/config.toml`](../.codex/config.toml).
-The absolute Nix executable path lets desktop MCP hosts start it without a shell `PATH`.
-The packaged MCP command keeps node startup under operator control. Start
-the node before running a search in Codex. The MCP server reads its
-credential from the local key file.
+For Codex searches, register `nix run github:Stuhlmuller/homelab#xerj -- mcp
+--disable-feedback` as the `xerj` MCP server in your user settings. Start the
+node before searching. The MCP server reads its credential from the local key
+file.
 
 ## Reference sources
 

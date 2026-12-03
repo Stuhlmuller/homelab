@@ -29,15 +29,11 @@ authoring. [Homelab context](../../.agents/skills/homelab-knowledge-base/SKILL.m
 adds this repository's feature and bug-fix routes. The old Obsidian skills and
 vault settings were removed.
 
-`.codex/config.toml` launches the pinned package through `npx`; Node.js 22.22.0
-or newer and npm must be on the agent host's PATH. A 60-second startup timeout
-allows the first package download; see the [Codex MCP setting](https://learn.chatgpt.com/docs/config-file/config-reference).
-First use downloads the
-package into npm's cache. The host agent performs research and writing;
-MCP retrieval and the page lifecycle need no separate model credential.
-Open a new Codex session in this trusted repository to load its MCP server;
-new repository skills are available on the next turn. Plain Markdown and `rg`
-remain usable without the integration.
+For Codex, register `nix run github:Stuhlmuller/homelab#openwiki -- mcp --host codex`
+as the `openwiki` MCP server in your user settings. Allow 180 seconds for startup
+on a cold Nix store. The host agent performs research and writing. MCP retrieval
+and the page lifecycle need no separate model credential. Plain Markdown and
+`rg` remain usable without the integration.
 
 The upstream skill, installer receipt, package integrity and source revision
 are recorded in `skills-lock.json` and
