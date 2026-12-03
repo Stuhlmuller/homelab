@@ -124,7 +124,7 @@ controllers:
         resources:
           requests:
             cpu: 500m
-            memory: 1Gi
+            memory: 728Mi
           limits:
             memory: 4Gi
       celery:
@@ -180,7 +180,7 @@ controllers:
         resources:
           requests:
             cpu: 50m
-            memory: 128Mi
+            memory: 32Mi
           limits:
             memory: 512Mi
 service:

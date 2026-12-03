@@ -174,6 +174,22 @@ Talos on `zimaboard-1` does not expose AppArmor enforcement, so repo-owned
 support Pods use RuntimeDefault seccomp and explicitly request an unconfined
 AppArmor profile to clear stale server-side-applied defaults.
 
+### Acer rollout capacity
+
+The Acer request changes are based on 15 days of cumulative cgroup memory
+peaks. They project 2,024 MiB of scheduler relief, including 176 MiB of
+recurring backup reservations. Fleet's database preparation init request
+still determines its effective Pod request. The Mastodon restore reservation
+keeps its current request while the protected release preflight awaits a
+fresh successful restore.
+
+The affected movable serving Pods stay assigned to Acer. The request changes
+do not lower memory limits. The shared ztunnel and Multus DaemonSets preserve
+their non-surging rollout policies. Check the native Octelium endpoints before
+rolling their single-replica fallbacks and verify backup execution and LiteLLM
+rollout headroom after reconciliation. See the
+[capacity measurements and trial budgets](https://github.com/Stuhlmuller/homelab/issues/793).
+
 ### October 17 Cordium capacity preparation
 
 Acer's measured allocatable memory was 15,260.7 MiB against 14,483 MiB of
@@ -437,10 +453,10 @@ for the remaining bootstrap image and rollout checks.
 
 - `ONBOARDING.md`
 - `docs/talos-control-plane-maintenance.md`
-- `.talos/patches/controlplane-kubernetes-api-san.yaml`
-- `.talos/patches/controlplane-octelium-talos-api.yaml`
-- `.talos/patches/controlplane-service-account-issuer.yaml`
-- `.talos/patches/worker-zimaboard-2.yaml`
+- `clusters/homelab/talos/patches/controlplane-kubernetes-api-san.yaml`
+- `clusters/homelab/talos/patches/controlplane-octelium-talos-api.yaml`
+- `clusters/homelab/talos/patches/controlplane-service-account-issuer.yaml`
+- `clusters/homelab/talos/patches/worker-zimaboard-2.yaml`
 - `clusters/homelab/platform/multus`
 - [Cilium migration trial](../../clusters/homelab/platform/cilium/README.md)
 

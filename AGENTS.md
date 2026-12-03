@@ -34,14 +34,16 @@ and useful to someone learning the pattern for the first time.
 
 ## Root-cause fixes and reusable design
 
-When you encounter an issue, pause implementation and delivery in the current
-thread. Use read-only diagnosis to gather evidence. In the same thread, explain
-the failure and its impact, identify the owning component and the known or
-suspected root cause, and recommend a reusable design grounded in official
-upstream guidance where available. If a workaround already exists, explain its
-trade-offs and remaining risks. Wait for the human to decide whether to accept
-the existing workaround or pursue the root-cause fix or redesign. Resume within
-that decision and the original authorization. All CI/CD gates still apply.
+When an issue surfaces, start with read-only diagnosis. Identify the failure,
+its impact, the owning component, and the known or suspected root cause. Use
+official upstream guidance where available. Make routine design, implementation,
+and recovery decisions yourself. Use reasonable, reversible assumptions and
+carry the fix through validation and delivery within the authorized scope.
+Report material assumptions, workaround trade-offs, and remaining risks.
+
+Ask for input only when a significant scope change, an irreversible destructive
+action, or a missing decision or authorization prevents further progress.
+Continue independent work while blocked. All CI/CD gates still apply.
 
 Fix the owning component through shared interfaces that cover supported use
 cases. Prefer extending existing mechanisms and following official recommended
@@ -76,8 +78,8 @@ See [the constitution](.specify/memory/constitution.md#vii-root-cause-fixes-and-
 The exact tree may change as the homelab grows. Preserve these ownership
 boundaries when adding or moving files:
 
-- `.talos/` owns Talos machine config, patches, generated-safe templates, and
-  Talos client configuration references.
+- `clusters/homelab/talos/` owns published Talos patches. The ignored local
+  `.talos/` path holds private operator configuration when needed.
 - Kubernetes app and cluster directories own manifests, Helm values, Kustomize
   overlays, GitOps resources, and namespace-scoped configuration.
 - Infrastructure-as-code directories own OpenTofu modules, Terragrunt stacks,

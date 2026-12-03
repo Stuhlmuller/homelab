@@ -45,16 +45,7 @@ ELF interpreter missing. A pull-request Linux amd64 image build checks for a
 dynamic interpreter and runs non-root, read-only `kubectl` and `yq` smoke checks
 before publication.
 
-The [operations workflow](../.github/workflows/openclaw-enterprise-operations.yml)
-has a fixed `bind-installation` lane. It rechecks current `main` after checkout,
-runs under the protected production environment and shared operations queue,
-pins the reviewed binder checksum, and withholds private output. The binder
-can annotate only the already reviewed startup Secret after proving the live
-Installation, Pod, and Secret identities; the patch uses UID/resource-version
-preconditions. The lane requires the owner-controlled, 0600 bootstrap service
-key at the fixed `bootstrap.serviceKeyFile` path. No declared runner currently
-delivers that private file, so hosted dispatch fails before binding. Do not
-dispatch it until credential delivery and the dormant Installation are proven.
+The standalone startup and operations workflows have been retired. The stage descriptions below document the former deployment procedure.
 
 Do not mount the bootstrap PVC into a reader Pod as a shortcut: current
 [Flannel isolation](runtime-isolation.md) does not enforce a declared deny-all

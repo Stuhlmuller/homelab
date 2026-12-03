@@ -10,10 +10,6 @@ sources:
     resource: repo://.github/workflows/mastodon-smtp-credential.yml
   - id: openwiki-source-664c834cf8c51093d63fbef4
     resource: repo://.github/workflows/openclaw-enterprise-model-credential.yml
-  - id: openwiki-source-02c6601e3ee1ac6a7a26e042
-    resource: repo://.github/workflows/openclaw-enterprise-operations.yml
-  - id: openwiki-source-f85a2f83ac2451fd051bfc74
-    resource: repo://.github/workflows/platform-maintenance.yml
   - id: openwiki-source-3065a4fecdc69ba955866da5
     resource: repo://clusters/homelab/apps/cordium/runner-credentials.yaml
   - id: openwiki-source-62b4804f94bc9a36375f5db0
@@ -302,10 +298,7 @@ Secret has no installation ID. The source-only
 [`bind-installation.py`](../../scripts/openclaw-enterprise-bind-installation.py)
 attests both Ready controller Pods and the returned `GET /installation` ID,
 then patches only the Secret annotation with UID/resource-version guards and
-readback. A fixed [protected binding lane](../../.github/workflows/openclaw-enterprise-operations.yml)
-rechecks exact current `main` and pins the reviewed binder, but the hosted runner
-has no declared delivery for the owner-controlled 0600 bootstrap service-key file.
-No binding run or live readback has occurred; activation remains blocked.
+readback. The standalone binding workflow has been retired.
 SSM-backed model, database, auth, and gateway credentials remain separate from
 these startup bytes.
 

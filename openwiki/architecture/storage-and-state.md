@@ -598,14 +598,7 @@ IDs across retries. Its journal claim must remain separate from the writable
 bootstrap claim. The [staged operator bundle](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw-enterprise-operator/README.md)
 declares a retained 1Gi journal PVC and local StorageClass, but no static PV,
 node placement or active GitOps registration; the claim is not live or admitted.
-The [protected operations workflow](../../.github/workflows/openclaw-enterprise-operations.yml)
-wires `full-sync` to the guarded helper, but the committed `unselected`
-installation phase blocks it before cluster access. Its `reconcile`, `stop`
-and `verification` stages have a one-shot Job dispatcher with exact-main and
-PVC/PV identity checks; `journalOperator.enabled: false` blocks all three
-before Job creation. `restore` and `acceptance` remain separately blocked.
-The hosted runner never mounts the private journal; live reconciliation needs
-the admitted local volume and in-cluster Job.
+The standalone operations workflow has been retired.
 Langfuse runs chart `2.1.1` in its own `langfuse` namespace for traces, token
 usage, and prompt logs. The overlay directly runs single-replica PostgreSQL
 (`20Gi`), Valkey (`8Gi`), and ClickHouse (`100Gi`) on retained `nfs-default`
@@ -968,9 +961,9 @@ failures so stale catalog state cannot trigger a silent redownload.
 - `clusters/homelab/platform/storage`
 - `clusters/homelab/apps/cordium-bootstrap/cluster-config.yaml`
 - `clusters/homelab/apps/multica`
-- `.talos/patches/worker-zimaboard-1.yaml`
-- `.talos/patches/worker-cordium-user-namespaces.yaml`
-- `.talos/patches/worker-cordium-user-namespaces-rollback.yaml`
+- `clusters/homelab/talos/patches/worker-zimaboard-1.yaml`
+- `clusters/homelab/talos/patches/worker-cordium-user-namespaces.yaml`
+- `clusters/homelab/talos/patches/worker-cordium-user-namespaces-rollback.yaml`
 - `clusters/homelab/apps/deluge/media-storage.yaml`
 - `clusters/homelab/apps/deluge/local-storage.yaml`
 - `clusters/homelab/apps/radarr/local-storage.yaml`

@@ -47,7 +47,7 @@ def main():
     parser.add_argument("--pods", type=Path, help="JSON from kubectl get pods -A -o json")
     args = parser.parse_args()
     paths = sorted((coverage.ROOT / "clusters").rglob("*.yaml"))
-    paths += sorted((coverage.ROOT / ".talos/patches").glob("*.yaml"))
+    paths += sorted((coverage.ROOT / "clusters/homelab/talos/patches").glob("*.yaml"))
     paths += [Path(path) for path in args.render]
     documents = coverage.yaml_documents(paths)
     if args.pods:

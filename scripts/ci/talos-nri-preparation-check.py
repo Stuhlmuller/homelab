@@ -9,7 +9,7 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PATCH = ROOT / ".talos/patches/nri-containerd.yaml"
+PATCH = ROOT / "clusters/homelab/talos/patches/nri-containerd.yaml"
 NRI_FILE = "/etc/cri/conf.d/30-nri.part"
 
 
@@ -26,7 +26,7 @@ def run(*args):
 
 
 def check():
-    if any(NRI_FILE in path.read_text() for path in (ROOT / ".talos/patches").glob("*.yaml")
+    if any(NRI_FILE in path.read_text() for path in (ROOT / "clusters/homelab/talos/patches").glob("*.yaml")
            if path != PATCH):
         raise ValueError("NRI customization path already has an owner")
     with tempfile.TemporaryDirectory(prefix="talos-nri-preparation-") as directory:

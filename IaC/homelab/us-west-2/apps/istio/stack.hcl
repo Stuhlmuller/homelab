@@ -83,7 +83,7 @@ inputs = {
             },
             {
               name  = "resources.requests.memory"
-              value = "256Mi"
+              value = "120Mi"
             },
             {
               name  = "env.IPV6_ENABLED"

@@ -581,7 +581,7 @@ publication bundle. Rollout still requires a clean checkout of exact current `ma
 
 Talos nodes do not join the tailnet. Before moving Harbor's public DNS to the
 mesh, apply the separate
-[`harbor-registry-host.yaml`](../.talos/patches/harbor-registry-host.yaml) through
+[`harbor-registry-host.yaml`](../clusters/homelab/talos/patches/harbor-registry-host.yaml) through
 the existing helper's `--registry-host-only` mode. This maps only
 `harbor.stinkyboi.com` to the dedicated `traefik/traefik-registry` ClusterIP
 `10.96.0.50:443`. That address is explicitly reserved in the `10.96.0.0/12`

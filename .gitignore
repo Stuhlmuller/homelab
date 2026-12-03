@@ -83,18 +83,13 @@ secrets/
 *.crt
 
 # Talos client credentials
-.talos/talosconfig
+/.talos/
 
 #Ignore vscode AI rules
 node_modules/
 .github/copilot-instructions.md
 
 # Talos generated/local credential material
-.talos/secrets.yaml
-.talos/controlplane.yaml
-.talos/worker.yaml
-.talos/*.kubeconfig
-.talos/*talosconfig*
 talosconfig
 talos-secrets.yaml
 
@@ -144,3 +139,10 @@ IaC/homelab/**/terragrunt.values *.hcl
 /specs/20261115-185603-adguard-tailnet-dns/checkpoints/workload-convergence.md
 /specs/20261118-050111-centralize-state-encryption/checklists/encryption-migration.md
 /scripts/openclaw-retirement.py
+
+# Retired standalone deployments
+/.github/workflows/mastodon-public-dns.yml
+/.github/workflows/octelium-private-kubernetes-apply.yml
+/.github/workflows/openclaw-enterprise-startup.yml
+/.github/workflows/openclaw-enterprise-operations.yml
+/.github/workflows/platform-maintenance.yml
