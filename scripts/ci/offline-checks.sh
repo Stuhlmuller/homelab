@@ -597,6 +597,41 @@ yq -e '.metadata.namespace == "kube-system" and
 )
 echo "::endgroup::"
 
+echo "::group::Argo CD project and shared SSM namespaces"
+yq ea -o=json -I=0 '[.]' clusters/homelab/argocd/self-management/appproject.yaml |
+  jq -e '
+    [.[] | select(.kind == "AppProject" and .metadata.name == "homelab")][0].spec as $project |
+    any($project.sourceRepos[]; . == "https://github.com/Stuhlmuller/homelab.git") and
+    any($project.destinations[]; . == {
+      "server": "https://kubernetes.default.svc",
+      "namespace": "argocd"
+    }) and
+    all($project.destinations[]; .namespace | IN("octelium", "octelium-client", "octelium-storage") | not) and
+    any($project.destinations[]; . == {
+      "server": "https://kubernetes.default.svc",
+      "namespace": "octelium-public"
+    }) and
+    any($project.destinations[]; . == {
+      "server": "https://kubernetes.default.svc",
+      "namespace": "public-tunnel"
+    }) and
+    any($project.clusterResourceWhitelist[]; . == {
+      "group": "rbac.authorization.k8s.io",
+      "kind": "ClusterRole"
+    }) and
+    any($project.clusterResourceWhitelist[]; . == {
+      "group": "rbac.authorization.k8s.io",
+      "kind": "ClusterRoleBinding"
+    })
+  ' >/dev/null
+yq -e '
+  ([.spec.conditions[].namespaces[] | select(test("^octelium(-client|-storage)?$"))] | length) == 0 and
+  ([.spec.conditions[].namespaces[] | select(. == "octelium-public")] | length) == 1 and
+  ([.spec.conditions[].namespaces[] | select(. == "public-tunnel")] | length) == 1 and
+  ([.spec.conditions[].namespaces[] | select(. == "cordium-runners")] | length) == 1
+' clusters/homelab/apps/external-secrets/cluster-secret-store.yaml >/dev/null
+echo "::endgroup::"
+
 echo "::group::Prowlarr config normalization"
 bash scripts/ci/prowlarr-config-check.sh
 echo "::endgroup::"

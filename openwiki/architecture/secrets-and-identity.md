@@ -131,6 +131,13 @@ identities; an existing federated administrator applies the operator unit.
 
 ## Boundary
 
+After foreground deletion of the Octelium client, native, and storage
+Applications, their three namespaces lose Argo CD destination access and use
+of the shared SSM ClusterSecretStore. The legacy public registration keeps
+its existing project destination while Mastodon still declares it as a
+dependency. The public connector and Cordium runner retain their namespace
+access. The SSM parameters and backup objects stay in their existing stores.
+
 This public repo may commit secret references, ExternalSecret names, SSM
 parameter paths, non-secret defaults, encrypted material, and templates. It must
 not commit secret values, kubeconfigs with private credentials, Talos secrets,
