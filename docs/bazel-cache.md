@@ -40,11 +40,11 @@ those results. Live plans and network checks continue to run separately.
 1. Publish the pinned image with the protected **Mirror Kubernetes Images To
    Harbor** workflow, using `image_scope=bazel-cache` and current main.
 2. After the workload merges, run the protected **Terragrunt Apply** workflow
-   for the shared SSM unit and exact current main. The writer moves to the
-   new SSM path and the `public-tunnel` Application owns the cache backend.
-3. Use **Mastodon Public DNS** with `site=bazel-cache` and exact current main
-   after the Application is Synced and Healthy. It publishes the fixed
-   Cloudflare Tunnel hostname.
+   with `argocd_app=public-tunnel` and the exact current main SHA. Verify that
+   its cache backend is Ready and the new Secret accepts the existing writer.
+3. Confirm the Cloudflare record still points to the existing tunnel. Verify
+   that both connector ConfigMaps send Bazel traffic to
+   `bazel-cache.public-tunnel.svc.cluster.local:8080` before their replicas overlap.
 4. Confirm a public GET on a missing CAS object returns 404 and an anonymous
    PUT to a valid digest path returns 401. An authorized publisher can then
    run a test and an independent cache reader can run the same target from
