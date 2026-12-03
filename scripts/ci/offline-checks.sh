@@ -1124,8 +1124,6 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/openclaw-enterprise-images.yml:publish' \
     '.github/workflows/openclaw-enterprise-model-credential.yml:credential' \
     '.github/workflows/openclaw-enterprise-model-credential.yml:static-policy' \
-    '.github/workflows/octelium-rscstore-backup.yml:backup' \
-    '.github/workflows/octelium-rscstore-backup.yml:static-policy' \
     '.github/workflows/release.yml:release' \
     '.github/workflows/terragrunt-apply.yml:static-policy' \
     '.github/workflows/terragrunt-apply.yml:terragrunt-apply' \
@@ -1203,7 +1201,6 @@ done <<'EOF'
 .github/workflows/litellm-provider-credential.yml 5beb1f14e97a8f8e0c6d8ac456f4d05fde57d8aa951cbd7dd0017a1a4ba06aaa
 .github/workflows/mastodon-smtp-credential.yml 0d3bf6ba80b1bcb721445ee427870ca60ab95df62cadce967f328e32d92d0faf
 .github/workflows/n8n-paired-checkpoint.yml ee8f8b232f82080498ac89c5df87160520672ead63c49c217a7d8aab610cea22
-.github/workflows/octelium-rscstore-backup.yml 1f872bf88b1fb342e066cb8cc50b919bb9069ce58a305a30059824c635402f60
 .github/workflows/release.yml a409bab29dfef722cf3bf76cb0f379f4927c3875e6923ea1c0d9b65dbb76b95a
 .github/workflows/terragrunt-apply.yml 9de981cf33e0ebaa8b5608e7de1063b85e2fc4a409e138bd2c2b1cbc081fffc7
 .github/workflows/terragrunt-plan.yml 9410915ce9ed07c3927dc6f4c4095f49669526a96ef99ae28a1fdf41cd6583f7
@@ -1227,8 +1224,7 @@ for workflow_job in \
   '.github/workflows/nofx-registry-credential.yml:static-policy' \
   '.github/workflows/litellm-provider-credential.yml:static-policy' \
   '.github/workflows/mastodon-smtp-credential.yml:static-policy' \
-  '.github/workflows/n8n-paired-checkpoint.yml:static-policy' \
-  '.github/workflows/octelium-rscstore-backup.yml:static-policy'; do
+  '.github/workflows/n8n-paired-checkpoint.yml:static-policy'; do
   workflow="${workflow_job%%:*}"
   job="${workflow_job##*:}"
   yq -o=json '.' "$workflow" |

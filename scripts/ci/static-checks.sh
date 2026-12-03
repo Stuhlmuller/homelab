@@ -377,14 +377,6 @@ else
 fi
 echo "::endgroup::"
 
-echo "::group::Octelium resource-store backup helper checksums"
-(
-  backup_helper_checks="$(yq -er '.jobs.backup.steps[] | select(.name == "Verify Reviewed Backup Helpers") | .run' \
-    .github/workflows/octelium-rscstore-backup.yml)"
-  bash -e -o pipefail <<<"$backup_helper_checks"
-)
-echo "::endgroup::"
-
 if [[ "${GITHUB_ACTIONS:-}" != true ]]; then
   git diff --check HEAD
 fi
