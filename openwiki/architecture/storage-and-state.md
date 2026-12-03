@@ -246,6 +246,17 @@ policy and have no replication or backup; they are development scratch space,
 not durable workload storage. The provisioner and its `hostPath` helper Pods
 run in the dedicated privileged `cordium-storage` namespace so the broader
 `storage` namespace can keep baseline Pod Security enforcement.
+
+The deployed Cordium v0.12.7 supervisor places the rootless Podman graphroot
+under `/octelium/podman`. Talos confirmed that the older QNAP-backed Workspace
+mounts `/octelium` over NFS. Starting in v0.16.0, Cordium can provision separate
+persistent Volume PVCs. A candidate layout puts durable workspace data on a
+retained QNAP Volume and keeps the container engine on disposable Workspace
+storage. Qualify the Cordium and Octelium versions together and verify an
+authenticated workspace command and restart on that layout.
+See the [v0.12.7 supervisor configuration](https://github.com/octelium/cordium/blob/v0.12.7/cluster/supervisor/supervisor/podman_conf.go)
+and the [v0.16.0 Volume controller](https://github.com/octelium/cordium/blob/v0.16.0/cluster/nocturne/nocturne/controllers/workspaces/volume.go).
+
 The helper image pins the cataloged Wolfi base with packaged BusyBox, which
 provides an APK inventory for both Linux architectures. Verify the protected
 mirror pull and fresh native scan and SBOM receipts before rollout, then
@@ -467,7 +478,11 @@ restored the versioned upload before its private final receipt. The separate
 succeeded at 2026-10-23 09:52 UTC against publication reference
 `9f64b56a15c8a1c1b81606e0fa751157b09f47fb/39501240221`. It fetched the
 exact archived versions and rechecked full local/NAS tree content, both SQLite
-databases and required historical backups. The new Enterprise recovery set and
+databases and required historical backups. Archive verification and fresh
+restore preparation compare the stored archive identity with the original
+contract. They independently verify the live stopped Deployment generation,
+its ReplicaSets, backup jobs, and source volume bindings before and after the
+restore. The new Enterprise recovery set and
 compatible legacy boot remain unverified; keep all retained claims. Later
 `publish-archive` retries `39700564687` and
 `39908653791` used the publication ID as a source worker ID and failed before

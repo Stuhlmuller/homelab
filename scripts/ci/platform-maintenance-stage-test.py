@@ -302,6 +302,7 @@ kubectl() {
         fixture = """
 set -euo pipefail
 RUNNER_TEMP="$1"
+work="$1"
 config="$2"
 sudo() {
   shift 2
@@ -331,6 +332,8 @@ enable_cilium_gateway_route
                 ("wrong tag", [dict(expected_peer, Tags=["tag:ci"])], "tag:homelab-ci-apply", "success", "tailscale0", False),
                 ("offline", [dict(expected_peer, Online=False)], "tag:homelab-ci-apply", "success", "tailscale0", False),
                 ("wrong identity", [expected_peer], "tag:homelab-ci-plan", "success", "tailscale0", False),
+                ("multiple IPv4 addresses", [dict(expected_peer, TailscaleIPs=["100.64.0.44", "100.64.0.45"])],
+                 "tag:homelab-ci-apply", "success", "tailscale0", False),
                 ("unreachable", [expected_peer], "tag:homelab-ci-apply", "failed", "tailscale0", False),
                 ("wrong device", [expected_peer], "tag:homelab-ci-apply", "success", "eth0", False)):
             with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
@@ -346,6 +349,23 @@ enable_cilium_gateway_route
                     self.assertEqual(trace, ["status", "ping", "set", "route 10.1.0.200", "route 10.1.0.201"])
                 elif name != "wrong device":
                     self.assertNotIn("set", trace)
+                diagnostic = Path(tmp) / "cilium-route-check.log"
+                if trace == ["status"]:
+                    expected_routers = [peer for peer in peers if peer["DNSName"] == expected_peer["DNSName"]]
+                    self.assertEqual(json.loads(diagnostic.read_text()), {
+                        "runnerReady": True,
+                        "runnerTagMatches": tag == "tag:homelab-ci-apply",
+                        "primaryOwnerCount": sum(bool(peer["PrimaryRoutes"]) for peer in peers),
+                        "expectedRouterCount": len(expected_routers),
+                        "expectedRouterOnline": any(peer["Online"] for peer in expected_routers),
+                        "expectedRouterTagMatches": any(peer["Tags"] == expected_peer["Tags"] for peer in expected_routers),
+                        "expectedRouterRouteMatches": any(peer["PrimaryRoutes"] == expected_peer["PrimaryRoutes"] for peer in expected_routers),
+                        "expectedRouterIPv4Count": sum(
+                            ip.startswith("100.") for peer in expected_routers for ip in peer["TailscaleIPs"]
+                        ),
+                    })
+                else:
+                    self.assertFalse(diagnostic.exists())
         self.assertIn('if [[ "$stage" == cilium-route-preflight ]]; then\n      enable_cilium_gateway_route', source)
 
     def test_talos_route_read_preserves_exit_code_and_redacts_transport_errors(self):
