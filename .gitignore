@@ -83,18 +83,13 @@ secrets/
 *.crt
 
 # Talos client credentials
-.talos/talosconfig
+/.talos/
 
 #Ignore vscode AI rules
 node_modules/
 .github/copilot-instructions.md
 
 # Talos generated/local credential material
-.talos/secrets.yaml
-.talos/controlplane.yaml
-.talos/worker.yaml
-.talos/*.kubeconfig
-.talos/*talosconfig*
 talosconfig
 talos-secrets.yaml
 

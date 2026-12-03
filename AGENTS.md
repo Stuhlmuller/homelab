@@ -76,8 +76,8 @@ See [the constitution](.specify/memory/constitution.md#vii-root-cause-fixes-and-
 The exact tree may change as the homelab grows. Preserve these ownership
 boundaries when adding or moving files:
 
-- `.talos/` owns Talos machine config, patches, generated-safe templates, and
-  Talos client configuration references.
+- `clusters/homelab/talos/` owns published Talos patches. The ignored local
+  `.talos/` path holds private operator configuration when needed.
 - Kubernetes app and cluster directories own manifests, Helm values, Kustomize
   overlays, GitOps resources, and namespace-scoped configuration.
 - Infrastructure-as-code directories own OpenTofu modules, Terragrunt stacks,

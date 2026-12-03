@@ -968,9 +968,9 @@ failures so stale catalog state cannot trigger a silent redownload.
 - `clusters/homelab/platform/storage`
 - `clusters/homelab/apps/cordium-bootstrap/cluster-config.yaml`
 - `clusters/homelab/apps/multica`
-- `.talos/patches/worker-zimaboard-1.yaml`
-- `.talos/patches/worker-cordium-user-namespaces.yaml`
-- `.talos/patches/worker-cordium-user-namespaces-rollback.yaml`
+- `clusters/homelab/talos/patches/worker-zimaboard-1.yaml`
+- `clusters/homelab/talos/patches/worker-cordium-user-namespaces.yaml`
+- `clusters/homelab/talos/patches/worker-cordium-user-namespaces-rollback.yaml`
 - `clusters/homelab/apps/deluge/media-storage.yaml`
 - `clusters/homelab/apps/deluge/local-storage.yaml`
 - `clusters/homelab/apps/radarr/local-storage.yaml`

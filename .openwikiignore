@@ -11,11 +11,7 @@ __pycache__/
 .kube/
 kubeconfig*
 *.kubeconfig
-.talos/talosconfig
-.talos/*talosconfig*
-.talos/secrets.yaml
-.talos/controlplane.yaml
-.talos/worker.yaml
+.talos/
 talosconfig
 talos-secrets.yaml
 secrets/
