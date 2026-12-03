@@ -99,8 +99,11 @@ The Cordium workspace namespace is retained during parent retirement so its
 existing claims remain bound, including local volumes with Delete reclaim
 policy. The parent also tracks the generated workspace ConfigMap without
 claiming its data. Its Deployment and Service reference that ConfigMap as
-their owner. Verify the current workspace owner and the namespace and claims
-before and after retirement.
+their owner. Before deleting the Application, Terragrunt checks that the
+namespace is retained and its claims have no owner references or Cordium
+tracking. Enterprise, front-door, and storage deletion checks that the
+affected claim volumes have the `Retain` reclaim policy. Verify the namespace
+and claims after retirement.
 See the [Terragrunt Apply workflow](../../.github/workflows/terragrunt-apply.yml).
 
 ## OpenClaw Enterprise access staging

@@ -132,6 +132,11 @@ destroy_deleted_terragrunt_units() {
       terragrunt_reconcile_media_owners || return 1
       verify_current_main_commit
     fi
+    case "${deleted_units[index]}" in
+      IaC/live/argocd-apps/*)
+        terragrunt_retirement_storage_preserved "${deleted_units[index]##*/}" || return 1
+        ;;
+    esac
     exclude_other_affected_units "${source_dirs[index]}"
     terragrunt run --all --non-interactive --filter-affected "${exclusions[@]}" --filter-allow-destroy \
       --out-dir "${plan_dirs[index]}/binary" -- apply -no-color
