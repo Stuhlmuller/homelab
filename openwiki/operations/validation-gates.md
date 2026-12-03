@@ -388,9 +388,8 @@ and defaults to suspended. Only the Terragrunt-owned Application override
 can enable the CronJob. The rendered policy preserves PVC, replica count,
 system-critical Pod and node-fit guards, with at most one eviction per run.
 
-Before enabling the CronJob, the protected Terragrunt Apply verifies all
-three dataplane labels and runs the live-capacity check against fresh node,
-Pod, lease, Job and kubelet evidence. The check includes the rendered job
+Before enabling the CronJob, the protected Terragrunt Apply runs the
+live-capacity check against fresh node, Pod, lease, Job and kubelet evidence. The check includes the rendered job
 that activation will schedule. It rejects unsettled placements, stale
 metrics and insufficient destination headroom. Rolling back the override to
 suspended requires no capacity check. After activation, verify two scheduled

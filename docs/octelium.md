@@ -748,7 +748,7 @@ Application.
 The self-hosted Octelium Cluster bootstrap is now represented by repo-owned
 prerequisites plus the Octelium-native `octops init` operation.
 
-Terragrunt/OpenTofu manages the Octelium node labels:
+Before retirement, Terragrunt/OpenTofu managed these Octelium node labels:
 
 | Node | Octelium label |
 | --- | --- |
@@ -954,7 +954,9 @@ retiring the PostgreSQL and Redis stores. Verify the affected PersistentVolumes
 still use the Retain policy, then dispatch Terragrunt Apply with
 `retire_argocd_app=octelium-storage`. Check that the storage namespace is gone
 and the retained PersistentVolumes still exist. The named dispatch leaves the
-backup payloads in their existing storage.
+backup payloads in their existing storage. Reconcile the shared node metadata
+unit after native shutdown to remove the Octelium gateway labels and annotations.
+Descheduler remains suspended and bases future activation on live capacity.
 
 Do not retire the connector, application catalog, shared Kubernetes Secret, or
 Tunnel Deployment until the [replacement acceptance gate](../clusters/homelab/apps/traefik/CUTOVER.md#final-retirement)
