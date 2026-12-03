@@ -10,10 +10,11 @@ rejects unrecognized hostnames.
 ## Stage the Bazel backend
 
 If the public Bazel cache still serves CI, stage the same cache in
-`public-tunnel` before moving its Cloudflare route. A write-only transfer
-preserves the existing writer credential. Check the new Service, Deployment,
-and Secret readiness before changing the old connector's origin. Both
-connectors must use one cache Service before their replicas overlap.
+`public-tunnel` before moving its Cloudflare route. Both SSM parameters use
+the same managed password generator, including when that password rotates.
+Check the new Service, Deployment, and Secret readiness before changing the
+old connector's origin. Both connectors must use one cache Service before
+their replicas overlap.
 
 ## Activate the handoff
 

@@ -358,8 +358,7 @@ inputs = {
     }
     "/homelab/public-tunnel/bazel-cache-writer-password" = {
       description = "Writer password for the shared Bazel remote cache."
-      write_only = {
-        version          = 1
+      generated = {
         source_parameter = "/homelab/octelium/bazel-cache-writer-password"
       }
     }
