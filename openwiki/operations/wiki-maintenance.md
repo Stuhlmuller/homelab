@@ -38,7 +38,6 @@ and the page lifecycle need no separate model credential. Plain Markdown and
 The upstream skill, installer receipt, package integrity and source revision
 are recorded in `skills-lock.json` and
 `.agents/skills/openwiki/.openwiki-install.json`.
-The vendored skills share the [OpenWiki MIT license](../../.agents/skills/LICENSE.openwiki).
 
 ## Read and Update
 
