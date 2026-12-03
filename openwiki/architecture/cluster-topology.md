@@ -437,10 +437,10 @@ for the remaining bootstrap image and rollout checks.
 
 - `ONBOARDING.md`
 - `docs/talos-control-plane-maintenance.md`
-- `.talos/patches/controlplane-kubernetes-api-san.yaml`
-- `.talos/patches/controlplane-octelium-talos-api.yaml`
-- `.talos/patches/controlplane-service-account-issuer.yaml`
-- `.talos/patches/worker-zimaboard-2.yaml`
+- `clusters/homelab/talos/patches/controlplane-kubernetes-api-san.yaml`
+- `clusters/homelab/talos/patches/controlplane-octelium-talos-api.yaml`
+- `clusters/homelab/talos/patches/controlplane-service-account-issuer.yaml`
+- `clusters/homelab/talos/patches/worker-zimaboard-2.yaml`
 - `clusters/homelab/platform/multus`
 - [Cilium migration trial](../../clusters/homelab/platform/cilium/README.md)
 

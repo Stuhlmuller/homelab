@@ -23,7 +23,7 @@ sources:
   - id: openwiki-source-7f1128611d8d832ea8e26c38
     resource: repo://.github/workflows/validate.yml
   - id: openwiki-source-55e66a93073b222af31dbd6b
-    resource: repo://.talos/patches/nix-builder-seccomp.yaml
+    resource: repo://clusters/homelab/talos/patches/nix-builder-seccomp.yaml
   - id: openwiki-source-d776ebf3a4d179a97fb3c239
     resource: repo://builds/harbor-core/build.sh
   - id: openwiki-source-5a4bc495baa769b6a5e9cae2

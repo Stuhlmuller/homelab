@@ -21,7 +21,7 @@ sources:
   - id: openwiki-source-7f1128611d8d832ea8e26c38
     resource: repo://.github/workflows/validate.yml
   - id: openwiki-source-1daf47fd9af9a465c8f39005
-    resource: repo://.talos/patches/harbor-registry-host.yaml
+    resource: repo://clusters/homelab/talos/patches/harbor-registry-host.yaml
   - id: openwiki-source-d776ebf3a4d179a97fb3c239
     resource: repo://builds/harbor-core/build.sh
   - id: openwiki-source-5a4bc495baa769b6a5e9cae2
@@ -1445,7 +1445,7 @@ accepting reader-robot, authenticated-receipt, or Talos prerequisites. Keep
 `refreshPolicy: OnChange` to avoid periodically regenerating the salted bcrypt
 registry password hash; an annotation change alone is not readiness evidence.
 
-`.talos/patches/harbor-mirrors.yaml` and the validated
+`clusters/homelab/talos/patches/harbor-mirrors.yaml` and the validated
 `scripts/talos-harbor-mirrors.py` path redirect containerd for all inventoried
 registries, covering controller-generated Pods and Talos system images.
 After a successful full-catalog receipt, the credential materializer writes only

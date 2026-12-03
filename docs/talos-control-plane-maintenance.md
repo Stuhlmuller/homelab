@@ -55,7 +55,7 @@ https://10.1.0.199:6443
 ```
 
 The repository-owned patch fragment lives at
-`.talos/patches/controlplane-service-account-issuer.yaml` and sets:
+`clusters/homelab/talos/patches/controlplane-service-account-issuer.yaml` and sets:
 
 ```yaml
 cluster:
@@ -72,10 +72,10 @@ claim in issued service-account tokens and drives service-account issuer
 discovery. The rendered control-plane config must also keep `10.1.0.199` in
 `cluster.apiServer.certSANs` so clients can verify the canonical endpoint.
 
-The separate `.talos/patches/controlplane-octelium-talos-api.yaml` patch adds
+The separate `clusters/homelab/talos/patches/controlplane-octelium-talos-api.yaml` patch adds
 `talos-api.homelab.local.stinkyboi.com` to `machine.certSANs`. That name is the
 private Octelium TCP Service endpoint for the Talos API.
-`.talos/patches/controlplane-kubernetes-api-san.yaml` replaces the Kubernetes
+`clusters/homelab/talos/patches/controlplane-kubernetes-api-san.yaml` replaces the Kubernetes
 API SAN list with the canonical `10.1.0.199` address. Both SAN patches use
 RFC 6902 list replacement so rerendering an already patched live config stays
 idempotent and removes the stale `10.1.0.216` SAN.
@@ -99,9 +99,9 @@ When `.talos/controlplane.yaml` is available locally, render a candidate config:
 
 ```sh
 talosctl machineconfig patch .talos/controlplane.yaml \
-  --patch @.talos/patches/controlplane-service-account-issuer.yaml \
-  --patch @.talos/patches/controlplane-kubernetes-api-san.yaml \
-  --patch @.talos/patches/controlplane-octelium-talos-api.yaml \
+  --patch @clusters/homelab/talos/patches/controlplane-service-account-issuer.yaml \
+  --patch @clusters/homelab/talos/patches/controlplane-kubernetes-api-san.yaml \
+  --patch @clusters/homelab/talos/patches/controlplane-octelium-talos-api.yaml \
   --output /private/tmp/controlplane-access.yaml
 
 yq -e '

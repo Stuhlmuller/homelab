@@ -52,7 +52,7 @@ canonical Kubernetes API endpoint or Talos endpoint for new work.
 
 Read-only discovery on 2026-10-10 confirmed the service-account issuer and
 JWKS URL use `https://10.1.0.199:6443`. Keep
-`.talos/patches/controlplane-service-account-issuer.yaml` in the desired Talos
+`clusters/homelab/talos/patches/controlplane-service-account-issuer.yaml` in the desired Talos
 configuration so rebuilds preserve that endpoint. See
 `docs/talos-control-plane-maintenance.md` for verification and recovery.
 
@@ -347,7 +347,7 @@ Render a per-node config:
 
 ```sh
 talosctl machineconfig patch .talos/worker.yaml \
-  --patch @.talos/patches/worker-zimaboard-2.yaml \
+  --patch @clusters/homelab/talos/patches/worker-zimaboard-2.yaml \
   --output /private/tmp/worker-zimaboard-2.yaml
 ```
 

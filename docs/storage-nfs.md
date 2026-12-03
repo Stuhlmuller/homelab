@@ -184,7 +184,7 @@ constrained by the NAS export allow-list and Kubernetes namespace.
 
 ### Media PostgreSQL restore isolation
 
-The QNAP restore rehearsal uses a [Talos seccomp declaration](../.talos/patches/media-postgres-seccomp.yaml)
+The QNAP restore rehearsal uses a [Talos seccomp declaration](../clusters/homelab/talos/patches/media-postgres-seccomp.yaml)
 qualified for `zimaboard-1` on Talos 1.11.3 and containerd 2.1.4. The profile
 permits Unix sockets for local PostgreSQL checks and blocks IP socket creation.
 Preview the machine configuration with authenticated access and a Talos

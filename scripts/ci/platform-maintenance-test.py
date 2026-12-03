@@ -89,7 +89,7 @@ class PlatformMaintenance(unittest.TestCase):
         self.assertFalse(self.config["activationEnabled"])
         self.assertIsNone(self.config["canary"]["node"])
         for stage in self.config["talosStages"]:
-            patch_file = ROOT / f'.talos/patches/talos-{stage["to"]}.yaml'
+            patch_file = ROOT / f'clusters/homelab/talos/patches/talos-{stage["to"]}.yaml'
             self.assertEqual([line.strip().removeprefix("image: ")
                               for line in patch_file.read_text().splitlines()
                               if line.strip().startswith("image: ")],

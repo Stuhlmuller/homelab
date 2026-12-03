@@ -53,7 +53,7 @@ and the [Talos Cilium guide](https://docs.siderolabs.com/kubernetes-guides/cni/d
 
 ## Retire Talos-managed Flannel
 
-The [cutover patch](../../../../.talos/patches/cilium-cni.yaml) disables the
+The [cutover patch](../../../../clusters/homelab/talos/patches/cilium-cni.yaml) disables the
 Talos-managed CNI configuration. Apply it through the protected Talos
 delivery path only after Cilium has taken over primary CNI setup on all nodes
 and every non-host-network Pod has been recreated on the Cilium overlay.
@@ -68,7 +68,7 @@ ownership, unready endpoints and legacy primary IP addresses. Repeat it
 around the cutover and verify host-network and Multus traffic separately.
 
 
-The [rollback patch](../../../../.talos/patches/cilium-cni-rollback.yaml)
+The [rollback patch](../../../../clusters/homelab/talos/patches/cilium-cni-rollback.yaml)
 restores the Flannel selection. Use it as part of a coordinated rollback
 that restores Flannel routing and Multus delegation before recreating
 affected workloads. Preserve kube-proxy throughout both changes.
