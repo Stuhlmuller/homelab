@@ -137,12 +137,12 @@ class PeerTests(unittest.TestCase):
             "service": "http://bazel-cache.octelium-public.svc.cluster.local:8080",
         }, {"hostname": host, "service": "http_status:404"}])
         resources = {item["kind"]: item["spec"] for item in
-                     documents(APPS / "octelium-public/bazel-cache.yaml")}
+                     documents(APPS / "public-tunnel/bazel-cache/resources.yaml")}
         self.assertEqual(resources["NetworkPolicy"]["ingress"], [{
-            "from": [{"podSelector": {"matchLabels": {
+            "from": [peer("octelium-public", labels={
                 "app.kubernetes.io/name": "cloudflared",
                 "app.kubernetes.io/part-of": "octelium-public",
-            }}}],
+            })],
             "ports": [{"port": 8080, "protocol": "TCP"}],
         }])
         pod = resources["Deployment"]["template"]["spec"]
@@ -155,7 +155,7 @@ class PeerTests(unittest.TestCase):
         self.assertEqual(resources["ExternalSecret"]["data"], [{
             "secretKey": "writerPassword",
             "remoteRef": {
-                "key": "/homelab/octelium/bazel-cache-writer-password",
+                "key": "/homelab/public-tunnel/bazel-cache-writer-password",
                 "conversionStrategy": "Default",
                 "decodingStrategy": "None",
                 "metadataPolicy": "None",

@@ -356,6 +356,12 @@ inputs = {
         source_parameter = "/homelab/octelium/cloudflare-tunnel-credentials-json"
       }
     }
+    "/homelab/public-tunnel/bazel-cache-writer-password" = {
+      description = "Writer password for the shared Bazel remote cache."
+      generated = {
+        source_parameter = "/homelab/octelium/bazel-cache-writer-password"
+      }
+    }
     "/homelab/public-tunnel/cloudflare-tunnel-id" = {
       description   = "Cloudflare Tunnel UUID for the shared public connector."
       initial_value = local.placeholder
