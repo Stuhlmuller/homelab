@@ -95,14 +95,16 @@ Fleet has no Funnel route. The Octelium-only portal, API and console retire
 after their Cordium and CI consumers move.
 
 The [shared public connector](../../clusters/homelab/apps/public-tunnel/README.md)
-runs two replicas after the native DNS cutover. It uses the existing tunnel
-identity and keeps the Istio origins and route restrictions for Mastodon federation,
-Fleet, and the n8n and Policy Bot public webhooks. Both connectors use the
-same Bazel backend. They also retain the configured OpenWiki origin while
-public DNS for it remains unpublished. The incumbent serves the shared origins
-while the native routes and fixed DNS records are withdrawn and their cached
-answers expire. Verify both replacement replicas are serving the retained
-routes before draining the incumbent.
+serves the retained routes with two replicas following the native DNS cutover.
+It keeps the existing tunnel identity, Istio origins and route restrictions for
+Mastodon federation, Fleet, and the n8n and Policy Bot public webhooks. The
+shared Bazel cache runs in `public-tunnel`. OpenWiki keeps its configured origin
+and stays unpublished in public DNS.
+
+The incumbent `octelium-public` connector stays at zero replicas pending
+Application retirement. Its unused private-app entries, Octelium dataplane
+access, and duplicate ephemeral Bazel cache are removed. Private application
+URLs continue to resolve and route through Traefik on the tailnet.
 
 Canonical desired state and validation:
 [Traefik README](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/traefik/README.md),
