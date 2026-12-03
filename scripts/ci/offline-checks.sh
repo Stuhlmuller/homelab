@@ -992,7 +992,7 @@ yq -o=json '.' .github/workflows/terragrunt-plan.yml |
     ([$repo.steps[] | select(.name == "Verify Offline Nix Checks" or .name == "Run Static Checks" or .name == "Cache Nix Store")] |
       length == 3 and
       .[0].name == "Verify Offline Nix Checks" and .[0].if == null and
-      (.[0].run | contains("nix run .#bazel-offline -- --policy") and
+      (.[0].run | contains("bash scripts/ci/nix-checks.sh --policy") and
         contains("git show origin/main:scripts/config/nix-cache.json")) and
       .[1].name == "Run Static Checks" and .[1].if == "github.event_name == '\''pull_request'\''" and
       .[1].run == "nix develop --command bash scripts/ci/static-checks.sh --offline-verified" and
@@ -1249,7 +1249,7 @@ done <<'EOF'
 .github/workflows/entra-oidc-verify.yml bbbdb8c357cc218504342f2625d881b8a60602f0833219b00ab4d1d4e0f12df6
 .github/workflows/codeql.yml 4a748f0a98e47d440b0b2757b09bd5ef40f3ccb87295cf69170fd40233657b20
 .github/workflows/harbor-core-images.yml 04b550f7dabf2996d43ee5dc6dd429c7dafbc26bcce6e8e0fd9c7e0b4b9083df
-.github/workflows/harbor-mirror.yml 5471f265bc3836e54ab3bffb61a67accc3a48a3431b86b70a8637ee1ab0f5f5d
+.github/workflows/harbor-mirror.yml 2e49da857dd4c6fca800bb7fe66a32cde8d2dda2606c420f277144c7c77a520c
 .github/workflows/harbor-native-chainguard-receipt-provenance.yml 1fd8b998454b8a2dc438c98bf521eda7deed6039e1706206f040bdf79c6ebd2d
 .github/workflows/harbor-native-chainguard-receipt.yml 578cf0f546ad41d88567aa696e907eff5d195a0565bd538dd2be918cefbf68ea
 .github/workflows/langfuse-postgres-checkpoint.yml 7b028ccb8580e20b1ea2e23e25d1ae1a149cc2c00a79c1e4c1726165f525213d
@@ -1263,7 +1263,7 @@ done <<'EOF'
 .github/workflows/platform-maintenance.yml 648e527b56c57af7b0a9b2fabec51601cec959b0fccf3e9a7db0e5d61d6dd1fd
 .github/workflows/nofx-registry-credential.yml 26f1c1b7d31dece4a1c68c8f14e7b9470a889dc54315ff99f2991367f577e7c5
 .github/workflows/litellm-provider-credential.yml 5beb1f14e97a8f8e0c6d8ac456f4d05fde57d8aa951cbd7dd0017a1a4ba06aaa
-.github/workflows/mastodon-public-dns.yml fe10156af19bbeee6f514f25362be8e7c72481ea8b5e64927a585073c7738dbc
+.github/workflows/mastodon-public-dns.yml 4457fd32c14271260db148a35d7611928860d4b1d86b52b81710fd5e07de46e2
 .github/workflows/mastodon-smtp-credential.yml 0d3bf6ba80b1bcb721445ee427870ca60ab95df62cadce967f328e32d92d0faf
 .github/workflows/n8n-paired-checkpoint.yml a62c86a206a11ed7c09170ed73d978b181b415ad88b06862b6942ae82764fb89
 .github/workflows/octelium-rscstore-backup.yml 1f872bf88b1fb342e066cb8cc50b919bb9069ce58a305a30059824c635402f60
@@ -1272,7 +1272,7 @@ done <<'EOF'
 .github/workflows/terragrunt-apply-request.yml 0dbfe8ce2f5900c5b40120f880b678166fd601869fd97996d5e29ef8ee2c0f7c
 .github/workflows/terragrunt-apply.yml 68e08b59a047d1cf779aff0c48e29b30b38d23c93983ea7c1689e4d141a802c2
 .github/workflows/terragrunt-plan.yml a9deec729fd86bfa1c8974517f3f916facff7a86c5cc4194a6983da14f81681f
-.github/workflows/validate.yml b00c6505b8ed11f4e3140533959caf694f43ae6842ecba4858a1756d3d2d7538
+.github/workflows/validate.yml da8b3b47db336a3138250d14030d37b54a40c32c80ca7f5c7418bb081cc6e107
 EOF
 echo "::endgroup::"
 

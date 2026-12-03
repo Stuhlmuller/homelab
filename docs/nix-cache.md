@@ -198,12 +198,10 @@ on the current runner. It exercises trusted, unknown-key, and unsigned
 substitution when Platform Maintenance reuses offline validation from
 another runner.
 
-The Terragrunt static job and the `validate / repo` push job first try the
-[Homelab Bazel cache](bazel-cache.md). On a Bazel miss, the test invokes Nix,
-which verifies signatures when it substitutes a released result and builds
-missing outputs in the sandbox.
-The `validate` repository job finishes these checks on `main` before looking
-up the GitHub Actions Nix store archive. On `main`, the job looks up the archive without
+The `validate / repo` job invokes Nix directly. Nix verifies signatures
+when substituting released results and builds missing outputs in the sandbox.
+On `main`, the job finishes these checks before looking up the GitHub Actions
+Nix store archive. It looks up the archive without
 downloading it and saves it on a miss after successful validation. The cache
 key includes the runner OS, architecture, and the hash of `flake.nix` and
 `flake.lock`.

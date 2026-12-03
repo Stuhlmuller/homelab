@@ -117,7 +117,10 @@ IaC/homelab/**/terragrunt.values.hcl
 IaC/homelab/**/terragrunt *.hcl
 IaC/homelab/**/terragrunt.values *.hcl
 
-# Bazel output links
+# Retired Bazel wrapper and generated outputs
+/.bazelrc
+/MODULE.bazel*
+/bazel/
 /bazel-*
 
 # Local migration output and retired artifacts

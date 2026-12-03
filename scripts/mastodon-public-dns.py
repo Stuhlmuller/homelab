@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publish a reviewed Cloudflare Tunnel DNS record from CI."""
+"""Reconcile a reviewed Cloudflare Tunnel DNS record from CI."""
 import importlib.util
 import json
 import os
@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ZONE = 'stinkyboi.com'
 TOKEN_PARAMETER = '/homelab/cert-manager/cloudflare-api-token'
 TUNNEL_PARAMETER = '/homelab/octelium/cloudflare-tunnel-id'
+RETIRED_SITES = {'bazel-cache'}
 spec = importlib.util.spec_from_file_location('credential', ROOT / 'scripts/mastodon-smtp-credential.py')
 credential = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(credential)
@@ -49,7 +50,7 @@ def parameter(name):
 
 
 def ready(site, sha):
-    apps = ['octelium-public'] if site == 'bazel-cache' else [site, 'octelium-public']
+    apps = ['octelium-public'] if site in RETIRED_SITES else [site, 'octelium-public']
     data = json.loads(credential.command(['kubectl', '-n', 'argocd', 'get', 'applications',
                                          *apps, '-o', 'json']))
     items = [data] if data.get('kind') == 'Application' else data.get('items', [])
@@ -86,13 +87,21 @@ def reconcile(token, tunnel, site, sha):
         record = records[0]
         if record.get('name') != host or record.get('type') != 'CNAME':
             raise RuntimeError('Conflicting record type')
-        if all(record.get(key) == value for key, value in desired.items()):
+        retired = site in RETIRED_SITES
+        if not retired and all(record.get(key) == value for key, value in desired.items()):
             return
         if record.get('comment') != owner or not re.fullmatch('[a-f0-9]{32}', record.get('id', '')):
             raise RuntimeError('Refusing foreign record replacement')
         path += '/' + record['id']
+        if retired:
+            credential.validate_context(sha)
+            if api(token, 'DELETE', path)['result'].get('id') != record['id']:
+                raise RuntimeError('Uncertain DNS deletion')
+            return
         method = 'PUT'
     else:
+        if site in RETIRED_SITES:
+            return
         method = 'POST'
     credential.validate_context(sha)
     record = api(token, method, path, desired)['result']
@@ -102,7 +111,7 @@ def reconcile(token, tunnel, site, sha):
 
 def main(args):
     try:
-        if args not in ([], ['mastodon'], ['openwiki'], ['bazel-cache']):
+        if len(args) > 1 or (args and args[0] not in {'mastodon', 'openwiki'} | RETIRED_SITES):
             raise RuntimeError('Unsupported DNS site')
         site = args[0] if args else 'mastodon'
         sha = os.environ.get('VALIDATED_SHA', os.environ.get('GITHUB_SHA', ''))

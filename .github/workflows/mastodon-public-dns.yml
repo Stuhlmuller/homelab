@@ -9,7 +9,7 @@ on:
         required: true
         type: string
       site:
-        description: Reviewed site to publish
+        description: Reviewed site to reconcile (bazel-cache retires its record)
         required: false
         type: choice
         default: mastodon

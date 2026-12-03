@@ -1121,9 +1121,6 @@ case "$IMAGE_SCOPE" in
   kagent)
     bash scripts/ci/harbor-publish.sh mirror-kagent --tailscale
     ;;
-  bazel-cache)
-    bash scripts/ci/harbor-publish.sh mirror-bazel-cache --tailscale
-    ;;
   home-assistant)
     bash scripts/ci/harbor-publish.sh mirror-home-assistant --tailscale
     ;;

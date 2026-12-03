@@ -20,13 +20,6 @@
       "reason": "Public name of the Kubernetes Secret populated by the kagent ExternalSecret. The LiteLLM credential comes from SSM."
     },
     {
-      "path": "clusters/homelab/apps/octelium-public/bazel-cache.yaml",
-      "check_id": "CKV_SECRET_6",
-      "fingerprint": "786e1c6f29c925c4c3bc5dae52aecd031f065421",
-      "max_occurrences": 1,
-      "reason": "Public ExternalSecret template input name writerPassword. External Secrets reads the generated writer credential from the referenced SSM SecureString."
-    },
-    {
       "path": "clusters/homelab/apps/openclaw-enterprise/installation.yaml",
       "check_id": "CKV_SECRET_6",
       "fingerprint": "b34905fb692e6b1b108a7dfa4d2c3b2b5ef683cd",
