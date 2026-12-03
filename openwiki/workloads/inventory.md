@@ -731,20 +731,9 @@ configuration, sessions, and backups remain on NFS. Its single-replica
 
 ### Cordium CI execution contract
 
-The optional `cordium-check.yml` workflow uses a dedicated OIDC workload user
-and `.cordium/workspace.yaml` to execute repository checks remotely. Workspace
-data is disposable node-local state. Cluster limits allow four stored and one
-active workspace per user, including interactive users. Live execution and
-negative-policy acceptance remain pending; see [Cordium CI](../../docs/cordium-ci.md).
-
-The Actions runner pool and controller are staged separately. The pool remains
-disabled, no controller Deployment is registered, and no runner image has been
-published for consumption. The proposed controller uses `cordium-runners`
-credentials and per-Workspace UID isolation while verifying deletion of each
-runner, Workspace, Pod, PVC, and NetworkPolicy after one job. Existing hosted
-runner selectors remain in place until production enforcement, private image
-pulls, canary modes, and cleanup pass. See the
-[runner bootstrap](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/builds/cordium-runner/README.md).
+The remote Cordium CI workflows, runner build inputs, and `.cordium`
+directory were retired. [Cordium CI](../../docs/cordium-ci.md#rollback) records
+the remaining native identity cleanup.
 
 ### OpenClaw runtime readiness
 

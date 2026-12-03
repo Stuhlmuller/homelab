@@ -133,3 +133,10 @@ IaC/homelab/**/terragrunt.values *.hcl
 /.github/workflows/openclaw-enterprise-startup.yml
 /.github/workflows/openclaw-enterprise-operations.yml
 /.github/workflows/platform-maintenance.yml
+
+# Retired Cordium CI paths
+/.cordium/
+/builds/cordium-runner/
+/.github/workflows/cordium-check.yml
+/.github/workflows/cordium-login-denial.yml
+/.github/workflows/cordium-runner-*.yml
