@@ -317,6 +317,13 @@ as source changes. Read the quickstart task route before substantive work,
 then retrieve only the relevant sections. These repository rules take
 precedence over upstream OpenWiki defaults.
 
+When `openwiki_search` returns `workspace_required`, infer the workspace from
+the Git repository, task, and listed workspace membership. Retry with the
+matching workspace ID. If no workspace is a clear match, use the relevant
+local wiki pages and source. Ask only if the ambiguity still blocks the task.
+This policy takes precedence over workspace-selection prompts in the OpenWiki
+skill and generated setup text.
+
 <!-- OPENWIKI:START -->
 
 ## OpenWiki
@@ -324,7 +331,7 @@ precedence over upstream OpenWiki defaults.
 Read `openwiki/quickstart.md` for the repository task route. Retrieve other wiki pages only when they are relevant.
 
 - Do not enumerate, preload, or search the rest of the wiki at task start. Use retrieval when the user asks for it, when unfamiliar architecture or dependency behavior materially affects the task, or when source inspection leaves an important uncertainty. Stop once the question is grounded.
-- When those conditions apply and OpenWiki retrieval tools are available, use `openwiki_search` for just-in-time context and `openwiki_read` for the relevant complete sections. If search returns `workspace_required`, ask which listed workspace to use and retry with its ID.
+- When those conditions apply and OpenWiki retrieval tools are available, use `openwiki_search` for just-in-time context and `openwiki_read` for the relevant complete sections.
 - Use `openwiki_list_workspaces` or `openwiki_list_wikis` when workspace membership itself needs to be discovered.
 - If the retrieval tools are unavailable, follow the relevant links from `openwiki/quickstart.md`.
 - Treat source code and tests as authoritative. A brief's unknowns and review items are verification gaps, not automatic requirements.
