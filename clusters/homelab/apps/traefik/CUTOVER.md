@@ -7,11 +7,12 @@ pass. Fleet has no Funnel route; its application hostname uses private mesh DNS.
 
 ## Octelium native ingress retirement
 
-After the Terragrunt transport cutover and the shared public connector handoff,
-withdraw the Octelium and Cordium private control hostnames and the dedicated
-Istio API gateway. Keep the OpenClaw Enterprise Agent wildcard, Mastodon
-federation, Fleet, webhook routes, and Harbor registry on their existing
-backends. The former OpenClaw Enterprise console alias used Octelium and
+After the protected Terragrunt transport cutover, withdraw the Octelium and
+Cordium private control hostnames and the dedicated Istio API gateway.
+Keep the incumbent Cloudflare connector serving the shared routes while the
+replacement stays at zero replicas. Keep the OpenClaw Enterprise Agent
+wildcard, Mastodon federation, Fleet, webhook routes, and Harbor registry on
+their existing backends. The former OpenClaw Enterprise console alias used Octelium and
 retires with that backend.
 
 Confirm exact Argo CD revisions for Traefik, Istio, CoreDNS, the tailnet resolver
@@ -24,6 +25,34 @@ Traefik and the four native CNAMEs (`octelium-transport.stinkyboi.com`,
 `kubernetes-api-ci.stinkyboi.com`, `octelium-api.octelium.stinkyboi.com`, and
 `portal.octelium.stinkyboi.com`) need their own DNS cleanup after cutover.
 Preserve the apex MX and TXT records.
+
+The existing DNS reconciliation tool has a separate fixed native scope.
+Preview the exact records and write the private baseline outside the checkout.
+
+```sh
+scripts/tailscale-private-dns.sh --retire-native --dry-run \
+  --baseline-out /tmp/native-dns-baseline.json
+```
+
+Set `terragrunt_apply_run_id` in the baseline to a successful protected
+Terragrunt Apply dispatch from main. An ancestor receipt is valid when the
+protected job checked its then-current main and the Tailnet transport sources
+match reviewed current main. The script verifies protected Kubernetes access
+and apply, the absence of the legacy backup caller and native routes, and the
+Ready incumbent with the reviewed shared routes. Both connector configurations must agree on surviving routes
+and the replacement stays dormant. The existing legacy SSM tunnel UUID
+identifies the four expected CNAME targets. Keep its SSM contract through DNS
+readback. The reconciliation rejects changed addresses, DNS dependants, and
+a stale apply receipt.
+
+```sh
+nix develop --command scripts/tailscale-private-dns.sh --retire-native --execute \
+  --expected-sha "<current-main-sha>" --evidence /tmp/native-dns-baseline.json
+```
+
+Check the readback for all five address owners and the preserved apex MX and
+TXT records. Wait for the recorded old maximum TTL, then repeat the native
+dry run and confirm no address records remain before activating the replacement.
 
 ## Initial tailnet DNS cutover
 
