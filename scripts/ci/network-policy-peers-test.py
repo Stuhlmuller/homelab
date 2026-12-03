@@ -86,13 +86,8 @@ class PeerTests(unittest.TestCase):
         ])
         dataplane = next(rule for rule in egress if rule["ports"] == [
             {"protocol": "TCP", "port": 8080}])
-        octelium = peer("octelium", labels={
-            "app": "octelium",
-            "octelium.com/component": "ingress-dataplane",
-            "octelium.com/component-type": "cluster",
-        })
         self.assertEqual(dataplane["to"], [
-            octelium, peer("openwiki", labels={"app.kubernetes.io/name": "openwiki"}),
+            peer("openwiki", labels={"app.kubernetes.io/name": "openwiki"}),
             peer("public-tunnel", labels={"app.kubernetes.io/name": "bazel-cache"}),
         ])
 
@@ -102,7 +97,6 @@ class PeerTests(unittest.TestCase):
                    if not route["service"].startswith("http_status:")}
         self.assertEqual(origins, {
             "istio-ingressgateway.istio-system.svc.cluster.local:443",
-            "octelium-ingress-dataplane.octelium.svc.cluster.local:8080",
             "openwiki.openwiki.svc.cluster.local:8080",
             "bazel-cache.public-tunnel.svc.cluster.local:8080",
         })
@@ -117,10 +111,6 @@ class PeerTests(unittest.TestCase):
             {"protocol": "TCP", "port": 8080}]]), 1)
         self.assertEqual(documents(APPS / "istio/tailnet-gateway.yaml")[0]
                          ["spec"]["selector"], {"istio": "ingressgateway"})
-        emergency = documents(APPS / "octelium-enterprise/emergency-dataplane.yaml")[0]
-        self.assertEqual({key: emergency["spec"]["template"]["metadata"]["labels"][key]
-                          for key in octelium["podSelector"]["matchLabels"]},
-                         octelium["podSelector"]["matchLabels"])
 
     def test_openwiki_allows_only_the_live_and_replacement_tunnel_peers(self):
         incoming = policy("openwiki", "openwiki")["ingress"]

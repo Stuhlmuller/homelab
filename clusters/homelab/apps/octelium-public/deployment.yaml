@@ -11,7 +11,7 @@ metadata:
     app.kubernetes.io/name: cloudflared
     app.kubernetes.io/part-of: octelium-public
 spec:
-  replicas: 2
+  replicas: 0
   revisionHistoryLimit: 3
   selector:
     matchLabels:

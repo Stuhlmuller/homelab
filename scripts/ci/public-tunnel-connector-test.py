@@ -29,8 +29,8 @@ class ConnectorTest(unittest.TestCase):
     def test_retained_routes_match_existing_connector(self):
         old_routes = ingress("octelium-public")
         new_routes = ingress("public-tunnel")
-        expected = [route for route in old_routes if route.get("hostname") in RETAINED]
-        self.assertEqual(new_routes, expected + [{"service": "http_status:404"}])
+        self.assertEqual(old_routes, new_routes)
+        self.assertEqual(new_routes[-1], {"service": "http_status:404"})
         self.assertEqual({route["hostname"] for route in new_routes[:-1]}, RETAINED)
 
     def test_both_connectors_pass_native_cutover_route_check(self):
