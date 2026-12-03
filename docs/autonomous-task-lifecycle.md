@@ -81,9 +81,9 @@ Keep untrusted builds separate from credentialed delivery. Verify current
 required checks, their issuing Apps, signatures and applicable review before
 merge. Refresh head immediately before mutation.
 
-Argo follows reviewed `main`. IaC changes use the existing exact-main dispatch
-and state locks. Verify the reviewed saved plan matches configuration and state;
-regenerate stale plans. The bootstrap/identity/secret lanes' saved-plan coverage
+Argo follows reviewed `main`. IaC deployments can use authorized local
+Terragrunt or the exact-main dispatch. Use the intended backend and state locks.
+Verify the plan matches configuration and state, and regenerate stale plans. The bootstrap/identity/secret lanes' saved-plan coverage
 is tracked by [#815](https://github.com/Stuhlmuller/homelab/issues/815); do not
 claim every apply already has that guarantee. The Apply Request workflow prints
 a command; it does not dispatch or resume an agent.

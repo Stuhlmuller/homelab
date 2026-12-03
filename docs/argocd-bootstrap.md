@@ -105,6 +105,8 @@ Expected plan:
 
 ## Apply
 
+From an operator workstation, use the reviewed checkout and validate the plan above.
+
 ```sh
 cd IaC
 terragrunt stack generate
@@ -183,10 +185,10 @@ stack.
 
 ## Drift And Reconciliation
 
-Do not hand-edit the live Application. If Argo CD-owned state drifts, correct
-and validate the repository file first, then let Argo CD reconcile it. Recovery
-uses the same repository-owned path; do not make live changes and backfill them
-afterward.
+For routine drift, validate the source on `main` and let Argo CD reconcile it.
+During authorized manual recovery, account for Argo CD reapplying the
+configuration from Git. Capture lasting fixes in the owning source and verify
+Argo CD sync once recovery is complete.
 
 ## Recovery
 

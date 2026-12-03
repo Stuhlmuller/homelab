@@ -11,8 +11,10 @@ context or source inspection leaves an important architecture or dependency
 uncertainty. Keep desired state
 in the repository: `clusters/homelab/` for runtime resources, `IaC/` and
 `IaC/homelab/us-west-2/apps/<app>/terragrunt.stack.hcl` for registration, `IaC/terragrunt-catalog/modules/` for typed
-infrastructure, and `clusters/homelab/talos/` for Talos patches. Do not edit generated
-`IaC/homelab/us-west-2/shared/` units or live resources.
+infrastructure, and `clusters/homelab/talos/` for published Talos patches.
+Edit the source templates for generated `IaC/homelab/us-west-2/shared/` units.
+For authorized live work, follow the
+[operating policy](../../../AGENTS.md#main-defines-desired-state).
 
 Load only the matching specialist skill: [app onboarding](../homelab-app-onboarding/SKILL.md)
 for a new Application, [Terragrunt](../terragrunt-workflows/SKILL.md) for IaC,
