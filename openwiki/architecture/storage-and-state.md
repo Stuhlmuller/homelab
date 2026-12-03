@@ -1165,6 +1165,11 @@ It never mounts production claims. Preserve independent AWS/encrypted-state
 recovery access; a retained PVC alone is not proof of recoverable credentials.
 Live private routing and normal-client acceptance are separate checks.
 
+Octelium storage retirement removes the namespace and its claims after the
+native cluster shuts down. The existing Retain reclaim policy preserves
+backing volumes, including the PostgreSQL backup claim's former volume.
+Application retirement has no S3 backup-payload deletion step.
+
 The [Octelium storage policy](../../clusters/homelab/apps/octelium-storage/networkpolicy.yaml)
 limits PostgreSQL backup egress to CoreDNS and the PostgreSQL pod.
 PostgreSQL and Redis serve inbound clients without initiating egress.

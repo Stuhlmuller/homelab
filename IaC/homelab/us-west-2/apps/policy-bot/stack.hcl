@@ -13,7 +13,7 @@ inputs = {
     info = [
       {
         name  = "public-webhook"
-        value = "Policy Bot UI targets policy-bot.homelab via Octelium; /api/github/hook uses policy-bot-hook.stinkyboi.com through octelium-public"
+        value = "Policy Bot UI uses private Traefik ingress and /api/github/hook uses the scoped Policy Bot callback routes"
       }
     ]
   }

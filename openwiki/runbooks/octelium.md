@@ -97,6 +97,8 @@ Application for retirement. Genesis retains ownership of the live RBAC rules
 and binding subjects until teardown.
 The Cordium parent removes the bootstrap child first. Its existing finalizer
 cascades the child's tracked resources.
+Terragrunt no longer registers the Cordium parent. The named retirement
+dispatch removes its live registration.
 The Cordium workspace namespace is retained during parent retirement so its
 existing claims remain bound, including local volumes with Delete reclaim
 policy. The parent also tracks the generated workspace ConfigMap without
@@ -116,6 +118,11 @@ for Cordium. Native Octelium retirement waits for Cordium, the client bridge,
 and Enterprise. Storage retirement waits for the native and Enterprise
 Applications and the Octelium namespace.
 
+After the shared connector takes over webhook, device, and federation traffic,
+retire `octelium-public` using its own dispatch. The legacy namespace also
+hosted Bazel, so verify the replacement or independent retirement first.
+Keep the legacy tunnel ID until native DNS reconciliation finishes. Keep
+the workload monitors active through foreground deletion.
 See the [Terragrunt Apply workflow](../../.github/workflows/terragrunt-apply.yml).
 
 ## OpenClaw Enterprise access staging
