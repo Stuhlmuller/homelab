@@ -459,9 +459,83 @@ class RetirementEvidence(unittest.TestCase):
                 mesh.assert_not_called()
 
 
+class NativeRetirement(unittest.TestCase):
+    APEX_IP = "100.100.100.1"
+    TUNNEL = "old.cfargotunnel.com"
+
+    def records(self):
+        return [
+            {"id": f"{index:032x}", "name": name, "ttl": 60,
+             "type": "A" if name == check.APEX else "CNAME",
+             "content": self.APEX_IP if name == check.APEX else self.TUNNEL,
+             "proxied": name != check.APEX}
+            for index, name in enumerate(check.NATIVE_NAMES)
+        ]
+
+    def test_fixed_targets_reject_wrong_name_address_uuid_proxy_and_duplicates(self):
+        records = self.records()
+        self.assertEqual(len(records), 5)
+        check.validate_native_records(records, self.APEX_IP, self.TUNNEL)
+        check.validate_native_records(records[1:], self.APEX_IP, self.TUNNEL)
+        for index, field, altered in (
+                (0, "content", "100.100.100.2"), (0, "type", "AAAA"), (0, "proxied", True),
+                (1, "content", "other.cfargotunnel.com"), (1, "proxied", False),
+                (1, "id", "../untrusted"), (1, "name", "mastodon.stinkyboi.com")):
+            with self.subTest(index=index, field=field), self.assertRaises(RuntimeError):
+                dirty = records[:]
+                dirty[index] = {**dirty[index], field: altered}
+                check.validate_native_records(dirty, self.APEX_IP, self.TUNNEL)
+        with self.assertRaises(RuntimeError):
+            check.validate_native_records(records + [records[0]], self.APEX_IP, self.TUNNEL)
+
+    def test_zone_dependency_suspends_native_removal_without_removing_mail(self):
+        value = check.inventory()
+        records = self.records()
+        zone = [{key: item[key] for key in ("id", "name", "type", "content")} for item in records]
+        zone.extend([
+            {"id": "mx", "name": check.APEX, "type": "MX", "content": "mail.example"},
+            {"id": "txt", "name": check.APEX, "type": "TXT", "content": "v=spf1 a:mail.example -all"},
+            {"id": "kept", "name": "mastodon.stinkyboi.com", "type": "CNAME", "content": self.TUNNEL},
+        ])
+        with patch.object(check, "native_record_targets", return_value=(self.APEX_IP, self.TUNNEL)), \
+                patch.object(check, "authoritative_servers", return_value=["test.ns.cloudflare.com."]), \
+                patch.object(check, "public_answers", return_value=[]):
+            check.inspect_native_zone(value, zone, records)
+            for foreign in (
+                    {"id": "bad-mx", "name": "mail.stinkyboi.com", "type": "MX", "content": "stinkyboi.com."},
+                    {"id": "bad-txt", "name": check.APEX, "type": "TXT", "content": "v=spf1 a -all"},
+                    {"id": "bad-cname", "name": "app.stinkyboi.com", "type": "CNAME", "content": check.NATIVE_NAMES[1]}):
+                with self.subTest(foreign=foreign), self.assertRaisesRegex(RuntimeError, "targets|SPF"):
+                    check.inspect_native_zone(value, zone + [foreign], records)
+
+    def test_transport_proof_and_shared_connector_are_required(self):
+        sha = "a" * 40
+        evidence = {"terragrunt_apply_run_id": 42}
+        receipt = {"path": ".github/workflows/terragrunt-apply.yml", "head_branch": "main",
+                   "head_sha": sha, "event": "workflow_dispatch", "conclusion": "success"}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            workflow = root / receipt["path"]
+            workflow.parent.mkdir(parents=True)
+            with patch.object(check, "ROOT", root), patch.object(check, "declared_routes") as declared, \
+                    patch.object(check, "run", side_effect=[json.dumps(receipt), "", ""]) as run:
+                workflow.write_text("OCTELIUM_CI_AUTH_TOKEN")
+                with self.assertRaisesRegex(RuntimeError, "Tailnet Kubernetes transport"):
+                    check.native_cutover(check.inventory(), evidence, sha)
+                run.assert_not_called()
+                workflow.write_text("tailscale-access-check.py apply")
+                with self.assertRaisesRegex(RuntimeError, "successful protected Terragrunt Apply"):
+                    check.native_cutover(check.inventory(), evidence, "b" * 40)
+                declared.assert_not_called()
+                run.side_effect = [json.dumps(receipt), "", ""]
+                check.native_cutover(check.inventory(), evidence, sha)
+                declared.assert_called_once()
+                self.assertTrue(any("public-tunnel/cloudflared" in call.args for call in run.call_args_list))
+
+
 class DNS(unittest.TestCase):
     def exercise(self, execute=False, failure=None, already=False, retry=False,
-                 missing=False, empty_baseline=False):
+                 missing=False, empty_baseline=False, native=False):
         with tempfile.TemporaryDirectory(prefix='private-dns-test-') as directory:
             base = Path(directory)
             repo = base/'repo'
@@ -514,21 +588,35 @@ class DNS(unittest.TestCase):
                 initial['dns-preflight.cordium.stinkyboi.com'] = [
                     {'id': 'public-child', 'name': 'dns-preflight.cordium.stinkyboi.com',
                      'type': 'A', 'content': '192.0.2.11'}]
+            if native:
+                for record in NativeRetirement().records():
+                    preserved = [item for item in initial.get(record['name'], [])
+                                 if item['type'] not in check.ADDRESS_TYPES]
+                    initial[record['name']] = preserved + [record]
             before = json.loads(json.dumps(initial))
-            evidence = RetirementEvidence().evidence()
+            checked_names = list(check.NATIVE_NAMES) if native else check.retirement_names(inventory)
+            evidence = ({"reviewed_main_sha": "a" * 40, "terragrunt_apply_run_id": 42,
+                         "previous_ttl_seconds": 300, "checked_names": checked_names}
+                        if native else RetirementEvidence().evidence())
             evidence['baseline_records'] = [
-                record for host in check.retirement_names(inventory) for record in initial[host]
+                record for host in checked_names for record in initial[host]
                 if record['type'] in ('A', 'AAAA', 'CNAME')]
             if empty_baseline:
                 evidence['previous_ttl_seconds'] = 0
             evidence_file = base/'cutover-evidence.json'
             evidence_file.write_text(json.dumps(evidence))
             if already:
-                for host in check.retirement_names(inventory):
+                for host in checked_names:
                     initial[host] = [record for record in initial[host]
                                      if record['type'] not in ('A', 'AAAA', 'CNAME')]
             if failure == 'drift':
                 initial['sonarr.stinkyboi.com'][0]['content'] = '100.100.100.9'
+            if failure == 'native-drift':
+                initial[check.NATIVE_NAMES[1]][0]['content'] = 'wrong.cfargotunnel.com'
+            if failure == 'native-dependency':
+                initial['new-alias.stinkyboi.com'] = [
+                    {'id': 'new-alias', 'name': 'new-alias.stinkyboi.com',
+                     'type': 'CNAME', 'content': check.APEX}]
             state = base/'state.json'
             state.write_text(json.dumps(initial))
             calls = base/'calls.jsonl'
@@ -566,6 +654,8 @@ elif name == 'python3':
             print(str(error), file=sys.stderr)
             sys.exit(1)
         sys.exit(2)
+    if '--target-names' in args:
+        print(json.dumps(NATIVE_NAMES))
     if '--baseline-ttl' in args:
         print('0' if EMPTY_BASELINE else '300')
     if '--inspect-zone' in args or '--zone-name-servers' in args:
@@ -584,8 +674,12 @@ elif name == 'python3':
             if '--zone-name-servers' in args:
                 check.verify_zone_nameservers(json.loads(args[args.index('--zone-name-servers') + 1]))
             else:
-                check.inspect_public_zone(check.inventory(),
-                    json.loads(Path(args[args.index('--inspect-zone') + 1]).read_text()),
+                if '--retire-native' in args:
+                    check.native_record_targets = lambda: ('100.100.100.1', 'old.cfargotunnel.com')
+                    inspect = check.inspect_native_zone
+                else:
+                    inspect = check.inspect_public_zone
+                inspect(check.inventory(), json.loads(Path(args[args.index('--inspect-zone') + 1]).read_text()),
                     json.loads(Path(args[args.index('--current') + 1]).read_text()))
         except RuntimeError as error:
             print(str(error), file=sys.stderr)
@@ -656,13 +750,14 @@ else:
     print(json.dumps({'success': True, 'result': result, 'result_info': info}))
 '''.replace('BASE_VALUE', repr(str(base))).replace('FAILURE_VALUE', repr(failure)).replace(
                 'EMPTY_BASELINE', repr(empty_baseline)).replace(
-                'SOURCE_VALUE', repr(str(ROOT/'scripts/tailscale-private-dns-check.py')))
+                'SOURCE_VALUE', repr(str(ROOT/'scripts/tailscale-private-dns-check.py'))).replace(
+                'NATIVE_NAMES', repr(list(check.NATIVE_NAMES)))
             for name in ('git','aws','curl','python3'):
                 path = binary/name
                 path.write_text(f'#!{sys.executable}\n'+fake)
                 path.chmod(0o755)
             environment = dict(os.environ, PATH=str(binary)+os.pathsep+os.environ['PATH'])
-            command = ['bash', str(script), '--retire-private']
+            command = ['bash', str(script), '--retire-native' if native else '--retire-private']
             if execute:
                 command += ['--execute', '--expected-sha', 'a'*40, '--evidence', str(evidence_file)]
             else:
@@ -678,6 +773,34 @@ else:
             baseline = json.loads((base/'baseline.json').read_text()) if not execute and first.returncode == 0 else None
             return result, before, json.loads(state.read_text()), [
                 json.loads(line) for line in calls.read_text().splitlines()], baseline
+
+    def test_native_execute_deletes_only_five_addresses_and_replays_safely(self):
+        result, before, after, calls, _ = self.exercise(execute=True, native=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(sum(call[0] == "DELETE" for call in calls), 5)
+        selected = set(check.NATIVE_NAMES)
+        for host in before:
+            retained = [record for record in before[host] if record["type"] not in check.ADDRESS_TYPES]
+            self.assertEqual(after[host], retained if host in selected else before[host])
+        result, before, after, calls, _ = self.exercise(execute=True, native=True, already=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(any(call[0] == "DELETE" for call in calls))
+
+    def test_native_drift_or_new_dependency_blocks_entire_batch(self):
+        for failure in ("native-drift", "native-dependency"):
+            with self.subTest(failure=failure):
+                result, _, _, calls, _ = self.exercise(execute=True, native=True, failure=failure)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertRegex(result.stderr, "drifted|targets a native retirement name")
+                self.assertFalse(any(call[0] == "DELETE" for call in calls))
+
+    def test_native_preview_saves_only_fixed_names(self):
+        result, before, after, calls, baseline = self.exercise(native=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(before, after)
+        self.assertEqual(baseline["checked_names"], list(check.NATIVE_NAMES))
+        self.assertEqual(len(baseline["baseline_records"]), 5)
+        self.assertFalse(any(call[0] == "DELETE" for call in calls))
 
     def test_dry_run_generates_private_baseline_and_never_writes(self):
         result, before, after, calls, baseline = self.exercise()

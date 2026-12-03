@@ -25,6 +25,26 @@ Traefik and the four native CNAMEs (`octelium-transport.stinkyboi.com`,
 `portal.octelium.stinkyboi.com`) need their own DNS cleanup after cutover.
 Preserve the apex MX and TXT records.
 
+The existing DNS reconciliation tool has a separate fixed native scope.
+Preview the exact records and write the private baseline outside the checkout.
+
+```sh
+scripts/tailscale-private-dns.sh --retire-native --dry-run \
+  --baseline-out /tmp/native-dns-baseline.json
+```
+
+Set `terragrunt_apply_run_id` in the baseline to the successful protected
+Terragrunt Apply dispatch for the reviewed current main. Execute only after
+private routes are withdrawn and the shared connector is healthy. The
+existing legacy SSM tunnel UUID identifies the four expected CNAME targets.
+Keep its SSM contract through the DNS readback. The reconciliation rejects
+changed addresses, new DNS dependants, and a stale apply receipt.
+
+```sh
+scripts/tailscale-private-dns.sh --retire-native --execute \
+  --expected-sha "<current-main-sha>" --evidence /tmp/native-dns-baseline.json
+```
+
 ## Initial tailnet DNS cutover
 
 The separate [tailnet resolver](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/tailnet-dns/README.md) serves all

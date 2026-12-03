@@ -6,7 +6,6 @@ if __name__ == "__main__" and not sys.flags.isolated:
 
 import argparse
 import hashlib
-import importlib.util
 import ipaddress
 import json
 from pathlib import Path
@@ -15,6 +14,7 @@ import runpy
 import socket
 import subprocess
 import tempfile
+import uuid
 
 ROOT = Path(__file__).resolve().parent.parent
 INVENTORY = ROOT / "scripts/config/tailscale-private-dns.json"
@@ -27,6 +27,13 @@ PRIVATE_ONLY_NAMES = OCE_NAMES + ["uptime-kuma.stinkyboi.com", "immich.stinkyboi
 CRITICAL_PATHS = {"fleet_setup_denied", "harbor_node_pulls", "native_api", "cordium_reconnect", "public_callbacks"}
 APEX = "stinkyboi.com"
 ADDRESS_TYPES = {"A", "AAAA", "CNAME"}
+NATIVE_CNAME_NAMES = (
+    "octelium-transport.stinkyboi.com",
+    "kubernetes-api-ci.stinkyboi.com",
+    "octelium-api.octelium.stinkyboi.com",
+    "portal.octelium.stinkyboi.com",
+)
+NATIVE_NAMES = (APEX, *NATIVE_CNAME_NAMES)
 
 
 def run(*command):
@@ -82,13 +89,18 @@ def retirement_names(value):
 
 
 def verify_main(expected):
-    spec = importlib.util.spec_from_file_location("native", ROOT / "scripts/octelium-nofx-reconcile.py")
-    native = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(native)
-    native.verify_reviewed_main(expected)
+    if not re.fullmatch(r"[0-9a-f]{40}", expected or ""):
+        raise RuntimeError("Execution requires the full reviewed main commit")
+    if run("git", "-C", str(ROOT), "status", "--porcelain=v1",
+           "--untracked-files=all", "--ignore-submodules=none"):
+        raise RuntimeError("Execution requires a clean checkout, including untracked files")
+    head = run("git", "-C", str(ROOT), "rev-parse", "HEAD").strip()
+    remote = run("git", "ls-remote", "https://github.com/Stuhlmuller/homelab.git", "refs/heads/main").split()
+    if head != expected or remote != [expected, "refs/heads/main"]:
+        raise RuntimeError("Checkout and remote main must match the reviewed execution commit")
     for path in ("scripts/tailscale-private-dns.sh", "scripts/tailscale-private-dns-check.py",
                  "scripts/config/tailscale-private-dns.json"):
-        native.run("git", "-C", str(ROOT), "cat-file", "-e", f"HEAD:{path}")
+        run("git", "-C", str(ROOT), "cat-file", "-e", f"HEAD:{path}")
 
 
 def mesh_address(value):
@@ -261,11 +273,11 @@ def answers(server, host, kind):
     return [(record[1], record[2], record[3]) for record in public_answers(server, host, kind)]
 
 
-def previous_ttl(value):
+def previous_ttl(value, names=None):
     # API ttl=1 means automatic; measure served TTLs instead of assuming its duration.
     ttl = 0
     for server in authoritative_servers():
-        for hostname in retirement_names(value):
+        for hostname in names if names is not None else retirement_names(value):
             for kind in ("A", "AAAA", "CNAME"):
                 ttl = max([ttl] + [record[2] for record in answers(server, hostname, kind)])
     return ttl
@@ -301,11 +313,11 @@ def public_answers(server, hostname, kind):
     return answer
 
 
-def inspect_public_zone(value, zone_records, current):
-    names = retirement_names(value)
+def inspect_public_zone(value, zone_records, current, names=None):
+    wildcard_child = "dns-preflight.cordium.stinkyboi.com" if names is None else None
+    names = list(names) if names is not None else retirement_names(value)
     targets = set(names)
-    wildcard_child = "dns-preflight.cordium.stinkyboi.com"
-    inspected = names + [wildcard_child]
+    inspected = names + ([wildcard_child] if wildcard_child else [])
     if not isinstance(zone_records, list) or not isinstance(current, list):
         raise RuntimeError("Complete public-zone and selected-record snapshots are required")
     seen_ids = set()
@@ -321,7 +333,7 @@ def inspect_public_zone(value, zone_records, current):
         kind = record["type"]
         if owner in targets and kind in ADDRESS_TYPES:
             selected.add((record["id"], owner, kind))
-        if owner not in targets and owner.endswith(".cordium.stinkyboi.com"):
+        if wildcard_child and owner not in targets and owner.endswith(".cordium.stinkyboi.com"):
             raise RuntimeError(f"Out-of-scope public Cordium child blocks retirement: {owner}")
         if (kind == "NS" and owner != APEX
                 and any(host == owner or host.endswith("." + owner)
@@ -351,6 +363,96 @@ def inspect_public_zone(value, zone_records, current):
                 if response and not by_name[source]:
                     raise RuntimeError(f"Unexpected effective public answer source for {host}")
     return len(names)
+
+
+def native_record_targets():
+    apex_ips = mesh_addresses()["A"]
+    if len(apex_ips) != 1:
+        raise RuntimeError("Exactly one verified private Traefik IPv4 is required")
+    tunnel_id = run("env", "AWS_IGNORE_CONFIGURED_ENDPOINT_URLS=true", "AWS_PAGER=", "aws", "ssm", "get-parameter", "--region", "us-west-2",
+                    "--name", "/homelab/octelium/cloudflare-tunnel-id", "--with-decryption",
+                    "--no-cli-pager", "--query", "Parameter.Value", "--output", "text").strip()
+    return apex_ips[0], f"{uuid.UUID(tunnel_id)}.cfargotunnel.com"
+
+
+def validate_native_records(records, apex_ip, tunnel):
+    if not isinstance(records, list):
+        raise RuntimeError("Native retirement needs a complete record snapshot")
+    owners = set()
+    for record in records:
+        if (not isinstance(record, dict) or set(record) != {"id", "name", "type", "content", "ttl", "proxied"}
+                or not isinstance(record["name"], str) or record["name"] not in NATIVE_NAMES
+                or record["name"] in owners or not isinstance(record["content"], str)
+                or not isinstance(record["id"], str) or not re.fullmatch(r"[0-9a-f]{32}", record["id"])
+                or type(record["ttl"]) is not int or record["ttl"] < 1
+                or type(record["proxied"]) is not bool):
+            raise RuntimeError("Invalid, duplicate or out-of-scope native DNS record")
+        expected = ("A", apex_ip, False) if record["name"] == APEX else ("CNAME", tunnel, True)
+        if (record["type"], record["content"].rstrip(".").lower(), record["proxied"]) != expected:
+            raise RuntimeError(f"Native DNS target or proxy state drifted for {record['name']}")
+        owners.add(record["name"])
+
+
+def inspect_native_zone(value, zone_records, current):
+    validate_native_records(current, *native_record_targets())
+    if not isinstance(zone_records, list):
+        raise RuntimeError("Native retirement requires a complete zone snapshot")
+    for record in zone_records:
+        if (not isinstance(record, dict) or set(record) != {"id", "name", "type", "content"}
+                or not all(isinstance(record[field], str) for field in ("id", "name", "type"))
+                or record["content"] is not None and not isinstance(record["content"], str)):
+            raise RuntimeError("Invalid zone record metadata")
+        content = (record["content"] or "").lower()
+        if record["type"] in {"CNAME", "MX", "NS", "SRV", "HTTPS", "SVCB", "ALIAS"} and any(
+                field.rstrip(".") in NATIVE_NAMES for field in content.split()):
+            raise RuntimeError(f"DNS record {record['name']} still targets a native retirement name")
+        if (record["type"] == "TXT" and record["name"] == APEX and content.strip('"').startswith("v=spf1 ")
+                and re.search(r"(?<= )[-+?~]?a(?::stinkyboi\.com\.?)?(?:/[^ ]+)?(?= |$)", content.strip('"'))):
+            raise RuntimeError("Apex SPF still uses an address-based A mechanism")
+    records = [{key: record[key] for key in ("id", "name", "type")}
+               for record in zone_records if record["type"] in ADDRESS_TYPES | {"NS"}]
+    inspect_public_zone(value, records, current, NATIVE_NAMES)
+
+
+def validate_native_evidence(evidence, expected_sha):
+    if (not isinstance(evidence, dict)
+            or set(evidence) != {"reviewed_main_sha", "terragrunt_apply_run_id", "previous_ttl_seconds",
+                                 "checked_names", "baseline_records"}
+            or evidence["reviewed_main_sha"] != expected_sha
+            or evidence["checked_names"] != list(NATIVE_NAMES)
+            or type(evidence["terragrunt_apply_run_id"]) is not int or evidence["terragrunt_apply_run_id"] <= 0
+            or type(evidence["previous_ttl_seconds"]) is not int or evidence["previous_ttl_seconds"] < 0):
+        raise RuntimeError("Native retirement requires the reviewed SHA, fixed inventory, baseline and protected apply run")
+    validate_native_records(evidence["baseline_records"], *native_record_targets())
+    if evidence["baseline_records"] and evidence["previous_ttl_seconds"] == 0:
+        raise RuntimeError("Native retirement baseline must include measured public TTLs")
+
+
+def native_cutover(value, evidence, expected_sha):
+    workflow = (ROOT / ".github/workflows/terragrunt-apply.yml").read_text()
+    if "tailscale-access-check.py apply" not in workflow or "OCTELIUM_CI_AUTH_TOKEN" in workflow:
+        raise RuntimeError("Terragrunt Apply must use the verified Tailnet Kubernetes transport")
+    run_id = evidence["terragrunt_apply_run_id"]
+    receipt = json.loads(run("gh", "api", f"repos/Stuhlmuller/homelab/actions/runs/{run_id}"))
+    if (receipt.get("path") != ".github/workflows/terragrunt-apply.yml"
+            or receipt.get("head_branch") != "main" or receipt.get("head_sha") != expected_sha
+            or receipt.get("event") != "workflow_dispatch" or receipt.get("conclusion") != "success"):
+        raise RuntimeError("Provide a successful protected Terragrunt Apply dispatch for this main revision")
+    if APEX in active_names(value):
+        raise RuntimeError("The apex must be withdrawn from the private route inventory")
+    declared_routes()
+    run("python3", "-I", str(ROOT / "scripts/verify-gitops.py"), "--application", "public-tunnel",
+        "--expected-sha", expected_sha, "--deployment", "public-tunnel/cloudflared")
+    legacy = run("kubectl", "-n", "octelium-public", "get", "deployment", "cloudflared", "--ignore-not-found", "-o", "json")
+    if legacy:
+        config = json.loads(run("kubectl", "-n", "octelium-public", "get", "configmap",
+                                "octelium-public-cloudflared", "-o", "json"))["data"]["config.yaml"]
+        hosts = set(re.findall(r'^\s*-\s+hostname:\s*["\']?([*a-z0-9.-]+)', config, re.MULTILINE))
+        if any(host == name or (host.startswith("*.") and name.endswith(host[1:]))
+               for host in hosts for name in NATIVE_NAMES):
+            raise RuntimeError("The old Cloudflare connector still declares native routes")
+        run("python3", "-I", str(ROOT / "scripts/verify-gitops.py"), "--application", "octelium-public",
+            "--expected-sha", expected_sha, "--deployment", "octelium-public/cloudflared")
 
 
 def validate_retirement_evidence(evidence, value, expected_sha):
@@ -410,7 +512,10 @@ def verify_private_dns(value, addresses, resolver_ip):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--retire-private", action="store_true", help="Prepare fixed 26-name public app retirement")
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument("--retire-private", action="store_true", help="Prepare fixed 26-name public app retirement")
+    scope.add_argument("--retire-native", action="store_true", help="Retire fixed Octelium native DNS records")
+    parser.add_argument("--target-names", action="store_true", help="List the fixed native record owners")
     parser.add_argument("--execute", action="store_true", help="Gate retirement on reviewed main and cutover evidence")
     parser.add_argument("--check", action="store_true", help="Read-only live route readiness check")
     parser.add_argument("--baseline-ttl", action="store_true", help="Measure the old maximum authoritative TTL")
@@ -421,33 +526,51 @@ def main():
     parser.add_argument("--evidence", type=Path, help="Private cutover evidence JSON outside this repository")
     args = parser.parse_args()
     value = inventory()
+    retirement = args.retire_private or args.retire_native
+    if args.target_names:
+        if not args.retire_native or args.execute:
+            parser.error("--target-names requires read-only --retire-native")
+        print(json.dumps(NATIVE_NAMES))
+        return
     if args.zone_name_servers is not None:
-        if not args.retire_private or args.execute:
-            parser.error("--zone-name-servers requires read-only --retire-private")
+        if not retirement or args.execute:
+            parser.error("--zone-name-servers requires a read-only retirement scope")
         verify_zone_nameservers(json.loads(args.zone_name_servers))
         return
     if args.inspect_zone or args.current:
-        if not args.retire_private or args.execute or not args.inspect_zone or not args.current:
-            parser.error("--inspect-zone requires --retire-private and --current without --execute")
-        inspect_public_zone(value, json.loads(args.inspect_zone.read_text()), json.loads(args.current.read_text()))
+        if not retirement or args.execute or not args.inspect_zone or not args.current:
+            parser.error("--inspect-zone requires a read-only retirement scope and --current")
+        inspect = inspect_native_zone if args.retire_native else inspect_public_zone
+        inspect(value, json.loads(args.inspect_zone.read_text()), json.loads(args.current.read_text()))
         return
     if args.baseline_ttl:
-        if not args.retire_private or args.execute:
-            parser.error("--baseline-ttl requires a read-only --retire-private call")
-        print(previous_ttl(value))
+        if not retirement or args.execute:
+            parser.error("--baseline-ttl requires a read-only retirement scope")
+        print(previous_ttl(value, NATIVE_NAMES) if args.retire_native else previous_ttl(value))
         return
     if args.execute:
-        if not args.retire_private or not args.expected_sha or not args.evidence:
-            parser.error("--execute requires --retire-private, --expected-sha and --evidence")
+        if not retirement or not args.expected_sha or not args.evidence:
+            parser.error("--execute requires a retirement scope, --expected-sha and --evidence")
         verify_main(args.expected_sha)
         if args.evidence.resolve().is_relative_to(ROOT):
             raise RuntimeError("Keep retirement evidence outside the public repository")
         evidence = json.loads(args.evidence.read_text())
+        if args.retire_native:
+            validate_native_evidence(evidence, args.expected_sha)
+            if previous_ttl(value, NATIVE_NAMES) > evidence["previous_ttl_seconds"]:
+                raise RuntimeError("Current native DNS TTL exceeds the saved baseline")
+            native_cutover(value, evidence, args.expected_sha)
+            return
         resolver_ip = validate_retirement_evidence(evidence, value, args.expected_sha)
         if previous_ttl(value) > evidence["previous_ttl_seconds"]:
             raise RuntimeError("Current public TTL exceeds the saved baseline; capture and review a new baseline")
     elif args.evidence or args.expected_sha:
         parser.error("--evidence and --expected-sha require --execute")
+    if args.retire_native:
+        if args.check:
+            parser.error("--check is available for the original private DNS cutover")
+        print("Fixed five-name native retirement inventory verified")
+        return
     if args.retire_private and not (args.execute or args.check):
         print(f"Fixed 26-name public retirement inventory verified; {len(active_names(value))} private names retained")
         return
