@@ -198,6 +198,32 @@ python3 -I scripts/ci/clickhouse-log-quarantine-test.py
 python3 scripts/ci/gluetun-cpu-profile-check.py
 python3 scripts/ci/deluge-daemon-status-test.py
 python3 -I scripts/ci/deluge-catalog-recovery-test.py
+python3 -I scripts/ci/deluge-restore-verification-test.py
+kubectl kustomize clusters/homelab/apps/deluge |
+  yq ea -o=json -I=0 '[.]' - |
+  jq -e '
+    [.[] | select(.metadata.name == "deluge-config-restore-verification")] as $objects |
+    ($objects[] | select(.kind == "CronJob") | .spec.jobTemplate.spec.template.spec) as $pod |
+    ($objects[] | select(.kind == "NetworkPolicy") | .spec) as $policy |
+    $pod.automountServiceAccountToken == false and
+    ($pod.hostNetwork // false) == false and
+    ($pod.initContainers | map(.name)) == ["isolate-network", "restore-archive", "deluge"] and
+    $pod.initContainers[0].securityContext.capabilities == {"drop": ["ALL"], "add": ["NET_ADMIN"]} and
+    $pod.initContainers[1].securityContext.capabilities.drop == ["ALL"] and
+    $pod.initContainers[2].securityContext.capabilities.drop == ["NET_ADMIN", "NET_RAW"] and
+    $pod.initContainers[2].restartPolicy == "Always" and
+    ($pod.containers | map(.name)) == ["verify"] and
+    $pod.containers[0].securityContext.capabilities.drop == ["ALL"] and
+    ($pod.volumes | map(.persistentVolumeClaim // empty)) == [
+      {"claimName": "deluge-config", "readOnly": true},
+      {"claimName": "deluge-restore-scratch"}
+    ] and
+    ($pod.initContainers[1].volumeMounts | any(.name == "archive" and .readOnly == true)) and
+    (($pod.initContainers[2].volumeMounts + $pod.containers[0].volumeMounts) |
+      all(.name != "archive")) and
+    ($policy.policyTypes | sort) == ["Egress", "Ingress"] and
+    ($policy | (has("egress") or has("ingress")) | not)
+  ' >/dev/null
 python3 scripts/ci/langfuse-staging-check.py
 python3 scripts/ci/openclaw-config-check.py
 python3 scripts/ci/openclaw-assistant-check.py
@@ -1223,7 +1249,7 @@ done <<'EOF'
 .github/workflows/entra-oidc-verify.yml bbbdb8c357cc218504342f2625d881b8a60602f0833219b00ab4d1d4e0f12df6
 .github/workflows/codeql.yml 4a748f0a98e47d440b0b2757b09bd5ef40f3ccb87295cf69170fd40233657b20
 .github/workflows/harbor-core-images.yml 04b550f7dabf2996d43ee5dc6dd429c7dafbc26bcce6e8e0fd9c7e0b4b9083df
-.github/workflows/harbor-mirror.yml a712af78e104f0363895da27bcb815f73570205e0d7d969f4d0c6b1e87c23ff0
+.github/workflows/harbor-mirror.yml 5471f265bc3836e54ab3bffb61a67accc3a48a3431b86b70a8637ee1ab0f5f5d
 .github/workflows/harbor-native-chainguard-receipt-provenance.yml 1fd8b998454b8a2dc438c98bf521eda7deed6039e1706206f040bdf79c6ebd2d
 .github/workflows/harbor-native-chainguard-receipt.yml 578cf0f546ad41d88567aa696e907eff5d195a0565bd538dd2be918cefbf68ea
 .github/workflows/langfuse-postgres-checkpoint.yml 7b028ccb8580e20b1ea2e23e25d1ae1a149cc2c00a79c1e4c1726165f525213d

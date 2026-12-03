@@ -164,6 +164,13 @@ fi
 # Validate the mirror inventory before installing credentials or contacting AWS.
 if [[ "$mode" == mirror ]]; then
   manifest="$mirror_manifest"
+  batch="${HARBOR_MIRROR_BATCH:-}"
+  case "$batch" in
+    "") ;; # Existing callers process their entire inventory.
+    scope) [[ "$mirror_scope" != all ]] || exit 2 ;;
+    [0-7]) [[ "$mirror_scope" == all ]] || exit 2 ;;
+    *) exit 2 ;;
+  esac
   jq --exit-status '
     (keys == ["images"]) and
     (.images | type == "array" and length > 0 and length <= 1000) and
@@ -361,6 +368,17 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+
+if [[ "$mode" == mirror ]]; then
+  # Materialize the work list so a failed read or empty part cannot earn a receipt.
+  if [[ "$batch" =~ ^[0-7]$ ]]; then
+    jq -er --argjson batch "$batch" '
+      .images | to_entries[] | select(.key % 8 == $batch) | .value.source
+    ' "$manifest" >"$scratch/expected-sources"
+  else
+    jq -er '.images[].source' "$manifest" >"$scratch/expected-sources"
+  fi
+fi
 
 # Reuse the declared clientless Octelium Kubernetes CI lane. Kubernetes streams
 # carry image uploads, avoiding the public HTTP Tunnel's request-size limit.
@@ -759,8 +777,10 @@ if [[ "$mode" == mirror ]]; then
       mirror_alias "$tag"
     fi
     printf '%s:%s@%s\n' "$destination" "$tag" "$source_digest" >>"$scratch/verified-digests"
-  done < <(jq --raw-output '.images[].source' "$manifest")
+    printf '%s\n' "$source" >>"$scratch/verified-sources"
+  done <"$scratch/expected-sources"
   mirror_phase="acceptance"
+  cmp "$scratch/expected-sources" "$scratch/verified-sources"
   cat "$scratch/verified-digests" >>"${GITHUB_STEP_SUMMARY:?GITHUB_STEP_SUMMARY is required}"
   exit 0
 fi
