@@ -25,16 +25,39 @@ data:
     from pathlib import Path
     from stat import S_IMODE
     from sys import argv
+    from tempfile import TemporaryDirectory
     from time import monotonic, sleep
+
+    GUEST = (65534, 65534)
 
     def verify_payload(content, attributes, writer, reader, hour):
         # QNAP /homelab maps every client identity to NAS guest.
         owner_mode = (attributes.st_uid, attributes.st_gid, S_IMODE(attributes.st_mode))
-        if owner_mode != (65534, 65534, 0o600):
+        if owner_mode != (*GUEST, 0o600):
             raise RuntimeError("Unexpected payload owner or permissions")
         expected = f"{writer}\n{hour}\n".encode()
         if writer == reader or sha256(content).digest() != sha256(expected).digest():
             raise RuntimeError("Cross-worker payload verification failed")
+
+    def sync_directory(path):
+        descriptor = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
+
+    def verify_private_directory(root):
+        with TemporaryDirectory(prefix=".private-directory-", dir=root) as directory:
+            scratch = Path(directory)
+            pending = scratch / "pending"
+            pending.mkdir(mode=0o700)
+            os.chown(pending, *GUEST)
+            sync_directory(pending)
+            published = pending.rename(scratch / "published")
+            sync_directory(scratch)
+            attributes = published.stat()
+            if (attributes.st_uid, attributes.st_gid, S_IMODE(attributes.st_mode)) != (*GUEST, 0o700):
+                raise RuntimeError("Unexpected private directory owner or permissions")
 
     if __name__ == "__main__":
         os.umask(0o077)
@@ -49,6 +72,8 @@ data:
                 output.flush()
                 os.fsync(output.fileno())
             pending.replace(path)
+            verify_private_directory(path.parent)
+            print(f"Verified private QNAP directory creation, ownership, sync and rename on {node}")
         else:
             until = monotonic() + 180
             while not path.exists():

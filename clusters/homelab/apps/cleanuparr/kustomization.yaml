@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: media
 resources:
 - local-storage.yaml
+- config-pvc.yaml
 - backup-pvc.yaml
 - backup-cronjob.yaml
 - backup-job.yaml

@@ -198,6 +198,32 @@ python3 -I scripts/ci/clickhouse-log-quarantine-test.py
 python3 scripts/ci/gluetun-cpu-profile-check.py
 python3 scripts/ci/deluge-daemon-status-test.py
 python3 -I scripts/ci/deluge-catalog-recovery-test.py
+python3 -I scripts/ci/deluge-restore-verification-test.py
+kubectl kustomize clusters/homelab/apps/deluge |
+  yq ea -o=json -I=0 '[.]' - |
+  jq -e '
+    [.[] | select(.metadata.name == "deluge-config-restore-verification")] as $objects |
+    ($objects[] | select(.kind == "CronJob") | .spec.jobTemplate.spec.template.spec) as $pod |
+    ($objects[] | select(.kind == "NetworkPolicy") | .spec) as $policy |
+    $pod.automountServiceAccountToken == false and
+    ($pod.hostNetwork // false) == false and
+    ($pod.initContainers | map(.name)) == ["isolate-network", "restore-archive", "deluge"] and
+    $pod.initContainers[0].securityContext.capabilities == {"drop": ["ALL"], "add": ["NET_ADMIN"]} and
+    $pod.initContainers[1].securityContext.capabilities.drop == ["ALL"] and
+    $pod.initContainers[2].securityContext.capabilities.drop == ["NET_ADMIN", "NET_RAW"] and
+    $pod.initContainers[2].restartPolicy == "Always" and
+    ($pod.containers | map(.name)) == ["verify"] and
+    $pod.containers[0].securityContext.capabilities.drop == ["ALL"] and
+    ($pod.volumes | map(.persistentVolumeClaim // empty)) == [
+      {"claimName": "deluge-config", "readOnly": true},
+      {"claimName": "deluge-restore-scratch"}
+    ] and
+    ($pod.initContainers[1].volumeMounts | any(.name == "archive" and .readOnly == true)) and
+    (($pod.initContainers[2].volumeMounts + $pod.containers[0].volumeMounts) |
+      all(.name != "archive")) and
+    ($policy.policyTypes | sort) == ["Egress", "Ingress"] and
+    ($policy | (has("egress") or has("ingress")) | not)
+  ' >/dev/null
 python3 scripts/ci/langfuse-staging-check.py
 python3 scripts/ci/openclaw-config-check.py
 python3 scripts/ci/openclaw-assistant-check.py
@@ -491,19 +517,66 @@ kubectl kustomize clusters/homelab/apps/multica |
   ' >/dev/null
 echo "::endgroup::"
 
-echo "::group::Media PostgreSQL backup claim"
+echo "::group::Media PostgreSQL backup and restore verification"
 kubectl kustomize clusters/homelab/apps/media-postgres |
   yq ea -o=json -I=0 '[.]' - |
   jq -e '
     [.[] | select(.kind == "PersistentVolumeClaim" and .metadata.name == "data-media-postgres-0")] as $claims |
     [.[] | select(.kind == "CronJob" and .metadata.name == "media-postgres-backup")] as $backups |
+    [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "media-postgres-backup")] as $backup_policies |
+    [.[] | select(.kind == "CronJob" and .metadata.name == "media-postgres-restore-verification")] as $restores |
+    [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "media-postgres-restore-verification")] as $policies |
+    $backups[0].spec.jobTemplate.spec.template.spec as $backup |
+    $restores[0].spec.jobTemplate.spec.template as $restore |
     ($claims | length) == 1 and
     ($backups | length) == 1 and
+    ($backup_policies | length) == 1 and
     $claims[0].metadata.annotations["argocd.argoproj.io/sync-options"] == "Prune=false,Delete=false" and
     $claims[0].spec.storageClassName == "nfs-default" and
     $claims[0].spec.resources.requests.storage == "20Gi" and
-    any($backups[0].spec.jobTemplate.spec.template.spec.volumes[];
-      .persistentVolumeClaim.claimName == "data-media-postgres-0"
+    [$backup.volumes[].persistentVolumeClaim.claimName | select(. != null)] == ["data-media-postgres-0"] and
+    $backup.nodeSelector == null and
+    any($backup.volumes[]; .secret.secretName == "media-postgres-auth") and
+    any($backup.volumes[]; .name == "work" and .emptyDir.medium == "Memory") and
+    ($backup.containers[0].command[2] | contains("host=media-postgres.media.svc.cluster.local")) and
+    ([$backup_policies[0].spec.egress[].ports[] | [.protocol, .port]] ==
+      [["TCP", 5432], ["UDP", 53], ["TCP", 53]]) and
+    $backup_policies[0].spec.egress[0].to[0].podSelector.matchLabels["app.kubernetes.io/name"] == "media-postgres" and
+    $backup_policies[0].spec.egress[1].to[0].namespaceSelector.matchLabels["kubernetes.io/metadata.name"] == "kube-system" and
+    $backup_policies[0].spec.egress[1].to[0].podSelector.matchLabels["k8s-app"] == "kube-dns" and
+    ($restores | length) == 1 and
+    ($policies | length) == 1 and
+    $restores[0].spec.concurrencyPolicy == "Forbid" and
+    $restore.spec.automountServiceAccountToken == false and
+    $restore.spec.securityContext.runAsUser == 65534 and
+    $restore.spec.securityContext.runAsGroup == 65534 and
+    $restore.spec.nodeSelector["kubernetes.io/hostname"] == "zimaboard-1" and
+    $restore.spec.securityContext.seccompProfile == {"type": "RuntimeDefault"} and
+    ($restore.spec.containers | map(.name)) == ["verify"] and
+    ($restore.spec.initContainers // []) == [] and
+    $restore.spec.containers[0].securityContext.seccompProfile == {
+      "type": "Localhost", "localhostProfile": "profiles/media-postgres-unix-only.json"
+    } and
+    $restore.spec.containers[0].securityContext.capabilities.drop == ["ALL"] and
+    $restore.spec.containers[0].terminationMessagePath == "/root/restore-termination-log" and
+    $restore.spec.containers[0].terminationMessagePolicy == "File" and
+    $restore.spec.containers[0].securityContext.readOnlyRootFilesystem == true and
+    ($restore.spec.volumes | all(has("secret") | not)) and
+    ([$restore.spec.volumes[] | .persistentVolumeClaim // empty] | sort_by(.claimName)) == [
+      {"claimName": "data-media-postgres-0", "readOnly": true},
+      {"claimName": "media-postgres-qnap"}
+    ] and
+    $policies[0].spec.podSelector.matchLabels["app.kubernetes.io/name"] ==
+      $restore.metadata.labels["app.kubernetes.io/name"] and
+    ($policies[0].spec.policyTypes | sort) == ["Egress", "Ingress"] and
+    ($policies[0].spec | (has("egress") or has("ingress")) | not)
+  ' >/dev/null
+kubectl kustomize clusters/homelab/apps/media-postgres-recovery |
+  yq ea -o=json -I=0 '[.]' - |
+  jq -e '
+    any(.[];
+      .kind == "CronJob" and .metadata.name == "media-postgres-restore-verification" and
+      .spec.suspend == true
     )
   ' >/dev/null
 echo "::endgroup::"
@@ -1176,7 +1249,7 @@ done <<'EOF'
 .github/workflows/entra-oidc-verify.yml bbbdb8c357cc218504342f2625d881b8a60602f0833219b00ab4d1d4e0f12df6
 .github/workflows/codeql.yml 4a748f0a98e47d440b0b2757b09bd5ef40f3ccb87295cf69170fd40233657b20
 .github/workflows/harbor-core-images.yml 04b550f7dabf2996d43ee5dc6dd429c7dafbc26bcce6e8e0fd9c7e0b4b9083df
-.github/workflows/harbor-mirror.yml a712af78e104f0363895da27bcb815f73570205e0d7d969f4d0c6b1e87c23ff0
+.github/workflows/harbor-mirror.yml 5471f265bc3836e54ab3bffb61a67accc3a48a3431b86b70a8637ee1ab0f5f5d
 .github/workflows/harbor-native-chainguard-receipt-provenance.yml 1fd8b998454b8a2dc438c98bf521eda7deed6039e1706206f040bdf79c6ebd2d
 .github/workflows/harbor-native-chainguard-receipt.yml 578cf0f546ad41d88567aa696e907eff5d195a0565bd538dd2be918cefbf68ea
 .github/workflows/langfuse-postgres-checkpoint.yml 7b028ccb8580e20b1ea2e23e25d1ae1a149cc2c00a79c1e4c1726165f525213d
@@ -1187,7 +1260,7 @@ done <<'EOF'
 .github/workflows/openclaw-enterprise-model-credential.yml df104c8914cdc9985652389046c788a09395ba650be0f181dfd2bebb4e21ed9f
 .github/workflows/openclaw-enterprise-operations.yml 7dbee4f31068b8106cc290b2d1b98ed92ef7a23046f8d7c3332419388bd5a229
 .github/workflows/openclaw-enterprise-startup.yml 8fc3a709d338571ce50a95d5364b32b372f78cfaea82c891aad18d3b81df2c09
-.github/workflows/platform-maintenance.yml b2f650b4c5bbe444f335db436f84c8f789c10c7454e00e3eefaa0c2e774e5741
+.github/workflows/platform-maintenance.yml 5516bbef3f5806e605d2265e04878fd89b8726075036d62264845fbad462c38a
 .github/workflows/nofx-registry-credential.yml 26f1c1b7d31dece4a1c68c8f14e7b9470a889dc54315ff99f2991367f577e7c5
 .github/workflows/litellm-provider-credential.yml 5beb1f14e97a8f8e0c6d8ac456f4d05fde57d8aa951cbd7dd0017a1a4ba06aaa
 .github/workflows/mastodon-public-dns.yml fe10156af19bbeee6f514f25362be8e7c72481ea8b5e64927a585073c7738dbc

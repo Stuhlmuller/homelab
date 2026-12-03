@@ -1,0 +1,181 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: deluge-restore-scratch
+  namespace: media
+  labels:
+    app.kubernetes.io/name: deluge-config-restore-verification
+    app.kubernetes.io/part-of: homelab-media
+spec:
+  storageClassName: nfs-default
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: deluge-config-restore-verification
+  namespace: media
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    checkov.io/skip1: CKV_K8S_23=The isolated rehearsal uses the same root S6 launcher and a pod-only network firewall.
+    checkov.io/skip2: CKV_K8S_22=The pinned LinuxServer S6 image needs writable container-local runtime paths.
+    checkov.io/skip3: CKV_K8S_25=The isolated firewall init limits NET_ADMIN to this Pod namespace.
+    checkov.io/skip4: CKV_K8S_37=The ordered firewall init is the only container granted NET_ADMIN.
+    checkov.io/skip5: CKV_K8S_40=The S6 launcher sets process UID and GID inside the isolated Pod.
+  labels:
+    app.kubernetes.io/name: deluge-config-restore-verification
+    app.kubernetes.io/part-of: homelab-media
+spec:
+  schedule: "50 3 * * *"
+  timeZone: America/Los_Angeles
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 1800
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata:
+      labels:
+        app.kubernetes.io/name: deluge-config-restore-verification
+    spec:
+      activeDeadlineSeconds: 1800
+      backoffLimit: 0
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: deluge-config-restore-verification
+            app.kubernetes.io/part-of: homelab-media
+        spec:
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          dnsPolicy: None
+          dnsConfig:
+            nameservers: [127.0.0.1]
+          restartPolicy: Never
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: isolate-network
+              image: harbor.stinkyboi.com/mirror/ghcr.io/qdm12/gluetun:v3.41.3@sha256:fa19cc76b2af13d57a8d3dc3066f2ada061b1c761b8aecf989b3877c0486e027
+              command:
+                - /bin/sh
+                - -ec
+                - |
+                  loopback_rules() {
+                    printf '%s\n' '*filter' ':INPUT DROP [0:0]' ':FORWARD DROP [0:0]' ':OUTPUT DROP [0:0]' \
+                      '-A INPUT -i lo -j ACCEPT' '-A OUTPUT -o lo -j ACCEPT' 'COMMIT'
+                  }
+                  loopback_rules | iptables-restore -w 3
+                  loopback_rules | ip6tables-restore -w 3
+              resources:
+                requests: {cpu: 10m, memory: 16Mi}
+                limits: {cpu: 100m, memory: 32Mi}
+              securityContext:
+                runAsUser: 0
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+                  add: [NET_ADMIN]
+              volumeMounts:
+                - {name: firewall-lock, mountPath: /run}
+            - name: restore-archive
+              image: harbor.stinkyboi.com/mirror/docker.io/library/python:3.14.7-alpine3.23@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d
+              command: [python3, -I, /rehearsal/prepare-restore-rehearsal.py]
+              resources:
+                requests: {cpu: 25m, memory: 64Mi}
+                limits: {cpu: 300m, memory: 128Mi}
+              securityContext: &guest
+                runAsUser: 65534
+                runAsGroup: 65534
+                runAsNonRoot: true
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - {name: archive, mountPath: /backup, readOnly: true}
+                - {name: scratch, mountPath: /scratch}
+                - {name: rehearsal, mountPath: /rehearsal, readOnly: true}
+            - name: deluge
+              image: &delugeImage harbor.stinkyboi.com/mirror/lscr.io/linuxserver/deluge:18.04.1@sha256:0ac8716243944d28890565f759c7cedfc9e36a3fd5a827c9d0927abc0c8f97c9
+              restartPolicy: Always
+              command: [/bin/sh, -ec, "exec /bin/sh /rehearsal/run-qnap-deluge.sh >/dev/null 2>&1"]
+              env:
+                - {name: PUID, value: "65534"}
+                - {name: PGID, value: "65534"}
+              resources:
+                requests: {cpu: 450m, memory: 256Mi}
+                limits: {cpu: 600m, memory: 512Mi}
+              securityContext:
+                runAsUser: 0
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: [NET_ADMIN, NET_RAW]
+              volumeMounts:
+                - {name: scratch, mountPath: /config, subPath: config}
+                - {name: downloads, mountPath: /downloads}
+                - {name: catalog-scripts, mountPath: /scripts, readOnly: true}
+                - {name: rehearsal, mountPath: /rehearsal, readOnly: true}
+          containers:
+            - name: verify
+              image: *delugeImage
+              command:
+                - /bin/sh
+                - -ec
+                - |
+                  start="$(date +%s)"
+                  expected="$(cat /config/.rehearsal-torrent-count)"
+                  while [ "$(($(date +%s) - start))" -lt 1500 ]; do
+                    if status="$(timeout 15s python3 -B /scripts/daemon-status.py 2>/dev/null)" &&
+                      printf '%s\n' "$status" | grep -qx "Total torrents: $expected" &&
+                      timeout 5s curl -fsS -o /dev/null http://127.0.0.1:8112/; then
+                      echo "Verified Deluge QNAP restore with $expected torrents and loopback RPC and HTTP in $(($(date +%s) - start)) seconds"
+                      exit 0
+                    fi
+                    sleep 5
+                  done
+                  echo "Deluge QNAP restore did not reach the expected catalog and HTTP health" >&2
+                  exit 1
+              resources:
+                requests: {cpu: 25m, memory: 64Mi}
+                limits: {cpu: 150m, memory: 128Mi}
+              securityContext: *guest
+              volumeMounts:
+                - {name: scratch, mountPath: /config, subPath: config, readOnly: true}
+                - {name: catalog-scripts, mountPath: /scripts, readOnly: true}
+          volumes:
+            - name: firewall-lock
+              emptyDir:
+                medium: Memory
+                sizeLimit: 1Mi
+            - name: archive
+              persistentVolumeClaim:
+                claimName: deluge-config
+                readOnly: true
+            - name: scratch
+              persistentVolumeClaim:
+                claimName: deluge-restore-scratch
+            - name: downloads
+              emptyDir:
+                sizeLimit: 128Mi
+            - name: catalog-scripts
+              configMap:
+                name: deluge-catalog-recovery
+            - name: rehearsal
+              configMap:
+                name: deluge-restore-verification
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deluge-config-restore-verification
+  namespace: media
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: deluge-config-restore-verification
+  policyTypes: [Ingress, Egress]
