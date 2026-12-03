@@ -162,8 +162,19 @@ IaC/homelab/**/terragrunt.values *.hcl
 /.github/workflows/cordium-login-denial.yml
 /.github/workflows/cordium-runner-*.yml
 
-# Retired Cordium bootstrap Application
-/clusters/homelab/apps/cordium/cordium-bootstrap-application.yaml
+# Retired Cordium and private Octelium manifests
+/clusters/homelab/apps/cordium/
+/clusters/homelab/apps/cordium-bootstrap/
+/clusters/homelab/apps/octelium/
+/clusters/homelab/apps/octelium-cluster/
+/clusters/homelab/apps/octelium-enterprise/
+/clusters/homelab/apps/octelium-storage/
+/scripts/ci/cordium-runner-access-test.py
+/scripts/ci/network-policy-octelium-service-inventory-test.py
+/scripts/ci/octelium-console-redirect-check.lua
+/scripts/ci/octelium-restore-drill-test.py
+/scripts/network-policy-octelium-service-inventory.py
+/scripts/octelium-enterprise-package.sh
 
 # Retired Octelium resource-store backup workflow
 /.github/workflows/octelium-rscstore-backup.yml

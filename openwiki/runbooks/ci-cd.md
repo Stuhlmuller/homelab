@@ -10,8 +10,6 @@ sources:
     resource: repo://.github/workflows/cordium-runner-credentials.yml
   - id: openwiki-source-d63f608fcb391d5edcf496e7
     resource: repo://.github/workflows/cordium-runner-images.yml
-  - id: openwiki-source-a793a7dd08d0dc13de84207b
-    resource: repo://.github/workflows/cordium-runner-publish.yml
   - id: openwiki-source-ae9e276e4f1f0876814f04a2
     resource: repo://.github/workflows/harbor-native-chainguard-receipt-provenance.yml
   - id: openwiki-source-2ab88915e37908e92fe8ef01

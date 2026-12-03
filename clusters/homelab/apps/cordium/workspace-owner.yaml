@@ -1,6 +1,0 @@
-# Cordium retains ownership of the generated ConfigMap data.
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: ws-v64
-  namespace: cordium

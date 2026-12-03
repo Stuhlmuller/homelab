@@ -168,7 +168,7 @@ used several 5 MiB or empty requests. Historically, `zimaboard-2` ran
 BestEffort Prometheus and Argo CD components on 1.28 GiB allocatable memory.
 Measure recovered usage, then correct requests, limits, or capacity in
 [`openclaw/values.yaml`](../../clusters/homelab/apps/openclaw/values.yaml),
-[`octelium-enterprise/resources.yaml`](../../clusters/homelab/apps/octelium-enterprise/resources.yaml),
+[`octelium-enterprise/resources.yaml`](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/clusters/homelab/apps/octelium-enterprise/resources.yaml),
 and [`prometheus/values.yaml`](../../clusters/homelab/apps/prometheus/values.yaml).
 Do not invent limits while metrics are unavailable.
 

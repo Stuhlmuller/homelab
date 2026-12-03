@@ -89,7 +89,6 @@ python3 -I scripts/ci/adguard-dns-cutover-test.py
 python3 -I scripts/ci/multica-desktop-connect-test.py
 python3 -I scripts/ci/policy-bot-webhook-test.py
 python3 -I scripts/ci/n8n-github-webhooks-test.py
-python3 -I scripts/ci/cordium-runner-access-test.py
 python3 -I scripts/ci/cordium-ci-retire-test.py
 python3 -I scripts/ci/octelium-service-retire-test.py
 python3 -I scripts/ci/cordium-isolation-check-test.py
@@ -147,7 +146,6 @@ python3 -I scripts/ci/image-rewrite-check.py
 python3 -I scripts/ci/network-policy-inventory-test.py
 python3 -I scripts/ci/network-policy-candidate-report-test.py
 python3 -I scripts/ci/crossplane-retirement-check-test.py
-python3 -I scripts/ci/network-policy-octelium-service-inventory-test.py
 python3 -I scripts/ci/talos-harbor-mirror-credential-test.py
 python3 -I scripts/ci/talos-harbor-mirrors-test.py
 python3 -I scripts/ci/talos-nri-preparation-check-test.py
@@ -155,7 +153,6 @@ python3 -I scripts/ci/talos-nri-preparation-check.py
 python3 -I scripts/ci/talos-nix-builder-seccomp-test.py
 python3 scripts/ci/octelium-tunnel-check-test.py
 python3 -I scripts/ci/octelium-macos-api-carrier-test.py
-python3 scripts/ci/octelium-restore-drill-test.py
 python3 scripts/ci/terragrunt-plan-stage-test.py
 python3 -I scripts/ci/terragrunt-affected-units-test.py
 python3 -I scripts/ci/terragrunt-plan-runner-test.py
@@ -221,16 +218,6 @@ python3 -I scripts/ci/nix-cache-test.py
 
 # Keep the shell fixtures in their own scope with the same generated stack.
 (
-echo "::group::Octelium console login redirect"
-(
-  redirect_source="$(mktemp)"
-  trap 'rm -f "$redirect_source"' EXIT
-  yq -r '.spec.configPatches[0].patch.value.typed_config.inlineCode' \
-    clusters/homelab/apps/octelium-cluster/console-redirect.yaml > "$redirect_source"
-  lua scripts/ci/octelium-console-redirect-check.lua "$redirect_source"
-)
-echo "::endgroup::"
-
 echo "::group::Terragrunt HCL"
 terragrunt hcl fmt --check
 terragrunt --working-dir IaC/homelab/us-west-2 hcl validate
@@ -567,51 +554,6 @@ kubectl kustomize clusters/homelab/apps/media-postgres-recovery |
   ' >/dev/null
 echo "::endgroup::"
 
-echo "::group::Octelium PostgreSQL backup contract"
-kubectl kustomize clusters/homelab/apps/octelium-storage |
-  yq ea -o=json -I=0 '[.]' - |
-  jq -e '
-    [.[] | select(.kind == "CronJob" and .metadata.name == "octelium-postgres-backup")] as $backups |
-    [.[] | select(.kind == "PersistentVolumeClaim" and .metadata.name == "octelium-postgres-backup")] as $claims |
-    [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "octelium-postgres-backup")] as $policies |
-    $backups[0] as $backup |
-    $backup.spec.jobTemplate.spec.template.spec as $pod |
-    $pod.containers[0].command[2] as $script |
-    ($backups | length) == 1 and
-    ($claims | length) == 1 and
-    ($policies | length) == 1 and
-    $backup.spec.schedule == "30 2 * * *" and
-    $backup.spec.timeZone == "Etc/UTC" and
-    $backup.spec.concurrencyPolicy == "Forbid" and
-    $backup.spec.jobTemplate.spec.activeDeadlineSeconds == 3600 and
-    $backup.spec.jobTemplate.spec.backoffLimit == 1 and
-    $pod.automountServiceAccountToken == false and
-    ($script | contains("pg_dumpall")) and
-    ($script | contains("--no-role-passwords")) and
-    ($script | test("(?m)^pg_dump[[:space:]]+\\\\$")) and
-    ($script | contains("--file=\"${partial}/octelium.dump\"")) and
-    ($script | test("(?m)^[[:space:]]+octelium$")) and
-    ($script | contains("pg_restore --list")) and
-    ($script | contains("sha256sum --check")) and
-    ($script | contains("mv \"$partial\" \"$complete\"")) and
-    ($script | contains("-mtime +13")) and
-    any($pod.volumes[];
-      .name == "backup" and
-      .persistentVolumeClaim.claimName == "octelium-postgres-backup"
-    ) and
-    $claims[0].metadata.annotations["argocd.argoproj.io/sync-options"] == "Prune=false,Delete=false" and
-    $claims[0].spec.storageClassName == "nfs-default" and
-    $claims[0].spec.resources.requests.storage == "20Gi" and
-    $policies[0].spec.podSelector.matchLabels["app.kubernetes.io/name"] == "octelium-postgres" and
-    any($policies[0].spec.ingress[];
-      any(.from[];
-        .podSelector.matchLabels["app.kubernetes.io/name"] == "octelium-postgres-backup"
-      ) and
-      any(.ports[]; .protocol == "TCP" and .port == 5432)
-    )
-  ' >/dev/null
-echo "::endgroup::"
-
 echo "::group::DNS NetworkPolicy peers"
 yq -e '.metadata.namespace == "kube-system" and
   (.spec.selector | keys | length) == 1 and
@@ -626,14 +568,13 @@ yq -e '.metadata.namespace == "kube-system" and
 (
   rendered="$(mktemp)"
   trap 'rm -f "$rendered"' EXIT
-  for overlay in cordium harbor mastodon nix-builder nofx public-tunnel; do
+  for overlay in harbor mastodon nix-builder nofx public-tunnel; do
     kubectl kustomize "clusters/homelab/apps/$overlay" >> "$rendered"
     printf '\n---\n' >> "$rendered"
   done
   yq ea -o=json -I=0 '[.]' "$rendered" |
     jq -e '
-      ["octelium/cordium-genesis", "octelium/cordium-cluster-config",
-       "harbor/harbor-postgres-backup", "harbor/harbor-vulnerability-exporter",
+      ["harbor/harbor-postgres-backup", "harbor/harbor-vulnerability-exporter",
        "harbor/harbor-image-signing", "mastodon/mastodon-datastores",
        "nix-builder/nix-builder", "nofx/nofx-frontend",
        "public-tunnel/cloudflared-egress"] as $ids |
@@ -654,148 +595,6 @@ yq -e '.metadata.namespace == "kube-system" and
       )
     ' >/dev/null
 )
-echo "::endgroup::"
-
-echo "::group::Cordium genesis privilege lifecycle"
-terragrunt --log-disable --working-dir IaC/homelab/us-west-2/bootstrap/argocd \
-  render --json --write=false --no-color |
-  jq -er '.inputs.values | select(length == 1) | .[0]' |
-  yq -e '.configs.params."controller.sync.timeout.seconds" == "900"' - >/dev/null
-yq ea -o=json -I=0 '[.]' clusters/homelab/argocd/self-management/appproject.yaml |
-  jq -e '
-    [.[] | select(.kind == "AppProject" and .metadata.name == "homelab")][0].spec as $project |
-    any($project.sourceRepos[]; . == "https://github.com/Stuhlmuller/homelab.git") and
-    any($project.destinations[]; . == {
-      "server": "https://kubernetes.default.svc",
-      "namespace": "argocd"
-    }) and
-    any($project.destinations[]; . == {
-      "server": "https://kubernetes.default.svc",
-      "namespace": "octelium"
-    }) and
-    any($project.clusterResourceWhitelist[]; . == {
-      "group": "rbac.authorization.k8s.io",
-      "kind": "ClusterRole"
-    }) and
-    any($project.clusterResourceWhitelist[]; . == {
-      "group": "rbac.authorization.k8s.io",
-      "kind": "ClusterRoleBinding"
-    })
-  ' >/dev/null
-kubectl kustomize clusters/homelab/apps/cordium |
-  yq ea -o=json -I=0 '[.]' - |
-  jq -e '
-    [.[] | select(.kind == "Application" and .metadata.name == "cordium-bootstrap")] as $bootstrap_apps |
-    [.[] | select(.kind == "NetworkPolicy" and (.metadata.name == "cordium-genesis" or .metadata.name == "cordium-cluster-config"))] as $bootstrap_policies |
-    [.[] | select(.kind == "ExternalSecret" and .metadata.name == "cordium-agent-auth")] as $bootstrap_secrets |
-    [.[] | select(.kind == "DaemonSet" and .metadata.name == "cordium-user-namespace-sysctl")] as $bootstrap_hosts |
-    [.[] | select(
-      (.kind == "Job" and (.metadata.name == "cordium-genesis" or .metadata.name == "cordium-genesis-cleanup" or .metadata.name == "cordium-cluster-config")) or
-      ((.kind == "ServiceAccount" or .kind == "ClusterRole" or .kind == "ClusterRoleBinding") and .metadata.name == "cordium-genesis")
-    )] as $misowned_bootstrap |
-    ($bootstrap_apps | length) == 0 and
-    ($bootstrap_policies | length) == 2 and
-    all($bootstrap_policies[]; .metadata.annotations["argocd.argoproj.io/sync-wave"] == null) and
-    ($bootstrap_secrets | length) == 1 and
-    $bootstrap_secrets[0].metadata.annotations["argocd.argoproj.io/sync-wave"] == null and
-    ($bootstrap_hosts | length) == 1 and
-    $bootstrap_hosts[0].metadata.annotations["argocd.argoproj.io/sync-wave"] == null and
-    ($misowned_bootstrap | length) == 0
-  ' >/dev/null
-kubectl kustomize clusters/homelab/apps/cordium-bootstrap |
-  yq ea -o=json -I=0 '[.]' - |
-  jq -e '
-    [.[] | select(
-      .metadata.name == "cordium-genesis" and
-      (.kind == "ServiceAccount" or .kind == "ClusterRole" or .kind == "ClusterRoleBinding")
-    )] as $bootstrap |
-    [.[] | select(.kind == "ServiceAccount" and .metadata.name == "cordium-genesis-cleanup")] as $cleanup_service_accounts |
-    [.[] | select(.kind == "Role" and .metadata.name == "cordium-genesis-cleanup")] as $cleanup_roles |
-    [.[] | select(.kind == "RoleBinding" and .metadata.name == "cordium-genesis-cleanup")] as $cleanup_role_bindings |
-    [.[] | select(.kind == "ClusterRole" and .metadata.name == "cordium-genesis-cleanup")] as $cleanup_cluster_roles |
-    [.[] | select(.kind == "ClusterRoleBinding" and .metadata.name == "cordium-genesis-cleanup")] as $cleanup_cluster_role_bindings |
-    [.[] | select(.kind == "Job" and .metadata.name == "cordium-genesis")] as $genesis_jobs |
-    [.[] | select(.kind == "Job" and .metadata.name == "cordium-genesis-cleanup")] as $cleanup_jobs |
-    [.[] | select(.kind == "Job" and .metadata.name == "cordium-cluster-config")] as $cluster_config_jobs |
-    [.[] | select(.kind == "ConfigMap" and (.metadata.name | startswith("cordium-cluster-config-")))] as $cluster_configs |
-    [.[] | select(.kind == "Application" or .kind == "NetworkPolicy" or .kind == "ExternalSecret" or .kind == "DaemonSet")] as $misowned_prerequisites |
-    ($bootstrap | length) == 3 and
-    all($bootstrap[];
-      .metadata.annotations["argocd.argoproj.io/hook"] == "PostSync" and
-      .metadata.annotations["argocd.argoproj.io/hook-delete-policy"] == "BeforeHookCreation" and
-      .metadata.annotations["argocd.argoproj.io/sync-wave"] == "-1"
-    ) and
-    ($cleanup_service_accounts | length) == 1 and
-    $cleanup_service_accounts[0].automountServiceAccountToken == false and
-    $cleanup_service_accounts[0].metadata.annotations["homelab.rst.io/cordium-genesis-revision"] ==
-      $genesis_jobs[0].metadata.annotations["homelab.rst.io/cordium-genesis-revision"] and
-    $genesis_jobs[0].spec.template.metadata.annotations["homelab.rst.io/cordium-genesis-revision"] ==
-      $genesis_jobs[0].metadata.annotations["homelab.rst.io/cordium-genesis-revision"] and
-    ($cleanup_roles | length) == 1 and
-    $cleanup_roles[0].rules == [{
-      "apiGroups": [""],
-      "resources": ["serviceaccounts"],
-      "resourceNames": ["cordium-genesis"],
-      "verbs": ["delete"]
-    }] and
-    ($cleanup_role_bindings | length) == 1 and
-    $cleanup_role_bindings[0].roleRef == {
-      "apiGroup": "rbac.authorization.k8s.io",
-      "kind": "Role",
-      "name": "cordium-genesis-cleanup"
-    } and
-    $cleanup_role_bindings[0].subjects == [{
-      "kind": "ServiceAccount",
-      "name": "cordium-genesis-cleanup",
-      "namespace": "octelium"
-    }] and
-    ($cleanup_cluster_roles | length) == 1 and
-    $cleanup_cluster_roles[0].rules == [{
-      "apiGroups": ["rbac.authorization.k8s.io"],
-      "resources": ["clusterroles", "clusterrolebindings"],
-      "resourceNames": ["cordium-genesis"],
-      "verbs": ["delete"]
-    }] and
-    ($cleanup_cluster_role_bindings | length) == 1 and
-    $cleanup_cluster_role_bindings[0].roleRef == {
-      "apiGroup": "rbac.authorization.k8s.io",
-      "kind": "ClusterRole",
-      "name": "cordium-genesis-cleanup"
-    } and
-    $cleanup_cluster_role_bindings[0].subjects == [{
-      "kind": "ServiceAccount",
-      "name": "cordium-genesis-cleanup",
-      "namespace": "octelium"
-    }] and
-    ($genesis_jobs | length) == 1 and
-    $genesis_jobs[0].metadata.annotations["argocd.argoproj.io/hook"] == "PostSync" and
-    $genesis_jobs[0].metadata.annotations["argocd.argoproj.io/sync-wave"] == "0" and
-    $genesis_jobs[0].spec.activeDeadlineSeconds == 720 and
-    ($cleanup_jobs | length) == 1 and
-    $cleanup_jobs[0].metadata.annotations["argocd.argoproj.io/hook"] == "PostSync,SyncFail" and
-    $cleanup_jobs[0].metadata.annotations["argocd.argoproj.io/hook-delete-policy"] == "BeforeHookCreation,HookSucceeded" and
-    $cleanup_jobs[0].metadata.annotations["argocd.argoproj.io/sync-wave"] == "1" and
-    $cleanup_jobs[0].spec.activeDeadlineSeconds == 120 and
-    $cleanup_jobs[0].spec.template.spec.serviceAccountName == "cordium-genesis-cleanup" and
-    $cleanup_jobs[0].spec.template.spec.automountServiceAccountToken == true and
-    ($cluster_config_jobs | length) == 1 and
-    $cluster_config_jobs[0].metadata.annotations["argocd.argoproj.io/hook"] == "PostSync" and
-    $cluster_config_jobs[0].metadata.annotations["argocd.argoproj.io/sync-wave"] == "1" and
-    ($cluster_configs | length) == 1 and
-    $cluster_configs[0].metadata.annotations["homelab.rst.io/cordium-cluster-config-revision"] == "20260905" and
-    ($misowned_prerequisites | length) == 0 and
-    ($cleanup_jobs[0].spec.template.spec.containers[0] | has("command") | not) and
-    $cleanup_jobs[0].spec.template.spec.containers[0].args == [
-      "delete",
-      "clusterrolebinding.rbac.authorization.k8s.io/cordium-genesis",
-      "clusterrole.rbac.authorization.k8s.io/cordium-genesis",
-      "serviceaccount/cordium-genesis",
-      "--namespace=octelium",
-      "--ignore-not-found=true",
-      "--wait=false",
-      "--cache-dir=/tmp/kubectl-cache"
-    ]
-  ' >/dev/null
 echo "::endgroup::"
 
 echo "::group::Prowlarr config normalization"

@@ -1,13 +1,11 @@
-"""Exercise the pinned XERJ release against the actual Octelium manifest."""
+"""Exercise the pinned XERJ release against structured Kubernetes YAML."""
 
 import json
 import os
 import signal
 import socket
-import sys
 import time
 from pathlib import Path
-from shutil import copyfile
 from subprocess import DEVNULL, Popen, run
 from tempfile import TemporaryDirectory
 from urllib.error import URLError
@@ -54,10 +52,24 @@ def mcp_search(workspace, environment, index, field):
     return replies[2]
 
 
-def check(manifest, workspace):
-    fixture = workspace / "source/clusters/homelab/apps/octelium-enterprise/resources.yaml"
+def check(workspace):
+    fixture = workspace / "source/clusters/homelab/apps/fixture/resources.yaml"
     fixture.parent.mkdir(parents=True)
-    copyfile(manifest, fixture)
+    manifest = """apiVersion: v1
+kind: ConfigMap
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "{index}"
+  name: fixture-{index}
+  namespace: ci
+data:
+  description: {description}
+"""
+    # Keep the input large enough for autoindex to sample structured YAML records.
+    fixture.write_text("---\n".join(
+        manifest.format(index=index, description="example " * 230)
+        for index in range(1, 35)
+    ))
 
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
@@ -108,7 +120,7 @@ def check(manifest, workspace):
                 check=True,
             )
             assert search(url, key, "autoindex-catalog", {"size": 1}), "missing committed catalog"
-            field = "metadata_annotations_octelium.com/last-upgrade"
+            field = "metadata_annotations_argocd.argoproj.io/sync-wave"
             index = f"{prefix}-clusters-homelab"
             hits = search(
                 url, key, index,
@@ -143,4 +155,4 @@ def check(manifest, workspace):
 
 
 with TemporaryDirectory(prefix="xerj-autoindex-") as directory:
-    check(Path(sys.argv[1]), Path(directory))
+    check(Path(directory))

@@ -4,8 +4,6 @@ title: "Workload Inventory"
 description: "Application namespaces, GitOps paths, dependencies, state contracts and runtime readiness boundaries."
 tags: [workloads, argocd, inventory]
 sources:
-  - id: openwiki-source-e82cbcffb5df1a3ee146efb1
-    resource: repo://.cordium/runner-pool.json
   - id: openwiki-source-a1af3dbae268cb4278427934
     resource: repo://.github/workflows/harbor-native-chainguard-receipt.yml
   - id: openwiki-source-db6cf97d787f19eab7b1a68b
@@ -14,12 +12,6 @@ sources:
     resource: repo://builds/openclaw-enterprise/build-operator.sh
   - id: openwiki-source-53c124f58f39a2d917f17aaa
     resource: repo://clusters/homelab/apps/cert-manager/values-v1.20.3.yaml
-  - id: openwiki-source-d9e93037542f56be8db8a431
-    resource: repo://clusters/homelab/apps/cordium-bootstrap/generated-networkpolicies.json
-  - id: openwiki-source-89de10646bdbebfd3e1ed075
-    resource: repo://clusters/homelab/apps/cordium/kustomization.yaml
-  - id: openwiki-source-812216982d0b6a887bf09651
-    resource: repo://clusters/homelab/apps/cordium/networkpolicy.yaml
   - id: openwiki-source-efd15335758af38c6e6af9ab
     resource: repo://clusters/homelab/apps/deluge/daemon-status.py
   - id: openwiki-source-653e94c230cb8a02b742f512
@@ -52,14 +44,10 @@ sources:
     resource: repo://clusters/homelab/apps/mastodon/workloads.yaml
   - id: openwiki-source-5eb041b69ecfffa36cf7ffbb
     resource: repo://clusters/homelab/apps/n8n/values.yaml
-  - id: openwiki-source-06c51d450592da5906a7761d
-    resource: repo://clusters/homelab/apps/octelium-enterprise/generated-networkpolicies.json
   - id: openwiki-source-eb9ba8868bbd263b0cd40e71
     resource: repo://clusters/homelab/apps/octelium-public/configmap.yaml
   - id: openwiki-source-92921fc2790f07b9b1a48bd3
     resource: repo://clusters/homelab/apps/octelium-public/networkpolicy.yaml
-  - id: openwiki-source-f8f5d3b6cb788d6762c27993
-    resource: repo://clusters/homelab/apps/octelium/generated-networkpolicies.json
   - id: openwiki-source-3cae87753a0e502a1e05c1f3
     resource: repo://clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh
   - id: openwiki-source-584942349e9deaf323c58e09
@@ -439,11 +427,11 @@ download. The protected resume passed the copy stage, while boot remains
 unproven. Private restore diagnostics stay outside this
 wiki.
 
-The [Cordium Genesis expected-spec fixture](../../clusters/homelab/apps/cordium-bootstrap/generated-networkpolicies.json)
+The [Cordium Genesis expected-spec fixture](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/clusters/homelab/apps/cordium-bootstrap/generated-networkpolicies.json)
 binds three complete source-reviewed policy shapes at pinned `v0.12.7`. The
-[Octelium Genesis expected-spec fixture](../../clusters/homelab/apps/octelium/generated-networkpolicies.json)
+[Octelium Genesis expected-spec fixture](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/clusters/homelab/apps/octelium/generated-networkpolicies.json)
 binds four more at pinned `v0.35.0`. The
-[Octelium Enterprise expected-spec fixture](../../clusters/homelab/apps/octelium-enterprise/generated-networkpolicies.json)
+[Octelium Enterprise expected-spec fixture](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/clusters/homelab/apps/octelium-enterprise/generated-networkpolicies.json)
 binds the remaining ten. All 17 complete generated policy specs are source-bound.
 These fixtures are read-only inventory inputs, not deployed
 policies or verified generator-binary renders. `ws-main` and Octelium

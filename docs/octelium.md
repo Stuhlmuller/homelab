@@ -9,12 +9,14 @@ until a separate retirement. Follow the
 [ordered cutover](../clusters/homelab/apps/traefik/CUTOVER.md); DNS changes,
 Mac migration, and CI/native transport changes have separate acceptance gates.
 
-This guide retains the existing Octelium catalog, credentials, bootstrap, and
-carrier recovery procedures until replacement acceptance. Their presence does
-not authorize restoring public Tunnel DNS. Cordium and its required Octelium
-control plane remain; retiring other native resources is a separate change.
+The private Octelium and Cordium workloads were retired. The remaining public routes
+use the [shared public tunnel](../clusters/homelab/apps/public-tunnel).
+The catalog, bootstrap and client commands below describe the former installation.
+The [retirement runbook](../openwiki/runbooks/octelium.md#application-retirement)
+records the teardown and identifies the retained workspace and backup data.
 
-## Current Model
+
+## Former Model
 
 The following catalog model describes the retained legacy resources during
 cutover. The [network guide](networking-tailnet-ingress.md) owns the target
