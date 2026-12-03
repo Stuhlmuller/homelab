@@ -812,6 +812,13 @@ dumps use a separate 30 GiB NAS claim with 14-day retention. NAS media and
 backups share a failure domain; they are not independent disaster recovery.
 Preserve the database, media and stable encryption/signing keys during rollback.
 
+`mastodon-redis-data` is the separate QNAP target claim for the Redis
+migration. Redis continues to mount its local claim during provisioning.
+Before switching, fence Mastodon clients and the Redis writer through
+GitOps, then verify an independent backup and restore the complete Redis 7
+AOF directory and manifest. Validate replay with the same Redis image and
+verify Mastodon queues and request paths before retiring the original claim.
+
 The [isolated verifier](../../clusters/homelab/apps/mastodon/restore-verification-cronjob.yaml)
 is declared at 03:35 America/Los_Angeles after the nightly backup window.
 Kustomize copies its template into `mastodon-restore-verification-v2` for
