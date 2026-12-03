@@ -125,6 +125,10 @@ for parameter in \
   '/homelab/deluge/vpn/wireguard-private-key' \
   '/homelab/deluge/vpn/wireguard-public-key' \
   '/homelab/octelium/cloudflare-zone-settings-token' \
+  '/homelab/octelium/client-auth-token' \
+  '/homelab/octelium/postgres-password' \
+  '/homelab/octelium/redis-password' \
+  '/homelab/cordium/agent-auth-token' \
   '/homelab/argocd-image-updater/github-app/id' \
   '/homelab/argocd-image-updater/github-app/installation-id' \
   '/homelab/argocd-image-updater/github-app/private-key' \
