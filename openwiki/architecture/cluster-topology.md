@@ -383,8 +383,9 @@ off. The standalone node migration manifest is outside the Application's
 sources. Use the [Cilium rollout checkpoints](../../clusters/homelab/platform/cilium/README.md#rollout-checkpoints)
 to qualify live activation and node cutover separately. The protected route
 preflight runs in the existing Cilium migration workflow. It uses the
-production Tailscale CI identity and keeps revision-bound route evidence in
-a private receipt.
+scoped production Tailscale CI identity for Kubernetes and authenticates
+directly to the Talos control plane over the verified Tailscale subnet route.
+It keeps revision-bound route evidence in a private receipt.
 
 ## Canonical Endpoints
 

@@ -152,6 +152,9 @@ class PlatformStageTests(unittest.TestCase):
             ("unprotected event", "github.event_name == 'workflow_dispatch'", "github.event_name == 'pull_request'"),
             ("missing source checks", "needs: preflight-checks", "needs: []"),
             ("mutable stage", "RUN_STAGE: cilium-route-preflight", "RUN_STAGE: cilium-evacuate-worker"),
+            ("wrong Tailnet identity", "tags: tag:homelab-ci-apply", "tags: tag:homelab-ci-plan"),
+            ("unscoped subnet routes", "sudo tailscale set --accept-routes=false",
+             "sudo tailscale set --accept-routes=true"),
         )
         with tempfile.TemporaryDirectory() as directory:
             candidate = Path(directory) / workflow.name
@@ -172,6 +175,8 @@ class PlatformStageTests(unittest.TestCase):
         self.assertIn('read_talos_routes "$node" "$address"', body)
         self.assertIn("get routes -o json", helper)
         self.assertIn("cilium-route-preflight.py", body)
+        self.assertIn('endpoint="$(jq -er .expectedStart.nodes.acer.address "$config")"', body)
+        self.assertNotIn("protectedTalosEndpoint", body)
         self.assertNotRegex(body + helper, r"kubectl\s+(apply|patch|delete|drain)|talosctl.*(reboot|apply-config)")
 
     def test_cilium_route_preflight_rejects_overlap_and_missing_nodes(self):
@@ -270,7 +275,7 @@ cleanup() { touch "$work/cleaned"; }
     def test_cilium_route_preflight_identifies_inventory_failure_without_recording_stderr(self):
         source = STAGE.read_text()
         functions = []
-        for start in ("connect_talos() {", "finish_cilium_preflight() {"):
+        for start in ("connect_cilium_preflight() {", "finish_cilium_preflight() {"):
             functions.append(start + source.split(start, 1)[1].split("\n}\n", 1)[0] + "\n}")
         body = source.split("  cilium-route-preflight)\n", 1)[1].split("    ;;", 1)[0]
         fixture = """
@@ -282,11 +287,11 @@ fixture_phase="$3"
 stage=cilium-route-preflight
 GITHUB_RUN_ATTEMPT=1
 GITHUB_RUN_ID=123
-unset OCTELIUM_AUTH_TOKEN OCE_OCTELIUM_CLIENT_AUTH_TOKEN OCE_TALOSCONFIG_B64
+unset OCE_TALOSCONFIG_B64
 retain_result() { cat "$1"; }
 cleanup() { :; }
 if [[ "$fixture_phase" != transport-inputs ]]; then
-  connect_talos() { :; }
+  connect_cilium_preflight() { :; }
 fi
 kubectl() {
   case "$*" in
@@ -310,6 +315,33 @@ kubectl() {
                 self.assertEqual((receipt["phase"], receipt["exitCode"], receipt["detail"]),
                                  (phase, status, ""))
 
+    def test_cilium_preflight_verifies_kubernetes_before_accepting_subnet_route(self):
+        start = "connect_cilium_preflight() {"
+        helper = start + STAGE.read_text().split(start, 1)[1].split("\n}\n", 1)[0] + "\n}"
+        fixture = """
+set -euo pipefail
+work="$1"
+identity_status="$2"
+OCE_TALOSCONFIG_B64=Zml4dHVyZQ==
+bash() { [[ "$*" == "scripts/ci/install-kubeconfig.sh --tailscale" ]]; }
+python3() {
+  [[ "$*" == "-I scripts/ci/tailscale-access-check.py apply" ]]
+  printf '%s\\n' identity
+  return "$identity_status"
+}
+enable_cilium_gateway_route() { printf '%s\\n' route; }
+connect_cilium_preflight
+"""
+        for status, trace in ((0, ["identity", "route"]), (27, ["identity"])):
+            with self.subTest(status=status), tempfile.TemporaryDirectory() as directory:
+                result = subprocess.run(
+                    ["bash", "-c", helper + "\n" + fixture, "test", directory, str(status)],
+                    capture_output=True, text=True, check=False, timeout=10,
+                )
+                self.assertEqual(result.returncode, status, result.stderr)
+                self.assertEqual(result.stdout.splitlines(), trace)
+                self.assertEqual((Path(directory) / "talosconfig").exists(), status == 0)
+
     def test_native_gateway_subnet_is_limited_to_reviewed_router_and_routes(self):
         source = STAGE.read_text()
         helper = "enable_cilium_gateway_route() {" + source.split("enable_cilium_gateway_route() {", 1)[1].split("\n}\n", 1)[0] + "\n}"
@@ -319,7 +351,8 @@ RUNNER_TEMP="$1"
 work="$1"
 config="$2"
 sudo() {
-  shift 2
+  [[ "$1" == tailscale ]]
+  shift
   echo "$1" >>"$RUNNER_TEMP/trace"
   case "$1" in
     status) cat "$RUNNER_TEMP/status.json";;
@@ -360,7 +393,8 @@ enable_cilium_gateway_route
                 self.assertEqual(result.returncode == 0, expected, result.stderr)
                 trace = (Path(tmp) / "trace").read_text().splitlines()
                 if expected:
-                    self.assertEqual(trace, ["status", "ping", "set", "route 10.1.0.200", "route 10.1.0.201"])
+                    self.assertEqual(trace, ["status", "ping", "set", "route 10.1.0.199", "route 10.1.0.200",
+                                             "route 10.1.0.201", "route 10.1.0.202"])
                 elif name != "wrong device":
                     self.assertNotIn("set", trace)
                 diagnostic = Path(tmp) / "cilium-route-check.log"
@@ -380,7 +414,6 @@ enable_cilium_gateway_route
                     })
                 else:
                     self.assertFalse(diagnostic.exists())
-        self.assertIn('if [[ "$stage" == cilium-route-preflight ]]; then\n      enable_cilium_gateway_route', source)
 
     def test_talos_route_read_preserves_exit_code_and_redacts_transport_errors(self):
         source = STAGE.read_text()

@@ -106,6 +106,7 @@ deny contains msg if {
 
 deny contains msg if {
 	live_homelab_workflow
+	not approved_cilium_route_preflight
 	not approved_tailnet_harbor_mirror
 	not approved_tailnet_kubernetes_workflow
 	not approved_tailnet_harbor_publishers
@@ -116,6 +117,7 @@ deny contains msg if {
 
 deny contains msg if {
 	live_homelab_workflow
+	not approved_cilium_route_preflight
 	not approved_tailnet_harbor_mirror
 	not approved_tailnet_kubernetes_workflow
 	not approved_tailnet_harbor_publishers
@@ -386,7 +388,7 @@ if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
 set -euo pipefail
 umask 077
 talosctl version --client >/dev/null
-sha256sum --check --status <<<'accf63d21237a5d5383615050b88a3add7c81f529b3464fa10ef42c8c3e3a9bc  scripts/ci/platform-maintenance-stage.sh'
+sha256sum --check --status <<<'736c7a5154846d7312755f87142e6dd8f14a690bf1cb204e5a876269a27d7586  scripts/ci/platform-maintenance-stage.sh'
 bash scripts/ci/platform-maintenance-stage.sh
 EOF
 then
@@ -1313,7 +1315,7 @@ approved_cilium_route_preflight if {
 	input.name == "Cilium migration trial"
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "1683ecca1d5f4339e1eaccd6e30a70e380bdc977adcfd36f291f9dd39f317456"
+	crypto.sha256(json.marshal(canonical)) == "58f5cb76b2590510fbb9c4ea2a753adeabe54b4932435190aaf22392d050d3f1"
 }
 
 deny contains "Cilium route preflight requires the exact reviewed read-only production dispatch contract" if {
