@@ -543,12 +543,10 @@ homelab-octelium-public`. This retained tunnel supports legacy callers only
   protected targeted Terragrunt apply copies the existing tunnel identity
   through ephemeral reads and write-only SecureStrings. Its ExternalSecret
   reads the new paths while the legacy connector continues using the originals.
-  Octelium portal login uses Microsoft Entra OIDC. The Entra application is
-  managed by `IaC/homelab/us-west-2/apps/octelium/azuread` and writes generated
-  client material to `/homelab/octelium/entra/*`; these values are copied into
-  the Octelium native Secret `entra-oidc-client-secret` and IdentityProvider
-  `entra` by `scripts/octelium-entra-oidc.sh`. HUMAN user Entra identifiers are
-  runtime mappings and must not be committed to the public repo.
+  Octelium portal login previously used Microsoft Entra OIDC. Its existing
+  `IaC/homelab/us-west-2/apps/octelium/azuread` unit retires the dedicated
+  application and password after native retirement. Four SecureString
+  parameters keep their state addresses and values for retention.
   GitHub Actions uses a separate Octelium workload credential for User
   `homelab-ci`, Policy `homelab-ci-kubernetes-api-access`, and Service
   `kubernetes-api-ci`. Store the credential only as GitHub environment
