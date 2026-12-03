@@ -69,6 +69,32 @@ test("explicit retired ownership pauses in place and preserves historical record
     assert.deepEqual(client.writes.map(([event]) => event), ["pauseMonitor"]);
     client.writes = []; await adapter.reconcile(client, retiredCatalog, "password"); assert.deepEqual(client.writes, []);
 });
+test("Octelium and Cordium catalog upgrade pauses the five existing monitors", async () => {
+    const candidate = require("../../clusters/homelab/apps/uptime-kuma/monitors.json");
+    const retiredApps = new Set(["cordium", "octelium", "octelium-cluster", "octelium-enterprise", "octelium-storage"]);
+    const retiredKeys = new Set([...retiredApps].map(id => `${id}-workloads`));
+    const apps = candidate.apps.filter(app => retiredApps.has(app.id));
+    assert.equal(apps.length, retiredApps.size);
+    for (const app of apps) {
+        assert.equal(app.lifecycle, "retired");
+        assert.deepEqual(app.monitorIds, [`${app.id}-workloads`]);
+    }
+    const before = candidate.monitors.map((entry, index) => ({
+        ...adapter.projection(entry), id: index + 1,
+        active: retiredKeys.has(entry.key) || entry.enabled,
+        heartbeatHistory: [{ status: 1 }],
+    }));
+    const retiredIds = candidate.monitors.flatMap((entry, index) => retiredKeys.has(entry.key) ? [index + 1] : []);
+    assert.equal(retiredIds.length, retiredKeys.size);
+    const client = new Fake(before);
+    await adapter.reconcile(client, candidate, "password");
+    assert.deepEqual(client.writes, retiredIds.map(id => ["pauseMonitor", [id]]));
+    assert.deepEqual(client.records, before.map(record =>
+        retiredIds.includes(record.id) ? { ...record, active: false } : record));
+    client.writes = [];
+    await adapter.reconcile(client, candidate, "password");
+    assert.deepEqual(client.writes, []);
+});
 test("unrecorded retirement and disabled authentication fail closed", async () => {
     const client = new Fake([{ ...adapter.projection(monitor), id: 1 }]);
     await assert.rejects(adapter.reconcile(client, { ...catalog, monitors: [] }, "password"), /unrecorded-retirement/); assert.equal(client.writes.length, 0);

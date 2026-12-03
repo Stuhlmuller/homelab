@@ -110,9 +110,9 @@
     },
     {
       "id": "cordium",
-      "lifecycle": "active",
-      "source": "IaC/homelab/us-west-2/apps/cordium/stack.hcl",
-      "reason": "Current source-owned running service; exact workload readiness is covered with fresh source metrics.",
+      "lifecycle": "retired",
+      "source": "docs/octelium.md",
+      "reason": "Cordium runtime registration retired. Workspace claims are retained for recovery.",
       "monitorIds": [
         "cordium-workloads"
       ]
@@ -360,27 +360,27 @@
     },
     {
       "id": "octelium",
-      "lifecycle": "active",
-      "source": "IaC/homelab/us-west-2/apps/octelium/stack.hcl",
-      "reason": "Current source-owned running service; exact workload readiness is covered with fresh source metrics.",
+      "lifecycle": "retired",
+      "source": "docs/octelium.md",
+      "reason": "Legacy Octelium client bridge retired after replacement access is available.",
       "monitorIds": [
         "octelium-workloads"
       ]
     },
     {
       "id": "octelium-cluster",
-      "lifecycle": "active",
-      "source": "IaC/homelab/us-west-2/apps/octelium-cluster/stack.hcl",
-      "reason": "Current source-owned running service; exact workload readiness is covered with fresh source metrics.",
+      "lifecycle": "retired",
+      "source": "docs/octelium.md",
+      "reason": "Native Octelium cluster registration retired after legacy access paths were withdrawn.",
       "monitorIds": [
         "octelium-cluster-workloads"
       ]
     },
     {
       "id": "octelium-enterprise",
-      "lifecycle": "active",
-      "source": "IaC/homelab/us-west-2/apps/octelium-enterprise/stack.hcl",
-      "reason": "Current source-owned running service; exact workload readiness is covered with fresh source metrics.",
+      "lifecycle": "retired",
+      "source": "docs/octelium.md",
+      "reason": "Octelium Enterprise registration retired ahead of native cluster teardown.",
       "monitorIds": [
         "octelium-enterprise-workloads"
       ]
@@ -396,9 +396,9 @@
     },
     {
       "id": "octelium-storage",
-      "lifecycle": "active",
-      "source": "IaC/homelab/us-west-2/apps/octelium-storage/stack.hcl",
-      "reason": "Current source-owned running service; exact workload readiness is covered with fresh source metrics.",
+      "lifecycle": "retired",
+      "source": "docs/octelium.md",
+      "reason": "Octelium storage registration retired after native shutdown. Volume data is retained.",
       "monitorIds": [
         "octelium-storage-workloads"
       ]
@@ -1062,7 +1062,7 @@
     "intervalSeconds": 60,
     "timeoutSeconds": 10,
     "retries": 1,
-    "enabled": true,
+    "enabled": false,
     "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
     "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
     "sourceSignals": [
@@ -2438,7 +2438,7 @@
     "intervalSeconds": 60,
     "timeoutSeconds": 10,
     "retries": 1,
-    "enabled": true,
+    "enabled": false,
     "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
     "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
     "sourceSignals": [
@@ -2481,7 +2481,7 @@
     "intervalSeconds": 60,
     "timeoutSeconds": 10,
     "retries": 1,
-    "enabled": true,
+    "enabled": false,
     "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
     "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
     "sourceSignals": [
@@ -2543,7 +2543,7 @@
     "intervalSeconds": 60,
     "timeoutSeconds": 10,
     "retries": 1,
-    "enabled": true,
+    "enabled": false,
     "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
     "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
     "sourceSignals": [
@@ -2842,7 +2842,7 @@
     "intervalSeconds": 60,
     "timeoutSeconds": 10,
     "retries": 1,
-    "enabled": true,
+    "enabled": false,
     "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
     "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
     "sourceSignals": [

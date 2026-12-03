@@ -935,6 +935,11 @@ that should use the replacement. Remove the `cordium-local` provisioner only
 after no PVC references it.
 
 <!-- uptime-kuma-retired: cordium-bootstrap -->
+<!-- uptime-kuma-retired: cordium -->
+<!-- uptime-kuma-retired: octelium -->
+<!-- uptime-kuma-retired: octelium-cluster -->
+<!-- uptime-kuma-retired: octelium-enterprise -->
+<!-- uptime-kuma-retired: octelium-storage -->
 
 The Cordium parent source omits the bootstrap Application for retirement.
 Argo CD prunes the child and its tracked bootstrap resources through the
