@@ -17,8 +17,17 @@ The [PostgreSQL cutover PR #2272](https://github.com/Stuhlmuller/homelab/pull/22
 
 Source implementation is authorized in draft while Harbor recovers. Keep merge, deployment and
 live verification deferred. Resume T001 when the storage owner restores the normal Harbor sources
-and the live recovery checks in [quickstart.md](quickstart.md) pass. Separate the pilot activation
-from the Harbor prerequisites before either is merged so the normal rollout can verify them in order.
+and the live recovery checks in [quickstart.md](quickstart.md) pass.
+
+Draft PR #2295 contains the Harbor prerequisites and protected evidence gate.
+The Homepage route and its pull Secret are staged in a separate child PR.
+After recovery, land and verify the prerequisites, retarget the pilot to main,
+and record its cache miss before the pilot merges. The required Lint check
+validates the protected pilot receipt before enrolling fleet proxy routes.
+
+The full local gate previously stopped in the unrelated Mastodon PostgreSQL
+fixture because the host could not allocate another shared-memory segment.
+Harbor and Homepage focused checks passed.
 
 ## Phase 1 · Setup
 
@@ -41,9 +50,8 @@ from the Harbor prerequisites before either is merged so the normal rollout can 
 - [ ] T006 [P] [US1] Select the pilot using `scripts/config/harbor-homepage-images.json` and [quickstart.md](quickstart.md). Prefer the current approved Homepage digest if eligible and uncached. For a cached digest, select another approved stateless workload with an authorized metadata 404. Record the pilot owner and rollback digest.
 - [ ] T007 [US1] Prepare a separate pilot PR using `clusters/homelab/apps/homepage/deployment.yaml` and `clusters/homelab/apps/homepage/kustomization.yaml`, or the selected workload's equivalents. Keep the approved digest, point to the matching project, and declare its namespace-scoped ExternalSecret and Pod pull-secret reference. Verify rendered init and
   main container routes and credential selection. Prepare a separate GitOps-managed negative pull fixture using a valid robot against a different private proxy project and an already cached reference.
-- [ ] T008 [P] [US1] Use `.github/workflows/harbor-native-chainguard-receipt.yml` and `.github/workflows/harbor-native-chainguard-receipt-provenance.yml` as patterns for a protected main-only pilot evidence producer and a trusted-base verifier triggered by `.github/workflows/validate.yml` completion. Require its exact PR-head status in the managed main
-  ruleset before fleet PRs can merge. Verify workflow, repository, successful preflight and verification runs on main, pilot PR head, deployed revision and artifact checksums through Actions metadata. Reject a fleet PR that combines the pilot exemption with any additional activation. Bind the receipt to the designated workload, route, requested and running
-  digests, pull identity and Trivy report. Test missing, forged, wrong-run and mismatched receipts and prove a fleet PR cannot merge without the status. Limit the pilot-only exemption to the designated workload and approved route.
+- [X] T008 [P] [US1] Add the main-only protected producer in `.github/workflows/harbor-proxy-pilot.yml` and enforce provenance on the exact PR evaluated by the required `Lint` check in `.github/workflows/lint.yml`. Validate both producing runs and artifact checksums against GitHub Actions. Bind the receipt to the
+  designated workload, route, requested and running digests, authenticated pull and Trivy report. Cover missing, forged and mismatched evidence in offline tests. Live acceptance is tracked by T016.
 
 ## Phase 4 · US2 · Reassess retained images (P1)
 

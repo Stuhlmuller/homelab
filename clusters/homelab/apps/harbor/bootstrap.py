@@ -38,6 +38,8 @@ PROXY_CACHES = {
     "proxy-quay": ("https://quay.io", "docker-registry"),
 }
 DAILY_SCAN = {"type": "Daily", "cron": "0 0 0 * * *"}
+PROXY_ROBOTS = {project: ("pull",) for project in PROXY_CACHES}
+PROXY_ROBOTS["proxy-ghcr"] = ("pull", "pilot-evidence")
 PROXY_METADATA = {"public": "false", "auto_scan": "true", "auto_sbom_generation": "true"}
 CHAINGUARD_REPLICATION = {
     "schedule": "0 0 * * * *",
@@ -63,6 +65,7 @@ ROBOTS = {
     "pull": (("repository", "pull"),),
     "publisher": (("repository", "pull"), ("repository", "push")),
     "scan": (("artifact", "read"),),
+    "pilot-evidence": (("artifact", "read"), ("repository", "list"), ("log", "list")),
 }
 SECRET_FILES = {
     ("homelab", "pull"): "robot-pull-password",
@@ -73,6 +76,7 @@ SECRET_FILES = {
     ("agentbox", "pull"): "agentbox-robot-pull-password",
     ("agentbox", "publisher"): "agentbox-robot-push-password",
     **{(project, "pull"): f"{project}-pull-password" for project in PROXY_CACHES},
+    ("proxy-ghcr", "pilot-evidence"): "proxy-ghcr-pilot-evidence-password",
 }
 MAX_RESPONSE_BYTES = 1024 * 1024
 MAX_SCAN_REPOSITORIES = 1000
@@ -718,16 +722,18 @@ def reconcile(client, robot_passwords, replication_policy=None):
     reconcile_proxy_caches(client)
     print("Harbor homelab and agentbox are private, mirror is public; project-scoped robots reconciled.")
     proxy_robots = {}
-    for project_name in PROXY_CACHES:
+    for project_name, names in PROXY_ROBOTS.items():
         project = read_project(client, project_name, proxy=True)
         if project is None:
             raise BootstrapError("Harbor proxy project is missing")
-        robot = read_robots(client, project["project_id"]).get(robot_name("pull", project_name))
-        if robot is not None:
-            validate_robot(robot, "pull", project_name)
-        proxy_robots[project_name] = robot
-    for project_name, robot in proxy_robots.items():
-        reconcile_robot(client, project_name, "pull", robot, robot_passwords[(project_name, "pull")])
+        robots = read_robots(client, project["project_id"])
+        for name in names:
+            robot = robots.get(robot_name(name, project_name))
+            if robot is not None:
+                validate_robot(robot, name, project_name)
+            proxy_robots[(project_name, name)] = robot
+    for (project_name, name), robot in proxy_robots.items():
+        reconcile_robot(client, project_name, name, robot, robot_passwords[(project_name, name)])
     reconcile_daily_scan(client)
     print("Harbor reconciled project credentials and verified the daily scan schedule.", flush=True)
 

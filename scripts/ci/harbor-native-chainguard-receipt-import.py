@@ -221,14 +221,14 @@ class GitHubActionsClient:
         return {files[0]["filename"]}
 
 
-def safe_artifact_receipt(value):
+def safe_artifact_receipt(value, receipt_file=RECEIPT_FILE):
     try:
         with zipfile.ZipFile(io.BytesIO(value)) as archive:
             files = archive.infolist()
             require(len(files) == 1, "GitHub receipt artifact must contain exactly one file")
             item = files[0]
             mode = (item.external_attr >> 16) & 0o177777
-            require(item.filename == RECEIPT_FILE and not item.is_dir() and not item.flag_bits & 1
+            require(item.filename == receipt_file and not item.is_dir() and not item.flag_bits & 1
                     and not stat.S_ISLNK(mode) and 0 <= item.file_size <= MAX_RECEIPT_BYTES
                     and 0 <= item.compress_size <= MAX_ARTIFACT_BYTES,
                     "GitHub receipt artifact member is unsafe")
@@ -240,14 +240,14 @@ def safe_artifact_receipt(value):
     return json_bytes(raw, "GitHub receipt artifact JSON is malformed")
 
 
-def verify_artifact(client, repository, run_id, expected_sha, plans):
+def read_workflow_artifact(client, repository, run_id, expected_sha, workflow_path, artifact_name, receipt_file):
     require(repository == REPOSITORY and type(run_id) is int and run_id > 0
             and isinstance(expected_sha, str) and SHA.fullmatch(expected_sha) is not None,
             "protected receipt import request is invalid")
     run = client.json(f"/repos/{repository}/actions/runs/{run_id}")
     repository_value = run.get("repository") if isinstance(run, dict) else None
     require(isinstance(run, dict) and run.get("id") == run_id and run.get("event") == "workflow_dispatch"
-            and run.get("path") in {WORKFLOW_PATH, WORKFLOW_PATH + "@main"}
+            and run.get("path") in {workflow_path, workflow_path + "@main"}
             and run.get("head_branch") == "main"
             and run.get("head_sha") == expected_sha and run.get("status") == "completed"
             and run.get("conclusion") == "success" and isinstance(repository_value, dict)
@@ -257,8 +257,7 @@ def verify_artifact(client, repository, run_id, expected_sha, plans):
     artifacts = client.json(f"/repos/{repository}/actions/runs/{run_id}/artifacts?per_page=100")
     require(isinstance(artifacts, dict) and isinstance(artifacts.get("artifacts"), list),
             "GitHub receipt artifact listing is malformed")
-    name = ARTIFACT_PREFIX + expected_sha
-    matches = [item for item in artifacts["artifacts"] if isinstance(item, dict) and item.get("name") == name]
+    matches = [item for item in artifacts["artifacts"] if isinstance(item, dict) and item.get("name") == artifact_name]
     require(len(matches) == 1, "GitHub receipt run does not have one exact receipt artifact")
     artifact = matches[0]
     workflow = artifact.get("workflow_run")
@@ -271,16 +270,23 @@ def verify_artifact(client, repository, run_id, expected_sha, plans):
             "GitHub receipt artifact provenance is invalid")
     archive = client.download(f"/repos/{repository}/actions/artifacts/{artifact['id']}/zip")
     require(digest(archive) == artifact["digest"], "GitHub receipt artifact digest does not match its metadata")
-    receipts = receipt_envelope(safe_artifact_receipt(archive), expected_sha, plans)
     provenance = {
         "repository": repository,
-        "workflow_path": WORKFLOW_PATH,
+        "workflow_path": workflow_path,
         "workflow_id": run["workflow_id"],
         "run_id": run_id,
         "artifact_id": artifact["id"],
         "artifact_sha256": artifact["digest"],
     }
-    return receipts, provenance
+    return safe_artifact_receipt(archive, receipt_file), provenance, run
+
+
+def verify_artifact(client, repository, run_id, expected_sha, plans):
+    artifact, provenance, _ = read_workflow_artifact(
+        client, repository, run_id, expected_sha, WORKFLOW_PATH,
+        ARTIFACT_PREFIX + expected_sha, RECEIPT_FILE,
+    )
+    return receipt_envelope(artifact, expected_sha, plans), provenance
 
 
 def imported_state(state, receipts, provenance):

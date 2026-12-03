@@ -28,8 +28,9 @@ PASSWORDS = {("homelab", "pull"): "TestPull1-do-not-log",
              ("mirror", "pull"): "TestMirrorPull1-do-not-log",
              ("mirror", "publisher"): "TestMirrorPush1-do-not-log",
              ("agentbox", "pull"): "TestAgentBoxPull1-do-not-log",
-             ("agentbox", "publisher"): "TestAgentBoxPush1-do-not-log"}
-             **{(project, "pull"): f"TestProxyPull1-{project}" for project in bootstrap.PROXY_CACHES}}
+             ("agentbox", "publisher"): "TestAgentBoxPush1-do-not-log",
+             **{(project, "pull"): f"TestProxyPull1-{project}" for project in bootstrap.PROXY_CACHES},
+             ("proxy-ghcr", "pilot-evidence"): "TestPilotEvidence1-do-not-log"}
 
 
 class HarborAPI:
@@ -510,8 +511,7 @@ class BootstrapTest(unittest.TestCase):
         self.assertFalse(self.api.config["self_registration"]["value"])
         self.assertEqual(self.api.config["project_creation_restriction"]["value"], "adminonly")
         original = copy.deepcopy(self.api.robots)
-        self.assertEqual(len(original), 7)
-        self.assertEqual(len(original), 8)
+        self.assertEqual(len(original), 11)
         self.assertEqual(self.api.projects["mirror"]["metadata"], {"public": "true", "auto_scan": "true", "auto_sbom_generation": "true"})
         self.assertEqual(bootstrap.PROXY_CACHES["proxy-quay"],
                          ("https://quay.io", "docker-registry"))
@@ -531,6 +531,11 @@ class BootstrapTest(unittest.TestCase):
                              if robot["name"] == bootstrap.robot_name(name, project_name))
                 self.assertEqual(robot["permissions"], bootstrap.permissions(name, project_name))
                 self.assertEqual(self.api.passwords[robot["id"]], PASSWORDS[(project_name, name)])
+        evidence = next(robot for robot in original.values() if robot["name"] == "robot$proxy-ghcr+pilot-evidence")
+        self.assertEqual(evidence["permissions"], [{"kind": "project", "namespace": "proxy-ghcr", "access": [
+            {"resource": "artifact", "action": "read", "effect": "allow"},
+            {"resource": "repository", "action": "list", "effect": "allow"},
+            {"resource": "log", "action": "list", "effect": "allow"}]}])
         scan = next(robot for robot in original.values() if robot["name"] == "robot$homelab+scan")
         self.assertEqual(scan["permissions"], [{"kind": "project", "namespace": "homelab", "access": [
             {"resource": "artifact", "action": "read", "effect": "allow"}]}])
@@ -539,10 +544,8 @@ class BootstrapTest(unittest.TestCase):
         self.reconcile()
         self.assertEqual(self.api.robots, original)
         self.assertEqual([(method, path) for method, path, _ in self.mutations()],
-                         [("PATCH", "/robots/1"), ("PATCH", "/robots/2"),
-                          ("PATCH", "/robots/3"), ("PATCH", "/robots/4"),
-                          ("PATCH", "/robots/5"), ("PATCH", "/robots/6"),
-                          ("PATCH", "/robots/7")])
+                         [("PATCH", f"/robots/{identifier}") for identifier in range(1, 12)]
+                         + [("PUT", "/system/scanAll/schedule")])
 
     def test_agentbox_repairs_privacy_and_reader_permissions_without_changing_other_projects(self):
         self.reconcile()
@@ -582,8 +585,6 @@ class BootstrapTest(unittest.TestCase):
                 self.assertEqual(self.main()[0], 1)
                 self.assertEqual(self.mutations(), [])
                 robot["permissions"][0]["namespace"] = "agentbox"
-                         [("PATCH", f"/robots/{identifier}") for identifier in range(1, 9)]
-                         + [("PUT", "/system/scanAll/schedule")])
 
     def test_daily_scan_schedule_repairs_drift_and_verifies_readback(self):
         self.assertEqual(self.main()[0], 0)
