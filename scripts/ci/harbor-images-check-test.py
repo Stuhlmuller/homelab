@@ -137,6 +137,30 @@ assert check.approved_proxy_reference(check.PROXY_PILOT, pilot, reviewed)
 assert not check.approved_proxy_reference(check.PROXY_PILOT, pilot.replace("proxy-ghcr", "proxy-quay"), reviewed)
 assert not check.approved_proxy_reference(check.PROXY_PILOT, pilot[:-1] + "b", reviewed)
 assert not check.approved_proxy_reference("clusters/homelab/apps/harbor/values.yaml", pilot, reviewed)
+fleet = "clusters/homelab/apps/other/deployment.yaml"
+assert not check.approved_proxy_reference(fleet, pilot, reviewed)
+assert check.approved_proxy_reference(fleet, pilot, reviewed, {fleet})
+assert not check.approved_proxy_reference(fleet, pilot[:-1] + "b", reviewed, {fleet})
+with tempfile.TemporaryDirectory() as directory:
+    original_root = check.ROOT
+    try:
+        check.ROOT = Path(directory)
+        route = check.ROOT / fleet
+        route.parent.mkdir(parents=True)
+        route.touch()
+        enrollment = check.ROOT / check.FLEET_ROUTES
+        enrollment.parent.mkdir(parents=True)
+        enrollment.write_text(json.dumps([fleet]))
+        try:
+            check.enrolled_fleet_paths()
+        except SystemExit as error:
+            assert "protected pilot evidence" in str(error)
+        else:
+            raise AssertionError("Fleet enrollment passed without a promotion")
+        (check.ROOT / check.PILOT_EVIDENCE).touch()
+        assert check.enrolled_fleet_paths() == {fleet}
+    finally:
+        check.ROOT = original_root
 assert check.normalize("busybox") == "docker.io/library/busybox:latest"
 assert check.normalize("index.docker.io/busybox:1.38@" + digest) == "docker.io/library/busybox@" + digest
 assert check.normalize("localhost:5000/example:v1") == "localhost:5000/example:v1"

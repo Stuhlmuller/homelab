@@ -1,0 +1,93 @@
+name: Harbor Proxy Pilot Evidence
+
+# checkov:skip=CKV_GHA_7: Inputs select a reviewed revision or prior receipt. Live commands, workload, registry and credential paths are fixed.
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: Collect cache absence or verify the deployed pilot
+        type: choice
+        options: [preflight, verify]
+        required: true
+      expected_sha:
+        description: Exact current main commit
+        type: string
+        required: true
+      pilot_pr:
+        description: Pilot PR number for preflight
+        type: string
+      pilot_head:
+        description: Exact pilot PR head for preflight
+        type: string
+      preflight_run:
+        description: Successful preflight Actions run ID for verification
+        type: string
+      preflight_sha:
+        description: Main revision that produced the preflight receipt
+        type: string
+
+permissions: {}
+concurrency:
+  group: harbor-proxy-pilot
+  cancel-in-progress: false
+
+jobs:
+  receipt:
+    if: github.repository == 'Stuhlmuller/homelab' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: homelab-production
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+      id-token: write
+    steps:
+      - name: Check Out Main
+        uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify Current Main Before Accessing Secrets
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)" = "$EXPECTED_SHA"
+      - name: Install Nix
+        uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
+        with:
+          enable_kvm: false
+      - name: Configure Pilot Reader Access
+        uses: chainguard-actions/aws-actions-configure-aws-credentials@2ea09546a514e2cbdbe87dd880db44555f7d3508 # v6.2.0
+        with:
+          aws-region: us-west-2
+          mask-aws-account-id: true
+          role-session-name: homelab-harbor-proxy-pilot-${{ github.run_id }}
+          role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB || secrets.AWS_ROLE_TO_ASSUME_HOMELAB }}
+          unset-current-credentials: true
+          inline-session-policy: >-
+            {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"ssm:GetParameter","Resource":"arn:aws:ssm:us-west-2:*:parameter/homelab/harbor/proxy-ghcr-pilot-evidence-password"},{"Effect":"Allow","Action":["kms:Decrypt","kms:DescribeKey"],"Resource":"*","Condition":{"StringEquals":{"kms:ViaService":"ssm.us-west-2.amazonaws.com"}}}]}
+      - name: Read Pilot Evidence Through Private Harbor Transport
+        env:
+          PHASE: ${{ inputs.phase }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PILOT_PR: ${{ inputs.pilot_pr }}
+          PILOT_HEAD: ${{ inputs.pilot_head }}
+          PREFLIGHT_RUN: ${{ inputs.preflight_run }}
+          PREFLIGHT_SHA: ${{ inputs.preflight_sha }}
+          GH_TOKEN: ${{ github.token }}
+          KUBE_API_SERVER_URL: https://kubernetes-api-ci.stinkyboi.com
+          OCTELIUM_AUTH_TOKEN: ${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}
+        run: nix develop --command bash scripts/ci/harbor-proxy-pilot.sh
+      - name: Upload Protected Pilot Evidence
+        uses: chainguard-actions/actions-upload-artifact@ebf8f2543b7189e9a67dcac1af8cabbc5d7a3fd6 # v7.0.2
+        with:
+          name: harbor-proxy-pilot-${{ inputs.phase }}
+          path: ${{ runner.temp }}/harbor-proxy-pilot.json
+          if-no-files-found: error
+          retention-days: 30
+          include-hidden-files: false

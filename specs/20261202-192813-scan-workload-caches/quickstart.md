@@ -22,6 +22,10 @@ nix develop --command bash scripts/ci/static-checks.sh
 nix develop --command bash scripts/ci/offline-checks.sh --harbor
 ```
 
+Split the draft changes before merge. Land the producer workflow, evidence
+reader, gate and Harbor scan prerequisites first. Keep the Homepage route in
+its own main-targeting PR until the protected preflight has recorded absence.
+
 ## 2. Verify denial and record cache absence
 
 Use the repository's GitOps path to deploy the isolated acceptance fixture from T007. Select a known cached digest in one private proxy project and configure the fixture with only a valid pull robot scoped to a different project. Confirm the same robot can pull through its own project. Set the fixture pull policy to `Always` and target a node with no
@@ -43,6 +47,18 @@ test "$status" = 404
 ```
 
 Record timestamp, project and digest. Verify the reader can distinguish a known existing artifact from a missing one using the same permission scope. Select another approved candidate if this digest is present. Avoid probing the pilot's cache through Docker or forcing a miss by deleting data.
+
+Dispatch **Harbor Proxy Pilot Evidence** from current main and save the successful
+preflight run ID and its main commit. Use the exact open pilot PR head for
+`pilot_head`. The workflow uses only the dedicated project audit and artifact
+reader. The pilot PR must merge at that head within two hours of the preflight
+observation.
+
+```sh
+gh workflow run harbor-proxy-pilot.yml --ref main \
+  -f phase=preflight -f expected_sha="$preflight_sha" \
+  -f pilot_pr="$pilot_pr" -f pilot_head="$pilot_head"
+```
 
 ## 3. Prove the first workload pull
 
@@ -71,8 +87,28 @@ curl --config "$reader_config" -fsS "$artifact/$platform_digest?with_scan_overvi
 Record the artifact ID, Trivy report ID, completion time and Pod UID. Nonzero CVE findings are valid acceptance data. Have the protected producer publish a sanitized receipt with the preflight run, pilot PR head and timestamp, successful pilot verification run and deployed main SHA, workload and Pod identity, project, repository, pull robot, requested and
 platform digests, and report ID and timestamp. Confirm the preflight predates the pilot pull.
 
-On the fleet PR, the trusted-base verifier resolves the named protected producing runs through Actions, verifies their workflow identity, repository, main commits, successful conclusions and artifact checksums, and compares the validated receipt with the designated pilot and its deployed revision. Run this as a required status for the exact fleet PR head
-before merge. Verify a fleet PR with missing or altered evidence cannot merge to the branch Argo watches.
+Once the pilot is Ready and a report is available, dispatch verification from
+current main. It reads the earlier receipt from Actions and checks the cache
+creation window, authenticated Harbor audit event, running platform digest and
+Trivy report against the deployed Compass revision.
+
+```sh
+gh workflow run harbor-proxy-pilot.yml --ref main \
+  -f phase=verify -f expected_sha="$verification_sha" \
+  -f preflight_run="$preflight_run" -f preflight_sha="$preflight_sha"
+```
+
+In the fleet PR, put the successful verification run ID, its exact main
+revision, and the SHA-256 of its uploaded archive in
+`scripts/config/harbor-proxy-pilot.json` with keys `run_id`, `revision` and
+`artifact_sha256`. Obtain the digest from the GitHub Actions artifact metadata.
+Keep both artifacts available until the promotion PR merges. List the exact
+reviewed workload manifest paths in `scripts/config/harbor-proxy-fleet-paths.json`.
+
+The required `Lint` check verifies a changed promotion using trusted main
+code, then checks that proxy routes use reviewed digests and are either the
+fixed pilot or enrolled fleet workloads. Confirm the fleet PR fails without the
+promotion and passes with valid evidence before allowing the fleet rollout.
 
 ## 4. Verify daily refresh and monitoring
 

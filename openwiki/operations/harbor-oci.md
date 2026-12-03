@@ -190,6 +190,13 @@ Harbor. The repository credential is owned by Argo CD self-management and
 reads only the mirror pull robot password. Terraform's Argo CD bootstrap chart
 remains upstream for a cold-cluster restore.
 
+The main-only pilot workflow issues evidence for an authorized cache miss,
+an authenticated pull and a completed scan for the running platform. The
+required Lint check verifies the promotion against protected Actions
+artifacts before enabling explicitly enrolled fleet proxies.
+[Pull-through cache runbook](../../docs/harbor-image-mirroring.md#pull-through-cache-projects)
+
+
 ## Ownership And Access
 
 The Harbor bootstrap declares private pull-through projects for Docker Hub,

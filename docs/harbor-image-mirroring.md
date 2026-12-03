@@ -49,6 +49,13 @@ cached image requires a different approved pilot reference. Use the
 to correlate the authenticated pull with Trivy. To roll back, restore the
 reviewed prepublished Homepage image reference through GitOps, then remove its
 proxy pull Secret once its Pods no longer use it.
+The main-only `harbor-proxy-pilot.yml` workflow uses a project audit and
+artifact reader to record cache absence, then verify the running image,
+authenticated pull and Trivy report. The required `Lint` check validates the
+promotion receipt before allowing enrolled fleet proxy routes to merge.
+Rollback workload references through GitOps before removing their enrollments.
+See the [pilot verification commands](../specs/20261202-192813-scan-workload-caches/quickstart.md).
+
 
 ## Helm charts
 

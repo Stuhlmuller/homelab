@@ -89,6 +89,8 @@ spec:
                 path: proxy-ghcr-pull-password
               - key: proxy-quay-pull-password
                 path: proxy-quay-pull-password
+              - key: proxy-ghcr-pilot-evidence-password
+                path: proxy-ghcr-pilot-evidence-password
         - name: replication
           configMap:
             name: harbor-chainguard-replication

@@ -866,6 +866,12 @@ The Homepage pilot reads only the GHCR parameter through the
 `monitoring/homepage-harbor-pull` ExternalSecret. Its Docker configuration
 uses the Harbor GHCR project path as the auth key.
 
+The protected pilot workflow reads
+`/homelab/harbor/proxy-ghcr-pilot-evidence-password` with a session policy
+limited to that parameter. Harbor gives the corresponding project robot
+artifact read, repository list and audit-log list access. The credential
+has no registry pull or push permission.
+
 The protected native Chainguard receipt workflow has an inline AWS session
 policy for only `/homelab/harbor/robot-pull-password` and
 `/homelab/harbor/robot-scan-password`. It writes each value to a private

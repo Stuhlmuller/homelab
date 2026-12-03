@@ -295,6 +295,14 @@ inputs = {
         prefix  = "Aa1"
       }
     }
+    "/homelab/harbor/proxy-ghcr-pilot-evidence-password" = {
+      description = "Read-only Harbor GHCR proxy audit and artifact credential for protected pilot evidence."
+      generated = {
+        length  = 32
+        special = false
+        prefix  = "Aa1"
+      }
+    }
     "/homelab/harbor/proxy-quay-pull-password" = {
       description = "Read-only Harbor robot credential for the private Quay proxy cache."
       generated = {
