@@ -348,6 +348,14 @@ inputs = {
       }
       initial_value = local.placeholder
     }
+    "/homelab/public-tunnel/cloudflare-tunnel-credentials-json" = {
+      description   = "Cloudflare Tunnel credentials JSON for the shared public connector."
+      initial_value = local.placeholder
+    }
+    "/homelab/public-tunnel/cloudflare-tunnel-id" = {
+      description   = "Cloudflare Tunnel UUID for the shared public connector."
+      initial_value = local.placeholder
+    }
     "/homelab/cert-manager/cloudflare-api-token" = {
       description   = "Cloudflare API token used by cert-manager for DNS-01 challenges."
       initial_value = local.placeholder
