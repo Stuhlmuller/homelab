@@ -689,6 +689,13 @@ describes the former writer fence. The shared backup tooling and its
 validate retained receipts and prove isolated extraction of exact S3 versions.
 The retired PostgreSQL backup and its NFS data remain available for recovery.
 
+The separate operator `octelium-rscstore-backup` unit retires the dedicated
+GitHub OIDC publisher after capture work ends. The saved plan revokes its trust
+and removes its inline policy. The role and its boundary stay in state for a
+separate retirement review. The shared S3 bucket and KMS key remain available
+to authorized operators for versioned recovery. Keep the Octelium prefix and
+any archived versions through this IAM change.
+
 AFFiNE Redis deliberately disables AOF and RDB persistence and uses node-local
 `emptyDir` storage, matching the upstream deployment's ephemeral Redis model.
 This prevents per-second AOF `fsync` calls and snapshot/AOF rewrite bursts from
