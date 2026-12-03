@@ -156,6 +156,10 @@ verified:
 
 # Harbor Private OCI Registry
 
+The retired Octelium and Cordium images were removed from the Harbor mirror
+publication and admission rewrite catalogs. Historical registry artifacts
+remain subject to the existing retention policy.
+
 ## Argo CD bootstrap image
 
 The offline image coverage check requires a digest-pinned Quay catalog entry
