@@ -143,3 +143,4 @@ IaC/homelab/**/terragrunt.values *.hcl
 /specs/20261115-185603-adguard-tailnet-dns/checkpoints/tasks-source-preparation.md
 /specs/20261115-185603-adguard-tailnet-dns/checkpoints/workload-convergence.md
 /specs/20261118-050111-centralize-state-encryption/checklists/encryption-migration.md
+/scripts/openclaw-retirement.py
