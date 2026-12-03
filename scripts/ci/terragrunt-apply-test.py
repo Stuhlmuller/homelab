@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 import unittest
 from pathlib import Path
 
@@ -1110,6 +1111,44 @@ class AzureADCredentialsTest(unittest.TestCase):
                     self.assertEqual(result.returncode == 0, expected, result.stderr)
                     self.assertEqual(result.stdout, "")
                     self.assertEqual(result.stderr, "")
+
+
+class ApplyDiagnosticsTest(unittest.TestCase):
+    def test_workflow_prints_only_verified_failure_phase(self):
+        workflow = SOURCE.parents[1] / ".github/workflows/terragrunt-apply.yml"
+        run = textwrap.dedent(workflow.read_text().split(
+            "      - name: Run Live Terragrunt Apply\n", 1
+        )[1].split("        run: |\n", 1)[1])
+        failure = "::error::Terragrunt apply failed; private diagnostics withheld.\n"
+        cases = (
+            (False, 0, 0, ""),
+            (False, 1, 1, "Live apply last recognized stage: retirement; details withheld.\n" + failure),
+            (True, 1, 1, failure),
+        )
+        for modified, status, expected_status, expected_output in cases:
+            with self.subTest(modified=modified, status=status), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                helper = root / "scripts/ci/terragrunt-plan-stage.sh"
+                helper.parent.mkdir(parents=True)
+                helper.write_bytes((SOURCE / helper.name).read_bytes() + (b"\n" if modified else b""))
+                nix = root / "nix"
+                nix.write_text("#!/bin/bash\n"
+                               "echo SYNTHETIC_PRIVATE_STDOUT\n"
+                               "echo '::group::Deleted Terragrunt unit state destroy: SYNTHETIC_PRIVATE_UNIT'\n"
+                               "echo SYNTHETIC_PRIVATE_STDERR >&2\n"
+                               f"exit {status}\n")
+                nix.chmod(0o700)
+                temp = root / "tmp"
+                temp.mkdir()
+                result = subprocess.run(
+                    ["bash", "-euo", "pipefail", "-c", run], cwd=root,
+                    env={**os.environ, "PATH": f"{root}{os.pathsep}{os.environ['PATH']}", "TMPDIR": str(temp)},
+                    text=True, capture_output=True, timeout=10, check=False,
+                )
+                self.assertEqual(result.returncode, expected_status)
+                self.assertEqual(result.stdout, expected_output)
+                self.assertEqual(result.stderr, "")
+                self.assertEqual(list(temp.iterdir()), [])
 
 
 if __name__ == "__main__":

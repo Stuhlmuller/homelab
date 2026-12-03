@@ -254,9 +254,9 @@ checks remain fresh.
   adding them to this public-log plan scope. Apply, diagnostic, and Cloudflare
   reconciliation output remains withheld from public Actions logs. Workflow
   policy permits only the reviewed PR plan command to stream live CLI output.
-  Protected apply steps discard both CLI output streams. GitHub Actions uses
-  each command's exit code as the step result. Diagnose apply failures from a
-  private operator session.
+  Terragrunt Apply captures both CLI streams in a private temporary file and
+  removes it on exit. On failure it reports the last recognized phase from a
+  fixed list. Use that phase to narrow diagnosis in a private operator session.
   Live credentials exist only on the exact step that consumes them. Static
   checks reject any new environment-, secret-, token-, or write-permission job
   until its complete normalized definition is reviewed and hashed. The

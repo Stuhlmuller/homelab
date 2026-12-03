@@ -929,6 +929,23 @@ test_allows_visible_terragrunt_plan if {
 	count(violations) == 0
 }
 
+test_allows_classified_terragrunt_apply if {
+	violations := deny with input as workflow_with_live_run(classified_terragrunt_apply_run)
+	count(violations) == 0
+}
+
+test_rejects_unsafe_terragrunt_apply_diagnostics if {
+	every run in [
+		concat("\n", [classified_terragrunt_apply_run, `cat "$private_log"`]),
+		replace(classified_terragrunt_apply_run, `>"$private_log" 2>&1`, `>"$private_log"`),
+		replace(classified_terragrunt_apply_run, "exit 1", "exit 0"),
+	] {
+		violations := deny with input as workflow_with_live_run(run)
+		some msg in violations
+		contains(msg, "withhold sensitive command output")
+	}
+}
+
 test_rejects_changed_visible_terragrunt_plan if {
 	every changed in [
 		replace(visible_terragrunt_plan_run, `python3 -I scripts/ci/litellm-release-check.py --base-ref "origin/$BASE_REF"`, `kubectl get pods -A -o json`),
@@ -1023,7 +1040,7 @@ test_rejects_modified_plan_stage_classifier if {
 }
 
 test_quiet_deploy_commands_must_withhold_both_streams_and_propagate_failure if {
-	count(quiet_deploy_runs) == 3
+	count(quiet_deploy_runs) == 2
 	every run in quiet_deploy_runs {
 		private_live_output(run)
 		every unsafe in [
