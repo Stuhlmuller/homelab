@@ -1,8 +1,8 @@
 <!--
 Sync Impact Report
-- Version change: 1.1.0 → 1.2.0
-- Modified principles: none
-- Added principles: VII. Root-Cause Fixes and Reusable Design
+- Version change: 1.2.0 → 2.0.0
+- Modified principles: VII. Root-Cause Fixes and Reusable Design
+- Added principles: none
 - Added sections: none
 - Removed sections: none
 - Follow-up TODOs: none
@@ -79,12 +79,11 @@ mechanisms where they fit. Agents MUST NOT apply symptom-only patches, pin a kno
 version or revision to sidestep a failure, substitute hand-picked file paths for the
 declared workflow, or skip or weaken CI or deployment tests to get a passing result.
 
-When an issue surfaces, agents MUST pause the current work in its originating thread.
-Use read-only diagnosis to gather the evidence needed for design feedback. Present the
-failure, the known or suspected root cause, the recommended reusable design, and the
-trade-offs and remaining risks of any existing workaround. Wait for the human to decide
-whether to accept the existing workaround or proceed with a root-cause fix or redesign.
-Human acceptance of a workaround leaves all executable checks and protections in force.
+When an issue surfaces, agents MUST begin with read-only diagnosis and continue through
+root-cause repair, validation, and delivery within the authorized scope. Agents MUST make
+routine decisions independently, report material assumptions and risks, and follow the
+escalation boundaries in [AGENTS.md](../../AGENTS.md#root-cause-fixes-and-reusable-design).
+Executable checks and protections remain in force.
 
 ## Technology and Ownership
 
@@ -118,4 +117,4 @@ Constitution versions follow semantic versioning: MAJOR for incompatible princip
 removals or redefinitions, MINOR for new principles or materially expanded guidance, and
 PATCH for non-semantic clarification.
 
-**Version**: 1.2.0 | **Ratified**: 2026-10-18 | **Last Amended**: 2026-11-21
+**Version**: 2.0.0 | **Ratified**: 2026-10-18 | **Last Amended**: 2026-12-02
