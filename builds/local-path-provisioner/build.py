@@ -112,7 +112,7 @@ def dependency_notices(go, source, env, destination):
 
 
 def image_config(arch, diff_id):
-    return {'architecture': arch, 'os': 'linux', 'created': EPOCH,
+    config = {'architecture': arch, 'os': 'linux', 'created': EPOCH,
               'rootfs': {'type': 'layers', 'diff_ids': [diff_id]},
               'history': [{'created': EPOCH, 'created_by': 'local-path-provisioner rebuild'}],
               'config': {'WorkingDir': '/', 'Cmd': ['/usr/bin/local-path-provisioner'],
@@ -121,6 +121,7 @@ def image_config(arch, diff_id):
                                     'org.opencontainers.image.source': 'https://github.com/Stuhlmuller/homelab',
                                     'org.opencontainers.image.version': TAG,
                                     'dev.stuhlmuller.upstream.revision': SOURCE['revision']}}}
+    return json.dumps(config, sort_keys=True, separators=(',', ':')).encode()
 
 
 def build(output, cache):
@@ -158,9 +159,8 @@ def build(output, cache):
                 add_file(tar, notices, 'usr/share/licenses/local-path-provisioner/THIRD_PARTY', 0o644)
             with layer.open('rb') as stream:
                 diff_id = 'sha256:' + hashlib.file_digest(stream, 'sha256').hexdigest()
-            config = image_config(arch, diff_id)
             config_file = scratch / f'{arch}-config.json'
-            config_file.write_text(json.dumps(config, sort_keys=True, separators=(',', ':')))
+            config_file.write_bytes(image_config(arch, diff_id))
             regctl('artifact', 'put', layout + ':' + arch,
                    '--config-file', config_file, '--config-type', 'application/vnd.oci.image.config.v1+json',
                    '--file', layer, '--file-media-type', 'application/vnd.oci.image.layer.v1.tar')
