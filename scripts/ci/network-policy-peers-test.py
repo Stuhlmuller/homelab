@@ -94,7 +94,7 @@ class PeerTests(unittest.TestCase):
         })
         self.assertEqual(dataplane["to"], [
             octelium, peer("openwiki", labels={"app.kubernetes.io/name": "openwiki"}),
-            {"podSelector": {"matchLabels": {"app.kubernetes.io/name": "bazel-cache"}}},
+            peer("public-tunnel", labels={"app.kubernetes.io/name": "bazel-cache"}),
         ])
 
         config = nested_yaml(documents(APPS / "octelium-public/configmap.yaml")[0]
@@ -106,7 +106,7 @@ class PeerTests(unittest.TestCase):
             "octelium-api-ingressgateway.istio-system.svc.cluster.local:443",
             "octelium-ingress-dataplane.octelium.svc.cluster.local:8080",
             "openwiki.openwiki.svc.cluster.local:8080",
-            "bazel-cache.octelium-public.svc.cluster.local:8080",
+            "bazel-cache.public-tunnel.svc.cluster.local:8080",
         })
         self.assertEqual([route for route in config["ingress"]
                           if route.get("hostname") == "openwiki.stinkyboi.com"], [{
@@ -126,6 +126,24 @@ class PeerTests(unittest.TestCase):
                           for key in octelium["podSelector"]["matchLabels"]},
                          octelium["podSelector"]["matchLabels"])
 
+    def test_openwiki_allows_only_the_live_and_replacement_tunnel_peers(self):
+        incoming = policy("openwiki", "openwiki")["ingress"]
+        self.assertEqual(incoming, [{
+            "from": [peer(namespace, labels={
+                "app.kubernetes.io/name": "cloudflared",
+                "app.kubernetes.io/part-of": namespace,
+            }) for namespace in ("octelium-public", "public-tunnel")],
+            "ports": [{"protocol": "TCP", "port": 8080}],
+        }])
+        outgoing = policy("public-tunnel", "cloudflared-egress")["egress"]
+        wiki_namespace = peer("openwiki")["namespaceSelector"]
+        self.assertEqual([rule for rule in outgoing if any(
+            item.get("namespaceSelector") == wiki_namespace for item in rule["to"]
+        )], [{
+            "to": [peer("openwiki", labels={"app.kubernetes.io/name": "openwiki"})],
+            "ports": [{"protocol": "TCP", "port": 8080}],
+        }])
+
     def test_bazel_cache_public_boundary(self):
         config = nested_yaml(documents(APPS / "octelium-public/configmap.yaml")[0]
                              ["data"]["config.yaml"])
@@ -134,7 +152,7 @@ class PeerTests(unittest.TestCase):
                           if route.get("hostname") == host], [{
             "hostname": host,
             "path": "^/(ac|cas)/[a-f0-9]{64}$",
-            "service": "http://bazel-cache.octelium-public.svc.cluster.local:8080",
+            "service": "http://bazel-cache.public-tunnel.svc.cluster.local:8080",
         }, {"hostname": host, "service": "http_status:404"}])
         resources = {item["kind"]: item["spec"] for item in
                      documents(APPS / "public-tunnel/bazel-cache/resources.yaml")}

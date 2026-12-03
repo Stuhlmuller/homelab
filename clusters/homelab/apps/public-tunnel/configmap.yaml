@@ -35,9 +35,16 @@ data:
         originRequest:
           originServerName: n8n-webhook.stinkyboi.com
           httpHostHeader: n8n-webhook.stinkyboi.com
+      - hostname: openwiki.stinkyboi.com
+        service: http://openwiki.openwiki.svc.cluster.local:8080
       - hostname: policy-bot-hook.stinkyboi.com
         service: https://istio-ingressgateway.istio-system.svc.cluster.local:443
         originRequest:
           originServerName: policy-bot-hook.stinkyboi.com
           httpHostHeader: policy-bot-hook.stinkyboi.com
+      - hostname: bazel-cache.stinkyboi.com
+        path: ^/(ac|cas)/[a-f0-9]{64}$
+        service: http://bazel-cache.public-tunnel.svc.cluster.local:8080
+      - hostname: bazel-cache.stinkyboi.com
+        service: http_status:404
       - service: http_status:404

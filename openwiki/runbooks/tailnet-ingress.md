@@ -93,8 +93,10 @@ acceptance; foundation source alone does not establish deployed traffic changes.
 The [shared public connector](../../clusters/homelab/apps/public-tunnel/README.md)
 is staged at zero replicas. Its handoff uses the existing tunnel identity
 and keeps the Istio origins and route restrictions for Mastodon federation,
-Fleet, and the n8n and Policy Bot public webhooks. Keep the apex on the legacy
-connector while Octelium login and callbacks still use it. Retire those
+Fleet, and the n8n and Policy Bot public webhooks. Both connectors use the
+same Bazel backend. They also retain the configured OpenWiki origin while
+public DNS for it remains unpublished. Keep the apex on the legacy connector
+while Octelium login and callbacks still use it. Retire those
 consumers and their apex DNS separately from the shared route handoff before
 draining the legacy connector.
 
