@@ -60,7 +60,6 @@ python3 -I scripts/ci/descheduler-release-check-test.py
 python3 -I scripts/ci/qnap-pvc-canary-test.py
 python3 -I scripts/ci/mastodon-smtp-credential-test.py
 python3 -I scripts/ci/mastodon-public-dns-test.py
-python3 -I scripts/ci/public-dns-validate-test.py
 python3 -I scripts/ci/openwiki-check.py
 node --test scripts/ci/openwiki-viewer-navigation-test.mjs
 python3 -I scripts/ci/pr-delivery-test.py
@@ -1155,8 +1154,6 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/lint.yml:build' \
     '.github/workflows/litellm-provider-credential.yml:credential' \
     '.github/workflows/litellm-provider-credential.yml:static-policy' \
-    '.github/workflows/mastodon-public-dns.yml:credential' \
-    '.github/workflows/mastodon-public-dns.yml:static-policy' \
     '.github/workflows/mastodon-smtp-credential.yml:credential' \
     '.github/workflows/mastodon-smtp-credential.yml:static-policy' \
     '.github/workflows/n8n-paired-checkpoint.yml:checkpoint' \
@@ -1169,18 +1166,8 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/openclaw-enterprise-images.yml:publish' \
     '.github/workflows/openclaw-enterprise-model-credential.yml:credential' \
     '.github/workflows/openclaw-enterprise-model-credential.yml:static-policy' \
-    '.github/workflows/openclaw-enterprise-operations.yml:legacy' \
-    '.github/workflows/openclaw-enterprise-operations.yml:enterprise' \
-    '.github/workflows/openclaw-enterprise-operations.yml:binding' \
-    '.github/workflows/openclaw-enterprise-operations.yml:static-policy' \
-    '.github/workflows/openclaw-enterprise-startup.yml:startup' \
-    '.github/workflows/openclaw-enterprise-startup.yml:static-policy' \
     '.github/workflows/octelium-rscstore-backup.yml:backup' \
     '.github/workflows/octelium-rscstore-backup.yml:static-policy' \
-    '.github/workflows/octelium-private-kubernetes-apply.yml:static-policy' \
-    '.github/workflows/octelium-private-kubernetes-apply.yml:reconcile' \
-    '.github/workflows/platform-maintenance.yml:maintenance' \
-    '.github/workflows/platform-maintenance.yml:static-policy' \
     '.github/workflows/release.yml:release' \
     '.github/workflows/terragrunt-apply-request.yml:request' \
     '.github/workflows/terragrunt-apply.yml:static-policy' \
@@ -1258,16 +1245,11 @@ done <<'EOF'
 .github/workflows/nofx-images.yml a25ee2e23e3774ba6459badb3d03e29511778b1190ee6a605da3c63a30738c09
 .github/workflows/openclaw-enterprise-images.yml bb5ca9da4a9c2b3909129d71e574496aa4a5c7b4c118eed5f2dfac190ab24cbd
 .github/workflows/openclaw-enterprise-model-credential.yml df104c8914cdc9985652389046c788a09395ba650be0f181dfd2bebb4e21ed9f
-.github/workflows/openclaw-enterprise-operations.yml bd2de6e4c715ea47ca133554a8d02f34644898783082078b73ab398058bf7f87
-.github/workflows/openclaw-enterprise-startup.yml 8fc3a709d338571ce50a95d5364b32b372f78cfaea82c891aad18d3b81df2c09
-.github/workflows/platform-maintenance.yml 648e527b56c57af7b0a9b2fabec51601cec959b0fccf3e9a7db0e5d61d6dd1fd
 .github/workflows/nofx-registry-credential.yml 26f1c1b7d31dece4a1c68c8f14e7b9470a889dc54315ff99f2991367f577e7c5
 .github/workflows/litellm-provider-credential.yml 5beb1f14e97a8f8e0c6d8ac456f4d05fde57d8aa951cbd7dd0017a1a4ba06aaa
-.github/workflows/mastodon-public-dns.yml fe10156af19bbeee6f514f25362be8e7c72481ea8b5e64927a585073c7738dbc
 .github/workflows/mastodon-smtp-credential.yml 0d3bf6ba80b1bcb721445ee427870ca60ab95df62cadce967f328e32d92d0faf
 .github/workflows/n8n-paired-checkpoint.yml a62c86a206a11ed7c09170ed73d978b181b415ad88b06862b6942ae82764fb89
 .github/workflows/octelium-rscstore-backup.yml 1f872bf88b1fb342e066cb8cc50b919bb9069ce58a305a30059824c635402f60
-.github/workflows/octelium-private-kubernetes-apply.yml e80beae6f8b959749ae0f190bd3679b54a10e5a50d0fc9663178e310a16d0493
 .github/workflows/release.yml a409bab29dfef722cf3bf76cb0f379f4927c3875e6923ea1c0d9b65dbb76b95a
 .github/workflows/terragrunt-apply-request.yml 0dbfe8ce2f5900c5b40120f880b678166fd601869fd97996d5e29ef8ee2c0f7c
 .github/workflows/terragrunt-apply.yml 68e08b59a047d1cf779aff0c48e29b30b38d23c93983ea7c1689e4d141a802c2
@@ -1293,13 +1275,9 @@ for workflow_job in \
   '.github/workflows/langfuse-postgres-object-restore.yml:static-policy' \
   '.github/workflows/openclaw-enterprise-images.yml:publish' \
   '.github/workflows/openclaw-enterprise-model-credential.yml:static-policy' \
-  '.github/workflows/openclaw-enterprise-operations.yml:static-policy' \
-  '.github/workflows/openclaw-enterprise-startup.yml:static-policy' \
-  '.github/workflows/platform-maintenance.yml:static-policy' \
   '.github/workflows/nofx-images.yml:test-build' \
   '.github/workflows/nofx-registry-credential.yml:static-policy' \
   '.github/workflows/litellm-provider-credential.yml:static-policy' \
-  '.github/workflows/mastodon-public-dns.yml:static-policy' \
   '.github/workflows/mastodon-smtp-credential.yml:static-policy' \
   '.github/workflows/n8n-paired-checkpoint.yml:static-policy' \
   '.github/workflows/octelium-rscstore-backup.yml:static-policy'; do
@@ -1316,17 +1294,15 @@ for workflow_job in \
       (.jobs[$job].steps[0].run | contains("test \"${ACTUAL_SHA}\" = \"${EXPECTED_SHA}\""))
     ' >/dev/null
 done
-for workflow in affine-paired-checkpoint octelium-private-kubernetes-apply; do
-  yq -o=json '.' ".github/workflows/$workflow.yml" |
-    jq -e '
-      .on.workflow_dispatch.inputs.expected_sha.required == true and
-      .jobs["static-policy"] == {
-        "uses": "./.github/workflows/deployment-checks.yml",
-        "permissions": {"contents": "read"},
-        "with": {"expected_sha": "${{ inputs.expected_sha }}"}
-      }
-    ' >/dev/null
-done
+yq -o=json '.' .github/workflows/affine-paired-checkpoint.yml |
+  jq -e '
+    .on.workflow_dispatch.inputs.expected_sha.required == true and
+    .jobs["static-policy"] == {
+      "uses": "./.github/workflows/deployment-checks.yml",
+      "permissions": {"contents": "read"},
+      "with": {"expected_sha": "${{ inputs.expected_sha }}"}
+    }
+  ' >/dev/null
 yq -o=json '.' .github/workflows/terragrunt-apply.yml |
   jq -e --arg eligible "\${{ inputs.argocd_app != '' && !inputs.retire_argocd_app && !inputs.existing_argocd_only && !inputs.repair_argocd_app_state && !inputs.application_backup_storage }}" '
     .on.workflow_dispatch.inputs.expected_sha.required == true and
@@ -1569,54 +1545,6 @@ yq -o=json '.' .github/workflows/entra-oidc-verify.yml |
     ([.jobs.verify.steps[] | .env.ARM_CLIENT_SECRET // empty] | length) == 0 and
     (.jobs.verify | tostring | contains("OCTELIUM") | not)
   ' >/dev/null
-yq -o=json '.' .github/workflows/octelium-private-kubernetes-apply.yml |
-  jq -e '
-    [.jobs.reconcile.steps[] |
-      select(.name == "Reconcile Private Kubernetes Catalog")] as $catalog_steps |
-    (.on | keys) == ["workflow_dispatch"] and
-    .on.workflow_dispatch.inputs == {
-      "expected_sha": {
-        "description": "Exact main commit to apply",
-        "required": true,
-        "type": "string"
-      },
-      "dispatch_id": {
-        "description": "Unique identifier used to bind the caller to this run",
-        "required": true,
-        "type": "string"
-      }
-    } and
-    .["run-name"] == "Private Kubernetes @ ${{ github.sha }} / ${{ inputs.dispatch_id }}" and
-    .permissions == {} and
-    (.jobs | keys | sort) == ["reconcile", "static-policy"] and
-    .jobs["static-policy"].permissions == {"contents": "read"} and
-    .jobs.reconcile.needs == ["static-policy"] and
-    .jobs.reconcile.environment == {"name": "homelab-production"} and
-    .jobs.reconcile.permissions == {"contents": "read"} and
-    .jobs.reconcile["timeout-minutes"] == 15 and
-    .jobs.reconcile.concurrency == {
-      "group": "octelium-private-kubernetes-production",
-      "cancel-in-progress": false
-    } and
-    .jobs.reconcile.steps[1] == {
-      "name": "Verify Current Main Commit",
-      "run": "bash scripts/ci/terragrunt-current-main.sh"
-    } and
-    ($catalog_steps | length) == 1 and
-    $catalog_steps[0].env == {
-      "OCTELIUM_CATALOG_AUTH_TOKEN": "${{ secrets.OCTELIUM_CATALOG_AUTH_TOKEN }}"
-    } and
-    ($catalog_steps[0].run |
-      contains("bash scripts/ci/octelium-private-kubernetes-apply.sh") and
-      endswith(" >/dev/null 2>&1\n")) and
-    ([.jobs.reconcile.steps[] |
-      select(.name != "Reconcile Private Kubernetes Catalog") |
-      .env.OCTELIUM_CATALOG_AUTH_TOKEN // empty] | length) == 0 and
-    (.jobs.reconcile | tostring | contains("id-token") | not) and
-    (.jobs.reconcile | tostring | contains("OCTELIUM_CI_AUTH_TOKEN") | not) and
-    (.jobs.reconcile | tostring | contains("kubectl") | not) and
-    ($catalog_steps[0].run | contains("terragrunt") | not)
-  ' >/dev/null
 sha256sum --check --status <<<'c283bf8f43c12e6575232996917d105ef5ffe46b3e94fd5137c333aef7b31a30  scripts/ci/protected-octelium-tailnet.sh'
 bash -n \
   scripts/ci/octelium-private-kubernetes-apply.sh \
@@ -1627,7 +1555,7 @@ bash -n \
   exit 1
 }
 [[ "$(sha256sum scripts/octelium-private-kubernetes-credential.sh | cut -d' ' -f1)" == \
-  "f3252fb26d58b7eb4ae57ac8eab64b5d8e76028406a0b60cbc1cc2332ff97ace" ]] || {
+  "f96ec694fbaa38f3593b38f6d92d1bbe0dd434c5773607b68dc434d9de685205" ]] || {
   echo "Octelium private Kubernetes credential helper changed; review its exact security hash." >&2
   exit 1
 }
