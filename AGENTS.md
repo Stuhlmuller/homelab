@@ -4,7 +4,7 @@
 
 Executable checks, GitHub branch/environment protections, admission policies,
 and workflow inputs are the source of truth for merge and deployment decisions.
-This applies repository-wide, including runbooks, OpenWiki, specs,
+This applies repository-wide, including runbooks, specs,
 and local skills. Prose describes behavior and troubleshooting; it does not add
 approval rounds, acceptance checklists, or deployment vetoes.
 
@@ -85,9 +85,6 @@ boundaries when adding or moving files:
   external dependencies such as DNS, object storage, IAM, and state backends.
 - `docs/` and top-level guides own learner-facing explanations, walkthroughs,
   diagrams, and runbooks.
-- `openwiki/` owns the OpenWiki Markdown wiki for cross-cutting homelab
-  context, architecture notes, inventories, build patterns, and durable
-  decisions that need to be referenced across future changes.
 - `scripts/` owns repeatable operator commands and validation helpers.
 - `.agents/skills/` owns project-local Codex skills that wrap validated
   workflows.
@@ -156,9 +153,7 @@ For multistage tasks and interrupted handoffs, use
 [task lifecycle](.agents/skills/homelab-task-lifecycle/SKILL.md) to retain ownership,
 authority and evidence through functional acceptance.
 
-1. Read `openwiki/quickstart.md`, choose its task route, and inspect the relevant
-   wiki sections and source before changing behavior. Use the repository
-   `homelab-knowledge-base` skill for context and `openwiki` for search/updates.
+1. Read relevant runbooks and inspect source before changing behavior.
 2. Inspect current state with read-only commands when the task depends on live
    cluster reality.
 3. Before nontrivial code with a relevant upstream or peer implementation,
@@ -168,10 +163,7 @@ authority and evidence through functional acceptance.
    `docs/validation-runbook.md`.
 5. Make the smallest well-architected change that solves the request across
    supported use cases. Follow the root-cause workflow when an issue surfaces.
-6. Update affected knowledge-base notes under `openwiki/` when the
-   change creates, removes, renames, or materially changes an app, platform
-   dependency, workflow, topology assumption, secret contract, storage
-   requirement, validation gate, or build pattern.
+6. Update affected runbooks alongside operational changes.
 7. Re-run relevant validation.
 8. Complete repository changes through
    [protected PR delivery](.agents/skills/homelab-protected-prs/SKILL.md), unless
@@ -190,7 +182,7 @@ authority and evidence through functional acceptance.
 Treat security and reliability improvement as ongoing stewardship. When you
 notice a risk, drift, weak assumption, missing validation, or hardening
 opportunity, either fix it through the normal repository workflow or record it
-as an explicit finding in `openwiki/` with source context and next
+as an explicit finding in the relevant runbook with source context and next
 steps. Do not leave important homelab observations only in chat history.
 
 If a checkout is intentionally incomplete and expected scripts or Nix targets
@@ -234,10 +226,6 @@ workflow as unverified until it runs.
   to roll it back.
 - Prefer diagrams and short explanations for architecture changes, but keep the
   source of truth in code.
-- Use `openwiki/` for source-linked context that spans multiple
-  runbooks or source directories. Keep notes concise, link to source files, and
-  update the wiki in the same PR as the code or runbook change.
-
 ## Infrastructure-as-code conventions
 
 - Use OpenTofu for infrastructure modules and Terragrunt for stack orchestration.
@@ -294,40 +282,5 @@ PR as the operational change.
 
 ## Active Technologies
 
-- OpenWiki Markdown documentation under `openwiki` + project-local Codex
-  skill `homelab-knowledge-base` for cross-change architecture notes,
-  inventories, build patterns, and knowledge-base update workflow
 - HCL for Terragrunt/OpenTofu; Kubernetes YAML and Helm values for GitOps desired state + repository-local module `IaC/terragrunt-catalog/modules/argocd-application-kubernetes` for Argo CD Application CRDs; Argo CD; Helm/Kustomize-compatible application sources; AWS SSM Parameter Store through external-secrets
 - Kubernetes persistent volumes for stateful apps that require data retention: Prometheus, Grafana, n8n, Prowlarr, Radarr, Sonarr, Deluge, OpenClaw, and LiteLLM when configured with persistent state; no persistent storage expected for cert-manager, external-secrets, Istio, Tailscale, or descheduler except controller-managed runtime objects
-
-## Repository OpenWiki Policy
-
-Scoped authored-page edits use normal file tools alongside their source change.
-CI runs `scripts/ci/openwiki-check.py` for links, navigation, frontmatter and
-agent entrypoints. Native OpenWiki remains the owner of generated Claims,
-indexes, provenance and run state when those artifacts are refreshed; an
-unrelated native refresh queue is not a merge or deployment prerequisite.
-This policy overrides native sequencing in generated setup text and local
-skills for ordinary authored-page edits. Do not hand-edit generated artifacts.
-
-No scheduled wiki workflow is installed. Update affected pages in the same PR
-as source changes. Read the quickstart task route before substantive work,
-then retrieve only the relevant sections. These repository rules take
-precedence over upstream OpenWiki defaults.
-
-<!-- OPENWIKI:START -->
-
-## OpenWiki
-
-Read `openwiki/quickstart.md` for the repository task route. Retrieve other wiki pages only when they are relevant.
-
-- Do not enumerate, preload, or search the rest of the wiki at task start. Use retrieval when the user asks for it, when unfamiliar architecture or dependency behavior materially affects the task, or when source inspection leaves an important uncertainty. Stop once the question is grounded.
-- When those conditions apply and OpenWiki retrieval tools are available, use `openwiki_search` for just-in-time context and `openwiki_read` for the relevant complete sections. If search returns `workspace_required`, ask which listed workspace to use and retry with its ID.
-- Use `openwiki_list_workspaces` or `openwiki_list_wikis` when workspace membership itself needs to be discovered.
-- If the retrieval tools are unavailable, follow the relevant links from `openwiki/quickstart.md`.
-- Treat source code and tests as authoritative. A brief's unknowns and review items are verification gaps, not automatic requirements.
-- Prefer the narrowest quiet validation that proves the changed behavior. Preserve complete failure output.
-
-No scheduled wiki workflow is installed. Update affected authored pages in the same PR through the OpenWiki update workflow. Do not hand-edit generated indexes, Claims, provenance, or run state.
-
-<!-- OPENWIKI:END -->

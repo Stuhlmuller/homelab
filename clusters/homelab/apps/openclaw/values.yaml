@@ -26,7 +26,7 @@ controllers:
                   - key: octelium.com/node-mode-dataplane
                     operator: DoesNotExist
       annotations:
-        homelab.rst.io/openclaw-assistant-sha256: "323374cfc932cfef531442a3ecaea835b9b859cf62ff987700454f6f271be7fe"
+        homelab.rst.io/openclaw-assistant-sha256: "5e22c33eafb82bc1d8258b7f0fa7bf5b1ea1d159c969e1bfa2d0b572eec66e18"
         homelab.rst.io/openclaw-discord-bot-token-ssm-version: "2"
         homelab.rst.io/openclaw-grafana-login-ssm-version: "1"
         homelab.rst.io/openclaw-grafana-alert-hook-ssm-version: "2"

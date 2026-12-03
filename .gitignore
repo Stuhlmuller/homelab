@@ -138,3 +138,13 @@ IaC/homelab/**/terragrunt.values *.hcl
 /.github/workflows/openclaw-enterprise-startup.yml
 /.github/workflows/openclaw-enterprise-operations.yml
 /.github/workflows/platform-maintenance.yml
+# Retired wiki and viewer
+/openwiki/
+/.openwikiignore
+/builds/openwiki/
+/clusters/homelab/apps/openwiki/
+/IaC/homelab/us-west-2/apps/openwiki/
+/.agents/skills/openwiki/
+/scripts/ci/openwiki-*
+/scripts/export-openwiki-site.py
+/scripts/openwiki-viewer-navigation.patch

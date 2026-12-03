@@ -42,7 +42,7 @@ def exercise(site, desired, records, count=None):
     return True, writes
 
 
-for site, other in [('mastodon', 'openwiki'), ('openwiki', 'mastodon'), ('bazel-cache', 'mastodon')]:
+for site, other in [('mastodon', 'bazel-cache'), ('bazel-cache', 'mastodon')]:
     desired = {'type': 'CNAME', 'name': f'{site}.stinkyboi.com', 'content': TUNNEL + '.cfargotunnel.com',
                'proxied': True, 'ttl': 1, 'comment': f'homelab-{site}-public'}
     assert exercise(site, desired, [])[1] == [('POST', '/zones/' + 'a' * 32 + '/dns_records')]
@@ -109,7 +109,7 @@ with patch.dict(os.environ, identity, clear=True), patch.object(
 with patch.dict(os.environ, identity, clear=True), patch.object(
     dns.credential, 'command', side_effect=[validated, f'{dispatch}\trefs/heads/main']
 ), patch.object(dns, 'parameter') as parameter, contextlib.redirect_stderr(io.StringIO()):
-    assert dns.main(['openwiki']) == 1
+    assert dns.main(['mastodon']) == 1
     parameter.assert_not_called()
 with patch.dict(os.environ, identity, clear=True), patch.object(
     dns.credential, 'command', return_value=dispatch

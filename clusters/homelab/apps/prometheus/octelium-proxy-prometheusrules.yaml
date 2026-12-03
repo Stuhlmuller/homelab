@@ -30,7 +30,7 @@ spec:
             severity: warning
           annotations:
             summary: Octelium generated proxy has no available Deployment replica
-            runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/runbooks/octelium.md#generated-proxy-alerts
+            runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/docs/octelium.md#generated-proxy-alerts
         - alert: OcteliumGeneratedProxyStaleTerminating
           expr: |
             (
@@ -48,4 +48,4 @@ spec:
             severity: warning
           annotations:
             summary: Octelium generated proxy Pod is stuck terminating
-            runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/runbooks/octelium.md#generated-proxy-alerts
+            runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/docs/octelium.md#generated-proxy-alerts

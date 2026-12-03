@@ -60,9 +60,7 @@ Octelium and the NAS. Etcd snapshots do not contain PVC contents.
 | Talos etcd, IaC state, SSM and bootstrap identities | Existing etcd S3 tooling, encrypted IaC state, SSM declarations | Confirm existing targets | Maintain private recovery material and independent AWS/operator access; test credentials without exposing them; do not assume repository declarations contain secret values |
 
 Paths abbreviated `apps/…` above mean `clusters/homelab/apps/…`. See
-[storage coverage](storage-nfs.md), the workload READMEs and
-[knowledge-base inventory](../openwiki/workloads/inventory.md) for source
-ownership. Automatic **capture** beyond existing Octelium/media jobs remains a
+[storage coverage](storage-nfs.md), the workload READMEs for source ownership. Automatic **capture** beyond existing Octelium/media jobs remains a
 gap. The [AFFiNE checkpoint](affine-checkpoint.md) provides a staged writer fence, capture and isolated restore. Other generic paired adapters accept completed captures. Do not enable them until that capture change is reviewed.
 
 The dormant [rscstore capture stage](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/octelium-enterprise/README.md#dormant-resource-store-capture-stage)

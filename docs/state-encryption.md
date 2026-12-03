@@ -41,8 +41,7 @@ strict reads after fallback removal using disposable local state.
 S3 bucket identity, object paths, region, locking and SSE-KMS backend settings
 are unchanged. Runtime SSM encryption still uses `alias/aws/ssm` in `us-west-2`.
 Resource-facing key inputs in the SSM and GitHub role-policy modules remain
-separate from client-side state protection. See also the existing
-[state storage notes](../openwiki/operations/state-encryption.md).
+separate from client-side state protection.
 
 ## Validate the change
 

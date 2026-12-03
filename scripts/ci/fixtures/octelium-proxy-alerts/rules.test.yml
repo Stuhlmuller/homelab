@@ -26,11 +26,11 @@ tests:
           - exp_labels: {namespace: octelium, service: svc-missing, severity: warning}
             exp_annotations:
               summary: Octelium generated proxy has no available Deployment replica
-              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/runbooks/octelium.md#generated-proxy-alerts
+              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/docs/octelium.md#generated-proxy-alerts
           - exp_labels: {namespace: octelium, service: upstream-svc-unready, severity: warning}
             exp_annotations:
               summary: Octelium generated proxy has no available Deployment replica
-              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/runbooks/octelium.md#generated-proxy-alerts
+              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/docs/octelium.md#generated-proxy-alerts
 
   - name: Availability returns and dead kube-state-metrics cannot report native readiness
     interval: 1m
@@ -45,7 +45,7 @@ tests:
           - exp_labels: {namespace: octelium, service: svc-recover, severity: warning}
             exp_annotations:
               summary: Octelium generated proxy has no available Deployment replica
-              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/runbooks/octelium.md#generated-proxy-alerts
+              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/docs/octelium.md#generated-proxy-alerts
       - eval_time: 7m
         alertname: OcteliumGeneratedProxyUnavailable
         exp_alerts: []
@@ -73,4 +73,4 @@ tests:
           - exp_labels: {namespace: octelium, pod: svc-stale, uid: old, severity: warning}
             exp_annotations:
               summary: Octelium generated proxy Pod is stuck terminating
-              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/runbooks/octelium.md#generated-proxy-alerts
+              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/docs/octelium.md#generated-proxy-alerts

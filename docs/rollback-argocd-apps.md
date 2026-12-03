@@ -108,3 +108,8 @@ Keep rollback code-first during incidents: revert or correct repository-owned
 desired state, validate it, then apply through the documented Terragrunt or
 GitOps path. Do not mutate live resources and backfill afterward. Add and review
 a missing recovery code path before using it.
+
+<!-- uptime-kuma-retired: kiali -->
+<!-- uptime-kuma-retired: openwiki -->
+
+Kiali and OpenWiki are retired. Their workload monitors are paused to preserve history.

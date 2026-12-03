@@ -7,7 +7,7 @@
 This repository uses GitHub Actions for the review and rollout path:
 
 Operational conditions live in executable checks and GitHub protections.
-Documentation, including app READMEs, OpenWiki, specs, and agent skills, explains
+Documentation, including app READMEs, specs, and agent skills, explains
 those checks without creating additional approvals or deployment vetoes.
 Missing credentials, failed validation, unavailable recovery evidence, and
 unhealthy rollouts are pipeline failures, with the failing check as the owner.

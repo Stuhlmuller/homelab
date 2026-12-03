@@ -688,8 +688,7 @@ sidecars. Refresh a fallback UID whenever Octelium recreates its Service.
 
 Do not remove the fallback after a single worker becomes Ready. Use the
 capacity, 24-hour native-fleet stability, direct native Pod probe, and public
-end-to-end gates in
-`openwiki/architecture/cluster-topology.md`.
+end-to-end gates in [emergency dataplane recovery](#emergency-dataplane-recovery).
 
 The `octeliumee-logstore`, `octeliumee-metricstore`, and
 `octeliumee-rscstore` Deployments use `Recreate` because each store opens a
@@ -994,3 +993,118 @@ the apex and legacy public endpoints remain. Verify the old URL no longer
 serves the app.
 Restore its catalog entry and apply the catalog to roll back; generated proxy
 UIDs must be refreshed after recreation.
+
+## Emergency dataplane recovery
+
+
+For the outage of both labeled dataplane nodes,
+`clusters/homelab/apps/octelium-enterprise/emergency-dataplane.yaml` runs 25
+uniquely named temporary Deployments on `acer`: the Octelium ingress, shared
+Octovigil authorization service, Portal, login, Auth API, admin API,
+CI Kubernetes API, and 18 public WEB Service proxies. The
+public set is AFFiNE, Argo CD, Homepage (at `compass.stinkyboi.com`), Cordium, the Enterprise
+console, Deluge, Dispatcharr, Grafana, LiteLLM, Multica, n8n, NOFX,
+OpenClaw, Policy Bot, Prowlarr, Radarr, and Sonarr. Existing Service selector
+labels restore these paths without a new Service, ingress, port, node label, or
+controller-owned Deployment patch. Cordium and the Enterprise console retain
+their required digest-pinned managed sidecars; Cordium gets a bounded writable
+`/tmp` for its bbolt cache. Temporary containers are capped at 256 MiB except
+the measured Auth API and admin API managed containers, which request 384 MiB
+and are capped at 512 MiB.
+
+The 24 temporary service-proxy Pods intentionally use only the primary
+Kubernetes network. The ingress Envoy resolves their existing Kubernetes
+Services, and Vigil listens on all Pod interfaces. Attaching Octelium's
+secondary Multus network would require the privileged gateway agent that is
+deliberately absent from the control-plane node. Each fallback embeds its
+generated `octelium.com/svc-uid`; refresh that value if Octelium recreates the
+corresponding Service.
+
+Do not remove the file merely because one dataplane node reports Ready;
+`zimaboard-2` alone does not have enough capacity. First validate the replacement
+node against measured use plus startup and rolling-update headroom. Keep the
+full native fleet on it for 24 hours with a stable Ready condition and restart
+counts. The package-managed `octelium-ingress-dataplane`,
+`octelium-octovigil`, all six original control and CI Service Deployments, and
+all 18 additional public WEB Service Deployments must each have a Ready replica. Before
+pruning, probe the native Pod IPs directly—not the selector-balanced
+Services—for every recovered path, then run `scripts/octelium-e2e-check.sh`.
+Remove the file from the Enterprise Kustomization only after both checks pass;
+the `octelium-enterprise` Application then prunes the 26 uniquely named
+temporary Deployments. Reverify native-only endpoints and the public paths
+afterward.
+
+Keep Multus `connectionLimit` at `4`; lowering it to `1` or `2` is not a safe
+capacity fix. The [upstream option](https://github.com/k8snetworkplumbingwg/multus-cni/pull/1510)
+limits simultaneous Unix-socket connections to the thick daemon so its
+delegated CNI child processes stay within the daemon container's memory budget.
+It does not limit scheduler placement or the final number of proxy Pods. During
+the August 2026 failure, the limit was already
+`4`: 51 dataplane-selected Pods were created in eight seconds, an unrelated
+client Pod joined the same window, container starts continued for about 27
+seconds, and `zimaboard-2` became NotReady 44 seconds later. Multus peaked near
+`24Mi` memory and `162m` CPU, far below its `512Mi` memory limit, with no
+observed container OOM event before telemetry stopped. The node exposes only
+about `1.28Gi` allocatable memory, so even the retained fleet's `2.7Gi` p95
+cannot reach steady state there. A lower connection limit would only queue CNI
+work and can add head-of-line delay to every node-local CNI operation; it would
+not remove the overcommit. Revisit the value only with a controlled startup
+test on a correctly sized dedicated dataplane worker.
+
+Retain Multus `v4.3.0` and `connectionLimit: 4`; a version rollback is rejected
+for this outage. The [v4.3.0 release](https://github.com/k8snetworkplumbingwg/multus-cni/releases/tag/v4.3.0)
+and [connection-limit implementation](https://github.com/k8snetworkplumbingwg/multus-cni/pull/1510)
+show an opt-in Unix-listener cap, while Kubernetes v1.34.1
+[GenericPLEG](https://github.com/kubernetes/kubernetes/blob/v1.34.1/pkg/kubelet/pleg/generic.go#L232-L258)
+gets pod state through CRI sandbox and container lists, not CNI. No controlled
+reproduction ties the limit to the worker hang, and rollback would remove its
+burst-memory protection while restarting the thick daemon.
+
+`kube-multus-ds` uses `system-node-critical` to prevent ordinary pods from
+starving node CNI on a recovered or saturated worker. This follows Kubernetes
+[critical DaemonSet guidance](https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/#how-daemon-pods-are-scheduled),
+matches [Talos v1.11.3 Flannel](https://github.com/siderolabs/talos/blob/v1.11.3/internal/app/machined/pkg/controllers/k8s/internal/k8stemplates/testdata/flannel-daemonset.yaml#L82),
+and addresses the version-independent condition in
+[Multus issue #1531](https://github.com/k8snetworkplumbingwg/multus-cni/issues/1531).
+It cannot revive an unreachable kubelet; the NotReady workers still require an
+operator reboot or physical recovery before GitOps can roll out this hardening.
+
+The Multus installer and daemon pull the same digest from upstream GHCR.
+Harbor Core needs Multus to create a pod, so pulling the CNI from Harbor can
+stall recovery even when the image layers are already cached. The Cilium
+coexistence trial installs the declared Multus manifest and checks both
+admitted image references before waiting for the DaemonSet. After a rollout,
+verify four Ready Multus pods, the Harbor registry authentication challenge,
+and ready Octelium service proxy endpoints.
+
+## Generated proxy alerts
+
+Prometheus monitors the generated `svc-*` and `upstream-svc-*` resources
+in the `octelium` namespace. Argo reports on resources in its application
+tree, which omits these controller-generated Deployments.
+
+- `OcteliumGeneratedProxyUnavailable` fires after five minutes when a
+  generated Service exists and its same-name Deployment has no available
+  replica. Inspect the Service, Deployment, and related Pod scheduling
+  events in the authenticated operator context. The check matches the native
+  Deployment name. Emergency fallback Deployments use separate names.
+- `OcteliumGeneratedProxyStaleTerminating` fires when a generated
+  ReplicaSet-owned Pod has been terminating for more than 15 minutes and
+  the condition persists for another five minutes. Match the Pod UID
+  before investigating its deletion, finalizers, and node health.
+
+For an Octelium Deployment with fewer available replicas than requested,
+check `KubeDeploymentReplicasMismatch` in Prometheus Alerts. Filter by
+namespace and Deployment. This alert can fire while Argo reports Healthy.
+Alertmanager routes it to `homelab-notifications`. Use the
+read-only Prometheus verification path in the validation runbook
+to inspect its firing state.
+
+The Service supplies the expected inventory for each generated proxy.
+Detecting simultaneous loss of a Service and its Deployment requires a
+separate desired-Service inventory. Detecting an entirely absent control-plane
+or dataplane role requires an explicit role inventory. Use separate probes for
+endpoint reachability, public gRPC, and authorization.
+
+Run `bash scripts/ci/octelium-proxy-alert-check.sh` in the repository's Nix
+devShell to exercise generated-proxy failure and recovery.
