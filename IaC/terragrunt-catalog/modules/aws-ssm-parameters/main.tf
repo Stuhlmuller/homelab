@@ -5,13 +5,21 @@ data "aws_kms_key" "existing" {
 }
 
 locals {
-  parameter_reader_names = setunion(toset([
-    for name, parameter in var.parameters : name
-    if parameter.reader_access
-  ]), var.additional_parameter_reader_names)
+  # Keep the position of a retired grant so removing it never moves existing
+  # permissions between managed policies. Reserved names cannot grant reads.
+  reserved_reader_names = toset([
+    for name, parameter in var.parameters : name if parameter.reserve_reader_slot
+  ])
+  parameter_reader_names = setsubtract(setunion(toset([
+    for name, parameter in var.parameters : name if parameter.reader_access
+  ]), var.additional_parameter_reader_names), local.reserved_reader_names)
+  reader_slots = chunklist(sort(tolist(setunion(local.parameter_reader_names, local.reserved_reader_names))), 25)
+  reader_grants = [
+    for names in local.reader_slots : [for name in names : name if contains(local.parameter_reader_names, name)]
+  ]
   parameter_reader_policy_chunks = length(var.parameter_reader_iam_user_names) > 0 ? {
-    for index, names in chunklist(sort(tolist(local.parameter_reader_names)), 25) :
-    format("%02d", index) => names
+    for index, names in local.reader_grants : format("%02d", index) => names
+    if length(names) > 0
   } : {}
   external_parameters = {
     for name, parameter in var.parameters :

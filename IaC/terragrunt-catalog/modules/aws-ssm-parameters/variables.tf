@@ -16,10 +16,16 @@ variable "parameters" {
       version          = number
       source_parameter = optional(string)
     }))
-    initial_value = optional(string, "REPLACE_ME")
-    reader_access = optional(bool, true)
-    tier          = optional(string, "Standard")
+    initial_value       = optional(string, "REPLACE_ME")
+    reader_access       = optional(bool, true)
+    reserve_reader_slot = optional(bool, false)
+    tier                = optional(string, "Standard")
   }))
+
+  validation {
+    condition     = alltrue([for parameter in values(var.parameters) : !parameter.reserve_reader_slot || !parameter.reader_access])
+    error_message = "A reserved reader slot must have reader_access disabled."
+  }
 
   validation {
     condition = alltrue([

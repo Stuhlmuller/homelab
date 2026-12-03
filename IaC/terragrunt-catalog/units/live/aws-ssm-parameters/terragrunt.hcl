@@ -383,9 +383,10 @@ inputs = {
       initial_value = local.placeholder
     }
     "/homelab/cordium/agent-auth-token" = {
-      description   = "Retired Cordium cluster configuration token. Retain as a state tombstone."
-      reader_access = false
-      initial_value = local.placeholder
+      description         = "Retired Cordium cluster configuration token. Retain as a state tombstone."
+      reader_access       = false
+      reserve_reader_slot = true
+      initial_value       = local.placeholder
     }
     "/homelab/renovate/github-app/issuer-id" = {
       description   = "Existing Renovate GitHub App client ID used as the JWT issuer; transfer from the companion repository before activation."
@@ -427,9 +428,10 @@ inputs = {
       initial_value = local.placeholder
     }
     "/homelab/octelium/client-auth-token" = {
-      description   = "Retired Octelium connector token. Retain as a state tombstone."
-      reader_access = false
-      initial_value = local.placeholder
+      description         = "Retired Octelium connector token. Retain as a state tombstone."
+      reader_access       = false
+      reserve_reader_slot = true
+      initial_value       = local.placeholder
     }
     "/homelab/octelium/bazel-cache-writer-password" = {
       description = "Writer password for the Homelab Bazel remote cache."
@@ -451,8 +453,9 @@ inputs = {
       reader_access = false
     }
     "/homelab/octelium/postgres-password" = {
-      description   = "Retained Octelium PostgreSQL recovery password. Operator access only."
-      reader_access = false
+      description         = "Retained Octelium PostgreSQL recovery password. Operator access only."
+      reader_access       = false
+      reserve_reader_slot = true
       generated = {
         length  = 40
         special = false
@@ -460,8 +463,9 @@ inputs = {
       initial_value = local.placeholder
     }
     "/homelab/octelium/redis-password" = {
-      description   = "Retained Octelium Redis recovery password. Operator access only."
-      reader_access = false
+      description         = "Retained Octelium Redis recovery password. Operator access only."
+      reader_access       = false
+      reserve_reader_slot = true
       generated = {
         length  = 40
         special = false
