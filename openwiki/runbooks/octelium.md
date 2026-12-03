@@ -118,6 +118,54 @@ Applications and the Octelium namespace.
 
 See the [Terragrunt Apply workflow](../../.github/workflows/terragrunt-apply.yml).
 
+### Default-namespace Genesis cleanup
+
+The Octelium bootstrap left a completed Job and ServiceAccount in
+`default`, outside the native Argo CD Application. After foreground
+retirement, confirm the native namespace and similarly named cluster grants
+are absent. This command should print no names.
+
+```sh
+kubectl get namespace/octelium clusterrole/octelium-genesis \
+  clusterrolebinding/octelium-genesis --ignore-not-found -o name
+```
+
+In the homelab context, record the cluster UID and the two object UIDs while
+the objects still exist. Keep the values with the teardown evidence for
+retries after partial completion.
+
+```sh
+cluster_uid=$(kubectl get namespace kube-system -o jsonpath='{.metadata.uid}')
+job_uid=$(kubectl -n default get job octelium-genesis -o jsonpath='{.metadata.uid}')
+account_uid=$(kubectl -n default get serviceaccount octelium-genesis -o jsonpath='{.metadata.uid}')
+```
+
+From clean, reviewed current `main`, run a dry run with those identities.
+The helper reports the number of matched artifacts and checks that the Job
+has completed, that no other Jobs or Pods use the ServiceAccount, and that
+the ServiceAccount lists no Secrets. [Genesis recovery helper](../../scripts/cordium-genesis-recovery.py)
+
+```sh
+revision=$(git rev-parse HEAD)
+python3 -I scripts/cordium-genesis-recovery.py retire-octelium-default \
+  "$revision" "$cluster_uid" "$job_uid" "$account_uid"
+```
+
+Expect two matches on the first pass. After confirming the identities and
+the native teardown, add `--execute`. The helper deletes the Job and its
+owned Pods in foreground before deleting the ServiceAccount.
+
+```sh
+python3 -I scripts/cordium-genesis-recovery.py retire-octelium-default \
+  "$revision" "$cluster_uid" "$job_uid" "$account_uid" --execute
+kubectl -n default get job/octelium-genesis serviceaccount/octelium-genesis \
+  --ignore-not-found -o name
+kubectl -n default get pods -o json | \
+  jq -e 'all(.items[]; .spec.serviceAccountName != "octelium-genesis")'
+```
+
+Expect no Job or ServiceAccount names and `true` from the Pod check.
+
 ## OpenClaw Enterprise access staging
 
 The [reviewed catalog](../../docs/examples/octelium/homelab-services.yaml)
