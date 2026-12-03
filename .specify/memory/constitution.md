@@ -1,7 +1,8 @@
 <!--
 Sync Impact Report
 - Version change: 1.2.0 → 2.0.0
-- Modified principles: VII. Root-Cause Fixes and Reusable Design
+- Version change: 2.0.0 → 3.0.0
+- Modified principles: I. Repository-Owned Desired State, II. Public Repository and Secret Safety, V. Reproducible Bootstrap and Clear Ownership
 - Added principles: none
 - Added sections: none
 - Removed sections: none
@@ -13,20 +14,20 @@ Sync Impact Report
 
 ### I. Repository-Owned Desired State
 
-Infrastructure and workload changes MUST be represented in repository-owned code before
-changing live state. Infrastructure MUST use OpenTofu modules orchestrated by Terragrunt;
-Kubernetes workloads MUST use Argo CD, Helm, Kustomize, repository-owned manifests, or
-another declared repository path. Operators MUST NOT repair drift with ad hoc live
-mutations. The sole narrow manual-cloud exception is the authorized Entra conversion
-defined in [AGENTS.md](../../AGENTS.md), including all of its prerequisites. This keeps
-cluster state reproducible and reviewable.
+`main` MUST describe the intended state of repository-managed infrastructure and workloads.
+Operators MAY bootstrap manually, deploy with local Terragrunt, and perform other
+authorized maintenance and recovery. Lasting configuration changes MUST be recorded in Git,
+and temporary changes MUST be reconciled after the operation. Document repeatable manual
+prerequisites in the relevant runbook. CI/CD validates and helps reconcile drift from
+`main`, and executable checks and protections govern their respective paths.
 
 ### II. Public Repository and Secret Safety
 
 Secrets, private credentials, keys, raw certificates, and sensitive kubeconfigs MUST NOT
 be committed. Desired-state inputs MUST be committed as non-secret code or data, rather
-than supplied through process environment variables. CI/CD MAY use environment variables
-for credentials and secret injection; git MUST contain only safe references, encrypted
+than supplied through process environment variables. Operators MAY use supported local
+authentication. CI/CD MAY use environment variables for credentials and secret injection.
+Git MUST contain only safe references, encrypted
 material, templates, or contracts. Runtime secrets SHOULD be file-backed or
 controller-managed. These boundaries let a public repository remain usable without
 exposing operational credentials.
@@ -54,10 +55,9 @@ private values. This repository is both production infrastructure and a learning
 The steady-state bootstrap MUST preserve one documented `terragrunt apply` path after
 public prerequisites and external secret material are available. Temporary staged
 bootstrap MUST explain the reason and path back to a single apply. Changes MUST follow
-the ownership boundaries in [AGENTS.md](../../AGENTS.md): `.talos/` for Talos,
-Kubernetes app and cluster directories for runtime resources, `IaC/` for infrastructure,
-`docs/` for guides, `openwiki/` for cross-cutting knowledge, and `scripts/` for operator
-helpers. Clear ownership keeps setup repeatable and changes easy to locate.
+the ownership boundaries in [AGENTS.md](../../AGENTS.md). Published Talos patches go in
+`clusters/homelab/talos/`. Kubernetes app and cluster directories own runtime resources, and `IaC/` owns infrastructure. Use `docs/` for guides, `openwiki/` for cross-cutting
+knowledge, and `scripts/` for operator helpers. Clear ownership keeps setup repeatable and changes easy to locate.
 
 ### VI. Consistent Formatting
 
@@ -101,8 +101,9 @@ Before a substantive change, inspect the relevant source and task context; inspe
 state with read-only commands when reality matters. Run the repository validation gate
 when available and the narrow checks specific to the affected stack or manifests. Update
 affected documentation and knowledge notes in the same PR, then re-run relevant validation.
-For live rollout, complete documented cluster checks before applying through the declared
-path. Report changed behavior, validation evidence, and remaining operational risk.
+For live rollout, complete applicable cluster checks before applying through the selected
+operator or automated path. Report changed behavior, validation evidence, and remaining
+operational risk.
 
 ## Governance
 
@@ -117,4 +118,4 @@ Constitution versions follow semantic versioning: MAJOR for incompatible princip
 removals or redefinitions, MINOR for new principles or materially expanded guidance, and
 PATCH for non-semantic clarification.
 
-**Version**: 2.0.0 | **Ratified**: 2026-10-18 | **Last Amended**: 2026-12-02
+**Version**: 3.0.0 | **Ratified**: 2026-10-18 | **Last Amended**: 2026-12-02

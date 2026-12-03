@@ -36,9 +36,10 @@ across repositories. For homelab-specific changes, see the repository's
   infrastructure, cluster bootstrap, and Argo CD application registration.
 - **GitOps.** Argo CD reconciles Kubernetes workloads from Helm charts,
   Kustomize overlays, and committed manifests.
-- **Change delivery.** Put desired-state changes in Git and deliver them
-  through pull requests. Executable checks and protections govern merge and
-  rollout. See the [CI/CD guide](docs/ci-cd.md).
+- **Operations.** Manual bootstrap, local Terragrunt deployments, and operator
+  maintenance are supported. Keep lasting configuration in `main` through
+  pull requests. CI/CD validates changes and helps keep the lab aligned with
+  `main`. See the [CI/CD guide](docs/ci-cd.md).
 
 ## Agents in the lab
 

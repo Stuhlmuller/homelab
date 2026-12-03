@@ -26,8 +26,9 @@ controller release and adopts existing root resources in place. Those
 resources have Helm's keep annotation so they survive registration release
 deletion.
 
-Apply through the [declared Terragrunt workflow](ci-cd.md). One
-`terragrunt apply` in the generated unit installs both releases.
+After validating the plan, run `terragrunt apply` in the generated unit
+from the reviewed workstation checkout to install both releases. See the
+[Terragrunt workflow](ci-cd.md) for the CI path.
 
 ## Verify
 
@@ -80,6 +81,10 @@ The ExternalSecret uses `refreshPolicy: OnChange`. After an SSM-only update,
 reconcile a reviewed ExternalSecret metadata or spec change to refresh it.
 
 ## Recovery
+
+For routine drift, validate the source on `main` and let Argo CD reconcile.
+During authorized manual recovery, account for Git reconciliation. Capture
+lasting fixes in the owning source and verify sync after recovery.
 
 - If registration fails because CRDs are missing, inspect the `argocd` Helm
   release and Pods. Repair the controller install before retrying.
