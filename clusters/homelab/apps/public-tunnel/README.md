@@ -1,7 +1,7 @@
 # Shared public Cloudflare tunnel
 
-This Application stages a replacement for the legacy shared connector at zero
-replicas. It uses the same Istio ingress gateway for Mastodon, Fleet, Policy
+This Application runs two replicas of the shared Cloudflare connector.
+It uses the same Istio ingress gateway for Mastodon, Fleet, Policy
 Bot callback, and n8n callback. Mastodon allows only the federation paths in
 the Cloudflare configuration. Fleet setup and webhook
 path restrictions remain in their owning Istio routes. The final ingress rule
@@ -36,13 +36,16 @@ the descriptions and encryption settings stable through that change. A
 future write-only version bump replaces the parameter value with its configured
 input. A fresh install supplies external tunnel credentials separately.
 
-Verify the retained DNS and routes, resolve Bazel retirement or
-compatibility, and move remaining Octelium consumers before increasing the
-replica count. Compare
-the origin, SNI, path, and fallback behavior for every retained public route.
-Wait for the replacement replicas to connect and verify public behavior before
-draining the legacy connector. Preserve the existing tunnel identity for
-rollback. Cloudflare can drop in-flight long-lived connections when the old
-connector stops.
+Before activating replicas, complete the [native ingress and DNS retirement](../traefik/CUTOVER.md#octelium-native-ingress-retirement).
+Verify the five retired address records stay absent after the old maximum TTL
+and the apex MX and TXT records are intact. Compare the origin, SNI, path, and
+fallback behavior for each retained public route while the incumbent serves
+traffic. Both connectors must use the same Bazel backend while that route is
+retained.
+Wait for both replacement replicas to become Ready. Check each replica's
+`cloudflared_tunnel_ha_connections` at `/metrics` and confirm the replacements
+proxy requests during the public route probes before draining the legacy
+connector. Preserve the existing tunnel identity for rollback. Cloudflare can
+drop in-flight long-lived connections when the old connector stops.
 
 [Cloudflare configuration update procedure](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/local-management/configuration-file/#update-a-configuration-file)

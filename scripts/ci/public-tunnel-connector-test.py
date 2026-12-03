@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Verify that staging the shared connector keeps the retained ingress rules."""
+"""Verify that the shared connector keeps the retained ingress rules."""
 import json
 from pathlib import Path
+import runpy
 import subprocess
 import unittest
 
-APPS = Path(__file__).resolve().parents[2] / "clusters/homelab/apps"
+ROOT = Path(__file__).resolve().parents[2]
+APPS = ROOT / "clusters/homelab/apps"
 RETAINED = {
     "bazel-cache.stinkyboi.com",
     "fleet.stinkyboi.com",
@@ -31,6 +33,10 @@ class ConnectorTest(unittest.TestCase):
         self.assertEqual(new_routes, expected + [{"service": "http_status:404"}])
         self.assertEqual({route["hostname"] for route in new_routes[:-1]}, RETAINED)
 
+    def test_both_connectors_pass_native_cutover_route_check(self):
+        check = runpy.run_path(str(ROOT / "scripts/tailscale-private-dns-check.py"))
+        check["verify_shared_connector_routes"](ingress("octelium-public"), ingress("public-tunnel"))
+
     def test_both_connectors_share_one_cache_origin(self):
         host = "bazel-cache.stinkyboi.com"
         for connector in ("octelium-public", "public-tunnel"):
@@ -42,11 +48,11 @@ class ConnectorTest(unittest.TestCase):
                     "service": "http://bazel-cache.public-tunnel.svc.cluster.local:8080",
                 }, {"hostname": host, "service": "http_status:404"}])
 
-    def test_staged_connector_cannot_receive_traffic(self):
+    def test_shared_connector_has_two_replicas(self):
         replicas = subprocess.check_output([
             "yq", ".spec.replicas", str(APPS / "public-tunnel/deployment.yaml"),
         ], text=True).strip()
-        self.assertEqual(replicas, "0")
+        self.assertEqual(replicas, "2")
 
 
 if __name__ == "__main__":
