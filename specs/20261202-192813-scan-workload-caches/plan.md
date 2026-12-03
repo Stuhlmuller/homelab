@@ -36,7 +36,7 @@ Design satisfies the constitutional gates. Implementation and runtime gates rema
 
 ## Delivery sequence
 
-1. **Recovery.** Start implementation only after the storage owner restores normal Harbor configuration, Core, Registry, Jobservice, Trivy and PostSync. Verify actual nonzero readiness. A Healthy Application can represent the intended maintenance fence.
+1. **Recovery.** Prepare source changes in draft. Start merge, deployment and live verification only after the storage owner restores normal Harbor configuration, Core, Registry, Jobservice, Trivy and PostSync. Verify actual nonzero readiness. A Healthy Application can represent the intended maintenance fence.
 2. **Prerequisites.** Inventory running and declared workloads with owner, canonical upstream, digest, bootstrap dependency, credentials and rollback reference. Classify locally built, remediated, unsupported-upstream and recovery artifacts separately. Reconcile the daily schedule, proxy readers and five-project monitoring before moving traffic. Run declared
    CI, including negative tests for permission drift, wrong routes, a missing report, malformed inventory, repeated reconciliation and schedule readback mismatch.
 3. **Pilot.** Select one running stateless workload with an approved cold digest. Homepage is the first candidate. Deliver its protected PR separately. Bind its before/after evidence to the deployed revision and platform as described in the [quickstart](quickstart.md).

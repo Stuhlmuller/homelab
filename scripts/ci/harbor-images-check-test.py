@@ -131,6 +131,12 @@ for invalid_proxy_reference in (
     "harbor.stinkyboi.com/proxy-ghcr/org/image@" + digest[:-1],
 ):
     assert check.proxy_digest(invalid_proxy_reference) is None, invalid_proxy_reference
+pilot = f"harbor.stinkyboi.com/proxy-ghcr/gethomepage/homepage:v2.8.0@{digest}"
+reviewed = {f"ghcr.io/gethomepage/homepage@{digest}"}
+assert check.approved_proxy_reference(check.PROXY_PILOT, pilot, reviewed)
+assert not check.approved_proxy_reference(check.PROXY_PILOT, pilot.replace("proxy-ghcr", "proxy-quay"), reviewed)
+assert not check.approved_proxy_reference(check.PROXY_PILOT, pilot[:-1] + "b", reviewed)
+assert not check.approved_proxy_reference("clusters/homelab/apps/harbor/values.yaml", pilot, reviewed)
 assert check.normalize("busybox") == "docker.io/library/busybox:latest"
 assert check.normalize("index.docker.io/busybox:1.38@" + digest) == "docker.io/library/busybox@" + digest
 assert check.normalize("localhost:5000/example:v1") == "localhost:5000/example:v1"

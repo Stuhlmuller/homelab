@@ -422,6 +422,7 @@ deny contains msg if {
 	not remote_ref_key_allowed(key, allowed)
 	not codex_signer_secret_key(key)
 	not adguard_secret_key(key)
+	not homepage_proxy_secret_key(key)
 	name := object.get(metadata, "name", "<unknown>")
 	msg := sprintf("ExternalSecret %q in namespace %q references SSM key %q outside its allowed application prefixes", [name, namespace, key])
 }
@@ -489,6 +490,12 @@ codex_signer_secret_key(key) if {
 		"/homelab/tailscale/codex-cloud-signer/oauth-client-secret",
 		"/homelab/tailscale/codex-cloud-signer/webhook-secret",
 	}
+}
+
+homepage_proxy_secret_key(key) if {
+	input.metadata.namespace == "monitoring"
+	input.metadata.name == "homepage-harbor-pull"
+	key == "/homelab/harbor/proxy-ghcr-pull-password"
 }
 
 # Kuma state writers and readers share one high UID; only the bounded initial

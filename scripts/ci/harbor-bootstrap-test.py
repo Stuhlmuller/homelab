@@ -26,7 +26,8 @@ PASSWORDS = {("homelab", "pull"): "TestPull1-do-not-log",
              ("homelab", "publisher"): "TestPush1-do-not-log",
              ("homelab", "scan"): "TestScan1-do-not-log",
              ("mirror", "pull"): "TestMirrorPull1-do-not-log",
-             ("mirror", "publisher"): "TestMirrorPush1-do-not-log"}
+             ("mirror", "publisher"): "TestMirrorPush1-do-not-log",
+             **{(project, "pull"): f"TestProxyPull1-{project}" for project in bootstrap.PROXY_CACHES}}
 
 
 class HarborAPI:
@@ -43,6 +44,7 @@ class HarborAPI:
         self.registries = {"cgr.dev": {"id": 42, "name": "cgr.dev", "url": "https://cgr.dev",
                                         "type": "docker-registry", "insecure": False}}
         self.replication_policies = {}
+        self.scan_schedule = None
         self.requests = []
         self.override = None
 
@@ -52,6 +54,11 @@ class HarborAPI:
             result = self.override(method, path, body)
             if result:
                 return result
+        if path == "/system/scanAll/schedule":
+            if method == "PUT":
+                self.scan_schedule = copy.deepcopy(body)
+                return 200, b"", {}
+            return 200, self.scan_schedule, {}
         if path == "/configurations":
             if method == "PUT":
                 for key, value in body.items():
@@ -490,7 +497,7 @@ class BootstrapTest(unittest.TestCase):
         self.assertFalse(self.api.config["self_registration"]["value"])
         self.assertEqual(self.api.config["project_creation_restriction"]["value"], "adminonly")
         original = copy.deepcopy(self.api.robots)
-        self.assertEqual(len(original), 5)
+        self.assertEqual(len(original), 8)
         self.assertEqual(self.api.projects["mirror"]["metadata"], {"public": "true", "auto_scan": "true", "auto_sbom_generation": "true"})
         self.assertEqual(bootstrap.PROXY_CACHES["proxy-quay"],
                          ("https://quay.io", "docker-registry"))
@@ -500,6 +507,10 @@ class BootstrapTest(unittest.TestCase):
             self.assertFalse(registry.get("credential"))
             self.assertEqual(self.api.projects[name]["registry_id"], registry["id"])
             self.assertEqual(self.api.projects[name]["metadata"], bootstrap.PROXY_METADATA)
+            robot = next(item for item in original.values() if item["name"] == f"robot${name}+pull")
+            self.assertEqual(robot["permissions"], [{"kind": "project", "namespace": name, "access": [
+                {"resource": "repository", "action": "pull", "effect": "allow"}]}])
+            self.assertEqual(self.api.passwords[robot["id"]], PASSWORDS[(name, "pull")])
         for project_name, settings in bootstrap.PROJECTS.items():
             for name in settings["robots"]:
                 robot = next(robot for robot in original.values()
@@ -514,9 +525,29 @@ class BootstrapTest(unittest.TestCase):
         self.reconcile()
         self.assertEqual(self.api.robots, original)
         self.assertEqual([(method, path) for method, path, _ in self.mutations()],
-                         [("PATCH", "/robots/1"), ("PATCH", "/robots/2"),
-                          ("PATCH", "/robots/3"), ("PATCH", "/robots/4"),
-                          ("PATCH", "/robots/5")])
+                         [("PATCH", f"/robots/{identifier}") for identifier in range(1, 9)]
+                         + [("PUT", "/system/scanAll/schedule")])
+
+    def test_daily_scan_schedule_repairs_drift_and_verifies_readback(self):
+        self.assertEqual(self.main()[0], 0)
+        desired = {"schedule": {"type": "Daily", "cron": "0 0 0 * * *"}}
+        self.assertEqual(self.api.scan_schedule, desired)
+        self.api.scan_schedule = {"schedule": {"type": "Weekly", "cron": "0 0 0 * * 6"}}
+        self.assertEqual(self.main()[0], 0)
+        self.assertEqual(self.api.scan_schedule, desired)
+        self.api.override = lambda method, path, _: (
+            (200, {"schedule": {"type": "Weekly"}}, {})
+            if method == "GET" and path == "/system/scanAll/schedule" else None
+        )
+        self.assertEqual(self.main()[0], 1)
+
+    def test_proxy_robot_permission_drift_is_repaired(self):
+        self.reconcile()
+        robot = next(item for item in self.api.robots.values() if item["name"] == "robot$proxy-ghcr+pull")
+        robot["permissions"][0]["access"].append(
+            {"resource": "repository", "action": "push", "effect": "allow"})
+        self.reconcile()
+        self.assertEqual(robot["permissions"], bootstrap.permissions("pull", "proxy-ghcr"))
 
     def test_reconciles_public_project_and_robot_drift_without_touching_other_robots(self):
         self.reconcile()

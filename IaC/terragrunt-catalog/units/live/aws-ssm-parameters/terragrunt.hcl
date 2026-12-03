@@ -287,6 +287,22 @@ inputs = {
         prefix  = "Aa1"
       }
     }
+    "/homelab/harbor/proxy-ghcr-pull-password" = {
+      description = "Read-only Harbor robot credential for the private GHCR proxy cache."
+      generated = {
+        length  = 32
+        special = false
+        prefix  = "Aa1"
+      }
+    }
+    "/homelab/harbor/proxy-quay-pull-password" = {
+      description = "Read-only Harbor robot credential for the private Quay proxy cache."
+      generated = {
+        length  = 32
+        special = false
+        prefix  = "Aa1"
+      }
+    }
     "/homelab/nofx/harbor-pull-password" = {
       description = "Namespace-scoped copy of the read-only Harbor homelab project robot credential."
       generated = {

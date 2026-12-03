@@ -15,20 +15,22 @@ Harbor Argo CD reported Healthy and Synced at `68b342bb8517dfb4fdfdc0384456499b0
 maintenance values still selected. Core, Registry and Jobservice each had zero desired replicas.
 The [PostgreSQL cutover PR #2272](https://github.com/Stuhlmuller/homelab/pull/2272) remains open.
 
-Resume T001 when the storage owner restores the normal Harbor sources and live recovery checks
-in [quickstart.md](quickstart.md) pass. Refresh the parent PR and deployed revision before proceeding.
+Source implementation is authorized in draft while Harbor recovers. Keep merge, deployment and
+live verification deferred. Resume T001 when the storage owner restores the normal Harbor sources
+and the live recovery checks in [quickstart.md](quickstart.md) pass. Separate the pilot activation
+from the Harbor prerequisites before either is merged so the normal rollout can verify them in order.
 
 ## Phase 1 · Setup
 
-- [ ] T001 Verify the restored Harbor configuration, healthy Core, Registry, Jobservice and Trivy, successful normal PostSync and authenticated API access. Follow recovery in [quickstart.md](quickstart.md) and confirm the live sources match `IaC/homelab/us-west-2/apps/harbor/stack.hcl`. Begin implementation after recovery.
+- [ ] T001 Verify the restored Harbor configuration, healthy Core, Registry, Jobservice and Trivy, successful normal PostSync and authenticated API access. Follow recovery in [quickstart.md](quickstart.md) and confirm the live sources match `IaC/homelab/us-west-2/apps/harbor/stack.hcl`. Begin merge, deployment and live verification after recovery.
 - [ ] T002 Inventory eligible workload images with `scripts/harbor-image-inventory.py` and the owning files under `clusters/homelab/`. Include rendered defaults, init containers, hooks and generated Pods. Record owner, approved upstream digest, project, credential, activation state and rollback reference. Check bootstrap dependency chains and coordinate generated-image changes with issue #1837.
 
 ## Phase 2 · Foundations
 
 - [ ] T003 [P] Extend `scripts/ci/harbor-images-check.py` and `scripts/ci/harbor-images-check-test.py` for canonical Docker Hub, GHCR and Quay proxy routes. Validate repository and digest against the approved upstream and reject wrong projects, unreviewed digests and bootstrap rewrites through the owning policy in `policy/kubernetes.rego` where applicable.
   Preserve existing published-image and signature checks.
-- [ ] T004 [P] Declare distinct proxy reader credentials using `IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl` and wire them into `clusters/homelab/apps/harbor/externalsecret.yaml` and `clusters/homelab/apps/harbor/bootstrap-job.yaml`. Reuse the existing generation and rotation path.
-- [ ] T005 Extend `clusters/homelab/apps/harbor/bootstrap.py` to reconcile and read back project-scoped pull-only robots after verifying the private proxy projects and anonymous TLS endpoints. Extend `scripts/ci/harbor-bootstrap-test.py` for repeat reconciliation and permission drift. Depends on T004.
+- [X] T004 [P] Declare distinct proxy reader credentials using `IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl` and wire them into `clusters/homelab/apps/harbor/externalsecret.yaml` and `clusters/homelab/apps/harbor/bootstrap-job.yaml`. Reuse the existing generation and rotation path.
+- [X] T005 Extend `clusters/homelab/apps/harbor/bootstrap.py` to reconcile and read back project-scoped pull-only robots after verifying the private proxy projects and anonymous TLS endpoints. Extend `scripts/ci/harbor-bootstrap-test.py` for repeat reconciliation and permission drift. Depends on T004.
 
 ## Phase 3 · US1 · Start a workload with a new image (P1)
 
@@ -49,8 +51,8 @@ in [quickstart.md](quickstart.md) pass. Refresh the parent PR and deployed revis
 
 **Independent test** An existing retained digest gets a later successful report from a scheduled run while the workload revision stays constant.
 
-- [ ] T009 [US2] Add absent, already-current and changed schedule cases, and a failed readback case, to `scripts/ci/harbor-bootstrap-test.py`.
-- [ ] T010 [US2] Reconcile the daily native scan schedule and verify persisted type and cron in `clusters/homelab/apps/harbor/bootstrap.py`. Use the API in [contracts/harbor.md](contracts/harbor.md). Preserve the existing missing-report and SBOM backfill in `clusters/homelab/apps/harbor/scan-backfill-cronjob.yaml`. Depends on T009.
+- [X] T009 [US2] Add absent, already-current and changed schedule cases, and a failed readback case, to `scripts/ci/harbor-bootstrap-test.py`.
+- [X] T010 [US2] Reconcile the daily native scan schedule and verify persisted type and cron in `clusters/homelab/apps/harbor/bootstrap.py`. Use the API in [contracts/harbor.md](contracts/harbor.md). Preserve the existing missing-report and SBOM backfill in `clusters/homelab/apps/harbor/scan-backfill-cronjob.yaml`. Depends on T009.
 
 ## Phase 5 · US3 · See vulnerabilities across caches (P2)
 
@@ -58,9 +60,9 @@ in [quickstart.md](quickstart.md) pass. Refresh the parent PR and deployed revis
 
 **Independent test** Prometheus scrapes all three proxy labels. Compare counts with Harbor reports, distinguish missing reports from clean scans, and verify expired collection remains visible as a scrape failure.
 
-- [ ] T011 [P] [US3] Add all three proxy projects, empty inventories, missing and failed reports, non-image artifacts, malformed pagination and stale data cases to `scripts/ci/harbor-vulnerability-exporter-test.py`.
-- [ ] T012 [US3] Include the proxy projects and per-project unscanned gauge in `clusters/homelab/apps/harbor/vulnerability-exporter.py`. Preserve the critical metric and atomic publication of fresh inventory. Bump the script revision in `clusters/homelab/apps/harbor/vulnerability-exporter.yaml`. Depends on T011.
-- [ ] T013 [P] [US3] Add the agreed coverage gauge to `clusters/homelab/apps/grafana/dashboards/security-overview.json` alongside the existing critical findings and collector freshness. Use the project labels from [contracts/harbor.md](contracts/harbor.md).
+- [X] T011 [P] [US3] Add all three proxy projects, empty inventories, missing and failed reports, non-image artifacts, malformed pagination and stale data cases to `scripts/ci/harbor-vulnerability-exporter-test.py`.
+- [X] T012 [US3] Include the proxy projects and per-project unscanned gauge in `clusters/homelab/apps/harbor/vulnerability-exporter.py`. Preserve the critical metric and atomic publication of fresh inventory. Bump the script revision in `clusters/homelab/apps/harbor/vulnerability-exporter.yaml`. Depends on T011.
+- [X] T013 [P] [US3] Add the agreed coverage gauge to `clusters/homelab/apps/grafana/dashboards/security-overview.json` alongside the existing critical findings and collector freshness. Use the project labels from [contracts/harbor.md](contracts/harbor.md).
 
 ## Phase 6 · Integration, rollout and acceptance
 
