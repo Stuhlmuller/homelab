@@ -1186,7 +1186,15 @@ contains only the reviewed Application project update. After apply, require
 Multica Synced/Healthy; any new chart cluster object must fail under the empty
 cluster-resource allowlist.
 
-## Dormant Octelium resource-store capture
+## Octelium resource-store capture
+
+The required Terragrunt plan renders the base and proposed Octelium Deployment.
+When a PR changes the writer from a running replica to zero, the gate requires a
+successful protected preflight on a compatible main revision, verifies its
+versioned SSE-KMS receipt within four hours, and checks the exact current PVC,
+PV, writer and inspector. A rollback that restores the writer can proceed
+without a capture receipt. The backup workflow checks the preflight again before
+reading the fenced storage.
 
 `scripts/ci/octelium-rscstore-capture-test.py` exercises exact PVC/PV identity,
 the unpaginated namespaced PodList guard, all-node kubelet desired/CRI and
@@ -1196,9 +1204,8 @@ single Talos sandbox/container matching its 12-hex ID prefix, three matching
 archive hashes, complete tar members, publisher
 allowlisting, and isolated extraction. Run it with the existing application
 backup fixtures and render the active app. The active render must still show
-one `octeliumee-rscstore` replica, the inspector Pod, and its exact-label
-NetworkPolicy. The fence component renders only when added to the app
-Kustomization. See the [capture runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/octelium-enterprise/README.md#dormant-resource-store-capture-stage).
+zero `octeliumee-rscstore` replicas, the inspector Pod, and its exact-label
+NetworkPolicy. See the [capture runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/octelium-enterprise/README.md#dormant-resource-store-capture-stage).
 
 ```sh
 python3 -I scripts/ci/octelium-rscstore-capture-test.py
