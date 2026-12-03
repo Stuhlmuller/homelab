@@ -351,11 +351,11 @@ admitted image references before waiting for the DaemonSet. After a rollout,
 verify four Ready Multus pods, the Harbor registry authentication challenge,
 and ready Octelium service proxy endpoints.
 
-## Staged Cilium Migration
+## Cilium coexistence and node migration
 
 The [platform-cilium Terragrunt stack](../../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)
 declares the Cilium 1.20.5 Argo CD Application in `kube-system`, after
-`platform-dns`. Automatic sync is disabled. The coexistence values
+`platform-dns`. Argo CD automatically syncs the coexistence overlay. The chart values
 preserve Flannel, Multus, and kube-proxy and leave Cilium policy enforcement
 off. The standalone node migration manifest is outside the Application's
 sources. Use the [Cilium rollout checkpoints](../../clusters/homelab/platform/cilium/README.md#rollout-checkpoints)
@@ -412,7 +412,9 @@ public app address records stay until a later guarded retirement.
 
 AdGuard is placed away from `zimaboard-2` to reserve memory for the planned
 Cilium agent and Envoy. Its NFS-backed work volume permits rescheduling to
-another eligible node. Verify the tailnet DNS path after rescheduling.
+another eligible node. Verify the tailnet DNS path after rescheduling. The
+[protected Cilium activation check](../../scripts/ci/cilium-activation-check.py)
+requires the pre-install route receipt before the Application first enables automatic sync.
 
 ## Harbor Startup Dependencies
 

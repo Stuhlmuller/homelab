@@ -3,12 +3,15 @@
 import copy
 import json
 import os
+import runpy
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from datetime import datetime, timedelta, timezone
+from unittest import mock
 
 SOURCE = Path(__file__).parent
 FIXTURE_SHA = "f" * 40
@@ -295,6 +298,69 @@ else:
 
 
 class TerragruntApplyTest(unittest.TestCase):
+    def test_cilium_first_sync_requires_a_compatible_pre_install_route_receipt(self):
+        gate = runpy.run_path(str(SOURCE / "cilium-activation-check.py"))
+        now = datetime.now(timezone.utc)
+        created = now - timedelta(minutes=2)
+        nodes = [{"metadata": {"name": name, "creationTimestamp": created.isoformat()}}
+                 for name in gate["CHECKS"]["NODES"]]
+        sha = "a" * 40
+        row = {"LastModified": (now - timedelta(minutes=1)).isoformat(),
+               "Key": f"openclaw-enterprise/platform/{sha}/42/cilium-route-preflight-1.json"}
+        receipt = {"sourceSha": sha, "runId": "42", "runAttempt": "1", "verified": True,
+                   "phase": "route-check", "stage": "cilium-route-preflight", "exitCode": 0}
+        store = mock.Mock()
+        store.load_one.side_effect = lambda key, path: path.write_text(json.dumps(receipt))
+        verify = gate["verify_route"]
+        with self.assertRaisesRegex(ValueError, "Missing protected receipt"):
+            verify(store, [], nodes, now, "HEAD")
+        for old in (created - timedelta(seconds=1), now + timedelta(seconds=1)):
+            with self.assertRaisesRegex(ValueError, "Missing protected receipt"):
+                verify(store, [dict(row, LastModified=old.isoformat())], nodes, now, "HEAD")
+        with self.assertRaisesRegex(ValueError, "four-node route inventory"):
+            verify(store, [row], nodes[:-1], now, "HEAD")
+        for key, bad in (("phase", "transport-inputs"), ("verified", False), ("runId", "41"), ("exitCode", 1)):
+            with self.subTest(key=key), mock.patch.dict(receipt, {key: bad}), self.assertRaises(ValueError):
+                verify(store, [row], nodes, now, "HEAD")
+        with mock.patch.object(subprocess, "run") as git:
+            verify(store, [row], nodes, now, "HEAD")
+            self.assertEqual(git.call_args_list[0], mock.call(["git", "merge-base", "--is-ancestor", sha, "HEAD"],
+                                                              check=True))
+            self.assertIn("scripts/cilium-route-preflight.py", git.call_args_list[1].args[0])
+            git.side_effect = [None, subprocess.CalledProcessError(1, ["git", "diff"])]
+            with self.assertRaises(subprocess.CalledProcessError):
+                verify(store, [row], nodes, now, "HEAD")
+
+    def test_cilium_activation_rejects_low_available_memory(self):
+        gate = runpy.run_path(str(SOURCE / "cilium-activation-check.py"))
+        after = {"manifest": {"kind": "Application", "metadata": {"namespace": "argocd", "name": "platform-cilium"},
+                             "spec": {"syncPolicy": {"automated": {"enabled": True}}}}}
+        change = {"before": None, "after": after}
+        plan = {"resource_changes": [{"type": "kubernetes_manifest", "change": change}]}
+        self.assertTrue(gate["needs_activation"](plan))
+        change["before"] = after
+        self.assertFalse(gate["needs_activation"](plan))
+
+        now = datetime.now(timezone.utc)
+        dns_node = "zimaboard-1"
+        small_memory = 182 * 1024 ** 2
+
+        def read(*args):
+            if "pods" in args:
+                return {"items": [{"metadata": {}, "spec": {"nodeName": dns_node}, "status": {
+                    "phase": "Running", "conditions": [{"type": "Ready", "status": "True"}]}}]}
+            name = args[-1].split("/")[4]
+            available = small_memory if name == "zimaboard-2" else 2**30
+            return {"node": {"nodeName": name, "memory": {"time": now.isoformat(), "availableBytes": available}}}
+
+        gate["verify"](read, lambda: now)
+        small_memory -= 1
+        with self.assertRaisesRegex(ValueError, "zimaboard-2: insufficient"):
+            gate["verify"](read, lambda: now)
+        dns_node = "zimaboard-2"
+        with self.assertRaisesRegex(ValueError, "AdGuard"):
+            gate["verify"](read, lambda: now)
+
     def run_apply(self, target="langfuse", repair="false", scope="false", **overrides):
         project = json.loads(json.dumps(PROJECT))
         app_names = APPS
@@ -368,7 +434,7 @@ class TerragruntApplyTest(unittest.TestCase):
             scripts = root / "scripts/ci"
             scripts.mkdir(parents=True)
             for name in ("terragrunt-apply.sh", "terragrunt-filter-base.sh",
-                         "terragrunt-current-main.sh", "argocd-registration-plan-check.py",
+                         "terragrunt-current-main.sh", "argocd-registration-plan-check.py", "cilium-activation-check.py",
                          "terragrunt-affected-units.py", "octelium-dataplane-plan-check.py",
                          "descheduler-release-check.py", "descheduler-policy-check.py"):
                 shutil.copyfile(SOURCE / name, scripts / name)

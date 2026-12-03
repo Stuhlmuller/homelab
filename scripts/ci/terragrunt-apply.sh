@@ -284,6 +284,8 @@ plan_and_apply_argocd_apps() {
   python3 -I scripts/ci/argocd-registration-plan-check.py \
     --existing-only "$existing_argocd_only" "${plan_json_files[@]}"
 
+  python3 -I scripts/ci/cilium-activation-check.py "${plan_json_files[@]}"
+
   for app_unit in "${filters[@]}"; do
     if [[ "$app_unit" == "./descheduler/argocd" ]]; then
       python3 -I scripts/ci/descheduler-release-check.py --activation-preflight

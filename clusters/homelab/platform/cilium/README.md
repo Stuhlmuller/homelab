@@ -1,7 +1,7 @@
 # Cilium migration trial
 
 `values-migration.yaml` renders the initial overlay for chart 1.20.5.
-The `platform-cilium` registration has automatic sync disabled. The trial values keep kube-proxy,
+The `platform-cilium` Application syncs the coexistence overlay automatically. The trial values keep kube-proxy,
 disable Cilium policy enforcement during coexistence, and let Flannel and
 Multus own the active CNI configuration. Talos supplies cgroup v2 and agents
 run without the kernel-module loading capability.
@@ -13,11 +13,14 @@ helm template cilium cilium --repo https://helm.cilium.io --version 1.20.5 \
 ```
 
 The trial uses `10.245.0.0/16` as a second Pod CIDR and UDP 8473 for its VXLAN
-overlay. Verify that the CIDR is unused by cluster, LAN and tailnet routes and
-that the port is available across nodes before registering the chart.
+overlay. Before the first automatic sync, run the protected Platform Maintenance
+`cilium-route-preflight` stage while the Cilium DaemonSet is absent. The saved-plan
+apply checks its versioned receipt against the four current nodes and reviewed
+route inputs. A missing, failed or superseded receipt blocks the apply. Verify
+the LAN and tailnet routes and UDP availability across nodes as well.
 The Homelab values keep operator replicas off the smallest worker,
 `zimaboard-2`. The hosted lab measured 170 MiB for its worker agent and
-12 MiB for Envoy. Measure host headroom and Cilium working sets under live
+12 MiB for Envoy. Before enabling automatic sync, the protected Application apply verifies that AdGuard is Ready off the smallest worker and each node has at least this combined 182 MiB available in fresh kubelet statistics. Measure host headroom and Cilium working sets under live
 load before advancing node cutover.
 
 
@@ -28,7 +31,7 @@ load before advancing node cutover.
    attachment as nodes switch over. Confirm Multus delegates primary network
    setup to the correct plugin, and rehearse restoring its Flannel delegation.
 2. Publish and admit the exact chart images through the Harbor image pipeline.
-   Register the suspended Application through GitOps, then implement the protected
+   Deploy the coexistence Application through GitOps, then implement the protected
    node-by-node cutover and rollback. Include eviction feasibility and retain
    a working route to the Talos and Kubernetes APIs throughout the cutover.
    The standalone `node-migration.yaml` selector is for the cutover stage
