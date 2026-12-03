@@ -975,7 +975,6 @@ yq -o=json '.' .github/workflows/terragrunt-plan.yml |
     [.jobs["terragrunt-plan"].steps[] | select(.name == "Configure AWS Credentials")] as $aws_credentials |
     [.jobs["terragrunt-plan"].steps[] | select(.name == "Run Live Terragrunt Plan")] as $live_plan |
     (.on | keys) == ["pull_request"] and
-    .on.pull_request.branches == ["main"] and
     .on.pull_request.types == ["opened", "synchronize", "reopened", "ready_for_review", "edited"] and
     .on.pull_request.paths == null and
     .concurrency == null and
@@ -989,14 +988,14 @@ yq -o=json '.' .github/workflows/terragrunt-plan.yml |
     ([.jobs["plan-scope"].steps[].name] == ["Check Out Repository", "Detect Live Terragrunt Plan Scope"]) and
     $validate.on.pull_request == .on.pull_request and
     $repo.if == null and $repo.needs == null and
-    ([$repo.steps[] | select(.name == "Verify Offline Nix Checks" or .name == "Run Static Checks" or .name == "Cache Nix Store")] |
+    ([$repo.steps[] | select(.name == "Verify Offline Nix Checks" or .name == "Run Static Checks" or .name == "Restore Nix Store Cache")] |
       length == 3 and
       .[0].name == "Verify Offline Nix Checks" and .[0].if == null and
       (.[0].run | contains("nix run .#bazel-offline -- --policy") and
         contains("git show origin/main:scripts/config/nix-cache.json")) and
       .[1].name == "Run Static Checks" and .[1].if == "github.event_name == '\''pull_request'\''" and
       .[1].run == "nix develop --command bash scripts/ci/static-checks.sh --offline-verified" and
-      .[2].name == "Cache Nix Store") and
+      .[2].name == "Restore Nix Store Cache") and
     .jobs["terragrunt-plan"].needs == ["plan-scope"] and
     .jobs["terragrunt-plan"].concurrency == {
       "group": "terragrunt-plan-${{ github.event.pull_request.number }}",
@@ -1005,9 +1004,8 @@ yq -o=json '.' .github/workflows/terragrunt-plan.yml |
     } and
     .jobs["plan-scope"].concurrency == null and
     .jobs["terragrunt-gate"].concurrency == null and
-    (.jobs["terragrunt-plan"].if |
-      contains("github.event.pull_request.head.repo.full_name == github.repository") and
-      contains("needs.plan-scope.outputs.requires-live-plan == '\''true'\''")) and
+    .jobs["terragrunt-plan"].if == "github.base_ref == '\''main'\'' && github.event.pull_request.head.repo.full_name == github.repository && needs.plan-scope.outputs.requires-live-plan == '\''true'\''" and
+    .jobs["terragrunt-gate"].steps[0].env.TRUSTED_HEAD == "${{ github.base_ref == '\''main'\'' && github.event.pull_request.head.repo.full_name == github.repository }}" and
     .jobs["terragrunt-plan"].environment == {"name": "homelab-plan"} and
     .jobs["terragrunt-plan"].permissions == {
       "contents": "read",
@@ -1138,6 +1136,7 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/deluge-vpn-image.yml:publish' \
     '.github/workflows/deluge-vpn-image.yml:test-build' \
     '.github/workflows/deployment-checks.yml:validate' \
+    '.github/workflows/entra-oidc-verify.yml:authorize' \
     '.github/workflows/entra-oidc-verify.yml:verify' \
     '.github/workflows/harbor-core-images.yml:publish' \
     '.github/workflows/harbor-core-images.yml:published-digest' \
@@ -1188,6 +1187,7 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/terragrunt-plan.yml:plan-scope' \
     '.github/workflows/terragrunt-plan.yml:terragrunt-gate' \
     '.github/workflows/terragrunt-plan.yml:terragrunt-plan' \
+    '.github/workflows/validate.yml:cache-publish' \
     '.github/workflows/validate.yml:harbor-core-compatibility' \
     '.github/workflows/validate.yml:repo' \
     '.github/workflows/validate.yml:runtime-scope'
@@ -1209,13 +1209,17 @@ for workflow in .github/workflows/*.yml; do
     echo "Deployment Checks callers must explicitly limit their token to read-only access: $workflow" >&2
     exit 1
   }
-  jq -e '
+  jq -e --arg workflow "$workflow" '
+    (if $workflow == ".github/workflows/release.yml" then
+       .on == {"push": {"branches": ["main"]}}
+     else
+       all((.on // {} | objects | .[] | objects); has("branches") or has("branches-ignore") | not)
+     end) and
     if (.on // {} | has("pull_request")) then
-      .on.pull_request.branches == ["main"] and
       (.on.pull_request.types | index("edited") != null)
     else true end
   ' <<<"$workflow_json" >/dev/null || {
-    echo "Pull-request workflow must target main and run when retargeted: $workflow" >&2
+    echo "Workflows must leave branch filtering to environments and check pull requests when retargeted: $workflow" >&2
     exit 1
   }
   jq -e '
@@ -1236,43 +1240,43 @@ while read -r workflow expected_hash; do
   }
 done <<'EOF'
 .github/workflows/affine-paired-checkpoint.yml 78a8dcf2814ec0f78f7d6e52122f52094a74cd2a2b20d0b6167be9d91a697273
-.github/workflows/codex-review-gate.yml 1adf9da4236b2427450c6418b14f6e46e250acd738b2534893bb89984d7e8102
-.github/workflows/bulldozer-credential.yml 1787f54c991165c5fcc60f7ba1f025e5f3685b814e21c1fe0d171c90b2dd1e21
-.github/workflows/cordium-check.yml 957fe1074da565fc355d2727727a71984ff13ad8023ceac60dbcab048eeba22c
-.github/workflows/cordium-runner-canary.yml 40b543a204a539d85bdaf481670ff53742c623c8fed7e3299b19842383284396
-.github/workflows/cordium-login-denial.yml 1eb78dd60cec6f3be11729a9403aeae11c1a2e7e99117e7ffb3d043d697b6b6c
-.github/workflows/cordium-runner-credentials.yml d3b62fe8d9915f819c9ab105f9107a635cc8e7b0e0e289af5c188a2751a6b03f
-.github/workflows/cordium-runner-publish.yml 6e6b144bb533599bbd7152d56ac8f22086ade9187f09202b54588b54275be6b8
+.github/workflows/bulldozer-credential.yml 438d91af9ba8e9153d01e41db8d514260dc1ad3cd785a9428a9ff72c01d3ceae
+.github/workflows/codeql.yml 914692d49c9564653987f570756add39880fcf6a4eb8a08b4d6ecec217992f0d
+.github/workflows/codex-review-gate.yml 8169b12c7d6ea1a3ecfcefff9c32cbbb50d1f123cde2af6afc949f685defece1
+.github/workflows/cordium-check.yml bbf08e1c11b3e2135327878c1c9d72776621305a80d836b7f9f028b1ead3112e
+.github/workflows/cordium-login-denial.yml b870565ba14be90b4cb05bc6f6eddaeb17165a448e74bcfb16cdc5fe86011498
+.github/workflows/cordium-runner-canary.yml e3466e10ba9e5807a3ea1bdb29abc090969eddc6ff63cf3c69f3f54efd416edf
+.github/workflows/cordium-runner-credentials.yml 9c5ebcc4df864845cb2df8bfb294a3c370c711d60ea28b24fbc5bc3757985c4a
+.github/workflows/cordium-runner-publish.yml d0531d40bd0d9e0793ad413cb894d759e61301e03aef94184ee6962397f956b8
 .github/workflows/deluge-vpn-credentials.yml 781bcfdaec6eddd5cc3ae7b95a798da0668ed4153ad32a6f20767a7f26a34347
-.github/workflows/deluge-vpn-image.yml e9e9ea65f93071fcb790389af3edd5b8d89069eb495b82aa8b15dd3f0cef408e
+.github/workflows/deluge-vpn-image.yml 49c7d613904ee2781c725bb62de3c74cfd96907e29332ffe6237dadef99c78e6
 .github/workflows/deployment-checks.yml 9aa2fb1335ea98a219a91afb38a831a5ea3b1efb3354ea45299d16c66854690e
-.github/workflows/entra-oidc-verify.yml bbbdb8c357cc218504342f2625d881b8a60602f0833219b00ab4d1d4e0f12df6
-.github/workflows/codeql.yml 4a748f0a98e47d440b0b2757b09bd5ef40f3ccb87295cf69170fd40233657b20
-.github/workflows/harbor-core-images.yml 04b550f7dabf2996d43ee5dc6dd429c7dafbc26bcce6e8e0fd9c7e0b4b9083df
-.github/workflows/harbor-mirror.yml 5471f265bc3836e54ab3bffb61a67accc3a48a3431b86b70a8637ee1ab0f5f5d
-.github/workflows/harbor-native-chainguard-receipt-provenance.yml 1fd8b998454b8a2dc438c98bf521eda7deed6039e1706206f040bdf79c6ebd2d
-.github/workflows/harbor-native-chainguard-receipt.yml 578cf0f546ad41d88567aa696e907eff5d195a0565bd538dd2be918cefbf68ea
-.github/workflows/langfuse-postgres-checkpoint.yml 7b028ccb8580e20b1ea2e23e25d1ae1a149cc2c00a79c1e4c1726165f525213d
-.github/workflows/langfuse-postgres-object-restore.yml 82c087cdd4030a8444f78374cf6e27f0aa22c91ddb691aabb44ddb1e7a862aec
-.github/workflows/lint.yml a0348d00b52e0e8d7269fa1ba98ed45615bee45c5ce94cef3d8e300e06b76819
-.github/workflows/nofx-images.yml a25ee2e23e3774ba6459badb3d03e29511778b1190ee6a605da3c63a30738c09
-.github/workflows/openclaw-enterprise-images.yml bb5ca9da4a9c2b3909129d71e574496aa4a5c7b4c118eed5f2dfac190ab24cbd
-.github/workflows/openclaw-enterprise-model-credential.yml df104c8914cdc9985652389046c788a09395ba650be0f181dfd2bebb4e21ed9f
-.github/workflows/openclaw-enterprise-operations.yml bd2de6e4c715ea47ca133554a8d02f34644898783082078b73ab398058bf7f87
-.github/workflows/openclaw-enterprise-startup.yml 8fc3a709d338571ce50a95d5364b32b372f78cfaea82c891aad18d3b81df2c09
-.github/workflows/platform-maintenance.yml 648e527b56c57af7b0a9b2fabec51601cec959b0fccf3e9a7db0e5d61d6dd1fd
-.github/workflows/nofx-registry-credential.yml 26f1c1b7d31dece4a1c68c8f14e7b9470a889dc54315ff99f2991367f577e7c5
-.github/workflows/litellm-provider-credential.yml 5beb1f14e97a8f8e0c6d8ac456f4d05fde57d8aa951cbd7dd0017a1a4ba06aaa
-.github/workflows/mastodon-public-dns.yml fe10156af19bbeee6f514f25362be8e7c72481ea8b5e64927a585073c7738dbc
-.github/workflows/mastodon-smtp-credential.yml 0d3bf6ba80b1bcb721445ee427870ca60ab95df62cadce967f328e32d92d0faf
-.github/workflows/n8n-paired-checkpoint.yml a62c86a206a11ed7c09170ed73d978b181b415ad88b06862b6942ae82764fb89
-.github/workflows/octelium-rscstore-backup.yml 1f872bf88b1fb342e066cb8cc50b919bb9069ce58a305a30059824c635402f60
+.github/workflows/entra-oidc-verify.yml 9e88a954b35170d65ee55ebec2abf383a3cdb9f30509b06fd7d9cac490423685
+.github/workflows/harbor-core-images.yml 1e6fa7e292ccd7af5da495e9d91c7eb39e8a79747a1e4e695869acd591049f69
+.github/workflows/harbor-mirror.yml 0a043b02a2e9e99c7e95430f7d893f4cd3ca00fbeb559e772c8efc88e06e81bd
+.github/workflows/harbor-native-chainguard-receipt-provenance.yml 02b894878aa7b4a6d165f1e5d91cf659e7206a5bd8f33ccb64892373c612fa38
+.github/workflows/harbor-native-chainguard-receipt.yml c388da307b80856bdc992369e74a450c77624ddcd4e209fd41390baf592d3220
+.github/workflows/langfuse-postgres-checkpoint.yml 594136a7804846bcf9f4e4ad9b95db47446b43f89901eeb1b1e1471140e5ed42
+.github/workflows/langfuse-postgres-object-restore.yml 9bd739f2b07891588c25b8ec753d1309c18f64c6f1a0d61eca333f5a82075517
+.github/workflows/lint.yml f1154bba8c556b076e0f27cadb73f3b40007b2556536969d1fe989f19bfd1c49
+.github/workflows/litellm-provider-credential.yml 3c9489d59a7e73e752b90a4c958f44b7359171c2962896b2a18f214520d8ca55
+.github/workflows/mastodon-public-dns.yml 0e1c7863fe7a9c8194396a9ede31f7d8c7ba7a205c4844911b7b20aef522580d
+.github/workflows/mastodon-smtp-credential.yml e657363617c24f329ddd2a51182a0e6b2e1a2dfc2731a79d477f49859bb6ff2b
+.github/workflows/n8n-paired-checkpoint.yml 6607fb9af089a18a067ce3f6783b425382c0740cfeb60e0dcd27de4d20477227
+.github/workflows/nofx-images.yml dd49f5dce5278fc3344d92a7acadc15e68ee0f09a8e2288e0c983c8974897acf
+.github/workflows/nofx-registry-credential.yml 026cb29a63d09d80e2d2308a560acb9d262be3521d24678c231b47e83ddff43f
 .github/workflows/octelium-private-kubernetes-apply.yml e80beae6f8b959749ae0f190bd3679b54a10e5a50d0fc9663178e310a16d0493
-.github/workflows/release.yml a409bab29dfef722cf3bf76cb0f379f4927c3875e6923ea1c0d9b65dbb76b95a
-.github/workflows/terragrunt-apply-request.yml 0dbfe8ce2f5900c5b40120f880b678166fd601869fd97996d5e29ef8ee2c0f7c
+.github/workflows/octelium-rscstore-backup.yml 1f872bf88b1fb342e066cb8cc50b919bb9069ce58a305a30059824c635402f60
+.github/workflows/openclaw-enterprise-images.yml 60142254a2d8d644e591a01b3007de7a36195bad420ecb3bc5c2a7590cd63322
+.github/workflows/openclaw-enterprise-model-credential.yml c94744c908c8da44e1501d68f2f83f59492be0fec4924d4a340441857af63cdb
+.github/workflows/openclaw-enterprise-operations.yml 0f15a86cf1cdb9d714164b95b2cbc708f3798ea8c0429196c65212ed317e34ae
+.github/workflows/openclaw-enterprise-startup.yml 2a84a47c8bd3b343fd2fa31714ac243f887fc711a199d0c2919b176223f7ee0a
+.github/workflows/platform-maintenance.yml 35b653009122b7f75a00cc96de7bb0902327c1e3b5bbd4c1fc598de16a624c68
+.github/workflows/release.yml 73a8058b29f9f0451b3df94f64ac06b508ebf83b19c4eefea55638c50f3254dd
+.github/workflows/terragrunt-apply-request.yml 73a3bd6646a40f67f6d646e5d5bc1f55d884f4d813411c549711366f2df8c30c
 .github/workflows/terragrunt-apply.yml 68e08b59a047d1cf779aff0c48e29b30b38d23c93983ea7c1689e4d141a802c2
-.github/workflows/terragrunt-plan.yml a9deec729fd86bfa1c8974517f3f916facff7a86c5cc4194a6983da14f81681f
-.github/workflows/validate.yml b00c6505b8ed11f4e3140533959caf694f43ae6842ecba4858a1756d3d2d7538
+.github/workflows/terragrunt-plan.yml 56a2c40f51c121e71b1efd26af54511e8b5b19925133f1e611e5b1d20b29eb1f
+.github/workflows/validate.yml d96a99408981ed83735cc60b93c728174ec295f04d5d71bdeb689053fdc9a447
 EOF
 echo "::endgroup::"
 
@@ -1309,10 +1313,8 @@ for workflow_job in \
     jq -e --arg job "$job" '
       .on.workflow_dispatch.inputs.expected_sha.required == true and
       .jobs[$job].steps[0].name == "Verify Dispatch Commit" and
-      .jobs[$job].steps[0].env.ACTUAL_REF == "${{ github.ref }}" and
       .jobs[$job].steps[0].env.ACTUAL_SHA == "${{ github.sha }}" and
       .jobs[$job].steps[0].env.EXPECTED_SHA == "${{ inputs.expected_sha }}" and
-      (.jobs[$job].steps[0].run | contains("refs/heads/main")) and
       (.jobs[$job].steps[0].run | contains("test \"${ACTUAL_SHA}\" = \"${EXPECTED_SHA}\""))
     ' >/dev/null
 done
@@ -1379,17 +1381,17 @@ yq -o=json '.' .github/workflows/harbor-native-chainguard-receipt-provenance.yml
     [.jobs.verify.steps[] | select(.name == "Revalidate Open Pull Requests Against Current Main")] as $revalidate |
     .name == "Verify Native Chainguard Receipt Provenance" and
     (.on | keys | sort) == ["push", "workflow_run"] and
-    .on.push == {"branches": ["main"]} and
+    (.on | has("push")) and .on.push == null and
     .on.workflow_run == {"workflows": ["Terragrunt Plan"], "types": ["completed"]} and
     .permissions == {} and
-    .concurrency == {"group": "native-chainguard-receipt-provenance", "cancel-in-progress": false} and
+    .concurrency == {"group": "native-chainguard-receipt-provenance-${{ github.ref }}", "cancel-in-progress": false} and
     .env == null and
     (.jobs | keys) == ["verify"] and
-    .jobs.verify.name == "Native Chainguard Receipt Provenance" and
+    .jobs.verify.name == "Publish Native Chainguard Receipt Status" and
     .jobs.verify["runs-on"] == "ubuntu-24.04" and
     .jobs.verify["timeout-minutes"] == 20 and
     .jobs.verify.permissions == {"actions": "read", "contents": "read", "pull-requests": "read", "statuses": "write"} and
-    .jobs.verify.environment == null and
+    .jobs.verify.environment == {"name": "homelab-production"} and
     .jobs.verify.env == null and
     (.jobs.verify.steps | length) == 2 and
     ($checkout | length) == 1 and
@@ -1447,13 +1449,13 @@ EOF
 yq -o=json '.' .github/workflows/terragrunt-apply-request.yml |
   jq -e '
     (.on | keys) == ["push"] and
-    .on.push == {"branches": ["main"]} and
+    (.on | has("push")) and .on.push == null and
     .permissions == {} and
     .env == null and
     (.jobs | keys) == ["request"] and
     .concurrency == null and
     .jobs.request.concurrency == null and
-    .jobs.request.environment == null and
+    .jobs.request.environment == {"name": "homelab-production"} and
     .jobs.request.env == null and
     .jobs.request.permissions == null and
     (.jobs.request | tostring | contains("secrets") | not) and
@@ -1549,8 +1551,11 @@ yq -o=json '.' .github/workflows/entra-oidc-verify.yml |
     .name == "Entra OIDC Verify" and
     ."run-name" == "Entra OIDC verification @ ${{ github.sha }}" and
     .permissions == {} and
-    (.jobs | keys) == ["verify"] and
-    .jobs.verify.if == "github.repository == '\''Stuhlmuller/homelab'\'' && github.ref == '\''refs/heads/main'\''" and
+    (.jobs | keys) == ["authorize", "verify"] and
+    .jobs.authorize.if == "github.repository == '\''Stuhlmuller/homelab'\''" and
+    .jobs.authorize.environment == {"name": "homelab-production"} and
+    .jobs.authorize.permissions == null and
+    .jobs.verify.needs == "authorize" and
     .jobs.verify.strategy == {"fail-fast": false, "matrix": {"include": [
       {"identity": "plan", "environment": "homelab-plan"},
       {"identity": "apply", "environment": "homelab-production"}

@@ -202,11 +202,11 @@ The Terragrunt static job and the `validate / repo` push job first try the
 [Homelab Bazel cache](bazel-cache.md). On a Bazel miss, the test invokes Nix,
 which verifies signatures when it substitutes a released result and builds
 missing outputs in the sandbox.
-The `validate` repository job finishes these checks on `main` before looking
-up the GitHub Actions Nix store archive. On `main`, the job looks up the archive without
-downloading it and saves it on a miss after successful validation. The cache
-key includes the runner OS, architecture, and the hash of `flake.nix` and
-`flake.lock`.
+After successful repository validation, the publisher job uses the
+`homelab-production` environment to limit publication to `main`. It checks
+the archive key without downloading it and saves the pinned development
+shell dependencies on a miss. The key includes the runner OS, architecture,
+and the hash of `flake.nix` and `flake.lock`.
 Pull request and runtime validation jobs only restore it, and a miss uses
 normal Nix substitution and builds. The live Terragrunt plan job retains its
 development-shell dependency cache. Runtime and live checks execute on each

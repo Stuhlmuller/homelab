@@ -172,7 +172,7 @@ class PrivatePlanStageTest(unittest.TestCase):
         original = json.loads(subprocess.check_output(
             ["yq", "-o=json", ".", str(WORKFLOW)], text=True))
         validation_workflow = WORKFLOW.with_name("validate.yml")
-        for mutation in (None, "path", "action", "credentials", "static-checks-skipped"):
+        for mutation in (None, "path", "action", "credentials", "non-main-base", "static-checks-skipped"):
             with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as tmp:
                 document = json.loads(json.dumps(original))
                 cache = next(step for step in document["jobs"]["terragrunt-plan"]["steps"]
@@ -183,6 +183,9 @@ class PrivatePlanStageTest(unittest.TestCase):
                     cache["uses"] = "actions/cache@main"
                 elif mutation == "credentials":
                     cache["env"] = {"EXTRA_CREDENTIAL": "fixture"}
+                elif mutation == "non-main-base":
+                    job = document["jobs"]["terragrunt-plan"]
+                    job["if"] = job["if"].replace("github.base_ref == 'main' && ", "")
                 target = Path(tmp) / ".github/workflows/terragrunt-plan.yml"
                 target.parent.mkdir(parents=True)
                 target.write_text(json.dumps(document))
