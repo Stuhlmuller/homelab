@@ -925,6 +925,7 @@ creates a fresh 30-day Session instead of reusing the prior expiry.
 
 ## Rollback
 
+
 Roll back the Cordium storage default through
 `clusters/homelab/apps/cordium-bootstrap/cluster-config.yaml`: remove the
 storage rule or point it at a reviewed replacement, merge, and let Argo CD
@@ -939,7 +940,21 @@ The Cordium parent source omits the bootstrap Application for retirement.
 Argo CD prunes the child and its tracked bootstrap resources through the
 child's existing foreground finalizer. Verify that the child and its cleanup
 RBAC are absent before retiring the parent. Check that the workspace namespace
-and its PVCs are still present.
+and its PVCs are still present. The Cordium parent registration is removed
+through Terragrunt Apply with `retire_argocd_app=cordium`. Its foreground
+finalizer removes tracked runtime resources and preserves the retained namespace.
+
+After replacement access is verified, dispatch Terragrunt Apply separately with
+`retire_argocd_app=octelium` and `retire_argocd_app=octelium-enterprise`. Verify
+that the client namespace and Enterprise-managed runtime resources are gone.
+After the legacy ingress and DNS routes are withdrawn, dispatch Terragrunt
+Apply with `retire_argocd_app=octelium-cluster`. Verify that foreground
+deletion removed the native namespace and its tracked cluster RBAC before
+retiring the PostgreSQL and Redis stores. Verify the affected PersistentVolumes
+still use the Retain policy, then dispatch Terragrunt Apply with
+`retire_argocd_app=octelium-storage`. Check that the storage namespace is gone
+and the retained PersistentVolumes still exist. The named dispatch leaves the
+backup payloads in their existing storage.
 
 Do not retire the connector, application catalog, shared Kubernetes Secret, or
 Tunnel Deployment until the [replacement acceptance gate](../clusters/homelab/apps/traefik/CUTOVER.md#final-retirement)

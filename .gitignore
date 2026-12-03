@@ -161,3 +161,9 @@ IaC/homelab/**/terragrunt.values *.hcl
 # Retired Octelium resource-store backup workflow
 /.github/workflows/octelium-rscstore-backup.yml
 /scripts/ci/octelium-rscstore-backup.sh
+
+# Retired Octelium and Cordium registration paths
+/IaC/homelab/us-west-2/apps/cordium/terragrunt.stack.hcl
+/IaC/homelab/us-west-2/apps/octelium-cluster/terragrunt.stack.hcl
+/IaC/homelab/us-west-2/apps/octelium-enterprise/terragrunt.stack.hcl
+/IaC/homelab/us-west-2/apps/octelium-storage/terragrunt.stack.hcl

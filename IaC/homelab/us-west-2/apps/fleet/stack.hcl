@@ -9,7 +9,6 @@ inputs = {
     "../../external-secrets/argocd",
     "../../cert-manager/argocd",
     "../../istio/argocd",
-    "../../octelium/argocd",
     "../../octelium-public/argocd",
     "../../platform-storage/argocd"
   ]
