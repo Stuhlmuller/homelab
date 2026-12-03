@@ -11,7 +11,7 @@ import socket
 import sys
 import tempfile
 
-PRIVATE_DNS = "tailnet-dns.tailnet-dns.svc.cluster.local"
+PRIVATE_DNS = "tailnet-dns.tailnet-dns.svc.cluster.local."
 UPSTREAMS = ["1.1.1.2", "1.0.0.2", "[/stinkyboi.com/]PRIVATE_DNS_IP"]
 
 

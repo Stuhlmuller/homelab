@@ -1,0 +1,40 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: adguard-filter-egress
+  namespace: automation
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: adguard
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+          rules:
+            dns:
+              - matchName: tailnet-dns.tailnet-dns.svc.cluster.local
+    # AdGuard also resolves the filter hostname through these public DNS upstreams.
+    # Client queries must retain ordinary DNS resolution through the same resolvers.
+    - toCIDR:
+        - 1.1.1.2/32
+        - 1.0.0.2/32
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toFQDNs:
+        - matchName: adguardteam.github.io
+      toPorts:
+        - ports:
+            - {port: "443", protocol: TCP}
+          serverNames:
+            - adguardteam.github.io

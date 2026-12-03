@@ -97,6 +97,17 @@ class AdGuardManifestTests(unittest.TestCase):
         self.assertFalse(any(d["kind"] in ("Ingress", "Namespace") for d in self.docs))
         self.assertFalse(any("funnel" in json.dumps(d).lower() for d in self.docs))
 
+    def test_filter_resolver_uses_cilium_dns_proxy(self):
+        policy = self.resource("CiliumNetworkPolicy", "adguard-filter-egress")["spec"]
+        upstream, = [rule for rule in policy["egress"] if "toCIDR" in rule]
+        configured = render_config()["dns"]["bootstrap_dns"]
+        self.assertEqual(set(upstream["toCIDR"]), {f"{address}/32" for address in configured})
+        port_rule, = upstream["toPorts"]
+        self.assertEqual(port_rule["rules"]["dns"], [{"matchPattern": "*"}])
+        self.assertEqual({(p["port"], p["protocol"]) for p in port_rule["ports"]}, {("53", "TCP"), ("53", "UDP")})
+        network = self.resource("NetworkPolicy", "adguard")["spec"]
+        self.assertFalse(any("ipBlock" in dst for rule in network["egress"] for dst in rule["to"]))
+
     def test_retained_storage_and_revision_driven_secret(self):
         pvc = self.resource("PersistentVolumeClaim", "adguard-work")
         self.assertEqual(pvc["spec"]["storageClassName"], "nfs-default")
@@ -155,7 +166,7 @@ class AdGuardInitTests(unittest.TestCase):
 
     def resolver(self, *addresses):
         def resolve(host, port, family, kind):
-            self.assertEqual(host, "tailnet-dns.tailnet-dns.svc.cluster.local")
+            self.assertEqual(host, "tailnet-dns.tailnet-dns.svc.cluster.local.")
             self.assertEqual(port, 53)
             return [(family, kind, 17, "", (ip, port)) for ip in addresses]
         return resolve
