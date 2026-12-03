@@ -5,7 +5,7 @@ outside the checkout. Harbor's expected first-pull behavior is documented in [Co
 
 ## 1. Establish recovery and validate the change
 
-Before implementation, verify the recovered source revision and positive desired/available replicas for all three services. Check Trivy readiness, a successful normal bootstrap and an authenticated Harbor API response. An Argo sync that applied the maintenance fence does not qualify.
+Before merge, deployment or live verification, confirm the recovered source revision and positive desired/available replicas for all three services. Check Trivy readiness, a successful normal bootstrap and an authenticated Harbor API response. An Argo sync that applied the maintenance fence does not qualify.
 
 ```sh
 kubectl -n argocd get application harbor -o json | jq '.spec.sources, .status.sync.revisions'

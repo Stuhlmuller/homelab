@@ -87,6 +87,12 @@ spec:
                 path: agentbox-robot-pull-password
               - key: agentbox-robot-push-password
                 path: agentbox-robot-push-password
+              - key: proxy-dockerhub-pull-password
+                path: proxy-dockerhub-pull-password
+              - key: proxy-ghcr-pull-password
+                path: proxy-ghcr-pull-password
+              - key: proxy-quay-pull-password
+                path: proxy-quay-pull-password
         - name: replication
           configMap:
             name: harbor-chainguard-replication

@@ -64,7 +64,7 @@ BOOTSTRAP_SPEC.loader.exec_module(BOOTSTRAP)
 REPOSITORY_COMPONENT = r"[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*"
 PROXY_IMAGE = re.compile(
     rf"harbor\.stinkyboi\.com/(?P<project>[^/]+)/"
-    rf"{REPOSITORY_COMPONENT}(?:/{REPOSITORY_COMPONENT})+"
+    rf"(?P<repository>{REPOSITORY_COMPONENT}(?:/{REPOSITORY_COMPONENT})+)"
     r"(?::[\w][\w.-]{0,127})?@(?P<digest>sha256:[0-9a-f]{64})", re.ASCII
 )
 
@@ -103,6 +103,18 @@ def proxy_digest(image):
     if match and match["project"] in BOOTSTRAP.PROXY_CACHES:
         return match["digest"]
     return None
+
+
+PROXY_PILOT = "clusters/homelab/apps/homepage/deployment.yaml"
+
+
+def approved_proxy_reference(path, image, known):
+    match = PROXY_IMAGE.fullmatch(image)
+    if path != PROXY_PILOT or not match:
+        return False
+    if match["project"] != "proxy-ghcr" or match["repository"] != "gethomepage/homepage":
+        return False
+    return f'ghcr.io/{match["repository"]}@{match["digest"]}' in known
 
 
 def declared_images(value):
@@ -210,7 +222,7 @@ def runtime_unmirrored(paths, known_mirrors, known, known_tags, allowed):
                 continue
             if image.startswith("harbor.stinkyboi.com/homelab/"):
                 continue  # Native receipt validation remains unchanged below.
-            if proxy_digest(image):
+            if approved_proxy_reference(path, image, known):
                 continue
             if image.startswith("harbor.stinkyboi.com/mirror/"):
                 if mirror_reference(image) in known_mirrors or RUNTIME_POLICY.permits(
@@ -519,7 +531,7 @@ def check():
     declared_native = native_references_by_path(paths)
     # Direct Harbor mirror references must retain the reviewed digest. Upstream
     # provenance refs may use a reviewed tag because Talos resolves them through
-    # the strict Harbor mirror path. Proxy cache pulls need no prior publication.
+    # the strict Harbor mirror path. Proxy routes are checked per source path below.
     missing = sorted(normalize(image) for image in images
                      if not image.startswith("harbor.stinkyboi.com/homelab/")
                      and not proxy_digest(image)
@@ -533,7 +545,8 @@ def check():
     pilot = agentbox_runtime()
     if pilot and pilot in images:
         known_digests.add(pilot.rsplit("@", 1)[1])
-    if runtime_owned or core_ecr_digests or pilot:
+    if runtime_owned or core_ecr_digests or pilot or any(
+            image.startswith("harbor.stinkyboi.com/proxy-") for image in images):
         missing = runtime_unmirrored(paths, known_mirrors, known, known_tags, runtime_owned)
     cache_digests = {digest for image in images if (digest := proxy_digest(image))}
     missing_digests = sorted(digests - known_digests - cache_digests - core_ecr_digests - {
