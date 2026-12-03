@@ -5,7 +5,8 @@ replicas. It uses the same Istio ingress gateway for Mastodon, Fleet, Policy
 Bot callback, and n8n callback. Mastodon allows only the federation paths in
 the Cloudflare configuration. Fleet setup and webhook
 path restrictions remain in their owning Istio routes. The final ingress rule
-rejects unrecognized hostnames.
+rejects unrecognized hostnames. The OpenWiki viewer retains its direct origin
+configuration and its public DNS remains unpublished.
 
 ## Stage the Bazel backend
 
@@ -35,8 +36,9 @@ the descriptions and encryption settings stable through that change. A
 future write-only version bump replaces the parameter value with its configured
 input. A fresh install supplies external tunnel credentials separately.
 
-Verify the retained DNS and routes, finish retiring Bazel and OpenWiki, and
-move remaining Octelium consumers before increasing the replica count. Compare
+Verify the retained DNS and routes, resolve Bazel retirement or
+compatibility, and move remaining Octelium consumers before increasing the
+replica count. Compare
 the origin, SNI, path, and fallback behavior for every retained public route.
 Wait for the replacement replicas to connect and verify public behavior before
 draining the legacy connector. Preserve the existing tunnel identity for

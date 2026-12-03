@@ -126,6 +126,24 @@ class PeerTests(unittest.TestCase):
                           for key in octelium["podSelector"]["matchLabels"]},
                          octelium["podSelector"]["matchLabels"])
 
+    def test_openwiki_allows_only_the_live_and_replacement_tunnel_peers(self):
+        incoming = policy("openwiki", "openwiki")["ingress"]
+        self.assertEqual(incoming, [{
+            "from": [peer(namespace, labels={
+                "app.kubernetes.io/name": "cloudflared",
+                "app.kubernetes.io/part-of": namespace,
+            }) for namespace in ("octelium-public", "public-tunnel")],
+            "ports": [{"protocol": "TCP", "port": 8080}],
+        }])
+        outgoing = policy("public-tunnel", "cloudflared-egress")["egress"]
+        wiki_namespace = peer("openwiki")["namespaceSelector"]
+        self.assertEqual([rule for rule in outgoing if any(
+            item.get("namespaceSelector") == wiki_namespace for item in rule["to"]
+        )], [{
+            "to": [peer("openwiki", labels={"app.kubernetes.io/name": "openwiki"})],
+            "ports": [{"protocol": "TCP", "port": 8080}],
+        }])
+
     def test_bazel_cache_public_boundary(self):
         config = nested_yaml(documents(APPS / "octelium-public/configmap.yaml")[0]
                              ["data"]["config.yaml"])

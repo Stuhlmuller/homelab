@@ -11,6 +11,7 @@ RETAINED = {
     "fleet.stinkyboi.com",
     "mastodon.stinkyboi.com",
     "n8n-webhook.stinkyboi.com",
+    "openwiki.stinkyboi.com",
     "policy-bot-hook.stinkyboi.com",
 }
 

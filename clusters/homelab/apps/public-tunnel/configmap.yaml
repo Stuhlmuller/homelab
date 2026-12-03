@@ -35,6 +35,8 @@ data:
         originRequest:
           originServerName: n8n-webhook.stinkyboi.com
           httpHostHeader: n8n-webhook.stinkyboi.com
+      - hostname: openwiki.stinkyboi.com
+        service: http://openwiki.openwiki.svc.cluster.local:8080
       - hostname: policy-bot-hook.stinkyboi.com
         service: https://istio-ingressgateway.istio-system.svc.cluster.local:443
         originRequest:
