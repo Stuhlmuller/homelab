@@ -513,24 +513,69 @@ class NativeRetirement(unittest.TestCase):
         evidence = {"terragrunt_apply_run_id": 42}
         receipt = {"path": ".github/workflows/terragrunt-apply.yml", "head_branch": "main",
                    "head_sha": sha, "event": "workflow_dispatch", "conclusion": "success"}
+        writer = {"name": "Terragrunt Apply", "conclusion": "success", "steps": [
+            {"name": name, "conclusion": "success"} for name in (
+                "Configure Kubernetes Credentials", "Run Live Terragrunt Apply")]}
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             workflow = root / receipt["path"]
             workflow.parent.mkdir(parents=True)
             with patch.object(check, "ROOT", root), patch.object(check, "declared_routes") as declared, \
-                    patch.object(check, "run", side_effect=[json.dumps(receipt), "", ""]) as run:
+                    patch.object(check, "deployment_suspended") as suspended, \
+                    patch.object(check, "connector_ingress") as ingress, \
+                    patch.object(check, "verify_shared_connector_routes") as verify_routes, \
+                    patch.object(check, "run") as run:
                 workflow.write_text("OCTELIUM_CI_AUTH_TOKEN")
                 with self.assertRaisesRegex(RuntimeError, "Tailnet Kubernetes transport"):
                     check.native_cutover(check.inventory(), evidence, sha)
-                run.assert_not_called()
                 workflow.write_text("tailscale-access-check.py apply")
+                backup = workflow.parent / "octelium-rscstore-backup.yml"
+                backup.touch()
+                with self.assertRaisesRegex(RuntimeError, "backup caller must be retired"):
+                    check.native_cutover(check.inventory(), evidence, sha)
+                backup.unlink()
+                run.assert_not_called()
+
+                run.side_effect = [json.dumps(receipt)]
                 with self.assertRaisesRegex(RuntimeError, "successful protected Terragrunt Apply"):
                     check.native_cutover(check.inventory(), evidence, "b" * 40)
+                run.side_effect = [json.dumps(receipt), json.dumps({"jobs": [{**writer, "steps": []}]})]
+                with self.assertRaisesRegex(RuntimeError, "authenticated Tailnet Kubernetes access"):
+                    check.native_cutover(check.inventory(), evidence, sha)
                 declared.assert_not_called()
-                run.side_effect = [json.dumps(receipt), "", ""]
+
+                run.side_effect = [json.dumps(receipt), json.dumps({"jobs": [writer]})]
+                suspended.return_value = False
+                with self.assertRaisesRegex(RuntimeError, "replacement connector must remain dormant"):
+                    check.native_cutover(check.inventory(), evidence, sha)
+                ingress.assert_not_called()
+
+                run.reset_mock()
+                run.side_effect = [json.dumps(receipt), json.dumps({"jobs": [writer]}), ""]
+                suspended.return_value = True
+                ingress.side_effect = [["incumbent"], ["staged"]]
                 check.native_cutover(check.inventory(), evidence, sha)
-                declared.assert_called_once()
-                self.assertTrue(any("public-tunnel/cloudflared" in call.args for call in run.call_args_list))
+                verify_routes.assert_called_once_with(["incumbent"], ["staged"])
+                self.assertIn("octelium-public/cloudflared", run.call_args.args)
+
+    def test_native_route_absence_and_shared_parity(self):
+        required = [{"hostname": host, "service": "https://gateway.example"}
+                    for host in sorted(check.REQUIRED_SHARED_HOSTS)]
+        bazel = {"hostname": "bazel-cache.stinkyboi.com",
+                 "path": "^/(ac|cas)/[a-f0-9]{64}$", "service": "http://cache.example:8080"}
+        fallback = {"service": "http_status:404"}
+        shared = [*required, bazel, fallback]
+        private = {"hostname": "argocd.stinkyboi.com", "service": "http://private.example"}
+        check.verify_shared_connector_routes([private, *shared], shared)
+        check.verify_shared_connector_routes([*required, fallback], [*required, fallback])
+        for host in (check.APEX, "*.octelium.stinkyboi.com", "cordium.stinkyboi.com",
+                     "octelium-api.stinkyboi.com"):
+            with self.subTest(host=host), self.assertRaisesRegex(RuntimeError, "native Octelium routes"):
+                check.verify_shared_connector_routes([{**private, "hostname": host}, *shared], shared)
+        with self.assertRaisesRegex(RuntimeError, "identical surviving shared routes"):
+            check.verify_shared_connector_routes(shared, [*required, fallback])
+        with self.assertRaisesRegex(RuntimeError, "identical surviving shared routes"):
+            check.verify_shared_connector_routes(shared, [*required, {**bazel, "service": "http://wrong.example"}, fallback])
 
 
 class DNS(unittest.TestCase):
@@ -742,6 +787,10 @@ else:
                 sys.exit(22)
         state = {host:[record for record in records if record['id'] != ident]
                  for host, records in state.items()}
+        if failure == 'native-mail-change':
+            for record in state['stinkyboi.com']:
+                if record['type'] == 'MX':
+                    record['content'] = 'changed-mail.example'
         result = {'id':ident}
         info = {'total_count': 1}
     else:
@@ -793,6 +842,12 @@ else:
                 self.assertNotEqual(result.returncode, 0)
                 self.assertRegex(result.stderr, "drifted|targets a native retirement name")
                 self.assertFalse(any(call[0] == "DELETE" for call in calls))
+
+    def test_native_readback_notices_a_concurrent_apex_mail_change(self):
+        result, _, _, calls, _ = self.exercise(execute=True, native=True, failure="native-mail-change")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("apex MX or TXT records changed", result.stderr)
+        self.assertEqual(sum(call[0] == "DELETE" for call in calls), 5)
 
     def test_native_preview_saves_only_fixed_names(self):
         result, before, after, calls, baseline = self.exercise(native=True)

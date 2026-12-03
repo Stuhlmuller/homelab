@@ -128,7 +128,7 @@ else
 fi
 names="$(jq -r '.[]' <<<"$checked_names")"
 
-records_for() {
+owner_records() {
   local hostname="$1" encoded response
   encoded="$(jq -rn --arg name "$hostname" '$name | @uri')"
   response="$(cf_api GET "/zones/${zone_id}/dns_records?name=${encoded}&per_page=100")"
@@ -137,7 +137,17 @@ records_for() {
     select(.result | type == "array") |
     select(.result_info.total_count == (.result | length)) |
     select(all(.result[]; .name == $name and (.id | type == "string") and (.id | length > 0))) |
-    [.result[] | select(.type == "A" or .type == "AAAA" or .type == "CNAME")]' <<<"$response"
+    .result' <<<"$response"
+}
+
+records_for() {
+  owner_records "$1" | jq -c '[.[] | select(.type == "A" or .type == "AAAA" or .type == "CNAME")]'
+}
+
+apex_mail_records() {
+  jq -c --arg name "$zone_name" '
+    [.[] | select(.name == $name and (.type == "MX" or .type == "TXT")) | {id,name,type,content}]
+    | sort_by(.id)'
 }
 
 scan_zone() {
@@ -242,6 +252,7 @@ fresh="$(
 }
 if [[ "$scope" == "--retire-native" ]]; then
   "${preflight[@]}" --execute --expected-sha "$expected_sha" --evidence "$evidence"
+  apex_mail_before="$(apex_mail_records <"$private_dir/zone.json")"
 fi
 
 while IFS= read -r hostname; do
@@ -258,8 +269,12 @@ done <<<"$names"
 
 previous_ttl="$(jq -r '.previous_ttl_seconds' "$evidence")"
 if [[ "$scope" == "--retire-native" ]]; then
+  apex_mail_after="$(owner_records "$zone_name" | apex_mail_records)"
+  [[ "$apex_mail_after" == "$apex_mail_before" ]] || {
+    echo 'error: apex MX or TXT records changed during native retirement' >&2; exit 1;
+  }
   echo "The five native names read back without the retired address records; wait ${previous_ttl} seconds before public resolver checks."
-  echo 'Apex mail, retained tunnel records, and unrelated DNS were preserved.'
+  echo 'Apex MX and TXT records matched the saved baseline.'
 else
   echo "All 26 app subdomains read back without A/AAAA/CNAME; wait ${previous_ttl} seconds from the last deletion before public resolver checks."
   echo 'Legacy CI, callback, carrier, unrelated names, and non-address records were preserved.'

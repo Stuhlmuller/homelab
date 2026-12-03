@@ -34,10 +34,16 @@ NATIVE_CNAME_NAMES = (
     "portal.octelium.stinkyboi.com",
 )
 NATIVE_NAMES = (APEX, *NATIVE_CNAME_NAMES)
+NATIVE_CONNECTOR_NAMES = {*NATIVE_NAMES, "octelium-api.stinkyboi.com", "octelium.stinkyboi.com",
+                          "portal.stinkyboi.com", "cordium.stinkyboi.com",
+                          "*.cordium.stinkyboi.com", "console.stinkyboi.com"}
+REQUIRED_SHARED_HOSTS = {"fleet.stinkyboi.com", "mastodon.stinkyboi.com",
+                         "n8n-webhook.stinkyboi.com", "policy-bot-hook.stinkyboi.com"}
+SHARED_HOSTS = REQUIRED_SHARED_HOSTS | {"bazel-cache.stinkyboi.com", "openwiki.stinkyboi.com"}
 
 
-def run(*command):
-    result = subprocess.run(command, capture_output=True, text=True, timeout=45)
+def run(*command, stdin=None):
+    result = subprocess.run(command, input=stdin, capture_output=True, text=True, timeout=45)
     if result.returncode:
         raise RuntimeError(f"Preflight command failed: {command[0]}; private output withheld")
     return result.stdout
@@ -428,31 +434,56 @@ def validate_native_evidence(evidence, expected_sha):
         raise RuntimeError("Native retirement baseline must include measured public TTLs")
 
 
+def connector_ingress(app):
+    manifest = ROOT / "clusters/homelab/apps" / app / "configmap.yaml"
+    desired = json.loads(run("yq", "-o=json", ".", str(manifest)))
+    name = desired["metadata"]["name"]
+    live = json.loads(run("kubectl", "-n", app, "get", "configmap", name, "-o", "json"))
+    if live.get("data") != desired["data"]:
+        raise RuntimeError(f"Deployed {app} ingress differs from reviewed main")
+    return json.loads(run("yq", "-o=json", ".ingress", "-", stdin=live["data"]["config.yaml"]))
+
+
+def verify_shared_connector_routes(incumbent, replacement):
+    incumbent_hosts = {route.get("hostname", "") for route in incumbent}
+    replacement_hosts = {route.get("hostname", "") for route in replacement}
+    if any(host == name or (host.startswith("*.") and name.endswith(host[1:]))
+           for host in incumbent_hosts | replacement_hosts for name in NATIVE_CONNECTOR_NAMES):
+        raise RuntimeError("A Cloudflare connector still declares native Octelium routes")
+    required = [route for route in incumbent if route.get("hostname") in SHARED_HOSTS]
+    fallback = {"service": "http_status:404"}
+    if (not incumbent or incumbent[-1] != fallback or not REQUIRED_SHARED_HOSTS <= replacement_hosts
+            or replacement != required + [fallback]):
+        raise RuntimeError("The incumbent and staged connector need identical surviving shared routes")
+
+
 def native_cutover(value, evidence, expected_sha):
     workflow = (ROOT / ".github/workflows/terragrunt-apply.yml").read_text()
     if "tailscale-access-check.py apply" not in workflow or "OCTELIUM_CI_AUTH_TOKEN" in workflow:
         raise RuntimeError("Terragrunt Apply must use the verified Tailnet Kubernetes transport")
+    if (ROOT / ".github/workflows/octelium-rscstore-backup.yml").exists():
+        raise RuntimeError("The legacy Octelium resource-store backup caller must be retired")
     run_id = evidence["terragrunt_apply_run_id"]
-    receipt = json.loads(run("gh", "api", f"repos/Stuhlmuller/homelab/actions/runs/{run_id}"))
+    run_path = f"repos/Stuhlmuller/homelab/actions/runs/{run_id}"
+    receipt = json.loads(run("gh", "api", run_path))
     if (receipt.get("path") != ".github/workflows/terragrunt-apply.yml"
             or receipt.get("head_branch") != "main" or receipt.get("head_sha") != expected_sha
             or receipt.get("event") != "workflow_dispatch" or receipt.get("conclusion") != "success"):
         raise RuntimeError("Provide a successful protected Terragrunt Apply dispatch for this main revision")
+    jobs = json.loads(run("gh", "api", f"{run_path}/jobs?per_page=100"))["jobs"]
+    writer_steps = {"Configure Kubernetes Credentials", "Run Live Terragrunt Apply"}
+    if not any(job.get("name") == "Terragrunt Apply" and job.get("conclusion") == "success"
+               and writer_steps <= {step.get("name") for step in job.get("steps", [])
+                                    if step.get("conclusion") == "success"} for job in jobs):
+        raise RuntimeError("Protected run must prove authenticated Tailnet Kubernetes access and apply")
     if APEX in active_names(value):
         raise RuntimeError("The apex must be withdrawn from the private route inventory")
     declared_routes()
-    run("python3", "-I", str(ROOT / "scripts/verify-gitops.py"), "--application", "public-tunnel",
-        "--expected-sha", expected_sha, "--deployment", "public-tunnel/cloudflared")
-    legacy = run("kubectl", "-n", "octelium-public", "get", "deployment", "cloudflared", "--ignore-not-found", "-o", "json")
-    if legacy:
-        config = json.loads(run("kubectl", "-n", "octelium-public", "get", "configmap",
-                                "octelium-public-cloudflared", "-o", "json"))["data"]["config.yaml"]
-        hosts = set(re.findall(r'^\s*-\s+hostname:\s*["\']?([*a-z0-9.-]+)', config, re.MULTILINE))
-        if any(host == name or (host.startswith("*.") and name.endswith(host[1:]))
-               for host in hosts for name in NATIVE_NAMES):
-            raise RuntimeError("The old Cloudflare connector still declares native routes")
-        run("python3", "-I", str(ROOT / "scripts/verify-gitops.py"), "--application", "octelium-public",
-            "--expected-sha", expected_sha, "--deployment", "octelium-public/cloudflared")
+    if not deployment_suspended("public-tunnel", "cloudflared"):
+        raise RuntimeError("The replacement connector must remain dormant through DNS withdrawal")
+    verify_shared_connector_routes(connector_ingress("octelium-public"), connector_ingress("public-tunnel"))
+    run("python3", "-I", str(ROOT / "scripts/verify-gitops.py"), "--application", "octelium-public",
+        "--expected-sha", expected_sha, "--deployment", "octelium-public/cloudflared")
 
 
 def validate_retirement_evidence(evidence, value, expected_sha):
