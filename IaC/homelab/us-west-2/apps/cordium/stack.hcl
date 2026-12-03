@@ -3,6 +3,9 @@ locals {
 }
 
 inputs = {
+  metadata = {
+    finalizers = ["resources-finalizer.argocd.argoproj.io"]
+  }
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../external-secrets/argocd", "../../octelium-cluster/argocd", "../../octelium-enterprise/argocd", "../../platform-storage/argocd"]
   spec = {
