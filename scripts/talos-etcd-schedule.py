@@ -160,13 +160,10 @@ def prune(directory, policy, now):
     for created, path in valid[policy["minimum_valid_copies"]:]:
         if (now - created).total_seconds() <= policy["retention_days"] * 86400:
             continue
-        # An interrupted deletion must leave the completed-backup inventory intact.
-        pruning = Path(tempfile.mkdtemp(prefix=f".pruning-{path.name}-", dir=directory))
-        path.rename(pruning)
-        backup.sync_directory(directory)
-        (pruning / backup.SNAPSHOT).unlink()
-        (pruning / backup.MANIFEST).unlink()
-        pruning.rmdir()
+        # Only the two verified files in this scheduled child are deletion targets.
+        (path / backup.SNAPSHOT).unlink()
+        (path / backup.MANIFEST).unlink()
+        path.rmdir()
         removed.append(path.name)
     if removed:
         backup.sync_directory(directory)

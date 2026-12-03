@@ -31,8 +31,7 @@ that same prefix before considering newer local copies, even after local
 retention removes its original source. The snapshot uploads first, the manifest
 last. Success requires both exact versions to be downloaded and their full and
 embedded checksums verified. Failed or partial copies and receipts remain on
-disk. Ambiguous or damaged receipts for a pending publication stop that
-attempt for operator inspection.
+disk; ambiguous or damaged receipts stop publication for operator inspection.
 Receipt-less interrupted copies are preserved and a new private copy can be
 prepared because networking cannot precede a publication receipt.
 
@@ -40,13 +39,8 @@ A verified snapshot SHA is skipped on later checks, without another AWS call.
 The status age always comes from the **manifest actually published with that
 SHA**. A newer local manifest with identical snapshot bytes cannot refresh the
 old remote pair's capture time. Retry times, successful retrieval times and
-hourly check times also cannot refresh source age. A stale, deduplicated
-snapshot stays stale until a newer pair is verified. The scheduler records the
-last verified capture time so older local evidence can be archived without
-blocking promotion of later verified backups. Status reports `unverifiable`
-while the selected backup lacks intact local proof. The next newly verified
-backup can restore freshness. Keep exact-version publication receipts in the
-private recovery archive.
+hourly check times also cannot refresh source age. A stale identical snapshot
+therefore remains stale until a different source is successfully published.
 The scheduler does not replay all historical snapshots or automatically delete
 local attempts or S3 objects. Allow disk space for retained working copies,
 retrieval copies and failed partial downloads; the bucket's existing lifecycle

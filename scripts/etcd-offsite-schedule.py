@@ -35,7 +35,7 @@ DESTINATION = "IaC/homelab/us-west-2/operator/etcd-backup-storage.hcl"
 LEGACY_DESTINATION = "IaC/etcd-backup-storage.hcl"
 SOURCES = ("scripts/etcd-offsite-schedule.py", "scripts/etcd-offsite-backup.py",
            "scripts/talos-etcd-backup.py", "scripts/talos-etcd-schedule.py", POLICY, DESTINATION)
-FAILURES = (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError)
+FAILURES = (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError)
 
 
 def read_policy(path):
@@ -90,13 +90,6 @@ def read_state(runtime):
         sha = value[key]
         if sha is not None and not re.fullmatch(r"[0-9a-f]{64}", sha):
             raise ValueError("invalid attempt source SHA")
-    if "last_verified_capture" in value:
-        capture = value["last_verified_capture"]
-        # A rollback to an older writer can advance the SHA alone.
-        if not value["last_verified_sha"] or capture["sha256"] != value["last_verified_sha"]:
-            del value["last_verified_capture"]
-        elif datetime.fromisoformat(capture["created_at"]).tzinfo is None:
-            raise ValueError("invalid verified capture time")
     return value
 
 
@@ -153,13 +146,9 @@ def status(runtime, policy, target, now):
               "pending_sha": state["pending_sha"], "last_attempt": state["last_attempt"],
               "remote_alert_delivery": "unverified"}
     if state["last_verified_sha"]:
-        try:
-            publication = publication_for(runtime, state["last_verified_sha"], target)
-            record = verified_record(publication, target, now)
-        except FAILURES:
-            result.update(status="unverifiable", snapshot_sha256=state["last_verified_sha"])
-        else:
-            result.update(record, status="stale" if record["age_hours"] >= policy["stale_after_hours"] else "fresh")
+        publication = publication_for(runtime, state["last_verified_sha"], target)
+        record = verified_record(publication, target, now)
+        result.update(record, status="stale" if record["age_hours"] >= policy["stale_after_hours"] else "fresh")
     return result
 
 
@@ -199,15 +188,15 @@ def run_schedule(runtime, settings, policy, aws, now=None, wait_seconds=0):
                     raise ValueError("pending attempt is missing its retained publication")
             else:
                 sha, publication = select_publication(runtime, settings, aws.target, now, policy)
-            _, value = offsite.load(publication, aws.target)
-            action = "skipped" if value.get("status") == "verified" else "verified"
-            state["pending_sha"] = sha if action == "verified" else None
+                state["pending_sha"] = sha
             attempt = {"started_at": now.isoformat(), "source_sha": sha, "outcome": "running"}
             state["last_attempt"] = attempt
             # Persist the selection before contacting AWS. Pending work takes
             # priority over newer local copies until this pair is verified.
             local.write_json(runtime / STATE, state)
             operation = "offsite-publication"
+            _, value = offsite.load(publication, aws.target)
+            action = "skipped" if value.get("status") == "verified" else "verified"
             if action == "verified":
                 pair_bytes = sum(item["digest"]["bytes"] for item in value["objects"].values())
                 require_capacity(runtime, policy, pair_bytes)
@@ -216,16 +205,12 @@ def run_schedule(runtime, settings, policy, aws, now=None, wait_seconds=0):
                 offsite.finish(publication, publication.parent, aws,
                                before_download=lambda: require_capacity(runtime, policy, pair_bytes))
             record = verified_record(publication, aws.target, now)
-            previous_capture = state.get("last_verified_capture", {}).get("created_at")
-            if previous_capture is None and state["last_verified_sha"]:
-                # Older state held the SHA only. Use checked evidence if it is still available.
-                previous_capture = status(runtime, policy, aws.target, now).get("source_created_at")
-            capture = record["source_created_at"]
-            if previous_capture is None or datetime.fromisoformat(capture) >= datetime.fromisoformat(previous_capture):
+            previous = state["last_verified_sha"]
+            if previous:
+                old = verified_record(publication_for(runtime, previous, aws.target), aws.target, now)
+            if (not previous or datetime.fromisoformat(record["source_created_at"])
+                    >= datetime.fromisoformat(old["source_created_at"])):
                 state["last_verified_sha"] = sha
-                previous_capture = capture
-            state["last_verified_capture"] = {"sha256": state["last_verified_sha"],
-                                              "created_at": previous_capture}
             state["pending_sha"] = None
             attempt.update(outcome=action, completed_at=datetime.now(timezone.utc).isoformat())
             local.write_json(publication.parent / "attempt.json", attempt)

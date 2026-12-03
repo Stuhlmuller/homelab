@@ -125,10 +125,9 @@ prevents pruning. Unexpected files inside a completed directory also stop
 retention. A retention failure leaves a new valid backup alongside older
 copies; the run reports `action: backed-up` with `retention_warning`, separating
 successful protection from blocked cleanup. Candidate verification finishes
-before the first deletion. Retention durably moves each eligible directory
-to a hidden `.pruning-*` name before removing files. An interrupted deletion
-leaves that directory for operator inspection and later runs can still prune
-other expired copies. The seven protected copies are never deletion candidates.
+before the first deletion; a later filesystem deletion failure can leave some
+eligible old copies already removed. The seven protected copies are never
+deletion candidates.
 
 Private `schedule.log` and `schedule-error.log` under the runtime contain local
 results and failures. They contain no database values or Talos configuration.

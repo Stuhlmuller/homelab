@@ -315,25 +315,6 @@ class ScheduleTests(unittest.TestCase):
             self.run_scheduled()
         self.assertEqual(len(schedule.completed_directories(self.scheduled)), 7)
 
-    def test_interrupted_prune_does_not_block_next_prune(self):
-        protected = [self.save(age_days=age)[0] for age in range(7)]
-        interruption, _ = self.save(age_days=45)
-        remaining, _ = self.save(age_days=46)
-        unlink = Path.unlink
-
-        def interrupt(path):
-            if path.name == backup.MANIFEST:
-                raise OSError("synthetic interruption between file deletions")
-            return unlink(path)
-
-        with patch.object(Path, "unlink", new=interrupt):
-            with self.assertRaisesRegex(OSError, "synthetic interruption"):
-                schedule.prune(self.scheduled, self.policy, self.now)
-        self.assertFalse(interruption.exists())
-        self.assertEqual(len(list(self.scheduled.glob(".pruning-*/manifest.json"))), 1)
-        self.assertEqual(schedule.prune(self.scheduled, self.policy, self.now), [remaining.name])
-        self.assertCountEqual(schedule.completed_directories(self.scheduled), protected)
-
     def test_corrupt_retention_candidate_prevents_any_deletion(self):
         for age in range(40, 50):
             directory, record = self.save(age_days=age)
