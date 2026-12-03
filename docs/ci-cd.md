@@ -77,11 +77,6 @@ prose does not change pipeline behavior.
   run it if evidence is unavailable. The remaining static checks always run.
   Production jobs enter the environment automatically without reviewer approval;
   `github-iac` manages its exact `main` branch allowlist, excluding tags.
-- `Octelium Private Kubernetes Apply` is a separate manual lane for the private
-  Kubernetes and Talos Policies and Services. It uses the same Deployment Checks
-  and production branch gates, rechecks current `main` immediately before both
-  catalog writes, never prunes, and proves a second apply has no live diff.
-  An unresolved or advanced `main` stops the next write.
 
 Forked pull requests never receive AWS, Octelium, or Kubernetes secrets. They
 run the static checks and Conftest only.
@@ -643,48 +638,17 @@ wait_for_success "$apply_run_id"
 If the exact-head apply fails because the token is unusable, rerun the same
 credential recovery block.
 
-## Private Cluster-Access Catalog Rollout
+## Retired standalone deployments
 
-Use the focused workflow for the private Kubernetes, private Talos, and
-protected Talos CI Policies and Services. Run it from a clean checkout at
-the current `main` commit with an authenticated Octelium administrator session.
+Terragrunt Plan and Apply retain their validation checks. The standalone
+Octelium private catalog, public DNS, platform maintenance, and OpenClaw
+Enterprise startup and operations workflows have been retired.
 
-```sh
-nix develop --command bash scripts/octelium-private-kubernetes-credential.sh rollout
-```
-
-The helper installs its cleanup trap before provisioning. It applies only the
-dedicated WORKLOAD User plus the helper-only Credential template after replacing
-its deliberately expired timestamp with a 30-minute expiry. It verifies the
-complete live Credential spec, clears older Sessions, and rotates the token
-directly into the `homelab-production` secret without printing it. It binds the
-watch to the uniquely identified run it dispatched. The workflow extracts only
-the six reviewed Policies and Services, applies without `--prune`, and
-requires the second identical apply to report no changes. On success, failure, or interrupt,
-cleanup removes any unused Credential, clears and verifies Sessions, and deletes
-and verifies the GitHub secret. For an emergency cleanup retry, run:
+To revoke a credential issued by the retired Octelium catalog workflow:
 
 ```sh
 nix develop --command bash scripts/octelium-private-kubernetes-credential.sh revoke
 ```
-
-The protected catalog job joins the tailnet with the existing production
-`TAILSCALE_AUTH_KEY` and verifies the `tag:homelab-ci-apply` identity. It
-requires private DNS answers for the Octelium API that match a tailnet
-ingress peer before login. The Platform Maintenance stages that use the
-Octelium Talos tunnel share that check. Both jobs log out after use.
-
-The reconciliation step keeps raw output private. Its fixed exit codes
-identify the failed phase: 10 missing catalog credential, 11 catalog
-selection or temporary setup, 12 pinned CLI preparation, 13 login, 14
-current-main verification, 15 initial apply, 16 repeat apply, and 17
-non-empty repeat diff. Octelium login returns 18 for unauthenticated,
-19 for permission denied, 20 for unavailable or deadline exceeded, and 21
-for invalid arguments. Other login failures keep code 13.
-
-This lane does not run Terragrunt or advance its successful full-apply
-checkpoint. Roll back through a PR that restores the prior Policies or Services,
-then provision and dispatch this workflow again.
 
 ## AWS Setup
 

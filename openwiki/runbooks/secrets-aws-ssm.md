@@ -6,10 +6,6 @@ tags: ["runbook", "secrets", "aws"]
 sources:
   - id: openwiki-source-664c834cf8c51093d63fbef4
     resource: repo://.github/workflows/openclaw-enterprise-model-credential.yml
-  - id: openwiki-source-02c6601e3ee1ac6a7a26e042
-    resource: repo://.github/workflows/openclaw-enterprise-operations.yml
-  - id: openwiki-source-f85a2f83ac2451fd051bfc74
-    resource: repo://.github/workflows/platform-maintenance.yml
   - id: openwiki-source-fd05994eb55b0e1cf42320bb
     resource: repo://clusters/homelab/apps/harbor/bootstrap-job.yaml
   - id: openwiki-source-64bca48d4f10b0676e24742b
@@ -122,11 +118,7 @@ Secret at startup. Initial creation precedes the installation ID; T041 must
 bind and attest that metadata after bootstrap before reconciliation can run.
 The [binder source](../../scripts/openclaw-enterprise-bind-installation.py)
 reads a private bootstrap-key file, verifies `GET /installation` and both Ready
-Pods, and patches only the Secret annotation with a guarded readback. Its
-[protected binding lane](../../.github/workflows/openclaw-enterprise-operations.yml)
-rechecks exact current `main` and pins this source, but the hosted runner has
-no declared delivery of the owner-controlled 0600 bootstrap-key file. No live
-binding is proven.
+Pods, and patches only the Secret annotation with a guarded readback. The standalone binding workflow has been retired.
 
 ## Protected Talos upgrade inputs
 

@@ -160,11 +160,7 @@ octeliumctl apply --domain stinkyboi.com docs/examples/octelium/homelab-services
 second command to apply the catalog's other resource kinds.
 
 Never add `--prune` to that command: this catalog is not an exhaustive list of
-every non-system resource in the Octelium Cluster. Routine changes to the
-private Kubernetes Policy or Service use the protected
-`octelium-private-kubernetes-apply.yml` workflow documented in
-`docs/ci-cd.md`. It extracts only those two objects, uses a one-authentication
-Credential, and requires a second no-change apply. IdentityProvider, User,
+every non-system resource in the Octelium Cluster. The standalone private catalog deployment has been retired. IdentityProvider, User,
 Namespace, ClusterConfig, and other Credential changes still use the
 authenticated operator path above. Never apply the helper-only Credential
 template directly; its committed timestamp is deliberately expired.
