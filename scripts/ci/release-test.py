@@ -29,7 +29,7 @@ class ReleaseTests(unittest.TestCase):
             ["yq", "-o=json", ".", str(ROOT / ".github/workflows/release.yml")], text=True,
         ))
         publisher = workflow["jobs"]["release"]
-        self.assertEqual(workflow["on"], {"push": None})
+        self.assertEqual(workflow["on"], {"push": {"branches": ["main"]}})
         self.assertEqual(set(workflow["jobs"]), {"release"})
         self.assertEqual(publisher["concurrency"], {
             "group": "semantic-release-${{ github.ref }}",

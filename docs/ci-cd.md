@@ -103,7 +103,7 @@ independently. GitHub manages scheduling for Code Quality scans.
 
 ## Release publication
 
-The release environment only allows deployments from `main`. The publisher
+Only pushes to `main` start Release. The release environment also restricts deployments to `main`. The publisher
 takes a non-canceling lock for its ref, then checks out current `main`. Each publisher analyzes every commit since the
 last tag, including intervening pushes. Repeated runs with no new releasable
 commits create no tag. The publisher job times out after 15 minutes.

@@ -1125,8 +1125,12 @@ expected_credentialed_job_inventory="$({
 
 for workflow in .github/workflows/*.yml; do
   workflow_json="$(yq -o=json '.' "$workflow")"
-  jq -e '
-    all((.on // {} | objects | .[] | objects); has("branches") or has("branches-ignore") | not) and
+  jq -e --arg workflow "$workflow" '
+    (if $workflow == ".github/workflows/release.yml" then
+       .on == {"push": {"branches": ["main"]}}
+     else
+       all((.on // {} | objects | .[] | objects); has("branches") or has("branches-ignore") | not)
+     end) and
     if (.on // {} | has("pull_request")) then
       (.on.pull_request.types | index("edited") != null)
     else true end
@@ -1183,7 +1187,7 @@ done <<'EOF'
 .github/workflows/openclaw-enterprise-operations.yml 15074fd51c980e62338639d41ef2b0ac09613cba27ab561bba38c0e1a04bfcc9
 .github/workflows/openclaw-enterprise-startup.yml 2a84a47c8bd3b343fd2fa31714ac243f887fc711a199d0c2919b176223f7ee0a
 .github/workflows/platform-maintenance.yml c067a01999db407f98e60cfbb7573a2c4b050e25f6d74d12018d58649a878d4e
-.github/workflows/release.yml be119321ff94766bf7dd072f8a9b1893721a9d414e3857089f000412176fdce6
+.github/workflows/release.yml 73a8058b29f9f0451b3df94f64ac06b508ebf83b19c4eefea55638c50f3254dd
 .github/workflows/terragrunt-apply-request.yml 73a3bd6646a40f67f6d646e5d5bc1f55d884f4d813411c549711366f2df8c30c
 .github/workflows/terragrunt-apply.yml dff2d6caa6269456bfbbfbd4b072f9a85a95607546e96b11091243cc3e773c1b
 .github/workflows/terragrunt-plan.yml 56a2c40f51c121e71b1efd26af54511e8b5b19925133f1e611e5b1d20b29eb1f
