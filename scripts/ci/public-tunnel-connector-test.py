@@ -7,6 +7,7 @@ import unittest
 
 APPS = Path(__file__).resolve().parents[2] / "clusters/homelab/apps"
 RETAINED = {
+    "bazel-cache.stinkyboi.com",
     "fleet.stinkyboi.com",
     "mastodon.stinkyboi.com",
     "n8n-webhook.stinkyboi.com",
@@ -28,6 +29,17 @@ class ConnectorTest(unittest.TestCase):
         expected = [route for route in old_routes if route.get("hostname") in RETAINED]
         self.assertEqual(new_routes, expected + [{"service": "http_status:404"}])
         self.assertEqual({route["hostname"] for route in new_routes[:-1]}, RETAINED)
+
+    def test_both_connectors_share_one_cache_origin(self):
+        host = "bazel-cache.stinkyboi.com"
+        for connector in ("octelium-public", "public-tunnel"):
+            with self.subTest(connector=connector):
+                self.assertEqual([route for route in ingress(connector)
+                                  if route.get("hostname") == host], [{
+                    "hostname": host,
+                    "path": "^/(ac|cas)/[a-f0-9]{64}$",
+                    "service": "http://bazel-cache.public-tunnel.svc.cluster.local:8080",
+                }, {"hostname": host, "service": "http_status:404"}])
 
     def test_staged_connector_cannot_receive_traffic(self):
         replicas = subprocess.check_output([

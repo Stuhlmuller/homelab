@@ -40,4 +40,9 @@ data:
         originRequest:
           originServerName: policy-bot-hook.stinkyboi.com
           httpHostHeader: policy-bot-hook.stinkyboi.com
+      - hostname: bazel-cache.stinkyboi.com
+        path: ^/(ac|cas)/[a-f0-9]{64}$
+        service: http://bazel-cache.public-tunnel.svc.cluster.local:8080
+      - hostname: bazel-cache.stinkyboi.com
+        service: http_status:404
       - service: http_status:404

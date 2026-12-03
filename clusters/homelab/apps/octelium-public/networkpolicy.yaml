@@ -60,7 +60,10 @@ spec:
           podSelector:
             matchLabels:
               app.kubernetes.io/name: openwiki
-        - podSelector:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: public-tunnel
+          podSelector:
             matchLabels:
               app.kubernetes.io/name: bazel-cache
       ports:

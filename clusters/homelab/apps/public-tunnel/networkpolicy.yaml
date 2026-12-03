@@ -42,6 +42,13 @@ spec:
         - protocol: TCP
           port: 443
     - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: bazel-cache
+      ports:
+        - protocol: TCP
+          port: 8080
+    - to:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: kube-system

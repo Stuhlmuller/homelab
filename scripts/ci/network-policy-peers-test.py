@@ -94,7 +94,7 @@ class PeerTests(unittest.TestCase):
         })
         self.assertEqual(dataplane["to"], [
             octelium, peer("openwiki", labels={"app.kubernetes.io/name": "openwiki"}),
-            {"podSelector": {"matchLabels": {"app.kubernetes.io/name": "bazel-cache"}}},
+            peer("public-tunnel", labels={"app.kubernetes.io/name": "bazel-cache"}),
         ])
 
         config = nested_yaml(documents(APPS / "octelium-public/configmap.yaml")[0]
@@ -106,7 +106,7 @@ class PeerTests(unittest.TestCase):
             "octelium-api-ingressgateway.istio-system.svc.cluster.local:443",
             "octelium-ingress-dataplane.octelium.svc.cluster.local:8080",
             "openwiki.openwiki.svc.cluster.local:8080",
-            "bazel-cache.octelium-public.svc.cluster.local:8080",
+            "bazel-cache.public-tunnel.svc.cluster.local:8080",
         })
         self.assertEqual([route for route in config["ingress"]
                           if route.get("hostname") == "openwiki.stinkyboi.com"], [{
@@ -134,7 +134,7 @@ class PeerTests(unittest.TestCase):
                           if route.get("hostname") == host], [{
             "hostname": host,
             "path": "^/(ac|cas)/[a-f0-9]{64}$",
-            "service": "http://bazel-cache.octelium-public.svc.cluster.local:8080",
+            "service": "http://bazel-cache.public-tunnel.svc.cluster.local:8080",
         }, {"hostname": host, "service": "http_status:404"}])
         resources = {item["kind"]: item["spec"] for item in
                      documents(APPS / "public-tunnel/bazel-cache/resources.yaml")}

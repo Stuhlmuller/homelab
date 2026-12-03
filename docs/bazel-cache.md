@@ -15,7 +15,7 @@ The signature test builds its own small fixture so it can verify trusted,
 unknown-key, and unsigned imports on a fresh runner after a Bazel cache hit.
 
 To share your results with CI, use an x86-64 Linux Nix environment and an AWS
-session allowed to decrypt `/homelab/octelium/bazel-cache-writer-password`.
+session allowed to decrypt `/homelab/public-tunnel/bazel-cache-writer-password`.
 
 ```sh
 nix develop --command nix run .#bazel-offline -- --publish
@@ -40,8 +40,8 @@ those results. Live plans and network checks continue to run separately.
 1. Publish the pinned image with the protected **Mirror Kubernetes Images To
    Harbor** workflow, using `image_scope=bazel-cache` and current main.
 2. After the workload merges, run the protected **Terragrunt Apply** workflow
-   for `argocd_app=octelium-public` and exact current main. It declares the
-   writer credential and reconciles the existing Application.
+   for the shared SSM unit and exact current main. The writer moves to the
+   new SSM path and the `public-tunnel` Application owns the cache backend.
 3. Use **Mastodon Public DNS** with `site=bazel-cache` and exact current main
    after the Application is Synced and Healthy. It publishes the fixed
    Cloudflare Tunnel hostname.
