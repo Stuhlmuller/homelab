@@ -375,7 +375,10 @@ declares the Cilium 1.20.5 Argo CD Application in `kube-system`, after
 preserve Flannel, Multus, and kube-proxy and leave Cilium policy enforcement
 off. The standalone node migration manifest is outside the Application's
 sources. Use the [Cilium rollout checkpoints](../../clusters/homelab/platform/cilium/README.md#rollout-checkpoints)
-to qualify live activation and node cutover separately.
+to qualify live activation and node cutover separately. The protected route
+preflight runs in the existing Cilium migration workflow. It uses the
+production Tailscale CI identity and keeps revision-bound route evidence in
+a private receipt.
 
 ## Canonical Endpoints
 

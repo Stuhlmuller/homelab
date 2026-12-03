@@ -161,6 +161,45 @@ class ScheduleTests(fixture.PublicationFixture):
         with scheduler.local.schedule_lock(self.scheduled):
             pass
 
+    def test_archived_prior_readback_does_not_block_new_offsite_success(self):
+        initial = self.run_attempt()
+        prior = next(self.attempts.glob("*/retrieval-*"))
+        prior.rename(self.root / "archived-retrieval")
+        self.assertEqual(self.status()["status"], "unverifiable")
+        result = self.run_attempt()
+        self.assertEqual(result["action"], "failed")
+        self.assertIsNone(result["pending_sha"])
+
+        newer = self.scheduled / "etcd-20260913T090000Z-newer"
+        shutil.copytree(self.source, newer)
+        data = b"different synthetic snapshot".ljust(4096, b"\0")
+        (newer / "etcd.snapshot").write_bytes(data + hashlib.sha256(data).digest())
+        value = json.loads((newer / "manifest.json").read_text())
+        value["integrity"] = fixture.offsite.backup.snapshot_digest(newer / "etcd.snapshot")
+        fixture.offsite.save(newer / "manifest.json", value)
+        later = self.now + timedelta(days=1)
+        self.confirm(newer, later - timedelta(hours=3))
+        result = self.run_attempt(later)
+        self.assertEqual((result["action"], result["status"]), ("verified", "fresh"))
+        self.assertNotEqual(result["snapshot_sha256"], initial["snapshot_sha256"])
+        self.assertEqual(result["source_created_at"], (later - timedelta(hours=3)).isoformat())
+        self.assertIsNone(result["pending_sha"])
+        self.assertEqual(self.run_attempt(later)["action"], "skipped")
+
+    def test_legacy_state_gets_capture_time_from_verified_evidence(self):
+        initial = self.run_attempt()
+        expected = {"sha256": initial["snapshot_sha256"], "created_at": self.created.isoformat()}
+        for legacy in (None, {"sha256": "f" * 64, "created_at": self.now.isoformat()}):
+            with self.subTest(legacy=legacy):
+                state = scheduler.read_state(self.runtime)
+                if legacy:
+                    state["last_verified_capture"] = legacy
+                else:
+                    del state["last_verified_capture"]
+                scheduler.local.write_json(self.runtime / scheduler.STATE, state)
+                self.assertEqual(self.run_attempt()["action"], "skipped")
+                self.assertEqual(scheduler.read_state(self.runtime)["last_verified_capture"], expected)
+
     def test_unconfirmed_source_and_busy_local_writer_do_not_publish(self):
         (self.scheduled / scheduler.local.SUCCESS).unlink()
         self.assertEqual(self.run_attempt()["action"], "failed")

@@ -435,9 +435,7 @@ ready, but they must not be treated as production-ready until:
   supported repo-owned block or local storage. Map each retained PV before
   owner-approved cleanup. Add a declared QNAP management path before disabling
   NFSv2, and first confirm no other client needs it. The [NFS runbook](../../docs/storage-nfs.md#nas-configuration)
-  tracks this prerequisite under [#868](https://github.com/Stuhlmuller/homelab/issues/868);
-  the narrow Renovate volume/export exception does not authorize a manual
-  QTS protocol change.
+  tracks these steps under [#868](https://github.com/Stuhlmuller/homelab/issues/868).
 
 ## Stateful Apps
 
@@ -1001,18 +999,19 @@ use Acer's unverified storage or reduce retention to bypass those requirements.
 
 ## Harbor registry state
 
-[Harbor](../operations/harbor-oci.md) uses a retained local PostgreSQL volume on
-`acer`, retained NFS registry blobs and retained NFS logical database backups.
-Recover the database and corresponding blobs together, retaining the SSM
-encryption key and signing certificate. NFS copies share the QNAP failure
-domain. The database-only rehearsal restored all 49 public tables with the
-deployed PostgreSQL image. An off-NAS backup and coordinated database and blob
-restore remain open.
+[Harbor](../operations/harbor-oci.md) declares its PostgreSQL writer on the
+retained [QNAP claim](../../clusters/homelab/apps/harbor/pvc.yaml), with the
+QNAP guest identity and worker-only placement. The original local claim is
+retained for recovery. Registry blobs and logical backups use separate
+retained NFS claims. These claims share the QNAP failure domain.
 
-The retained [`harbor-postgres-qnap` claim](../../clusters/homelab/apps/harbor/pvc.yaml)
-stages an empty restore target. Harbor still uses the local writer and the
-separate existing backup claim. Qualify PostgreSQL under the QNAP guest
-identity and fence all registry writers before the coordinated cutover.
+Before switching an existing installation, fence registry writers and drain
+their jobs. Verify a fresh logical backup, stop the source writer cleanly,
+and checksum the physical copy before publishing it to the destination claim.
+Verify PostgreSQL identity, Harbor registry authentication and a cold image
+pull after the switch. Keep the original claim until a fresh recovery backup
+from the destination passes. If the new database has accepted writes, recover
+those writes before restoring service on the old claim.
 
 The staged [Harbor maintenance fence](../../docs/harbor-image-mirroring.md#bootstrap-and-recovery)
 keeps PostgreSQL running while it pauses Registry, Core, Jobservice, the database

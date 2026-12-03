@@ -75,7 +75,7 @@ sources:
   - id: openwiki-source-ac4e5166b14da067a9c57d03
     resource: repo://clusters/homelab/apps/traefik/networkpolicy.yaml
   - id: openwiki-source-e26a7307e86732ce7e6a34b6
-    resource: repo://clusters/homelab/apps/traefik/routes.yaml
+    resource: repo://clusters/homelab/apps/traefik/route-config/routes.yaml
   - id: openwiki-source-45967fd30b5845212c1a62be
     resource: repo://clusters/homelab/platform/image-policy/binding.yaml
   - id: openwiki-source-c14c7585bd2e583682b8b7f7
@@ -1265,11 +1265,7 @@ and mirror coverage are measured. A later `Deny` promotion requires clean
 static and live inventory, protected Harbor publication, and authenticated
 node-pull acceptance. See the [policy source](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/image-policy/README.md).
 
-The staged [Cordium runner publisher](../../.github/workflows/cordium-runner-publish.yml)
-uses an exact-main manual dispatch for a fixed runner/controller pair. It
-requires authenticated Harbor pulls and signatures before emitting immutable
-digests. Publication and cold-pull acceptance remain pending; the runner pool
-stays disabled. See the [runner contract](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/builds/cordium-runner/README.md).
+The Cordium runner publisher was retired with the optional CI workflows.
 
 No consumer migration, zero-CVE result or live egress enforcement is
 established by these prerequisites. The full catalog has a protected receipt;

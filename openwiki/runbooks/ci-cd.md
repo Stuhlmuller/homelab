@@ -99,8 +99,8 @@ verified:
 Canonical runbook: [`docs/ci-cd.md`](../../docs/ci-cd.md)
 
 Pull requests always emit the aggregate `Terragrunt Gate`; only trusted changes
-to live inputs enter the protected plan environment. Pushes to `main` emit an
-exact-SHA apply request, and an operator dispatches the protected apply. AWS,
+to live inputs enter the protected plan environment. An operator dispatches the
+protected apply for the exact current `main` SHA. AWS,
 Azure, Kubernetes, and Octelium credentials remain GitHub environment inputs,
 while desired state stays in repository-owned files.
 
@@ -231,17 +231,9 @@ The standalone platform maintenance workflow has been retired.
 
 See [Validation Gates](../operations/validation-gates.md) and [GitOps Flow](../architecture/gitops-flow.md).
 
-Cordium runner bootstrap is staged as separate workflows from reviewed main for
-credential intake, fixed image builds, protected Harbor publication, and a
-canary. The controller would provision one JIT runner per job with private
-file-backed credentials and verify Workspace, Kubernetes, and GitHub cleanup.
-The pool remains disabled and existing job selectors stay unchanged. The
-[runner contract](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/builds/cordium-runner/README.md) lists the live
-isolation, publication, cold-pull, canary, and recovery evidence required
-before a reviewed selector cutover. The
-[Nix runner image](../../docs/cordium-ci.md#nix-based-actions-runner-image)
-uses the same nixpkgs lock as the development shell and is built by the
-existing image workflow for digest-pinned delivery through Harbor.
+The remote Cordium CI workflows and staged runner pool were retired. See
+[Cordium CI retirement](../../docs/cordium-ci.md#rollback) for cleanup of the
+separate native identity.
 
 ## Credential recovery: 2026-09-26
 

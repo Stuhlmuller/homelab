@@ -48,10 +48,6 @@ def prepare(destination: Path) -> None:
         raise ValueError("maintained source requires committed patches")
     for patch in patches:
         subprocess.run(
-            ["git", "apply", "--check", str(patch)],
-            cwd=destination / "upstream", check=True,
-        )
-        subprocess.run(
             ["git", "apply", str(patch)], cwd=destination / "upstream", check=True,
         )
 

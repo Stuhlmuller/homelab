@@ -142,6 +142,27 @@ class PlatformStageTests(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertTrue(external)
 
+    def test_protected_cilium_workflow_enforces_the_reviewed_dispatch(self):
+        workflow = ROOT / ".github/workflows/cilium-migration-check.yml"
+        command = ["conftest", "test", "--policy", "policy", "--no-color"]
+        subprocess.run([*command, workflow], cwd=ROOT, check=True, capture_output=True, text=True)
+
+        source = workflow.read_text()
+        cases = (
+            ("unprotected event", "github.event_name == 'workflow_dispatch'", "github.event_name == 'pull_request'"),
+            ("missing source checks", "needs: preflight-checks", "needs: []"),
+            ("mutable stage", "RUN_STAGE: cilium-route-preflight", "RUN_STAGE: cilium-evacuate-worker"),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            candidate = Path(directory) / workflow.name
+            for label, before, after in cases:
+                with self.subTest(case=label):
+                    self.assertIn(before, source)
+                    candidate.write_text(source.replace(before, after))
+                    result = subprocess.run([*command, candidate], cwd=ROOT, capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                    self.assertIn("Cilium route preflight requires the exact reviewed", result.stdout)
+
     def test_cilium_route_preflight_reaches_read_only_entry_before_activation(self):
         result, external = self.run_stage("cilium-route-preflight")
         self.assertNotEqual(result.returncode, 0)

@@ -897,7 +897,7 @@ This uses hardened **actions**, not replacement runner images. Super-Linter's
 still runs the upstream GHCR container, pinned by digest. Other
 actions use JavaScript or composite steps. Ubuntu hosted runners and Nix-managed
 tools remain; application images built or inspected by CI are separate workload
-contracts. `terragrunt-apply-request.yml` has no external actions to replace.
+contracts.
 
 `nix-community/cache-nix-action` remains pinned upstream: no corresponding
 Chainguard repository was available at the recorded review. Recheck the catalog
@@ -1358,10 +1358,7 @@ catalog apply because the include flag replaces the default resource-kind list.
 Grafana diagnostics use the private operator Kubernetes context and stay
 out of GitHub Actions. The static gate requires manual Terragrunt Apply
 dispatches to carry an exact expected `main` SHA and fail before work when the
-resolved workflow commit differs. Every push to `main` runs only the cancellable
-`Terragrunt Apply Request` check; it uses no protected environment, stored
-secret, or OIDC permission and prints the exact dispatch command plus active
-apply links. Production is restricted to `main`, without reviewer approval;
+resolved workflow commit differs. Production is restricted to `main`, without reviewer approval;
 Same-repository PR plans also enter their environment automatically. The apply's first live-job step requires the expected, workflow, and current `main` SHAs to
 match before credentials or live commands.
 The 90-minute apply job requests a 7,200-second AWS session.
@@ -1867,73 +1864,16 @@ rollout, `check-disabled` verifies its absence. See
 
 ## Cordium remote repository gate
 
-The optional manual `cordium-check.yml` workflow executes the exact reviewed
-main commit inside a disposable Cordium workspace using dedicated GitHub OIDC.
-Its workflow is included in the credentialed-job inventory, normalized hash,
-and exact-dispatch guard. Local lifecycle tests are part of the static gate;
-live execution, cleanup, denied identity/method cases, and audit correlation
-remain acceptance requirements. See [Cordium CI](../../docs/cordium-ci.md).
-
-Fixed acceptance modes add exact-SHA exit-42 cleanup, read-only ListSpace
-denial, and genuine wrong-ref/workflow assertion cases. Workspace execution
-stays main-only; the two login cases cannot invoke Cordium. A matching server
-error must occupy all stdout, with its matching raw Cobra error and known
-usage on stderr. Transport failures and mixed output do not count as denial.
-The intentional failure stays failed in CI and emits a notice only after
-exit 42 and verified workspace deletion. Local regressions cover these bounds.
-See the [fixed case matrix](../../docs/cordium-ci.md#fixed-acceptance-cases).
-
-Wrong-ref Unauthenticated also covers provider/key errors. A fresh successful
-allowed-main control and correlated private audit records remain required;
-there is no workflow audit-record assertion or export helper. The pinned
-logout attempts remote revocation but hides RPC failures, so unexpected login
-success always fails acceptance and requires private session inspection.
-
-Cordium work shares a deadline captured before Nix setup and reserves three
-minutes for verified deletion and wrapper cleanup. Startup/check limits are
-five/20 minutes; API calls cannot consume the cleanup reserve. Lifecycle tests
-exercise timeout cleanup and exhausted setup without creating a workspace.
-Cordium cleanup polls bounded inventory until asynchronous deletion completes.
-Its fixed retirement helper requires the workflow and CI catalog definitions
-to be removed on clean, exact reviewed local/remote main first, deletes only
-the three dedicated CI identity resources,
-and verifies absence. Tests reject remaining declarations, network errors,
-and incomplete deletion. Ordinary catalog apply does not prune these objects.
-Retirement verifies the pinned native client and reuses the private TLS carrier
-for every inspection and deletion. Transport/pin failures prevent native calls;
-the read-only target preview opens no carrier. Tests require carrier-scoped
-environment on every request and cleanup after failed inspection.
+The optional remote workflow and staged runner workflows were removed.
+The [remaining identity retirement](../../docs/cordium-ci.md#rollback)
+requires clean, exact reviewed main and absent CI catalog declarations. The
+helper uses the pinned native client and private TLS carrier and verifies
+absence of the three dedicated CI objects.
 
 The Tunnel probe accepts the protocol-defined empty-body gRPC-Web response
 with status trailers in headers. Live browser and native TCP-carrier probes
-passed after PR 957; malformed bodies and spoofed status headers still fail.
+passed after PR 957. Malformed bodies and spoofed status headers fail.
 [Protocol reference](https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-WEB.md).
-
-Cordium native CI installation tests verify read-only previews, fixed
-three-resource selection, policy-first ordering, exact-main guards, and
-repeated-apply convergence. Missing resources are distinguished from failed
-native reads; wrong identities, duplicate definitions, reported apply errors,
-and post-apply specification drift fail closed. Use the bounded
-[CI catalog command](../../docs/cordium-ci.md#fixed-native-catalog-reconciliation)
-for rollout; broad catalog application is not required.
-Operator commands use `python3 -I`; the documented caller checks clean reviewed
-main before evaluating Nix or repository Python. A copied-checkout regression
-proves an untracked `scripts/json.py` cannot run before these helper guards.
-
-Cordium retirement checks cover the pinned CLI's stdout `gRPC error NotFound:`
-format as well as raw gRPC stderr errors. Already-absent resources are skipped;
-other native failures remain errors.
-
-The staged Cordium runner path has separate source checks for fixed
-runner/controller builds, one-job JIT provisioning, credential refresh,
-per-Workspace UID network policy, controller access, and verified cleanup.
-Protected publication must build before credentials, completely pull both
-fixed Harbor digests, and verify signatures. Canary modes cover success,
-intentional failure, and session renewal. These fixtures establish only the
-declared contract: live NRI enforcement, denied traffic, credential refresh,
-cold pulls, canary cleanup, and workflow execution remain gates before
-enabling registration or changing job selectors. See the
-[runner source contract](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/builds/cordium-runner/README.md).
 
 ## OpenClaw Enterprise replacement gates
 

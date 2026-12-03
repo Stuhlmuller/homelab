@@ -11,7 +11,7 @@ sources:
   - id: openwiki-source-ac4e5166b14da067a9c57d03
     resource: repo://clusters/homelab/apps/traefik/networkpolicy.yaml
   - id: openwiki-source-e26a7307e86732ce7e6a34b6
-    resource: repo://clusters/homelab/apps/traefik/routes.yaml
+    resource: repo://clusters/homelab/apps/traefik/route-config/routes.yaml
   - id: openwiki-source-b3b14c71f8a81de8a3b71c02
     resource: repo://docs/examples/octelium/homelab-services.yaml
   - id: openwiki-source-785c903805cb6f5a9ea9ae91
@@ -85,6 +85,18 @@ retained `cluster.local/ns/octelium-client/sa/octelium-client` principal only on
 and matching intended NetworkPolicy selector retire with the connector, not
 before it. New application routes belong in Traefik; the retained Octelium
 catalog is not a recipe to restore public app DNS or delete Cordium resources.
+
+## Application retirement
+
+Terragrunt declares foreground cascading deletion for the five Octelium
+Applications and the Cordium parent. The protected `retire_argocd_app` dispatch
+checks that the live Application has this finalizer before deleting its
+registration. Argo CD then deletes its tracked resources. The Octelium runtime
+namespace and Genesis-created cluster RBAC have separate ownership.
+The Cordium workspace namespace is retained during parent retirement so its
+existing claims remain bound, including local volumes with Delete reclaim
+policy. Verify the namespace and claims before and after retirement.
+See the [Terragrunt Apply workflow](../../.github/workflows/terragrunt-apply.yml).
 
 ## OpenClaw Enterprise access staging
 

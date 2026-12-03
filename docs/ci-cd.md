@@ -4,14 +4,17 @@
 
 <!-- markdownlint-configure-file { "MD013": { "tables": false } } -->
 
-This repository uses GitHub Actions for the review and rollout path:
+GitHub Actions validates pull requests and helps detect and reconcile drift
+from `main`. Authorized operators can also bootstrap manually, run Terragrunt
+locally, and perform maintenance or recovery. See the [Talos onboarding
+guide](../ONBOARDING.md) and [Argo CD bootstrap runbook](argocd-bootstrap.md).
 
-Operational conditions live in executable checks and GitHub protections.
-Documentation, including app READMEs, OpenWiki, specs, and agent skills, explains
-those checks without creating additional approvals or deployment vetoes.
-Missing credentials, failed validation, unavailable recovery evidence, and
-unhealthy rollouts are pipeline failures, with the failing check as the owner.
-Historical incident notes are observations rather than current policy.
+For a routine local deployment, use the current `main` revision, plan the
+affected Terragrunt scope against the intended backend, and verify live state
+after applying. Record lasting changes in a PR and reconcile temporary
+changes when the operation ends.
+
+The following checks and GitHub protections govern automated runs and merges.
 
 | Condition | Executable owner |
 | --- | --- |
@@ -54,10 +57,7 @@ prose does not change pipeline behavior.
   Core runtime checks. Each check runs for its own inputs and shared flake
   or workflow changes. All three run on `main` pushes and when PR scope is
   unavailable.
-- `Terragrunt Apply Request` runs after every change lands on `main` and prints
-  the exact dispatch command for that push.
-  It has no production environment, stored secrets, or OIDC permission.
-- `Terragrunt Apply` starts only through `workflow_dispatch` with the exact
+- The `Terragrunt Apply` workflow starts only through `workflow_dispatch` with the exact
   current `main` SHA. It runs [Deployment Checks](../.github/workflows/deployment-checks.yml)
   before it enters the
   main-only `homelab-production` environment, then
@@ -98,8 +98,8 @@ Terragrunt and Release runs are exempt from supersession. Terragrunt static
 checks can start for each PR revision while the preceding live plan runs.
 Protected live plans still queue per PR. Terragrunt Apply and release
 publication queue jobs behind their existing locks. GitHub allows up to 100
-pending entries per concurrency group with `queue: max`. Terragrunt Apply Request runs
-independently. GitHub manages scheduling for Code Quality scans.
+pending entries per concurrency group with `queue: max`.
+GitHub manages scheduling for Code Quality scans.
 
 ## Release publication
 

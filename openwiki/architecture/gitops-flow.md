@@ -7,7 +7,7 @@ sources:
   - id: openwiki-source-8f628fd33437cf63e7f9b8c2
     resource: repo://clusters/homelab/apps/traefik/CUTOVER.md
   - id: openwiki-source-e26a7307e86732ce7e6a34b6
-    resource: repo://clusters/homelab/apps/traefik/routes.yaml
+    resource: repo://clusters/homelab/apps/traefik/route-config/routes.yaml
   - id: openwiki-source-9824f110ded8ce152ef180f9
     resource: repo://clusters/homelab/argocd/self-management/kustomization.yaml
   - id: openwiki-source-249f8996a9ec8263ee227cf0
@@ -52,6 +52,10 @@ flowchart LR
 ```
 
 Reviewed source separates infrastructure registration from runtime reconciliation.
+Operators can bootstrap or deploy with Terragrunt locally. CI/CD validates
+changes and helps reconcile drift from `main`. For manual recovery, put
+lasting configuration changes in Git and reconcile temporary changes
+afterward. See the [operating policy](../../AGENTS.md#main-defines-desired-state).
 
 The [monorepo layout review](../../docs/kubernetes-monorepo-layout-review.md)
 proposes folder boundaries and lists the paths a future move would affect.
@@ -81,7 +85,7 @@ The handoff starts with a protected bootstrap apply of both source declarations.
 Verify the live Helm ownership, parameters, annotations, and controller health
 before removing the self-management copy.
 
-Terragrunt and private-access catalog applies reuse [Deployment Checks](../../.github/workflows/deployment-checks.yml)
+The Terragrunt Apply workflow uses [Deployment Checks](../../.github/workflows/deployment-checks.yml)
 to validate the exact current `main` checkout before production access.
 Protected apply uses the existing deployment commands and their exit codes.
 Both output streams are discarded on the public runner. Diagnose failures from
@@ -104,10 +108,9 @@ runs. The Argo CD install unit installs its root registration release after the
 controller release becomes ready. The registration release rechecks `main`
 before submitting the root resources.
 
-`IaC/homelab/us-west-2/operator` is the deliberate exception to workflow-driven apply. It owns
-bootstrap permissions that the GitHub OIDC role must never change for itself;
-an administrator still uses reviewed Terragrunt/OpenTofu desired state and the
-shared remote backend to apply those units.
+`IaC/homelab/us-west-2/operator` owns bootstrap permissions outside the
+GitHub OIDC role's scope. An administrator applies those units using reviewed
+Terragrunt/OpenTofu desired state and the shared remote backend.
 
 It also owns state-bucket encryption configuration through
 `state-bucket-encryption`, keeping backend administration outside workload

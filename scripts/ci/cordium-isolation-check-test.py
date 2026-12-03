@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-HELPERS = ("cordium-check.py", "cordium-ci-reconcile.py", "cordium-ci-retire.py", "cordium-ci-acceptance.py", "cordium-runner.py")
+HELPERS = ("cordium-ci-retire.py",)
 
 
 class Isolation(unittest.TestCase):
@@ -34,7 +34,7 @@ class Isolation(unittest.TestCase):
                     self.assertFalse(marker.exists())
             expected = subprocess.check_output(["git", "-C", str(checkout), "rev-parse", "HEAD"], text=True).strip()
             # A dirty removal must fail before yq, native calls, or module shadows.
-            (checkout / ".github/workflows/cordium-check.yml").unlink()
+            (checkout / "README.md").write_text("dirty checkout fixture\n")
             result = subprocess.run([sys.executable, "-I", str(checkout / "scripts/cordium-ci-retire.py"),
                 "--homedir", str(Path(temporary) / "unused-login"), "--execute", "--expected-sha", expected],
                 text=True, capture_output=True, timeout=10)

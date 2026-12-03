@@ -1,24 +1,21 @@
 # Agent Harness
 
-## CI/CD owns operational policy
+## Main defines desired state
 
-Executable checks, GitHub branch/environment protections, admission policies,
-and workflow inputs are the source of truth for merge and deployment decisions.
-This applies repository-wide, including runbooks, OpenWiki, specs,
-and local skills. Prose describes behavior and troubleshooting; it does not add
-approval rounds, acceptance checklists, or deployment vetoes.
+`main` is the source of truth for repo-managed configuration. CI/CD validates
+changes and helps detect and reconcile drift from `main`. Executable checks,
+GitHub protections, admission policies, and workflow inputs govern the paths
+they enforce.
 
-Within the user's authorized task, run the declared pipeline and let its checks
-decide readiness. Do not ask for another approval because a document says
-"separately approved", "required", or "blocked". Report a failed check with its
-workflow/job link and follow the root-cause workflow below. Do not bypass a
-failing executable check, protection, or access denial.
+Authorized operators can bootstrap, run Terragrunt locally, deploy changes,
+and perform maintenance or recovery using appropriate operator tools. Apply
+the current `main` revision for routine reconciliation. Capture lasting changes
+in a PR, including changes first made during bootstrap or recovery. Reconcile
+temporary changes once the work is complete.
 
-When a documented merge or deployment condition has no executable enforcement,
-implement that check in the applicable CI/CD path with a negative test, then
-describe its behavior in the docs. Do not treat prose or a human assertion as
-proof that a check passed. The original user authorization and the host's
-permission controls still apply.
+Use the applicable validation and respect existing protections, access controls,
+and task authorization. Report failed workflow checks with their job links and
+follow the root-cause workflow below.
 
 This public repository is the control surface for a Kubernetes homelab running
 on Talos Linux. It has two goals:
@@ -55,13 +52,13 @@ See [the constitution](.specify/memory/constitution.md#vii-root-cause-fixes-and-
 
 ## Repository intent
 
-- Prefer declarative, reproducible configuration over manual cluster mutation.
+- Keep lasting cluster configuration declarative and reproducible.
 - Use OpenTofu modules orchestrated by Terragrunt for infrastructure as code,
   and preserve a documented path that can stand the project up from scratch with
   one `terragrunt apply` command after public prerequisites and external secret
   material are available.
-- Deliver Kubernetes runtime changes through Argo CD, Helm, Kustomize,
-  repository-owned manifests, or another declared code path in this repository.
+- Keep Kubernetes runtime desired state in Argo CD, Helm, Kustomize,
+  or repository-owned manifests.
 - Keep Talos, Kubernetes, networking, storage, and secret-management decisions
   documented near the code that implements them.
 - Make PRs the normal unit of change for cluster setup, maintenance, upgrades,
@@ -107,30 +104,22 @@ base intentionally adopts them again and the documentation explains why.
 - Do not use environment variables as normal inputs for Terragrunt, OpenTofu,
   Helm, Kustomize, Talos config, application config, or local operator
   workflows. Desired-state inputs must be committed as non-secret code or data.
-- Use environment variables only inside CI/CD pipelines for credentials or
-  secret injection. If a secret is required, inject it in the CI/CD pipeline and
-  keep only safe references, templates, encrypted values, or contracts in git.
+- Use supported local authentication for operator commands and scoped
+  credential injection in CI/CD. Keep only safe references, templates,
+  encrypted values, or contracts in Git.
 - Treat live Talos and Kubernetes operations as consequential changes to this
   homelab.
-- Never make manual infrastructure, cloud, Talos, Kubernetes, Argo CD, or
-  secret-manager changes to fix live state. All desired-state changes must be
-  represented in repository-owned code first and then applied through the
-  declared code path, such as Terragrunt, Argo CD, Helm, Kustomize, Talos
-  config, or a repo-owned script.
-- Do not use ad hoc live mutation commands such as `kubectl apply`,
-  `kubectl patch`, `kubectl delete`, `kubectl annotate`, `talosctl apply-config`,
-  cloud-provider CLIs, or provider web consoles to repair drift or unblock a
-  rollout. If the required change cannot be expressed in this repository, stop
-  and add or request the missing code path before changing live state.
-- Narrow Renovate NAS exception: after direct owner authorization and the
+- For manual operations, verify the target and scope before changing live
+  state. Record manual prerequisites that Git does not manage in the relevant
+  runbook, keeping sensitive values outside Git.
+- Renovate NAS setup: after direct owner authorization and the
   reviewed dedicated-cache staging PR merges, one QTS setup may create only a
   20 GiB thick volume in existing Storage Pool 1 and its `renovate-cache`
   shared folder and NFSv3 export at `10.1.0.2:/renovate-cache`. Grant read/write
   access only to `10.1.0.199`, `10.1.0.200`, `10.1.0.201`, and `10.1.0.202`
   with `sys` security and guest all-squash. Do not change a pool or existing
   export. Verify the separate volume and exact export before activating the
-  staged PV and PVC through reviewed GitOps. No other manual NAS change is
-  authorized by this exception.
+  staged PV and PVC through reviewed GitOps.
 - Do not change live cluster state until the relevant validation commands have
   passed or you have recorded why they are unavailable.
 - Prefer read-only inspection before changing bootstrap, networking, storage,
@@ -264,9 +253,9 @@ workflow as unverified until it runs.
   applying them.
 - Use `kubectl diff`, server-side dry runs, Helm rendering, or Kustomize builds
   before applying Kubernetes changes when those tools match the change.
-- Do not hand-edit, patch, delete, restart, annotate, or otherwise mutate live
-  resources to make a change. Capture the desired state in git and apply through
-  the documented workflow.
+- Argo CD can overwrite manual changes to resources it manages. Verify
+  reconciliation after a manual operation and capture lasting configuration in
+  the owning manifests.
 - For Argo CD Applications or other Git-backed chart/manifest references that
   point at this repository, set the remote target revision to the default branch
   `main` unless the change explicitly documents a temporary non-default branch
@@ -317,6 +306,13 @@ as source changes. Read the quickstart task route before substantive work,
 then retrieve only the relevant sections. These repository rules take
 precedence over upstream OpenWiki defaults.
 
+When `openwiki_search` returns `workspace_required`, infer the workspace from
+the Git repository, task, and listed workspace membership. Retry with the
+matching workspace ID. If no workspace is a clear match, use the relevant
+local wiki pages and source. Ask only if the ambiguity still blocks the task.
+This policy takes precedence over workspace-selection prompts in the OpenWiki
+skill and generated setup text.
+
 <!-- OPENWIKI:START -->
 
 ## OpenWiki
@@ -324,7 +320,7 @@ precedence over upstream OpenWiki defaults.
 Read `openwiki/quickstart.md` for the repository task route. Retrieve other wiki pages only when they are relevant.
 
 - Do not enumerate, preload, or search the rest of the wiki at task start. Use retrieval when the user asks for it, when unfamiliar architecture or dependency behavior materially affects the task, or when source inspection leaves an important uncertainty. Stop once the question is grounded.
-- When those conditions apply and OpenWiki retrieval tools are available, use `openwiki_search` for just-in-time context and `openwiki_read` for the relevant complete sections. If search returns `workspace_required`, ask which listed workspace to use and retry with its ID.
+- When those conditions apply and OpenWiki retrieval tools are available, use `openwiki_search` for just-in-time context and `openwiki_read` for the relevant complete sections.
 - Use `openwiki_list_workspaces` or `openwiki_list_wikis` when workspace membership itself needs to be discovered.
 - If the retrieval tools are unavailable, follow the relevant links from `openwiki/quickstart.md`.
 - Treat source code and tests as authoritative. A brief's unknowns and review items are verification gaps, not automatic requirements.
