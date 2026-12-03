@@ -86,6 +86,18 @@ and matching intended NetworkPolicy selector retire with the connector, not
 before it. New application routes belong in Traefik; the retained Octelium
 catalog is not a recipe to restore public app DNS or delete Cordium resources.
 
+## Application retirement
+
+Terragrunt declares foreground cascading deletion for the five Octelium
+Applications and the Cordium parent. The protected `retire_argocd_app` dispatch
+checks that the live Application has this finalizer before deleting its
+registration. Argo CD then deletes its tracked resources. The Octelium runtime
+namespace and Genesis-created cluster RBAC have separate ownership.
+The Cordium workspace namespace is retained during parent retirement so its
+existing claims remain bound, including local volumes with Delete reclaim
+policy. Verify the namespace and claims before and after retirement.
+See the [Terragrunt Apply workflow](../../.github/workflows/terragrunt-apply.yml).
+
 ## OpenClaw Enterprise access staging
 
 The [reviewed catalog](../../docs/examples/octelium/homelab-services.yaml)
