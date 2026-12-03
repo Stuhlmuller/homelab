@@ -143,7 +143,7 @@ for parameter in \
       found && /^    }$/ { exit }
     ' IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
   )"
-  rg -Eq '^[[:space:]]*reader_access[[:space:]]*=[[:space:]]*false$' <<<"$parameter_block"
+  rg -q '^[[:space:]]*reader_access[[:space:]]*=[[:space:]]*false$' <<<"$parameter_block"
 done
 (
   cd IaC/homelab/us-west-2/operator/github-actions-role-policy
