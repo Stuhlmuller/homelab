@@ -515,7 +515,8 @@ class NativeRetirement(unittest.TestCase):
                    "head_sha": sha, "event": "workflow_dispatch", "conclusion": "success"}
         writer = {"name": "Terragrunt Apply", "conclusion": "success", "steps": [
             {"name": name, "conclusion": "success"} for name in (
-                "Configure Kubernetes Credentials", "Run Live Terragrunt Apply")]}
+                "Verify Current Main Commit", "Join Tailnet as Terragrunt Apply",
+                "Scope Tailnet Routing and DNS", "Configure Kubernetes Credentials", "Run Live Terragrunt Apply")]}
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             workflow = root / receipt["path"]
@@ -536,9 +537,9 @@ class NativeRetirement(unittest.TestCase):
                 backup.unlink()
                 run.assert_not_called()
 
-                run.side_effect = [json.dumps(receipt)]
+                run.side_effect = [json.dumps({**receipt, "head_branch": "review"})]
                 with self.assertRaisesRegex(RuntimeError, "successful protected Terragrunt Apply"):
-                    check.native_cutover(check.inventory(), evidence, "b" * 40)
+                    check.native_cutover(check.inventory(), evidence, sha)
                 run.side_effect = [json.dumps(receipt), json.dumps({"jobs": [{**writer, "steps": []}]})]
                 with self.assertRaisesRegex(RuntimeError, "authenticated Tailnet Kubernetes access"):
                     check.native_cutover(check.inventory(), evidence, sha)
@@ -557,6 +558,22 @@ class NativeRetirement(unittest.TestCase):
                 check.native_cutover(check.inventory(), evidence, sha)
                 verify_routes.assert_called_once_with(["incumbent"], ["staged"])
                 self.assertIn("octelium-public/cloudflared", run.call_args.args)
+
+                earlier = "b" * 40
+                receipt["head_sha"] = earlier
+                workflow_steps = [json.dumps(receipt), json.dumps({"jobs": [writer]})]
+                for commands in ([RuntimeError("not ancestor")], ["", RuntimeError("changed transport")]):
+                    run.side_effect = workflow_steps + commands
+                    with self.assertRaisesRegex(RuntimeError, "ancestor with unchanged Tailnet transport"):
+                        check.native_cutover(check.inventory(), evidence, sha)
+
+                run.reset_mock()
+                run.side_effect = workflow_steps + ["", "", ""]
+                ingress.side_effect = [["incumbent"], ["staged"]]
+                check.native_cutover(check.inventory(), evidence, sha)
+                run.assert_any_call("git", "-C", str(root), "merge-base", "--is-ancestor", earlier, sha)
+                run.assert_any_call("git", "-C", str(root), "diff", "--quiet", earlier, sha, "--",
+                                    *check.TAILNET_APPLY_TRANSPORT)
 
     def test_native_route_absence_and_shared_parity(self):
         required = [{"hostname": host, "service": "https://gateway.example"}

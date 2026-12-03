@@ -34,11 +34,12 @@ scripts/tailscale-private-dns.sh --retire-native --dry-run \
   --baseline-out /tmp/native-dns-baseline.json
 ```
 
-Set `terragrunt_apply_run_id` in the baseline to the successful protected
-Terragrunt Apply dispatch for the reviewed current main. The script verifies
-the protected Kubernetes access and apply steps, the absence of the legacy
-backup caller and native routes, and the Ready incumbent with the reviewed
-shared routes. Both connector configurations must agree on surviving routes
+Set `terragrunt_apply_run_id` in the baseline to a successful protected
+Terragrunt Apply dispatch from main. An ancestor receipt is valid when the
+protected job checked its then-current main and the Tailnet transport sources
+match reviewed current main. The script verifies protected Kubernetes access
+and apply, the absence of the legacy backup caller and native routes, and the
+Ready incumbent with the reviewed shared routes. Both connector configurations must agree on surviving routes
 and the replacement stays dormant. The existing legacy SSM tunnel UUID
 identifies the four expected CNAME targets. Keep its SSM contract through DNS
 readback. The reconciliation rejects changed addresses, DNS dependants, and

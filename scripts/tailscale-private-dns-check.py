@@ -40,6 +40,19 @@ NATIVE_CONNECTOR_NAMES = {*NATIVE_NAMES, "octelium-api.stinkyboi.com", "octelium
 REQUIRED_SHARED_HOSTS = {"fleet.stinkyboi.com", "mastodon.stinkyboi.com",
                          "n8n-webhook.stinkyboi.com", "policy-bot-hook.stinkyboi.com"}
 SHARED_HOSTS = REQUIRED_SHARED_HOSTS | {"bazel-cache.stinkyboi.com", "openwiki.stinkyboi.com"}
+TAILNET_APPLY_TRANSPORT = (
+    ".github/workflows/terragrunt-apply.yml",
+    ".github/workflows/deployment-checks.yml",
+    "scripts/ci/install-kubeconfig.sh",
+    "scripts/ci/tailscale-access-check.py",
+    "scripts/ci/terragrunt-current-main.sh",
+    "IaC/homelab/us-west-2/apps/tailscale",
+    "IaC/terragrunt-catalog/modules/tailscale-access",
+    "IaC/terragrunt-catalog/units/operator/tailscale-access/terragrunt.hcl",
+    "clusters/homelab/apps/tailscale/ci-rbac.yaml",
+    "clusters/homelab/apps/tailscale/externalsecret.yaml",
+    "clusters/homelab/apps/tailscale/values.yaml",
+)
 
 
 def run(*command, stdin=None):
@@ -466,16 +479,25 @@ def native_cutover(value, evidence, expected_sha):
     run_id = evidence["terragrunt_apply_run_id"]
     run_path = f"repos/Stuhlmuller/homelab/actions/runs/{run_id}"
     receipt = json.loads(run("gh", "api", run_path))
+    applied_sha = receipt.get("head_sha")
     if (receipt.get("path") != ".github/workflows/terragrunt-apply.yml"
-            or receipt.get("head_branch") != "main" or receipt.get("head_sha") != expected_sha
+            or receipt.get("head_branch") != "main" or not isinstance(applied_sha, str)
+            or not re.fullmatch(r"[0-9a-f]{40}", applied_sha)
             or receipt.get("event") != "workflow_dispatch" or receipt.get("conclusion") != "success"):
-        raise RuntimeError("Provide a successful protected Terragrunt Apply dispatch for this main revision")
+        raise RuntimeError("Provide a successful protected Terragrunt Apply dispatch from main")
     jobs = json.loads(run("gh", "api", f"{run_path}/jobs?per_page=100"))["jobs"]
-    writer_steps = {"Configure Kubernetes Credentials", "Run Live Terragrunt Apply"}
+    writer_steps = {"Verify Current Main Commit", "Join Tailnet as Terragrunt Apply",
+                    "Scope Tailnet Routing and DNS", "Configure Kubernetes Credentials", "Run Live Terragrunt Apply"}
     if not any(job.get("name") == "Terragrunt Apply" and job.get("conclusion") == "success"
                and writer_steps <= {step.get("name") for step in job.get("steps", [])
                                     if step.get("conclusion") == "success"} for job in jobs):
         raise RuntimeError("Protected run must prove authenticated Tailnet Kubernetes access and apply")
+    if applied_sha != expected_sha:
+        try:
+            run("git", "-C", str(ROOT), "merge-base", "--is-ancestor", applied_sha, expected_sha)
+            run("git", "-C", str(ROOT), "diff", "--quiet", applied_sha, expected_sha, "--", *TAILNET_APPLY_TRANSPORT)
+        except RuntimeError as error:
+            raise RuntimeError("The protected apply must be from a main ancestor with unchanged Tailnet transport") from error
     if APEX in active_names(value):
         raise RuntimeError("The apex must be withdrawn from the private route inventory")
     declared_routes()
