@@ -246,6 +246,17 @@ policy and have no replication or backup; they are development scratch space,
 not durable workload storage. The provisioner and its `hostPath` helper Pods
 run in the dedicated privileged `cordium-storage` namespace so the broader
 `storage` namespace can keep baseline Pod Security enforcement.
+
+The deployed Cordium v0.12.7 supervisor places the rootless Podman graphroot
+under `/octelium/podman`. Talos confirmed that the older QNAP-backed Workspace
+mounts `/octelium` over NFS. Starting in v0.16.0, Cordium can provision separate
+persistent Volume PVCs. A candidate layout puts durable workspace data on a
+retained QNAP Volume and keeps the container engine on disposable Workspace
+storage. Qualify the Cordium and Octelium versions together and verify an
+authenticated workspace command and restart on that layout.
+See the [v0.12.7 supervisor configuration](https://github.com/octelium/cordium/blob/v0.12.7/cluster/supervisor/supervisor/podman_conf.go)
+and the [v0.16.0 Volume controller](https://github.com/octelium/cordium/blob/v0.16.0/cluster/nocturne/nocturne/controllers/workspaces/volume.go).
+
 The helper image pins the cataloged Wolfi base with packaged BusyBox, which
 provides an APK inventory for both Linux architectures. Verify the protected
 mirror pull and fresh native scan and SBOM receipts before rollout, then
