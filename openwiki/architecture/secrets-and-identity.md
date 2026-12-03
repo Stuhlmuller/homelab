@@ -538,6 +538,11 @@ homelab-octelium-public`. This retained tunnel supports legacy callers only
   through their fixed helpers, preserving credentials and requiring fresh signed
   delivery receipts. Native carrier and CI secrets remain until separate
   acceptance. Token values never enter git or workflow output.
+  The [shared public connector](../../clusters/homelab/apps/public-tunnel/README.md)
+  stages its own SSM credential pair under `/homelab/public-tunnel/`. The
+  protected targeted Terragrunt apply copies the existing tunnel identity
+  through ephemeral reads and write-only SecureStrings. Its ExternalSecret
+  reads the new paths while the legacy connector continues using the originals.
   Octelium portal login uses Microsoft Entra OIDC. The Entra application is
   managed by `IaC/homelab/us-west-2/apps/octelium/azuread` and writes generated
   client material to `/homelab/octelium/entra/*`; these values are copied into

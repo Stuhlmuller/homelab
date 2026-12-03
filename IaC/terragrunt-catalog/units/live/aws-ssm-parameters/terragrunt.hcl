@@ -351,10 +351,18 @@ inputs = {
     "/homelab/public-tunnel/cloudflare-tunnel-credentials-json" = {
       description   = "Cloudflare Tunnel credentials JSON for the shared public connector."
       initial_value = local.placeholder
+      write_only = {
+        version          = 1
+        source_parameter = "/homelab/octelium/cloudflare-tunnel-credentials-json"
+      }
     }
     "/homelab/public-tunnel/cloudflare-tunnel-id" = {
       description   = "Cloudflare Tunnel UUID for the shared public connector."
       initial_value = local.placeholder
+      write_only = {
+        version          = 1
+        source_parameter = "/homelab/octelium/cloudflare-tunnel-id"
+      }
     }
     "/homelab/cert-manager/cloudflare-api-token" = {
       description   = "Cloudflare API token used by cert-manager for DNS-01 challenges."
