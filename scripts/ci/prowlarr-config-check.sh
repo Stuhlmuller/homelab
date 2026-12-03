@@ -29,8 +29,8 @@ PROWLARR_POSTGRES_HOST=new-host \
 assert_tag() {
 	tag="$1"
 	expected="$2"
-	total="$(grep -Ec "^[[:space:]]*<${tag}>.*</${tag}>[[:space:]]*$" "$config" || true)"
-	matches="$(grep -Fxc "  <${tag}>${expected}</${tag}>" "$config" || true)"
+	total="$(grep -Ec "^[[:space:]]*<${tag}>.*</${tag}>[[:space:]]*$" "$config")" || return
+	matches="$(grep -Fxc "  <${tag}>${expected}</${tag}>" "$config")" || return
 	[[ "$total" -eq 1 && "$matches" -eq 1 ]]
 }
 
