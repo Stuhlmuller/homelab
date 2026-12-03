@@ -380,7 +380,7 @@ cluster CA is intentionally rotated.
 | cert-manager | reserved for DNS-01 issuer | `cloudflare-api-token` | `/homelab/cert-manager/cloudflare-api-token` |
 | tailscale | `tailscale-oauth` | `operator-oauth` | `/homelab/tailscale/oauth-client-id`, `/homelab/tailscale/oauth-client-secret` |
 | octelium | `octelium-client-auth` | `octelium-client-auth-v5` | `/homelab/octelium/client-auth-token` |
-| octelium-public | `octelium-public-cloudflared-credentials` | `octelium-public-cloudflared-credentials` | `/homelab/octelium/cloudflare-tunnel-credentials-json`, `/homelab/octelium/cloudflare-tunnel-id` |
+| public-tunnel | legacy Cloudflare transfer sources | none | `/homelab/octelium/cloudflare-tunnel-credentials-json`, `/homelab/octelium/cloudflare-tunnel-id` (retained until the transfer source references are removed) |
 | public-tunnel | legacy Bazel writer generation source | none | `/homelab/octelium/bazel-cache-writer-password` (retained until the generator state moves) |
 | public-tunnel | `bazel-cache-auth` | `bazel-cache-auth` (bcrypt htpasswd only) | `/homelab/public-tunnel/bazel-cache-writer-password` (same managed writer generator) |
 | octelium-public | retired Cloudflare zone-setting token; no runtime consumer | none | `/homelab/octelium/cloudflare-zone-settings-token` |

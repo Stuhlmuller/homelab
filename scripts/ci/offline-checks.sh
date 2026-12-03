@@ -628,7 +628,7 @@ yq -e '.metadata.namespace == "kube-system" and
 (
   rendered="$(mktemp)"
   trap 'rm -f "$rendered"' EXIT
-  for overlay in cordium harbor mastodon nix-builder nofx octelium-public; do
+  for overlay in cordium harbor mastodon nix-builder nofx public-tunnel; do
     kubectl kustomize "clusters/homelab/apps/$overlay" >> "$rendered"
     printf '\n---\n' >> "$rendered"
   done
@@ -638,7 +638,7 @@ yq -e '.metadata.namespace == "kube-system" and
        "harbor/harbor-postgres-backup", "harbor/harbor-vulnerability-exporter",
        "harbor/harbor-image-signing", "mastodon/mastodon-datastores",
        "nix-builder/nix-builder", "nofx/nofx-frontend",
-       "octelium-public/cloudflared-egress"] as $ids |
+       "public-tunnel/cloudflared-egress"] as $ids |
       [.[] | select(.kind == "NetworkPolicy") |
         (.metadata.namespace + "/" + .metadata.name) as $id |
         select($ids | index($id)) |

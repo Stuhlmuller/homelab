@@ -78,20 +78,20 @@ class PeerTests(unittest.TestCase):
         }])
 
     def test_cloudflared_targets_only_declared_cluster_services(self):
-        egress = policy("octelium-public", "cloudflared-egress")["egress"]
+        egress = policy("public-tunnel", "cloudflared-egress")["egress"]
         gateway = next(rule for rule in egress if rule["ports"] == [
             {"protocol": "TCP", "port": 443}])
         self.assertEqual(gateway["to"], [
             peer("istio-system", labels={"istio": "ingressgateway"}),
         ])
-        dataplane = next(rule for rule in egress if rule["ports"] == [
-            {"protocol": "TCP", "port": 8080}])
-        self.assertEqual(dataplane["to"], [
-            peer("openwiki", labels={"app.kubernetes.io/name": "openwiki"}),
-            peer("public-tunnel", labels={"app.kubernetes.io/name": "bazel-cache"}),
+        http_peers = [rule["to"] for rule in egress if rule["ports"] == [
+            {"protocol": "TCP", "port": 8080}]]
+        self.assertEqual(http_peers, [
+            [{"podSelector": {"matchLabels": {"app.kubernetes.io/name": "bazel-cache"}}}],
+            [peer("openwiki", labels={"app.kubernetes.io/name": "openwiki"})],
         ])
 
-        config = nested_yaml(documents(APPS / "octelium-public/configmap.yaml")[0]
+        config = nested_yaml(documents(APPS / "public-tunnel/configmap.yaml")[0]
                              ["data"]["config.yaml"])
         origins = {urlparse(route["service"]).netloc for route in config["ingress"]
                    if not route["service"].startswith("http_status:")}
@@ -107,12 +107,10 @@ class PeerTests(unittest.TestCase):
         }])
         self.assertEqual(len([rule for rule in egress if rule["ports"] == [
             {"protocol": "TCP", "port": 443}]]), 1)
-        self.assertEqual(len([rule for rule in egress if rule["ports"] == [
-            {"protocol": "TCP", "port": 8080}]]), 1)
         self.assertEqual(documents(APPS / "istio/tailnet-gateway.yaml")[0]
                          ["spec"]["selector"], {"istio": "ingressgateway"})
 
-    def test_openwiki_allows_only_the_live_and_replacement_tunnel_peers(self):
+    def test_openwiki_allows_only_the_declared_tunnel_peers(self):
         incoming = policy("openwiki", "openwiki")["ingress"]
         self.assertEqual(incoming, [{
             "from": [peer(namespace, labels={
@@ -131,7 +129,7 @@ class PeerTests(unittest.TestCase):
         }])
 
     def test_bazel_cache_public_boundary(self):
-        config = nested_yaml(documents(APPS / "octelium-public/configmap.yaml")[0]
+        config = nested_yaml(documents(APPS / "public-tunnel/configmap.yaml")[0]
                              ["data"]["config.yaml"])
         host = "bazel-cache.stinkyboi.com"
         self.assertEqual([route for route in config["ingress"]

@@ -4,8 +4,3 @@ kind: Kustomization
 namespace: octelium-public
 resources:
   - namespace.yaml
-  - serviceaccount.yaml
-  - configmap.yaml
-  - externalsecret.yaml
-  - deployment.yaml
-  - networkpolicy.yaml
