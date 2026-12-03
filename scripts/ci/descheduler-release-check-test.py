@@ -385,8 +385,9 @@ class Activation(unittest.TestCase):
         for path in ("clusters/homelab/apps/descheduler/values.yaml", "IaC/homelab/us-west-2/apps/descheduler/stack.hcl",
                      "scripts/ci/descheduler-release-check.py", "scripts/ci/descheduler-policy-check.py",
                      ".github/workflows/terragrunt-plan.yml", "clusters/homelab/apps/descheduler/README.md"):
-            result = subprocess.run(["bash", "-c", body], env={**os.environ, "changed_paths": path},
-                                    capture_output=True, text=True, check=True)
+            result = subprocess.run(["bash", "-e", "-c", body],
+                                    env={**os.environ, "changed_paths": "/dev/stdin"},
+                                    input=path + "\0", capture_output=True, text=True, check=True)
             expected = not path.endswith(".md")
             self.assertEqual(release.runtime_changed([path]), expected)
             self.assertEqual(result.stdout.strip(), "true true" if expected else "false false")

@@ -58,6 +58,7 @@ destroy_deleted_terragrunt_units() {
   local -a exclusions
   local source_dirs=() plan_dirs=()
 
+  echo "::group::Discover deleted Terragrunt units"
   if ! deleted_unit_paths="$(terragrunt_deleted_unit_paths)"; then
     echo "Unable to determine deleted Terragrunt units; refusing to apply." >&2
     return 1
@@ -65,6 +66,7 @@ destroy_deleted_terragrunt_units() {
   if [[ -n "$retire_app" ]]; then
     deleted_unit_paths="$(terragrunt_retired_argocd_app_path "$retire_app" "$deleted_unit_paths")" || return 1
   fi
+  echo "::endgroup::"
 
   while IFS= read -r unit_dir; do
     [[ -n "$unit_dir" ]] && deleted_units+=("$unit_dir")
@@ -299,6 +301,7 @@ plan_and_apply_argocd_apps() {
   )
 }
 
+echo "::group::Resolve Terragrunt apply scope"
 prepare_terragrunt_filter_base
 existing_argocd_only="${TERRAGRUNT_EXISTING_ARGOCD_ONLY:-false}"
 case "$existing_argocd_only" in
@@ -319,7 +322,10 @@ case "$backup_storage_scope" in
   false) ;;
   *) echo "Invalid backup-storage scope." >&2; exit 2 ;;
 esac
+echo "::endgroup::"
+echo "::group::Generate Terragrunt apply stack"
 terragrunt_generate_stack
+echo "::endgroup::"
 
 if [[ "$backup_storage_scope" == true ]]; then
   echo "::group::OpenClaw legacy offsite bucket plan and apply"
@@ -335,7 +341,9 @@ if [[ -n "${TERRAGRUNT_RETIRE_ARGOCD_APP:-}" ]]; then
     echo "Application retirement requires a protected dispatch without another apply scope." >&2
     exit 2
   fi
+  echo "::group::Discover affected Terragrunt units"
   affected_units="$(terragrunt_affected_units)"
+  echo "::endgroup::"
   destroy_deleted_terragrunt_units "$TERRAGRUNT_RETIRE_ARGOCD_APP"
   exit 0
 fi
@@ -496,6 +504,7 @@ if [[ -n "${TERRAGRUNT_ARGOCD_APP:-}" ]]; then
   exit 0
 fi
 
+echo "::group::Discover affected Terragrunt units"
 affected_units="$(terragrunt_affected_units)"
 azuread_filters=()
 secret_filters=()
@@ -516,6 +525,7 @@ if ((${#azuread_filters[@]} > 0)) && ! azuread_credentials_available; then
   exit 1
 fi
 
+echo "::endgroup::"
 destroy_deleted_terragrunt_units
 
 if terragrunt_active_unit_affected "IaC/homelab/us-west-2/operator/application-backup-storage" "$affected_units"; then

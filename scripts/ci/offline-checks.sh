@@ -1051,7 +1051,7 @@ gate_body_sha256="$(
     sha256sum |
     cut -d' ' -f1
 )"
-[[ "$scope_body_sha256" == "1fee4aac6decf54b55fd68f4a1f530b26160a1c57f7181d534443d71e10d4807" ]] || {
+[[ "$scope_body_sha256" == "346f22d95cfc1b14b622a386d55d67c30d1934a908dd59312c468432e24b867a" ]] || {
   echo "Live-plan scope body changed; review it and update its exact security hash." >&2
   exit 1
 }
@@ -1233,8 +1233,8 @@ done <<'EOF'
 .github/workflows/n8n-paired-checkpoint.yml a62c86a206a11ed7c09170ed73d978b181b415ad88b06862b6942ae82764fb89
 .github/workflows/octelium-rscstore-backup.yml 1f872bf88b1fb342e066cb8cc50b919bb9069ce58a305a30059824c635402f60
 .github/workflows/release.yml a409bab29dfef722cf3bf76cb0f379f4927c3875e6923ea1c0d9b65dbb76b95a
-.github/workflows/terragrunt-apply.yml 68e08b59a047d1cf779aff0c48e29b30b38d23c93983ea7c1689e4d141a802c2
-.github/workflows/terragrunt-plan.yml a9deec729fd86bfa1c8974517f3f916facff7a86c5cc4194a6983da14f81681f
+.github/workflows/terragrunt-apply.yml b01be0e0de151e73e8a38b470f5ffff2d503c7c3529b40430bf865b0cb30de2b
+.github/workflows/terragrunt-plan.yml 183f27618b894e6649119fae8a582348fb3289b86343b238c89bbed44d55c811
 .github/workflows/validate.yml b00c6505b8ed11f4e3140533959caf694f43ae6842ecba4858a1756d3d2d7538
 EOF
 echo "::endgroup::"

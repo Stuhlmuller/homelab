@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+operation="${1:-plan}"
+case "$operation" in
+  plan|apply) ;;
+  *) exit 2 ;;
+esac
+
 stage=nix
 reason=unknown
 azuread_unit=""
@@ -30,6 +36,26 @@ PY
 }
 
 while IFS= read -r line || [[ -n "$line" ]]; do
+  if [[ "$operation" == apply ]]; then
+    case "$line" in
+    '::group::Resolve Terragrunt apply scope' | '::group::Discover affected Terragrunt units') stage=scope ;;
+    '::group::Generate Terragrunt apply stack') stage=stack ;;
+    '::group::Discover deleted Terragrunt units' | '::group::Deleted Terragrunt unit state destroy: '*) stage=retirement ;;
+    '::group::OpenClaw legacy offsite bucket plan and apply') stage=backup-storage ;;
+    '::group::Argo CD bootstrap apply') stage=bootstrap ;;
+    '::group::AWS SSM parameter declaration plan and apply') stage=ssm ;;
+    '::group::Langfuse blob storage plan and apply') stage=langfuse-storage ;;
+    '::group::Kubernetes node label apply') stage=node-labels ;;
+    '::group::AzureAD application registration apply') stage=azuread ;;
+    '::group::Targeted Argo CD apply prerequisites') stage=app-prerequisites ;;
+    '::group::Targeted Argo CD Application state repair') stage=app-state-repair ;;
+    '::group::Targeted Argo CD Application registration apply' | \
+      '::group::Argo CD Application registration apply') stage=app ;;
+    '::group::External Secrets AWS auth Secret state adoption' | \
+      '::group::Kubernetes secret materialization apply') stage=secrets ;;
+    esac
+    continue
+  fi
   case "$line" in
   '::group::Kubeconfig setup') stage=kubeconfig ;;
   '::group::Kubernetes API check') stage=api ;;
@@ -56,7 +82,8 @@ while IFS= read -r line || [[ -n "$line" ]]; do
   policy:*'::error file='*) reason=policy ;;
   esac
 done
-printf 'Live plan last recognized stage: %s; details withheld.\n' "$stage"
+printf 'Live %s last recognized stage: %s; details withheld.\n' "$operation" "$stage"
+[[ "$operation" == apply ]] && exit 0
 printf 'Live plan failure hint: %s; details withheld.\n' "$reason"
 if [[ "$stage" == azuread ]]; then
   azuread_unit="$(azuread_report_unit)"

@@ -930,10 +930,24 @@ quiet_deploy_runs := {
 	`umask 077
 nix develop --command bash scripts/ci/install-kubeconfig.sh >/dev/null 2>&1
 nix develop --command kubectl --request-timeout=15s version >/dev/null 2>&1`,
-	`nix develop --command bash scripts/ci/terragrunt-apply.sh >/dev/null 2>&1`,
 	`umask 077
 nix develop --command bash scripts/ci/octelium-private-kubernetes-apply.sh >/dev/null 2>&1`,
 }
+
+private_live_output(run) if {
+	trim(run, "\n") == classified_terragrunt_apply_run
+}
+
+classified_terragrunt_apply_run := `umask 077
+private_log="$(mktemp)"
+trap 'rm -f "$private_log"' EXIT
+if ! nix develop --command bash scripts/ci/terragrunt-apply.sh >"$private_log" 2>&1; then
+  if [[ "$(sha256sum scripts/ci/terragrunt-plan-stage.sh 2>/dev/null | cut -d' ' -f1)" == 'a6fe47896f25001ebe6029d162e8ff4fae443d88954f061010be2eacb2d7292a' ]]; then
+    bash scripts/ci/terragrunt-plan-stage.sh apply <"$private_log"
+  fi
+  echo "::error::Terragrunt apply failed; private diagnostics withheld."
+  exit 1
+fi`
 
 # The AzureAD plan report can contain provider diagnostics, so keep it and the
 # plan log inside the same private directory and expose only the verified helper.

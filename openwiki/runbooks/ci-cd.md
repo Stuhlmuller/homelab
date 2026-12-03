@@ -109,6 +109,9 @@ It rechecks `main` before each live import or apply. Terragrunt's root hook
 repeats the check for each unit in a multi-unit apply. A failed lookup stops
 the apply. The Argo CD install unit orders the controller release before the
 root registration release and rechecks `main` before submitting the root resources.
+On failure, [Terragrunt Apply](../../.github/workflows/terragrunt-apply.yml)
+reports the last recognized phase from a fixed list. The underlying CLI
+output stays private and the runner deletes it on step exit.
 
 The Octelium catalog stages a separate `homelab-ci-plan` User and a
 read-or-dry-run Policy for `kubernetes-api-ci`. Merging the source neither
@@ -120,8 +123,9 @@ An AzureAD stack, shared root, or plan-input change requires
 GitHub OIDC session. Missing inputs fail `Terragrunt Plan`. Restore the plan
 identity through the [Entra provider runbook](../../docs/entra-terraform-provider.md),
 rerun the protected PR plan, and verify `Terragrunt Gate` before merging.
-If the static job cannot read the PR base diff, it fails before deciding to
-skip the live plan.
+Scope detection reads both paths of a rename and fails when it cannot read the
+PR base diff. Retired units with nonempty state must produce readable saved
+plans and pass Conftest before the live plan can succeed.
 
 Policy Bot automatically approves PRs through `requires.count: 0` in
 [`.policy.yml`](../../.policy.yml); human and Codex reviews are optional.

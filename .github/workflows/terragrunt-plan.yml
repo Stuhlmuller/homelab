@@ -37,13 +37,16 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          changed_paths="$(git diff --name-only "origin/${BASE_REF}...HEAD")" || {
+          changed_paths="$(mktemp)"
+          trap 'rm -f "$changed_paths"' EXIT
+          # Keep the old path in scope when a file moves.
+          if ! git diff --name-only --no-renames -z "origin/${BASE_REF}...HEAD" -- >"$changed_paths"; then
             echo "::error::Unable to determine live Terragrunt plan scope." >&2
             exit 1
-          }
+          fi
           requires_live_plan=false
           requires_runtime_check=false
-          while IFS= read -r changed_path; do
+          while IFS= read -r -d '' changed_path; do
             case "${changed_path}" in
               clusters/homelab/apps/mastodon/*.md|IaC/*/mastodon/*.md|clusters/homelab/apps/litellm/*.md|IaC/*/litellm/*.md|clusters/homelab/apps/descheduler/*.md|IaC/*/descheduler/*.md) ;;
               clusters/homelab/apps/mastodon/*|IaC/*/mastodon/*|clusters/homelab/apps/litellm/*|IaC/*/litellm/*|scripts/ci/litellm-release-check.py|scripts/ci/litellm-release-check-test.py|scripts/ci/litellm-runtime-hardening-check.py|clusters/homelab/apps/descheduler/*|IaC/*/descheduler/*|scripts/ci/descheduler-release-check.py|scripts/ci/descheduler-release-check-test.py|scripts/ci/descheduler-policy-check.py|scripts/ci/descheduler-cadence-check.sh|scripts/network-policy-candidate-report.py|.github/workflows/terragrunt-plan.yml)
@@ -61,7 +64,7 @@ jobs:
                 requires_live_plan=true
                 ;;
             esac
-          done <<<"${changed_paths}"
+          done <"$changed_paths"
 
           echo "requires-live-plan=${requires_live_plan}" >>"${GITHUB_OUTPUT}"
           echo "requires-runtime-check=${requires_runtime_check}" >>"${GITHUB_OUTPUT}"

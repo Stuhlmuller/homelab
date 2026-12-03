@@ -128,9 +128,9 @@ class ReleaseCheckTest(unittest.TestCase):
         for path in ("IaC/root.hcl", "IaC/stack-defaults.hcl", "IaC/kubernetes-provider.hcl",
                      "IaC/terragrunt-catalog/units/live/argocd-app/terragrunt.hcl",
                      "IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf"):
-            result = subprocess.run(["bash", "-c", 'changed_paths="$1"\n' + classify +
-                                     '\nprintf "%s %s" "$requires_live_plan" "$requires_runtime_check"', "fixture", path],
-                                    capture_output=True, text=True, check=True)
+            result = subprocess.run(["bash", "-e", "-c", 'changed_paths=/dev/stdin\n' + classify +
+                                     '\nprintf "%s %s" "$requires_live_plan" "$requires_runtime_check"'],
+                                    input=path + "\0", capture_output=True, text=True, check=True)
             self.assertEqual(result.stdout, "true true", path)
             changed = subprocess.CompletedProcess([], 0, path + "\0")
             with (patch("sys.argv", ["check", "--base-ref", "origin/main"]),

@@ -249,8 +249,9 @@ class Capacity(unittest.TestCase):
                  "scripts/ci/litellm-release-check.py", "scripts/network-policy-candidate-report.py",
                  ".github/workflows/terragrunt-plan.yml"]
         for path in paths + ["clusters/homelab/apps/litellm/README.md"]:
-            result = subprocess.run(["bash", "-c", classifier], env={**os.environ, "changed_paths": path},
-                                    capture_output=True, text=True, check=True)
+            result = subprocess.run(["bash", "-e", "-c", classifier],
+                                    env={**os.environ, "changed_paths": "/dev/stdin"},
+                                    input=path + "\0", capture_output=True, text=True, check=True)
             expected = not path.endswith(".md")
             self.assertEqual(release.runtime_changed([path]), expected)
             self.assertEqual(result.stdout.strip(), "true true" if expected else "false false")
