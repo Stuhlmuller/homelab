@@ -81,8 +81,9 @@ def fallback_sources(documents):
         labels = pod_meta.get("labels") if isinstance(pod_meta, dict) else None
         selector = spec.get("selector")
         selected = selector.get("matchLabels") if isinstance(selector, dict) else None
-        require(isinstance(pod_spec, dict) and
-                pod_spec.get("nodeSelector") == {"kubernetes.io/hostname": FALLBACK_NODE} and
+        placement = pod_spec.get("nodeSelector") if isinstance(pod_spec, dict) else None
+        require(placement in ({"kubernetes.io/hostname": FALLBACK_NODE},
+                              {"kubernetes.io/hostname": NATIVE_NODE}) and
                 isinstance(labels, dict) and labels and
                 all(isinstance(k, str) and isinstance(v, str) and v
                     for k, v in labels.items()) and
@@ -92,10 +93,12 @@ def fallback_sources(documents):
         marker = labels.get(FALLBACK_LABEL)
         require(isinstance(marker, str) and marker and marker not in result,
                 "emergency fallback marker is missing or duplicated")
-        result[marker] = {"deployment": metadata["name"], "labels": labels}
+        result[marker] = {"deployment": metadata["name"], "labels": labels,
+                          "node": placement["kubernetes.io/hostname"]}
     require(len(result) == EXPECTED_FALLBACK_DEPLOYMENTS,
             "emergency fallback Deployment count differs from reviewed source")
-    require(all(result.get(marker, {}).get("deployment") == name
+    require(all(marker in result and result[marker]["deployment"] == name and
+                result[marker]["node"] == FALLBACK_NODE
                 for marker, name in REQUIRED_FALLBACKS.items()),
             "critical emergency fallback source is missing")
     return result
@@ -181,7 +184,7 @@ def service_inventory(service_list, pod_list, slice_list, source, native_node,
                     "Ready endpoint identity, selector, or Pod readiness differs")
             marker = pod["labels"].get(FALLBACK_LABEL)
             require(marker is None or
-                    (marker in fallback and pod["node"] == FALLBACK_NODE and
+                    (marker in fallback and pod["node"] == fallback[marker]["node"] and
                      labels_match(fallback[marker]["labels"], pod["labels"])),
                     "Ready fallback endpoint differs from source")
             service["ready"].add((pod["node"], pod["uid"]))

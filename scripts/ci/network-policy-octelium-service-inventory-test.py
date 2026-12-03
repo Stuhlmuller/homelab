@@ -151,6 +151,32 @@ class ServiceInventoryTests(unittest.TestCase):
         self.assertEqual(report["counts"]["fallback-unready"], 1)
         self.assertEqual(report["nativeOnlyServices"], ["octelium/operator"])
 
+    def test_fallback_on_native_node_does_not_cover_evacuation(self):
+        services, pods, slices, manifests = fixtures()
+        placement = manifests[1]["spec"]["template"]["spec"]["nodeSelector"]
+        placement["kubernetes.io/hostname"] = "zimaboard-0"
+        fallback = pods["items"][3]
+        fallback["spec"]["nodeName"] = "zimaboard-0"
+        slices["items"][1]["endpoints"][1]["nodeName"] = "zimaboard-0"
+        report = observe((services, pods, slices, manifests))
+        proxy = next(item for item in report["services"] if item["id"] == "octelium/proxy")
+        self.assertEqual(proxy["classification"], "fallback-unready")
+        self.assertEqual(proxy["readyFallbackPodUids"], [])
+
+    def test_critical_fallback_must_remain_on_acer(self):
+        snapshots = fixtures()
+        placement = snapshots[3][0]["spec"]["template"]["spec"]["nodeSelector"]
+        placement["kubernetes.io/hostname"] = "zimaboard-0"
+        with self.assertRaisesRegex(ValueError, "critical emergency"):
+            observe(snapshots)
+
+    def test_ready_fallback_must_match_its_declared_placement(self):
+        snapshots = fixtures()
+        snapshots[1]["items"][3]["spec"]["nodeName"] = "zimaboard-0"
+        snapshots[2]["items"][1]["endpoints"][1]["nodeName"] = "zimaboard-0"
+        with self.assertRaisesRegex(ValueError, "Ready fallback endpoint differs from source"):
+            observe(snapshots)
+
     def test_fallback_stays_ready_after_native_pods_leave(self):
         snapshots = list(fixtures())
         snapshots[1]["items"] = [item for item in snapshots[1]["items"]
