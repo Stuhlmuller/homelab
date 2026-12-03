@@ -58,10 +58,10 @@ def inventory():
         raise RuntimeError("The public retirement inventory must retain the fixed 27-name migration set and reviewed private-only names")
     private_retirements = value["retired_private_hostnames"]
     if (not isinstance(private_retirements, list)
-            or any(not isinstance(name, str) or name == APEX or name not in migration
+            or any(not isinstance(name, str) or name not in value["hostnames"]
                    for name in private_retirements)
             or len(private_retirements) != len(set(private_retirements))):
-        raise RuntimeError("Private retirements must be unique non-apex names from the migration inventory")
+        raise RuntimeError("Private retirements must name unique approved inventory entries")
     return value
 
 

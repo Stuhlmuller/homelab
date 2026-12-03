@@ -17,13 +17,6 @@ data:
       tlsTimeout: 10s
       http2Origin: true
     ingress:
-      - hostname: octelium-api.stinkyboi.com
-        service: https://octelium-api-ingressgateway.istio-system.svc.cluster.local:443
-        originRequest:
-          originServerName: octelium-api.stinkyboi.com
-          httpHostHeader: octelium-api.stinkyboi.com
-      - hostname: octelium-transport.stinkyboi.com
-        service: tcp://octelium-api-ingressgateway.istio-system.svc.cluster.local:443
       # Only federation and its media bypass human authentication. No arbitrary suffixes.
       - hostname: mastodon.stinkyboi.com
         path: ^/(\.well-known/(webfinger|host-meta)|actor(/(inbox|outbox))?|inbox|ap/[A-Za-z0-9_/-]+|users/[A-Za-z0-9_/-]+|contexts/[0-9]+-[0-9]+(/items)?|collections/[0-9]+|emojis/[0-9]+|system/(accounts/(avatars|headers)|media_attachments/(files|thumbnails)|custom_emojis/images)/([0-9]+/)+(original|small|static)/[A-Za-z0-9_-]+\.[A-Za-z0-9]+)$
@@ -33,21 +26,6 @@ data:
           httpHostHeader: mastodon.stinkyboi.com
       - hostname: mastodon.stinkyboi.com
         service: http_status:404
-      - hostname: stinkyboi.com
-        service: https://istio-ingressgateway.istio-system.svc.cluster.local:443
-        originRequest:
-          originServerName: stinkyboi.com
-          httpHostHeader: stinkyboi.com
-      - hostname: octelium.stinkyboi.com
-        service: https://istio-ingressgateway.istio-system.svc.cluster.local:443
-        originRequest:
-          originServerName: octelium.stinkyboi.com
-          httpHostHeader: stinkyboi.com
-      - hostname: portal.stinkyboi.com
-        service: https://istio-ingressgateway.istio-system.svc.cluster.local:443
-        originRequest:
-          originServerName: portal.stinkyboi.com
-          httpHostHeader: portal.stinkyboi.com
       - hostname: affine.stinkyboi.com
         service: http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
         originRequest:
@@ -64,17 +42,6 @@ data:
         service: http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
         originRequest:
           httpHostHeader: compass.stinkyboi.com
-      - hostname: cordium.stinkyboi.com
-        service: http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
-        originRequest:
-          httpHostHeader: cordium.stinkyboi.com
-      - hostname: "*.cordium.stinkyboi.com"
-        service: http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
-      - hostname: console.stinkyboi.com
-        service: https://istio-ingressgateway.istio-system.svc.cluster.local:443
-        originRequest:
-          originServerName: console.stinkyboi.com
-          httpHostHeader: console.stinkyboi.com
       - hostname: deluge.stinkyboi.com
         service: http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
         originRequest:
@@ -98,10 +65,6 @@ data:
         service: http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
         originRequest:
           httpHostHeader: harbor.stinkyboi.com
-      - hostname: kubernetes-api-ci.stinkyboi.com
-        service: http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
-        originRequest:
-          httpHostHeader: kubernetes-api-ci.stinkyboi.com
       - hostname: litellm.stinkyboi.com
         service: http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080
         originRequest:

@@ -81,10 +81,9 @@ class PeerTests(unittest.TestCase):
         egress = policy("octelium-public", "cloudflared-egress")["egress"]
         gateway = next(rule for rule in egress if rule["ports"] == [
             {"protocol": "TCP", "port": 443}])
-        self.assertEqual(gateway["to"], [peer("istio-system", expression={
-            "key": "istio", "operator": "In",
-            "values": ["ingressgateway", "octelium-api-ingressgateway"],
-        })])
+        self.assertEqual(gateway["to"], [
+            peer("istio-system", labels={"istio": "ingressgateway"}),
+        ])
         dataplane = next(rule for rule in egress if rule["ports"] == [
             {"protocol": "TCP", "port": 8080}])
         octelium = peer("octelium", labels={
@@ -103,7 +102,6 @@ class PeerTests(unittest.TestCase):
                    if not route["service"].startswith("http_status:")}
         self.assertEqual(origins, {
             "istio-ingressgateway.istio-system.svc.cluster.local:443",
-            "octelium-api-ingressgateway.istio-system.svc.cluster.local:443",
             "octelium-ingress-dataplane.octelium.svc.cluster.local:8080",
             "openwiki.openwiki.svc.cluster.local:8080",
             "bazel-cache.public-tunnel.svc.cluster.local:8080",
@@ -119,8 +117,6 @@ class PeerTests(unittest.TestCase):
             {"protocol": "TCP", "port": 8080}]]), 1)
         self.assertEqual(documents(APPS / "istio/tailnet-gateway.yaml")[0]
                          ["spec"]["selector"], {"istio": "ingressgateway"})
-        self.assertEqual(documents(APPS / "istio/octelium-api-gateway-values.yaml")[0]
-                         ["labels"]["istio"], "octelium-api-ingressgateway")
         emergency = documents(APPS / "octelium-enterprise/emergency-dataplane.yaml")[0]
         self.assertEqual({key: emergency["spec"]["template"]["metadata"]["labels"][key]
                           for key in octelium["podSelector"]["matchLabels"]},

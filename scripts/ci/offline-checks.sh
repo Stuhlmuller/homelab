@@ -264,8 +264,7 @@ terragrunt --log-disable --working-dir IaC/homelab/us-west-2/apps/istio/argocd \
         ["https://blob.istio.io/istio-release/charts", "istiod", "istiod", "1.27.3"],
         ["https://blob.istio.io/istio-release/charts", "cni", "istio-cni", "1.27.3"],
         ["https://blob.istio.io/istio-release/charts", "ztunnel", "ztunnel", "1.27.3"],
-        ["https://blob.istio.io/istio-release/charts", "gateway", "istio-ingressgateway", "1.27.3"],
-        ["https://blob.istio.io/istio-release/charts", "gateway", "octelium-api-ingressgateway", "1.27.3"]
+        ["https://blob.istio.io/istio-release/charts", "gateway", "istio-ingressgateway", "1.27.3"]
       ]) and
       any($spec.sources[];
         .chart == "ztunnel" and
@@ -286,15 +285,13 @@ jq -e '
   .chartRepository == "https://blob.istio.io/istio-release/charts" and
   ([.components[] | [.chart, .releaseName]] == [
     ["base", "istio-base"], ["istiod", "istiod"], ["cni", "istio-cni"],
-    ["ztunnel", "ztunnel"], ["gateway", "istio-ingressgateway"],
-    ["gateway", "octelium-api-ingressgateway"]
+    ["ztunnel", "ztunnel"], ["gateway", "istio-ingressgateway"]
   ]) and
   ([.components[].archiveSha256] == [
     "32b3d9833cf6473e8e567407855c029012b1080416ae4f9ee7bd4ce93617e132",
     "125367e6eec08c8e7fc6e165c35ecf306dc23ea069b7953aed57fe83098004f1",
     "7fd3133f6232c590493bb94974b2647dc287cd9a3a6acde621f6d4c7c1939295",
     "02dc5cee6532b0ed7ebf289e4dff003518a9bda5f09ab1ff7eff8c2530d6fc49",
-    "7c79ecf1ca2b79760be73ad521b50cc1fa573297c41169042a116a13ce3005df",
     "7c79ecf1ca2b79760be73ad521b50cc1fa573297c41169042a116a13ce3005df"
   ])
 ' clusters/homelab/apps/istio/upgrade-1.28.10.json >/dev/null

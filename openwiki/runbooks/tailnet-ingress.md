@@ -84,6 +84,11 @@ verified:
 
 # Tailnet And App Ingress
 
+The [native ingress retirement](../../clusters/homelab/apps/traefik/CUTOVER.md#octelium-native-ingress-retirement)
+withdraws private Octelium and Cordium control names and the dedicated Istio
+API gateway after their consumers move. Shared ingress uses independent
+backends and remains covered by the route fixtures.
+
 The staged migration declares Traefik as the reverse proxy for private
 application URLs. Fleet devices and administrators use the Tailscale mesh;
 Fleet has no Funnel route. Octelium remains for Cordium and its required portal,
