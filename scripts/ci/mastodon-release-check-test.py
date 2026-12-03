@@ -42,11 +42,11 @@ class ReleaseCheckTest(unittest.TestCase):
         resources = {resource["metadata"]["name"]: resource for resource in resources}
         self.assertIn("mastodon-restore-verification", resources,
                       "Scheduled restore producer is missing from the candidate manifests.")
-        self.assertIn("mastodon-restore-verification-v2", resources,
+        self.assertIn("mastodon-restore-verification-v3", resources,
                       "Initial restore producer is missing from the candidate manifests.")
         scheduled = resources["mastodon-restore-verification"]
         self.assertFalse(scheduled["spec"]["suspend"])
-        for template in (scheduled["spec"]["jobTemplate"], resources["mastodon-restore-verification-v2"]):
+        for template in (scheduled["spec"]["jobTemplate"], resources["mastodon-restore-verification-v3"]):
             evidence = copy.deepcopy(template)
             evidence["status"] = RESTORE["status"]
             self.assertEqual(release.failures(APP, CRON, [BACKUP, evidence], NOW), [])

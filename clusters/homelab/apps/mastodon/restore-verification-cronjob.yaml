@@ -31,8 +31,6 @@ spec:
         spec:
           serviceAccountName: mastodon
           automountServiceAccountToken: false
-          nodeSelector:
-            kubernetes.io/hostname: acer
           restartPolicy: Never
           securityContext:
             runAsUser: 65534
