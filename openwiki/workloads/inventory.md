@@ -836,6 +836,8 @@ Preserve the database, media and stable encryption/signing keys during rollback.
 
 The [isolated verifier](../../clusters/homelab/apps/mastodon/restore-verification-cronjob.yaml)
 is declared at 03:35 America/Los_Angeles after the nightly backup window.
+Web, streaming and Sidekiq are scaled to zero during recovery. Resume them
+through a reviewed replica change after recovery.
 Kustomize copies its template into `mastodon-restore-verification-v3` for
 immediate first verification. The scheduler can place the verifier on any node
 with room for its 100m CPU and 128 MiB memory requests. Both paths restore a checksum-verified dump into
