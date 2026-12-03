@@ -3,4 +3,6 @@ kind: Kustomization
 resources:
   - console-redirect.yaml
   - destinationrule.yaml
+  - namespace.yaml
+  - native-rbac.yaml
   - virtualservice.yaml

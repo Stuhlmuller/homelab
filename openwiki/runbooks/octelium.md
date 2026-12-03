@@ -92,10 +92,15 @@ Terragrunt declares foreground cascading deletion for the five Octelium
 Applications and the Cordium parent. The protected `retire_argocd_app` dispatch
 checks that the live Application has this finalizer before deleting its
 registration. Argo CD then deletes its tracked resources. The Octelium runtime
-namespace and Genesis-created cluster RBAC have separate ownership.
+namespace and five cluster-role and binding pairs are tracked by the front-door
+Application for retirement. Genesis retains ownership of the live RBAC rules
+and binding subjects until teardown.
 The Cordium workspace namespace is retained during parent retirement so its
 existing claims remain bound, including local volumes with Delete reclaim
-policy. Verify the namespace and claims before and after retirement.
+policy. The parent also tracks the generated workspace ConfigMap without
+claiming its data. Its Deployment and Service reference that ConfigMap as
+their owner. Verify the current workspace owner and the namespace and claims
+before and after retirement.
 See the [Terragrunt Apply workflow](../../.github/workflows/terragrunt-apply.yml).
 
 ## OpenClaw Enterprise access staging

@@ -4,6 +4,7 @@ resources:
   - namespace.yaml
   - externalsecret.yaml
   - user-namespace-sysctl.yaml
+  - workspace-owner.yaml
   - networkpolicy.yaml
   - virtualservice.yaml
   - cordium-bootstrap-application.yaml
