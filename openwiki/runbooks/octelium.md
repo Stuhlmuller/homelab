@@ -121,8 +121,8 @@ Applications and the Octelium namespace.
 Mastodon retains its dependency on the legacy `octelium-public` connector.
 The legacy Application remains registered, while `public-tunnel` serves the
 shared public origins. Keep the five private workload monitors active through
-foreground deletion. The catalog retires their ownership records afterward
-so Kuma can preserve their history.
+foreground deletion. The catalog then marks their owners retired and disables
+the existing monitor keys so Kuma pauses them in place and keeps their history.
 See the [Terragrunt Apply workflow](../../.github/workflows/terragrunt-apply.yml).
 
 ### Default-namespace Genesis cleanup
