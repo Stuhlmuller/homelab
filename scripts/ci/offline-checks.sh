@@ -91,17 +91,9 @@ python3 -I scripts/ci/adguard-dns-cutover-test.py
 python3 -I scripts/ci/multica-desktop-connect-test.py
 python3 -I scripts/ci/policy-bot-webhook-test.py
 python3 -I scripts/ci/n8n-github-webhooks-test.py
-python3 -I scripts/ci/cordium-check-test.py
-python3 -I scripts/ci/cordium-runner-test.py
-python3 -I scripts/ci/cordium-runner-controller-test.py
-python3 -I scripts/ci/cordium-code-quality-test.py
 python3 -I scripts/ci/cordium-runner-access-test.py
-python3 -I scripts/ci/cordium-runner-credentials-test.py
-python3 -I scripts/ci/cordium-runner-network-test.py
-python3 -I scripts/ci/cordium-ci-acceptance-test.py
 python3 -I scripts/ci/cordium-ci-retire-test.py
 python3 -I scripts/ci/octelium-service-retire-test.py
-python3 -I scripts/ci/cordium-ci-reconcile-test.py
 python3 -I scripts/ci/cordium-isolation-check-test.py
 python3 -I scripts/ci/bulldozer-credential-test.py
 python3 -I scripts/ci/nofx-registry-credential-test.py
@@ -1123,14 +1115,6 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/bulldozer-credential.yml:static-policy' \
     '.github/workflows/codeql.yml:analyze-actions' \
     '.github/workflows/codex-review-gate.yml:verify' \
-    '.github/workflows/cordium-check.yml:check' \
-    '.github/workflows/cordium-runner-canary.yml:canary' \
-    '.github/workflows/cordium-login-denial.yml:deny' \
-    '.github/workflows/cordium-runner-credentials.yml:credential' \
-    '.github/workflows/cordium-runner-credentials.yml:static-policy' \
-    '.github/workflows/cordium-runner-publish.yml:publish' \
-    '.github/workflows/cordium-runner-publish.yml:published-digests' \
-    '.github/workflows/cordium-runner-publish.yml:test-build' \
     '.github/workflows/deluge-vpn-credentials.yml:credential' \
     '.github/workflows/deluge-vpn-credentials.yml:static-policy' \
     '.github/workflows/deluge-vpn-image.yml:published-digest' \
@@ -1225,11 +1209,6 @@ done <<'EOF'
 .github/workflows/affine-paired-checkpoint.yml 78a8dcf2814ec0f78f7d6e52122f52094a74cd2a2b20d0b6167be9d91a697273
 .github/workflows/codex-review-gate.yml 1adf9da4236b2427450c6418b14f6e46e250acd738b2534893bb89984d7e8102
 .github/workflows/bulldozer-credential.yml 1787f54c991165c5fcc60f7ba1f025e5f3685b814e21c1fe0d171c90b2dd1e21
-.github/workflows/cordium-check.yml 957fe1074da565fc355d2727727a71984ff13ad8023ceac60dbcab048eeba22c
-.github/workflows/cordium-runner-canary.yml 40b543a204a539d85bdaf481670ff53742c623c8fed7e3299b19842383284396
-.github/workflows/cordium-login-denial.yml 1eb78dd60cec6f3be11729a9403aeae11c1a2e7e99117e7ffb3d043d697b6b6c
-.github/workflows/cordium-runner-credentials.yml d3b62fe8d9915f819c9ab105f9107a635cc8e7b0e0e289af5c188a2751a6b03f
-.github/workflows/cordium-runner-publish.yml 6e6b144bb533599bbd7152d56ac8f22086ade9187f09202b54588b54275be6b8
 .github/workflows/deluge-vpn-credentials.yml 781bcfdaec6eddd5cc3ae7b95a798da0668ed4153ad32a6f20767a7f26a34347
 .github/workflows/deluge-vpn-image.yml e9e9ea65f93071fcb790389af3edd5b8d89069eb495b82aa8b15dd3f0cef408e
 .github/workflows/deployment-checks.yml 9aa2fb1335ea98a219a91afb38a831a5ea3b1efb3354ea45299d16c66854690e
@@ -1261,12 +1240,7 @@ echo "::endgroup::"
 echo "::group::Exact workflow dispatch commits"
 for workflow_job in \
   '.github/workflows/bulldozer-credential.yml:static-policy' \
-  '.github/workflows/cordium-check.yml:check' \
-  '.github/workflows/cordium-runner-canary.yml:canary' \
-  '.github/workflows/cordium-login-denial.yml:deny' \
-  '.github/workflows/cordium-runner-credentials.yml:static-policy' \
   '.github/workflows/deluge-vpn-image.yml:publish' \
-  '.github/workflows/cordium-runner-publish.yml:test-build' \
   '.github/workflows/entra-oidc-verify.yml:verify' \
   '.github/workflows/harbor-core-images.yml:publish' \
   '.github/workflows/harbor-mirror.yml:static-policy' \

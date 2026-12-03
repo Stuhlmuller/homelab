@@ -528,17 +528,9 @@ allowlist and source policy permit only `/homelab/cordium-runners/` there.
 source deletion. The manager must mount both keys as read-only files; Workspaces
 receive neither key. Existing values are adopted before placeholder apply.
 
-The protected exact-main `cordium-runner-credentials.yml` intake validates the
-App private key against App `5270069`, validates the native token against the
-dedicated WORKLOAD User and exact forbidden-method denial, and verifies both slots' encryption
-metadata before writing. It accepts no parameter-name or command input. Only
-fixed slot names and version receipts reach public logs. Writes are not atomic:
-a partial failure is a failed intake and requires private inspection/retry.
-The pinned native logout can hide server logout failure; allow the one-hour
-session to expire or verify its revocation before starting the manager. Stop
-manager authentication before rotating the native credential because the User
-allows one session. Controller deployment and mounted-file refresh acceptance
-remain pending. See [runner bootstrap](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/builds/cordium-runner/README.md).
+The CI runner credential intake workflow was retired. The existing SSM slots
+remain declared until the Cordium runtime and its credential readers are
+retired.
 
 Octelium portal login uses Microsoft Entra OIDC. The Entra application is
 managed by `IaC/homelab/us-west-2/apps/octelium/azuread`, which writes generated
