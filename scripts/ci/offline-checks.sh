@@ -698,33 +698,7 @@ kubectl kustomize clusters/homelab/apps/cordium |
       (.kind == "Job" and (.metadata.name == "cordium-genesis" or .metadata.name == "cordium-genesis-cleanup" or .metadata.name == "cordium-cluster-config")) or
       ((.kind == "ServiceAccount" or .kind == "ClusterRole" or .kind == "ClusterRoleBinding") and .metadata.name == "cordium-genesis")
     )] as $misowned_bootstrap |
-    ($bootstrap_apps | length) == 1 and
-    $bootstrap_apps[0].metadata.namespace == "argocd" and
-    $bootstrap_apps[0].metadata.finalizers == ["resources-finalizer.argocd.argoproj.io"] and
-    $bootstrap_apps[0].metadata.annotations["argocd.argoproj.io/hook"] == null and
-    $bootstrap_apps[0].metadata.annotations["argocd.argoproj.io/sync-wave"] == "1" and
-    $bootstrap_apps[0].spec.project == "homelab" and
-    $bootstrap_apps[0].spec.source == {
-      "repoURL": "https://github.com/Stuhlmuller/homelab.git",
-      "targetRevision": "main",
-      "path": "clusters/homelab/apps/cordium-bootstrap"
-    } and
-    $bootstrap_apps[0].spec.destination == {
-      "server": "https://kubernetes.default.svc",
-      "namespace": "octelium"
-    } and
-    $bootstrap_apps[0].spec.syncPolicy == {
-      "automated": {
-        "allowEmpty": false,
-        "enabled": false,
-        "prune": true,
-        "selfHeal": true
-      },
-      "syncOptions": ["CreateNamespace=false", "ServerSideApply=true"],
-      "retry": {
-        "limit": 0
-      }
-    } and
+    ($bootstrap_apps | length) == 0 and
     ($bootstrap_policies | length) == 2 and
     all($bootstrap_policies[]; .metadata.annotations["argocd.argoproj.io/sync-wave"] == null) and
     ($bootstrap_secrets | length) == 1 and

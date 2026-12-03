@@ -154,3 +154,6 @@ IaC/homelab/**/terragrunt.values *.hcl
 /.github/workflows/cordium-check.yml
 /.github/workflows/cordium-login-denial.yml
 /.github/workflows/cordium-runner-*.yml
+
+# Retired Cordium bootstrap Application
+/clusters/homelab/apps/cordium/cordium-bootstrap-application.yaml

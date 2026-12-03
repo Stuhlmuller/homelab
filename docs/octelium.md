@@ -933,10 +933,13 @@ Existing Workspace PVCs do not migrate; recreate only disposable Workspaces
 that should use the replacement. Remove the `cordium-local` provisioner only
 after no PVC references it.
 
-For full Cordium retirement, remove `cordium-bootstrap-application.yaml` from
-the parent Kustomization and sync `cordium` before deleting the parent
-Application. The child Application's foreground resources finalizer cascades
-its tracked bootstrap resources, preventing an orphaned genesis identity.
+<!-- uptime-kuma-retired: cordium-bootstrap -->
+
+The Cordium parent source omits the bootstrap Application for retirement.
+Argo CD prunes the child and its tracked bootstrap resources through the
+child's existing foreground finalizer. Verify that the child and its cleanup
+RBAC are absent before retiring the parent. Check that the workspace namespace
+and its PVCs are still present.
 
 Do not retire the connector, application catalog, shared Kubernetes Secret, or
 Tunnel Deployment until the [replacement acceptance gate](../clusters/homelab/apps/traefik/CUTOVER.md#final-retirement)

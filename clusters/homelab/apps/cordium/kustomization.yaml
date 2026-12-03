@@ -7,4 +7,3 @@ resources:
   - workspace-owner.yaml
   - networkpolicy.yaml
   - virtualservice.yaml
-  - cordium-bootstrap-application.yaml
