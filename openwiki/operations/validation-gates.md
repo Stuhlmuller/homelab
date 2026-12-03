@@ -897,7 +897,7 @@ This uses hardened **actions**, not replacement runner images. Super-Linter's
 still runs the upstream GHCR container, pinned by digest. Other
 actions use JavaScript or composite steps. Ubuntu hosted runners and Nix-managed
 tools remain; application images built or inspected by CI are separate workload
-contracts. `terragrunt-apply-request.yml` has no external actions to replace.
+contracts.
 
 `nix-community/cache-nix-action` remains pinned upstream: no corresponding
 Chainguard repository was available at the recorded review. Recheck the catalog
@@ -1358,10 +1358,7 @@ catalog apply because the include flag replaces the default resource-kind list.
 Grafana diagnostics use the private operator Kubernetes context and stay
 out of GitHub Actions. The static gate requires manual Terragrunt Apply
 dispatches to carry an exact expected `main` SHA and fail before work when the
-resolved workflow commit differs. Every push to `main` runs only the cancellable
-`Terragrunt Apply Request` check; it uses no protected environment, stored
-secret, or OIDC permission and prints the exact dispatch command plus active
-apply links. Production is restricted to `main`, without reviewer approval;
+resolved workflow commit differs. Production is restricted to `main`, without reviewer approval;
 Same-repository PR plans also enter their environment automatically. The apply's first live-job step requires the expected, workflow, and current `main` SHAs to
 match before credentials or live commands.
 The 90-minute apply job requests a 7,200-second AWS session.

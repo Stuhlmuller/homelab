@@ -99,8 +99,8 @@ verified:
 Canonical runbook: [`docs/ci-cd.md`](../../docs/ci-cd.md)
 
 Pull requests always emit the aggregate `Terragrunt Gate`; only trusted changes
-to live inputs enter the protected plan environment. Pushes to `main` emit an
-exact-SHA apply request, and an operator dispatches the protected apply. AWS,
+to live inputs enter the protected plan environment. An operator dispatches the
+protected apply for the exact current `main` SHA. AWS,
 Azure, Kubernetes, and Octelium credentials remain GitHub environment inputs,
 while desired state stays in repository-owned files.
 
