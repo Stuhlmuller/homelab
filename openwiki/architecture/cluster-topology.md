@@ -387,6 +387,15 @@ scoped production Tailscale CI identity for Kubernetes and authenticates
 directly to the Talos control plane over the verified Tailscale subnet route.
 It keeps revision-bound route evidence in a private receipt.
 
+The protected Cilium run on December 3 stopped at `tailnet-subnet-peer`.
+The approved subnet router was online, but the CI runner received no primary
+subnet route. The live Tailnet policy lacked the four declared Talos host
+aliases and their CI grant. Whole-policy reconciliation would apply additional
+grant changes. Review the live-to-declared policy diff before reconciling the
+CI subnet access and rerunning preflight. The preceding run stopped at the
+same check. [Current run](https://github.com/Stuhlmuller/homelab/actions/runs/47077371225)
+and [preceding run](https://github.com/Stuhlmuller/homelab/actions/runs/47049200002).
+
 ## Canonical Endpoints
 
 - Talos endpoint: `10.1.0.199`
