@@ -7,6 +7,14 @@ the Cloudflare configuration. Fleet setup and webhook
 path restrictions remain in their owning Istio routes. The final ingress rule
 rejects unrecognized hostnames.
 
+## Stage the Bazel backend
+
+If the public Bazel cache still serves CI, stage the same cache in
+`public-tunnel` before moving its Cloudflare route. A write-only transfer
+preserves the existing writer credential. Check the new Service, Deployment,
+and Secret readiness before changing the old connector's origin. Both
+connectors must use one cache Service before their replicas overlap.
+
 ## Activate the handoff
 
 Keep both connectors declared while staging the credential transfer. Verify

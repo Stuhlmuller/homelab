@@ -20,7 +20,7 @@
       "reason": "Public name of the Kubernetes Secret populated by the kagent ExternalSecret. The LiteLLM credential comes from SSM."
     },
     {
-      "path": "clusters/homelab/apps/octelium-public/bazel-cache.yaml",
+      "path": "clusters/homelab/apps/public-tunnel/bazel-cache/resources.yaml",
       "check_id": "CKV_SECRET_6",
       "fingerprint": "786e1c6f29c925c4c3bc5dae52aecd031f065421",
       "max_occurrences": 1,

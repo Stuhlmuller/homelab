@@ -8,3 +8,19 @@ resources:
   - externalsecret.yaml
   - deployment.yaml
   - networkpolicy.yaml
+  - bazel-cache
+patches:
+  - target:
+      kind: NetworkPolicy
+      name: bazel-cache
+    patch: |-
+      - op: add
+        path: /spec/ingress/0/from/-
+        value:
+          namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: public-tunnel
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: cloudflared
+              app.kubernetes.io/part-of: public-tunnel
