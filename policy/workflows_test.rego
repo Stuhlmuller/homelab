@@ -130,7 +130,7 @@ test_rejects_unreviewed_platform_stage_helper if {
 	steps := platform_maintenance_fixture.jobs.maintenance.steps
 	changed := object.union(steps[5], {"run": replace(
 		platform_maintenance_private_run,
-		"d8be440420bce343863fd7f1ffc79306115f5e4bf09e0e773ea25c1d911fecf9",
+		"accf63d21237a5d5383615050b88a3add7c81f529b3464fa10ef42c8c3e3a9bc",
 		"0000000000000000000000000000000000000000000000000000000000000000",
 	)})
 	candidate_steps := [steps[0], steps[1], steps[2], steps[3], steps[4], changed]

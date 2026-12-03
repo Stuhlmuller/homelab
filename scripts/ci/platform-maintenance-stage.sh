@@ -131,18 +131,35 @@ read_talos_routes() {
 }
 
 enable_cilium_gateway_route() {
-    local dir="${RUNNER_TEMP:?}/octelium-tailnet" node address peer
+    local dir="${RUNNER_TEMP:?}/octelium-tailnet" node address peer snapshot status
     local -a client=(sudo "$dir/tailscale_1.102.3_amd64/tailscale" "--socket=$dir/tailscaled.sock")
     preflight_phase=tailnet-subnet-peer
+    snapshot="$("${client[@]}" status --json)"
     # Check the control plane's active subnet owners before accepting any route.
-    peer="$("${client[@]}" status --json | jq -er '
+    peer="$(jq -er '
       select(.BackendState == "Running" and .Self.Tags == ["tag:homelab-ci-apply"]) |
       [.Peer[] | select((.PrimaryRoutes // []) | length > 0)] |
       select(length == 1) | .[0] |
       select(.Online == true and .DNSName == "homelab-exit-node.tail67beb.ts.net." and
              .Tags == ["tag:k8s"] and .PrimaryRoutes == ["10.1.0.0/24"]) |
-      .TailscaleIPs[] | select(test("^100[.]"))')"
-    [[ -n "$peer" && "$peer" != *$'\n'* ]]
+      .TailscaleIPs[] | select(test("^100[.]"))' <<<"$snapshot")" &&
+      [[ -n "$peer" && "$peer" != *$'\n'* ]] || {
+      status=$?
+      jq -c '
+        [(.Peer // {})[]] as $peers |
+        [$peers[] | select(.DNSName == "homelab-exit-node.tail67beb.ts.net.")] as $expected |
+        {
+          runnerReady: (.BackendState == "Running"),
+          runnerTagMatches: (.Self.Tags == ["tag:homelab-ci-apply"]),
+          primaryOwnerCount: ([$peers[] | select((.PrimaryRoutes // []) | length > 0)] | length),
+          expectedRouterCount: ($expected | length),
+          expectedRouterOnline: any($expected[]; .Online == true),
+          expectedRouterTagMatches: any($expected[]; .Tags == ["tag:k8s"]),
+          expectedRouterRouteMatches: any($expected[]; .PrimaryRoutes == ["10.1.0.0/24"]),
+          expectedRouterIPv4Count: ([$expected[] | .TailscaleIPs[]? | select(test("^100[.]"))] | length)
+        }' <<<"$snapshot" >"$work/cilium-route-check.log"
+      return "$status"
+    }
     preflight_phase=tailnet-subnet-reachability
     "${client[@]}" ping --tsmp --c=1 --timeout=10s "$peer" >/dev/null
     "${client[@]}" set --accept-routes=true

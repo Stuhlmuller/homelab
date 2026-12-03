@@ -1003,6 +1003,8 @@ For the Cilium route inventory the runner also verifies that the online
 subnet, and checks the kernel route to both Octelium gateway workers before
 opening the authenticated Octelium CLIENT tunnel. The protected receipt
 distinguishes subnet peer selection, subnet reachability, and the Talos RPC.
+A rejected peer selection records counts and fixed identity and route checks
+from the runner's snapshot. These diagnostics contain counts and booleans.
 
 The protected catalog job and Talos transport stages use the existing
 production Tailscale CI identity to reach the private Octelium API. The
