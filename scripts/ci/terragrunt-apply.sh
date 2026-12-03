@@ -423,7 +423,7 @@ if [[ "${TERRAGRUNT_ARGOCD_APP:-}" == "langfuse" || "${TERRAGRUNT_ARGOCD_APP:-}"
   elif [[ "$TERRAGRUNT_ARGOCD_APP" == "codex-cloud-signer" ]]; then
     prerequisite_apps=(external-secrets tailscale traefik platform-storage)
   elif [[ "$TERRAGRUNT_ARGOCD_APP" == "mastodon" ]]; then
-    prerequisite_apps+=(octelium-public)
+    prerequisite_apps+=(public-tunnel)
   elif [[ "$TERRAGRUNT_ARGOCD_APP" == "uptime-kuma" ]]; then
     prerequisite_apps+=(prometheus traefik)
   elif [[ "$TERRAGRUNT_ARGOCD_APP" == "immich" ]]; then

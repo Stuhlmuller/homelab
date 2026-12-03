@@ -157,3 +157,10 @@ IaC/homelab/**/terragrunt.values *.hcl
 
 # Retired Cordium bootstrap Application
 /clusters/homelab/apps/cordium/cordium-bootstrap-application.yaml
+
+# Retired Octelium and Cordium registration paths
+/IaC/homelab/us-west-2/apps/cordium/terragrunt.stack.hcl
+/IaC/homelab/us-west-2/apps/octelium-cluster/terragrunt.stack.hcl
+/IaC/homelab/us-west-2/apps/octelium-enterprise/terragrunt.stack.hcl
+/IaC/homelab/us-west-2/apps/octelium-public/terragrunt.stack.hcl
+/IaC/homelab/us-west-2/apps/octelium-storage/terragrunt.stack.hcl

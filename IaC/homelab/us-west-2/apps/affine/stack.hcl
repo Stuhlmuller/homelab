@@ -4,7 +4,7 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../octelium/argocd", "../../octelium-public/argocd", "../../platform-storage/argocd"]
+  dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../traefik/argocd", "../../platform-storage/argocd"]
   spec = {
     syncPolicy = {
       retry = {
@@ -36,7 +36,7 @@ inputs = {
       },
       {
         name  = "rollout"
-        value = "automated after generated SSM secrets, External Secrets, pgvector PostgreSQL, Redis, NFS, Istio, and Octelium are healthy"
+        value = "automated after generated SSM secrets, External Secrets, pgvector PostgreSQL, Redis, NFS, Istio, and private Traefik ingress are healthy"
       },
       {
         name  = "storage"
