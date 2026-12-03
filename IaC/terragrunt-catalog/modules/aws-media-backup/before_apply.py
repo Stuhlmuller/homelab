@@ -116,6 +116,42 @@ def validate_plan(plan, *, bucket_absent=False):
         raise ValueError("Missing dedicated bucket deletion")
 
 
+NAME = "homelab-media-backup"
+ROLE = f"arn:aws:iam::{ACCOUNT}:role/{NAME}"
+
+
+def validate_identity_plan(plan):
+    for resource in plan["resource_changes"]:
+        address = resource["address"]
+        change = resource["change"]
+        if change["actions"] == ["no-op"]:
+            continue
+        if change["actions"] != ["delete"]:
+            raise ValueError("Unexpected action at " + address)
+        before = change["before"]
+        identities = {
+            "aws_iam_role.backup": ("arn", ROLE),
+            "aws_iam_role_policy.backup": ("id", NAME + ":repository-backup"),
+            "aws_iam_policy.boundary": ("arn", f"arn:aws:iam::{ACCOUNT}:policy/{NAME}-boundary"),
+            "kubernetes_config_map_v1.runtime": ("id", "media/" + NAME + "-runtime"),
+        }
+        for key in ("ca_certificate", "ca_private_key", "repository_password"):
+            identities[f'aws_ssm_parameter.runtime["{key}"]'] = (
+                "arn", f"arn:aws:ssm:us-west-2:{ACCOUNT}:parameter/homelab/media-backup/{key.replace('_', '-')}")
+        if address in identities:
+            field, expected = identities[address]
+            if before.get(field) == expected:
+                continue
+        if address in ("aws_rolesanywhere_profile.backup", "aws_rolesanywhere_trust_anchor.backup"):
+            kind = "profile" if resource["type"] == "aws_rolesanywhere_profile" else "trust-anchor"
+            if (before["name"] == NAME and before["tags"].get("Purpose") == "media-offsite-backup"
+                    and before["arn"] == f"arn:aws:rolesanywhere:{REGION}:{ACCOUNT}:{kind}/{before['id']}"):
+                continue
+        if address in {"tls_private_key.ca", "tls_self_signed_cert.ca", "random_password.repository"}:
+            continue
+        raise ValueError("Unexpected retirement target at " + address)
+
+
 def saved_plan(args):
     if args[:1] == ["apply"]:
         args = args[1:]
@@ -140,15 +176,23 @@ def main():
     if not absent and json.loads(location.stdout)["LocationConstraint"] is not None:
         raise ValueError("Unexpected bucket region")
     report = subprocess.check_output(["tofu", "show", "-json", str(plan)], text=True)
-    validate_plan(json.loads(report), bucket_absent=absent)
-    read("conftest", "test", "--parser", "json", "--policy", str(ROOT / "policy"), "-", payload=report)
     if not absent:
-        check_writers()
-        check_main(expected)
-        drain()
-        check_writers()
+        raise ValueError("Bucket retirement must finish before identity removal")
+    for namespace, resource in (("argocd", "application/media-backup"),
+                                ("media", "cronjob/media-cloud-backup"),
+                                ("media", "certificate/media-restic"),
+                                ("media", "issuer/media-backup")):
+        if read("kubectl", "-n", namespace, "get", resource, "--ignore-not-found", "-o", "name"):
+            raise ValueError("Application retirement pending for " + resource)
+    if read("kubectl", "-n", "media", "get", "jobs,pods", "-l", "app.kubernetes.io/name=media-backup", "-o", "name"):
+        raise ValueError("Waiting for Kubernetes garbage collection of media Jobs and Pods")
+    for name in ("media-restic", "homelab-media-backup-ca", "homelab-media-backup-repository"):
+        if read("kubectl", "-n", "media", "get", "secret/" + name, "--ignore-not-found", "-o", "name"):
+            raise ValueError("Waiting for Kubernetes garbage collection of media credentials")
+    validate_identity_plan(json.loads(report))
+    read("conftest", "test", "--parser", "json", "--policy", str(ROOT / "policy"), "-", payload=report)
     check_main(expected)
-    print("Validated saved media retirement plan")
+    print("Validated saved media identity retirement plan")
 
 
 if __name__ == "__main__":

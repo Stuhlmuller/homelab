@@ -7,7 +7,6 @@ include "kubernetes_provider" {
 }
 
 locals {
-  root_config = read_terragrunt_config(find_in_parent_folders("root.hcl"))
   destination = read_terragrunt_config("${get_repo_root()}/IaC/homelab/us-west-2/operator/media-backup-storage.hcl").inputs
 }
 
@@ -36,16 +35,4 @@ provider "aws" {
   allowed_account_ids = ["${local.destination.account_id}"]
 }
 EOF
-}
-
-inputs = {
-  bucket_name         = local.destination.bucket
-  expected_account_id = local.destination.account_id
-  aws_region          = local.destination.region
-  name                = local.destination.name
-  namespace           = local.destination.namespace
-  tags = merge(local.root_config.locals.default_tags, {
-    Name    = local.destination.name
-    Purpose = "media-offsite-backup"
-  })
 }

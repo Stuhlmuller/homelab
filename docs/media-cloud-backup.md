@@ -18,6 +18,24 @@ ExternalSecrets are absent. The operator unit owns the remaining cloud identity.
 The [retirement issue](https://github.com/Stuhlmuller/homelab/issues/2160)
 records revision-bound deployment and verification evidence.
 
+## Retire the cloud identity
+
+After Kubernetes finishes garbage collection, use the original encrypted
+operator unit from clean current main. The Terragrunt apply hook checks the
+bucket is absent, verifies the Application, Jobs and credentials are gone,
+and validates the exact saved plan before removing the dedicated identity.
+
+```sh
+nix develop
+umask 077
+terragrunt --working-dir IaC/homelab/us-west-2/operator stack generate
+unit=IaC/homelab/us-west-2/operator/media-backup-storage
+plan_dir=$(mktemp -d)
+terragrunt --working-dir "$unit" init
+terragrunt --working-dir "$unit" plan -out "$plan_dir/identity.tfplan"
+terragrunt --working-dir "$unit" apply "$plan_dir/identity.tfplan"
+```
+
 ## Media and other backups
 
 Radarr and Sonarr continue to mount the `media-movies` and `media-tv` claims.
