@@ -12,9 +12,9 @@ Status: upgrade completed on 2026-09-07. All four nodes run Kubernetes
 Direct Grafana alert-state verification remains pending.
 
 The [dated maintenance runbook](../../docs/kubernetes-1.34.11-maintenance-2026-09-07.md)
-and [control-plane target patch](../../.talos/patches/kubernetes-1.34.11.yaml)
+and [control-plane target patch](../../clusters/homelab/talos/patches/kubernetes-1.34.11.yaml)
 record the exact `1.34.1` to `1.34.11` change. The control-plane patch declares
-all five images; the [worker patch](../../.talos/patches/worker-kubernetes-1.34.11.yaml)
+all five images; the [worker patch](../../clusters/homelab/talos/patches/worker-kubernetes-1.34.11.yaml)
 changes only kubelet, matching the CLI's worker config update. Patches are for
 bootstrap and offline renders; only the gated Talos upgrade command owns live sequencing.
 The dated runbook records completed prerequisites and the execution outcome.

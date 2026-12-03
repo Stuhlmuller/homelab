@@ -16,5 +16,4 @@ secrets/
 *.key
 *.crt
 *.pem
-.talos/talosconfig
-.talos/secrets.yaml
+.talos/

@@ -110,7 +110,7 @@ the acceptance ledger record the current evidence separately.
 Implementation surfaces in the deployment-oriented Terragrunt layout:
 
 ```text
-.talos/patches/                         # reviewed role/version inputs
+clusters/homelab/talos/patches/                         # reviewed role/version inputs
 scripts/config/platform-maintenance.json
 scripts/platform-maintenance.py         # bounded upgrade lane
 .github/workflows/platform-maintenance.yml

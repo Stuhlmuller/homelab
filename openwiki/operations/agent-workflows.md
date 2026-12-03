@@ -66,12 +66,11 @@ an actual scheduled wakeup before describing a task as unattended.
 [Research decisions](../../docs/autonomous-development-research.md) distinguish
 documented mechanisms, author claims and deferred integration work.
 
-When an issue surfaces, pause in the originating thread and share design
-feedback. Recommend a reusable root-cause fix using official upstream patterns
-and explain the trade-offs of any existing workaround. Wait for the human's
-decision before resuming. The [agent harness](../../AGENTS.md#root-cause-fixes-and-reusable-design)
-defines this workflow, including the requirement to preserve CI and deployment
-checks.
+When an issue surfaces, diagnose it with read-only evidence, choose a reusable
+root-cause fix, and carry it through the authorized delivery path. Report
+material assumptions and risks. The
+[agent harness](../../AGENTS.md#root-cause-fixes-and-reusable-design) defines when
+to ask for input and requires CI and deployment checks.
 
 ## Reference Coding
 

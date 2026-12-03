@@ -21,7 +21,7 @@ sources:
   - id: openwiki-source-7f1128611d8d832ea8e26c38
     resource: repo://.github/workflows/validate.yml
   - id: openwiki-source-1daf47fd9af9a465c8f39005
-    resource: repo://.talos/patches/harbor-registry-host.yaml
+    resource: repo://clusters/homelab/talos/patches/harbor-registry-host.yaml
   - id: openwiki-source-d776ebf3a4d179a97fb3c239
     resource: repo://builds/harbor-core/build.sh
   - id: openwiki-source-5a4bc495baa769b6a5e9cae2
@@ -1265,11 +1265,7 @@ and mirror coverage are measured. A later `Deny` promotion requires clean
 static and live inventory, protected Harbor publication, and authenticated
 node-pull acceptance. See the [policy source](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/image-policy/README.md).
 
-The staged [Cordium runner publisher](../../.github/workflows/cordium-runner-publish.yml)
-uses an exact-main manual dispatch for a fixed runner/controller pair. It
-requires authenticated Harbor pulls and signatures before emitting immutable
-digests. Publication and cold-pull acceptance remain pending; the runner pool
-stays disabled. See the [runner contract](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/builds/cordium-runner/README.md).
+The Cordium runner publisher was retired with the optional CI workflows.
 
 No consumer migration, zero-CVE result or live egress enforcement is
 established by these prerequisites. The full catalog has a protected receipt;
@@ -1445,7 +1441,7 @@ accepting reader-robot, authenticated-receipt, or Talos prerequisites. Keep
 `refreshPolicy: OnChange` to avoid periodically regenerating the salted bcrypt
 registry password hash; an annotation change alone is not readiness evidence.
 
-`.talos/patches/harbor-mirrors.yaml` and the validated
+`clusters/homelab/talos/patches/harbor-mirrors.yaml` and the validated
 `scripts/talos-harbor-mirrors.py` path redirect containerd for all inventoried
 registries, covering controller-generated Pods and Talos system images.
 After a successful full-catalog receipt, the credential materializer writes only

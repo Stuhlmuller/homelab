@@ -435,9 +435,7 @@ ready, but they must not be treated as production-ready until:
   supported repo-owned block or local storage. Map each retained PV before
   owner-approved cleanup. Add a declared QNAP management path before disabling
   NFSv2, and first confirm no other client needs it. The [NFS runbook](../../docs/storage-nfs.md#nas-configuration)
-  tracks this prerequisite under [#868](https://github.com/Stuhlmuller/homelab/issues/868);
-  the narrow Renovate volume/export exception does not authorize a manual
-  QTS protocol change.
+  tracks these steps under [#868](https://github.com/Stuhlmuller/homelab/issues/868).
 
 ## Stateful Apps
 
@@ -961,9 +959,9 @@ failures so stale catalog state cannot trigger a silent redownload.
 - `clusters/homelab/platform/storage`
 - `clusters/homelab/apps/cordium-bootstrap/cluster-config.yaml`
 - `clusters/homelab/apps/multica`
-- `.talos/patches/worker-zimaboard-1.yaml`
-- `.talos/patches/worker-cordium-user-namespaces.yaml`
-- `.talos/patches/worker-cordium-user-namespaces-rollback.yaml`
+- `clusters/homelab/talos/patches/worker-zimaboard-1.yaml`
+- `clusters/homelab/talos/patches/worker-cordium-user-namespaces.yaml`
+- `clusters/homelab/talos/patches/worker-cordium-user-namespaces-rollback.yaml`
 - `clusters/homelab/apps/deluge/media-storage.yaml`
 - `clusters/homelab/apps/deluge/local-storage.yaml`
 - `clusters/homelab/apps/radarr/local-storage.yaml`

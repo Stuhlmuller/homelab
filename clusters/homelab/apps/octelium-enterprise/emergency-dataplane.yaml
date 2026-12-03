@@ -185,7 +185,7 @@ spec:
           resources:
             requests:
               cpu: 10m
-              memory: 64Mi
+              memory: 40Mi
             limits:
               cpu: 500m
               memory: 256Mi
@@ -225,7 +225,7 @@ spec:
           resources:
             requests:
               cpu: 10m
-              memory: 64Mi
+              memory: 32Mi
             limits:
               cpu: 500m
               memory: 256Mi
@@ -370,7 +370,7 @@ spec:
           resources:
             requests:
               cpu: 10m
-              memory: 384Mi
+              memory: 320Mi
             limits:
               cpu: 500m
               memory: 512Mi
@@ -658,7 +658,7 @@ spec:
           resources:
             requests:
               cpu: 10m
-              memory: 384Mi
+              memory: 192Mi
             limits:
               cpu: 500m
               memory: 512Mi
@@ -1045,7 +1045,7 @@ spec:
           resources:
             requests:
               cpu: 10m
-              memory: 64Mi
+              memory: 40Mi
             limits:
               cpu: 500m
               memory: 256Mi
@@ -1298,7 +1298,7 @@ spec:
           resources:
             requests:
               cpu: 10m
-              memory: 64Mi
+              memory: 56Mi
             limits:
               cpu: 500m
               memory: 256Mi
@@ -1338,7 +1338,7 @@ spec:
           resources:
             requests:
               cpu: 10m
-              memory: 64Mi
+              memory: 24Mi
             limits:
               cpu: 500m
               memory: 256Mi
@@ -2162,7 +2162,7 @@ spec:
           resources:
             requests:
               cpu: 10m
-              memory: 64Mi
+              memory: 40Mi
             limits:
               cpu: 500m
               memory: 256Mi
@@ -2265,7 +2265,7 @@ spec:
           resources:
             requests:
               cpu: 10m
-              memory: 64Mi
+              memory: 40Mi
             limits:
               cpu: 500m
               memory: 256Mi
@@ -2368,7 +2368,7 @@ spec:
           resources:
             requests:
               cpu: 10m
-              memory: 64Mi
+              memory: 40Mi
             limits:
               cpu: 500m
               memory: 256Mi

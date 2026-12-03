@@ -46,15 +46,13 @@ class CoverageTests(unittest.TestCase):
                 self.verify(report)
 
     def test_alternate_entrypoint_cannot_reuse_the_controller(self):
-        config = SCAN['BUILD']['image_config']('amd64', 'sha256:' + 'a' * 64)
-
-        def encode():
-            return json.dumps(config, sort_keys=True, separators=(',', ':')).encode()
-
-        SCAN['verify_config'](encode(), 'amd64', 'sha256:' + 'a' * 64)
+        diff_id = 'sha256:' + 'a' * 64
+        raw = SCAN['BUILD']['image_config']('amd64', diff_id)
+        SCAN['verify_config'](raw, 'amd64', diff_id)
+        config = json.loads(raw)
         config['config']['Entrypoint'] = ['/controller-that-does-not-exist']
         with self.assertRaisesRegex(ValueError, 'runtime configuration'):
-            SCAN['verify_config'](encode(), 'amd64', 'sha256:' + 'a' * 64)
+            SCAN['verify_config'](json.dumps(config, sort_keys=True, separators=(',', ':')).encode(), 'amd64', diff_id)
 
     def test_trivy_uses_private_cwd_and_explicit_empty_configuration(self):
         with tempfile.TemporaryDirectory() as directory, patch('subprocess.run') as run:

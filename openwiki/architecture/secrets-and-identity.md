@@ -775,31 +775,11 @@ homelab-octelium-public`. This retained tunnel supports legacy callers only
 
 ## Dedicated Cordium CI assertion
 
-The staged runner controller uses a separate `cordium-runners` namespace and
-ExternalSecret for its GitHub App private key and Cordium auth token. Protected
-exact-main intake writes only the two fixed SSM references. The controller
-copies projected values into private files before each queue cycle; the App
-key never enters a runner Workspace. Namespace RBAC can manage per-runner
-NetworkPolicies and inspect named enforcer and workload state, but cannot read
-Kubernetes Secrets or mutate workloads. Registration and the controller
-Deployment remain disabled pending identity, isolation, publication, and
-cold-pull acceptance. See the [runner contract](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/builds/cordium-runner/README.md).
-
-`homelab-cordium-ci-oidc` accepts GitHub assertions only for the exact repository,
-owner, main workflow, audience, environment subject, and dispatch event. The
-`homelab-cordium-ci` GitHub environment allows only `main` deployments. The
-Octelium user with the same name has bounded sessions and permissions for the
-workspace lifecycle and command execution. It receives no bootstrap management
-credentials. A catch-all
-post-authentication denial and priority -4 method denial close upstream
-default allowances. The fixed `scripts/cordium-ci-reconcile.py` path previews
-only these three resources by default. Execution requires clean, exact reviewed
-main, applies Policy before IdentityProvider and User, proves repeated-apply
-convergence, and verifies the declared specifications. It never applies the
-full catalog or creates credentials. A 2026-09-12 authenticated read-only
-preview found all three resources absent; native installation and live OIDC
-acceptance remain pending. See
-[the contract and pending live gates](../../docs/cordium-ci.md).
+The Cordium CI workflows and their dedicated provider, workload user, and
+execution policy declarations were removed. Native Octelium catalog apply
+does not prune these three live objects. The
+[Cordium CI retirement procedure](../../docs/cordium-ci.md#rollback) verifies
+absence through the existing TLS carrier.
 
 ## NOFX native reconciliation boundary
 
