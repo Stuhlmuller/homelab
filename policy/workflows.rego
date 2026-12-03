@@ -1149,7 +1149,7 @@ case "$IMAGE_SCOPE" in
 esac
 EOF
 then
-  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'b73b686b9e8e7699d9268f298e281aba2dbae8c38608143497d5b10f55d1b4e6  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'bad1496660cb29fc573bfb0cad191a1e28993f83129a5c836b1b5af615470240  scripts/ci/harbor-publish.sh' 2>/dev/null; then
     cat "$public_status"
   fi
   echo "::error::Harbor mirror failed; private transport and registry output withheld."
@@ -1253,7 +1253,7 @@ approved_tailnet_harbor_mirror if {
 	# Normalize YAML 1.1 event-key spelling without accepting mixed aliases.
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "b3494518fda88c370ddadfbdc84b1543409c4ce08d5adaa8b5139012f3ffd4ce"
+	crypto.sha256(json.marshal(canonical)) == "810e4a2fe1eec705ed19c1bcfc105b1631a7f3b0fa6952ae69a2f6fda7d58aa3"
 }
 
 tailnet_workflow_requested if {
