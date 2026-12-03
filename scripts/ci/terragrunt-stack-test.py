@@ -395,6 +395,81 @@ inputs = { defaults = local.shared.argocd_defaults }
         with self.assertRaisesRegex(AssertionError, "Unable to verify Kiali teardown"):
             self.shell("kubectl() { return 23; }; terragrunt_kiali_teardown_complete")
 
+    def test_retirement_guard_protects_cordium_claims_from_cascade(self):
+        kubectl = '''kubectl() {
+  case "$*" in
+    "--request-timeout=15s get namespace cordium -o json") cat namespace.json ;;
+    "--request-timeout=15s -n cordium get pvc -o json") cat claims.json ;;
+    *) return 95 ;;
+  esac
+}
+'''
+        annotation = "argocd.argoproj.io/sync-options"
+        namespace = {"kind": "Namespace", "metadata": {"name": "cordium", "annotations": {
+            annotation: "Prune=false,Delete=false",
+        }}}
+        claim = {"kind": "PersistentVolumeClaim", "metadata": {"name": "workspace", "namespace": "cordium"}}
+
+        def verify(protection=namespace, data=claim):
+            (self.root / "namespace.json").write_text(json.dumps(protection))
+            (self.root / "claims.json").write_text(json.dumps({"items": [data]}))
+            self.shell(kubectl + "terragrunt_retirement_storage_preserved cordium")
+
+        verify()
+        unsafe_claims = [
+            {**claim["metadata"], "ownerReferences": [{"kind": "ConfigMap"}]},
+            {**claim["metadata"], "annotations": {
+                "argocd.argoproj.io/tracking-id": "cordium:/PersistentVolumeClaim:cordium/workspace",
+            }},
+            {**claim["metadata"], "deletionTimestamp": "2026-12-03T06:00:00Z"},
+        ]
+        for metadata in unsafe_claims:
+            with self.subTest(metadata=metadata), self.assertRaisesRegex(AssertionError, "retained namespace and claims"):
+                verify(data={**claim, "metadata": metadata})
+        with self.assertRaisesRegex(AssertionError, "retained namespace and claims"):
+            verify(protection={**namespace, "metadata": {**namespace["metadata"], "annotations": {
+                annotation: "Prune=false",
+            }}})
+        with self.assertRaisesRegex(AssertionError, "retained namespace and claims"):
+            self.shell("kubectl() { return 23; }; terragrunt_retirement_storage_preserved cordium")
+
+    def test_retirement_guard_requires_octelium_bound_volumes_to_be_retained(self):
+        kubectl = '''kubectl() {
+  case "$*" in
+    "--request-timeout=15s -n $namespace get pvc -o json") cat claims.json ;;
+    "--request-timeout=15s get pv -o json") cat volumes.json ;;
+    *) return 95 ;;
+  esac
+}
+'''
+        for app, namespace in (("octelium-enterprise", "octelium"), ("octelium-cluster", "octelium"),
+                               ("octelium-storage", "octelium-storage")):
+            claim = {"metadata": {"name": "data", "uid": "data-uid", "namespace": namespace},
+                     "status": {"phase": "Bound"}, "spec": {"volumeName": "volume"}}
+            volume = {"metadata": {"name": "volume"}, "spec": {"persistentVolumeReclaimPolicy": "Retain",
+                      "claimRef": claim["metadata"]}}
+
+            def verify(volumes, claims):
+                (self.root / "claims.json").write_text(json.dumps({"items": claims}))
+                (self.root / "volumes.json").write_text(json.dumps({"items": volumes}))
+                self.shell(kubectl + f"namespace={namespace} terragrunt_retirement_storage_preserved {app}")
+
+            other_volume = {"metadata": {"name": "other"}, "spec": {"persistentVolumeReclaimPolicy": "Delete",
+                            "claimRef": {"namespace": "unrelated"}}}
+            with self.subTest(app=app):
+                verify([volume, other_volume], [claim])
+                verify([volume], [])
+                verify([], [])
+                wrong_uid = {**volume, "spec": {**volume["spec"], "claimRef": {**claim["metadata"], "uid": "other"}}}
+                delete = {**volume, "spec": {**volume["spec"], "persistentVolumeReclaimPolicy": "Delete"}}
+                terminating = {**volume, "metadata": {**volume["metadata"], "deletionTimestamp": "2026-12-03T06:00:00Z"}}
+                for unsafe in ([], [wrong_uid], [delete], [terminating]):
+                    with self.subTest(volumes=unsafe), self.assertRaisesRegex(AssertionError, "requires verified Retain"):
+                        verify(unsafe, [claim])
+                with self.assertRaisesRegex(AssertionError, "requires verified Retain"):
+                    verify([delete], [])
+        self.shell("kubectl() { return 95; }; terragrunt_retirement_storage_preserved unrelated")
+
     def test_targeted_retirement_plan_rejects_unrelated_changes_and_missing_finalizer(self):
         app = {
             "apiVersion": "argoproj.io/v1alpha1",

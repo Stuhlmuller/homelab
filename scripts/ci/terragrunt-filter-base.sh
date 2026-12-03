@@ -397,6 +397,51 @@ terragrunt_kiali_teardown_complete() {
   fi
 }
 
+terragrunt_retirement_storage_preserved() {
+  local app="$1"
+  local namespace claims
+  case "$app" in
+    cordium)
+      if ! kubectl --request-timeout=15s get namespace cordium -o json | jq -e '
+        .kind == "Namespace" and .metadata.name == "cordium" and
+        .metadata.deletionTimestamp == null and
+        ((.metadata.annotations["argocd.argoproj.io/sync-options"] // "") | split(",") |
+          index("Delete=false") != null and index("Prune=false") != null)
+      ' >/dev/null ||
+        ! kubectl --request-timeout=15s -n cordium get pvc -o json | jq -e '
+        (.items | type) == "array" and
+        all(.items[]; .metadata.namespace == "cordium" and
+          .metadata.deletionTimestamp == null and ((.metadata.ownerReferences // []) | length) == 0 and
+          ((.metadata.annotations["argocd.argoproj.io/tracking-id"] // "") | startswith("cordium:") | not))
+      ' >/dev/null; then
+        echo "Cordium retirement requires a retained namespace and claims independent of the Application cascade." >&2
+        return 1
+      fi
+      return 0
+      ;;
+    octelium-enterprise|octelium-cluster) namespace=octelium ;;
+    octelium-storage) namespace=octelium-storage ;;
+    *) return 0 ;;
+  esac
+
+  if ! claims="$(kubectl --request-timeout=15s -n "$namespace" get pvc -o json)" ||
+    ! kubectl --request-timeout=15s get pv -o json | jq -e --arg namespace "$namespace" --argjson claims "$claims" '
+    (.items | type) == "array" and ($claims.items | type) == "array" and
+    ([.items[] | select(.spec.claimRef.namespace == $namespace)] as $volumes |
+      all($volumes[]; .metadata.deletionTimestamp == null and .spec.persistentVolumeReclaimPolicy == "Retain") and
+      all($claims.items[]; . as $claim |
+        $claim.metadata.namespace == $namespace and
+        (if ($claim.spec.volumeName // "") == "" then $claim.status.phase != "Bound"
+         else ($claim.metadata.uid // "") != "" and
+           any($volumes[]; .metadata.name == $claim.spec.volumeName and
+             .spec.claimRef.name == $claim.metadata.name and .spec.claimRef.uid == $claim.metadata.uid)
+         end)))
+  ' >/dev/null; then
+    echo "Octelium retirement requires verified Retain volumes for ${namespace}." >&2
+    return 1
+  fi
+}
+
 terragrunt_retired_argocd_app_plan() {
   local app="$1"
   local live_app="$2"
