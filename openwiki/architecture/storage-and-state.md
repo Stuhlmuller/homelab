@@ -449,10 +449,13 @@ restores upstream failure handling.
 Its [paired checkpoint](../../docs/affine-checkpoint.md) stages a GitOps writer
 fence and verifies versioned database, blob and config captures before migration.
 The reader component stays outside the active application by default.
-All four existing PVCs are retained. Dispatcharr now declares one app and
-one dedicated PostgreSQL replica for IPTV-org USA setup, reusing its two retained
-PVCs. No durable data is removed. See [Monitoring Resource Requests](../operations/monitoring-resource-requests.md)
-and the app READMEs for capacity, suspension and resume checks.
+All four existing PVCs are retained. Dispatcharr is paused at zero application
+replicas to free capacity on Acer. Its dedicated PostgreSQL replica stays active,
+and both Dispatcharr PVCs are retained for resume. Kuma checks
+PostgreSQL during the pause. To resume, restore one app replica and the Deployment
+coverage in the Kuma monitor in the same PR. Verify Argo CD readiness and an IPTV
+playback request after rollout. See [Monitoring Resource Requests](../operations/monitoring-resource-requests.md)
+for capacity and resume checks.
 
 The current stateful set includes AFFiNE with PostgreSQL/pgvector, ephemeral
 Redis, blob storage, and config state; Prometheus, Grafana, Deluge, Dispatcharr
