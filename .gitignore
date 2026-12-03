@@ -174,3 +174,8 @@ IaC/homelab/**/terragrunt.values *.hcl
 /IaC/homelab/us-west-2/apps/octelium-cluster/terragrunt.stack.hcl
 /IaC/homelab/us-west-2/apps/octelium-enterprise/terragrunt.stack.hcl
 /IaC/homelab/us-west-2/apps/octelium-storage/terragrunt.stack.hcl
+
+# Retired Octelium alert paths
+/clusters/homelab/apps/prometheus/octelium-proxy-prometheusrules.yaml
+/scripts/ci/octelium-proxy-alert-check.sh
+/scripts/ci/fixtures/octelium-proxy-alerts/
