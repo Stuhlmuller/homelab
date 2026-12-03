@@ -384,7 +384,7 @@ cluster CA is intentionally rotated.
 | public-tunnel | legacy Bazel writer generation source | none | `/homelab/octelium/bazel-cache-writer-password` (retained until the generator state moves) |
 | public-tunnel | `bazel-cache-auth` | `bazel-cache-auth` (bcrypt htpasswd only) | `/homelab/public-tunnel/bazel-cache-writer-password` (same managed writer generator) |
 | octelium-public | retired Cloudflare zone-setting token; no runtime consumer | none | `/homelab/octelium/cloudflare-zone-settings-token` |
-| octelium | Octelium native Secret `entra-oidc-client-secret` | Octelium IdentityProvider `entra` | `/homelab/octelium/entra/client-id`, `/homelab/octelium/entra/client-secret`, `/homelab/octelium/entra/issuer-url`, `/homelab/octelium/entra/tenant-id` |
+| octelium | Retired Entra identity | none | `/homelab/octelium/entra/client-id`, `/homelab/octelium/entra/client-secret`, `/homelab/octelium/entra/issuer-url`, `/homelab/octelium/entra/tenant-id` |
 | grafana | `grafana-admin` | `grafana-admin` | `/homelab/grafana/admin-user`, `/homelab/grafana/admin-password` |
 | grafana | `grafana-azuread-sso` | `grafana-azuread-sso` | `/homelab/grafana/azuread/client-id`, `/homelab/grafana/azuread/client-secret`, `/homelab/grafana/azuread/auth-url`, `/homelab/grafana/azuread/token-url`, `/homelab/grafana/azuread/allowed-organizations` |
 | prometheus | `alertmanager-discord-webhook` | `alertmanager-discord-webhook` | `/homelab/grafana/discord-webhook-url` |
@@ -533,17 +533,12 @@ The CI runner credential intake workflow was retired. The existing SSM slots
 remain declared until the Cordium runtime and its credential readers are
 retired.
 
-Octelium portal login uses Microsoft Entra OIDC. The Entra application is
-managed by `IaC/homelab/us-west-2/apps/octelium/azuread`, which writes generated
-client material to `/homelab/octelium/entra/*`. Those parameters are not
-materialized by External Secrets. Run `scripts/octelium-entra-oidc.sh` after
-the Entra unit applies so the client secret is copied into the Octelium native
-Secret `entra-oidc-client-secret` and IdentityProvider `entra` is applied. Pass
-`--admin-user-name`, `--admin-email` and `--admin-object-id` when creating the
-runtime-only HUMAN admin mapping. Email is contact metadata; the Entra `oid`
-claim supplies identity. Do not commit personal Entra identifiers into this
-public repo. Follow the [immutable-ID mapping checks](octelium.md#entra-owner-conversion)
-before refreshing an older email-based mapping.
+Octelium portal login previously used Microsoft Entra OIDC. After native
+teardown, the existing `IaC/homelab/us-west-2/apps/octelium/azuread` unit
+retires the Octelium app and password. Its existing SecureString addresses
+and values remain managed at `/homelab/octelium/entra/*`. External Secrets has
+no reader grant for these parameters. The scoped retirement plan deletes the
+dedicated Entra app and password while preserving the four parameters in place.
 
 The legacy `octelium-public` Cloudflare Tunnel Deployment and its existing
 `/homelab/octelium/cloudflare-tunnel-credentials-json` and

@@ -685,6 +685,23 @@ inputs = {
                 self.assertEqual(rendered["remote_state"]["config"]["key"],
                                  f"IaC/homelab/{state_path}/terraform.tfstate")
 
+    def test_oidc_retirement_preserves_backend_address_and_existing_callers(self):
+        target = self.root / "homelab/us-west-2/apps/octelium/azuread"
+        target.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / "IaC/terragrunt-catalog/units/live/azuread-applications/oidc/terragrunt.hcl",
+                        target / "terragrunt.hcl")
+        for inputs, module in (("", "azuread-oidc-application"),
+                               ("retired_identity = true\n", "azuread-oidc-tombstones")):
+            with self.subTest(module=module):
+                (target / "terragrunt.values.hcl").write_text(
+                    inputs + 'sso_parameters = {"/homelab/octelium/entra/client-id" = {description = "Fixture"}}\n')
+                rendered = json.loads(run("terragrunt", "--log-disable", "render", "--json",
+                                          "--write=false", "--no-color", cwd=target))
+                self.assertTrue(rendered["terraform"]["source"].endswith("/" + module))
+                self.assertNotIn("retired_identity", rendered["inputs"])
+                self.assertEqual(rendered["remote_state"]["config"]["key"],
+                                 "IaC/homelab/live/azuread-applications/octelium/terraform.tfstate")
+
     def test_scope_settings_follow_unit_ancestors(self):
         scope = self.root / "other"
         target = scope / "eu-west-1"
