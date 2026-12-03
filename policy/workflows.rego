@@ -1338,7 +1338,7 @@ approved_tailnet_kubernetes_workflow if {
 approved_tailnet_harbor_publishers if {
 	expected := {
 		"Deluge VPN Image": "4350f192a7276ee6ffd5addc18776a1f95c190c1d8c56240fd94d998c5678eb3",
-		"Harbor Core Images": "ec4aee9fee267152f388abaa34c15f3a57390f67160140ab85cfc4d255d5f10b",
+		"Harbor Core Images": "1465f0d4e9c25ec8dae1f2923cec51400445a5dd07787e0082a3d6add7a9c503",
 		"NOFX Images": "d77fcf641d6957589e2ad7fe1c45c4a38b897e254cf5cf4bc23f580f2500d7ab",
 		"OpenClaw Enterprise Images": "befea4f3f012c35af3293135c187c26014563751073b78b6317c25fcfa9ffda7",
 		"Publish Reviewed Helm Charts To Harbor": "552a8cbfde3e44dc50fcc07386ea65ad86940af382fe13a7f6e7a72e8e3f0ba8",

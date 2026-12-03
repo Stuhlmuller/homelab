@@ -89,6 +89,7 @@ jobs:
           test "${ACTUAL_SHA}" = "${current_main_sha}"
 
       - name: Join Tailnet for Harbor Publication
+        if: ${{ !inputs.bootstrap_registry }}
         uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4
         with:
           oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
@@ -101,6 +102,7 @@ jobs:
           args: --accept-dns=false
 
       - name: Scope Tailnet Routing and DNS
+        if: ${{ !inputs.bootstrap_registry }}
         run: |
           set -euo pipefail
           sudo tailscale lock status --json | jq -e '.Enabled == false or .NodeKeySigned == true' >/dev/null

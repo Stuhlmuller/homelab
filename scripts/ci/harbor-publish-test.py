@@ -2903,6 +2903,15 @@ class MirrorProjectQueue(unittest.TestCase):
             self.assertIn("harbor-packages-production", private)
             self.assertTrue({canary_group, ordinary_group}.isdisjoint(private))
 
+    def test_core_ecr_bootstrap_does_not_require_tailnet(self):
+        workflow = json.loads(subprocess.check_output([
+            "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-core-images.yml"),
+        ], text=True))
+        steps = {step["name"]: step for step in workflow["jobs"]["publish"]["steps"]}
+        for name in ("Join Tailnet for Harbor Publication", "Scope Tailnet Routing and DNS"):
+            self.assertEqual(steps[name]["if"], "${{ !inputs.bootstrap_registry }}")
+        self.assertEqual(steps["Configure Bootstrap Registry Credentials"]["if"], "inputs.bootstrap_registry")
+
     def test_complete_matrix_is_required_for_workflow_success(self):
         workflow = json.loads(subprocess.check_output([
             "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-mirror.yml"),
