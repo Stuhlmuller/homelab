@@ -92,11 +92,10 @@ resource "aws_iam_role" "publisher" {
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
-      Effect    = "Allow"
+      Effect    = "Deny"
       Action    = "sts:AssumeRoleWithWebIdentity"
       Principal = { Federated = "arn:aws:iam::${var.expected_account_id}:oidc-provider/token.actions.githubusercontent.com" }
-      # GitHub environment branch protection controls which refs can obtain
-      # this subject. AWS IAM does not expose GitHub workflow or ref claims.
+      # The retired GitHub publisher cannot obtain new sessions.
       Condition = {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
@@ -112,12 +111,6 @@ resource "aws_iam_role" "publisher" {
   lifecycle {
     prevent_destroy = true
   }
-}
-
-resource "aws_iam_role_policy" "publisher" {
-  name   = "prefix-only-backup-publication"
-  role   = aws_iam_role.publisher.id
-  policy = local.publisher_policy
 }
 
 output "publisher_role_arn" {
