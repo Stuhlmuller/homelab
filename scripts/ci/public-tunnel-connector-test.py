@@ -2,12 +2,10 @@
 """Verify that the shared connector keeps the retained ingress rules."""
 import json
 from pathlib import Path
-import runpy
 import subprocess
 import unittest
 
-ROOT = Path(__file__).resolve().parents[2]
-APPS = ROOT / "clusters/homelab/apps"
+APP = Path(__file__).resolve().parents[2] / "clusters/homelab/apps/public-tunnel"
 RETAINED = {
     "bazel-cache.stinkyboi.com",
     "fleet.stinkyboi.com",
@@ -18,39 +16,30 @@ RETAINED = {
 }
 
 
-def ingress(app):
+def ingress():
     return json.loads(subprocess.check_output([
         "yq", "-o=json", ".data.\"config.yaml\" | from_yaml | .ingress",
-        str(APPS / app / "configmap.yaml"),
+        str(APP / "configmap.yaml"),
     ], text=True))
 
 
 class ConnectorTest(unittest.TestCase):
-    def test_retained_routes_match_existing_connector(self):
-        old_routes = ingress("octelium-public")
-        new_routes = ingress("public-tunnel")
-        self.assertEqual(old_routes, new_routes)
-        self.assertEqual(new_routes[-1], {"service": "http_status:404"})
-        self.assertEqual({route["hostname"] for route in new_routes[:-1]}, RETAINED)
+    def test_tunnel_config_contains_only_retained_hosts(self):
+        routes = ingress()
+        self.assertEqual(routes[-1], {"service": "http_status:404"})
+        self.assertEqual({route["hostname"] for route in routes[:-1]}, RETAINED)
 
-    def test_both_connectors_pass_native_cutover_route_check(self):
-        check = runpy.run_path(str(ROOT / "scripts/tailscale-private-dns-check.py"))
-        check["verify_shared_connector_routes"](ingress("octelium-public"), ingress("public-tunnel"))
-
-    def test_both_connectors_share_one_cache_origin(self):
+    def test_public_cache_path_uses_the_shared_origin(self):
         host = "bazel-cache.stinkyboi.com"
-        for connector in ("octelium-public", "public-tunnel"):
-            with self.subTest(connector=connector):
-                self.assertEqual([route for route in ingress(connector)
-                                  if route.get("hostname") == host], [{
-                    "hostname": host,
-                    "path": "^/(ac|cas)/[a-f0-9]{64}$",
-                    "service": "http://bazel-cache.public-tunnel.svc.cluster.local:8080",
-                }, {"hostname": host, "service": "http_status:404"}])
+        self.assertEqual([route for route in ingress() if route.get("hostname") == host], [{
+            "hostname": host,
+            "path": "^/(ac|cas)/[a-f0-9]{64}$",
+            "service": "http://bazel-cache.public-tunnel.svc.cluster.local:8080",
+        }, {"hostname": host, "service": "http_status:404"}])
 
     def test_shared_connector_has_two_replicas(self):
         replicas = subprocess.check_output([
-            "yq", ".spec.replicas", str(APPS / "public-tunnel/deployment.yaml"),
+            "yq", ".spec.replicas", str(APP / "deployment.yaml"),
         ], text=True).strip()
         self.assertEqual(replicas, "2")
 

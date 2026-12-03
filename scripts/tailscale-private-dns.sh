@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Retire only the reviewed public DNS records for the selected cutover.
+# Retire only approved public app subdomains after private client acceptance.
 set -euo pipefail
 
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
@@ -7,7 +7,7 @@ zone_name="stinkyboi.com"
 aws_region="us-west-2"
 token_parameter="/homelab/cert-manager/cloudflare-api-token"
 dry_run="true"
-scope=""
+retire_private="false"
 expected_sha=""
 evidence=""
 baseline_out=""
@@ -16,24 +16,21 @@ usage() {
   cat <<'USAGE'
 Usage: scripts/tailscale-private-dns.sh --retire-private [--dry-run] [--baseline-out FILE]
        scripts/tailscale-private-dns.sh --retire-private --execute --expected-sha SHA --evidence FILE
-       scripts/tailscale-private-dns.sh --retire-native [--dry-run] [--baseline-out FILE]
-       scripts/tailscale-private-dns.sh --retire-native --execute --expected-sha SHA --evidence FILE
 
-Private retirement covers only the 26 non-apex app names. Native retirement
-covers the exact private apex A and four legacy Octelium CNAMEs after protected
-CI transport and shared ingress handoff. Both modes preserve non-address records.
+Dry-run reads the 26 non-apex app names and previews only A/AAAA/CNAME deletions.
 --baseline-out writes a private evidence template with the old maximum public TTL;
 complete its cutover checks before execution. Execution requires reviewed main,
-healthy replacement paths, and the saved baseline. Private retirement preserves
-the separate CI, callback and carrier records. Both scopes only delete records.
+healthy private DNS and clients, and the saved baseline. Retired CI/callback/
+carrier names and other public DNS record types are preserved. This helper has
+no public application record publication or restoration mode.
 USAGE
 }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --retire-private|--retire-native)
-      [[ -z "$scope" ]] || { echo 'error: select exactly one retirement scope' >&2; exit 2; }
-      scope="$1"
+    --retire-private)
+      [[ "$retire_private" == "false" ]] || { echo 'error: select exactly one retirement scope' >&2; exit 2; }
+      retire_private="true"
       shift ;;
     --dry-run) dry_run="true"; shift ;;
     --execute) dry_run="false"; shift ;;
@@ -45,7 +42,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-[[ -n "$scope" ]] || { echo 'error: select a retirement scope; public publication is disabled' >&2; exit 2; }
+[[ "$retire_private" == "true" ]] || { echo 'error: --retire-private is required; public publication is disabled' >&2; exit 2; }
 if [[ "$dry_run" == "false" ]]; then
   [[ -n "$expected_sha" && -n "$evidence" && -z "$baseline_out" ]] || {
     echo 'error: execution requires --expected-sha and --evidence, without --baseline-out' >&2; exit 2;
@@ -66,7 +63,7 @@ for command in aws curl jq python3; do
   command -v "$command" >/dev/null || { echo "error: $command is required" >&2; exit 127; }
 done
 
-preflight=(python3 -I "$root/scripts/tailscale-private-dns-check.py" "$scope")
+preflight=(python3 -I "$root/scripts/tailscale-private-dns-check.py" --retire-private)
 if [[ "$dry_run" == "false" ]]; then
   "${preflight[@]}" --execute --expected-sha "$expected_sha" --evidence "$evidence"
 else
@@ -120,15 +117,11 @@ zone_response="$(cf_api GET "/zones?name=${zone_name}")"
 zone_id="$(jq -er --arg name "$zone_name" '.result | select(length == 1) | .[0] | select(.name == $name) | .id' <<<"$zone_response")"
 zone_nameservers="$(jq -c --arg name "$zone_name" '.result | select(length == 1) | .[0] | select(.name == $name) | .name_servers' <<<"$zone_response")"
 "${preflight[@]}" --zone-name-servers "$zone_nameservers"
-if [[ "$scope" == "--retire-native" ]]; then
-  checked_names="$("${preflight[@]}" --target-names)"
-else
-  inventory="$root/scripts/config/tailscale-private-dns.json"
-  checked_names="$(jq -ce '[.hostnames[:27][] | select(. != "stinkyboi.com")]' "$inventory")"
-fi
+inventory="$root/scripts/config/tailscale-private-dns.json"
+checked_names="$(jq -ce '[.hostnames[:27][] | select(. != "stinkyboi.com")]' "$inventory")"
 names="$(jq -r '.[]' <<<"$checked_names")"
 
-owner_records() {
+records_for() {
   local hostname="$1" encoded response
   encoded="$(jq -rn --arg name "$hostname" '$name | @uri')"
   response="$(cf_api GET "/zones/${zone_id}/dns_records?name=${encoded}&per_page=100")"
@@ -137,17 +130,7 @@ owner_records() {
     select(.result | type == "array") |
     select(.result_info.total_count == (.result | length)) |
     select(all(.result[]; .name == $name and (.id | type == "string") and (.id | length > 0))) |
-    .result' <<<"$response"
-}
-
-records_for() {
-  owner_records "$1" | jq -c '[.[] | select(.type == "A" or .type == "AAAA" or .type == "CNAME")]'
-}
-
-apex_mail_records() {
-  jq -c --arg name "$zone_name" '
-    [.[] | select(.name == $name and (.type == "MX" or .type == "TXT")) | {id,name,type,content}]
-    | sort_by(.id)'
+    [.result[] | select(.type == "A" or .type == "AAAA" or .type == "CNAME")]' <<<"$response"
 }
 
 scan_zone() {
@@ -183,12 +166,8 @@ scan_zone() {
       return 1
     fi
     jq -c '.result[].id' <<<"$response" >>"$private_dir/zone-ids.jsonl"
-    if [[ "$scope" == "--retire-native" ]]; then
-      jq -c '.result[] | {id,name,type,content}' <<<"$response" >>"$private_dir/zone-metadata.jsonl"
-    else
-      jq -c '.result[] | select(.type == "A" or .type == "AAAA" or .type == "CNAME" or .type == "NS") | {id,name,type}' \
-        <<<"$response" >>"$private_dir/zone-metadata.jsonl"
-    fi
+    jq -c '.result[] | select(.type == "A" or .type == "AAAA" or .type == "CNAME" or .type == "NS") | {id,name,type}' \
+      <<<"$response" >>"$private_dir/zone-metadata.jsonl"
     if (( page == pages )); then break; fi
     page=$((page + 1))
   done
@@ -218,21 +197,14 @@ if [[ "$dry_run" == "true" ]]; then
   jq -r '.[] | "DRY-RUN delete \(.id) \(.type) \(.name)"' <<<"$current"
   if [[ -n "$baseline_out" ]]; then
     reviewed_sha="$(git -C "$root" rev-parse HEAD)"
-    if [[ "$scope" == "--retire-native" ]]; then
-      template="$(jq -cn --arg sha "$reviewed_sha" --argjson ttl "$previous_ttl" --argjson names "$checked_names" --argjson records "$current" '{
-        reviewed_main_sha:$sha, terragrunt_apply_run_id:0, previous_ttl_seconds:$ttl,
-        checked_names:$names, baseline_records:$records
-      }')"
-    else
-      template="$(jq -cn --arg sha "$reviewed_sha" --argjson ttl "$previous_ttl" --argjson names "$checked_names" --argjson records "$current" '{
+    template="$(jq -cn --arg sha "$reviewed_sha" --argjson ttl "$previous_ttl" --argjson names "$checked_names" --argjson records "$current" '{
       reviewed_main_sha:$sha, resolver_ip:"", owner_tailnet_dns_confirmed:false,
       normal_client_dns_confirmed:false,
       critical_paths_confirmed:{fleet_setup_denied:false,harbor_node_pulls:false,native_api:false,
         cordium_reconnect:false,public_callbacks:false},
       off_tailnet:($names | map({key:.,value:""}) | from_entries),
       previous_ttl_seconds:$ttl, checked_names:$names, baseline_records:$records
-      }')"
-    fi
+    }')"
     (umask 077; set -C; printf '%s\n' "$template" >"$baseline_out")
     echo "Wrote private cutover evidence template: ${baseline_out}"
   fi
@@ -250,10 +222,6 @@ fresh="$(
 [[ "$fresh" == "$current" ]] || {
   echo 'error: public target records changed during inspection; no records deleted' >&2; exit 1;
 }
-if [[ "$scope" == "--retire-native" ]]; then
-  "${preflight[@]}" --execute --expected-sha "$expected_sha" --evidence "$evidence"
-  apex_mail_before="$(apex_mail_records <"$private_dir/zone.json")"
-fi
 
 while IFS= read -r hostname; do
   while IFS= read -r record; do
@@ -268,14 +236,5 @@ while IFS= read -r hostname; do
 done <<<"$names"
 
 previous_ttl="$(jq -r '.previous_ttl_seconds' "$evidence")"
-if [[ "$scope" == "--retire-native" ]]; then
-  apex_mail_after="$(owner_records "$zone_name" | apex_mail_records)"
-  [[ "$apex_mail_after" == "$apex_mail_before" ]] || {
-    echo 'error: apex MX or TXT records changed during native retirement' >&2; exit 1;
-  }
-  echo "The five native names read back without the retired address records; wait ${previous_ttl} seconds before public resolver checks."
-  echo 'Apex MX and TXT records matched the saved baseline.'
-else
-  echo "All 26 app subdomains read back without A/AAAA/CNAME; wait ${previous_ttl} seconds from the last deletion before public resolver checks."
-  echo 'Legacy CI, callback, carrier, unrelated names, and non-address records were preserved.'
-fi
+echo "All 26 app subdomains read back without A/AAAA/CNAME; wait ${previous_ttl} seconds from the last deletion before public resolver checks."
+echo 'Legacy CI, callback, carrier, unrelated names, and non-address records were preserved.'

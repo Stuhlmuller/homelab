@@ -387,9 +387,9 @@
     },
     {
       "id": "octelium-public",
-      "lifecycle": "suspended",
-      "source": "clusters/homelab/apps/octelium-public/deployment.yaml",
-      "reason": "The incumbent connector runs zero replicas after the public tunnel handoff. Its workload monitor remains paused for history.",
+      "lifecycle": "retired",
+      "source": "openwiki/runbooks/tailnet-ingress.md",
+      "reason": "The incumbent connector is retired. Its workload monitor remains paused for history.",
       "monitorIds": [
         "octelium-public-workloads"
       ]

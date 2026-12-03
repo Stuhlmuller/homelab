@@ -140,6 +140,13 @@ IaC/homelab/**/terragrunt.values *.hcl
 /specs/20261118-050111-centralize-state-encryption/checklists/encryption-migration.md
 /scripts/openclaw-retirement.py
 
+# Retired Octelium public connector resource manifests
+/clusters/homelab/apps/octelium-public/configmap.yaml
+/clusters/homelab/apps/octelium-public/deployment.yaml
+/clusters/homelab/apps/octelium-public/externalsecret.yaml
+/clusters/homelab/apps/octelium-public/networkpolicy.yaml
+/clusters/homelab/apps/octelium-public/serviceaccount.yaml
+
 # Retired standalone deployments
 /.github/workflows/mastodon-public-dns.yml
 /.github/workflows/octelium-private-kubernetes-apply.yml

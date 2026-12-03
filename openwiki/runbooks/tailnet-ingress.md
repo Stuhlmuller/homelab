@@ -101,10 +101,13 @@ Mastodon federation, Fleet, and the n8n and Policy Bot public webhooks. The
 shared Bazel cache runs in `public-tunnel`. OpenWiki keeps its configured origin
 and stays unpublished in public DNS.
 
-The incumbent `octelium-public` connector stays at zero replicas pending
-Application retirement. Its unused private-app entries, Octelium dataplane
-access, and duplicate ephemeral Bazel cache are removed. Private application
-URLs continue to resolve and route through Traefik on the tailnet.
+<!-- uptime-kuma-retired: octelium-public -->
+
+The `octelium-public` Application preserves its namespace while existing
+Terragrunt dependencies are rewired. The retired connector, runtime
+credentials, and duplicate Bazel cache have been removed. Kuma keeps the
+paused monitor history. Private application URLs continue to route through
+Traefik.
 
 Canonical desired state and validation:
 [Traefik README](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/traefik/README.md),
