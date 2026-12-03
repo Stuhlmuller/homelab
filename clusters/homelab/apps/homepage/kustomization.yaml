@@ -4,6 +4,7 @@ namespace: monitoring
 
 resources:
   - authorizationpolicy.yaml
+  - harbor-pull-secret.yaml
   - deployment.yaml
   - networkpolicy.yaml
   - rbac.yaml
