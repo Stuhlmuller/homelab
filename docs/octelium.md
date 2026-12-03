@@ -768,12 +768,13 @@ Argo CD manages:
   that upgrades Istio-to-Octelium upstream traffic to HTTP/2 so Octelium CLI
   gRPC calls keep response trailers.
 
-The `octelium-cluster` Application deliberately keeps the `VirtualService` in
-`istio-system` and does not manage the `octelium` namespace. The Octelium
-Cluster workloads and their runtime namespace are created and upgraded by
-`octops`, and genesis deletes/recreates that namespace during `octops init`.
-Automated pruning is disabled on the front-door Application so Argo does not
-delete the formerly managed namespace during the handoff to `octops`.
+The `octelium-cluster` Application keeps the `VirtualService` in
+`istio-system`. The Octelium runtime is created and upgraded by `octops`.
+For retirement, Argo CD tracks the existing `octelium` namespace and five
+cluster-role and binding pairs. Server-side apply leaves existing RBAC rules
+and binding subjects owned by the upstream installers. Automated pruning
+remains disabled. Verify that the namespace and RBAC UIDs are unchanged and
+tracked by `octelium-cluster` before its finalizer can cascade them.
 Use the repo-owned wrapper after the prerequisite apps are synced:
 
 ```sh
