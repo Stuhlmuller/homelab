@@ -6,7 +6,6 @@ import hashlib
 import ipaddress
 import json
 import os
-import re
 import runpy
 import shutil
 import subprocess
@@ -23,12 +22,6 @@ SHA = "a" * 40
 
 
 class PlatformStageTests(unittest.TestCase):
-    def test_workflow_pins_current_stage_script(self):
-        workflow = (ROOT / ".github/workflows/platform-maintenance.yml").read_text()
-        script = re.escape(STAGE.relative_to(ROOT).as_posix())
-        pins = re.findall(rf"sha256sum --check --status <<<'([0-9a-f]{{64}})  {script}'", workflow)
-        self.assertEqual(pins, [hashlib.sha256(STAGE.read_bytes()).hexdigest()])
-
     def test_offline_validation_reuse_is_bound_to_main_push_job_and_attempt(self):
         verifier = ROOT / "scripts/ci/reuse-main-offline-validation.sh"
         dispatch_checks = subprocess.check_output([
@@ -572,22 +565,10 @@ aws() {
 
     def test_ownership_stages_only_dispatch_protected_source(self):
         source = STAGE.read_text()
-        workflow = (ROOT / ".github/workflows/platform-maintenance.yml").read_text()
         self.assertIn('python3 -I scripts/network-policy-ownership.py capture', source)
         self.assertIn('python3 -I scripts/network-policy-ownership.py approve', source)
-        for value in ("qualification_run_id", "evidence_source_sha", "capture_run_id",
-                      "reviewed_snapshot_sha256"):
-            self.assertIn(value + ":", workflow)
         self.assertIn('--evidence-source-sha "${EVIDENCE_SOURCE_SHA:-}"', source)
-        self.assertIn("environment:\n      name: homelab-production", workflow)
         self.assertIn("--reviewed-snapshot-sha256", source)
-        self.assertEqual(workflow.count('test "$GITHUB_ACTOR_ID" = 57728706'), 2)
-        self.assertEqual(workflow.count('test "$GITHUB_RUN_ATTEMPT" = 1'), 2)
-        self.assertLess(workflow.index('test "$GITHUB_ACTOR_ID" = 57728706'),
-                        workflow.index("Configure AWS Credentials"))
-        maintenance_checkout = workflow.split("  maintenance:\n", 1)[1].split(
-            "      - name: Check Out Repository\n", 1)[1].split("      - name: Install Nix\n", 1)[0]
-        self.assertIn("fetch-depth: 0", maintenance_checkout)
 
 
 if __name__ == "__main__":

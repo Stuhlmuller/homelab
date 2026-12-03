@@ -14,18 +14,10 @@ sources:
     resource: repo://.github/workflows/harbor-mirror.yml
   - id: openwiki-source-2ab88915e37908e92fe8ef01
     resource: repo://.github/workflows/lint.yml
-  - id: openwiki-source-f3c1ec74b74e361ea2192c05
-    resource: repo://.github/workflows/mastodon-public-dns.yml
-  - id: openwiki-source-70a103e770a716ccc6d4024b
-    resource: repo://.github/workflows/octelium-private-kubernetes-apply.yml
   - id: openwiki-source-db6cf97d787f19eab7b1a68b
     resource: repo://.github/workflows/openclaw-enterprise-images.yml
   - id: openwiki-source-664c834cf8c51093d63fbef4
     resource: repo://.github/workflows/openclaw-enterprise-model-credential.yml
-  - id: openwiki-source-02c6601e3ee1ac6a7a26e042
-    resource: repo://.github/workflows/openclaw-enterprise-operations.yml
-  - id: openwiki-source-f85a2f83ac2451fd051bfc74
-    resource: repo://.github/workflows/platform-maintenance.yml
   - id: openwiki-source-885831275c8e751281369a80
     resource: repo://.github/workflows/terragrunt-plan.yml
   - id: openwiki-source-7f1128611d8d832ea8e26c38
@@ -970,74 +962,9 @@ reuse. Revert the cache steps and their matching workflow
 hash to roll back.
 See [cache trust and freshness](../../docs/nix-cache.md#ci-trust-and-freshness).
 
-The Platform Maintenance Conftest rule accepts only `workflow_dispatch` and binds
-the explicit empty permissions map, fixed inputs and endpoint, both jobs'
-commands, pinned actions, job settings and private credential mapping. Regression
-fixtures reject an added `workflow_call` trigger and a missing permissions key
-paired with a custom shell; either could bypass the reviewed manual workflow
-boundary. A shared rule also rejects workflow and job run defaults or extra
-environment, step shell and working-directory overrides, and `BASH_ENV` or
-`ENV` on any step. The repository also hashes the credentialed workflow and
-inventories both jobs. Private recovery and capacity receipts gate live
-activation. The read-only `cilium-route-preflight` stage can run before
-activation using the protected Kubernetes and Talos connections. Dispatch
-Platform Maintenance from `main` with `stage=cilium-route-preflight` and its
-current commit as `expected_sha`. The source gate can reuse successful
-offline Nix checks from the trusted `validate.yml` main-push workflow, bound
-to the same SHA and run attempt. It runs offline checks locally if evidence
-is missing or mismatched, and runs the remaining static checks and stage
-fixtures in either case. A standard targeted Argo CD Application apply uses
-the same offline receipt and fallback. Full, retirement, existing-Application
-reconciliation, state repair, and backup storage applies run the full static
-suite. All modes run the remaining static checks and current-main guards.
-The cache signature test builds its own
-input-addressed fixture on the current runner. Preflight requires the
-Cilium DaemonSet to be absent
-and checks the proposed Cilium pool against Kubernetes Pod and Service CIDRs
-and the four reviewed Talos nodes' routes. The encrypted, versioned
-`openclaw-enterprise/platform/<sha>/<run>/cilium-route-preflight-<attempt>.json`
-receipt records which credential check, transport setup, inventory read, or
-route comparison failed. A route comparison records any overlapping prefix.
-A failed Talos route read records the reviewed node name and a fixed failure
-category, such as certificate validity or timeout. The receipt omits raw transport output. A successful result requires the
-checksum-verified receipt.
-
-For the Cilium route inventory the runner also verifies that the online
-`homelab-exit-node` is the sole active subnet router and owns only
-`10.1.0.0/24`. It pings that peer through Tailscale, accepts the advertised
-subnet, and checks the kernel route to both Octelium gateway workers before
-opening the authenticated Octelium CLIENT tunnel. The protected receipt
-distinguishes subnet peer selection, subnet reachability, and the Talos RPC.
-A rejected peer selection records counts and fixed identity and route checks
-from the runner's snapshot. These diagnostics contain counts and booleans.
-
-The protected catalog job and Talos transport stages use the existing
-production Tailscale CI identity to reach the private Octelium API. The
-enrollment helper checks the expected tag and rejects public DNS answers
-before either job authenticates to Octelium. Cleanup runs after failure too.
-
-If the dedicated Talos transport is absent, use the
-[private catalog workflow](../../docs/ci-cd.md#private-cluster-access-catalog-rollout)
-and its fixed reconciliation exit codes to diagnose the prerequisite without
-publishing raw output. Then use the documented Talos credential helper before
-retrying the protected route check.
-
-After Cilium coexistence is Synced and Healthy, use Platform Maintenance
-`stage=cilium-evacuate-worker` on current `main` to evacuate `zimaboard-2`.
-Verify healthy Cilium, Envoy, Flannel, and Multus rollouts and confirm AdGuard
-and Harbor core are Ready on surviving nodes. The stage runs a server-side
-drain dry run, rechecks Harbor before eviction, and verifies that Harbor core
-remains Ready after the drain. It leaves the worker cordoned and drained.
-Verify authenticated registry pulls and tailnet DNS before the separate cutover.
-If evacuation fails, confirm the worker's cordon and eviction state. Keep
-cutover paused and review a protected scheduling recovery before retrying.
-
-The Enterprise Startup Candidate and Enterprise Operations Conftest rules also
-require `workflow_dispatch` as their sole event and use the same run-setting
-guard. Regression fixtures reject a reusable `workflow_call` trigger, shell or
-working-directory overrides, and shell-prelude environment variables. The
-credentialed legacy operation has an exact eight-variable environment map. These
-are source checks, not evidence that either workflow has run.
+Standard targeted Argo CD Application applies can reuse offline validation from a trusted
+main push for the same SHA. Other apply modes run the full static suite. All modes
+run the remaining static checks and current-main guards.
 
 The live-plan diagnostic exception checks the classifier's SHA-256 before it
 reads private output. It reports only a fixed stage label and error hint.
@@ -2312,19 +2239,7 @@ The static gate also runs the source-only
 [Installation binder fixture](../../scripts/ci/openclaw-enterprise-bind-installation-test.py).
 It checks the exact-main guard, returned Installation ID, stable Ready-Pod
 proof, UID/resource-version guarded Secret annotation patch, and idempotent
-readback. The [protected operations workflow](../../.github/workflows/openclaw-enterprise-operations.yml)
-now offers fixed `bind-installation`, `full-sync`, `reconcile`, `stop`,
-`verification`, `restore` and `acceptance` selections. It rechecks exact
-current `main`, pins the binder and stage helper, serializes the production
-jobs, and withholds private output. Binding requires the configured
-owner-controlled 0600 service-key file; no declared hosted-runner delivery or
-live binding exists. The six runtime selections invoke the
-[stage guard](../../scripts/ci/openclaw-enterprise-stage.sh). Its `full-sync`
-branch calls the pinned [helper](../../scripts/ci/openclaw-enterprise-full-sync.sh),
-which checks source, approved installation phase, and Application state before
-sync, then rechecks current `main` after the final Argo health readback. A
-[forced-race fixture](../../scripts/ci/openclaw-enterprise-full-sync-test.py)
-requires a blocked result if `main` advances during sync. The committed
+readback. The standalone operations workflow has been retired. The committed
 `unselected` phase blocks sync before cluster access.
 `reconcile`, `stop`, and `verification` now enter the pinned dispatcher only if
 its reviewed gate is enabled; the committed disabled gate stops before a Job

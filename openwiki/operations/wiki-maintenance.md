@@ -29,20 +29,16 @@ authoring. [Homelab context](../../.agents/skills/homelab-knowledge-base/SKILL.m
 adds this repository's feature and bug-fix routes. The old Obsidian skills and
 vault settings were removed.
 
-`.codex/config.toml` launches the pinned package through `npx`; Node.js 22.22.0
-or newer and npm must be on the agent host's PATH. A 60-second startup timeout
-allows the first package download; see the [Codex MCP setting](https://learn.chatgpt.com/docs/config-file/config-reference).
-First use downloads the
-package into npm's cache. The host agent performs research and writing;
-MCP retrieval and the page lifecycle need no separate model credential.
-Open a new Codex session in this trusted repository to load its MCP server;
-new repository skills are available on the next turn. Plain Markdown and `rg`
-remain usable without the integration.
+For Codex, register `nix run github:Stuhlmuller/homelab#openwiki -- mcp --host codex`
+as the `openwiki` MCP server in your user settings. Allow 180 seconds for startup
+on a cold Nix store. The host agent performs research and writing. MCP retrieval
+and the page lifecycle need no separate model credential. Plain Markdown and
+`rg` remain usable without the integration.
 
 The upstream skill, installer receipt, package integrity and source revision
 are recorded in `skills-lock.json` and
 `.agents/skills/openwiki/.openwiki-install.json`.
-[Third-party notices](../../THIRD_PARTY_NOTICES.md) retains the MIT license.
+The vendored skills share the [OpenWiki MIT license](../../.agents/skills/LICENSE.openwiki).
 
 ## Read and Update
 
@@ -156,9 +152,4 @@ kubectl kustomize clusters/homelab/apps/openwiki >/tmp/openwiki-manifests.yaml
 Argo CD rolls the deployment when the generated ConfigMap changes. Verify that
 the public viewer opens Quickstart and follows a link to another page. Revert
 the viewer export in Git and let Argo CD reconcile to roll back a content update.
-For initial DNS publication, dispatch the [protected DNS workflow](../../.github/workflows/mastodon-public-dns.yml)
-with `site=openwiki` and the current main SHA. When a runner starts, it
-validates the latest main descended from that SHA with the same workflow
-definition. If main advances during checks, the runner validates again once.
-The publisher requires the validated revision to remain current and both
-`openwiki` and `octelium-public` to report Synced and Healthy at that revision.
+The standalone DNS publication workflow has been retired.

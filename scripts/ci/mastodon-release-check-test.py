@@ -7,6 +7,7 @@ import importlib.util
 import io
 import json
 import os
+import runpy
 from pathlib import Path
 import subprocess
 import textwrap
@@ -141,6 +142,22 @@ class ReleaseCheckTest(unittest.TestCase):
 
     def test_fresh_ordered_evidence_passes(self):
         self.assertEqual(release.failures(APP, CRON, [BACKUP, RESTORE], NOW), [])
+
+    def test_paused_rehearsal_requires_fresh_isolated_restore(self):
+        self.assertTrue(release.recovery_failures(CRON, [BACKUP], NOW))
+        self.assertEqual(release.recovery_failures(CRON, [BACKUP, RESTORE], NOW), [])
+        self.assertEqual(release.failures({}, CRON, [BACKUP, RESTORE], NOW), [release.BASELINE_UNHEALTHY])
+
+    def test_rehearsal_rejects_running_client(self):
+        helper = runpy.run_path(str(Path(__file__).parents[1] / "mastodon-paused-restore.py"))
+        application = {"spec": {"syncPolicy": {"automated": {"enabled": False}}}}
+        clients = [{"metadata": {"name": name, "generation": 1}, "spec": {"replicas": 0},
+                    "status": {"observedGeneration": 1}} for name in helper["CLIENTS"]]
+        clients[0]["spec"]["replicas"] = 1
+        with patch.dict(helper["RELEASE"], read_json=unittest.mock.Mock(
+                side_effect=[application, {"items": clients}])):
+            with self.assertRaisesRegex(SystemExit, "stopped"):
+                helper["snapshot"]()
 
     def test_old_restore_does_not_accept_fresh_backup(self):
         restore = copy.deepcopy(RESTORE)

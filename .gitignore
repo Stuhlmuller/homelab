@@ -131,3 +131,10 @@ IaC/homelab/**/terragrunt.values *.hcl
 /IaC/homelab/us-west-2/apps/media-backup/
 /scripts/ci/media-backup-test.py
 /scripts/config/harbor-media-backup-images.json
+
+# Retired standalone deployments
+/.github/workflows/mastodon-public-dns.yml
+/.github/workflows/octelium-private-kubernetes-apply.yml
+/.github/workflows/openclaw-enterprise-startup.yml
+/.github/workflows/openclaw-enterprise-operations.yml
+/.github/workflows/platform-maintenance.yml

@@ -10,8 +10,6 @@ sources:
     resource: repo://.github/workflows/harbor-native-chainguard-receipt.yml
   - id: openwiki-source-db6cf97d787f19eab7b1a68b
     resource: repo://.github/workflows/openclaw-enterprise-images.yml
-  - id: openwiki-source-02c6601e3ee1ac6a7a26e042
-    resource: repo://.github/workflows/openclaw-enterprise-operations.yml
   - id: openwiki-source-cd4f78e3208dc4d64a31699a
     resource: repo://builds/openclaw-enterprise/build-operator.sh
   - id: openwiki-source-53c124f58f39a2d917f17aaa
@@ -478,11 +476,7 @@ declare foundation and chart registration under a scoped AppProject with
 automatic sync, pruning, self-heal and retries disabled. Neither has been
 applied or synced. The candidate's
 placeholder administrator email, missing placement labels, and unfinished
-database/storage gates prevent activation. The
-[protected operations workflow](../../.github/workflows/openclaw-enterprise-operations.yml)
-offers fixed `full-sync`, `reconcile`, `stop`, `verification`, `restore` and
-`acceptance` stages. Its pinned stage helper calls the full-sync helper, but the
-committed `unselected` installation phase blocks sync before Kubernetes access.
+database/storage gates prevent activation. The standalone operations workflow has been retired.
 The staged [journal operator bundle](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw-enterprise-operator/README.md)
 declares a separate retained 1Gi local claim, scoped proof RBAC, and private
 network intent. It is not registered in active GitOps and has no static PV or
@@ -841,6 +835,14 @@ immediate first verification. Both paths restore a checksum-verified dump into
 disposable storage with a read-only backup mount and no production database
 claim or credentials. This is declared automation, not a fresh live recovery
 receipt. Its database checks do not establish media-file or stable-key recovery.
+
+While all three clients are stopped and Argo sync is manual, run
+`nix develop --command python3 -I scripts/mastodon-paused-restore.py`
+from a clean checkout of protected main. The
+[rehearsal](../../scripts/mastodon-paused-restore.py) runs the reviewed
+verifier as a separate Job with the backup mounted read-only. It checks the
+latest scheduled backup identity before and after the restore, reports the
+Job name and leaves the receipt available for 24 hours.
 
 SSM generates internal credentials and the bootstrap-only owner password.
 Google Workspace SMTP uses the protected fixed-slot injection workflow. Mounted

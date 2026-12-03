@@ -24,12 +24,6 @@ sources:
     resource: repo://.github/workflows/openclaw-enterprise-images.yml
   - id: openwiki-source-664c834cf8c51093d63fbef4
     resource: repo://.github/workflows/openclaw-enterprise-model-credential.yml
-  - id: openwiki-source-02c6601e3ee1ac6a7a26e042
-    resource: repo://.github/workflows/openclaw-enterprise-operations.yml
-  - id: openwiki-source-c0ca5e405a32db452e0a5896
-    resource: repo://.github/workflows/openclaw-enterprise-startup.yml
-  - id: openwiki-source-f85a2f83ac2451fd051bfc74
-    resource: repo://.github/workflows/platform-maintenance.yml
   - id: openwiki-source-885831275c8e751281369a80
     resource: repo://.github/workflows/terragrunt-plan.yml
   - id: openwiki-source-cd4f78e3208dc4d64a31699a
@@ -121,12 +115,6 @@ read-or-dry-run Policy for `kubernetes-api-ci`. Merging the source neither
 applies the catalog nor issues a plan token; the PR plan still reads its
 environment secret.
 
-The separate Octelium Private Kubernetes Apply dispatch verifies the selected
-`main` commit before the protected job. Its fixed helper rechecks current `main`
-immediately before each of two catalog writes; a failed lookup or newer commit
-stops the next write. The second write must report no changes. These source
-guards have not been exercised by a live dispatch in this update.
-
 An AzureAD stack, shared root, or plan-input change requires
 `AZUREAD_CLIENT_ID` and `AZUREAD_TENANT_ID` in `homelab-plan` plus a complete
 GitHub OIDC session. Missing inputs fail `Terragrunt Plan`. Restore the plan
@@ -180,38 +168,7 @@ protected job validates the owner-supplied OpenRouter key, then writes only the
 new Enterprise SSM parameter. It has not run because the key is not yet supplied;
 this source change does not activate Enterprise.
 
-The [Enterprise startup workflow](../../.github/workflows/openclaw-enterprise-startup.yml)
-is a separate protected, exact-current-`main` dispatch. After static checks
-and the production environment gate, its pinned script creates or attests only
-the versioned immutable Installation Secret from reviewed repository bytes.
-The create-only path does not register the dormant Application or run an Agent;
-the post-bootstrap installation-ID annotation and live Pod binding remain
-separate proof work.
-
-The [Enterprise operations workflow](../../.github/workflows/openclaw-enterprise-operations.yml)
-keeps legacy retention behind `legacy_stage` and reserves fixed
-`bind-installation`, `full-sync`, `reconcile`, `stop`, `verification`, `restore`
-and `acceptance` Enterprise selections. Select exactly one stage. Each protected
-job rechecks exact current `main` and shares a non-canceling production queue.
-The binding lane pins the reviewed binder and requires an owner-controlled 0600
-bootstrap service-key file; no hosted-runner delivery is declared. The other
-stages call a pinned [guard](../../scripts/ci/openclaw-enterprise-stage.sh).
-Its `full-sync` branch invokes the pinned
-[helper](../../scripts/ci/openclaw-enterprise-full-sync.sh), which rechecks current
-`main` after the final Argo sync and health readback; a forced-race fixture
-requires a blocked result when `main` advances during sync. The committed
-`unselected` installation phase blocks sync before Kubernetes access.
-`reconcile`, `stop`, and `verification` now call the pinned
-[one-shot Job dispatcher](../../scripts/ci/openclaw-enterprise-journal-operator.py)
-only after `journalOperator.enabled` is true. It rechecks current `main`,
-source and configuration identity, retained journal and bootstrap claim/PV
-identity, and prior Job state before a fresh Job per workflow attempt. The
-[operator bundle](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw-enterprise-operator/README.md)
-declares a local journal claim and scoped proof permissions but is absent from
-active GitOps; the disabled gate stops before Job creation. The hosted runner
-does not mount the private journal. `restore` and `acceptance` still exit before
-mutation pending separate recovery and owner-session proof. No Enterprise
-stage has passed live acceptance.
+The standalone OpenClaw Enterprise startup and operations workflows have been retired.
 
 For legacy `publish-archive`, the workflow reports fixed public pre-upload and
 post-upload phases while withholding private diagnostics. Run `39466313228`
@@ -266,43 +223,7 @@ defaults and environment, step shell or working-directory overrides, and
 eight-variable environment. This is source validation, not a live execution
 receipt.
 
-The separate [Platform Maintenance workflow](../../.github/workflows/platform-maintenance.yml)
-accepts fixed inspect, canary and upgrade stages only from the exact current
-`main` commit. It runs static checks before the protected job, rechecks the SHA
-before AWS credentials, and verifies the pinned stage helper before execution.
-The executor keeps activation and canary placement disabled until private
-recovery, image-publication and isolated-node evidence is available; no upgrade
-stage has run from this source change.
-
-The [workflow policy](../../policy/workflows.rego) accepts only manual
-`workflow_dispatch`, requires explicit empty workflow permissions, and pins both
-jobs' commands, actions, settings and private credential mapping. Regression
-tests reject an added reusable `workflow_call` trigger, run defaults, environment
-overrides, and custom shells that could bypass the reviewed commands. This is a
-source guard, not live readiness.
-
-The protected canary and firewall stages require a configured canary node and
-exact-current-main dispatch. Admission verifies private placement and
-adds the dedicated isolation taint before the selector label. It checks the
-cluster-wide label selector before mutation, immediately before labeling, and
-after the patch. A preflight conflict blocks mutation; a later conflict
-retains the taint and removes this Node's label. After the exact qualify →
-fixture-prune → firewall-prune commits, with unrelated merges allowed only when
-operational source and Nix flake inputs stay invariant, `ownership-capture`
-requires the live
-fixture namespace and all fixture workloads to be absent and stores a
-versioned private snapshot. `ownership-approve` requires the owner actor and
-an exact reviewed digest before it writes an immutable capture-run-specific
-receipt. `owned-cleanup` loads that receipt under current main and the
-original placement under the qualify SHA, then records a private attempt
-before deletion. Capture through release also require a complete node Pod
-list matching the reviewed system DaemonSet UIDs and validated cleanup Pod
-while it runs. A system Pod restart blocks this immutable placement path until
-separately reviewed recovery. Release verifies the same source chain and
-reviewed cleanup run, removes the label, waits for cleanup DaemonSet Pods to
-disappear cluster-wide, then rechecks that only reviewed system Pods remain
-before removing the taint. An incomplete inventory or changed Pod retains
-isolation.
+The standalone platform maintenance workflow has been retired.
 
 See [Validation Gates](../operations/validation-gates.md) and [GitOps Flow](../architecture/gitops-flow.md).
 
