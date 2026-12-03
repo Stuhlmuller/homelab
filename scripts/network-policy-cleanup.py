@@ -450,8 +450,7 @@ def require_firewall_removal_transition(evidence_sha, source_sha):
                 (path.startswith("docs/") and
                  (path.endswith(".md") or
                   (path.startswith("docs/evidence/") and path.endswith(".json")))) or
-                path in {"AGENTS.md", "README.md", "ONBOARDING.md",
-                         "THIRD_PARTY_NOTICES.md", "LICENSE"})
+                path in {"AGENTS.md", "README.md", "ONBOARDING.md", "LICENSE"})
 
     commits = command("git", "-C", str(ROOT), "rev-list", "--first-parent", "--reverse",
                       f"{evidence_sha}..{source_sha}").splitlines()
