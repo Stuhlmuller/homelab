@@ -6,6 +6,18 @@ The upstream guide defines first-pull caching and project routing. [Harbor Confi
 
 Each task uses a sequential ID. `[P]` marks work that can run alongside the other identified tasks after its dependencies pass. Paths are relative to the repository root unless linked locally.
 
+## Implementation checkpoint
+
+The implementation branch is stacked on [planning PR #2294](https://github.com/Stuhlmuller/homelab/pull/2294)
+at `240e13518e150ef18859ad4222f7b323e7d1735a`. Task T001 is pending under FR-007.
+
+Harbor Argo CD reported Healthy and Synced at `68b342bb8517dfb4fdfdc0384456499b051c7921` with the
+maintenance values still selected. Core, Registry and Jobservice each had zero desired replicas.
+The [PostgreSQL cutover PR #2272](https://github.com/Stuhlmuller/homelab/pull/2272) remains open.
+
+Resume T001 when the storage owner restores the normal Harbor sources and live recovery checks
+in [quickstart.md](quickstart.md) pass. Refresh the parent PR and deployed revision before proceeding.
+
 ## Phase 1 · Setup
 
 - [ ] T001 Verify the restored Harbor configuration, healthy Core, Registry, Jobservice and Trivy, successful normal PostSync and authenticated API access. Follow recovery in [quickstart.md](quickstart.md) and confirm the live sources match `IaC/homelab/us-west-2/apps/harbor/stack.hcl`. Begin implementation after recovery.
