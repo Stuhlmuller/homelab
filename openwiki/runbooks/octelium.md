@@ -95,6 +95,8 @@ registration. Argo CD then deletes its tracked resources. The Octelium runtime
 namespace and five cluster-role and binding pairs are tracked by the front-door
 Application for retirement. Genesis retains ownership of the live RBAC rules
 and binding subjects until teardown.
+The Cordium parent removes the bootstrap child first. Its existing finalizer
+cascades the child's tracked resources.
 The Cordium workspace namespace is retained during parent retirement so its
 existing claims remain bound, including local volumes with Delete reclaim
 policy. The parent also tracks the generated workspace ConfigMap without

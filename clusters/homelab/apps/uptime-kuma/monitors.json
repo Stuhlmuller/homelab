@@ -119,12 +119,10 @@
     },
     {
       "id": "cordium-bootstrap",
-      "lifecycle": "configuration-only",
-      "source": "clusters/homelab/apps/cordium/cordium-bootstrap-application.yaml",
-      "reason": "Declarative bootstrap/configuration owner; shared monitors cover its running child services, not configuration success.",
-      "monitorIds": [
-        "cordium-workloads"
-      ]
+      "lifecycle": "retired",
+      "source": "docs/octelium.md",
+      "reason": "Retired the bootstrap Application before retiring its Cordium parent.",
+      "monitorIds": []
     },
     {
       "id": "cordium-local-path-provisioner",
@@ -1041,8 +1039,7 @@
     "key": "cordium-workloads",
     "name": "cordium \u2014 workload health",
     "ownerAppIds": [
-      "cordium",
-      "cordium-bootstrap"
+      "cordium"
     ],
     "kind": "json-query",
     "target": {
