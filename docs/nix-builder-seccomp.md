@@ -22,8 +22,7 @@ preflight and the CI fixtures enforce that scope; this page adds no separate
 human approval or publication-release gate.
 
 1. Merge the profile, scoped operator helper, tests and this runbook through
-   normal signed protected PR checks/review. Update affected OpenWiki pages
-   through their native lifecycle in that PR.
+   normal signed protected PR checks/review.
 2. From a clean checkout of exact current main, validate then execute the
    helper separately on each eligible worker after coordinator release:
 

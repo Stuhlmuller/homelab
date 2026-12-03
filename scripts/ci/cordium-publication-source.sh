@@ -35,7 +35,7 @@ fi
 # Compare the complete tree except documentation prose. Keep all workflow,
 # build, transport, credentials, and signing inputs in the verification.
 if ! git diff --quiet --no-ext-diff --no-textconv --no-renames "$GITHUB_SHA" "$current_main" -- . \
-    ':(exclude,top)README.md' ':(exclude,top,glob)docs/**/*.md' ':(exclude,top,glob)openwiki/**/*.md'; then
+    ':(exclude,top)README.md' ':(exclude,top,glob)docs/**/*.md'; then
   echo 'Cordium publication inputs changed after dispatch. Dispatch again from current main.' >&2
   exit 1
 fi

@@ -240,9 +240,7 @@ trigger redelivery merely to validate ingress.
 
 - Legacy artifact cleanup on 2026-10-10 verified that the
   `grafana-alert-cleanup` Application and its retired monitoring resources were
-  absent before removing the empty source. Grafana runbook URLs and OpenClaw
-  instructions now use canonical `openwiki/` pages; the old redirects and their
-  validation fixtures were removed. Active migration helpers, state tombstones,
+  absent before removing the empty source. Active migration helpers, state tombstones,
   and rollback assets remain because they still support current operations.
 - Read-only `showmount -e 10.1.0.2` verified the QNAP `/homelab` export is
   allow-listed to the four Talos node IPs.

@@ -12,7 +12,7 @@ as SecureStrings using the AWS-managed `alias/aws/ssm` key. The root input
 AWS-managed key does not have a customizable customer key policy.
 
 Confidential historical recovery copies remain outside the repository. See
-[state encryption and recovery](../openwiki/operations/state-encryption.md).
+[state encryption and recovery](state-encryption.md).
 
 ## Placeholder Rules
 
@@ -863,7 +863,7 @@ Secrets can reconcile the new key. Parameter creation alone does not create a
 Harbor robot, grant a workload registry access, or change a node; wait for the
 Harbor PostSync bootstrap and the separately reviewed Talos path. See the
 [reader prerequisite](harbor-image-mirroring.md#mirror-reader-prerequisite) and
-[Harbor contract](../openwiki/operations/harbor-oci.md).
+[Harbor contract](harbor-image-mirroring.md).
 
 The protected native Chainguard receipt workflow has an inline AWS session
 policy for only `/homelab/harbor/robot-pull-password` and

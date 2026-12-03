@@ -102,7 +102,7 @@ def reconcile(token, tunnel, site, sha):
 
 def main(args):
     try:
-        if args not in ([], ['mastodon'], ['openwiki'], ['bazel-cache']):
+        if args not in ([], ['mastodon'], ['bazel-cache']):
             raise RuntimeError('Unsupported DNS site')
         site = args[0] if args else 'mastodon'
         sha = os.environ.get('VALIDATED_SHA', os.environ.get('GITHUB_SHA', ''))

@@ -81,28 +81,6 @@
             '';
           };
 
-          openwiki = pkgs.buildNpmPackage {
-            pname = "homelab-openwiki";
-            version = "0.7.0";
-            src = ./builds/openwiki;
-            npmDepsHash = "sha256-jz+cp/j9RCcW+v9idCrdvrXOOo5OXiBUSD26Ld1qQuk=";
-            dontNpmBuild = true;
-            nativeBuildInputs = [ pkgs.makeWrapper pkgs.patch ];
-            installPhase = ''
-              runHook preInstall
-              mkdir -p "$out/libexec/openwiki" "$out/bin"
-              cp -R node_modules "$out/libexec/openwiki/"
-              substituteInPlace "$out/libexec/openwiki/node_modules/openwiki/dist/ingestion/code-mode.js" \
-                --replace-fail '    await writeCodeModeAgentSnippets(cwd);' \
-                '    if (options.createWorkflow) await writeCodeModeAgentSnippets(cwd);'
-              patch -d "$out/libexec/openwiki/node_modules/openwiki" -p1 \
-                < ${./builds/openwiki/durable-coverage.patch}
-              makeWrapper ${pkgs.nodejs}/bin/node "$out/bin/openwiki" \
-                --add-flags "$out/libexec/openwiki/node_modules/openwiki/dist/cli/cli.js"
-              runHook postInstall
-            '';
-            meta.mainProgram = "openwiki";
-          };
           terragrunt = pkgs.stdenvNoCC.mkDerivation {
             pname = "terragrunt";
             version = terragruntVersion;
@@ -172,11 +150,6 @@
           };
         in
         {
-          openwiki = {
-            type = "app";
-            program = "${self.packages.${system}.openwiki}/bin/openwiki";
-            meta.description = "Run the pinned OpenWiki MCP with repository agent-policy preservation";
-          };
           validate = {
             type = "app";
             program = "${validate}/bin/validate";
@@ -249,13 +222,6 @@
               '';
         in
         rec {
-          openwiki-setup = pkgs.runCommand "homelab-openwiki-setup-test" {
-            nativeBuildInputs = [ pkgs.nodejs pkgs.git ];
-          } ''
-            node ${./scripts/ci/openwiki-package-test.mjs} ${self.packages.${system}.openwiki}
-            mkdir "$out"
-            printf 'passed\n' > "$out/result"
-          '';
           xerj-autoindex = pkgs.runCommand "homelab-xerj-autoindex-test" {
             nativeBuildInputs = [ pkgs.python3 self.packages.${system}.xerj ];
             __darwinAllowLocalNetworking = true;

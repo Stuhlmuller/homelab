@@ -22,7 +22,7 @@ Run the protected [Terragrunt Apply](../.github/workflows/terragrunt-apply.yml)
 with `argocd_app=litellm` and the exact current `expected_sha`. This applies
 the shared SSM reader grants before the Application registration. Check
 `ai/litellm-bedrock` ExternalSecret readiness, then verify the changed chat routes
-using the [gateway contract](../openwiki/architecture/ai-observability.md#bedrock-chat).
+using the [gateway contract](../clusters/homelab/apps/litellm/README.md).
 The operator unit also manages the public account model agreement for GPT‑6.2
 Sol. The gateway identity has inference permissions scoped to the declared
 models. To roll back a route, retain the account agreement and remove just
@@ -535,5 +535,5 @@ safe reconciliation or restore the broader direct-policy risk.
 `state-bucket-encryption` adopts the existing state bucket's encryption
 configuration and enables S3 Bucket Keys. It preserves the default KMS key,
 explicit backend KMS key, and SSE-C block. It never owns the bucket or objects.
-See [State encryption](../openwiki/operations/state-encryption.md)
+See [State encryption](state-encryption.md)
 for the focused plan/apply path, verification, and declarative rollback.

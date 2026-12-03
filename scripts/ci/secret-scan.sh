@@ -250,7 +250,6 @@ scan_paths=(
   IaC
   clusters
   docs
-  openwiki
   policy
   scripts
   AGENTS.md

@@ -54,12 +54,6 @@ spec:
               app: octelium
               octelium.com/component: ingress-dataplane
               octelium.com/component-type: cluster
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: openwiki
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: openwiki
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: bazel-cache

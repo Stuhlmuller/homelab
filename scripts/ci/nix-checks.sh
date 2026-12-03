@@ -28,7 +28,7 @@ nix build "${build_jobs[@]}" --print-build-logs --no-link --print-out-paths --no
   --option narinfo-cache-negative-ttl 0 \
   ".#checks.${system}.offline-tests" ".#checks.${system}.manifest-policy" \
   ".#checks.${system}.n8n-offline-tests" \
-  ".#checks.${system}.openwiki-setup" ".#checks.${system}.xerj-autoindex" 2>"$log" || status=$?
+  ".#checks.${system}.xerj-autoindex" 2>"$log" || status=$?
 cat "$log" >&2
 if grep -Eq 'ignoring (the client-specified setting|untrusted substituter)' "$log"; then
   echo 'Nix daemon rejected cache/sandbox policy. Use a trusted builder; these results are not publishable.' >&2

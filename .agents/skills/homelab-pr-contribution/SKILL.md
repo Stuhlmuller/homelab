@@ -5,10 +5,7 @@ description: Prepare a homelab fix, upgrade, or app change as a reviewable pull 
 
 # Homelab PR Contribution
 
-Inspect the owning source, callers, tests, and affected runbook. Consult
-[the task route](../../../openwiki/quickstart.md) when the user asks for wiki
-context or source inspection leaves an important architecture or dependency
-uncertainty. Keep desired state
+Inspect the owning source, callers, tests, and affected runbook. Keep desired state
 in the repository: `clusters/homelab/` for runtime resources, `IaC/` and
 `IaC/homelab/us-west-2/apps/<app>/terragrunt.stack.hcl` for registration, `IaC/terragrunt-catalog/modules/` for typed
 infrastructure, and `.talos/` for Talos patches. Do not edit generated
@@ -21,17 +18,13 @@ for a new Application, [Terragrunt](../terragrunt-workflows/SKILL.md) for IaC,
 upgrade that needs a new mirror digest requires a separate catalog PR and
 successful publication before its consuming PR merges.
 
-Run the focused tests and [validation gates](../../../openwiki/operations/validation-gates.md)
+Run the focused tests and [validation gates](../../../docs/validation-runbook.md)
 for the touched surface: render and policy checks for Kubernetes, format and
 plan for IaC, strict validation for Talos, and the relevant script fixture for
 code. Run the repository static gate when available; record any unavailable
 gate. Check `git diff --check` and inspect the final diff for secret material.
 
-Update the workload runbook and affected OpenWiki context when the
-change alters operations, contracts, or topology. Follow
-[wiki maintenance](../../../openwiki/operations/wiki-maintenance.md) and the
-repository's authored-page policy. Do not hand-edit generated Claims, indexes,
-provenance, or run state.
+Update the workload runbook when the change alters operations, contracts, or topology.
 
 Create a signed conventional commit and a PR with a conventional title. Include
 the reason, affected path, validation evidence, and rollout or rollback

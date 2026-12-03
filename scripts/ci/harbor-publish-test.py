@@ -3125,7 +3125,7 @@ class CordiumPublicationSource(PublicationSourceFixture):
         result = self.verify()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.commit("docs/guide.md", "updated prose")
-        self.commit("openwiki/runbooks/guide.md", "updated runbook")
+        self.commit("docs/runbooks/guide.md", "updated runbook")
         result = self.verify()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.git(self.checkout, "rev-parse", "HEAD").strip(), self.sha)

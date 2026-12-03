@@ -93,7 +93,7 @@ class PeerTests(unittest.TestCase):
             "octelium.com/component-type": "cluster",
         })
         self.assertEqual(dataplane["to"], [
-            octelium, peer("openwiki", labels={"app.kubernetes.io/name": "openwiki"}),
+            octelium,
             {"podSelector": {"matchLabels": {"app.kubernetes.io/name": "bazel-cache"}}},
         ])
 
@@ -105,14 +105,8 @@ class PeerTests(unittest.TestCase):
             "istio-ingressgateway.istio-system.svc.cluster.local:443",
             "octelium-api-ingressgateway.istio-system.svc.cluster.local:443",
             "octelium-ingress-dataplane.octelium.svc.cluster.local:8080",
-            "openwiki.openwiki.svc.cluster.local:8080",
             "bazel-cache.octelium-public.svc.cluster.local:8080",
         })
-        self.assertEqual([route for route in config["ingress"]
-                          if route.get("hostname") == "openwiki.stinkyboi.com"], [{
-            "hostname": "openwiki.stinkyboi.com",
-            "service": "http://openwiki.openwiki.svc.cluster.local:8080",
-        }])
         self.assertEqual(len([rule for rule in egress if rule["ports"] == [
             {"protocol": "TCP", "port": 443}]]), 1)
         self.assertEqual(len([rule for rule in egress if rule["ports"] == [

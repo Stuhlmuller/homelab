@@ -56,7 +56,7 @@ public prerequisites and external secret material are available. Temporary stage
 bootstrap MUST explain the reason and path back to a single apply. Changes MUST follow
 the ownership boundaries in [AGENTS.md](../../AGENTS.md): `.talos/` for Talos,
 Kubernetes app and cluster directories for runtime resources, `IaC/` for infrastructure,
-`docs/` for guides, `openwiki/` for cross-cutting knowledge, and `scripts/` for operator
+`docs/` for guides and `scripts/` for operator
 helpers. Clear ownership keeps setup repeatable and changes easy to locate.
 
 ### VI. Consistent Formatting
@@ -93,8 +93,6 @@ AWS SSM Parameter Store, and external-secrets form the current declared stack. N
 workloads and platform dependencies MUST use the existing repository patterns or explain
 a deliberate change. Nomad, Ansible, and host-bootstrap assumptions MUST NOT be
 reintroduced without an intentional codebase change and documentation of its reason.
-Generated OpenWiki pages MUST NOT be hand-edited; follow the repository OpenWiki policy
-when cross-cutting knowledge needs updating.
 
 ## Delivery and Review Gates
 

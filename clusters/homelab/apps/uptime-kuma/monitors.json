@@ -246,7 +246,7 @@
     {
       "id": "kiali",
       "lifecycle": "retired",
-      "source": "openwiki/workloads/application-notes.md",
+      "source": "docs/rollback-argocd-apps.md",
       "reason": "Retired with its operator. The workload monitor is paused to retain its history.",
       "monitorIds": [
         "kiali-workloads"
@@ -407,9 +407,9 @@
     },
     {
       "id": "openwiki",
-      "lifecycle": "active",
-      "source": "IaC/homelab/us-west-2/apps/openwiki/stack.hcl",
-      "reason": "Public OpenWiki viewer; monitor Nginx readiness for the generated snapshot.",
+      "lifecycle": "retired",
+      "source": "docs/rollback-argocd-apps.md",
+      "reason": "Retired viewer. Its monitor is paused to preserve history.",
       "monitorIds": [
         "openwiki-workloads"
       ]
@@ -2808,7 +2808,7 @@
     "intervalSeconds": 60,
     "timeoutSeconds": 10,
     "retries": 1,
-    "enabled": true,
+    "enabled": false,
     "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
     "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
     "sourceSignals": [

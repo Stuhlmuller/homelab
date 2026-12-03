@@ -7,8 +7,8 @@ unverified until an actual post-session wakeup completes authorized work.
 
 ## Baseline
 
-The repository already separates [Terragrunt registration and Argo delivery](../openwiki/architecture/gitops-flow.md),
-uses [Nix](../flake.nix), and provides [specialist skills](../openwiki/operations/agent-workflows.md).
+The repository already separates [Terragrunt registration and Argo delivery](ci-cd.md),
+uses [Nix](../flake.nix), and provides [specialist skills](autonomous-task-lifecycle.md).
 The [apply workflow](../.github/workflows/terragrunt-apply.yml) checks exact current
 `main`, serializes production applies, and uses a protected environment.
 These are source-confirmed controls, not proof of successful live execution.
@@ -62,7 +62,7 @@ has explicit activation/recovery gates. Preserve those gates and deferred work.
 | --- | --- | --- | --- |
 | Existing #1795/#1796 delivery work | **Adapt**; preserve owner and continuation mechanism | Existing infrastructure | Disabled runner, stale claim, lost event; prove post-session recovery |
 | Scoped issue and lifecycle skill | **Adopt**; required issue-form fields, durable evidence and next action | Small documentation surface | Fields do not validate truth or grant authority; verify evidence at each stage |
-| Existing skills and OpenWiki | **Adapt**; link focused runbooks | Existing checks; no new store | Stale instructions; source and live evidence remain authoritative |
+| Existing skills and runbooks | **Adapt**; link focused runbooks | Existing checks; no new store | Stale instructions; source and live evidence remain authoritative |
 | GitHub concurrency and IaC locks | **Adapt**; reuse existing write lanes | No new lock service | Pending events replaced; claims across hosts need explicit coordination |
 | Exact revision and functional verification | **Adopt**; deterministic checks plus service-specific probe | Small verifier and fixtures | Healthy wrong revision or broken user path; reject uncertainty |
 | Spec Kit upgrade / additional hooks | **Defer**; keep existing planning workflow | Migration and extension testing | New upstream APIs cannot be assumed installed |
