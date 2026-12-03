@@ -467,7 +467,11 @@ restored the versioned upload before its private final receipt. The separate
 succeeded at 2026-10-23 09:52 UTC against publication reference
 `9f64b56a15c8a1c1b81606e0fa751157b09f47fb/39501240221`. It fetched the
 exact archived versions and rechecked full local/NAS tree content, both SQLite
-databases and required historical backups. The new Enterprise recovery set and
+databases and required historical backups. Archive verification and fresh
+restore preparation compare the stored archive identity with the original
+contract. They independently verify the live stopped Deployment generation,
+its ReplicaSets, backup jobs, and source volume bindings before and after the
+restore. The new Enterprise recovery set and
 compatible legacy boot remain unverified; keep all retained claims. Later
 `publish-archive` retries `39700564687` and
 `39908653791` used the publication ID as a source worker ID and failed before
