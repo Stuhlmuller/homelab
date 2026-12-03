@@ -38,7 +38,7 @@ spec:
         - /usr/bin/python3
         - /bootstrap/bootstrap.py
         - reconcile
-        resources:
+        resources: &reconcileResources
           requests:
             cpu: 10m
             memory: 64Mi
@@ -51,7 +51,7 @@ spec:
             drop:
             - ALL
           readOnlyRootFilesystem: true
-        volumeMounts:
+        volumeMounts: &bootstrapMounts
         - name: local-config
           mountPath: /config
         - name: bootstrap
@@ -97,47 +97,20 @@ spec:
         - /usr/bin/python3
         - /bootstrap/bootstrap.py
         - prepare-deluge
-        resources:
-          requests:
-            cpu: 10m
-            memory: 64Mi
-          limits:
-            cpu: 250m
-            memory: 128Mi
+        resources: *reconcileResources
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
             drop:
             - ALL
           readOnlyRootFilesystem: true
-        volumeMounts:
-        - name: local-config
-          mountPath: /config
-        - name: bootstrap
-          mountPath: /bootstrap
-          readOnly: true
-        - name: tmp
-          mountPath: /tmp
-        - name: sonarr-config
-          mountPath: /arr/sonarr
-          readOnly: true
-        - name: radarr-config
-          mountPath: /arr/radarr
-          readOnly: true
-        - name: credentials
-          mountPath: /credentials
+        volumeMounts: *bootstrapMounts
       - name: read-deluge-credential
         image: harbor.stinkyboi.com/mirror/docker.io/library/postgres:70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa@sha256:70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa
         command:
         - /bin/sh
         - /credentials/query.sh
-        resources:
-          requests:
-            cpu: 10m
-            memory: 64Mi
-          limits:
-            cpu: 250m
-            memory: 128Mi
+        resources: *reconcileResources
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
