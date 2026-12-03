@@ -857,9 +857,7 @@ observations below retain their original dates.
 - **Status:** mitigated; automatic approval expiry pending
 - **Area:** CI/CD
 - **Evidence:** GitHub issue #781 records that push-triggered production jobs
-  accumulated behind `homelab-production` review. The push path now runs only
-  `.github/workflows/terragrunt-apply-request.yml`, which cancels stale request
-  checks and prints an exact-SHA dispatch command. The protected apply is
+  accumulated behind `homelab-production` review. The protected apply is
   dispatch-only and rechecks current `main` before credentials or live work.
 - **Risk:** GitHub's native environment and concurrency queue cannot expire an
   approval-waiting job against a strict SLA or safely distinguish it from an

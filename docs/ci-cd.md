@@ -57,9 +57,6 @@ prose does not change pipeline behavior.
   Core runtime checks. Each check runs for its own inputs and shared flake
   or workflow changes. All three run on `main` pushes and when PR scope is
   unavailable.
-- `Terragrunt Apply Request` runs after every change lands on `main` and prints
-  the exact dispatch command for that push.
-  It has no production environment, stored secrets, or OIDC permission.
 - The `Terragrunt Apply` workflow starts only through `workflow_dispatch` with the exact
   current `main` SHA. It runs [Deployment Checks](../.github/workflows/deployment-checks.yml)
   before it enters the
@@ -101,8 +98,8 @@ Terragrunt and Release runs are exempt from supersession. Terragrunt static
 checks can start for each PR revision while the preceding live plan runs.
 Protected live plans still queue per PR. Terragrunt Apply and release
 publication queue jobs behind their existing locks. GitHub allows up to 100
-pending entries per concurrency group with `queue: max`. Terragrunt Apply Request runs
-independently. GitHub manages scheduling for Code Quality scans.
+pending entries per concurrency group with `queue: max`.
+GitHub manages scheduling for Code Quality scans.
 
 ## Release publication
 

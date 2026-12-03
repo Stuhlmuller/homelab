@@ -1153,7 +1153,6 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/octelium-rscstore-backup.yml:backup' \
     '.github/workflows/octelium-rscstore-backup.yml:static-policy' \
     '.github/workflows/release.yml:release' \
-    '.github/workflows/terragrunt-apply-request.yml:request' \
     '.github/workflows/terragrunt-apply.yml:static-policy' \
     '.github/workflows/terragrunt-apply.yml:terragrunt-apply' \
     '.github/workflows/terragrunt-plan.yml:plan-scope' \
@@ -1230,7 +1229,6 @@ done <<'EOF'
 .github/workflows/n8n-paired-checkpoint.yml a62c86a206a11ed7c09170ed73d978b181b415ad88b06862b6942ae82764fb89
 .github/workflows/octelium-rscstore-backup.yml 1f872bf88b1fb342e066cb8cc50b919bb9069ce58a305a30059824c635402f60
 .github/workflows/release.yml a409bab29dfef722cf3bf76cb0f379f4927c3875e6923ea1c0d9b65dbb76b95a
-.github/workflows/terragrunt-apply-request.yml 0dbfe8ce2f5900c5b40120f880b678166fd601869fd97996d5e29ef8ee2c0f7c
 .github/workflows/terragrunt-apply.yml 68e08b59a047d1cf779aff0c48e29b30b38d23c93983ea7c1689e4d141a802c2
 .github/workflows/terragrunt-plan.yml a9deec729fd86bfa1c8974517f3f916facff7a86c5cc4194a6983da14f81681f
 .github/workflows/validate.yml b00c6505b8ed11f4e3140533959caf694f43ae6842ecba4858a1756d3d2d7538
@@ -1394,27 +1392,6 @@ done <<'EOF'
 scripts/ci/harbor-native-chainguard-receipt-import.py 3bb5541f181af9d8945ea5be68ecccaf9d7a1a1dc9b432d45a0f52e241af4c3e
 scripts/ci/harbor-native-chainguard-receipt.py aa0f770ca2d3ca4184d609581f11fb828d28a1c0e219cedbf744cbb5caad5380
 EOF
-yq -o=json '.' .github/workflows/terragrunt-apply-request.yml |
-  jq -e '
-    (.on | keys) == ["push"] and
-    .on.push == {"branches": ["main"]} and
-    .permissions == {} and
-    .env == null and
-    (.jobs | keys) == ["request"] and
-    .concurrency == null and
-    .jobs.request.concurrency == null and
-    .jobs.request.environment == null and
-    .jobs.request.env == null and
-    .jobs.request.permissions == null and
-    (.jobs.request | tostring | contains("secrets") | not) and
-    (.jobs.request.permissions["id-token"] == null) and
-    (.jobs.request.steps | length) == 1 and
-    .jobs.request.steps[0].name == "Show Exact Apply Command" and
-    .jobs.request.steps[0].env.REQUEST_SHA == "${{ github.sha }}" and
-    (.jobs.request.steps[0].run |
-      contains("gh workflow run terragrunt-apply.yml --repo ${GH_REPO} --ref main -f expected_sha=${REQUEST_SHA}") and
-      contains("${GITHUB_STEP_SUMMARY}"))
-  ' >/dev/null
 yq -o=json '.' .github/workflows/terragrunt-apply.yml |
   jq -e '
     [.jobs["terragrunt-apply"].steps[] | select(.name == "Run Live Terragrunt Apply")] as $live_apply |
