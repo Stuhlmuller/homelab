@@ -4,10 +4,6 @@ title: "Source Map"
 description: "Maps wiki topics to canonical guides, operational runbooks, and source ownership."
 tags: [knowledge-base, source-map]
 sources:
-  - id: openwiki-source-e82cbcffb5df1a3ee146efb1
-    resource: repo://.cordium/runner-pool.json
-  - id: openwiki-source-a793a7dd08d0dc13de84207b
-    resource: repo://.github/workflows/cordium-runner-publish.yml
   - id: openwiki-source-a1af3dbae268cb4278427934
     resource: repo://.github/workflows/harbor-native-chainguard-receipt.yml
   - id: openwiki-source-23ac5bc03d1cee79a72b06af
@@ -134,7 +130,7 @@ desired state.
 | `.github/workflows/harbor-native-chainguard-receipt.yml` and `scripts/ci/harbor-native-chainguard-receipt.py` | [Native Chainguard receipt](operations/harbor-oci.md), [validation gates](operations/validation-gates.md#harbor-oci-rollout) |
 | `docs/networking-tailnet-ingress.md` | [Tailnet And App Ingress](runbooks/tailnet-ingress.md) |
 | `docs/octelium.md` | [Octelium](runbooks/octelium.md) |
-| `clusters/homelab/apps/octelium-enterprise/capture-stage/`, `scripts/octelium-rscstore-capture.py`, and `scripts/ci/octelium-rscstore-capture-test.py` | [Dormant resource-store capture](architecture/storage-and-state.md), [offline and activation gates](operations/validation-gates.md#dormant-octelium-resource-store-capture) |
+| `scripts/octelium-rscstore-capture.py` and `scripts/ci/octelium-rscstore-capture-test.py` | [Retained resource-store archive validation](architecture/storage-and-state.md) |
 | `docs/examples/octelium/homelab-services.yaml`, `scripts/openclaw-enterprise-access.py`, and `scripts/ci/openclaw-enterprise-access-test.py` | [Staged Enterprise console and redirect catalog](runbooks/octelium.md#openclaw-enterprise-access-staging), [private native routes](runbooks/tailnet-ingress.md#route-boundaries) |
 | `scripts/octelium-entra-oidc.sh` | [Immutable Entra identity bindings](architecture/secrets-and-identity.md) |
 | `IaC/terragrunt-catalog/modules/entra-owner-mail/` | [Retired owner-mail PATCH](architecture/secrets-and-identity.md) |

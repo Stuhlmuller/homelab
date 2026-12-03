@@ -4,22 +4,16 @@ title: "Runtime Isolation"
 description: "Current Pod Security and Istio boundaries, plus dormant firewall-only kube-router NetworkPolicy prerequisites and canary gates."
 tags: ["runbook", "security", "kubernetes"]
 sources:
-  - id: openwiki-source-d9e93037542f56be8db8a431
-    resource: repo://clusters/homelab/apps/cordium-bootstrap/generated-networkpolicies.json
   - id: openwiki-source-3f6d0b26d6634f9dca554267
     resource: repo://clusters/homelab/apps/harbor/networkpolicy.yaml
   - id: openwiki-source-259f9ac5704d0293a7850944
     resource: repo://clusters/homelab/apps/mastodon/namespace.yaml
   - id: openwiki-source-a953c7d60cd7a8fdea7b14bd
     resource: repo://clusters/homelab/apps/mastodon/networkpolicy.yaml
-  - id: openwiki-source-06c51d450592da5906a7761d
-    resource: repo://clusters/homelab/apps/octelium-enterprise/generated-networkpolicies.json
   - id: openwiki-source-eb9ba8868bbd263b0cd40e71
     resource: repo://clusters/homelab/apps/octelium-public/configmap.yaml
   - id: openwiki-source-92921fc2790f07b9b1a48bd3
     resource: repo://clusters/homelab/apps/octelium-public/networkpolicy.yaml
-  - id: openwiki-source-f8f5d3b6cb788d6762c27993
-    resource: repo://clusters/homelab/apps/octelium/generated-networkpolicies.json
   - id: openwiki-source-9cb199d7fd0a511b7c7d689f
     resource: repo://clusters/homelab/apps/openclaw-enterprise-foundation/namespace.yaml
   - id: openwiki-source-1765d2b8de68537c36f7221e
@@ -252,7 +246,7 @@ PodList alone cannot order older
 persisted writes. This source-owned operation and its backup, outage, and
 live checks are not implemented; activation remains blocked.
 
-[The read-only Octelium Service inventory](../../scripts/network-policy-octelium-service-inventory.py)
+[The read-only Octelium Service inventory](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/scripts/network-policy-octelium-service-inventory.py)
 checks complete Service, Pod, and EndpointSlice lists against the 24 emergency
 Deployment selectors. It records Service identities and Ready Pod target UIDs,
 not endpoint addresses, and keeps admission unproven. The dated 25/29 counts
@@ -286,11 +280,11 @@ renders and real traffic remain unqualified. A 2026-10-20 read-only cluster
 inventory counted 66 live policies: 17 Genesis-managed and 49 Argo-owned.
 All 49 Argo-owned specs matched their rendered repository sources; this is
 source convergence, not traffic or enforcement qualification.
-The [Cordium expected-spec fixture](../../clusters/homelab/apps/cordium-bootstrap/generated-networkpolicies.json)
+The [Cordium expected-spec fixture](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/clusters/homelab/apps/cordium-bootstrap/generated-networkpolicies.json)
 binds three complete policy shapes to pinned `v0.12.7` constructors. The
-[Octelium expected-spec fixture](../../clusters/homelab/apps/octelium/generated-networkpolicies.json)
+[Octelium expected-spec fixture](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/clusters/homelab/apps/octelium/generated-networkpolicies.json)
 binds four Genesis policies to pinned `v0.35.0` constructors. The
-[Enterprise fixture](../../clusters/homelab/apps/octelium-enterprise/generated-networkpolicies.json)
+[Enterprise fixture](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/clusters/homelab/apps/octelium-enterprise/generated-networkpolicies.json)
 binds the remaining ten. All 17 complete expected specs are now source-bound;
 pinned generator-binary renders remain unverified. The pinned `ws-main` and
 `svc-upstream` constructors hardcode all-port public IPv4 and IPv6 egress

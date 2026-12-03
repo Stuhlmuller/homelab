@@ -682,30 +682,12 @@ candidate validation first; do not edit the live PVC manually. See the
 [Enterprise README](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/octelium-enterprise/README.md)
 and the prior [WAL quarantine change](https://github.com/Stuhlmuller/homelab/commit/28b6d7cf8).
 
-The Enterprise Application uses selective sync so an inspector-only change
-can leave the in-sync store Deployment untouched.
-
-The resource-store capture inspector is declared from
-`clusters/homelab/apps/octelium-enterprise/capture-stage/`. Observe it Ready
-before a separate GitOps fence reduces only
-`octeliumee-rscstore` to zero replicas. The source-owned capture helper requires
-Argo CD Synced at the exact main revision, bound PVC/PV UIDs, a complete
-namespaced PodList without another claim mount, and stable whole-PVC tar hashes
-before and after transfer. It includes any current WAL, dated quarantines and
-recovery markers. `scripts/application-backup.py` then publishes both archive
-parts and the private capture receipt to the existing versioned application
-backup bucket; exact-version readback and isolated file extraction are required
-before recovery review. The proof command itself fetches fresh S3 versions;
-local receipt files alone do not qualify. This is a prepared path, not a
-deployed backup or a DuckDB reopen proof. No WAL file is changed or store
-writer resumed by this stage. See the [workload runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/octelium-enterprise/README.md#dormant-resource-store-capture-stage).
-
-The Octelium resource-store capture workflow is retired as part of the
-cluster cutover. Existing archives and receipts remain in the versioned
-application backup bucket under `applications/octelium-rscstore/`. The
-shared archive tooling can still verify the exact S3 versions of retained
-captures. The independent PostgreSQL backup continues until Octelium storage
-retires.
+Octelium retirement removed the stopped-writer capture tooling and its cluster
+inspector. The archived [capture design](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/openwiki/architecture/storage-and-state.md)
+describes the former writer fence. The shared backup tooling and its
+[archive verifier](../../scripts/octelium-rscstore-capture.py) can still
+validate retained receipts and prove isolated extraction of exact S3 versions.
+The retired PostgreSQL backup and its NFS data remain available for recovery.
 
 AFFiNE Redis deliberately disables AOF and RDB persistence and uses node-local
 `emptyDir` storage, matching the upstream deployment's ephemeral Redis model.
@@ -1148,7 +1130,7 @@ native cluster shuts down. The existing Retain reclaim policy preserves
 backing volumes, including the PostgreSQL backup claim's former volume.
 Application retirement has no S3 backup-payload deletion step.
 
-The [Octelium storage policy](../../clusters/homelab/apps/octelium-storage/networkpolicy.yaml)
+The [Octelium storage policy](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/clusters/homelab/apps/octelium-storage/networkpolicy.yaml)
 limits PostgreSQL backup egress to CoreDNS and the PostgreSQL pod.
 PostgreSQL and Redis serve inbound clients without initiating egress.
 
