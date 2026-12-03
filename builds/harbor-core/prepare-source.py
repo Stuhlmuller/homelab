@@ -38,7 +38,6 @@ def prepare(destination):
     if len(patches) != 4:
         raise ValueError("expected committed regression, repair, dependency and Distribution v3 patches")
     for patch in patches:
-        subprocess.run(["git", "apply", "--check", str(patch)], cwd=destination / "upstream", check=True)
         subprocess.run(["git", "apply", str(patch)], cwd=destination / "upstream", check=True)
     shutil.copyfile(recipe / "Dockerfile", destination / "Dockerfile")
     print("Prepared pinned Harbor core with duplicate-reference regressions and repair")
