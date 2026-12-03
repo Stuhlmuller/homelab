@@ -91,13 +91,7 @@ spec:
     - server: https://kubernetes.default.svc
       namespace: nofx
     - server: https://kubernetes.default.svc
-      namespace: octelium-client
-    - server: https://kubernetes.default.svc
-      namespace: octelium
-    - server: https://kubernetes.default.svc
       namespace: octelium-public
-    - server: https://kubernetes.default.svc
-      namespace: octelium-storage
     - server: https://kubernetes.default.svc
       namespace: openwiki
     - server: https://kubernetes.default.svc
