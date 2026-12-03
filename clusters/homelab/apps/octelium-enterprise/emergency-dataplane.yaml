@@ -792,7 +792,7 @@ spec:
     spec:
       automountServiceAccountToken: false
       nodeSelector:
-        kubernetes.io/hostname: acer
+        kubernetes.io/hostname: zimaboard-0
       securityContext:
         runAsNonRoot: true
         runAsUser: 3454
@@ -895,7 +895,7 @@ spec:
     spec:
       automountServiceAccountToken: false
       nodeSelector:
-        kubernetes.io/hostname: acer
+        kubernetes.io/hostname: zimaboard-0
       securityContext:
         runAsNonRoot: true
         runAsUser: 3454

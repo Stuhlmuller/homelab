@@ -302,6 +302,11 @@ their required digest-pinned managed sidecars; Cordium gets a bounded writable
 the measured Auth API and admin API managed containers, which request 384 MiB
 and are capped at 512 MiB.
 
+During retirement, the AFFiNE and Argo CD fallback proxies run on
+`zimaboard-0` to free 128 MiB of requested memory on `acer` for LiteLLM
+rollouts. Their native proxies stay on `zimaboard-1` and serve while each
+fallback reschedules. Both Services keep their existing selectors.
+
 The 24 temporary service-proxy Pods intentionally use only the primary
 Kubernetes network. The ingress Envoy resolves their existing Kubernetes
 Services, and Vigil listens on all Pod interfaces. Attaching Octelium's
