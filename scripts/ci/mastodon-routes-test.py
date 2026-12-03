@@ -92,8 +92,9 @@ class Routes(unittest.TestCase):
         ], input=rendered, text=True))
         by_name = {r["metadata"]["name"]: r for r in resources}
         backup = by_name["mastodon-initial-backup-v1"]
-        verify = by_name["mastodon-restore-verification-v2"]
+        verify = by_name["mastodon-restore-verification-v3"]
         scheduled = by_name["mastodon-restore-verification"]
+        self.assertNotIn("kubernetes.io/hostname", verify["spec"]["template"]["spec"].get("nodeSelector", {}))
         self.assertEqual(verify["spec"], scheduled["spec"]["jobTemplate"]["spec"])
         self.assertEqual(scheduled["spec"]["schedule"], "35 3 * * *")
         self.assertEqual(scheduled["spec"]["timeZone"], "America/Los_Angeles")

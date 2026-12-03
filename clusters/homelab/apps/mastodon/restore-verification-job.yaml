@@ -1,7 +1,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: mastodon-restore-verification-v2
+  name: mastodon-restore-verification-v3
   namespace: mastodon
   labels:
     app.kubernetes.io/name: mastodon-restore-verification
