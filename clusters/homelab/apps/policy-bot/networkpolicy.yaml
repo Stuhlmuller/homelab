@@ -20,9 +20,6 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: istio-system
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: octelium-client
       ports:
         - protocol: TCP
           port: 8080
