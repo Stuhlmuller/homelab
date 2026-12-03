@@ -51,10 +51,9 @@ the NAS advertising both NFSv2 and NFSv3. Kubernetes does not need NFSv2.
 NFSv2 retirement remains open in [#868](https://github.com/Stuhlmuller/homelab/issues/868).
 First inventory all clients and establish a reviewed, repository-owned QNAP
 management path through Octelium or a documented emergency recovery route.
-The change must include verification and rollback before execution through
-that declared path; this runbook does not authorize a manual QTS protocol
-change. The narrow Renovate exception in [AGENTS.md](../AGENTS.md#safety-rules)
-covers only its dedicated volume and export.
+Include verification and rollback before any authorized protocol change.
+Renovate's separate [NAS setup](../AGENTS.md#safety-rules) covers its dedicated
+volume and export.
 
 Retain before/after `rpcinfo -p 10.1.0.2` evidence privately. Completion requires
 only the needed NFS versions advertised and all Kubernetes NFS workloads
