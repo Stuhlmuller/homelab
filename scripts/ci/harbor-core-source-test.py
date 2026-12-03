@@ -157,14 +157,31 @@ class SourceTests(unittest.TestCase):
                                              "archive_sha256": hashlib.sha256(data).hexdigest()}))
         return data
 
-    def test_verified_source_checks_every_patch_and_keeps_baseline(self):
+    def test_verified_source_applies_each_patch_and_keeps_baseline(self):
         data = self.archive()
         with patch.object(self.source.urllib.request, "urlopen", return_value=io.BytesIO(data)), \
                 patch.object(self.source.subprocess, "run") as commands:
             self.source.prepare(self.destination)
-        self.assertEqual(commands.call_count, 8)
+        self.assertEqual([call.args[0][:2] + [Path(call.args[0][2]).name]
+                          for call in commands.call_args_list],
+                         [["git", "apply", f"{index:04}.patch"] for index in range(1, 5)])
         self.assertTrue(all(call.kwargs["check"] for call in commands.call_args_list))
         self.assertEqual((self.destination / "homelab-build/original-manager.go").read_bytes(), b"original source\n")
+
+    def test_rejected_patch_leaves_applicable_hunk_untouched(self):
+        data = self.archive()
+        first_patch = self.contract.parent / "patches/0001.patch"
+        first_patch.write_text(
+            "--- a/src/pkg/artifact/manager.go\n+++ b/src/pkg/artifact/manager.go\n"
+            "@@ -1 +1 @@\n-original source\n+patched source\n"
+            "--- a/missing.go\n+++ b/missing.go\n"
+            "@@ -1 +1 @@\n-missing source\n+patched source\n"
+        )
+        with patch.object(self.source.urllib.request, "urlopen", return_value=io.BytesIO(data)), \
+                self.assertRaises(subprocess.CalledProcessError):
+            self.source.prepare(self.destination)
+        self.assertEqual((self.destination / "upstream/src/pkg/artifact/manager.go").read_text(), "original source\n")
+        self.assertFalse((self.destination / "Dockerfile").exists())
 
     def test_hash_mismatch_stops_before_extraction_or_patches(self):
         self.archive()
