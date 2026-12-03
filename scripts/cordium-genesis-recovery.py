@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fenced, one-shot retirement of a stranded Cordium bootstrap identity.
+"""Guarded Cordium and Octelium resource retirement.
 
 Default mode is read-only. --execute is reserved for an approved operator run
 from a clean checkout at the exact reviewed main commit.
@@ -26,6 +26,18 @@ TARGETS = (
 )
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\Z")
 SHA = re.compile(r"[0-9a-f]{40}\Z")
+RETAINED_PV_CLAIMS = {
+    ("octelium", "octelium-logstore"),
+    ("octelium", "octelium-metricstore"),
+    ("octelium", "octelium-rscstore"),
+    ("octelium-storage", "data-octelium-postgres-0"),
+    ("octelium-storage", "data-octelium-redis-0"),
+    ("octelium-storage", "octelium-postgres-backup"),
+}
+PV_PATH = "/api/v1/persistentvolumes"
+NFS_SERVER = "10.1.0.2"
+NFS_PROVISIONER = "k8s-sigs.io/qnap-nfs"
+NFS_CLASS = "nfs-default"
 
 
 def command(*args):
@@ -119,8 +131,10 @@ def proxy_request(socket_path, method, path, body=None):
         connection.close()
 
 
-def delete_with_uid(socket_path, path, uid, *, foreground=False):
+def delete_with_uid(socket_path, path, uid, *, foreground=False, resource_version=None):
     options = {"apiVersion": "meta.k8s.io/v1", "kind": "DeleteOptions", "preconditions": {"uid": uid}}
+    if resource_version is not None:
+        options["preconditions"]["resourceVersion"] = resource_version
     if foreground:
         options["propagationPolicy"] = "Foreground"
     body = json.dumps(options).encode()
@@ -136,7 +150,7 @@ def verify_absent(socket_path, path):
         if status != 200:
             raise ValueError("Kubernetes object verification failed")
         time.sleep(1)
-    raise ValueError("A bootstrap identity resource remains after guarded deletion")
+    raise ValueError("A retired resource remains after guarded deletion")
 
 
 def proxy_start():
@@ -245,9 +259,119 @@ def retire_octelium_default(argv):
     print("Default Octelium bootstrap Job, owned Pods and ServiceAccount are absent.")
 
 
+def retained_pv_receipt(entries):
+    if not isinstance(entries, list) or len(entries) != len(RETAINED_PV_CLAIMS):
+        raise ValueError("A receipt for all six Octelium NFS volumes is required")
+    reviewed = {}
+    claims = set()
+    uids = set()
+    for entry in entries:
+        entry = entry if isinstance(entry, dict) else {}
+        name = entry.get("pv")
+        uid = entry.get("pv_uid")
+        claim = entry.get("claim")
+        if not isinstance(claim, dict):
+            raise ValueError("The volume receipt lacks a claim identity")
+        namespace, claim_name, claim_uid = (claim.get(key) for key in ("namespace", "name", "uid"))
+        if (not all(isinstance(value, str) for value in (name, uid, namespace, claim_name, claim_uid))
+                or (namespace, claim_name) not in RETAINED_PV_CLAIMS or (namespace, claim_name) in claims
+                or not UUID.fullmatch(uid) or not UUID.fullmatch(claim_uid)
+                or name != f"pvc-{claim_uid}" or name in reviewed or uid in uids
+                or entry.get("reclaim") != "Retain" or entry.get("storage_class") != NFS_CLASS
+                or entry.get("nfs") != {"server": NFS_SERVER, "path": f"/homelab/{namespace}-{claim_name}-{name}"}):
+            raise ValueError("Unexpected Octelium NFS volume in the recovery receipt")
+        claims.add((namespace, claim_name))
+        uids.add(uid)
+        reviewed[name] = entry
+    return reviewed
+
+
+def retained_pv_targets(cluster_uid, reviewed):
+    if kubectl_json("get", "namespace", "kube-system")["metadata"]["uid"] != cluster_uid:
+        raise ValueError("Unexpected Kubernetes cluster")
+    if command("kubectl", "--request-timeout=20s", "get", "namespace/octelium", "namespace/octelium-storage",
+               "--ignore-not-found", "-o", "name").strip():
+        raise ValueError("Octelium storage namespaces remain")
+    if command("kubectl", "--request-timeout=20s", "-n", "argocd", "get", "application",
+               "octelium-enterprise", "octelium-cluster", "octelium-storage",
+               "--ignore-not-found", "-o", "name").strip():
+        raise ValueError("Octelium storage owners remain")
+    pvcs = complete(kubectl_raw_json("/api/v1/persistentvolumeclaims"), "PersistentVolumeClaimList")
+    if any(pvc["spec"].get("volumeName") in reviewed for pvc in pvcs):
+        raise ValueError("A live claim still references a retired volume")
+
+    backing_paths = {(entry["nfs"]["server"], entry["nfs"]["path"]) for entry in reviewed.values()}
+    volumes = complete(kubectl_raw_json(PV_PATH), "PersistentVolumeList")
+    targets = []
+    for volume in volumes:
+        metadata, spec = volume["metadata"], volume["spec"]
+        name = metadata["name"]
+        claim = spec.get("claimRef", {})
+        claim_key = (claim.get("namespace"), claim.get("name"))
+        nfs = spec.get("nfs", {})
+        backing_path = (nfs.get("server"), nfs.get("path"))
+        if name not in reviewed:
+            if claim_key in RETAINED_PV_CLAIMS or backing_path in backing_paths:
+                raise ValueError("Another PV references a retired claim or NFS path")
+            continue
+        entry = reviewed[name]
+        version = metadata.get("resourceVersion")
+        if (metadata.get("uid") != entry["pv_uid"] or metadata.get("deletionTimestamp")
+                or not isinstance(version, str) or version in {"", "0"} or metadata.get("ownerReferences")
+                or set(metadata.get("finalizers", [])) - {"kubernetes.io/pv-protection"}
+                or metadata.get("annotations", {}).get("pv.kubernetes.io/provisioned-by") != NFS_PROVISIONER
+                or volume.get("status", {}).get("phase") != "Released"
+                or spec.get("persistentVolumeReclaimPolicy") != "Retain" or spec.get("storageClassName") != NFS_CLASS
+                or any(claim.get(key) != entry["claim"][key] for key in ("namespace", "name", "uid"))
+                or any(nfs.get(key) != entry["nfs"][key] for key in ("server", "path"))):
+            raise ValueError("A live PV differs from the reviewed Released Retain volume")
+        targets.append((name, metadata["uid"], version))
+    return sorted(targets)
+
+
+def retire_octelium_pvs(argv):
+    parser = argparse.ArgumentParser(description="Retire six Octelium Retain NFS volume records.")
+    parser.add_argument("expected_main_sha")
+    parser.add_argument("cluster_uid")
+    parser.add_argument("receipt")
+    parser.add_argument("--execute", action="store_true")
+    args = parser.parse_args(argv)
+    if not SHA.fullmatch(args.expected_main_sha) or not UUID.fullmatch(args.cluster_uid):
+        parser.error("expected main SHA and kube-system namespace UID are required")
+    source_guard(args.expected_main_sha)
+    with open(args.receipt, encoding="utf-8") as receipt:
+        reviewed = retained_pv_receipt(json.load(receipt))
+    targets = retained_pv_targets(args.cluster_uid, reviewed)
+    if not args.execute or not targets:
+        print(f"Released Octelium PV records matched: {len(targets)}.")
+        return
+
+    process, socket_path, private_dir = proxy_start()
+    try:
+        for index, (name, uid, version) in enumerate(targets):
+            source_guard(args.expected_main_sha)
+            if retained_pv_targets(args.cluster_uid, reviewed) != targets[index:]:
+                raise ValueError("The reviewed PV set changed during retirement")
+            path = f"{PV_PATH}/{name}"
+            delete_with_uid(socket_path, path, uid, resource_version=version)
+            verify_absent(socket_path, path)
+        if retained_pv_targets(args.cluster_uid, reviewed):
+            raise ValueError("Released Octelium PV records remain")
+    finally:
+        try:
+            process.terminate()
+            process.wait(timeout=5)
+        finally:
+            shutil.rmtree(private_dir)
+    print("All six Octelium PV records are absent.")
+
+
 def main():
     if sys.argv[1:2] == ["retire-octelium-default"]:
         retire_octelium_default(sys.argv[2:])
+        return
+    if sys.argv[1:2] == ["retire-octelium-pvs"]:
+        retire_octelium_pvs(sys.argv[2:])
         return
 
     parser = argparse.ArgumentParser(description=__doc__)

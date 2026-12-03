@@ -171,6 +171,45 @@ kubectl -n default get pods -o json | \
 
 Expect no Job or ServiceAccount names and `true` from the Pod check.
 
+### Released Octelium NFS volume records
+
+Before retiring Octelium storage, save a private recovery receipt for the six
+NFS volumes. Capture their Kubernetes volume and claim UIDs, NFS server and
+path, StorageClass, and reclaim policy. Keep this file outside the checkout and
+retain it after the Kubernetes records are gone.
+
+```sh
+umask 077
+receipt=$(mktemp "${TMPDIR:-/tmp}/octelium-volumes.XXXXXX")
+kubectl get pv -o json | jq -e '
+  [.items[] | select(.spec.claimRef.namespace == "octelium" or
+    .spec.claimRef.namespace == "octelium-storage") |
+   {pv: .metadata.name, pv_uid: .metadata.uid, claim: .spec.claimRef,
+    nfs: .spec.nfs, storage_class: .spec.storageClassName,
+    reclaim: .spec.persistentVolumeReclaimPolicy}]
+  | if length == 6 then . else error("Expected six Octelium volumes") end
+' >"$receipt"
+```
+
+After the native and storage Applications and namespaces are absent, run
+the existing recovery helper from clean, reviewed current `main`. The dry run
+accepts only the six reviewed Retain volumes in the Released phase and checks
+for other claims or PV records referencing them.
+
+```sh
+revision=$(git rev-parse HEAD)
+cluster_uid=$(kubectl get namespace kube-system -o jsonpath='{.metadata.uid}')
+python3 -I scripts/cordium-genesis-recovery.py retire-octelium-pvs \
+  "$revision" "$cluster_uid" "$receipt"
+```
+
+Expect six matches on the first pass. With the same receipt, add `--execute`
+to remove just the PV records. The helper rechecks each object and submits its
+UID and resource version as delete preconditions. Repeat the dry run and
+expect zero matches. Use the receipt to reconstruct PVs if recovery is needed.
+The NFS payloads stay on the export, and the Cordium storage is outside this
+cleanup scope. [Kubernetes Retain reclaim policy](https://kubernetes.io/docs/concepts/storage/persistent-volumes/#retain)
+
 ## OpenClaw Enterprise access staging
 
 The [reviewed catalog](../../docs/examples/octelium/homelab-services.yaml)
