@@ -25,7 +25,7 @@ sources:
   - id: openwiki-source-0937bc5dca6b0bf79ccdb46a
     resource: repo://clusters/homelab/apps/openclaw-enterprise-operator/rbac.yaml
   - id: openwiki-source-e26a7307e86732ce7e6a34b6
-    resource: repo://clusters/homelab/apps/traefik/routes.yaml
+    resource: repo://clusters/homelab/apps/traefik/route-config/routes.yaml
   - id: openwiki-source-4ca0ce872f200b18ae467a0e
     resource: repo://docs/arr-playback-policy.md
   - id: openwiki-source-df5b234ace5ca38a67ae3b6b
@@ -123,7 +123,7 @@ desired state.
 | `docs/image-automation.md` | [Image Automation](runbooks/image-automation.md) |
 | `docs/ci-cd.md` | [CI/CD](runbooks/ci-cd.md) |
 | `scripts/cordium-ci-retire.py` | [Native Cordium CI identity retirement](operations/validation-gates.md#cordium-remote-repository-gate) |
-| `clusters/homelab/apps/traefik/routes.yaml` | [Staged mesh ingress and callbacks](runbooks/tailnet-ingress.md) |
+| `clusters/homelab/apps/traefik/route-config/routes.yaml` | [Staged mesh ingress and callbacks](runbooks/tailnet-ingress.md) |
 | `.github/workflows/bulldozer-credential.yml`, and `IaC/homelab/us-west-2/apps/bulldozer/stack.hcl` | [Staged Bulldozer workload](workloads/inventory.md), [GitHub App secret contract](runbooks/secrets-aws-ssm.md#bulldozer-github-app), and [Funnel callback](runbooks/tailnet-ingress.md#route-boundaries) |
 | `clusters/homelab/platform/tailnet-dns/values.yaml`, and `IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl` | [Separate tailnet resolver ownership](runbooks/tailnet-ingress.md#cutover-utilities), [topology](architecture/cluster-topology.md#canonical-endpoints) |
 | `scripts/ci/tailnet-dns-test.py` | [DNS declaration checks](operations/validation-gates.md#tailnet-dns-resolver-handoff) |
