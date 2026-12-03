@@ -1011,8 +1011,7 @@ yq -o=json '.' .github/workflows/terragrunt-plan.yml |
     $provider_cache[0].env == null and
     ($plan_inputs | length) == 1 and
     $plan_inputs[0].env == {
-      "AWS_PLAN_ROLE_ARN": "${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB || secrets.AWS_ROLE_TO_ASSUME_HOMELAB }}",
-      "OCTELIUM_AUTH_TOKEN": "${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}"
+      "AWS_PLAN_ROLE_ARN": "${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB || secrets.AWS_ROLE_TO_ASSUME_HOMELAB }}"
     } and
     ($aws_credentials | length) == 1 and
     $aws_credentials[0].with["role-to-assume"] == "${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB || secrets.AWS_ROLE_TO_ASSUME_HOMELAB }}" and
@@ -1023,9 +1022,7 @@ yq -o=json '.' .github/workflows/terragrunt-plan.yml |
       "ARM_USE_OIDC": "true",
       "ARM_USE_CLI": "false",
       "ARM_USE_MSI": "false",
-      "ARM_TENANT_ID": "${{ secrets.AZUREAD_TENANT_ID }}",
-      "KUBE_API_SERVER_URL": "${{ env.KUBE_API_SERVER_URL }}",
-      "OCTELIUM_AUTH_TOKEN": "${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}"
+      "ARM_TENANT_ID": "${{ secrets.AZUREAD_TENANT_ID }}"
     } and
     ([.jobs["terragrunt-plan"].steps[] |
       .env.ARM_CLIENT_SECRET // empty] | length) == 0 and
@@ -1051,7 +1048,7 @@ gate_body_sha256="$(
     sha256sum |
     cut -d' ' -f1
 )"
-[[ "$scope_body_sha256" == "346f22d95cfc1b14b622a386d55d67c30d1934a908dd59312c468432e24b867a" ]] || {
+[[ "$scope_body_sha256" == "c65c5467d238fc2a2018d675d5595b17ea2812083e6cb9062552577a3236c6b4" ]] || {
   echo "Live-plan scope body changed; review it and update its exact security hash." >&2
   exit 1
 }
@@ -1233,8 +1230,8 @@ done <<'EOF'
 .github/workflows/n8n-paired-checkpoint.yml a62c86a206a11ed7c09170ed73d978b181b415ad88b06862b6942ae82764fb89
 .github/workflows/octelium-rscstore-backup.yml 1f872bf88b1fb342e066cb8cc50b919bb9069ce58a305a30059824c635402f60
 .github/workflows/release.yml a409bab29dfef722cf3bf76cb0f379f4927c3875e6923ea1c0d9b65dbb76b95a
-.github/workflows/terragrunt-apply.yml b01be0e0de151e73e8a38b470f5ffff2d503c7c3529b40430bf865b0cb30de2b
-.github/workflows/terragrunt-plan.yml 183f27618b894e6649119fae8a582348fb3289b86343b238c89bbed44d55c811
+.github/workflows/terragrunt-apply.yml 9de981cf33e0ebaa8b5608e7de1063b85e2fc4a409e138bd2c2b1cbc081fffc7
+.github/workflows/terragrunt-plan.yml 9410915ce9ed07c3927dc6f4c4095f49669526a96ef99ae28a1fdf41cd6583f7
 .github/workflows/validate.yml b00c6505b8ed11f4e3140533959caf694f43ae6842ecba4858a1756d3d2d7538
 EOF
 echo "::endgroup::"
@@ -1430,7 +1427,7 @@ yq -o=json '.' .github/workflows/terragrunt-apply.yml |
     .jobs["terragrunt-apply"].environment == {"name": "homelab-production"} and
     ($live_apply | length) == 1 and
     ([.jobs["terragrunt-apply"].steps[] | select(.name == "Configure Kubernetes Credentials").env] ==
-      [{"OCTELIUM_AUTH_TOKEN": "${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}"}]) and
+      [null]) and
     $live_apply[0].env == {
       "ARM_CLIENT_ID": "${{ secrets.AZUREAD_CLIENT_ID }}",
       "ARM_USE_OIDC": "true",
