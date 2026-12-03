@@ -559,6 +559,13 @@
       ]
     },
     {
+      "id": "public-tunnel",
+      "lifecycle": "suspended",
+      "source": "clusters/homelab/apps/public-tunnel/deployment.yaml",
+      "reason": "Zero replicas until the shared Cloudflare tunnel handoff is ready.",
+      "monitorIds": []
+    },
+    {
       "id": "radarr",
       "lifecycle": "active",
       "source": "IaC/homelab/us-west-2/apps/radarr/stack.hcl",
