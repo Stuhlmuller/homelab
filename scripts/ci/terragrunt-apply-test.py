@@ -70,6 +70,12 @@ units = {
     "IaC/homelab/us-west-2/apps/uptime-kuma/argocd": "repair",
 }
 unit = units.get(cwd, cwd)
+retired_units = config.get("retired_units", {})
+
+def retirement_app(name):
+    return {"apiVersion": "argoproj.io/v1alpha1", "kind": "Application", "metadata": {
+        "name": name, "namespace": "argocd", "finalizers": ["resources-finalizer.argocd.argoproj.io"],
+    }}
 
 def event(name):
     with (root / "calls.jsonl").open("a") as log:
@@ -144,13 +150,37 @@ if tool == "git":
         if config.get("inventory_error"):
             print('unit "partial" {\n  path = "live/argocd-apps/partial"\n}')
             sys.exit(23)
-        pass  # Both fixture revisions have no deleted units.
+        if args[1] == "base:IaC/terragrunt.stack.hcl":
+            for name in retired_units:
+                print(f'unit "{name}" {{\n  path = "live/argocd-apps/{name}"\n}}')
     elif args[:2] == ["diff", "--name-only"]:
         pass
     else:
         unexpected()
 elif tool == "kubectl":
-    if args == ["-n", "argocd", "get", "appproject",
+    if args[:3] == ["-n", "argocd", "get"] and args[3] == "application" and args[5:] == ["--ignore-not-found", "-o", "json"]:
+        name = args[4]
+        assert name in retired_units
+        event(f"retirement.{name}.live")
+        if name in config.get("retirement_live_apps", []):
+            print(json.dumps(retirement_app(name)))
+    elif args[:5] == ["--request-timeout=15s", "-n", "argocd", "get", "applications"]:
+        assert args[-3:] == ["--ignore-not-found", "-o", "name"]
+        event("retirement.dependencies")
+        for name in args[5:-3]:
+            if name in config.get("retirement_live_apps", []):
+                print("application.argoproj.io/" + name)
+    elif args == ["--request-timeout=15s", "get", "namespace", "octelium", "--ignore-not-found", "-o", "name"]:
+        event("retirement.namespace")
+        if config.get("octelium_namespace"):
+            print("namespace/octelium")
+    elif args[:2] == ["--request-timeout=15s", "-n"] and args[2] in ("octelium", "octelium-storage") and args[3:] == ["get", "pvc", "-o", "json"]:
+        event("retirement.claims")
+        print('{"items":[]}')
+    elif args == ["--request-timeout=15s", "get", "pv", "-o", "json"]:
+        event("retirement.volumes")
+        print('{"items":[]}')
+    elif args == ["-n", "argocd", "get", "appproject",
                 "homelab-workloads" if config["target"] in ("codex-cloud-signer", "adguard") else "homelab", "-o", "json"]:
         event("preflight.project")
         print(json.dumps(config["project"]))
@@ -255,6 +285,31 @@ elif tool == "terragrunt":
             assert command[2] == "-auto-approve"
         else:
             checked(Path(command[2]))
+    elif command[:2] == ["run", "--all"] and "--filter-allow-destroy" in command:
+        assert "--non-interactive" in command and "--filter-affected" in command
+        filters = [command[index + 1] for index, arg in enumerate(command) if arg == "--filter"]
+        name, = [name for name in retired_units if f"!./IaC/live/argocd-apps/{name}" not in filters]
+        unit = f"retirement.{name}"
+        path = Path(command[command.index("--out-dir") + 1]) / "@main" / "IaC/live/argocd-apps" / name / "tfplan.tfplan"
+        tail = command[command.index("--") + 1:]
+        if tail == ["plan", "-refresh=false", "-no-color"]:
+            event(unit + ".plan")
+            changes = []
+            if retired_units[name]:
+                app = retirement_app(name)
+                changes.append({"address": "kubernetes_manifest.this", "mode": "managed", "type": "kubernetes_manifest",
+                                "change": {"actions": ["delete"], "before": {"manifest": app, "object": app}}})
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps({"unit": unit, "resource_changes": changes}))
+            plan_json = Path(command[command.index("--json-out-dir") + 1]) / path.relative_to(path.parents[5]).with_suffix(".json")
+            plan_json.parent.mkdir(parents=True)
+            plan_json.write_bytes(path.read_bytes())
+        elif tail == ["apply", "-no-color"]:
+            plan_json = path.parents[5].parent / "json" / path.relative_to(path.parents[5]).with_suffix(".json")
+            assert Path(str(plan_json) + ".checked").read_text() == hashlib.sha256(path.read_bytes()).hexdigest()
+            event(unit + ".apply")
+        else:
+            unexpected()
     elif command[:2] == ["run", "--all"]:
         filters = [command[index + 1] for index, arg in enumerate(command) if arg == "--filter"]
         assert filters and all(target.startswith("./") for target in filters)
@@ -394,6 +449,7 @@ class TerragruntApplyTest(unittest.TestCase):
                            "RUNNER_TEMP": str(root), "APPLY_BASE_SHA": "base",
                            "APPLY_HEAD_SHA": "head", "GITHUB_EVENT_NAME": "workflow_dispatch",
                            "TERRAGRUNT_ARGOCD_APP": target,
+                           "TERRAGRUNT_RETIRE_ARGOCD_APP": config.get("retire_app", ""),
                            "TERRAGRUNT_EXISTING_ARGOCD_ONLY": config.get("existing_argocd_only", "false"),
                            "TERRAGRUNT_REPAIR_ARGOCD_APP_STATE": repair,
                            "TERRAGRUNT_APPLICATION_BACKUP_STORAGE": scope}
@@ -450,7 +506,58 @@ class TerragruntApplyTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(events, ["generate"])
 
-    def test_failed_deleted_inventory_stops_full_apply_before_writes(self):
+    def test_full_apply_waits_for_explicit_retirement_without_advancing_base(self):
+        cluster = "octelium-cluster"
+        enterprise = "octelium-enterprise"
+        affected = [f"IaC/live/argocd-apps/{app}" for app in (cluster, enterprise)]
+        affected.append("IaC/homelab/us-west-2/apps/fleet/argocd")
+        for retired_units, live in (({cluster: False, enterprise: True}, []),
+                                    ({cluster: False, enterprise: False}, [cluster])):
+            with self.subTest(retired_units=retired_units, live=live):
+                result, events = self.run_apply(target="", without_azuread=True, affected_units=affected,
+                                               retired_units=retired_units, retirement_live_apps=live)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Full apply requires completed named retirement", result.stderr)
+                self.assertFalse(any(event.endswith(".apply") or event.endswith(".import") for event in events), events)
+
+        result, events = self.run_apply(target="", without_azuread=True,
+                                       affected_units=affected, retired_units={cluster: False, enterprise: False})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f"retirement.{cluster}.live", events)
+        self.assertIn(f"retirement.{enterprise}.live", events)
+        self.assertEqual([event for event in events if event.endswith(".apply")], ["apps.apply"])
+
+    def test_named_retirement_checks_live_foreground_prerequisites_before_write(self):
+        blocked = {
+            "cordium": ["cordium-bootstrap"],
+            "octelium-cluster": ["cordium", "octelium", "octelium-enterprise"],
+            "octelium-enterprise": ["cordium"],
+            "octelium-storage": ["octelium-cluster", "octelium-enterprise"],
+        }
+        for app, dependencies in blocked.items():
+            scope = dict(target="", without_azuread=True, retire_app=app, retired_units={app: True},
+                         affected_units=[f"IaC/live/argocd-apps/{app}"])
+            for dependency in dependencies:
+                with self.subTest(app=app, dependency=dependency):
+                    result, events = self.run_apply(**scope, retirement_live_apps=[app, dependency])
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("requires completed foreground deletion of:", result.stderr)
+                    self.assertIn("retirement.dependencies", events)
+                    self.assertFalse(any(event.endswith(".apply") for event in events), events)
+            if app == "cordium":
+                continue
+            result, events = self.run_apply(**scope, retirement_live_apps=[app])
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertLess(events.index("retirement.dependencies"), events.index(f"retirement.{app}.apply"))
+
+        app = "octelium-storage"
+        result, events = self.run_apply(target="", without_azuread=True, retire_app=app, retired_units={app: True},
+                                       affected_units=[f"IaC/live/argocd-apps/{app}"],
+                                       retirement_live_apps=[app], octelium_namespace=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("requires the native namespace to be absent", result.stderr)
+        self.assertNotIn(f"retirement.{app}.apply", events)
+
         result, events = self.run_apply(target="", inventory_error=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertNotIn("No deleted Terragrunt units", result.stdout)

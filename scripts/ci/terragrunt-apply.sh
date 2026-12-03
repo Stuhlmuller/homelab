@@ -51,12 +51,12 @@ exclude_other_affected_units() {
 
 destroy_deleted_terragrunt_units() {
   local retire_app="${1:-}"
-  local guarded_app live_app
+  local guarded_app live_app require_empty
   local deleted_units=()
   local deleted_unit_paths
   local unit_dir source_dir plan_dir plan_file json_file index
   local -a exclusions
-  local source_dirs=() plan_dirs=()
+  local apply_units=() source_dirs=() plan_dirs=()
 
   echo "::group::Discover deleted Terragrunt units"
   if ! deleted_unit_paths="$(terragrunt_deleted_unit_paths)"; then
@@ -89,8 +89,6 @@ destroy_deleted_terragrunt_units() {
       echo "AzureAD credentials are required for deleted AzureAD units." >&2
       return 1
     fi
-    source_dirs+=("$source_dir")
-    plan_dirs+=("$plan_dir")
     plan_file="${plan_dir}/binary/@main/${source_dir}/tfplan.tfplan"
     json_file="${plan_dir}/json/@main/${source_dir}/tfplan.json"
 
@@ -106,7 +104,14 @@ destroy_deleted_terragrunt_units() {
     fi
     conftest test --policy "${repo_root}/policy" --output github "$json_file" || return 1
     guarded_app="$retire_app"
-    if [[ "$unit_dir" == IaC/live/argocd-apps/kiali ]]; then
+    require_empty=false
+    if [[ "$unit_dir" == IaC/live/argocd-apps/* ]] &&
+      terragrunt_app_requires_explicit_retirement "${unit_dir##*/}"; then
+      guarded_app="${unit_dir##*/}"
+      if [[ -z "$retire_app" ]]; then
+        require_empty=true
+      fi
+    elif [[ "$unit_dir" == IaC/live/argocd-apps/kiali ]]; then
       guarded_app=kiali
     elif [[ "$unit_dir" == IaC/live/argocd-apps/media-backup ]]; then
       guarded_app=media-backup
@@ -117,24 +122,35 @@ destroy_deleted_terragrunt_units() {
       if [[ "$guarded_app" == kiali && -n "$live_app" ]]; then
         terragrunt_kiali_teardown_complete || return 1
       fi
-      if ! terragrunt_retired_argocd_app_plan "$guarded_app" "${live_app:-null}" "$json_file"; then
-        echo "Retirement plan must delete only the selected Application with cascading deletion enabled." >&2
+      if ! terragrunt_retired_argocd_app_plan "$guarded_app" "${live_app:-null}" "$json_file" "$require_empty"; then
+        if [[ "$require_empty" == true ]]; then
+          echo "Full apply requires completed named retirement of $guarded_app before advancing the apply base." >&2
+        else
+          echo "Retirement plan must delete only the selected Application with cascading deletion enabled." >&2
+        fi
         return 1
       fi
     fi
     echo "::endgroup::"
+    if [[ "$require_empty" == true ]]; then
+      continue
+    fi
+    apply_units+=("$unit_dir")
+    source_dirs+=("$source_dir")
+    plan_dirs+=("$plan_dir")
   done
 
   for index in "${!source_dirs[@]}"; do
-    echo "::group::Deleted Terragrunt unit state destroy: ${deleted_units[index]}"
+    echo "::group::Deleted Terragrunt unit state destroy: ${apply_units[index]}"
     verify_current_main_commit
-    if [[ "${deleted_units[index]}" == IaC/live/argocd-apps/media-backup ]]; then
+    if [[ "${apply_units[index]}" == IaC/live/argocd-apps/media-backup ]]; then
       terragrunt_reconcile_media_owners || return 1
       verify_current_main_commit
     fi
-    case "${deleted_units[index]}" in
+    case "${apply_units[index]}" in
       IaC/live/argocd-apps/*)
-        terragrunt_retirement_storage_preserved "${deleted_units[index]##*/}" || return 1
+        terragrunt_retirement_dependencies_absent "${apply_units[index]##*/}" || return 1
+        terragrunt_retirement_storage_preserved "${apply_units[index]##*/}" || return 1
         ;;
     esac
     exclude_other_affected_units "${source_dirs[index]}"

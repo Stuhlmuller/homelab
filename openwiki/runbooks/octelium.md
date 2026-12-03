@@ -104,6 +104,16 @@ namespace is retained and its claims have no owner references or Cordium
 tracking. Enterprise, front-door, and storage deletion checks that the
 affected claim volumes have the `Retain` reclaim policy. Verify the namespace
 and claims after retirement.
+
+Full apply stops before writing while a retired Cordium or Octelium
+registration has an outstanding destroy plan or live Application. Run
+`retire_argocd_app` for each unit. A full apply can advance its deployment
+baseline once those units have no changes and no live Application. The named
+Cordium retirement waits for its bootstrap child. Enterprise retirement waits
+for Cordium. Native Octelium retirement waits for Cordium, the client bridge,
+and Enterprise. Storage retirement waits for the native and Enterprise
+Applications and the Octelium namespace.
+
 See the [Terragrunt Apply workflow](../../.github/workflows/terragrunt-apply.yml).
 
 ## OpenClaw Enterprise access staging

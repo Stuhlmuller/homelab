@@ -397,6 +397,38 @@ terragrunt_kiali_teardown_complete() {
   fi
 }
 
+terragrunt_app_requires_explicit_retirement() {
+  case "$1" in
+    cordium|octelium|octelium-enterprise|octelium-cluster|octelium-storage|octelium-public) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+terragrunt_retirement_dependencies_absent() {
+  local app="$1"
+  local remaining
+  local -a prerequisites
+  case "$app" in
+    cordium) prerequisites=(cordium-bootstrap) ;;
+    octelium-cluster) prerequisites=(cordium octelium octelium-enterprise) ;;
+    octelium-enterprise) prerequisites=(cordium) ;;
+    octelium-storage) prerequisites=(octelium-cluster octelium-enterprise) ;;
+    *) return 0 ;;
+  esac
+  if ! remaining="$(kubectl --request-timeout=15s -n argocd get applications "${prerequisites[@]}" --ignore-not-found -o name)" ||
+    [[ -n "$remaining" ]]; then
+    echo "Retirement of $app requires completed foreground deletion of: ${prerequisites[*]}." >&2
+    return 1
+  fi
+  if [[ "$app" == octelium-storage ]]; then
+    if ! remaining="$(kubectl --request-timeout=15s get namespace octelium --ignore-not-found -o name)" ||
+      [[ -n "$remaining" ]]; then
+      echo "Octelium storage retirement requires the native namespace to be absent." >&2
+      return 1
+    fi
+  fi
+}
+
 terragrunt_retirement_storage_preserved() {
   local app="$1"
   local namespace claims
@@ -446,8 +478,9 @@ terragrunt_retired_argocd_app_plan() {
   local app="$1"
   local live_app="$2"
   local plan="$3"
+  local require_empty="${4:-false}"
 
-  jq -e --arg app "$app" --argjson live "$live_app" '
+  jq -e --arg app "$app" --argjson live "$live_app" --argjson require_empty "$require_empty" '
     def identity:
       .apiVersion == "argoproj.io/v1alpha1" and .kind == "Application" and
       .metadata.namespace == "argocd" and .metadata.name == $app;
@@ -457,6 +490,7 @@ terragrunt_retired_argocd_app_plan() {
     .resource_changes // [] |
     if length == 0 then
       $live == null
+    elif $require_empty then false
     else
       length == 1 and
       (.[0] |
