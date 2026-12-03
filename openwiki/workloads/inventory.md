@@ -658,13 +658,11 @@ namespaces. The source of truth is `docs/runtime-isolation.md` plus the
 - `affine` uses namespace default-deny, gateway-only server access, and
   service-account-only database/cache access.
 - `ai` uses a namespace default-deny policy and explicit inbound allows for the
-  Istio gateway path used by Octelium service proxies to LiteLLM, Multica, and
-  OpenClaw, the Octelium connector principal reserved for future served
-  upstreams, Alertmanager to reach OpenClaw `/hooks/agent`, and OpenClaw to
-  reach LiteLLM.
-- `automation` currently restricts `n8n` workload access to the Istio gateway,
-  the Octelium client bridge, and n8n's own service account for authenticated
-  self-API calls; the reviewed public n8n and Policy Bot callback hosts forward
+  Istio gateway path to LiteLLM, Multica, and OpenClaw, Alertmanager to reach
+  OpenClaw `/hooks/agent`, and OpenClaw to reach LiteLLM.
+- `automation` restricts `n8n` workload access to the Istio gateway, Traefik,
+  and n8n's own service account for authenticated self-API calls. The reviewed
+  public n8n and Policy Bot callback hosts forward
   through the `octelium-public` tunnel into that gateway instead of directly
   to the workloads. `n8n-postgres` has a NetworkPolicy that documents n8n-only
   database access, but the current flannel CNI does not enforce NetworkPolicy
@@ -672,7 +670,7 @@ namespaces. The source of truth is `docs/runtime-isolation.md` plus the
   database source-identity validation still need live validation after rollout.
 - `monitoring` restricts Grafana, Prometheus, Alertmanager, and
   kube-state-metrics by service account. Homepage allows the Istio gateway,
-  Traefik and the Octelium connector. Homepage reads opted-in Kubernetes
+  and Traefik. Homepage reads opted-in Kubernetes
   Ingresses. Its configuration lists the Istio and Traefik file-provider apps
   so Argo CD can finish syncing without load-balancer status for catalog
   links. The Prometheus operator
