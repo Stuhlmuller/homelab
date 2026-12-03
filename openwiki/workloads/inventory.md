@@ -842,6 +842,14 @@ disposable storage with a read-only backup mount and no production database
 claim or credentials. This is declared automation, not a fresh live recovery
 receipt. Its database checks do not establish media-file or stable-key recovery.
 
+While all three clients are stopped and Argo sync is manual, run
+`nix develop --command python3 -I scripts/mastodon-paused-restore.py`
+from a clean checkout of protected main. The
+[rehearsal](../../scripts/mastodon-paused-restore.py) runs the reviewed
+verifier as a separate Job with the backup mounted read-only. It checks the
+latest scheduled backup identity before and after the restore, reports the
+Job name and leaves the receipt available for 24 hours.
+
 SSM generates internal credentials and the bootstrap-only owner password.
 Google Workspace SMTP uses the protected fixed-slot injection workflow. Mounted
 files, `OnChange` ExternalSecrets and subPath consumers require declared refresh
