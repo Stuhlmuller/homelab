@@ -157,3 +157,7 @@ IaC/homelab/**/terragrunt.values *.hcl
 
 # Retired Cordium bootstrap Application
 /clusters/homelab/apps/cordium/cordium-bootstrap-application.yaml
+
+# Retired Octelium resource-store backup workflow
+/.github/workflows/octelium-rscstore-backup.yml
+/scripts/ci/octelium-rscstore-backup.sh
