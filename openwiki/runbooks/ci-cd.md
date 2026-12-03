@@ -117,6 +117,9 @@ Terragrunt uses GitHub OIDC to enroll in Tailscale. Kubernetes impersonates
 the job's scoped identity through the operator API proxy. The plan verifies
 read and dry-run access plus the live-write admission denial. Protected apply
 verifies the separate administration identity.
+The protected AFFiNE, Langfuse PostgreSQL, and n8n checkpoint workflows use
+the same administration identity and verify it before opening their capture
+or recovery paths.
 
 An AzureAD stack, shared root, or plan-input change requires
 `AZUREAD_CLIENT_ID` and `AZUREAD_TENANT_ID` in `homelab-plan` plus a complete

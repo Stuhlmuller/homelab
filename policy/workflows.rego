@@ -107,7 +107,7 @@ deny contains msg if {
 deny contains msg if {
 	live_homelab_workflow
 	not approved_tailnet_harbor_mirror
-	not approved_tailnet_terragrunt
+	not approved_tailnet_kubernetes_workflow
 	not workflow_step_env_has("OCTELIUM_AUTH_TOKEN")
 	name := object.get(input, "name", "<unnamed workflow>")
 	msg := sprintf("workflow %q touches live homelab access but does not provide an Octelium clientless access token", [name])
@@ -116,7 +116,7 @@ deny contains msg if {
 deny contains msg if {
 	live_homelab_workflow
 	not approved_tailnet_harbor_mirror
-	not approved_tailnet_terragrunt
+	not approved_tailnet_kubernetes_workflow
 	value := workflow_env_value("KUBE_API_SERVER_URL")
 	value != "https://kubernetes-api-ci.stinkyboi.com"
 	name := object.get(input, "name", "<unnamed workflow>")
@@ -1320,10 +1320,13 @@ deny contains "Cilium route preflight requires the exact reviewed read-only prod
 	not approved_cilium_route_preflight
 }
 
-approved_tailnet_terragrunt if {
+approved_tailnet_kubernetes_workflow if {
 	expected := {
 		"Terragrunt Plan": "3ea394df24c80debc1ec202e552466cc6b0449270dab21549cf8bdb9fc4d3a66",
 		"Terragrunt Apply": "4dd63a105a4f7c0966cc759e6028c2c3acd70244e36d65801ac03b106fb1f6f3",
+		"AFFiNE Paired Checkpoint": "7dce0d76b25f69600134b3a5472363641281a0d3ef4eb138cfb58a1c01b9cfaf",
+		"Langfuse PostgreSQL Checkpoint": "7aaa734e26e21a2cc1ec5f82b9acbd7b5363ca754657485ed7251992638163f9",
+		"n8n Paired Checkpoint": "7dc5805e3323f8502c5e65d53091ea8daad341569ea7a274c2ba3ebe6f986039",
 	}
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
@@ -1336,5 +1339,5 @@ deny contains "Tailnet workflow access requires an exact reviewed workflow contr
 	not approved_platform_maintenance
 	not approved_tailnet_octelium_catalog
 	not approved_cilium_route_preflight
-	not approved_tailnet_terragrunt
+	not approved_tailnet_kubernetes_workflow
 }
