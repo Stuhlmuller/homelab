@@ -408,7 +408,8 @@ inputs = {
       initial_value = local.placeholder
     }
     "/homelab/octelium/bazel-cache-writer-password" = {
-      description = "Writer password for the Homelab Bazel remote cache."
+      description   = "Retired Bazel cache writer credential retained as an IaC state tombstone."
+      reader_access = false
       generated = {
         length = 48
       }

@@ -314,7 +314,7 @@ retain registry blobs together with Harbor database/encryption-key backups.
 
    `image_scope` accepts only `all`, `fleet`, `bazarr`, `mastodon`, `traefik`,
    `dns`, `litellm`, `prometheus`, `immich`, `uptime-kuma`, `adguard`, `cilium`, `kagent`, `chainguard`, `harbor`, `renovate`,
-   `image-updater-canary`, `bazel-cache`, `home-assistant`, `homepage`, `affine`,
+   `image-updater-canary`, `home-assistant`, `homepage`, `affine`,
    `argocd`, `cleanuparr`, or `maintainerr`; no image,
    digest, inventory path, or destination can be supplied by the caller.
    `scripts/config/harbor-traefik-images.json` selects the pinned public Traefik

@@ -28,9 +28,12 @@ def exercise(site, desired, records, count=None):
         if method == 'GET':
             assert path.endswith('?name=' + desired['name'] + '&per_page=100')
             return {'result': records, 'result_info': {'total_count': len(records) if count is None else count}}
-        assert payload == desired
         assert path.startswith('/zones/' + 'a' * 32 + '/dns_records')
         writes.append((method, path))
+        if method == 'DELETE':
+            assert payload is None
+            return {'result': {'id': path.rsplit('/', 1)[-1]}}
+        assert payload == desired
         return {'result': desired}
 
     with patch.object(dns, 'api', side_effect=api), patch.object(dns.credential, 'validate_context'):
@@ -45,10 +48,18 @@ def exercise(site, desired, records, count=None):
 for site, other in [('mastodon', 'openwiki'), ('openwiki', 'mastodon'), ('bazel-cache', 'mastodon')]:
     desired = {'type': 'CNAME', 'name': f'{site}.stinkyboi.com', 'content': TUNNEL + '.cfargotunnel.com',
                'proxied': True, 'ttl': 1, 'comment': f'homelab-{site}-public'}
-    assert exercise(site, desired, [])[1] == [('POST', '/zones/' + 'a' * 32 + '/dns_records')]
-    assert exercise(site, desired, [desired])[1] == []
-    owned = {**desired, 'id': 'b' * 32, 'proxied': False}
-    assert exercise(site, desired, [owned])[1] == [('PUT', '/zones/' + 'a' * 32 + '/dns_records/' + 'b' * 32)]
+    path = '/zones/' + 'a' * 32 + '/dns_records'
+    owned = {**desired, 'id': 'b' * 32}
+    if site == 'bazel-cache':
+        assert exercise(site, desired, []) == (True, [])
+        assert exercise(site, desired, [owned]) == (True, [('DELETE', path + '/' + owned['id'])])
+        assert exercise(site, desired, [desired]) == (False, [])
+    else:
+        assert exercise(site, desired, []) == (True, [('POST', path)])
+        assert exercise(site, desired, [owned]) == (True, [])
+        assert exercise(site, desired, [{**owned, 'proxied': False}]) == (
+            True, [('PUT', path + '/' + owned['id'])]
+        )
     for records, count in [
         ([{**owned, 'type': 'A'}], None),
         ([{**owned, 'comment': f'homelab-{other}-public'}], None),
@@ -129,4 +140,4 @@ try:
     raise AssertionError('Redirect accepted')
 except RuntimeError:
     pass
-print('Public Tunnel DNS: create, idempotence, owned update, conflict refusal, and rollout checks passed')
+print('Public Tunnel DNS: create, idempotence, owned update and deletion, conflict refusal, and rollout checks passed')

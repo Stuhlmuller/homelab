@@ -650,6 +650,10 @@ follows reviewed Traefik routes and its Service annotation for all 29 current
 approved names; [public-record retirement](../specs/005-retire-public-app-dns/quickstart.md)
 selects only the 26 non-apex names from the original 27-name migration set.
 
+The [Mastodon Public DNS workflow](../.github/workflows/mastodon-public-dns.yml)
+reconciles fixed Cloudflare Tunnel hostnames. Its `bazel-cache` choice ensures
+the owned CNAME is absent after `octelium-public` syncs the route removal.
+
 ## Octelium Enterprise Package
 
 Octelium Enterprise comes from

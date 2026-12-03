@@ -168,7 +168,7 @@ jobs:
           else
             printf '%s\n' '{"url":"","publicKey":""}' >"$cache_policy"
           fi
-          nix run .#bazel-offline -- --policy "$cache_policy"
+          bash scripts/ci/nix-checks.sh --policy "$cache_policy"
 
       - name: Run Static Checks
         if: github.event_name == 'pull_request'
