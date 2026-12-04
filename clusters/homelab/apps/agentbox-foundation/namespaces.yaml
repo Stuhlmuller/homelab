@@ -1,0 +1,47 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: agentbox-pilot-a
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+  labels:
+    agentbox.dev/developer-boundary: pilot
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/audit-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: latest
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: agentbox-pilot-b
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+  labels:
+    agentbox.dev/developer-boundary: pilot
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/audit-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: latest
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: agentbox-storage
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+    homelab.rst.io/privileged-namespace-justification: >-
+      Dedicated Rancher local-path helpers need hostPath access to create and
+      remove AgentBox volumes on qualified pilot nodes. Developer identities
+      have no access to this namespace or its provisioner service account.
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/audit-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: latest

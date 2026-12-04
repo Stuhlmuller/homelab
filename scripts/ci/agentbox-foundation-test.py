@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""Check the staged AgentBox management, storage and network contracts.
+
+These are rendered-source checks, not live admission/CNI/Kata acceptance.
+"""
+
+import ipaddress
+import json
+import subprocess
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+FOUNDATION = ROOT / "clusters/homelab/apps/agentbox-foundation"
+PILOTS = ("agentbox-pilot-a", "agentbox-pilot-b")
+
+
+def documents(source):
+    return json.loads(subprocess.run(
+        ["yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=source,
+        text=True, capture_output=True, check=True,
+    ).stdout)
+
+
+class FoundationContract(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        rendered = subprocess.check_output(
+            ["kubectl", "kustomize", str(FOUNDATION)], text=True)
+        cls.objects = documents(rendered)
+        cls.resources = {
+            (item["kind"], item["metadata"].get("namespace", ""), item["metadata"]["name"]): item
+            for item in cls.objects
+        }
+
+    def resource(self, kind, name, namespace=""):
+        return self.resources[kind, namespace, name]
+
+    def test_no_box_or_storage_is_activated(self):
+        self.assertEqual(len(self.objects), len(self.resources))
+        self.assertFalse({item["kind"] for item in self.objects} & {
+            "Pod", "Deployment", "StatefulSet", "DaemonSet", "Job", "CronJob",
+            "PersistentVolumeClaim", "PersistentVolume", "Node", "Secret",
+        })
+        app = self.resource("Application", "agentbox-local-path-provisioner", "argocd")
+        self.assertEqual(app["spec"]["syncPolicy"], {
+            "automated": {"enabled": False, "prune": False, "selfHeal": False},
+            "syncOptions": ["CreateNamespace=false", "ServerSideApply=true"],
+            "retry": {"limit": 0},
+        })
+        self.assertNotIn("finalizers", app["metadata"])
+        stack = (ROOT / "IaC/homelab/us-west-2/apps/agentbox-foundation/stack.hcl").read_text()
+        for declaration in ("enabled  = false", "prune    = false", "selfHeal = false",
+                            "limit = 0", 'project = "agentbox-pilot"'):
+            self.assertIn(declaration, stack)
+
+    def test_each_identity_has_only_its_developer_namespace(self):
+        expected_rules = [
+            {"apiGroups": [""], "resources": ["pods"], "verbs": ["get", "list", "watch"]},
+            {"apiGroups": [""], "resources": ["pods/exec", "pods/portforward"], "verbs": ["get", "create"]},
+            {"apiGroups": [""], "resources": ["pods/log"], "verbs": ["get"]},
+            {"apiGroups": [""], "resources": ["services", "persistentvolumeclaims"],
+             "verbs": ["get", "list", "watch", "create", "patch", "update", "delete"]},
+            {"apiGroups": [""], "resources": ["events"], "verbs": ["get", "list", "watch"]},
+            {"apiGroups": ["apps"], "resources": ["statefulsets"],
+             "verbs": ["get", "list", "watch", "create", "patch", "update", "delete"]},
+        ]
+        for namespace in PILOTS:
+            with self.subTest(namespace=namespace):
+                subject = [{"kind": "ServiceAccount", "name": "agentbox-developer", "namespace": namespace}]
+                role = self.resource("Role", "agentbox-developer", namespace)
+                self.assertEqual(role["rules"], expected_rules)
+                binding = self.resource("RoleBinding", "agentbox-developer", namespace)
+                self.assertEqual(binding["subjects"], subject)
+                self.assertEqual(binding["roleRef"], {
+                    "apiGroup": "rbac.authorization.k8s.io", "kind": "Role", "name": "agentbox-developer"})
+                reader = f"{namespace}-namespace-reader"
+                self.assertEqual(self.resource("ClusterRole", reader)["rules"], [{
+                    "apiGroups": [""], "resources": ["namespaces"],
+                    "resourceNames": [namespace], "verbs": ["get"],
+                }])
+                cluster_binding = self.resource("ClusterRoleBinding", reader)
+                self.assertEqual(cluster_binding["subjects"], subject)
+                self.assertEqual(cluster_binding["roleRef"]["name"], reader)
+                for account in ("agentbox-developer", "agentbox-runtime"):
+                    self.assertFalse(self.resource("ServiceAccount", account, namespace)
+                                     ["automountServiceAccountToken"])
+        bindings = [item for item in self.objects if item["kind"] in {"RoleBinding", "ClusterRoleBinding"}]
+        self.assertEqual(len(bindings), 4)
+        self.assertTrue(all(subject["name"] == "agentbox-developer"
+                            for binding in bindings for subject in binding["subjects"]))
+
+    def test_host_access_exception_is_only_for_storage_helpers(self):
+        namespaces = [item for item in self.objects if item["kind"] == "Namespace"]
+        self.assertEqual({item["metadata"]["name"] for item in namespaces}, {*PILOTS, "agentbox-storage"})
+        for item in namespaces:
+            metadata = item["metadata"]
+            labels = metadata["labels"]
+            expected = "privileged" if metadata["name"] == "agentbox-storage" else "baseline"
+            self.assertEqual(labels["pod-security.kubernetes.io/enforce"], expected)
+            self.assertEqual(labels["pod-security.kubernetes.io/audit"], "restricted")
+            self.assertEqual(labels["pod-security.kubernetes.io/warn"], "restricted")
+        storage = self.resource("Namespace", "agentbox-storage")
+        self.assertIn("hostPath", storage["metadata"]["annotations"]
+                      ["homelab.rst.io/privileged-namespace-justification"])
+
+    def test_admission_cannot_be_avoided_by_workload_labels(self):
+        policies = [item for item in self.objects if item["kind"] == "ValidatingAdmissionPolicy"]
+        self.assertEqual({item["metadata"]["name"] for item in policies}, {
+            "agentbox-pilot-workloads", "agentbox-pilot-claims", "agentbox-pilot-services"})
+        for policy in policies:
+            name = policy["metadata"]["name"]
+            self.assertEqual(policy["spec"]["failurePolicy"], "Fail")
+            binding = self.resource("ValidatingAdmissionPolicyBinding", name)["spec"]
+            self.assertEqual(binding, {
+                "policyName": name, "validationActions": ["Deny"],
+                "matchResources": {"namespaceSelector": {"matchExpressions": [{
+                    "key": "kubernetes.io/metadata.name", "operator": "In", "values": list(PILOTS),
+                }]}},
+            })
+        rules = self.resource("ValidatingAdmissionPolicy", "agentbox-pilot-workloads")
+        self.assertEqual({resource for rule in rules["spec"]["matchConstraints"]["resourceRules"]
+                          for resource in rule["resources"]}, {"pods", "pods/ephemeralcontainers", "statefulsets"})
+
+    def test_quota_fits_two_boxes_with_kata_overhead(self):
+        for namespace in PILOTS:
+            quota = self.resource("ResourceQuota", "agentbox-pilot", namespace)["spec"]["hard"]
+            self.assertGreaterEqual(float(quota["requests.cpu"]), 2 * (1 + 0.25))
+            self.assertGreaterEqual(int(quota["requests.memory"].removesuffix("Gi")) * 1024,
+                                    2 * (2048 + 130))
+            self.assertEqual(quota["limits.cpu"], quota["requests.cpu"])
+            self.assertEqual(quota["limits.memory"], quota["requests.memory"])
+            for resource in ("pods", "persistentvolumeclaims", "services", "count/statefulsets.apps"):
+                self.assertEqual(quota[resource], "2")
+            self.assertEqual(quota["requests.storage"], "10Gi")
+            self.assertEqual(quota["services.loadbalancers"], "0")
+            self.assertEqual(quota["services.nodeports"], "0")
+            limits = self.resource("LimitRange", "agentbox-pilot", namespace)["spec"]["limits"]
+            by_type = {item["type"]: item for item in limits}
+            self.assertEqual(by_type["Container"]["max"], {"cpu": "1", "memory": "2Gi"})
+            self.assertEqual(by_type["Container"]["default"], {"cpu": "250m", "memory": "256Mi"})
+            self.assertEqual(by_type["PersistentVolumeClaim"]["max"], {"storage": "5Gi"})
+
+    def test_egress_has_no_private_or_cross_developer_allow_rule(self):
+        for namespace in PILOTS:
+            policies = [item["spec"] for item in self.objects
+                        if item["kind"] == "NetworkPolicy" and item["metadata"]["namespace"] == namespace]
+            self.assertEqual(len(policies), 3)
+            self.assertEqual(self.resource("NetworkPolicy", "agentbox-default-deny", namespace)["spec"], {
+                "podSelector": {}, "policyTypes": ["Ingress", "Egress"], "ingress": [], "egress": [],
+            })
+            dns = self.resource("NetworkPolicy", "agentbox-dns", namespace)["spec"]["egress"]
+            self.assertEqual(dns, [{
+                "to": [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "kube-system"}},
+                        "podSelector": {"matchLabels": {"k8s-app": "kube-dns"}}}],
+                "ports": [{"protocol": "UDP", "port": 53}, {"protocol": "TCP", "port": 53}],
+            }])
+            outgoing = self.resource("NetworkPolicy", "agentbox-public-https", namespace)["spec"]["egress"]
+            self.assertEqual(len(outgoing), 1)
+            self.assertEqual(outgoing[0]["ports"], [{"protocol": "TCP", "port": 443}])
+            self.assertEqual(len(outgoing[0]["to"]), 1)
+            block = outgoing[0]["to"][0]["ipBlock"]
+            self.assertEqual(block["cidr"], "0.0.0.0/0")
+            excluded = [ipaddress.ip_network(cidr) for cidr in block["except"]]
+            for address in ("10.244.1.2", "10.96.0.1", "192.168.1.1", "172.16.0.1",
+                            "100.100.100.100", "169.254.169.254", "127.0.0.1", "198.18.0.1"):
+                self.assertTrue(any(ipaddress.ip_address(address) in network for network in excluded), address)
+            self.assertFalse(any(ipaddress.ip_address("1.1.1.1") in network for network in excluded))
+
+    def test_storage_cannot_fall_back_to_an_unqualified_node(self):
+        app = self.resource("Application", "agentbox-local-path-provisioner", "argocd")["spec"]
+        self.assertEqual(app["project"], "agentbox-pilot")
+        self.assertEqual(app["destination"]["namespace"], "agentbox-storage")
+        source = app["source"]
+        existing = documents((ROOT / "clusters/homelab/platform/storage/cordium-local-path-provisioner-application.yaml")
+                             .read_text())[0]["spec"]["source"]
+        for key in ("repoURL", "path", "targetRevision"):
+            self.assertEqual(source[key], existing[key])
+        values = source["helm"]["valuesObject"]
+        existing_values = documents(existing["helm"]["values"])[0]
+        for key in ("image", "helperImage"):
+            self.assertEqual(values[key], existing_values[key])
+        self.assertEqual(values["nodePathMap"], [{"node": "DEFAULT_PATH_FOR_NON_LISTED_NODES", "paths": []}])
+        self.assertEqual(values["nodeSelector"], {"agentbox.dev/kata-pilot": "qualified"})
+        storage = values["storageClass"]
+        self.assertEqual(storage["name"], "agentbox-local")
+        self.assertEqual(storage["provisionerName"], "homelab.stuhlmuller.dev/agentbox-local")
+        self.assertFalse(storage["defaultClass"])
+        self.assertEqual(storage["volumeBindingMode"], "WaitForFirstConsumer")
+        self.assertEqual(storage["reclaimPolicy"], "Delete")
+        self.assertEqual(storage["allowedTopologies"], [{"matchLabelExpressions": [{
+            "key": "agentbox.dev/kata-pilot", "values": ["qualified"],
+        }]}])
+        self.assertEqual(values["configmap"]["helperPod"]["priorityClassName"], "")
+
+    def test_project_only_allows_the_pilot_sources_and_destinations(self):
+        source = ROOT / "clusters/homelab/argocd/self-management"
+        rendered = documents(subprocess.check_output(["kubectl", "kustomize", str(source)], text=True))
+        project = next(item for item in rendered if item["kind"] == "AppProject"
+                       and item["metadata"]["name"] == "agentbox-pilot")["spec"]
+        self.assertEqual(set(project["sourceRepos"]), {
+            "https://github.com/Stuhlmuller/homelab.git",
+            "https://github.com/rancher/local-path-provisioner.git",
+        })
+        self.assertEqual({item["namespace"] for item in project["destinations"]},
+                         {*PILOTS, "agentbox-storage", "argocd"})
+        self.assertTrue(all(item["server"] == "https://kubernetes.default.svc"
+                            for item in project["destinations"]))
+        self.assertEqual({(item["group"], item["kind"]) for item in project["clusterResourceWhitelist"]}, {
+            ("", "Namespace"), ("rbac.authorization.k8s.io", "ClusterRole"),
+            ("rbac.authorization.k8s.io", "ClusterRoleBinding"),
+            ("admissionregistration.k8s.io", "ValidatingAdmissionPolicy"),
+            ("admissionregistration.k8s.io", "ValidatingAdmissionPolicyBinding"),
+            ("node.k8s.io", "RuntimeClass"), ("storage.k8s.io", "StorageClass"),
+        })
+        self.assertNotIn("roles", project)
+
+
+if __name__ == "__main__":
+    unittest.main()
