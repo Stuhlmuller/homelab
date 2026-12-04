@@ -90,6 +90,37 @@ class FoundationContract(unittest.TestCase):
         self.assertTrue(all(subject["name"] == "agentbox-developer"
                             for binding in bindings for subject in binding["subjects"]))
 
+    def test_registry_credentials_are_only_the_agentbox_project_reader(self):
+        secrets = [item for item in self.objects if item["kind"] == "ExternalSecret"]
+        self.assertEqual({item["metadata"]["namespace"] for item in secrets}, set(PILOTS))
+        self.assertEqual(len(secrets), len(PILOTS))
+        for namespace in PILOTS:
+            with self.subTest(namespace=namespace):
+                spec = self.resource("ExternalSecret", "harbor-pull", namespace)["spec"]
+                self.assertEqual(spec["refreshPolicy"], "Periodic")
+                self.assertEqual(spec["refreshInterval"], "5m")
+                self.assertEqual(spec["secretStoreRef"], {
+                    "kind": "ClusterSecretStore", "name": "aws-ssm"})
+                self.assertNotIn("dataFrom", spec)
+                self.assertEqual(spec["data"], [{"secretKey": "password", "remoteRef": {
+                    "key": "/homelab/harbor/agentbox-robot-pull-password",
+                    "conversionStrategy": "Default", "decodingStrategy": "None", "metadataPolicy": "None",
+                }}])
+                target = spec["target"]
+                self.assertEqual(target["name"], "harbor-pull")
+                self.assertEqual(target["creationPolicy"], "Owner")
+                self.assertEqual(target["deletionPolicy"], "Retain")
+                self.assertEqual(target["template"], {
+                    "engineVersion": "v2", "mergePolicy": "Replace", "type": "kubernetes.io/dockerconfigjson",
+                    "data": {".dockerconfigjson": '{"auths":{"harbor.stinkyboi.com":{"auth":"'
+                             '{{ printf "robot$agentbox+pull:%s" .password | b64enc }}"}}}'},
+                })
+        store = documents((ROOT / "clusters/homelab/apps/external-secrets/cluster-secret-store.yaml").read_text())[0]
+        self.assertTrue(set(PILOTS).issubset(store["spec"]["conditions"][0]["namespaces"]))
+        project = documents((ROOT / "clusters/homelab/argocd/self-management/agentbox-pilot-appproject.yaml").read_text())[0]
+        self.assertIn({"group": "external-secrets.io", "kind": "ExternalSecret"},
+                      project["spec"]["namespaceResourceWhitelist"])
+
     def test_host_access_exception_is_only_for_storage_helpers(self):
         namespaces = [item for item in self.objects if item["kind"] == "Namespace"]
         self.assertEqual({item["metadata"]["name"] for item in namespaces}, {*PILOTS, "agentbox-storage"})

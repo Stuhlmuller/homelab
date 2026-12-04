@@ -67,6 +67,8 @@ ruby scripts/ci/traefik-sidecar-canary-test.rb
 python3 -I scripts/ci/network-policy-peers-test.py
 python3 -I scripts/ci/agentbox-foundation-test.py
 python3 -I scripts/ci/agentbox-kata-check-test.py
+python3 -I scripts/ci/agentbox-image-test.py
+python3 -I scripts/ci/agentbox-workflow-test.py
 python3 -I scripts/ci/cilium-egress-audit-test.py
 python3 -I scripts/ci/install-kubeconfig-test.py
 python3 -I scripts/ci/deluge-vpn-credentials-test.py
@@ -911,6 +913,9 @@ jq -en '
 ' >/dev/null
 expected_credentialed_job_inventory="$({
   printf '%s\n' \
+    '.github/workflows/agentbox-images.yml:published-digest' \
+    '.github/workflows/agentbox-images.yml:publish' \
+    '.github/workflows/agentbox-images.yml:test-build' \
     '.github/workflows/affine-paired-checkpoint.yml:checkpoint' \
     '.github/workflows/affine-paired-checkpoint.yml:static-policy' \
     '.github/workflows/bulldozer-credential.yml:credential' \
@@ -1008,6 +1013,7 @@ while read -r workflow expected_hash; do
     exit 1
   }
 done <<'EOF'
+.github/workflows/agentbox-images.yml 617903b1f7f9b57965e2c4bc30c852cc0bcb08601022aa4bd568e85fa246caf2
 .github/workflows/affine-paired-checkpoint.yml 664a3c5b9fa3413bb534e5b8c83e1cd6c81f8323a6e817953b3ee8145ffc1d13
 .github/workflows/cilium-migration-check.yml eec955aaf593fa96e61e8d509eeed8964bac9963f0c73240f39b87008fcf410a
 .github/workflows/codex-review-gate.yml 1adf9da4236b2427450c6418b14f6e46e250acd738b2534893bb89984d7e8102
@@ -1019,7 +1025,7 @@ done <<'EOF'
 .github/workflows/codeql.yml 4a748f0a98e47d440b0b2757b09bd5ef40f3ccb87295cf69170fd40233657b20
 .github/workflows/harbor-core-images.yml fcbc351f2b13b7158f7afd84b0df9ff4676fb93aa355aa5ee99d7df52496ecb0
 .github/workflows/harbor-helm-charts.yml 026f24d3fc0cdec64e8c2bdcb4c3ecf7ce43c7fa0cd51e68e596bf80cb4e9279
-.github/workflows/harbor-mirror.yml 99f1c0da1726e31fcd19297209523d068b43f8563271d731a60388ec8bb18f13
+.github/workflows/harbor-mirror.yml b75596d81a77d25941881a07d6feb84ae83cb5520bde4a3a4d90a407c62eaf84
 .github/workflows/harbor-native-chainguard-receipt-provenance.yml 1fd8b998454b8a2dc438c98bf521eda7deed6039e1706206f040bdf79c6ebd2d
 .github/workflows/harbor-native-chainguard-receipt.yml a54acf8ff1f8c12e703f94c88dce58affa05eb645d26c79cd25167af91634701
 .github/workflows/langfuse-postgres-checkpoint.yml 4a13e12458da0e2bde59c9c17b89d61c165b9f93e13e65074651f6bf640a49de
@@ -1041,6 +1047,7 @@ echo "::endgroup::"
 
 echo "::group::Exact workflow dispatch commits"
 for workflow_job in \
+  '.github/workflows/agentbox-images.yml:publish' \
   '.github/workflows/bulldozer-credential.yml:static-policy' \
   '.github/workflows/deluge-vpn-image.yml:publish' \
   '.github/workflows/entra-oidc-verify.yml:verify' \

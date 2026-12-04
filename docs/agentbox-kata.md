@@ -115,7 +115,7 @@ Configure the provider and create boxes using the complete
 [local CLI workflow](agentbox-pilot.md). Use `--runtime-class agentbox-kata`,
 `--storage-class agentbox-local` and `--service-account agentbox-runtime`.
 For the initial limits, use `--size 1-2-5`. The reviewed runtime image must be
-published in the private Harbor project and pinned by its real digest before
+published in the dedicated private Harbor `agentbox` project and pinned by its real digest before
 setting `runtimeImage`; do not build an image from a logged-in home directory.
 
 For each existing controlled box, get the Kubernetes StatefulSet name and its

@@ -83,6 +83,10 @@ spec:
                 path: mirror-robot-pull-password
               - key: mirror-robot-push-password
                 path: mirror-robot-push-password
+              - key: agentbox-robot-pull-password
+                path: agentbox-robot-pull-password
+              - key: agentbox-robot-push-password
+                path: agentbox-robot-push-password
         - name: replication
           configMap:
             name: harbor-chainguard-replication
