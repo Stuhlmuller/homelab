@@ -1,0 +1,139 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: agentbox-pilot-workloads
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods, pods/ephemeralcontainers]
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [statefulsets]
+  variables:
+    - name: podSpec
+      expression: >-
+        object.kind == 'StatefulSet' ? object.spec.template.spec : object.spec
+  validations:
+    - expression: >-
+        has(variables.podSpec.runtimeClassName) &&
+        variables.podSpec.runtimeClassName == 'agentbox-kata'
+      message: AgentBox pilot workloads require RuntimeClass agentbox-kata.
+    - expression: >-
+        has(variables.podSpec.serviceAccountName) &&
+        variables.podSpec.serviceAccountName == 'agentbox-runtime'
+      message: AgentBox workloads must use the unprivileged agentbox-runtime account.
+    - expression: >-
+        has(variables.podSpec.automountServiceAccountToken) &&
+        variables.podSpec.automountServiceAccountToken == false
+      message: AgentBox workloads must disable service-account token automounting.
+    - expression: >-
+        !has(variables.podSpec.nodeName) || variables.podSpec.nodeName == '' ||
+        (request.operation == 'UPDATE' && object.kind == 'Pod' &&
+         has(oldObject.spec.nodeName) &&
+         variables.podSpec.nodeName == oldObject.spec.nodeName)
+      message: Use RuntimeClass scheduling; direct node assignment is forbidden.
+    - expression: >-
+        !has(variables.podSpec.schedulerName) ||
+        variables.podSpec.schedulerName == 'default-scheduler'
+      message: AgentBox workloads must use the default scheduler.
+    - expression: >-
+        has(variables.podSpec.volumes) &&
+        variables.podSpec.volumes.all(v, has(v.persistentVolumeClaim))
+      message: >-
+        AgentBox workloads may mount only PVC volumes; direct network, CSI,
+        host and projected-token volumes are forbidden.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: agentbox-pilot-workloads
+spec:
+  policyName: agentbox-pilot-workloads
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: [agentbox-pilot-a, agentbox-pilot-b]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: agentbox-pilot-claims
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [persistentvolumeclaims]
+  validations:
+    - expression: >-
+        has(object.spec.storageClassName) &&
+        object.spec.storageClassName == 'agentbox-local'
+      message: AgentBox claims require the ownership-preserving agentbox-local class.
+    - expression: >-
+        request.operation != 'CREATE' ||
+        !has(object.spec.volumeName) || object.spec.volumeName == ''
+      message: AgentBox claims must be dynamically provisioned, not prebound.
+    - expression: >-
+        request.operation != 'UPDATE' ||
+        !has(object.spec.volumeName) || object.spec.volumeName == '' ||
+        (has(oldObject.spec.volumeName) &&
+         object.spec.volumeName == oldObject.spec.volumeName) ||
+        authorizer.group('').resource('persistentvolumes')
+          .name(object.spec.volumeName).check('update').allowed()
+      message: Only a volume-binding controller may assign a claim's volume.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: agentbox-pilot-claims
+spec:
+  policyName: agentbox-pilot-claims
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: [agentbox-pilot-a, agentbox-pilot-b]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: agentbox-pilot-services
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [services]
+  validations:
+    - expression: >-
+        object.spec.type == 'ClusterIP' &&
+        (!has(object.spec.externalIPs) || size(object.spec.externalIPs) == 0)
+      message: AgentBox services must remain internal; use authenticated port-forward.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: agentbox-pilot-services
+spec:
+  policyName: agentbox-pilot-services
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: [agentbox-pilot-a, agentbox-pilot-b]
