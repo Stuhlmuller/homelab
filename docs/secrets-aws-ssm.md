@@ -371,6 +371,8 @@ cluster CA is intentionally rotated.
 | Uptime Kuma | `monitoring/uptime-kuma-admin` | `uptime-kuma-admin` / `admin-password` | `/homelab/uptime-kuma/admin-password` (generated) |
 | argocd | `argocd-oidc-sso` | `argocd-oidc-sso` | `/homelab/argocd/oidc/issuer`, `/homelab/argocd/oidc/client-id`, `/homelab/argocd/oidc/client-secret` |
 | argocd | `harbor-helm-repository` | `harbor-helm-repository` | `/homelab/harbor/mirror-robot-pull-password` |
+| Harbor AgentBox bootstrap and signing | `harbor/harbor-secrets` | `harbor-secrets` / `agentbox-robot-pull-password`, `agentbox-robot-push-password`, `agentbox-dockerconfigjson` | `/homelab/harbor/agentbox-robot-pull-password`, `/homelab/harbor/agentbox-robot-push-password` (independently generated) |
+| AgentBox pilot developers | `agentbox-pilot-a/harbor-pull`, `agentbox-pilot-b/harbor-pull` | `harbor-pull` / `.dockerconfigjson` in each namespace | `/homelab/harbor/agentbox-robot-pull-password` (private `agentbox` project reader only) |
 | argocd-image-updater | retired; no ExternalSecret consumer | none | `/homelab/argocd-image-updater/github-app/id`, `/homelab/argocd-image-updater/github-app/installation-id`, `/homelab/argocd-image-updater/github-app/private-key` state tombstones |
 | affine | `affine-secrets` | `affine-secrets` | `/homelab/affine/postgres-password`, `/homelab/affine/redis-password`, `/homelab/affine/private-key` |
 | cert-manager | `cert-manager-cloudflare-api-token` | `cloudflare-api-token` | `/homelab/cert-manager/cloudflare-api-token` |
