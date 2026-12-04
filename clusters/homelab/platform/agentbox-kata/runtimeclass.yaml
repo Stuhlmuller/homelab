@@ -1,0 +1,12 @@
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata:
+  name: agentbox-kata
+handler: kata
+overhead:
+  podFixed:
+    memory: 130Mi
+    cpu: 250m
+scheduling:
+  nodeSelector:
+    agentbox.dev/kata-pilot: qualified

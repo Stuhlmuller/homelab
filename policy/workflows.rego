@@ -1174,7 +1174,7 @@ case "$IMAGE_SCOPE" in
 esac
 EOF
 then
-  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'e29d6a28f2d2e8cd34d7e7e2a99fb101b83a98bc58014a3c7822c0c273e39d19  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'641f4424d242848baad9040ada1e9ace2ecd696c0fc7cd6ab44967776f9f3efd  scripts/ci/harbor-publish.sh' 2>/dev/null; then
     cat "$public_status"
   fi
   echo "::error::Harbor mirror failed; private transport and registry output withheld."
@@ -1278,7 +1278,7 @@ approved_tailnet_harbor_mirror if {
 	# Normalize YAML 1.1 event-key spelling without accepting mixed aliases.
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "be7ec5081fe6b6c21da1d3009e39c1d5a777d0563e7e43b75dd24cf2e1f029c5"
+	crypto.sha256(json.marshal(canonical)) == "174fb58d9b63d51a49c66dd1dcb22d26370ed09e9356b0e0e34f7336a870524a"
 }
 
 tailnet_workflow_requested if {
@@ -1339,6 +1339,7 @@ approved_tailnet_kubernetes_workflow if {
 
 approved_tailnet_harbor_publishers if {
 	expected := {
+		"AgentBox Runtime Image": "0604be37b2493cc4dc89979030f1820e63a9cce1f21421d4a31231b7abe09c3d",
 		"Deluge VPN Image": "4350f192a7276ee6ffd5addc18776a1f95c190c1d8c56240fd94d998c5678eb3",
 		"Harbor Core Images": "1465f0d4e9c25ec8dae1f2923cec51400445a5dd07787e0082a3d6add7a9c503",
 		"NOFX Images": "d77fcf641d6957589e2ad7fe1c45c4a38b897e254cf5cf4bc23f580f2500d7ab",

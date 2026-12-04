@@ -1592,3 +1592,17 @@ The [Maintainerr inventory](../../scripts/config/harbor-maintainerr-images.json)
 pins the workload and its BusyBox init container. The protected
 [`maintainerr` publication scope](../../docs/harbor-image-mirroring.md#maintainerr-publication-scope)
 checks both entries against the full inventory and verifies authenticated pulls.
+
+## AgentBox pilot publication
+
+The [AgentBox publication contract](../../docs/agentbox-pilot.md#private-image-and-credentials)
+uses a dedicated private `agentbox` project and separate project-scoped publisher
+and reader robots. The [build](../../builds/agentbox/source.json) downloads the
+pinned public provider archive anonymously; protected CI builds before obtaining
+registry credentials. The shared publisher verifies the complete reader pull
+and enrolled-key signature before issuing its digest receipt. Pilot namespaces
+receive only the AgentBox reader, never the broad private `homelab` reader.
+
+Generated SSM parameters are a separately applied prerequisite for merging the
+Harbor consumers. The pilot remains unselected and no publication success or
+live account/Kata acceptance is implied by these source declarations.

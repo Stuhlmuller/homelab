@@ -391,6 +391,8 @@ public_external_route if {
 external_secret_allowed_prefixes := {
 	"ai": {"/homelab/litellm/", "/homelab/multica/", "/homelab/openclaw/", "/homelab/nofx/litellm-token", "/homelab/n8n/litellm-token", "/homelab/kagent/litellm-token", "/homelab/grafana/openclaw-alert-hook-token", "/homelab/langfuse/project-public-key", "/homelab/langfuse/project-secret-key"},
 	"affine": {"/homelab/affine/"},
+	"agentbox-pilot-a": {"/homelab/harbor/agentbox-robot-pull-password"},
+	"agentbox-pilot-b": {"/homelab/harbor/agentbox-robot-pull-password"},
 	"mastodon": {"/homelab/mastodon/"},
 	"argocd": {"/homelab/argocd/", "/homelab/harbor/mirror-robot-pull-password"},
 	"automation": {"/homelab/n8n/", "/homelab/policy-bot/", "/homelab/bulldozer/github-app/", "/homelab/renovate/github-app/issuer-id", "/homelab/renovate/github-app/private-key"},

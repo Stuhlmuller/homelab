@@ -1,0 +1,317 @@
+# AgentBox Kubernetes pilot
+
+This is a staged, CLI-only pilot. Merging its foundation registers disabled Argo
+applications; it does not install Kata, label a worker, start a box, publish an
+image, or grant a person access. Live acceptance is still required.
+
+## What this change owns
+
+| Source | Responsibility |
+| --- | --- |
+| [Foundation](../clusters/homelab/apps/agentbox-foundation/kustomization.yaml) | Two developer namespaces, test identities, quota, admission and network policy |
+| [Local-path application](../clusters/homelab/apps/agentbox-foundation/local-path-application.yaml) | Separate, disabled provisioner and `agentbox-local` StorageClass |
+| [AppProject](../clusters/homelab/argocd/self-management/agentbox-pilot-appproject.yaml) | Exact source repositories, namespace destinations and resource kinds |
+| [Registration](../IaC/homelab/us-west-2/apps/agentbox-foundation/stack.hcl) | Foundation Application with automatic sync, pruning, self-healing and retries disabled |
+
+The companion Kata change supplies `platform-agentbox-kata`, RuntimeClass
+`agentbox-kata`, and worker qualification. The runtime Dockerfile and provider
+package remain in the public AgentBox Kubernetes provider repository.
+[The image build](../builds/agentbox/source.json) pins that source by commit and
+archive hash. The pilot still has no selected image digest or running box.
+
+The foundation and provisioner require separate manual syncs. The provisioner
+is a child Application, so registering or syncing the foundation does not start
+it. No live platform root includes its storage resources. Do not enable
+automatic sync as a shortcut around qualification.
+
+## Developer boundary and capacity
+
+`agentbox-pilot-a` and `agentbox-pilot-b` are separate developer boundaries.
+Each contains a test `agentbox-developer` service account, a namespaced role
+matching the provider's tested RBAC example, and a cluster role that can only
+get that namespace. An operator must issue short-lived test credentials through
+the existing private access path. No bearer token or token Secret is committed.
+Replace the individual subject through review when real developer identities
+are known; do not bind a broad authenticated-user group.
+
+The role can manage its own StatefulSets, Services and PVCs and can inspect,
+exec into and port-forward its own Pods. It cannot manage namespaces, RBAC,
+policies, service accounts, Secrets, nodes or storage infrastructure. Boxes
+belonging to one developer share this namespace trust boundary. The local CLI's
+box filter is convenience, not authorization, and multiple laptops do not share
+their local AgentBox inventory automatically.
+
+Workload admission requires `agentbox-kata`, the unprivileged
+`agentbox-runtime` service account, disabled token automounting and ordinary
+scheduler placement. It validates both StatefulSet templates and resulting
+Pods. RuntimeClass scheduling requires a worker labeled
+`agentbox.dev/kata-pilot=qualified`; this change labels no node. Baseline Pod
+Security permits the provider's root initialization and root supervisor while
+blocking privileged containers, host namespaces and direct hostPath volumes.
+An additional volume-source allowlist admits only PVC mounts, preventing inline
+NFS/CSI mounts from bypassing the StorageClass and Pod network boundaries.
+Normal agent commands run as the runtime's `vscode` user. Restricted auditing
+and warnings remain enabled.
+
+The initial assumption is **1 CPU, 2 GiB memory and a 5 GiB PVC per box**. Each
+namespace allows two boxes, two PVCs and two internal Services, with aggregate
+limits of 3 CPU, 5 GiB memory and 10 GiB requested storage. Two boxes including
+the proposed Kata overhead of 250m CPU and 130 MiB each account for 2.5 CPU and
+4,356 MiB. LimitRange defaults cover the provider's otherwise unbounded init
+container. These are scheduling and request limits, not proof that any current
+homelab node has sufficient spare resources. Qualify capacity for both
+developers together, host services, helpers and image storage before use.
+
+## Storage and networking
+
+After worker qualification, `agentbox-local` dynamically allocates a fresh
+node-local directory per PVC under `/var/lib/agentbox-workspaces`. Its current
+node-path allowlist is empty: the owner must add only the qualified worker and
+that dedicated path through review. An unknown node is always rejected, even
+if a developer forges a PVC's selected-node annotation. Remove the node-path
+entry when withdrawing qualification. It uses the repository's existing pinned
+Rancher chart, provisioner and helper images, `WaitForFirstConsumer`, and the
+qualified-node topology. POSIX `chown`, private file modes and the provider's
+`home`, `workspace` and `run` subPath mounts must pass a real Kata test before
+account login. The guest-squashed default NFS class is rejected by admission.
+Existing Cordium volumes and its retired workspace controller are not used.
+
+Only `agentbox-storage` permits the local-path helper's hostPath access. The
+chart's namespaced Role creates/deletes helpers there; its cluster Role supplies
+the provisioner PV/PVC, node, storage-class, event and watch permissions. Neither
+developer account receives these rights. The controller also requires the
+qualified-node label. Helpers do not receive system-critical priority.
+
+Local-path storage is tied to its node, is not replicated, and does not enforce
+the PVC's requested byte capacity. The 5 GiB claim is a planning allocation;
+monitor actual node disk use. Stopping a box keeps its PVC; destroying it
+deletes the PVC and, with this class's `Delete` reclaim policy, its directory.
+Use disposable repositories and accounts for the initial pilot. Node loss or
+loss of its local data is not an automatic failover/recovery path.
+
+Each developer namespace has default-deny ingress and egress. Explicit egress
+permits cluster DNS and public IPv4 TCP 443 for native account login, provider
+APIs, public connectors and HTTPS Git. Private, loopback, link-local,
+carrier-grade NAT, benchmark and multicast/reserved ranges are excluded. This
+permits public HTTPS generally; it is not a provider-domain allowlist. IPv6
+internet, SSH Git and private connectors need a separately reviewed exception.
+There is no Ingress, external Service or dashboard. Native interaction uses
+the user's authenticated Kubernetes exec/port-forward path.
+
+**Network isolation is not accepted yet.** The repository's staged Cilium
+configuration has `policyEnforcementMode: never`; declaring these policies
+does not enforce them. Before issuing developer access, complete the existing
+[network-policy qualification](runtime-isolation.md#staged-networkpolicy-enforcement)
+for the actual data plane
+and test denial of other developer Pods, cluster/private addresses and metadata
+addresses while DNS, required public HTTPS and port-forward still work. Include
+the node/host traffic behavior and externally routed homelab addresses in that
+review; standard NetworkPolicy alone is not a host firewall or a universal
+destination-identity boundary.
+
+## Private image and credentials
+
+Harbor is this homelab's existing registry. The runtime belongs in the dedicated
+private `agentbox/agentbox-runtime` repository. Its pull robot cannot read the
+unrelated private `homelab` project. Public source access removes the need for a
+cross-repository GitHub token; Harbor push and pull still require authentication.
+
+[The fixed build](../builds/agentbox/build.sh) downloads the reviewed provider
+commit anonymously and verifies its archive SHA-256. It runs the provider's
+actual Docker context check and builds before registry credentials are acquired.
+Only ten approved runtime/license files reach the Docker context. The provider
+pins its Node base and AgentBox runtime archive; Debian package installation
+still resolves packages during the build. The resulting image is therefore
+selected by its verified registry digest, not an assumption of identical bytes
+across rebuilds. The source is GPL-3.0-only with retained upstream notices.
+
+Account auth, `.env` files, private keys, kubeconfig and developer workspaces
+are excluded from the build. Account credentials arrive after startup through
+the developer's normal AgentBox login and remain runtime data on that
+developer's PVC. The image build does not log in to Claude or Codex.
+
+The [shared SSM declarations](../IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl)
+generate independent `agentbox-robot-push-password` and
+`agentbox-robot-pull-password` parameters under `/homelab/harbor/`. Land and apply
+that prerequisite through the existing reviewed private-plan path before
+merging the Harbor consumers. Ordinary PR plans omit this secret-bearing unit
+and cannot prove the parameters exist.
+
+The [Harbor bootstrap](../clusters/homelab/apps/harbor/bootstrap.py) reconciles
+the private project and its `robot$agentbox+publisher` and `robot$agentbox+pull`
+identities. The existing Harbor ExternalSecret refreshes on source changes;
+password rotation needs a new generated-secret revision followed by bootstrap
+reconciliation. Both pilot namespaces receive a five-minute-refresh
+[`harbor-pull` ExternalSecret](../clusters/homelab/apps/agentbox-foundation/harbor-pull.yaml)
+containing only the AgentBox reader. Neither namespace receives publisher or
+Harbor administration credentials. The policy permits only the exact pull
+parameter for these namespaces.
+
+Developer workload-creation privileges can expose namespace Secrets through a
+container's environment, so treat this reader as accessible to that developer.
+Its authority is limited to the AgentBox project. The provider's
+`imagePullSecrets` field normally supplies the kubelet without mounting the
+credential into a box; it does not conceal the reader from a namespace owner.
+
+### Publish and hand off the image
+
+The [AgentBox image workflow](../.github/workflows/agentbox-images.yml) runs the
+build on pull requests without production credentials. Publication is a manual
+dispatch on reviewed current `main`, in `homelab-production`, after the SSM and
+Harbor prerequisites reconcile. Merging the publisher changes the existing
+Harbor bootstrap and secret desired state; those changes are live even though
+the pilot Applications and publication workflow remain manually activated.
+
+From an authenticated operator checkout, after those prerequisites pass:
+
+```sh
+reviewed_sha="$(gh api repos/Stuhlmuller/homelab/git/ref/heads/main --jq .object.sha)"
+gh workflow run agentbox-images.yml --repo Stuhlmuller/homelab \
+  --ref main -f expected_sha="$reviewed_sha"
+gh run list --repo Stuhlmuller/homelab --workflow agentbox-images.yml --limit 1
+```
+
+The publisher uses the existing private Tailnet/Kubernetes route and AWS OIDC.
+Its AWS session can read only the two AgentBox robot parameters. It pushes the
+fixed image, verifies a complete pull with the separate reader, signs in the
+cluster with the enrolled Harbor key and AgentBox registry credential, and
+verifies the signature with the reader. It emits no successful receipt if any
+step fails. Private transport and registry output are withheld.
+
+The separate report job uploads only `agentbox-published-image.txt`, in artifact
+`agentbox-published-image-<reviewed-main-sha>`. After the entire run succeeds,
+review that exact `harbor.stinkyboi.com/agentbox/agentbox-runtime:homelab-…@sha256:…`
+reference. Commit the returned digest to `scripts/config/agentbox-kata.json`
+alongside the actual worker selections, and use the same reference with the
+provider's `--image` and `--image-pull-secret harbor-pull` options. Do not fill
+`runtimeImage` from a build log, a tag alone or a failed run. No image digest is
+fabricated or deployed by this source change. Check Harbor's scan/SBOM results
+separately; pull and signature verification are not a vulnerability scan.
+
+## Activation order
+
+1. Review and merge the paired staged changes; register applications through
+   the existing Terragrunt workflow. Confirm all three Applications remain
+   disabled: foundation, local-path provisioner and Kata platform. The project
+   registration is an authorization prerequisite, not runtime readiness.
+2. Qualify a dedicated worker's hardware/KVM, exact Talos extension and runtime
+   compatibility, spare capacity and local storage. Install the reviewed Kata
+   node configuration separately and verify those prerequisites. No worker is
+   selected by this PR; the label does not itself prove workload acceptance.
+3. Review the explicit local-path node entry for the qualified worker and
+   `/var/lib/agentbox-workspaces`; the committed empty allowlist provisions
+   nothing. Apply the reviewed node label while developer access remains
+   withheld, then manually sync the foundation, Kata RuntimeClass and local-path
+   Applications. Do not issue developer credentials
+   until admission, storage and network tests below pass. The operator performs
+   qualification with temporary scoped test credentials through the private
+   access process.
+4. Complete the image-publication prerequisites above, publish and completely
+   pull the private runtime at its real digest, and verify both namespace
+   pull-secret targets are Ready. Use the dedicated AgentBox reader only.
+5. Perform actual `agentbox-kata` execution and overhead checks with the
+   published image. Repeat provider lifecycle and both-direction namespace
+   isolation checks using the two test accounts. Test omission/change of RuntimeClass,
+   direct host access, wrong storage class, external Service and quota excess
+   as rejected requests. Confirm ordinary initialization still succeeds.
+6. Verify ownership/mode, write/read, stop/start, Pod replacement with retained
+   PVC, then destruction and volume reclamation. Prove DNS/provider access,
+   denied cross-namespace/private egress and authenticated port-forward under
+   the actual CNI. Record versions and results without credentials.
+7. Complete the following native account and connector acceptance separately
+   for Claude and Codex before onboarding real developers.
+
+## Developer CLI flow after acceptance
+
+From the approved provider repository checkout, install its pinned dependencies
+and local plugin. AgentBox 0.34.0 and Node.js 22.12+ are the provider's tested
+versions; operators supply the accepted kubeconfig context, namespace and image
+digest. The uppercase arguments below are documentation placeholders only.
+
+```sh
+npm ci
+npm run build
+npm install -g @madarco/agentbox@0.34.0
+agentbox plugin add "$PWD"
+
+node dist/cli.js configure \
+  --context YOUR_SCOPED_CONTEXT \
+  --namespace agentbox-pilot-a \
+  --image VERIFIED_PRIVATE_IMAGE_AT_DIGEST \
+  --image-pull-secret harbor-pull \
+  --service-account agentbox-runtime \
+  --runtime-class agentbox-kata \
+  --storage-class agentbox-local \
+  --cpu 1 --memory 2 --disk 5
+node dist/cli.js doctor
+
+cd /path/to/your/project
+agentbox claude login
+agentbox codex login
+agentbox claude --provider kubernetes --name pilot-claude \
+  --size 1-2-5 --no-portless --no-attach
+agentbox codex --provider kubernetes --name pilot-codex \
+  --size 1-2-5 --no-portless --no-attach
+agentbox list
+agentbox claude attach pilot-claude --inline
+```
+
+After returning to the local terminal:
+
+```sh
+agentbox codex attach pilot-codex --inline
+agentbox shell pilot-claude
+agentbox stop pilot-claude
+agentbox start pilot-claude
+agentbox claude attach pilot-claude --inline
+```
+
+The upstream guided login uses Docker on the developer's local endpoint. The
+remote runtime does not require a Docker daemon. Native agent creation seeds
+that account's normal configuration into the box; do not substitute generic
+`agentbox create` when testing account handoff. For a deliberately agentless
+box, `agentbox create --provider kubernetes --name pilot-shell --size 1-2-5
+--no-portless` is available after freeing one of the two quota slots.
+
+Confirm the account identity, run a simple native prompt, then make a read-only
+request through an already authorized hosted connector. Repeat after reconnect,
+stop/start, operator Pod replacement retaining the PVC, and the account's
+ordinary token-refresh interval. A copied token or working prompt alone does
+not prove that a particular account's connectors are available to its native
+CLI. Record the native CLI version and connector actually tested.
+
+`agentbox destroy pilot-claude` asks for confirmation and removes that box and
+its PVC. Detaching leaves the box running. Stop remaining boxes at the end of
+the pilot; deleting a namespace or enabling Argo pruning is not a safe cleanup
+shortcut for account-bearing volumes.
+
+## Validation and rollback
+
+The focused offline suite renders the real Kustomization and checks scoped
+management permissions, runtime/storage admission selection, network boundaries,
+quota accounting and dormant application registration. Run it in the repo's
+normal toolchain:
+
+```sh
+nix develop --command python3 -I scripts/ci/agentbox-foundation-test.py
+nix develop --command python3 -I scripts/ci/agentbox-image-test.py
+nix develop --command python3 -I scripts/ci/agentbox-workflow-test.py
+nix develop --command python3 -I scripts/ci/harbor-bootstrap-test.py
+nix develop --command python3 -I scripts/ci/harbor-publish-test.py
+nix develop --command bash builds/agentbox/build.sh
+nix develop --command bash scripts/ci/conftest-policies.sh
+nix run .#validate
+git diff --check
+```
+
+Offline checks do not establish Talos/Kata support, Kubernetes admission
+execution, private publication, CNI enforcement or account/connector behavior.
+All remain explicit activation gates. Before image publication, revert its
+workflow and consuming manifests through review if required; do not delete SSM
+parameters, project robots or the Harbor project as incidental rollback. Once
+boxes consume a published digest, retain the image and pull credentials until
+those boxes have stopped using them. With no pilot activation, reverting the
+foundation removes only its staged registration/authorization proposal. After activation,
+first stop owned boxes, protect any data to retain, and follow a reviewed
+decommission plan; the local-path `Delete` policy makes PVC destruction
+irreversible without a separate backup.

@@ -2,8 +2,8 @@
 set -euo pipefail
 
 # Fixed production destinations; only ephemeral GitHub runner state is changed.
-[[ ( $# -eq 1 || ( $# -eq 2 && ( "$2" == --tailscale || "$2" == --tailscale-kubernetes ) ) ) && ("$1" == publish-deluge-vpn || "$1" == publish || "$1" == publish-harbor-core || "$1" == publish-openclaw-enterprise || "$1" == mirror || "$1" == mirror-fleet || "$1" == mirror-bazarr || "$1" == mirror-traefik || "$1" == mirror-chainguard || "$1" == mirror-mastodon || "$1" == mirror-harbor || "$1" == mirror-renovate || "$1" == mirror-n8n || "$1" == mirror-dns || "$1" == mirror-litellm || "$1" == mirror-prometheus || "$1" == mirror-immich || "$1" == mirror-uptime-kuma || "$1" == mirror-adguard || "$1" == mirror-cilium || "$1" == mirror-kagent || "$1" == mirror-image-updater-canary || "$1" == mirror-bazel-cache || "$1" == mirror-home-assistant || "$1" == mirror-homepage || "$1" == mirror-affine || "$1" == mirror-argocd || "$1" == mirror-cleanuparr || "$1" == mirror-maintainerr) ]] || {
-  echo 'Usage: harbor-publish.sh publish|publish-deluge-vpn|publish-harbor-core|publish-openclaw-enterprise|mirror|mirror-fleet|mirror-bazarr|mirror-traefik|mirror-chainguard|mirror-mastodon|mirror-harbor|mirror-renovate|mirror-n8n|mirror-dns|mirror-litellm|mirror-prometheus|mirror-immich|mirror-uptime-kuma|mirror-adguard|mirror-cilium|mirror-kagent|mirror-image-updater-canary|mirror-bazel-cache|mirror-home-assistant|mirror-homepage|mirror-affine|mirror-argocd|mirror-cleanuparr|mirror-maintainerr [--tailscale for public mirrors, --tailscale-kubernetes for private builds]' >&2
+[[ ( $# -eq 1 || ( $# -eq 2 && ( "$2" == --tailscale || "$2" == --tailscale-kubernetes ) ) ) && ("$1" == publish-agentbox || "$1" == publish-deluge-vpn || "$1" == publish || "$1" == publish-harbor-core || "$1" == publish-openclaw-enterprise || "$1" == mirror || "$1" == mirror-fleet || "$1" == mirror-bazarr || "$1" == mirror-traefik || "$1" == mirror-chainguard || "$1" == mirror-mastodon || "$1" == mirror-harbor || "$1" == mirror-renovate || "$1" == mirror-n8n || "$1" == mirror-dns || "$1" == mirror-litellm || "$1" == mirror-prometheus || "$1" == mirror-immich || "$1" == mirror-uptime-kuma || "$1" == mirror-adguard || "$1" == mirror-cilium || "$1" == mirror-kagent || "$1" == mirror-image-updater-canary || "$1" == mirror-bazel-cache || "$1" == mirror-home-assistant || "$1" == mirror-homepage || "$1" == mirror-affine || "$1" == mirror-argocd || "$1" == mirror-cleanuparr || "$1" == mirror-maintainerr) ]] || {
+  echo 'Usage: harbor-publish.sh publish|publish-agentbox|publish-deluge-vpn|publish-harbor-core|publish-openclaw-enterprise|mirror|mirror-fleet|mirror-bazarr|mirror-traefik|mirror-chainguard|mirror-mastodon|mirror-harbor|mirror-renovate|mirror-n8n|mirror-dns|mirror-litellm|mirror-prometheus|mirror-immich|mirror-uptime-kuma|mirror-adguard|mirror-cilium|mirror-kagent|mirror-image-updater-canary|mirror-bazel-cache|mirror-home-assistant|mirror-homepage|mirror-affine|mirror-argocd|mirror-cleanuparr|mirror-maintainerr [--tailscale for public mirrors, --tailscale-kubernetes for private builds]' >&2
   exit 2
 }
 tailnet_https=false
@@ -22,6 +22,11 @@ mode="$1"
 publish_outputs=(backend frontend)
 core_publication=false
 enterprise_publication=false
+agentbox_publication=false
+publisher_password_parameter=/homelab/harbor/robot-push-password
+publisher_username='robot$homelab+publisher'
+signing_registry_key=signing-docker-config
+signing_password_key=robot-push-password
 publish_phase="preflight"
 if [[ "$mode" == publish-openclaw-enterprise ]]; then
   # Preflight may fail before the private transport cleanup trap is installed.
@@ -49,6 +54,19 @@ if [[ "$mode" == publish-openclaw-enterprise ]]; then
   mode=publish
   publish_names=(homelab-oce-controller homelab-oce-runtime homelab-oce-cli homelab-oce-operator)
   publish_outputs=(controller runtime cli operator)
+fi
+if [[ "$mode" == publish-agentbox ]]; then
+  [[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]]
+  [[ "${GITHUB_WORKFLOW_REF:-}" == Stuhlmuller/homelab/.github/workflows/agentbox-images.yml@refs/heads/main ]]
+  [[ "$tailnet_kubernetes" == true ]]
+  agentbox_publication=true
+  mode=publish
+  publish_names=(homelab-agentbox-runtime)
+  publish_outputs=(image)
+  publisher_password_parameter=/homelab/harbor/agentbox-robot-push-password
+  publisher_username='robot$agentbox+publisher'
+  signing_registry_key=agentbox-dockerconfigjson
+  signing_password_key=agentbox-robot-push-password
 fi
 mirror_manifest=scripts/config/harbor-images.json
 canary_publication=false
@@ -269,6 +287,7 @@ if "$tailnet_kubernetes"; then
     publish-deluge-vpn) publisher_workflow=deluge-vpn-image ;;
     publish-harbor-core) publisher_workflow=harbor-core-images ;;
     publish-openclaw-enterprise) publisher_workflow=openclaw-enterprise-images ;;
+    publish-agentbox) publisher_workflow=agentbox-images ;;
     *) exit 2 ;;
   esac
   [[ "${GITHUB_WORKFLOW_REF:-}" == "Stuhlmuller/homelab/.github/workflows/$publisher_workflow.yml@refs/heads/main" ]]
@@ -504,15 +523,32 @@ if [[ "$mode" == mirror ]]; then
 else
   publish_phase="harbor-auth"
   aws ssm get-parameter --region us-west-2 \
-    --name /homelab/harbor/robot-push-password --with-decryption \
+    --name "$publisher_password_parameter" --with-decryption \
     --query Parameter.Value --output text >"$scratch/harbor-password"
   [[ -s "$scratch/harbor-password" ]]
-  skopeo login --authfile "$scratch/auth.json" --username "robot\$homelab+publisher" \
+  skopeo login --authfile "$scratch/auth.json" --username "$publisher_username" \
     --password-stdin harbor.stinkyboi.com <"$scratch/harbor-password" >/dev/null
   mkdir "$scratch/docker"
-  docker --config "$scratch/docker" login --username "robot\$homelab+publisher" \
+  docker --config "$scratch/docker" login --username "$publisher_username" \
     --password-stdin harbor.stinkyboi.com <"$scratch/harbor-password" >/dev/null
   rm -f -- "$scratch/harbor-password"
+  publish_pull_auth="$scratch/auth.json"
+  publish_verify_docker="$scratch/docker"
+  if "$agentbox_publication"; then
+    # Prove the developer's read-only identity can pull the complete artifact.
+    aws ssm get-parameter --region us-west-2 \
+      --name /homelab/harbor/agentbox-robot-pull-password --with-decryption \
+      --query Parameter.Value --output text >"$scratch/agentbox-pull-password"
+    [[ -s "$scratch/agentbox-pull-password" ]]
+    publish_pull_auth="$scratch/agentbox-pull-auth.json"
+    publish_verify_docker="$scratch/agentbox-pull-docker"
+    skopeo login --authfile "$publish_pull_auth" --username 'robot$agentbox+pull' \
+      --password-stdin harbor.stinkyboi.com <"$scratch/agentbox-pull-password" >/dev/null
+    mkdir "$publish_verify_docker"
+    docker --config "$publish_verify_docker" login --username 'robot$agentbox+pull' \
+      --password-stdin harbor.stinkyboi.com <"$scratch/agentbox-pull-password" >/dev/null
+    rm -f -- "$scratch/agentbox-pull-password"
+  fi
 fi
 
 if [[ "$mode" == mirror ]]; then
@@ -800,6 +836,9 @@ fi
 for name in "${publish_names[@]}"; do
   tag="homelab-${GITHUB_SHA}"
   destination="harbor.stinkyboi.com/homelab/${name}"
+  if "$agentbox_publication"; then
+    destination=harbor.stinkyboi.com/agentbox/agentbox-runtime
+  fi
   publish_phase="push-${name#homelab-oce-}"
   docker tag "${name}:build" "${destination}:${tag}"
   docker --config "$scratch/docker" push "${destination}:${tag}"
@@ -807,13 +846,13 @@ for name in "${publish_names[@]}"; do
   source_digest="$(docker image inspect --format '{{json .RepoDigests}}' "${destination}:${tag}" |
     jq --raw-output --arg prefix "${destination}@" '.[] | select(startswith($prefix)) | split("@")[1]')"
   [[ "$source_digest" =~ ^sha256:[0-9a-f]{64}$ ]]
-  skopeo inspect --raw --authfile "$scratch/auth.json" "docker://${destination}:${tag}" \
+  skopeo inspect --raw --authfile "$publish_pull_auth" "docker://${destination}:${tag}" \
     >"$scratch/manifest.json"
   destination_digest="sha256:$(sha256sum "$scratch/manifest.json" | cut -d ' ' -f 1)"
   [[ "$destination_digest" == "$source_digest" ]]
   publish_phase="authenticated-pull-${name#homelab-oce-}"
   pull_directory="$(mktemp -d "$scratch/published-pull.XXXXXX")"
-  skopeo copy --all --preserve-digests --src-authfile "$scratch/auth.json" \
+  skopeo copy --all --preserve-digests --src-authfile "$publish_pull_auth" \
     "docker://${destination}@${destination_digest}" "dir:${pull_directory}"
   skopeo inspect --raw "dir:${pull_directory}" >"$scratch/pulled-manifest.json"
   [[ "sha256:$(sha256sum "$scratch/pulled-manifest.json" | cut -d ' ' -f 1)" == "$destination_digest" ]]
@@ -832,8 +871,12 @@ if [[ "$mode" == publish ]]; then
   signing_subjects="$(printf '%s\n' "${signing_references[@]}" | jq -R . | jq -s .)"
   yq -o=json '.' clusters/homelab/apps/harbor/signing-job.yaml |
     jq --argjson subjects "$signing_subjects" \
+      --arg registry_key "$signing_registry_key" --arg password_key "$signing_password_key" \
       'del(.metadata.name) | .metadata.generateName = "harbor-sign-" |
-       .spec.template.spec.initContainers[1].args += $subjects' >"$scratch/signing-job.json"
+       .spec.template.spec.initContainers[1].args += $subjects |
+       (.spec.template.spec.volumes[] | select(.name == "registry").secret.items[0].key) = $registry_key |
+       (.spec.template.spec | (.initContainers[], .containers[]) | .env[] |
+        select(.name == "COSIGN_PASSWORD").valueFrom.secretKeyRef.key) = $password_key' >"$scratch/signing-job.json"
   if "$core_publication"; then
     signer_image=harbor.stinkyboi.com/mirror/cgr.dev/chainguard/cosign:latest@sha256:3fad8be83b93869051c08bb98f36612afe81dabe06c288e70e41ce09a037ba18
     jq --arg image "$signer_image" \
@@ -864,7 +907,7 @@ if [[ "$mode" == publish ]]; then
   }
   publish_phase="signature-verify"
   for reference in "${signing_references[@]}"; do
-    DOCKER_CONFIG="$scratch/docker" cosign verify \
+    DOCKER_CONFIG="$publish_verify_docker" cosign verify \
       --key "$scratch/signing.pub" --insecure-ignore-tlog \
       --new-bundle-format=false "$reference" >"$scratch/signature-verification.json"
   done
@@ -878,6 +921,10 @@ if [[ "$mode" == publish ]]; then
     [[ "${#published_refs[@]}" -eq 1 ]]
     [[ "${published_refs[0]}" =~ ^harbor\.stinkyboi\.com/homelab/homelab-harbor-core:homelab-${GITHUB_SHA}@sha256:[0-9a-f]{64}$ ]]
     printf 'core=%s\n' "${published_refs[0]}" >>"$GITHUB_OUTPUT"
+  elif "$agentbox_publication"; then
+    [[ "${#published_refs[@]}" -eq 1 ]]
+    [[ "${published_refs[0]}" =~ ^harbor\.stinkyboi\.com/agentbox/agentbox-runtime:homelab-${GITHUB_SHA}@sha256:[0-9a-f]{64}$ ]]
+    printf 'image=%s\n' "${published_refs[0]}" >>"$GITHUB_OUTPUT"
   else
     [[ "${#published_refs[@]}" -eq "${#publish_names[@]}" ]]
     [[ "${#publish_names[@]}" -eq "${#publish_outputs[@]}" ]]

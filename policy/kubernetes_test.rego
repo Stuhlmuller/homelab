@@ -435,6 +435,18 @@ test_argocd_can_read_only_harbor_pull_robot_password if {
 	contains(msg, "outside its allowed application prefixes")
 }
 
+test_agentbox_pilots_can_read_only_their_exact_project_pull_password if {
+	every namespace in {"agentbox-pilot-a", "agentbox-pilot-b"} {
+		allowed := deny with input as oce_secret(namespace, "/homelab/harbor/agentbox-robot-pull-password")
+		count(allowed) == 0
+		every key in {"/homelab/harbor/agentbox-robot-push-password", "/homelab/harbor/robot-pull-password", "/homelab/harbor/robot-push-password", "/homelab/harbor/agentbox-robot-pull-password/other", "/homelab/harbor/agentbox-robot-pull-password-extra"} {
+			denied := deny with input as oce_secret(namespace, key)
+			some msg in denied
+			contains(msg, "outside its allowed application prefixes")
+		}
+	}
+}
+
 test_rejects_mastodon_reading_another_workload_secret if {
 	violations := deny with input as mastodon_secret("/homelab/fleet/mysql-root-password")
 	some msg in violations
