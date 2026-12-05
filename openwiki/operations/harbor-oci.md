@@ -430,7 +430,7 @@ See [issue #919](https://github.com/Stuhlmuller/homelab/issues/919).
 
 ## Identity And State
 
-The SSM catalog declares twelve Harbor SecureStrings. `harbor-secrets` renders
+The SSM catalog declares Harbor SecureStrings. `harbor-secrets` renders
 the administrator, internal-service, encryption, database, and project-robot
 values. The bootstrap Job reconciles the private `homelab` project with `pull`
 and `publisher` robots and the public upstream-only `mirror` project with
@@ -506,6 +506,34 @@ for backup schedule, restore sequence and limitations.
 The rollout also exposed a static-check input mismatch: tracked gzip fixtures
 were passed to the text-only Checkov wrapper. CI now uses the same pinned
 pre-commit text selection; malformed selected text still fails closed.
+
+## AgentBox credential rollout
+
+The [AgentBox credential boundary](../architecture/secrets-and-identity.md#agentbox-registry-credential-prerequisite)
+starts with independent SSM declarations and the intended targets in the
+[secret matrix](../../docs/secrets-aws-ssm.md). Source declarations do not prove
+that the parameters, Harbor robots or pilot consumers are ready.
+
+1. **Apply parameters.** Review the private saved plan for the shared SSM unit
+   and its reader-policy changes, then apply reviewed `main` through the
+   [declared apply path](../../docs/ci-cd.md#local-equivalents). Verify both
+   parameter names, types and versions without displaying values. Complete this
+   prerequisite before landing their ExternalSecret consumers.
+2. **Reconcile Harbor.** Add the AgentBox ExternalSecret mappings and bootstrap
+   configuration for the private project and its separate reader/publisher
+   robots. Advance the `OnChange` revision, require `harbor-secrets` Ready and
+   successful PostSync bootstrap, then verify the project-only permissions.
+3. **Enable pilot consumers.** Register the approved developer namespaces and
+   their scoped External Secrets access. Materialize only the reader as
+   `harbor-pull` in `agentbox-pilot-a` and `agentbox-pilot-b`; verify authenticated
+   image pulls before running boxes. Keep publication/signing credentials out
+   of developer namespaces.
+
+The [Harbor Application](../../IaC/homelab/us-west-2/apps/harbor/stack.hcl)
+inherits automated synchronization of `main` from the
+[shared defaults](../../IaC/stack-defaults.hcl). Merging later consumer or
+bootstrap changes can therefore change running Harbor even while pilot
+enablement remains pending; complete the parameter prerequisite first.
 
 ## Image Scanning
 

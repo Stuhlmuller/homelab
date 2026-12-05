@@ -1001,6 +1001,23 @@ creators and cluster administrators can access the key: keep those permissions
 restricted, back up etcd to encrypted off-node storage, and retain trusted public
 keys independently. See [Harbor Private OCI Registry](../operations/harbor-oci.md) for rollout acceptance.
 
+## AgentBox registry credential prerequisite
+
+The [shared SSM declarations](../../IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl)
+generate `/homelab/harbor/agentbox-robot-pull-password` and
+`/homelab/harbor/agentbox-robot-push-password` independently. Their intended
+Harbor robots are restricted to the private `agentbox` project: the reader
+pulls images; the publisher provides registry access for publication and
+signing. Neither identity grants access to other Harbor projects.
+
+The [consumer contract](../../docs/secrets-aws-ssm.md) reserves both credentials
+for Harbor bootstrap/signing, while `agentbox-pilot-a/harbor-pull` and
+`agentbox-pilot-b/harbor-pull` receive only the reader Docker configuration.
+Developers must not receive the publisher credential. These declarations are
+prerequisites; parameter creation alone does not establish robot policies or
+namespace access. Follow the separate
+[apply, bootstrap and pilot stages](../operations/harbor-oci.md#agentbox-credential-rollout).
+
 ## Independent application recovery credentials
 
 Use scoped file-backed AWS profiles for manual [application publication and
