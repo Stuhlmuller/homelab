@@ -500,10 +500,12 @@ pull independently of the shared Renovate scope.
 NOFX gets only the read-only robot through its namespace-specific SSM alias
 `/homelab/nofx/harbor-pull-password` and `harbor-pull` Docker config Secret.
 Retain the database, registry blobs, signing certificate and encryption key
-as a recovery set. Database lives on a retained local volume pinned to `acer`;
-registry blobs and logical database backups use retained QNAP NFS. Backups on
-the same NAS are not independent blob disaster recovery. See the app README
-for backup schedule, restore sequence and limitations.
+as a recovery set. The active `harbor-postgres-qnap` database claim,
+`harbor-registry` blob claim and `harbor-postgres-backup` dump claim share the
+QNAP failure domain. `harbor-postgres-local` on `acer` is the retained former
+database claim. Use a writer fence and matching database and blob recovery
+points, with independent copies outside the NAS. See
+[Harbor storage and recovery](../../docs/storage-nfs.md#harbor-oci-registry).
 
 The rollout also exposed a static-check input mismatch: tracked gzip fixtures
 were passed to the text-only Checkov wrapper. CI now uses the same pinned

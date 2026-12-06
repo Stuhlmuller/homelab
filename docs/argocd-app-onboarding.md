@@ -112,11 +112,13 @@ Stateful apps auto-sync by default, but they are not considered operationally
 ready until `platform-storage` is synced, the `nfs-default` StorageClass is
 verified, and `docs/storage-nfs.md` records backup coverage.
 
-Sonarr, Deluge, and Radarr keep active config on retained local volumes pinned
-to `zimaboard-0` and archive it nightly to their retained NFS claims. All three
-apps use static claims against the QNAP `/media` export for media-library
-paths. Read-only
-`showmount -e 10.1.0.2` verifies the required `/media` export before rollout.
+Sonarr and Radarr keep active config in the `active/` directories of their
+retained QNAP claims and archive it nightly to separate retained NFS claims.
+Deluge uses its retained local config volume on `zimaboard-0` and a separate
+nightly NFS archive. All three mount static claims from the QNAP `/media`
+export for shared downloads. Sonarr and Radarr also mount their media
+libraries there. Read-only `showmount -e 10.1.0.2` verifies the required
+`/media` export before rollout. See [config recovery](storage-nfs.md#radarr-and-sonarr-configuration-recovery).
 
 Bazarr keeps its SQLite database and config on a retained local volume on
 `zimaboard-0`, with a separate retained NFS backup claim. It reuses
@@ -229,9 +231,10 @@ release name, and values files in `spec.sources`; see
 [Helm chart organization](../openwiki/patterns/helm-chart-organization.md).
 Dependencies are relative to the sibling application directory: use an app name
 for another Application and `../aws-ssm-parameters` for that shared AWS unit.
-Bootstrap installs Argo CD before its CRDs exist. Argo's self-management, Cordium's bootstrap
-child, and the two storage provisioner children retain their existing lifecycle
-owners; their parent deployments are registered by this same stack.
+Bootstrap installs Argo CD before its CRDs exist and retains Argo's
+self-management lifecycle. The `platform-storage` Application owns the
+`nfs-subdir-external-provisioner` and `cordium-local-path-provisioner` child
+Applications. The former Cordium bootstrap Application was retired.
 
 Generate and inspect one application before running the repository gate:
 
