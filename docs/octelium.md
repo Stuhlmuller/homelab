@@ -2,12 +2,10 @@
 
 # Octelium Access Plane
 
-Application and control hostnames retain their existing `*.stinkyboi.com`
-names while moving to private Traefik ingress on Tailscale. n8n and Policy Bot
-callbacks use public Funnel URLs; four legacy endpoint names remain public
-until a separate retirement. Follow the
-[ordered cutover](../clusters/homelab/apps/traefik/CUTOVER.md); DNS changes,
-Mac migration, and CI/native transport changes have separate acceptance gates.
+The [ordered cutover](../clusters/homelab/apps/traefik/CUTOVER.md) records the
+earlier DNS, Mac, CI, and native transport changes. Use the
+[current ingress guide](networking-tailnet-ingress.md) for private
+application access, Funnel callbacks, and retained Cloudflare routes.
 
 The private Octelium and Cordium workloads were retired. The remaining public routes
 use the [shared public tunnel](../clusters/homelab/apps/public-tunnel).

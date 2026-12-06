@@ -260,6 +260,7 @@ at main `c3181b5adf867ae52c8f80733f7bf3fed67d89eb` passed authenticated
 Kubernetes API and Grafana readiness checks. Operator logout succeeded and
 the temporary home and transport were removed. No production apply ran.
 
-Follow the [canonical rotation procedure](../../docs/ci-cd.md); the next 21-day
-rotation is due October 17, 2026. Do not infer rollout completion from
-credential recovery or read-only diagnostics.
+The next planned rotation was October 17, 2026, under the old 21-day
+schedule. The clientless credential path retired in December.
+See the [current CI access procedure](../../docs/ci-cd.md#kubernetes-ci-access)
+for the Tailscale identity and authenticated verification.

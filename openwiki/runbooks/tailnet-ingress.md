@@ -83,21 +83,17 @@ verified:
 # Tailnet And App Ingress
 
 The [native ingress retirement](../../clusters/homelab/apps/traefik/CUTOVER.md#octelium-native-ingress-retirement)
-withdraws private Octelium and Cordium control names and the dedicated Istio
-API gateway after their consumers move. Shared ingress uses independent
-backends and remains covered by the route fixtures.
-
-The staged migration declares Traefik as the reverse proxy for private
-application URLs. Fleet devices and administrators use the Tailscale mesh;
-Fleet has no Funnel route. The Octelium-only portal, API and console retire
-after their Cordium and CI consumers move.
+records the withdrawal of private Octelium and Cordium control names and the
+dedicated Istio API gateway. Private application HTTPS uses Traefik on
+Tailscale. Fleet has a separate configured public Cloudflare path for device
+check-in.
 
 The [shared public connector](../../clusters/homelab/apps/public-tunnel/README.md)
 serves the retained routes with two replicas following the native DNS cutover.
 It keeps the existing tunnel identity, Istio origins and route restrictions for
 Mastodon federation, Fleet, and the n8n and Policy Bot public webhooks. The
-shared Bazel cache runs in `public-tunnel`. OpenWiki keeps its configured origin
-and stays unpublished in public DNS.
+shared Bazel cache runs in `public-tunnel`. The connector map retains the
+OpenWiki origin. DNS publication is a separate declaration.
 
 <!-- uptime-kuma-retired: octelium-public -->
 
@@ -123,10 +119,10 @@ flowchart LR
     Client[Mesh client] --> Private[Tailscale private proxy]
     Private --> TLS[Traefik private TLS listener]
     TLS --> Apps[Application Services]
-    TLS --> Cordium[Octelium Cordium and control]
+    TLS --> Agents[Enterprise Agent APIs]
     Public[Public callback] --> Funnel[Tailscale Funnel]
     Funnel --> HTTP[Traefik callback listener]
-    HTTP --> Hooks[n8n, Policy Bot, and Bulldozer webhooks]
+    HTTP --> Hooks[n8n, Policy Bot, Bulldozer, and Codex Signer]
     Nodes[Talos nodes] --> Registry[Traefik registry listener]
     Renovate[Renovate Pod] --> Registry
     Registry --> Harbor[Harbor OCI and token endpoints]
@@ -154,14 +150,13 @@ every eligible node. Verify the replacement Pod, normal tailnet HTTPS, public
 callbacks, and a fresh Harbor pull through the registry listener. Revert the
 placement through GitOps if the replacement fails.
 
-The staged OpenClaw Enterprise console uses `console.oce.stinkyboi.com` through
-an authenticated Octelium Service. Only exact
-`agent-<32 hex>.agents.oce.stinkyboi.com` hosts go directly to the OCE API on
-this private listener; OCE checks the session and Agent permission. The old
-`openclaw.stinkyboi.com` route still targets the suspended legacy Service until
-final cutover. The certificate explicitly includes the console name and the
-`*.agents.oce.stinkyboi.com` wildcard; `*.stinkyboi.com` cannot cover the
-two-label console name. These declarations do not establish live access.
+The private listener matches exact
+`agent-<32 hex>.agents.oce.stinkyboi.com` hostnames for the Enterprise API.
+The application checks the session and Agent permission. The
+`openclaw.stinkyboi.com` route still targets the suspended legacy Service.
+The certificate covers the apex, `*.stinkyboi.com` and the Enterprise Agent
+wildcard. Current routing and TLS certificates have separate roles.
+
 The current single-stack IPv4 Service publishes only `100.99.16.74`; its peer's
 IPv6 address has no matching application forwarding rule. The separate resolver
 uses the Traefik Service's published IPv4 for approved A answers and returns
@@ -169,9 +164,10 @@ authoritative NODATA for approved AAAA; it does not use the peer's other
 addresses. See the
 [IP-family contract and pinned upstream sources](../../docs/networking-tailnet-ingress.md#dns-model).
 
-`n8n-webhook.tail67beb.ts.net`, `policy-bot-hook.tail67beb.ts.net`, and the
-staged `bulldozer-hook.tail67beb.ts.net` use Funnel. n8n accepts the three
-declared webhook path families. Its `N8N_WEBHOOK_URL` points both production
+The four declared Funnel hosts are `n8n-webhook.tail67beb.ts.net`,
+`policy-bot-hook.tail67beb.ts.net`, `bulldozer-hook.tail67beb.ts.net`, and
+`codex-signer.tail67beb.ts.net`. Codex Signer accepts only POST
+`/webhooks/tailscale`. n8n accepts the three declared webhook path families. Its `N8N_WEBHOOK_URL` points both production
 and temporary test callbacks at Funnel; `N8N_EDITOR_BASE_URL` keeps the editor
 private. Legacy `WEBHOOK_URL` alone leaves test callbacks on the private editor
 host in n8n 2.43.7. Refresh the editor and restart the test listener after changing
@@ -179,11 +175,6 @@ the callback base. Each GitHub App callback accepts exactly
 `/api/github/hook`. Application webhook authentication remains
 required. Root/admin paths and spoofed private Host headers fail at the callback
 listener. Encoded reserved path characters are rejected on these sensitive routes.
-
-Cordium and native Octelium API paths retain WebSockets and h2c. The console alone
-uses the existing Istio HTTPS gateway with verified upstream SNI to preserve its
-conditional login-redirect correction. This retained control dependency is
-separate from the direct application proxy routes.
 
 Talos uses a dedicated `10.96.0.50:443` registry Service and host-only DNS patch;
 see [Harbor](../operations/harbor-oci.md). It exposes OCI/token paths only, not
@@ -203,9 +194,9 @@ changes. See the [dated failed-pull and node-readiness findings](../operations/h
 
 ## Retained Cloudflare and Istio paths
 
-The retained Cloudflare Tunnel routes to two Istio gateway Services on TCP/443
-and the Octelium ingress dataplane Service on TCP/8080. Its declared egress
-policy selects their backing Pod labels in `istio-system` and `octelium`.
+The shared [Cloudflare connector map](../../clusters/homelab/apps/public-tunnel/configmap.yaml)
+selects Istio HTTPS for the retained Fleet, Mastodon and callback origins, and
+direct Services for the configured OpenWiki and Bazel cache origins.
 Harbor nginx's TCP/8080 ingress permits the labeled Istio ingressgateway Pod,
 labeled Traefik Pods, and same-namespace Harbor bootstrap Pods. Harbor metrics
 ingress permits labeled Prometheus Pods in `monitoring` on TCP/8001 and
@@ -219,9 +210,9 @@ enforcement; Mastodon's app Pods were absent at source review.
 
 ### Legacy app ingress bypass
 
-The old Istio and Octelium ingress ClusterIPs remain callable from unrelated
-Pods. An audit probe from `media/radarr` reached Grafana through the Istio
-gateway, so private Traefik DNS alone does not remove the old app path. The
+During the migration, an audit probe from `media/radarr` reached Grafana
+through the legacy Istio gateway. This was a separate in-cluster path from the
+private DNS route. The
 [retirement source audit](../../scripts/ci/legacy-ingress-retirement-check.py)
 tracks 17 Istio-backed public WEB Services and direct Bazarr against their
 Traefik replacements. Its normal mode reports the retained catalog,
@@ -257,17 +248,16 @@ Istio rejects unrelated authenticated mesh principals; unmeshed intra-cluster
 callers still require application authentication. Registry source-IP restrictions
 have a trusted node-local bypass. Do not claim full east-west isolation.
 
-During the staged CoreDNS switch, Traefik also permits only the retained
-`cluster.local/ns/octelium-client/sa/octelium-client` principal on private TLS
-port 8443. The intended NetworkPolicy peer requires its exact namespace and
-both connector pod labels. Remove this temporary allowance with the connector
-after acceptance; it grants no callback or registry listener access.
+During the earlier staged CoreDNS switch, Traefik allowed the legacy
+Octelium bridge principal on private TLS port 8443. That temporary allowance
+was removed with the bridge. Shared application and callback route tests use
+the current Traefik identity.
 
 Publish Traefik's reviewed image, adopt policy through the operator Terraform
 unit, then register and verify the GitOps resources. Require Ready certificates,
 healthy proxies and actual application access from a mesh client before changing
-DNS. Preserve current app state and enrollment URLs; confirm Fleet check-in,
-native Cordium execution/reconnection, and uncached node registry pulls.
+DNS. Preserve current application state and enrollment URLs. Confirm Fleet
+check-in, private app access and uncached node registry pulls.
 
 For the Fleet iPhone gate, use the [guarded one-shot check-in helper](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/fleet/README.md#rollout-and-validation).
 It verifies the selected enrollment, reads Fleet's pending command and profile
@@ -276,12 +266,11 @@ MDM check-in timestamp is required; a successful ping or an online Tailscale
 peer alone does not satisfy the gate. The pending-work check is a snapshot, so
 coordinate against concurrent Fleet changes during the test.
 
-Switch webhook registrations after public reachability and negative-path checks;
-require fresh signed delivery before retiring the former callbacks. Migrate CI to scoped ephemeral mesh keys only after its API proxy,
-RBAC and admission boundary are deployed. Retire old DNS, Cloudflare Tunnel and
-non-Cordium native Services through their reviewed code paths after all callers
-move. Validate a second retirement run is a no-op. Use reviewed reverts and the
-owned DNS/node helpers for rollback; never repair live routing by hand.
+Verify public reachability, negative-path checks and fresh authenticated
+delivery after a callback change. Verify the active
+[CI proxy and identity contract](../../docs/ci-cd.md#kubernetes-ci-access)
+when changing API routing or admission. Use reviewed reverts and the owned
+DNS/node helpers for rollback.
 
 On October 10, strict-TLS GET checks through external Funnel relay addresses
 passed all 20 tested root/admin/private-Host negative cases. This proves those
@@ -305,46 +294,26 @@ Terragrunt Apply. Verify the `homelab-dns` proxy and check its **observed**
 tailnet IP from an authorized tailnet client:
 
 ```sh
-dig @"<DNS_TAILNET_IP>" stinkyboi.com A +notcp +ignore +time=3 +tries=1
-dig @"<DNS_TAILNET_IP>" stinkyboi.com A +tcp +time=3 +tries=1
+dig @"<DNS_TAILNET_IP>" harbor.stinkyboi.com A +notcp +ignore +time=3 +tries=1
+dig @"<DNS_TAILNET_IP>" harbor.stinkyboi.com A +tcp +time=3 +tries=1
 ```
 
 Follow the complete [direct resolver verification](../../docs/networking-tailnet-ingress.md#direct-resolver-verification)
 for approved names, peer/Service identity and expected private/public answers.
 
-The owner then sets that IP as a restricted `stinkyboi.com` nameserver in
-Tailscale DNS. Check normal client DNS and HTTPS before removing any public
-records. The [feature 005 cutover](../../specs/005-retire-public-app-dns/contracts/cutover.md)
-limits the later `tailscale-private-dns.sh --retire-private` helper to public
-A/AAAA/CNAME records for the 26 approved non-apex app subdomains, including
-the Cordium wildcard owner. The current source declares 30 private resolver
-names: the original 27-name migration set, two Enterprise names and Mastodon.
-The fixed migration inventory excludes Mastodon; its public CNAME remains for
-federation. Routine DNS validation follows the current Service annotation. The helper
-cannot publish or restore records. Preserve the public apex
-A/MX/TXT and any CAA, DNS-01 validation, the public zone, four legacy callback/
-CI/carrier names, and unrelated public services. Keep the public records during
-this resolver handoff.
+The owner sets that IP as a restricted `stinkyboi.com` nameserver in
+Tailscale DNS. Use the current Service annotation for routine checks. The
+annotation declares 25 exact hosts and the private Enterprise Agent wildcard.
+The apex, unmatched addresses and all non-address records use public DNS.
 
-Before the first deletion, require the exact record baseline, a per-name
-off-tailnet decision, and a complete paginated public-zone A/AAAA/CNAME/NS
-scan. A relevant child NS delegation, including a covering wildcard NS such as
-`*.stinkyboi.com`, or an out-of-set covering wildcard A/AAAA/CNAME blocks
-before any DELETE; the helper does not traverse child zones.
-It checks Cloudflare authoritative answers for all 26 names and a concrete
-Cordium child, blocking unexplained answers. After the old maximum TTL, confirm
-those names have no public A/AAAA/CNAME answer while normal tailnet DNS and
-HTTPS still work. Resolver recovery restores private answers without
-republishing those app records; the apex intentionally retains its public A.
+The [historical public DNS cutover](../../specs/005-retire-public-app-dns/contracts/cutover.md)
+used the fixed 26-name non-apex set, including the former Cordium wildcard.
+Follow the [current read-only retirement gate](../../docs/networking-tailnet-ingress.md#dns-model)
+when investigating any later retirement.
+Current recovery restores the resolver and routes through reviewed desired
+state. Preserve active public routes, public apex and mail records, and DNS-01
+validation. The shared CoreDNS rewrite for Harbor remains.
 
-Phase 2a removed the old DNS-restoration workflow and public DNS helper;
-preserve the tunnel and verify Talos registry access before later retirement.
-The same phase declares internal CoreDNS rewrites for Octelium API and Harbor
-to `traefik-private`, additive Cordium bootstrap network peers, and n8n's
-`https://n8n-webhook.tail67beb.ts.net/` advertised webhook URL. Require Funnel
-readiness before n8n restarts because it can register hooks during startup.
-Check native API and Harbor access after internal DNS convergence; keep CI and
-shared native operator transport unchanged until canonical mesh acceptance.
 
 The private DNS readiness checker accepts AFFiNE HTTP 500, 502, or 503 and
 legacy OpenClaw HTTP 500 or 502 only when each reviewed declaration and live
@@ -352,11 +321,12 @@ Deployment specifies zero replicas and no live replicas remain. OpenClaw also
 requires no EndpointSlice endpoints. Other application 5xx responses fail.
 These exceptions check routing, not runtime health. Deployed Traefik routes and
 TLS must match the reviewed checkout.
-`--retire-private --check` probes the original 27 migration HTTPS routes;
-bare `--check` also probes both staged Enterprise routes. The Agent probe uses
-a concrete `agent-<32 hex>.agents.oce.stinkyboi.com` host matching Traefik's
-router and rejects edge 404. All 29 migration/Enterprise inventory names require private DNS
-answers before retirement; staged Enterprise backend readiness is separate.
+The [readiness check](../../scripts/tailscale-private-dns-check.py) filters
+retired hosts from its fixed inventory. `--retire-private --check` tests the
+migration subset and bare `--check` tests the remaining inventory, including
+the Enterprise Agent wildcard. The Agent probe uses an exact
+`agent-<32 hex>.agents.oce.stinkyboi.com` host and rejects edge 404. Compare
+the live Service annotation separately for full private DNS verification.
 
 For the retained ingress preflight, `multica-desktop-connect.py --resume-only` reconnects only
 the verified saved tailnet profile and checks the ingress peer. It polls at most
@@ -389,11 +359,10 @@ helper identity and URL before deleting that ID, then requires its ID and
 callback path to be absent on any host and Emergency settings unchanged.
 Non-executing preflights protect live workflows; private local receipts require
 both a newer delivery ID and timestamp after cutover. The separate Policy Bot
-check also requires a fresh signed delivery. Historical success cannot satisfy
-acceptance. CI uses the scoped auth keys in its protected GitHub secrets.
-Credentials remain private, and actual enrollment must pass the protected
-workflow checks. Updating a credential alone does not switch transports or
-retire the native catalog.
+check also requires a fresh signed delivery. The
+[CI access runbook](../../docs/ci-cd.md#kubernetes-ci-access) covers the
+current OIDC enrollment and Kubernetes verification. The public Harbor
+mirror retains its separate signed production enrollment key.
 
 PolicyBot's safe GET preflight requires HTTP 404 with exactly one valid backend
 `X-Request-ID` at `/api/github/hook`, and root HTTP 404 without that header.

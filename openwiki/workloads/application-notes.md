@@ -45,8 +45,8 @@ Harbor's separate registry listener forwards OCI authorization to Harbor,
 which keeps its `homelab` project private. See the
 [declared Traefik routes](../../clusters/homelab/apps/traefik/route-config/routes.yaml).
 
-The Traefik Funnel listener carries the dedicated n8n and Policy Bot
-callback names with path restrictions. The shared Cloudflare `public-tunnel`
+The Traefik Funnel listener carries the dedicated n8n, Policy Bot, Bulldozer,
+and Codex Signer callback names with path restrictions. The shared Cloudflare `public-tunnel`
 Application carries the retained Cloudflare callback hostnames and Mastodon
 federation routes. Update `homelab.rst.io/cloudflared-config-revision` on the
 shared connector Deployment when changing its mounted hostname map so both
