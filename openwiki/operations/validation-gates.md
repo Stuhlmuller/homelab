@@ -2550,11 +2550,15 @@ node --test scripts/ci/uptime-kuma-test.js
 python3 -I scripts/ci/uptime-kuma-backup-test.py
 ```
 
-Catalog checks reconcile app ownership/lifecycle and reject missing coverage,
-unsafe targets and cadence claims that disagree with committed scrape sources.
-Real Prometheus evaluation tests the 15-second source boundary: age 30 is
-eligible, age 31 is stale. Native adapter tests cover ownership, duplicate
-preflight, uncertain adds, settings retention and serialized repeatability.
+Catalog checks reconcile ownership and lifecycle, validate workload targets, and
+check source cadence. The Compass fixture checks the Homepage Deployment. The
+Descheduler fixture requires the effective CronJob suspension override for its
+paused monitor. The
+[pinned Image Updater chart check](../../specs/20261117-050238-mutable-image-digests/quickstart.md)
+compares the controller monitor with the rendered Deployment. Prometheus
+evaluation tests the 15-second source boundary at ages 30 and 31 seconds.
+Native adapter tests cover ownership, duplicate preflight, uncertain adds,
+settings retention and serialized repeatability.
 
 Disposable pinned-image integrations require Docker:
 

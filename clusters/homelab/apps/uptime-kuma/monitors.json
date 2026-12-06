@@ -145,9 +145,9 @@
     },
     {
       "id": "descheduler",
-      "lifecycle": "active",
+      "lifecycle": "suspended",
       "source": "IaC/homelab/us-west-2/apps/descheduler/stack.hcl",
-      "reason": "Current source-owned running service; exact workload readiness is covered with fresh source metrics.",
+      "reason": "The registered Descheduler CronJob is suspended pending reviewed capacity acceptance. The former Deployment monitor remains paused to retain its history.",
       "monitorIds": [
         "descheduler-workloads"
       ]
@@ -1009,7 +1009,7 @@
     "target": {
       "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
       "method": "POST",
-      "body": "query=vector((scalar(count(kube_deployment_spec_replicas{deployment%3D\"compass\",namespace%3D\"monitoring\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"compass\",namespace%3D\"monitoring\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"compass\",namespace%3D\"monitoring\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"compass\",namespace%3D\"monitoring\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"compass\",namespace%3D\"monitoring\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"compass\",namespace%3D\"monitoring\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"compass\",namespace%3D\"monitoring\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"compass\",namespace%3D\"monitoring\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"compass\",namespace%3D\"monitoring\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"compass\",namespace%3D\"monitoring\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"compass\",namespace%3D\"monitoring\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"compass\",namespace%3D\"monitoring\"}))+>%3D+bool+0)+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"compass\",namespace%3D\"monitoring\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"compass\",namespace%3D\"monitoring\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"compass\",namespace%3D\"monitoring\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"compass\",namespace%3D\"monitoring\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"compass\",namespace%3D\"monitoring\"})))",
+      "body": "query=vector((scalar(count(kube_deployment_spec_replicas{deployment%3D\"homepage\",namespace%3D\"monitoring\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"homepage\",namespace%3D\"monitoring\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"homepage\",namespace%3D\"monitoring\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"homepage\",namespace%3D\"monitoring\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"homepage\",namespace%3D\"monitoring\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"homepage\",namespace%3D\"monitoring\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"homepage\",namespace%3D\"monitoring\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"homepage\",namespace%3D\"monitoring\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"homepage\",namespace%3D\"monitoring\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"homepage\",namespace%3D\"monitoring\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"homepage\",namespace%3D\"monitoring\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"homepage\",namespace%3D\"monitoring\"}))+>%3D+bool+0)+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"homepage\",namespace%3D\"monitoring\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"homepage\",namespace%3D\"monitoring\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"homepage\",namespace%3D\"monitoring\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"homepage\",namespace%3D\"monitoring\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"homepage\",namespace%3D\"monitoring\"})))",
       "headers": {
         "Content-Type": "application/x-www-form-urlencoded"
       }
@@ -1028,13 +1028,13 @@
     "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
     "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
     "sourceSignals": [
-      {"metric":"kube_deployment_spec_replicas","labels":{"namespace":"monitoring","deployment":"compass"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"monitoring","deployment":"compass"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_metadata_generation","labels":{"namespace":"monitoring","deployment":"compass"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_status_observed_generation","labels":{"namespace":"monitoring","deployment":"compass"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"}
+      {"metric":"kube_deployment_spec_replicas","labels":{"namespace":"monitoring","deployment":"homepage"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"monitoring","deployment":"homepage"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_metadata_generation","labels":{"namespace":"monitoring","deployment":"homepage"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_status_observed_generation","labels":{"namespace":"monitoring","deployment":"homepage"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"}
     ],
     "workloads": [
-      {"kind":"deployment","namespace":"monitoring","name":"compass"}
+      {"kind":"deployment","namespace":"monitoring","name":"homepage"}
     ]
   },
   {
@@ -1163,7 +1163,7 @@
   },
   {
     "key": "descheduler-workloads",
-    "name": "descheduler \u2014 workload health",
+    "name": "descheduler \u2014 paused workload monitor",
     "ownerAppIds": [
       "descheduler"
     ],
@@ -1186,9 +1186,9 @@
     "intervalSeconds": 60,
     "timeoutSeconds": 10,
     "retries": 1,
-    "enabled": true,
-    "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
-    "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
+    "enabled": false,
+    "meaning": "Retained history for the former Descheduler Deployment while the registered CronJob is suspended.",
+    "limitations": "This paused legacy query does not assess the CronJob. Review its schedule and successful-run coverage before activation.",
     "sourceSignals": [
       {"metric":"kube_deployment_spec_replicas","labels":{"namespace":"kube-system","deployment":"descheduler"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
       {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"kube-system","deployment":"descheduler"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
@@ -3727,7 +3727,7 @@
       "target": {
         "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
         "method": "POST",
-        "body": "query=vector%28%28scalar%28count%28kube_deployment_spec_replicas%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_spec_replicas%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_spec_replicas%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_status_replicas_available%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_replicas_available%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_replicas_available%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_metadata_generation%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_metadata_generation%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_metadata_generation%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_status_observed_generation%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_observed_generation%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_observed_generation%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28kube_deployment_spec_replicas%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29+%3E+bool+0%29+%2A+%28scalar%28kube_deployment_status_replicas_available%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29+%3E%3D+bool+scalar%28kube_deployment_spec_replicas%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29+%2A+%28scalar%28kube_deployment_status_observed_generation%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29+%3E%3D+bool+scalar%28kube_deployment_metadata_generation%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29%29",
+        "body": "query=vector%28%28scalar%28count%28kube_deployment_spec_replicas%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_spec_replicas%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_spec_replicas%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_status_replicas_available%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_replicas_available%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_replicas_available%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_metadata_generation%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_metadata_generation%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_metadata_generation%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_status_observed_generation%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_observed_generation%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_observed_generation%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28kube_deployment_spec_replicas%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29+%3E+bool+0%29+%2A+%28scalar%28kube_deployment_status_replicas_available%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29+%3E%3D+bool+scalar%28kube_deployment_spec_replicas%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29+%2A+%28scalar%28kube_deployment_status_observed_generation%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29+%3E%3D+bool+scalar%28kube_deployment_metadata_generation%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29%29",
         "headers": {
           "Content-Type": "application/x-www-form-urlencoded"
         }
@@ -3750,7 +3750,7 @@
           "metric": "kube_deployment_spec_replicas",
           "labels": {
             "namespace": "argocd",
-            "deployment": "argocd-image-updater"
+            "deployment": "argocd-image-updater-controller"
           },
           "periodSeconds": 30,
           "maxAgeSeconds": 60,
@@ -3760,7 +3760,7 @@
           "metric": "kube_deployment_status_replicas_available",
           "labels": {
             "namespace": "argocd",
-            "deployment": "argocd-image-updater"
+            "deployment": "argocd-image-updater-controller"
           },
           "periodSeconds": 30,
           "maxAgeSeconds": 60,
@@ -3770,7 +3770,7 @@
           "metric": "kube_deployment_metadata_generation",
           "labels": {
             "namespace": "argocd",
-            "deployment": "argocd-image-updater"
+            "deployment": "argocd-image-updater-controller"
           },
           "periodSeconds": 30,
           "maxAgeSeconds": 60,
@@ -3780,7 +3780,7 @@
           "metric": "kube_deployment_status_observed_generation",
           "labels": {
             "namespace": "argocd",
-            "deployment": "argocd-image-updater"
+            "deployment": "argocd-image-updater-controller"
           },
           "periodSeconds": 30,
           "maxAgeSeconds": 60,
@@ -3791,7 +3791,7 @@
         {
           "kind": "deployment",
           "namespace": "argocd",
-          "name": "argocd-image-updater"
+          "name": "argocd-image-updater-controller"
         }
       ]
     }

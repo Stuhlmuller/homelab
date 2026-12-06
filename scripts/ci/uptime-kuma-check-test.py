@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlencode
 
 SPEC = importlib.util.spec_from_file_location("kuma_check", Path(__file__).with_name("uptime-kuma-check.py"))
@@ -36,11 +37,42 @@ class CatalogTests(unittest.TestCase):
         monitor = next(m for m in self.catalog["monitors"] if m["key"] == app["monitorIds"][0])
         self.assertEqual(app["lifecycle"], "active")
         self.assertEqual(monitor["workloads"], [
-            {"kind": "deployment", "namespace": "argocd", "name": "argocd-image-updater"}])
+            {"kind": "deployment", "namespace": "argocd", "name": "argocd-image-updater-controller"}])
         self.assertTrue(monitor["enabled"])
         app.update(lifecycle="suspended", reason="Controller replicaCount zero; paused.", monitorIds=[])
         with self.assertRaisesRegex(ValueError, "exclusion lacks"):
             CHECK.validate(self.catalog)
+
+    def test_compass_targets_the_homepage_deployment(self):
+        app = next(a for a in self.catalog["apps"] if a["id"] == "compass")
+        monitor = next(m for m in self.catalog["monitors"] if m["key"] == "compass-workloads")
+        manifest = CHECK.ROOT / "clusters/homelab/apps/homepage/deployment.yaml"
+        deployment = json.loads(subprocess.check_output(["yq", "-o=json", ".", manifest], timeout=15))
+        self.assertRegex((CHECK.ROOT / app["source"]).read_text(), r'\bpath\s*=\s*"clusters/homelab/apps/homepage"')
+        self.assertTrue(monitor["enabled"])
+        self.assertEqual(monitor["workloads"], [{
+            "kind": deployment["kind"].lower(),
+            "namespace": deployment["metadata"]["namespace"],
+            "name": deployment["metadata"]["name"],
+        }])
+
+    def test_descheduler_preserves_paused_monitor_and_requires_effective_suspend(self):
+        app = next(a for a in self.catalog["apps"] if a["id"] == "descheduler")
+        self.assertEqual(app["lifecycle"], "suspended")
+        self.assertEqual(app["monitorIds"], ["descheduler-workloads"])
+        monitor = next(m for m in self.catalog["monitors"] if m["key"] == "descheduler-workloads")
+        self.assertFalse(monitor["enabled"])
+        source = CHECK.ROOT / app["source"]
+        read_text = Path.read_text
+
+        def unsuspended(path, *args, **kwargs):
+            text = read_text(path, *args, **kwargs)
+            return text.replace('"true"', '"false"') if path == source else text
+
+        with patch.object(Path, "read_text", unsuspended):
+            with self.assertRaisesRegex(ValueError, "exclusion lacks a suspended CronJob override"):
+                CHECK.validate(self.catalog)
+        self.rejects(lambda _: monitor.update(enabled=True), "inactive-only monitor must be disabled")
 
     def test_retired_media_backup_preserves_its_freshness_history(self):
         app = next(a for a in self.catalog["apps"] if a["id"] == "media-backup")

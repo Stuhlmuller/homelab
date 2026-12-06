@@ -844,13 +844,19 @@ no new public route. These are desired-state declarations, not a live rollout
 receipt.
 
 The [catalog](../../clusters/homelab/apps/uptime-kuma/monitors.json) classifies
-62 source/live app entries and maps them to 55 app/service monitors. Active
-entries require direct health or exact supporting workload signals; suspended,
-staged, retired and configuration-only entries retain explicit evidence and
-ownership. Prometheus predicates require actual readiness and fresh source
-timestamps within two configured scrape periods. Authentication redirects,
-missing data and zero desired replicas do not become healthy. Support signals
-prove their stated workload condition, not an entire browser workflow.
+72 app entries and defines 67 monitors, with 58 enabled. Compass monitors the
+`monitoring/homepage` Deployment. Argo CD Image Updater monitors the
+`argocd/argocd-image-updater-controller` Deployment. Descheduler's former
+Deployment monitor stays paused while its CronJob is suspended, preserving its
+history under the existing monitor key.
+
+Active entries require direct health or exact supporting workload signals.
+Suspended, staged, retired and configuration-only entries retain explicit
+evidence and ownership. Prometheus predicates require readiness and fresh
+source timestamps within two configured scrape periods. Authentication
+redirects, missing data and zero desired replicas fail health checks. Workload
+signals cover the stated workload condition. Browser workflows require
+separate checks.
 
 Checks run every 60 seconds, reconciliation every 300 seconds and retention is
 30 days. Stable ownership keys preserve IDs/history and leave unowned monitors
