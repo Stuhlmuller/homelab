@@ -223,6 +223,22 @@ class PublicationTests(PublicationFixture):
             self.publish(publication)
         self.assertEqual(len(self.calls), before)
 
+    def test_reuses_verified_digest_and_rejects_a_valid_replacement(self):
+        with patch.object(offsite, "digest", wraps=offsite.digest) as digest:
+            publication = offsite.prepare(self.source, self.output, self.target)
+        digest.assert_called_once_with(publication / offsite.FILES[1])
+        snapshot = publication / offsite.FILES[0]
+        with patch.object(offsite, "digest", wraps=offsite.digest) as digest, \
+                patch.object(offsite.backup, "snapshot_digest", wraps=offsite.backup.snapshot_digest) as integrity:
+            offsite.load(publication, self.target)
+        digest.assert_called_once_with(publication / offsite.FILES[1])
+        integrity.assert_called_once_with(snapshot)
+
+        replacement = b"other synthetic snapshot".ljust(snapshot.stat().st_size - 32, b"\0")
+        snapshot.write_bytes(replacement + hashlib.sha256(replacement).digest())
+        with self.assertRaisesRegex(ValueError, "snapshot no longer matches"):
+            offsite.load(publication, self.target)
+
     def test_existing_different_object_is_never_overwritten(self):
         self.lose_put_response = True
         with self.assertRaises(subprocess.TimeoutExpired):
