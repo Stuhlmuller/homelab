@@ -464,12 +464,13 @@ gate remains disabled; these permissions are source intent, not live access.
   anonymous access. Cloudflare Tunnel forwards to the Octelium ingress dataplane;
   Bazarr's internal upstream remains unchanged. Config backups contain these
   credentials and must remain private.
-- Cleanuparr's PostSync job reads Arr API keys from read-only local config
-  claims. A bounded read-only PostgreSQL query retrieves the single enabled
-  Deluge client's password, which Sonarr's HTTP API masks. Credentials pass
-  through a private memory-backed volume; the application never mounts source
-  claims. Its generated administrator credentials persist in the private config
-  claim and backups. The private Traefik route blocks first-account setup.
+- Cleanuparr's PostSync init container uses QNAP guest UID 65534 to read the
+  two active Arr config files through read-only mounts. A bounded read-only
+  PostgreSQL query retrieves the single enabled Deluge client's password,
+  which Sonarr's HTTP API masks. The UID/GID 1000 reconciler mounts only the
+  two API keys and Deluge password from a memory-backed volume. Its generated
+  administrator credentials persist in the private config claim and backups.
+  The private Traefik route blocks first-account setup.
   See the [Cleanuparr runbook](../../clusters/homelab/apps/cleanuparr/README.md).
 - Dispatcharr's dedicated PostgreSQL password is generated at
   `/homelab/media-postgres/dispatcharr-app-password` and rendered by
