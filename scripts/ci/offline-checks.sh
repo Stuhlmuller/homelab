@@ -394,6 +394,12 @@ echo "::group::Cloudflare API response handling"
     # Invoked indirectly by the evaluated helper.
     # shellcheck disable=SC2329
     curl() {
+      # Curl reads stdin before returning when headers are passed with @-.
+      if [[ " $* " == *" --header @- "* ]]; then
+        local header
+        IFS= read -r header || return 1
+        [[ "$header" == "Authorization: Bearer $cloudflare_token" ]] || return 1
+      fi
       printf '%s\n' "$mock_response"
       return "$curl_status"
     }
