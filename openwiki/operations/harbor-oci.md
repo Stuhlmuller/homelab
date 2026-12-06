@@ -182,9 +182,12 @@ the package SHA-256 for every Argo CD chart source, including the dormant
 OpenClaw Enterprise Git Helm chart. The required offline check validates that
 each upstream repository and revision has a reviewed package before
 publication. Multiple apps can upgrade the same chart at different times.
-Each chart version has its own staging directory and verified Harbor tag. For
-charts from pinned Git revisions, Helm selects the package contents and the
-publisher normalizes the archive timestamps before checking the reviewed hash.
+Each chart version has its own staging directory and verified Harbor tag. The
+catalog, package and Helm pulls use the exact chart version. Helm replaces `+`
+with `_` in OCI tags, so version `1.2.3-rc.1+build.4` has Harbor tag
+`1.2.3-rc.1_build.4`. The publisher uses that tag for its existence check.
+For charts from pinned Git revisions, Helm selects the package contents and
+the publisher normalizes the archive timestamps before checking the reviewed hash.
 The protected `harbor-helm-charts.yml` dispatch publishes the exact packages to
 `harbor.stinkyboi.com/mirror/helm` and verifies each with the separate reader
 robot. Run it on current `main` before moving any Argo CD chart source to
