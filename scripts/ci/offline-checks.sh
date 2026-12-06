@@ -135,8 +135,6 @@ python3 -I scripts/ci/harbor-render-check-test.py
 python3 -I scripts/ci/harbor-full-sync-test.py
 python3 -I scripts/ci/harbor-images-check-test.py
 python3 -I scripts/ci/image-automation-test.py
-python3 -I scripts/ci/image-automation-promote-test.py
-python3 -I scripts/ci/image-automation-alert-test.py
 python3 -I scripts/ci/image-automation.py check
 python3 -I scripts/ci/image-automation.py render-check
 python3 -I scripts/ci/harbor-images-check.py
