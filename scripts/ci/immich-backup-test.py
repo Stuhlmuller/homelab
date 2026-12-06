@@ -42,7 +42,6 @@ class ImmichBackupTests(unittest.TestCase):
         self.delays = self.root / "delays"
         self.dumps = self.root / "dumps-attempted"
         self.configure_database(0)
-        self.fake("sleep", f'printf "%s\\n" "$1" >>{shlex.quote(str(self.delays))}')
         self.entries = [(kind, "public", table) for table in TABLES for kind in ("TABLE", "TABLE DATA")]
         self.configure_dump(0)
 
@@ -76,8 +75,10 @@ exit {exit_status}
         script = self.command[-1].replace("/library/postgres-dumps", str(self.backups)).replace(
             "/run/immich-secrets/admin-password", str(self.password)
         )
+        # A shell builtin can bypass a sleep executable on PATH.
+        sleep_stub = f'sleep() {{ printf "%s\\n" "$1" >>{shlex.quote(str(self.delays))}; }}'
         return subprocess.run(
-            [*self.command[:-1], script],
+            [*self.command[:-1], f"{sleep_stub}\n{script}"],
             env={**os.environ, "PATH": os.pathsep.join((str(self.root), os.environ["PATH"]))},
             capture_output=True, text=True, timeout=10,
         )
