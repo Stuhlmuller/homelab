@@ -373,6 +373,12 @@ admitted image references before waiting for the DaemonSet. After a rollout,
 verify four Ready Multus pods, the Harbor registry authentication challenge,
 and ready Octelium service proxy endpoints.
 
+Fleet and Immich backups can start before Istio ambient enrollment when
+containerd selects the Multus-only configuration ahead of the chained
+configuration. The [ambient CNI qualification runbook](../../docs/runtime-isolation.md#qualify-ambient-cni-enrollment)
+records the timing evidence, the rejected owned-chain configuration, and the
+gates for an operator-controlled worker canary.
+
 ## Staged Cilium Migration
 
 The [platform-cilium Terragrunt stack](../../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)

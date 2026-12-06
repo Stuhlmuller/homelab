@@ -101,6 +101,55 @@ Ambient is intentionally not enabled for:
   are privileged networking infrastructure rather than ordinary application
   namespaces.
 
+### Qualify ambient CNI enrollment
+
+On December 5, Fleet and Immich backup Pods on Acer logged database
+connection failures 440–813 ms before Istio logged their ambient `pod-add`.
+The node had both a Multus-only `00-multus.conf` and a chained
+`00-multus.conflist`. Istio logged that the standalone file took precedence.
+Earlier worker failures exhibited the same sequence. [Workload recovery evidence](https://github.com/Stuhlmuller/homelab/issues/2194)
+
+The pinned Istio CNI can render a preferred owned chain that copies
+`00-multus.conf`. Its readiness check then requires a `plugins` array in the
+source. Multus v4.3.0 generates a standalone source without that array, so
+the installer can write the preferred chain and still fail readiness. The
+staged Istio 1.28.10 installer has the same source requirement. Treat this
+configuration as rejected for rollout. [Istio installer validation](https://github.com/istio/istio/blob/1.27.3/cni/pkg/install/install.go#L369-L383)
+[Multus config generator](https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.0/pkg/server/config/generator.go#L41-L65)
+
+Istio 1.30.9 supports standalone input in the owned-chain path. A reviewed
+upgrade to a supported release with that behavior can reopen the design.
+The installer removes its owned file on graceful shutdown, so qualify the
+runtime's fallback selection and scheduling during restart. [Istio 1.30 backport](https://github.com/istio/istio/pull/62943)
+[Installer cleanup](https://github.com/istio/istio/blob/1.30.9/cni/pkg/install/install.go)
+[Supported Istio releases](https://istio.io/latest/docs/releases/supported-releases/)
+
+An alternative to qualify is explicit Istio chaining into the
+`10-flannel.conflist` delegate selected by Multus. A Flannel restart can
+rewrite the delegate before Istio restores the plugin. The production CNI
+DaemonSet consumes one ConfigMap. A revised shared ConfigMap can reach newly
+created pods on any node even with an `OnDelete` update strategy. An isolated
+worker handoff needs separate config ownership and a scheduling fence. A
+second Helm release alone renders the same resource names.
+[Istio chart resource name](https://github.com/istio/istio/blob/1.27.3/manifests/charts/istio-cni/templates/_helpers.tpl#L1-L3)
+[Istio CNI ConfigMap input](https://github.com/istio/istio/blob/1.27.3/manifests/charts/istio-cni/templates/daemonset.yaml#L150-L153)
+[Istio CNI node-agent upgrade](https://istio.io/latest/docs/ambient/upgrade/helm/#cni-node-agent)
+
+Before any production change, use an isolated Flannel and Multus cluster to
+verify the loaded containerd chain in both startup orders and across each
+agent restart. Require default networking, a secondary attachment, DNS, and
+first-connection identity checks from fresh short-lived Pods. Use the Fleet
+and Immich backup authorization policies as the acceptance contract. The
+existing Cilium coexistence fixture covers Flannel and Multus without Istio.
+
+The platform owner must choose a worker with measured capacity, establish
+one installer owner per node, and fence new workload scheduling throughout
+the tested handoff. Require evidence of a working rollback to the prior
+CNI configuration before expanding beyond that worker. Reopen scheduling
+after verifying the exact loaded chain, ambient identity, service connectivity
+and registry authentication. Verify checked Fleet and Immich archives on
+their next scheduled runs before calling the incident resolved.
+
 ## Privileged Workloads
 
 Privileged Pod Security admission must stay narrow and justified near the
