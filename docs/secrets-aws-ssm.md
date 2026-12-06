@@ -381,7 +381,8 @@ cluster CA is intentionally rotated.
 | tailscale | `tailscale-oauth` | `operator-oauth` | `/homelab/tailscale/oauth-client-id`, `/homelab/tailscale/oauth-client-secret` |
 | octelium | Retired client connector reader | none | `/homelab/octelium/client-auth-token` state tombstone |
 | octelium-storage | Retired datastore reader | none | `/homelab/octelium/postgres-password`, `/homelab/octelium/redis-password` retained for operator recovery |
-| public-tunnel | legacy Cloudflare transfer sources | none | `/homelab/octelium/cloudflare-tunnel-credentials-json`, `/homelab/octelium/cloudflare-tunnel-id` (retained until the transfer source references are removed) |
+| public-tunnel | `public-tunnel-cloudflared-credentials` | `public-tunnel-cloudflared-credentials` | `/homelab/public-tunnel/cloudflare-tunnel-credentials-json`, `/homelab/public-tunnel/cloudflare-tunnel-id` |
+| octelium-public | retained legacy Cloudflare credential slots | none | `/homelab/octelium/cloudflare-tunnel-credentials-json`, `/homelab/octelium/cloudflare-tunnel-id` |
 | public-tunnel | legacy Bazel writer generation source | none | `/homelab/octelium/bazel-cache-writer-password` (retained until the generator state moves) |
 | public-tunnel | `bazel-cache-auth` | `bazel-cache-auth` (bcrypt htpasswd only) | `/homelab/public-tunnel/bazel-cache-writer-password` (same managed writer generator) |
 | octelium-public | retired Cloudflare zone-setting token; no runtime consumer | none | `/homelab/octelium/cloudflare-zone-settings-token` |
@@ -551,12 +552,11 @@ and values remain managed at `/homelab/octelium/entra/*`. External Secrets has
 no reader grant for these parameters. The scoped retirement plan deletes the
 dedicated Entra app and password while preserving the four parameters in place.
 
-The legacy `octelium-public` Cloudflare Tunnel Deployment and its existing
-`/homelab/octelium/cloudflare-tunnel-credentials-json` and
-`/homelab/octelium/cloudflare-tunnel-id` contracts remain during staged cutover.
-Do not recreate public Tunnel DNS: the old DNS helper and restoration workflow
-are removed before changing application records. Credential retirement follows
-successful application, callback, CI, and Cordium acceptance in a separate change.
+The shared Cloudflare connector reads the two `/homelab/public-tunnel/`
+parameters through External Secrets. A fresh install creates the write-only
+slots and supplies the matching tunnel credential and ID separately. See the
+[connector runbook](../clusters/homelab/apps/public-tunnel/README.md). The
+old `/homelab/octelium/` slots are retained for separate credential retirement.
 
 The tailnet resolver reads the approved Traefik Service and requires no DNS
 write token. The guarded public-record retirement helper reads the existing
