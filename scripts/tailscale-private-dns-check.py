@@ -163,12 +163,20 @@ def declared_routes():
             raise RuntimeError("Deployed Traefik routes/TLS config differ from the reviewed checkout")
 
 
-def deployment_suspended(namespace, name):
+def deployment_suspended(namespace, name, *, selector=None):
     live = json.loads(run("kubectl", "-n", namespace, "get", "deployment", name, "-o", "json"))
-    return (live.get("metadata", {}).get("name") == name
-            and live.get("metadata", {}).get("namespace") == namespace
-            and type(live.get("spec", {}).get("replicas")) is int and live["spec"]["replicas"] == 0
-            and live.get("status", {}).get("replicas", 0) == 0)
+    metadata = live.get("metadata", {})
+    spec = live.get("spec", {})
+    status = live.get("status", {})
+    if selector is not None:
+        generation = metadata.get("generation")
+        if (live.get("kind") != "Deployment" or not metadata.get("uid") or metadata.get("deletionTimestamp") is not None
+                or type(generation) is not int or status.get("observedGeneration") != generation
+                or spec.get("selector") != {"matchLabels": selector}
+                or status.get("readyReplicas", 0) != 0 or status.get("availableReplicas", 0) != 0):
+            return False
+    return (metadata.get("name") == name and metadata.get("namespace") == namespace
+            and type(spec.get("replicas")) is int and spec["replicas"] == 0 and status.get("replicas", 0) == 0)
 
 
 def affine_suspended():
@@ -199,7 +207,50 @@ def openclaw_suspended():
                     and item.get("endpoints") in (None, []) for item in items))
 
 
-def routes(value, address=None):
+def dispatcharr_suspended():
+    replicas = json.loads(run("yq", "-o=json", ".controllers.dispatcharr.replicas",
+                              str(ROOT / "clusters/homelab/apps/dispatcharr/values.yaml")))
+    if type(replicas) is not int or replicas != 0:
+        return False
+    route = json.loads(run("yq", "-o=json",
+                           '{"router": .http.routers.dispatcharr, "servers": .http.services.dispatcharr.loadBalancer.servers}',
+                           str(ROOT / "clusters/homelab/apps/traefik/routes.yaml")))
+    if route != {
+        "router": {"entryPoints": ["websecure"], "rule": "Host(`dispatcharr.stinkyboi.com`)",
+                   "service": "dispatcharr", "tls": {}},
+        "servers": [{"url": "http://dispatcharr.media.svc.cluster.local:9191"}],
+    }:
+        return False
+
+    service = json.loads(run("kubectl", "-n", "media", "get", "service", "dispatcharr", "-o", "json"))
+    metadata = service.get("metadata", {})
+    spec = service.get("spec", {})
+    selector = spec.get("selector")
+    uid = metadata.get("uid")
+    if (service.get("kind") != "Service" or metadata.get("name") != "dispatcharr" or metadata.get("namespace") != "media"
+            or not isinstance(uid, str) or not uid or metadata.get("deletionTimestamp") is not None
+            or not isinstance(selector, dict) or not selector
+            or not any(port.get("port") == 9191 and port.get("targetPort") == 9191 and port.get("protocol") == "TCP"
+                       for port in spec.get("ports", []))
+            or not deployment_suspended("media", "dispatcharr", selector=selector)):
+        return False
+
+    slices = json.loads(run("kubectl", "-n", "media", "get", "endpointslices", "-l",
+                            "kubernetes.io/service-name=dispatcharr", "-o", "json"))
+    items = slices.get("items") if isinstance(slices, dict) else None
+    return (isinstance(slices, dict) and slices.get("kind") == "List" and isinstance(items, list) and bool(items)
+            and all(isinstance(item, dict) and item.get("kind") == "EndpointSlice"
+                    and "endpoints" in item and item["endpoints"] in (None, [])
+                    and item.get("metadata", {}).get("namespace") == "media"
+                    and item["metadata"].get("deletionTimestamp") is None
+                    and item["metadata"].get("labels", {}).get("kubernetes.io/service-name") == "dispatcharr"
+                    and any(isinstance(owner, dict) and owner.get("apiVersion") == "v1"
+                            and owner.get("kind") == "Service" and owner.get("name") == "dispatcharr"
+                            and owner.get("uid") == uid and owner.get("controller") is True
+                            for owner in item["metadata"].get("ownerReferences", [])) for item in items))
+
+
+def routes(value, address=None, *, allow_dispatcharr_pause=False):
     for hostname in value["hostnames"]:
         if hostname == "octelium-api.stinkyboi.com":
             for protocol in ("application/grpc", "application/grpc-web+proto"):
@@ -215,6 +266,10 @@ def routes(value, address=None):
                 accepted = affine_suspended()
             elif hostname == "openclaw.stinkyboi.com" and status in (500, 502):
                 accepted = openclaw_suspended()
+            elif (allow_dispatcharr_pause and hostname == "dispatcharr.stinkyboi.com" and status == 503
+                  and dispatcharr_suspended()):
+                print(f"Verified mesh TLS route with intentionally paused backend: {hostname}: HTTP 503", file=sys.stderr)
+                continue
             if not accepted:
                 raise RuntimeError(f"Traefik TLS/upstream readiness failed for {hostname}: HTTP {status}")
             if hostname == "harbor.stinkyboi.com" and (status != 401 or not any(
@@ -461,7 +516,7 @@ def main():
     if args.execute or args.check:
         route_value = {"hostnames": active_names(value, migration_only=args.retire_private)}
         for address in addresses["A"] + addresses["AAAA"]:
-            routes(route_value, address)
+            routes(route_value, address, allow_dispatcharr_pause=args.check and not (args.retire_private or args.execute))
     if args.execute:
         verify_private_dns(value, addresses, resolver_ip)
     elif not args.check:
