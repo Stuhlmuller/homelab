@@ -1298,7 +1298,9 @@ remain operator-led.
 
 The [implementation plan](../../specs/002-chainguard-image-automation/plan.md)
 uses exact-name native Harbor replication rules: Chainguard's anonymous catalog
-API is unsupported, but known repository tag listing works. A verifier advertises
+API is unsupported, but known repository tag listing works. Harbor bootstrap
+explicitly disables destination flattening so native imports retain their
+`homelab/chainguard/` repository paths. A verifier advertises
 only completely downloaded digests through a separate Harbor alias. Image
 Updater proposes changes; a separate CI-only bot validates a signed candidate
 before advancing main. Explicit Harbor references preserve source provenance

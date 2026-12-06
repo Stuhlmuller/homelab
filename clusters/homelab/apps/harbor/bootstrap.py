@@ -134,6 +134,7 @@ def desired_replication_policy(rule, source_registry_id, paused=None):
         "name": f"chainguard-{rule['repository'].split('/', 1)[1]}",
         "description": "Repository-managed Chainguard import; exact stable tag",
         "dest_namespace": rule["destination"].split("/", 1)[0],
+        "dest_namespace_replace_count": 0,
         "dest_registry": {"id": 0},
         "src_registry": {"id": source_registry_id},
         "trigger": {"type": "scheduled", "trigger_settings": {"cron": "0 0 * * * *"}},

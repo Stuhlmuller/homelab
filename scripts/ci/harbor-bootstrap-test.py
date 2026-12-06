@@ -375,6 +375,11 @@ class BootstrapTest(unittest.TestCase):
                     policy = {**body, "id": 7 + len(self.policies)}
                     self.policies[body["name"]] = policy
                     return None, {"Location": f"/api/v2.0/replication/policies/{policy['id']}"}
+                if path.startswith("/replication/policies/") and method == "PUT":
+                    identifier = int(path.rsplit("/", 1)[1])
+                    assert self.policies[body["name"]]["id"] == identifier
+                    self.policies[body["name"]] = {**body, "id": identifier}
+                    return None, {}
                 if path.startswith("/replication/policies/") and method == "GET":
                     identifier = int(path.rsplit("/", 1)[1])
                     policy = next(policy for policy in self.policies.values() if policy["id"] == identifier)
@@ -400,8 +405,14 @@ class BootstrapTest(unittest.TestCase):
         self.assertEqual(policy["trigger"]["trigger_settings"], {"cron": "0 0 * * * *"})
         self.assertFalse(policy["replicate_deletion"])
         self.assertTrue(policy["override"])
-        self.assertFalse(policy["filters"][0].get("flatten", False))
         self.assertEqual(policy["dest_namespace"], "homelab")
+        self.assertEqual(policy["dest_namespace_replace_count"], 0)
+        policy["dest_namespace_replace_count"] = -1
+        client.calls.clear()
+        bootstrap.reconcile_replication(client, bootstrap.CHAINGUARD_REPLICATION)
+        writes = [(method, path, body["dest_namespace_replace_count"])
+                  for method, path, body in client.calls if method in {"POST", "PUT", "DELETE"}]
+        self.assertEqual(writes, [("PUT", "/replication/policies/7", 0)])
         client.calls.clear()
         bootstrap.reconcile_replication(client, bootstrap.CHAINGUARD_REPLICATION)
         self.assertFalse(any(method in {"POST", "PUT", "DELETE"} for method, _, _ in client.calls))
