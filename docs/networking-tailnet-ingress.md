@@ -20,7 +20,8 @@ The retained public Cloudflare Tunnel exposes only the federation/media
 allowlist; login, APIs and all other paths return 404 outside the tailnet.
 Keep its public CNAME for remote-server discovery. Mastodon is excluded from
 the fixed public-DNS retirement inventory.
-See the [Mastodon runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/mastodon/README.md).
+See the [current Mastodon operator guidance](../openwiki/workloads/inventory.md#mastodon)
+for release prerequisites and database recovery.
 
 ## DNS Model
 

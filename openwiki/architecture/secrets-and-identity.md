@@ -957,7 +957,8 @@ mounts the generated administrator password; repeat bootstrap preserves the
 existing account. `OnChange` and subPath consumers need declared secret/runtime
 revisions after rotation. Preserve stable keys with the database. Source
 registration and credential storage do not prove deployment, owner login or
-email delivery; see the [workload runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/mastodon/README.md).
+email delivery. See the [current application guidance](../workloads/inventory.md#mastodon)
+and the [SMTP transfer procedure](../../docs/secrets-aws-ssm.md#mastodon-secret-contract).
 
 ## Uptime Kuma identities
 

@@ -751,15 +751,31 @@ No new recovery coverage is claimed for runtime OAuth/PAT state, Langfuse, Harbo
 n8n, NOFX or monitoring. Acceptance requires independent retrieval and isolated
 application behavior, not only a checksum or successful backup Job.
 
+## Crossplane standby
+
+The [Crossplane stack](../../IaC/homelab/us-west-2/apps/platform-crossplane/stack.hcl)
+owns the core chart in `crossplane-system`. Its core and RBAC manager replicas
+are both set to zero. The chart retains its CRDs and RBAC in standby. Preserve
+those resources when reconciling the Application.
+
+Before adding packages, providers or compositions, review capacity and the
+credential contract. Restore both controller replica counts in the owning
+stack, then use the [protected Terragrunt apply](../../docs/ci-cd.md#security-model)
+with `argocd_app=platform-crossplane`. Verify the Application is
+Synced/Healthy at the reviewed revision and both Deployments are Ready
+before adding dependents. If Argo CD will own Crossplane-managed
+resources, establish their tracking and health rules before rollout. To
+return to standby, confirm no managed resources or packages still need
+either controller, revert the replica settings through the same reviewed
+path, and verify both are stopped with their CRDs and RBAC retained.
+
 ## Mastodon
 
-The [Mastodon stack](../../IaC/homelab/us-west-2/apps/mastodon/stack.hcl) registers namespace
-`mastodon` from `clusters/homelab/apps/mastodon`, following `main`. Dependencies
-are SSM, External Secrets, cert-manager, Istio, the retained public connector
-and platform storage. This is prepared source, not evidence of a live server.
-The instance and account domain are `mastodon.stinkyboi.com`; the private apex
-portal is preserved. The owner bootstrap declares `rodman`, with the existing
-repository owner email, and preserves an existing matching account.
+The [Mastodon stack](../../IaC/homelab/us-west-2/apps/mastodon/stack.hcl)
+registers namespace `mastodon` from `clusters/homelab/apps/mastodon`, following
+`main`. The declared instance and account domain is
+`mastodon.stinkyboi.com`. The owner bootstrap preserves an existing matching
+account and the current instance domain.
 
 ```mermaid
 flowchart TD
@@ -800,13 +816,14 @@ disposable storage with a read-only backup mount and no production database
 claim or credentials. This is declared automation, not a fresh live recovery
 receipt. Its database checks do not establish media-file or stable-key recovery.
 
-While all three clients are stopped and Argo sync is manual, run
-`nix develop --command python3 -I scripts/mastodon-paused-restore.py`
-from a clean checkout of protected main. The
-[rehearsal](../../scripts/mastodon-paused-restore.py) runs the reviewed
-verifier as a separate Job with the backup mounted read-only. It checks the
-latest scheduled backup identity before and after the restore, reports the
-Job name and leaves the receipt available for 24 hours.
+For an approved database rehearsal while all three clients are stopped and
+Argo sync is idle and manual, the [paused restore
+helper](../../scripts/mastodon-paused-restore.py) runs the reviewed verifier
+as a separate Job with a read-only backup mount. It checks a clean checkout
+of protected main, verifies the latest scheduled backup identity before and
+after the restore, and leaves the Job receipt available for 24 hours. Keep
+the clients paused until their desired state and live baseline are reconciled
+through a reviewed change.
 
 SSM generates internal credentials and the bootstrap-only owner password.
 Google Workspace SMTP uses the protected fixed-slot injection workflow. Mounted
@@ -817,19 +834,21 @@ protected bootstrap administrator remains separate. Schema preparation precedes
 owner bootstrap and application Deployments. Application containers use native
 image UID/GID 991 with filesystem group 65534; datastores use UID/GID 65534.
 
-The targeted Terragrunt saved-plan path checks upstream health, storage and
-secret-store permissions before SSM declarations and registration. The separate
-DNS workflow writes only the owned instance CNAME after Mastodon and the public
-connector are Synced/Healthy at its reviewed revision. STRICT mTLS and
-default-deny authorization/NetworkPolicy constrain the private backends.
-
-See the [workload runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/mastodon/README.md),
-[secret boundary](../architecture/secrets-and-identity.md#mastodon-credential-boundary),
+The protected live plan checks the Mastodon Application baseline and recent
+isolated database recovery before runtime changes can pass the required
+Terragrunt Gate. Use the [activation
+gates](../operations/validation-gates.md#mastodon-activation-gates) and
 [publication boundary](../operations/harbor-oci.md#mastodon-publication-boundary)
-and [activation gates](../operations/validation-gates.md#mastodon-activation-gates).
-Merge, actual rollout, loaded-library checks, owner login, SMTP receipt,
-public website/media/streaming/federation and backup/isolated-restore acceptance
-remain distinct milestones.
+for release and artifact evidence. Preserve the [secret
+boundary](../architecture/secrets-and-identity.md#mastodon-credential-boundary).
+
+The [current ingress contract](../../docs/networking-tailnet-ingress.md#mastodon-declaration)
+keeps the existing public CNAME and the path-limited federation/media rule
+on the [shared connector](../../clusters/homelab/apps/public-tunnel/configmap.yaml).
+Public route or DNS changes need their own reviewed procedure. The former
+standalone DNS publication workflow was retired. Verify private owner login
+and streaming, SMTP receipt, and external federation and media separately
+from release and database recovery.
 
 Web, Sidekiq, streaming and migration/owner Jobs select Acer for memory
 headroom. Datastores and the local-socket backup Job remain on `zimaboard-1`.
