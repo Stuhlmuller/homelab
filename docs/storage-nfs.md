@@ -161,10 +161,12 @@ exceptions are:
   `.restore-verification` receipt at the root of the rehearsal claim. Match
   its UTC backup ID and completion time to the Job. Use a Git revert to stop
   the daily verifier while retaining the claim and last receipt.
-- `deluge-config-local`, `radarr-config-local`, and `sonarr-config-local`,
-  retained static `hostPath` PVs pinned to `zimaboard-0`. Their former NFS
-  config claims remain backup and recovery targets rather than active app
-  storage.
+- `deluge-config-local`, a retained static `hostPath` PV on `zimaboard-0`
+  for active Deluge configuration. Deluge writes archives to its NFS claim.
+- `radarr-config-local` and `sonarr-config-local` are retained static
+  `hostPath` PVs on `zimaboard-0` from the previous configuration layout.
+  The active Radarr and Sonarr configuration uses QNAP. See
+  [Radarr and Sonarr configuration recovery](#radarr-and-sonarr-configuration-recovery).
 - Bazarr config uses a retained local PV on `zimaboard-0` with a separate NFS
   backup claim; SQLite remains on local storage.
 - Deluge, Radarr, Sonarr, and Bazarr media-library static PV/PVC pairs that mount the
@@ -180,6 +182,44 @@ The media apps own bounded directory-setup Jobs that create the required
 `/media` subdirectories and set guest-compatible permissions without copying
 existing data. QNAP squashes client UIDs to its guest identity; access is
 constrained by the NAS export allow-list and Kubernetes namespace.
+
+### Radarr and Sonarr configuration recovery
+
+Both applications mount the `active` directory of a QNAP PVC at `/config`.
+The backup CronJobs write the contents of that directory to `local-backups/`
+on separate NFS claims in the `media` namespace.
+
+| App | Archive claim | Destination claim and directory |
+| --- | --- | --- |
+| Radarr | `radarr-config` | `radarr-config-qnap`, `active/` |
+| Sonarr | `sonarr-config` | `sonarr-config-qnap`, `active/` |
+
+1. Select a completed UTC-named `.tar.gz` archive from `local-backups/`. For
+   recovery after NAS loss, first retrieve an independently retained copy.
+   Pair the archive with the relevant media PostgreSQL recovery point if the
+   database also needs restoration.
+2. Fence the affected app writer and its config backup schedule through
+   reviewed GitOps changes. Verify its Pod and any in-flight backup Job have
+   stopped. Mount the archive source read-only for restoration. Extract the
+   archive in isolated scratch and validate the configuration without
+   printing it. Its `./config.xml` belongs directly under `active/` on the
+   destination claim.
+3. Stage the validated contents in a separate directory on the destination
+   claim. Preserve the existing `active/` privately for rollback, then move
+   the staged directory into place while the writer is fenced. The app's
+   init container requires `active/` to be a real directory owned by UID/GID
+   `65534:65534` in mode `0700`. Keep `config.xml` private. For a fresh install
+   with no saved configuration, the normal init container creates `active/`.
+4. Verify the PostgreSQL dependency and the selected config in place before
+   resuming the app through GitOps. Check its readiness, library and download
+   paths, then verify its integrations using the restored configuration.
+   Resume the backup schedule and verify a fresh archive. Preserve the former
+   local configuration and the previous QNAP copy until recovery is accepted.
+
+See the [Radarr](../clusters/homelab/apps/radarr/values.yaml) and
+[Sonarr](../clusters/homelab/apps/sonarr/values.yaml) chart inputs for the exact
+mount and startup contract. [Application recovery](application-recovery.md)
+covers paired database recovery and independent retention.
 
 ### Media PostgreSQL restore isolation
 
@@ -269,8 +309,8 @@ app has acceptable backup and restore coverage.
 | Octelium (retired) | Former PostgreSQL, Redis AOF and Enterprise package state | Retained QNAP backing data | PostgreSQL capture has ended | Follow the [retained archive procedure](application-recovery.md#retained-octelium-archives) for an approved historical recovery | Preserve retained data and S3 archive versions |
 | prowlarr | config, indexer refs, PostgreSQL app/log databases | `nfs-default` | NFS backup for config plus PostgreSQL logical dump | Restore config PVC and PostgreSQL databases before app sync and re-test app integrations | Preserve PVCs |
 | bazarr | local SQLite/config, generated subtitles on `media-tv` and `media-movies` | retained local config PV on `zimaboard-0`, separate retained NFS backup claim, shared static `/media` claims | Verified config/database backup to NFS; caption sidecars need NAS media backup coverage | Stop Bazarr through GitOps, restore a verified config/database archive to its local claim, restore caption files from media backups if needed, then verify both libraries | Preserve config/backup/media claims; reverting the app image does not reverse a database migration |
-| radarr | active config on `radarr-config-local`, PostgreSQL app/log databases, movies on `media-movies`, shared downloads on `media-downloads` | static local config PV, retained `nfs-default` config/archive claim mounted only by the backup CronJob, local `media-postgres`, and static `/media` PVs | Nightly verified config archive to NFS with 14-day retention, PostgreSQL logical dump, `/media/movies`, and `/media/downloads` | Stop Radarr, restore one validated config archive into the local claim, restore matching PostgreSQL databases if needed, then verify integrations and `/media` paths | Preserve the local PV, retained NFS claim, PostgreSQL backups, and `/media` subdirectories; never reactivate stale NFS config after local writes |
-| sonarr | active config on `sonarr-config-local`, PostgreSQL app/log databases, TV on `media-tv`, shared downloads on `media-downloads` | static local config PV, retained `nfs-default` config/archive claim mounted only by the backup CronJob, local `media-postgres`, and static `/media` PVs | Nightly verified config archive to NFS with 14-day retention, PostgreSQL logical dump, `/media/tv`, and `/media/downloads` | Stop Sonarr, restore one validated config archive into the local claim, restore matching PostgreSQL databases if needed, then verify integrations and `/media` paths | Preserve the local PV, retained NFS claim, PostgreSQL backups, and `/media` subdirectories; never reactivate stale NFS config after local writes |
+| radarr | `radarr-config-qnap` `active/`, PostgreSQL app/log databases, movies and downloads | `nfs-default` config and archive claims, local `media-postgres`, and static `/media` PVs | Nightly verified config archive on `radarr-config` with 14-day retention and PostgreSQL logical dump. `/media` needs separate backup coverage | Restore to `radarr-config-qnap` using the [config recovery procedure](#radarr-and-sonarr-configuration-recovery) | Preserve the current config and retained `radarr-config-local` for recovery |
+| sonarr | `sonarr-config-qnap` `active/`, PostgreSQL app/log databases, TV and downloads | `nfs-default` config and archive claims, local `media-postgres`, and static `/media` PVs | Nightly verified config archive on `sonarr-config` with 14-day retention and PostgreSQL logical dump. `/media` needs separate backup coverage | Restore to `sonarr-config-qnap` using the [config recovery procedure](#radarr-and-sonarr-configuration-recovery) | Preserve the current config and retained `sonarr-config-local` for recovery |
 | litellm | model routing, optional DB/config | `nfs-default` | NFS backup for config store or DB PVC | Restore PVC before exposing gateway | Snapshot first, preserve PVC |
 | openclaw | config, runtime state | `nfs-default` | NFS backup for runtime state | Restore PVC and verify LiteLLM connectivity | Preserve PVC |
 | n8n-postgres | n8n workflows, users, credentials metadata, and execution history | `nfs-default` | NFS backup plus PostgreSQL logical dump before upgrades | Restore PostgreSQL PVC or logical dump before n8n app sync | Preserve PVC unless intentionally rebuilding from exports |
