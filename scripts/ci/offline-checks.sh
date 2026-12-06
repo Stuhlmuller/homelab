@@ -118,6 +118,7 @@ python3 -I scripts/ci/harbor-bootstrap-test.py
 python3 -I scripts/ci/harbor-vulnerability-exporter-test.py
 python3 -I scripts/ci/fleet-bootstrap-test.py
 python3 -I scripts/ci/fleet-backup-test.py
+python3 -I scripts/ci/immich-backup-test.py
 python3 -I scripts/ci/fleet-apple-csr-test.py
 python3 -I scripts/ci/fleet-free-setup-test.py
 python3 -I scripts/ci/fleet-google-login-test.py
@@ -497,6 +498,7 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
     [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "media-postgres-backup")] as $backup_policies |
     [.[] | select(.kind == "CronJob" and .metadata.name == "media-postgres-restore-verification")] as $restores |
     [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "media-postgres-restore-verification")] as $policies |
+    [.[] | select(.kind == "ConfigMap" and (.metadata.name | startswith("media-postgres-restore-verification-")))] as $scripts |
     $backups[0].spec.jobTemplate.spec.template.spec as $backup |
     $restores[0].spec.jobTemplate.spec.template as $restore |
     ($claims | length) == 1 and
@@ -517,6 +519,11 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
     $backup_policies[0].spec.egress[1].to[0].podSelector.matchLabels["k8s-app"] == "kube-dns" and
     ($restores | length) == 1 and
     ($policies | length) == 1 and
+    ($scripts | length) == 1 and
+    $scripts[0].metadata.namespace == $restores[0].metadata.namespace and
+    ($scripts[0].data | has("verify-restore.sh")) and
+    any($restore.spec.volumes[];
+      .name == "script" and .configMap.name == $scripts[0].metadata.name) and
     $restores[0].spec.concurrencyPolicy == "Forbid" and
     $restore.spec.automountServiceAccountToken == false and
     $restore.spec.securityContext.runAsUser == 65534 and
@@ -1030,7 +1037,7 @@ done <<'EOF'
 .github/workflows/mastodon-smtp-credential.yml 0d3bf6ba80b1bcb721445ee427870ca60ab95df62cadce967f328e32d92d0faf
 .github/workflows/n8n-paired-checkpoint.yml ee8f8b232f82080498ac89c5df87160520672ead63c49c217a7d8aab610cea22
 .github/workflows/release.yml a409bab29dfef722cf3bf76cb0f379f4927c3875e6923ea1c0d9b65dbb76b95a
-.github/workflows/terragrunt-apply.yml 9de981cf33e0ebaa8b5608e7de1063b85e2fc4a409e138bd2c2b1cbc081fffc7
+.github/workflows/terragrunt-apply.yml 957db85b9d4fcb3a2467992e89467e15a451362cb9d2754be88b3c3ff8fbaa9c
 .github/workflows/terragrunt-plan.yml 56898989f3b249bf9a0d5ee57284ebaf1b5b4f0f9fc45976764f2ffbfd13f340
 .github/workflows/validate.yml b00c6505b8ed11f4e3140533959caf694f43ae6842ecba4858a1756d3d2d7538
 EOF
@@ -1197,7 +1204,8 @@ yq -o=json '.' .github/workflows/terragrunt-apply.yml |
     (.concurrency == null) and
     (.on | keys) == ["workflow_dispatch"] and
     (.jobs | keys) == ["static-policy", "terragrunt-apply"] and
-    (."run-name" | contains("Full @ {0}") and contains("Targeted {0} @ {1}") and contains("Backup storage @ {0}") and contains("Retire {0} @ {1}")) and
+    (."run-name" | contains("inputs.existing_argocd_only && format(\u0027Existing Argo CD @ {0}\u0027, github.sha) || inputs.argocd_app == \u0027\u0027 && format(\u0027Full apply @ {0}\u0027, github.sha)") and
+      contains("Targeted {0} @ {1}") and contains("Backup storage @ {0}") and contains("Retire {0} @ {1}")) and
     .on.workflow_dispatch.inputs.retire_argocd_app == {
       "description": "Optional exact deleted Argo CD Application unit to retire",
       "required": false,
@@ -1264,8 +1272,9 @@ yq -o=json '.' .github/workflows/terragrunt-apply.yml |
       contains("branch=main&status=success&per_page=100") and
       contains(".event == \"push\"") and
       contains(".event == \"workflow_dispatch\"") and
-      contains("startswith(\"Full @ \")") and
-      contains("max_by(.run_number)"))
+      contains(".display_title == \"Full apply @ \\(.head_sha)\"") and
+      contains("sort_by(.run_number)") and
+      contains("git merge-base --is-ancestor"))
   ' >/dev/null
 yq -o=json '.' .github/workflows/entra-oidc-verify.yml |
   jq -e '

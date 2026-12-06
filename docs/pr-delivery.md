@@ -92,6 +92,9 @@ python3 -I scripts/pr-delivery.py state
 `--pr` may repeat to scope a delivery. Without it, all open PRs are inventoried.
 Use `Depends-On: #123` for each explicit same-repository prerequisite. Malformed,
 missing, closed-unmerged, ambiguous, or cyclic dependencies require inspection.
+For a stacked base branch, the planner matches PRs that own that branch in
+this repository. It looks up historical matches when no open PR owns the
+branch, including when a fork has an open PR with the same branch name.
 A `delivery/hold` label is an explicit operational hold. Existing draft reasons
 and activation gates still require review; the absence of a label is not consent.
 If a whole-repository scan encounters invalid metadata, scope independent PRs

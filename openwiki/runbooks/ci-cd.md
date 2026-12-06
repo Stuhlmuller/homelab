@@ -111,6 +111,12 @@ On failure, [Terragrunt Apply](../../.github/workflows/terragrunt-apply.yml)
 reports the last recognized phase from a fixed list. The underlying CLI
 output stays private and the runner deletes it on step exit.
 
+The full apply checkpoint advances after a successful `Full apply @ <sha>`
+dispatch. Earlier runs still provide a baseline when their workflow proves
+they covered the full scope. The `Existing Argo CD @ <sha>` layout mode stays
+scoped to registered Applications. New registrations require the reviewed
+targeted dispatch before the full apply can include them in its checkpoint.
+
 Terragrunt uses GitHub OIDC to enroll in Tailscale. Kubernetes impersonates
 the job's scoped identity through the operator API proxy. The plan verifies
 read and dry-run access plus the live-write admission denial. Protected apply

@@ -398,43 +398,35 @@ and [preceding run](https://github.com/Stuhlmuller/homelab/actions/runs/47049200
 
 ## Canonical Endpoints
 
-- Talos endpoint: `10.1.0.199`
-- Kubernetes API endpoint: `https://10.1.0.199:6443`
-- Retained native Kubernetes Service: `kubernetes-api.homelab` through
-  `octelium connect` and an Octelium-generated kubeconfig
-- Declared private application ingress: `homelab-ingress.tail67beb.ts.net`
-  through Traefik; canonical custom hostnames move during staged DNS cutover
-- Declared private DNS proxy: `homelab-dns` through the separate `tailnet-dns`
-  Tailscale LoadBalancer Service on UDP/TCP 53; use its observed tailnet IP for
-  the later restricted `stinkyboi.com` tailnet nameserver
-- Declared CI API proxy: `homelab-tailscale-operator.tail67beb.ts.net`;
-  CI switches separately after mesh DNS and identity acceptance
-- Talos config reference: `.talos/talosconfig`
-- Control-plane config reference: `.talos/controlplane.yaml`
-- Worker config reference: `.talos/worker.yaml`
+- Operators connect to `https://10.1.0.199:6443` using a private
+  `~/.kube/config`. See [operator Kubernetes access](../../ONBOARDING.md#operator-kubernetes-access).
+- Talos clients use `10.1.0.199:50000` with private `.talos/talosconfig`.
+  The local machine configs are `.talos/controlplane.yaml` and
+  `.talos/worker.yaml`.
+- Protected Terragrunt plan and apply jobs use
+  `homelab-tailscale-operator.tail67beb.ts.net` with distinct GitHub runner
+  identities.
+- Private application ingress uses `homelab-ingress.tail67beb.ts.net`
+  through Traefik. The separate `homelab-dns` proxy serves UDP and TCP 53 for
+  tailnet application DNS.
 
 The previous control-plane address `10.1.0.216` is stale. If it appears in
 Talos config, kubeconfig, service-account issuer discovery, OIDC setup, or
 troubleshooting notes, fix the repository-owned desired state to use
 `https://10.1.0.199:6443`.
 
-The control-plane patch stack also replaces the explicit Kubernetes API SAN
-list with `10.1.0.199` and the Talos API SAN list with the private Octelium
-hostname. These list patches use RFC 6902 replacement so repeated renders do
-not retain stale SANs or append duplicates.
+The control-plane patch sets the Kubernetes API SAN to `10.1.0.199`. Use the
+LAN for bootstrap and recovery. Off-LAN direct access depends on the
+Tailscale Connector advertising `10.1.0.0/24`, an approved route accepted by
+the client, and a successful authenticated check for each endpoint. The
+[Octelium retirement plan](https://github.com/Stuhlmuller/homelab/issues/2307)
+records the old Kubernetes, Talos, and Cordium transport and its cutover.
 
-Cordium Workspaces use the same private Kubernetes Service with restricted
-read-only access through their automatic Octelium client session. Sensitive
-resources and subresources stay denied. Tailscale provides remote Talos/LAN
-access and the declared application ingress. Old CI and operator transports
-remain during the [staged cutover](../../clusters/homelab/apps/traefik/CUTOVER.md);
-Octelium does not provide a Talos-native Service mode.
-
-Phase 2a routes cluster DNS for `octelium-api.stinkyboi.com` and
-`harbor.stinkyboi.com` to `traefik-private.traefik.svc.cluster.local`, retaining
-canonical TLS names. Talos host pulls use the separate registry-only Service
-`10.96.0.50`; require the exact LAN/bridge/overlay source policy and uncached pulls before
-external Harbor DNS changes. Source preparation does not prove live cutover.
+Cluster DNS routes `harbor.stinkyboi.com` to
+`traefik-private.traefik.svc.cluster.local`, retaining the canonical TLS name.
+Talos host pulls use the separate registry-only Service `10.96.0.50`. Verify
+the exact LAN, bridge, and overlay source policy and uncached pulls before
+external Harbor DNS changes.
 
 The separate `tailnet-dns` CoreDNS/k8s_gateway workload watches only Services
 with `homelab.rst.io/private-dns=approved`. The reviewed Traefik private

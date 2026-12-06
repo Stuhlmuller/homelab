@@ -111,8 +111,9 @@ Canonical desired state and validation:
 [Traefik README](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/traefik/README.md),
 [route inventory](../../clusters/homelab/apps/traefik/route-config/routes.yaml), and
 [Tailscale provider runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/IaC/terragrunt-catalog/modules/tailscale-access/README.md).
-The [ingress runbook](../../docs/networking-tailnet-ingress.md) describes the
-phase 2a source and the separate external DNS and later CI cutover gates.
+The [ingress runbook](../../docs/networking-tailnet-ingress.md) covers
+application ingress and DNS. For direct Kubernetes and Talos access, see
+[operator access](../../ONBOARDING.md#operator-kubernetes-access).
 
 ```mermaid
 flowchart LR
@@ -238,10 +239,11 @@ The obsolete Octelium Service is retired after tailnet login verification.
 The operator enrolls proxies with their declared hostnames and tags. Verify the
 controller-owned resource, online device identity and observed address before
 traffic acceptance. A Ready Pod alone does not prove tailnet reachability.
-CI uses three provider-managed reusable ephemeral auth keys in their scoped
-GitHub secrets. Follow the [provider runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/IaC/terragrunt-catalog/modules/tailscale-access/README.md)
-for credential ownership, policy, lifetime and rotation. Each job uses private
-daemon state and must verify enrollment and cleanup.
+Protected Terragrunt plan and apply jobs enroll using separate GitHub OIDC
+identities and verify their Kubernetes access through the Tailscale operator
+API proxy. See the [CI/CD security model](../../docs/ci-cd.md#security-model)
+and the [provider runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/IaC/terragrunt-catalog/modules/tailscale-access/README.md)
+for policy and credential ownership.
 
 ## Security and rollout gates
 

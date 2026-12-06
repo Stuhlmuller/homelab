@@ -1564,9 +1564,12 @@ whose historical state identity is absent at the head revision. Full apply
 requires AzureAD credentials when its selection includes an AzureAD unit.
 
 Production applies resolve their affected-unit base from the newest successful
-historical push apply or full dispatch. Full runs are named `Full @ <sha>`;
-targeted runs are named `Targeted <app> @ <sha>` and never advance that
-checkpoint. A missing, unreachable, or non-ancestor result fails closed so an
+historical push apply or `Full apply @ <sha>` dispatch. An older `Full @ <sha>`
+dispatch qualifies only when its workflow revision predates the
+`existing_argocd_only` input. Existing-only, targeted, retirement and backup
+storage dispatches leave that checkpoint in place. If the full saved plan would
+create an Application, use its reviewed targeted activation first. A missing,
+unreachable, or non-ancestor result fails closed so an
 apply cannot become the new successful checkpoint while skipping an unknown
 deleted-unit range. Manual-dispatch secret scans cover `HEAD^..HEAD`; the
 working-tree Gitleaks scan still covers the complete checkout.

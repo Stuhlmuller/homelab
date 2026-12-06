@@ -297,6 +297,10 @@ export with authenticated `talosctl`. The disaster recovery overlay suspends
 the verifier alongside the backup CronJob. The verifier runs on
 `zimaboard-1` with the Talos Unix-only seccomp profile. Verify the
 materialized profile on that worker before reconciling this CronJob.
+The rendered CronJob must mount the generated script ConfigMap by its hashed
+name in the `media` namespace. If kubelet reports a missing script ConfigMap,
+the restore container has not started. Check the rendered volume reference
+before diagnosing the backup or QNAP mount.
 
 Keep the backup claim mounted read-only during rehearsal. Verify startup and
 logical restore as UID/GID 65534 on the new claim, then measure write and
@@ -325,10 +329,11 @@ bytes, inodes, depletion rate and recent node I/O pressure in the
 [EPHEMERAL monitoring runbook](../../docs/talos-ephemeral-monitoring.md).
 Device latency, error and wear telemetry remains a separate acceptance item.
 
-Media-library paths are intentionally separate from app state. Deluge, Radarr,
-and Sonarr keep active app config on retained local volumes pinned to
-`zimaboard-0`, while using retained NFS claims as nightly archive targets. Their media paths still use static PV/PVC pairs against the
-QNAP `/media` export for downloads, movies, and TV library data. Read-only
+Media-library paths are separate from app state. Deluge keeps active config
+on its local volume. Radarr and Sonarr write active config to their QNAP
+claims and use separate NFS claims for nightly archives. Their media paths
+use static PV/PVC pairs against the QNAP `/media` export for downloads,
+movies, and TV library data. Read-only
 `showmount -e 10.1.0.2` verified `/media` and `/homelab` on 2026-05-26.
 
 Radarr and Sonarr prepare their media directories with wave `-1` Argo CD Sync
@@ -460,9 +465,7 @@ for capacity and resume checks.
 The current stateful set includes AFFiNE with PostgreSQL/pgvector, ephemeral
 Redis, blob storage, and config state; Prometheus, Grafana, Deluge, Dispatcharr
 with dedicated PostgreSQL, media-postgres, Multica with pgvector PostgreSQL and
-backend upload PVCs, n8n-postgres, octelium-storage PostgreSQL/Redis, Octelium
-Enterprise package stores (`octelium-rscstore`, `octelium-logstore`,
-`octelium-metricstore`), Prowlarr, Radarr, Sonarr, LiteLLM, n8n,
+backend upload PVCs, n8n-postgres, Prowlarr, Radarr, Sonarr, LiteLLM, n8n,
 and NOFX SQLite state. The stopped legacy OpenClaw keeps configuration and
 workspace on its retained NAS claim, while its global state, per-agent SQLite
 databases, and native Codex home remain on `openclaw-runtime-local` on
@@ -687,7 +690,9 @@ inspector. The archived [capture design](https://github.com/Stuhlmuller/homelab/
 describes the former writer fence. The shared backup tooling and its
 [archive verifier](../../scripts/octelium-rscstore-capture.py) can still
 validate retained receipts and prove isolated extraction of exact S3 versions.
-The retired PostgreSQL backup and its NFS data remain available for recovery.
+For historical PostgreSQL and resource-store data, confirm the archive and
+its recorded versions before using the
+[retained archive procedure](../../docs/application-recovery.md#retained-octelium-archives).
 
 The separate operator `octelium-rscstore-backup` unit retires the dedicated
 GitHub OIDC publisher after capture work ends. The saved plan revokes its trust
@@ -781,44 +786,12 @@ The active `media-postgres-local` StatefulSet mounts only local storage. The
 a logical restore. See [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/media-postgres/README.md) for the
 failure mode and operator response.
 
-`octelium-postgres` keeps the 30-minute startup window but uses a 90-second
-runtime liveness window. Its readiness and liveness checks execute `SELECT 1`,
-preventing a server that accepts connections but cannot execute queries from
-remaining falsely healthy. It is pinned to `zimaboard-1` to avoid the worst
-observed NFS client path, but QNAP NFS remains a database availability risk.
-Its availability is required for Octelium service publication, including the
-CI Kubernetes API tunnel. A daily CronJob writes PostgreSQL globals without
-password hashes, a custom-format database dump, and checksums to the separate
-retained `octelium-postgres-backup` NFS claim. It verifies the dump before
-atomic publication and retains 14 days. This is a logical recovery checkpoint,
-not an off-NAS backup. The proposed restore drill lives in
-the separate `octelium-storage/restore-drill-candidate/` kustomization, excluded
-from the live application and additionally suspended. It declares
-a daily 04:45 UTC schedule after the backup's full late-start/runtime window and
-requires the newest complete PostgreSQL set to be from the current UTC day. It restores
-into disposable local scratch using the custom archive's database creation
-metadata, preserving encoding, collation, character classification, and owner;
-the bootstrap cluster's C locale does not replace the source locale. It
-checks resource identities, encrypted-resource key references, and index validity.
-It mounts only the backup claim read-only, injects no production credentials or
-live Kubernetes Secrets, and has a 30-minute deadline. The backup itself contains
-sensitive material. Restore processes discard the original container log handles
-before archive processing; exit status reports completion, while stage and
-database diagnostics stay in disposable scratch. The direct entry point and
-private PID namespace must not acquire a console-bearing wrapper or peer that
-archive-triggered programs could reach through `/proc`.
-A Unix-only PostgreSQL listener does not block outbound
-traffic or other processes, and the current Flannel deployment does not enforce
-the declared NetworkPolicies; see [Runtime Isolation](../runbooks/runtime-isolation.md). **Activation
-requires a reviewed, enforced no-network boundary for all restore processes and
-children, with negative tests under the exact runtime profile before real backup
-material is loaded.** The application README defines that gate; manifest checks
-prove declarations only. Scheduled live success and production application
-recovery remain additional acceptance gates; Redis and Enterprise package-store
-recovery are outside this PostgreSQL drill.
-Grafana's shared backup-staleness rule includes this CronJob alongside the four
-media backup jobs and the isolated PostgreSQL restore drill: warn after 30 hours
-without success, including an established job that has never succeeded. The legacy rule UID is preserved during expansion.
+The former `octelium-postgres` CronJob wrote password-free role globals, a
+custom-format dump and checksums to retained QNAP storage.
+The [archived PostgreSQL restore design](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/openwiki/architecture/storage-and-state.md)
+records the probe settings, backup schedule and isolated restore candidate.
+The current procedure for approved historical data is
+[Retained Octelium archives](../../docs/application-recovery.md#retained-octelium-archives).
 
 Multica uses the standard `nfs-default` class for its dedicated pgvector
 PostgreSQL data and backend uploads. Treat those claims as a matched recovery
@@ -878,40 +851,15 @@ state is replaced. The
 checks current-source priority, truncated-archive fallback, and refusal of
 incomplete recovery.
 
-Radarr and Sonarr use retained static 10 Gi `hostPath` config volumes at
-`/var/lib/radarr` and `/var/lib/sonarr`, pinned to `zimaboard-0`. Their guarded
-`Recreate` cutovers copied the retained NFS config trees and recovered invalid
-configuration before PostgreSQL/auth normalization. Migration markers make the
-copies idempotent, while the old NFS claims remain archive and rollback targets.
-The 04:00 and 04:15 Pacific CronJobs write verified archives with 14-day
-retention. Read-only inspection on 2026-08-27 found both Applications `Synced`,
-both local claims `Bound`, and successful backup Jobs through 2026-08-25. The
-steady app pods no longer mount the legacy NFS claims; only the backup CronJobs
-mount them as archive and rollback targets.
-
-The retained [Sonarr](../../clusters/homelab/apps/sonarr/media-storage.yaml)
-and [Radarr](../../clusters/homelab/apps/radarr/media-storage.yaml)
-`*-config-qnap` claims stage separate, empty config destinations. ReadWriteMany
-permits cross-node mounts for the single app writer and read-only backup and
-integration consumers. The Deployments and jobs still use the local claims.
-The Dec 2 archives passed integrity and configuration checks. The cutover
-needs a stopped writer, a verified QNAP guest-ownership path for private
-`config.xml`, and coordinated updates to the app, backups and integration
-readers. The application and log databases use the separate media PostgreSQL
-service.
-
-Sonarr starts with its private `active` config directory on QNAP. On a fresh
-install, its init container creates the directory as the NAS guest before
-normalizing PostgreSQL and authentication settings. Its workload and backup
-mount the QNAP claim. The original claim is retained while the integration
-readers switch. Any rollback that changes the active claim requires a current
-verified QNAP config backup.
-
-Radarr and its 04:00 Pacific archive job use the retained
-`radarr-config-qnap` claim as UID/GID 65534. A fresh installation creates
-the guest-owned `active` directory and initializes PostgreSQL config there.
-Keep the local source for integration readers and recovery while readers
-switch. Verify a current QNAP backup before rolling back the active claim.
+Radarr and Sonarr use `active/` on their ReadWriteMany QNAP config claims.
+Their init containers create that private directory for a fresh install and
+normalize the PostgreSQL settings there. The 04:00 and 04:15 Pacific CronJobs
+read the active claims and write verified archives to separate NFS claims
+with 14-day retention. The original local claims remain retained. Bazarr and
+Maintainerr reference the active QNAP subdirectories for integration setup.
+Use the [config recovery procedure](../../docs/storage-nfs.md#radarr-and-sonarr-configuration-recovery)
+for config restore and coordinate any required app and log database recovery
+through the separate media PostgreSQL service.
 
 Deluge keeps 30-minute startup and runtime liveness windows so guarded
 libtorrent recovery is not interrupted. The metrics sidecar refreshes cached
@@ -938,7 +886,6 @@ failures so stale catalog state cannot trigger a silent redownload.
 - `clusters/homelab/apps/sonarr/local-storage.yaml`
 - `clusters/homelab/apps/media-postgres`
 - `clusters/homelab/apps/media-postgres-recovery`
-- `clusters/homelab/apps/octelium-storage`
 - `clusters/homelab/apps/radarr/media-storage.yaml`
 - `clusters/homelab/apps/sonarr/media-storage.yaml`
 - `IaC/homelab/us-west-2/apps/platform-storage/argocd`
@@ -1079,10 +1026,12 @@ and seven-day migration acceptance remain separate.
 [Application recovery](../../docs/application-recovery.md) owns the source inventory,
 proposed RPO/RTO, private secret dependencies, version-specific S3 publication,
 paired capture contract, synthetic fixtures, and retention.
-Octelium/media source dumps remain on QNAP. The shared S3 destination and manual
-publication commands support independent recovery. The
-publisher never expires retained data. AFFiNE/Multica adapters require a reviewed
-writer fence; they do not automate capture. Other workload gaps remain explicit.
+Media PostgreSQL continues to write logical dumps to QNAP. The shared S3
+destination and manual publication commands support independent recovery.
+The publisher preserves retained data. AFFiNE and Multica adapters require a
+reviewed writer fence. See the
+[retained archive procedure](../../docs/application-recovery.md#retained-octelium-archives)
+for authorized historical Octelium retrieval.
 Operator-managed independent backups are unverified. Real-data drills require
 HOME-3 containment and separate approval.
 No operational RPO/RTO or application recovery is proven by synthetic tests.
@@ -1169,6 +1118,9 @@ provides a separate recovery target. Before cutover, restore a verified dump
 with the deployed PostgreSQL and VectorChord versions, check the media catalog,
 and fence database writers. After the QNAP database accepts writes, preserve
 those writes before rolling back to the original claim.
-Nightly logical dumps on the QNAP claim protect against database node loss.
+The nightly job checks each dump for definitions and data entries for the
+Immich user, asset, album and migration tables before publishing to QNAP.
+An empty initialized library can pass. A failed archive check preserves earlier
+backups. Recovery from database node loss requires a verified restore.
 Recovery after NAS loss requires a separately stored database dump and matching
 media copy. Valkey is ephemeral and interrupted queue work may need requeuing.

@@ -37,8 +37,11 @@ and upload and download a disposable image to verify the storage path.
   VectorChord and earthdistance before Immich starts. Review extension
   upgrades and database password rotation as database migrations.
 - The backup CronJob writes daily PostgreSQL custom-format archives to
-  `/data/postgres-dumps` and keeps approximately two weeks. It validates
-  the archive table of contents before publishing each file. The database
+  `/data/postgres-dumps` and keeps approximately two weeks. Before publishing,
+  it requires table definitions and data entries for the Immich user, asset,
+  album and migration tables. An initialized library can have zero photos.
+  A database that only contains the PostgreSQL extensions fails this check.
+  A failed backup preserves earlier archives. The database
   archive contains private metadata and must be protected like the photos.
   Keep an independent copy of the library and a matching database archive
   to recover from NAS loss. Before relying on this recovery path, restore

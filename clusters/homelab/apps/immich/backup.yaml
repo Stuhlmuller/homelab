@@ -44,7 +44,26 @@ spec:
                   export PGPASSWORD="$(cat /run/immich-secrets/admin-password)"
                   pg_dump --host=immich-postgres --username=postgres --no-password \
                     --format=custom --file="$temporary" immich
-                  pg_restore --list "$temporary" >/dev/null
+                  # Immich v3 creates these tables during migration, before setup.
+                  # Data entries are present even when the tables have no rows.
+                  contents="$(LC_ALL=C pg_restore --list --schema=public \
+                    --table=user --table=asset --table=album --table=kysely_migrations "$temporary")"
+                  if ! printf '%s\n' "$contents" | awk '
+                    $1 ~ /^[0-9]+;$/ && $4 == "TABLE" {
+                      if ($5 == "public") tables[$6]++
+                      if ($5 == "DATA" && $6 == "public") data[$7]++
+                    }
+                    END {
+                      count = split("user asset album kysely_migrations", expected)
+                      for (i = 1; i <= count; i++) {
+                        name = expected[i]
+                        if (tables[name] != 1 || data[name] != 1) exit 1
+                      }
+                    }
+                  '; then
+                    echo 'Immich backup lacks expected application table definitions or data entries.' >&2
+                    exit 1
+                  fi
                   mv "$temporary" "$backup"
                   find /library/postgres-dumps -maxdepth 1 -type f -name 'immich-*.dump' -mtime +14 -delete
               securityContext:
