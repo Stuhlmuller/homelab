@@ -9,7 +9,7 @@ metadata:
     app.kubernetes.io/part-of: homelab
   annotations:
     argocd.argoproj.io/sync-options: Prune=false,Delete=false
-    homelab.rst.io/managed-reason: "Use stable public resolvers and internal Traefik routes for Octelium API and Harbor."
+    homelab.rst.io/managed-reason: "Use stable public resolvers and route Harbor through internal Traefik."
 data:
   Corefile: |
     .:53 {
