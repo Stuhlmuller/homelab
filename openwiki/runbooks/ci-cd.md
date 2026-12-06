@@ -10,8 +10,6 @@ sources:
     resource: repo://.github/workflows/cordium-runner-credentials.yml
   - id: openwiki-source-d63f608fcb391d5edcf496e7
     resource: repo://.github/workflows/cordium-runner-images.yml
-  - id: openwiki-source-a793a7dd08d0dc13de84207b
-    resource: repo://.github/workflows/cordium-runner-publish.yml
   - id: openwiki-source-ae9e276e4f1f0876814f04a2
     resource: repo://.github/workflows/harbor-native-chainguard-receipt-provenance.yml
   - id: openwiki-source-2ab88915e37908e92fe8ef01
@@ -99,8 +97,8 @@ verified:
 Canonical runbook: [`docs/ci-cd.md`](../../docs/ci-cd.md)
 
 Pull requests always emit the aggregate `Terragrunt Gate`; only trusted changes
-to live inputs enter the protected plan environment. Pushes to `main` emit an
-exact-SHA apply request, and an operator dispatches the protected apply. AWS,
+to live inputs enter the protected plan environment. An operator dispatches the
+protected apply for the exact current `main` SHA. AWS,
 Azure, Kubernetes, and Octelium credentials remain GitHub environment inputs,
 while desired state stays in repository-owned files.
 
@@ -109,19 +107,26 @@ It rechecks `main` before each live import or apply. Terragrunt's root hook
 repeats the check for each unit in a multi-unit apply. A failed lookup stops
 the apply. The Argo CD install unit orders the controller release before the
 root registration release and rechecks `main` before submitting the root resources.
+On failure, [Terragrunt Apply](../../.github/workflows/terragrunt-apply.yml)
+reports the last recognized phase from a fixed list. The underlying CLI
+output stays private and the runner deletes it on step exit.
 
-The Octelium catalog stages a separate `homelab-ci-plan` User and a
-read-or-dry-run Policy for `kubernetes-api-ci`. Merging the source neither
-applies the catalog nor issues a plan token; the PR plan still reads its
-environment secret.
+Terragrunt uses GitHub OIDC to enroll in Tailscale. Kubernetes impersonates
+the job's scoped identity through the operator API proxy. The plan verifies
+read and dry-run access plus the live-write admission denial. Protected apply
+verifies the separate administration identity.
+The protected AFFiNE, Langfuse PostgreSQL, and n8n checkpoint workflows use
+the same administration identity and verify it before opening their capture
+or recovery paths.
 
 An AzureAD stack, shared root, or plan-input change requires
 `AZUREAD_CLIENT_ID` and `AZUREAD_TENANT_ID` in `homelab-plan` plus a complete
 GitHub OIDC session. Missing inputs fail `Terragrunt Plan`. Restore the plan
 identity through the [Entra provider runbook](../../docs/entra-terraform-provider.md),
 rerun the protected PR plan, and verify `Terragrunt Gate` before merging.
-If the static job cannot read the PR base diff, it fails before deciding to
-skip the live plan.
+Scope detection reads both paths of a rename and fails when it cannot read the
+PR base diff. Retired units with nonempty state must produce readable saved
+plans and pass Conftest before the live plan can succeed.
 
 Policy Bot automatically approves PRs through `requires.count: 0` in
 [`.policy.yml`](../../.policy.yml); human and Codex reviews are optional.

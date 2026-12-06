@@ -44,7 +44,7 @@ jobs:
       id-token: write
     steps:
       - name: Check Out Main
-        uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v7.0.1
+        uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -61,6 +61,28 @@ jobs:
         uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
         with:
           enable_kvm: false
+      - name: Join Tailnet for Harbor Publication
+        uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
+          audience: https://github.com/Stuhlmuller/homelab/tailscale/apply
+          tags: tag:homelab-ci-apply
+          version: 1.102.3
+          sha256sum: 36ddd9b51be57ffc2990cf76323cfa13643bfbb1b8a969f6183fa164741cdef5
+          use-cache: 'false'
+          log-mode: quiet
+          args: --accept-dns=false
+
+      - name: Scope Tailnet Routing and DNS
+        run: |
+          set -euo pipefail
+          sudo tailscale lock status --json | jq -e '.Enabled == false or .NodeKeySigned == true' >/dev/null
+          # The pinned action sets --accept-routes itself during enrollment.
+          sudo tailscale set --accept-routes=false
+          sudo resolvectl dns tailscale0 100.100.100.100
+          sudo resolvectl domain tailscale0 '~tail67beb.ts.net'
+          sudo resolvectl default-route tailscale0 false
+
       - name: Configure Pilot Reader Access
         uses: chainguard-actions/aws-actions-configure-aws-credentials@2ea09546a514e2cbdbe87dd880db44555f7d3508 # v6.2.0
         with:
@@ -80,8 +102,6 @@ jobs:
           PREFLIGHT_RUN: ${{ inputs.preflight_run }}
           PREFLIGHT_SHA: ${{ inputs.preflight_sha }}
           GH_TOKEN: ${{ github.token }}
-          KUBE_API_SERVER_URL: https://kubernetes-api-ci.stinkyboi.com
-          OCTELIUM_AUTH_TOKEN: ${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}
         run: nix develop --command bash scripts/ci/harbor-proxy-pilot.sh
       - name: Upload Protected Pilot Evidence
         uses: chainguard-actions/actions-upload-artifact@ebf8f2543b7189e9a67dcac1af8cabbc5d7a3fd6 # v7.0.2

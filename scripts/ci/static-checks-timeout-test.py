@@ -56,6 +56,7 @@ class Timeout(unittest.TestCase):
                          "renovate-acceptance-final-report-test.py",
                          "renovate-acceptance-ledger-cleanup-test.py",
                          "tailnet-dns-test.py",
+                         "public-tunnel-connector-test.py",
                          "codex-cloud-signer-test.py",
                          "codex-cloud-signer-manifest-test.py",
                          "openclaw-enterprise-foundation-test.py",

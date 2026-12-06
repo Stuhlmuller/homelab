@@ -1008,7 +1008,6 @@ class PlatformMaintenance(unittest.TestCase):
         components = (
             ("Deployment", "istiod", "pilot"),
             ("Deployment", "istio-ingressgateway", "proxyv2"),
-            ("Deployment", "octelium-api-ingressgateway", "proxyv2"),
             ("DaemonSet", "istio-cni-node", "install-cni"),
             ("DaemonSet", "ztunnel", "ztunnel"),
         )
@@ -1027,10 +1026,9 @@ class PlatformMaintenance(unittest.TestCase):
                                    "template": {"spec": {
                               "containers": [{"image": image}]}}}, "status": status})
         gateway_image = target["proxyv2"]
-        pods = [{"metadata": {"labels": {"app": name}},
+        pods = [{"metadata": {"labels": {"app": "istio-ingressgateway"}},
                  "spec": {"containers": [{"image": gateway_image}]},
-                 "status": {"conditions": [{"type": "Ready", "status": "True"}]}}
-                for name in ("istio-ingressgateway", "octelium-api-ingressgateway")]
+                 "status": {"conditions": [{"type": "Ready", "status": "True"}]}}]
 
         def inspect(command, **_kwargs):
             self.assertEqual(command[:4], ["kubectl", "-n", "istio-system", "get"])

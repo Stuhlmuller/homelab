@@ -21,6 +21,28 @@ The Homelab values keep operator replicas off the smallest worker,
 load before advancing node cutover.
 
 
+## Protected route preflight
+
+Before the live rollout, dispatch the [Cilium migration workflow](../../../../.github/workflows/cilium-migration-check.yml)
+against the current reviewed commit.
+
+```sh
+sha="$(gh api repos/Stuhlmuller/homelab/git/ref/heads/main --jq .object.sha)"
+gh workflow run cilium-migration-check.yml --repo Stuhlmuller/homelab --ref main -f "expected_sha=$sha"
+```
+
+Deployment Checks run before the protected job. The job rechecks `main`
+after preparing its tools, uses the scoped production Tailscale CI identity
+for Kubernetes, and reads Talos route inventories with mTLS through the
+verified Tailscale subnet route to the control plane. It checks that the trial
+CIDR does not overlap any of the observed networks. Expect a successful
+**Protected Cilium Route Preflight** job and a matching versioned private
+receipt with a verified SHA-256 checksum before continuing the rollout.
+The receipt is under
+`openclaw-enterprise/platform/<sha>/<run-id>/cilium-route-preflight-<attempt>.json`
+in the application backup bucket. Inspect failed receipts privately.
+
+
 ## Rollout checkpoints
 
 1. Exercise a trial with Flannel, thick Multus, and Istio ambient. Verify

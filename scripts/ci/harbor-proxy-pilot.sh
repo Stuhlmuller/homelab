@@ -8,7 +8,6 @@ set -euo pipefail
 [[ "${EXPECTED_SHA:-}" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
 test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
 test "$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)" = "$EXPECTED_SHA"
-test "$KUBE_API_SERVER_URL" = https://kubernetes-api-ci.stinkyboi.com
 test ! -e "$HOME/.kube/config"
 
 umask 077
@@ -24,10 +23,13 @@ cleanup() {
   rm -f -- "$transport_log" "$reader_file" "$HOME/.kube/config"
 }
 trap cleanup EXIT
-bash scripts/ci/install-kubeconfig.sh >"$transport_log" 2>&1 || {
+if ! {
+  bash scripts/ci/install-kubeconfig.sh --tailscale &&
+    python3 -I scripts/ci/tailscale-access-check.py apply
+} >"$transport_log" 2>&1; then
   echo '::error::Private pilot transport could not be configured'
   exit 1
-}
+fi
 aws ssm get-parameter --region us-west-2 --name /homelab/harbor/proxy-ghcr-pilot-evidence-password \
   --with-decryption --query Parameter.Value --output text >"$reader_file" 2>>"$transport_log" || {
   echo '::error::Pilot reader credential could not be read'

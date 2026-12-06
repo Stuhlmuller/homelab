@@ -117,17 +117,6 @@ inputs = {
         }
       },
       {
-        repoURL        = "https://blob.istio.io/istio-release/charts"
-        chart          = "gateway"
-        path           = "."
-        targetRevision = "1.27.3"
-        helm = {
-          releaseName          = "octelium-api-ingressgateway"
-          valueFiles           = ["$values/clusters/homelab/apps/istio/octelium-api-gateway-values.yaml"]
-          skipSchemaValidation = true
-        }
-      },
-      {
         repoURL        = local.shared.repo_url
         path           = "."
         targetRevision = local.shared.target_revision

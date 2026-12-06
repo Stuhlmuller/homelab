@@ -29,6 +29,12 @@ pair, resumes that pair independently of later local retention, and deduplicates
 by snapshot SHA. Freshness stays bound to the exact published manifest
 `created_at`, including when a newer local capture has identical snapshot bytes.
 Exact-version retrieval must succeed before offsite status can become fresh.
+The scheduler retains the last verified capture time in its state. Archived
+or damaged local readback evidence makes the selected backup unverifiable,
+while later verified backups can still become current. The [local snapshot
+schedule](../../docs/talos-etcd-schedule.md) moves eligible directories out of
+the completed inventory before deletion, so an interrupted prune leaves a
+hidden directory for operator inspection and later pruning can continue.
 The scheduler never changes local backup cadence or deletes offsite copies.
 Its committed 4 GiB attempt budget and 8 GiB filesystem reserve include partial
 downloads and preflight the known next copy/retrieval bytes. Capacity blocks

@@ -172,6 +172,22 @@ def validate(resources):
     return errors
 
 
+def postgres_storage_errors(resources):
+    key = ("StatefulSet", NAMESPACE, "harbor-postgres")
+    matches = [resource for resource in resources if identity(resource) == key]
+    if len(matches) != 1:
+        return ["Harbor requires exactly one PostgreSQL StatefulSet"]
+    pod = pod_spec(matches[0])
+    data = [volume for volume in pod.get("volumes", []) if volume.get("name") == "data"]
+    claim = {"name": "data", "persistentVolumeClaim": {"claimName": "harbor-postgres-qnap"}}
+    if data != [claim]:
+        return ["Harbor PostgreSQL data must use the retained QNAP claim"]
+    security = pod.get("securityContext", {})
+    if any(security.get(field) != 65534 for field in ("runAsUser", "runAsGroup", "fsGroup")):
+        return ["Harbor PostgreSQL must use the QNAP guest UID and GID"]
+    return []
+
+
 def maintenance_fence_errors(resources):
     stopped = ("harbor-core", "harbor-registry", "harbor-jobservice", "harbor-exporter")
     expected = {
@@ -439,6 +455,7 @@ def main():
         raise ValueError("combined render exceeds the 4 MiB input limit")
     resources = json.loads(source)
     errors = validate(resources)
+    errors.extend(postgres_storage_errors(resources))
     errors.extend(harbor_pull_secret_errors(resources))
     errors.extend(bootstrap_auth_errors(resources))
     errors.extend(proxy_cache_adapter_errors(resources))

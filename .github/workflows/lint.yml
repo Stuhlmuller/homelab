@@ -2,8 +2,7 @@
 name: Lint
 on:
   pull_request:
-    # The Homepage pilot targets this base until the prerequisites land.
-    branches: [main, codex/harbor-proxy-cache-implementation]
+    branches: [main]
     types: [opened, synchronize, reopened, edited]
 permissions: {}
 concurrency:

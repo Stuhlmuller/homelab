@@ -72,11 +72,10 @@ xerj autoindex . --prefix homelab-local-v4 \
 ```
 
 The `--no-default-stubs` flag keeps lockfile contents searchable. XERJ rc.104
-resolves the dotted Octelium annotation during structured indexing
-and catalog finalization. Start with the new prefix and state directory
-above because a reconciliation of the old generation can keep the previous
-name-card dataset for unchanged YAML. Keep the old generation until a search
-against the new index returns the Octelium entries.
+indexes dotted Kubernetes annotations as structured fields. Start with the
+new prefix and state directory above because a reconciliation can keep the
+previous name-card dataset for unchanged YAML. Verify sorted annotation
+searches on the new generation before removing the previous index.
 [Upstream fix](https://github.com/xerj-org/xerj/pull/3035)
 
 Make searchable text cards from Git-tracked hidden files. Indexing hidden
