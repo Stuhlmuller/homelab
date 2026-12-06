@@ -34,6 +34,10 @@ verified:
 
 Canonical runbook: [`docs/octelium.md`](../../docs/octelium.md)
 
+The private Octelium and Cordium runtimes were retired. The access and
+bootstrap procedures below record their former operation. For current roles and
+retained slots, see the [SSM reference matrix](../../docs/secrets-aws-ssm.md#secret-reference-matrix).
+
 Octelium application, callback, and CI routes remain during staged Traefik
 cutover; its retained role includes Cordium control endpoints and the staged
 OpenClaw Enterprise console and authenticated legacy redirect. Preserve
