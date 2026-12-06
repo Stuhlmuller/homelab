@@ -20,7 +20,7 @@ inputs = {
       },
       {
         name  = "rollout"
-        value = "automated after generated SSM secrets, External Secrets, NFS, Istio, and Octelium are healthy"
+        value = "Argo CD sync is automated. Verify generated SSM secrets, External Secrets, NFS, and Istio before accepting rollout. Check the private UI through Traefik on Tailscale."
       },
       {
         name  = "storage"

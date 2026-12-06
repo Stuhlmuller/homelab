@@ -39,7 +39,7 @@ inputs = {
     info = [
       {
         name  = "rollout"
-        value = "automated; uses dedicated PostgreSQL plus in-pod Redis; complete first-run IPTV source and admin setup through the Octelium-protected UI"
+        value = "The application with in-pod Redis is paused for capacity. Dedicated PostgreSQL remains active. For first-run IPTV and admin setup after resumption, use https://dispatcharr.stinkyboi.com through private Traefik on Tailscale."
       }
     ]
   }
