@@ -1040,7 +1040,7 @@ while read -r workflow expected_hash; do
     exit 1
   }
 done <<'EOF'
-.github/workflows/agentbox-images.yml 617903b1f7f9b57965e2c4bc30c852cc0bcb08601022aa4bd568e85fa246caf2
+.github/workflows/agentbox-images.yml ee0e40dd4576b8ada10a7ea89e751b9d6d5b54c3ff0f5f6286e9d0d787e438e5
 .github/workflows/affine-paired-checkpoint.yml 664a3c5b9fa3413bb534e5b8c83e1cd6c81f8323a6e817953b3ee8145ffc1d13
 .github/workflows/cilium-migration-check.yml 89cc415de6bced9ab2c8fc8a8f80446e21f679a386e9a60497b0199224315dd2
 .github/workflows/codex-review-gate.yml 8169b12c7d6ea1a3ecfcefff9c32cbbb50d1f123cde2af6afc949f685defece1

@@ -1333,7 +1333,7 @@ approved_tailnet_kubernetes_workflow if {
 
 approved_tailnet_harbor_publishers if {
 	expected := {
-		"AgentBox Runtime Image": "0604be37b2493cc4dc89979030f1820e63a9cce1f21421d4a31231b7abe09c3d",
+		"AgentBox Runtime Image": "f255bd248c2e467408cc4abbdb4eebaaf7eadd94ca4931d231f33a93e98a79d4",
 		"Deluge VPN Image": "1c84c229be69d69698fc57343c11d1466e61d8f85f9ab2782a766a7c3875c4f1",
 		"Harbor Core Images": "eec57fe86fb3a78e831bb0c384831e7f15c57eea01757af429b12da9a0f56d95",
 		"NOFX Images": "e5236e94d1e8e682a5b8ed97e1c347db8a293db2d8a7111421dcfb2cf342831b",

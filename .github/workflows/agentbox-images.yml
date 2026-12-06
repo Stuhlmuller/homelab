@@ -3,7 +3,6 @@ name: AgentBox Runtime Image
 # checkov:skip=CKV_GHA_7: expected_sha pins current main; image, fixtures, and destination are fixed.
 on:
   pull_request:
-    branches: [main]
     types: [opened, reopened, synchronize, edited]
     paths:
       - 'builds/agentbox/**'
