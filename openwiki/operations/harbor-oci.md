@@ -942,6 +942,16 @@ URLs and checksums together when a retained RPM disappears or the runtime
 audit requires a security update.
 [Build failure](https://github.com/Stuhlmuller/homelab/actions/runs/46915833266)
 
+The [December 6 runtime audit](https://github.com/Stuhlmuller/homelab/actions/runs/47617711122/job/145985230703)
+reported another available fix. A local scan of the pinned Photon base after
+its existing signed RPM transaction found 35 matches with available fixes
+using Grype 0.112.0 and its December 6 06:20 UTC database. Adding the signed
+Photon updates for `glibc` and `glibc-libs` 2.43-8.ph5, `krb5` 1.20.2-17.ph5,
+and `sqlite-libs` 3.54.1-2.ph5 preserved all 50 RPM components and produced
+zero matches for that inventory. The hosted compatibility audit checks the
+complete image, including the compiled Core binary. Protected publication
+requires a separate zero-match audit of its rebuild.
+
 The active Harbor Kustomization renders a namespace-local Docker-config
 ExternalSecret from the already-declared `/homelab/harbor/robot-pull-password`.
 The vulnerability exporter references it only for kubelet pulls. The
