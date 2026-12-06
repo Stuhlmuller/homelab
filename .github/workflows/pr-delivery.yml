@@ -8,6 +8,7 @@ on:
       - scripts/ci/pr-delivery-test.py
       - .github/workflows/pr-delivery.yml
   push:
+    branches: [main]
     paths:
       - scripts/pr-delivery.py
       - scripts/ci/pr-delivery-test.py

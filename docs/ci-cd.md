@@ -90,9 +90,10 @@ their own conditions.
 
 PR checks use a concurrency group for each pull request. When an update
 triggers the same check workflow, GitHub cancels its older queued or running
-run because the results apply to an earlier revision. Workflows keep their
-path filters and check pull requests across base branches. Push, scheduled and manually dispatched
-runs use separate groups where they share a workflow with these PR checks.
+run because the results apply to an earlier revision. Most PR checks run
+across base branches. CodeQL and the protected Terragrunt Plan check PRs
+targeting `main`. Push, scheduled and manually dispatched runs use separate
+groups where they share a workflow with these PR checks.
 
 Terragrunt and Release runs are exempt from supersession. Terragrunt static
 checks can start for each PR revision while the preceding live plan runs.

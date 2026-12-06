@@ -1309,7 +1309,7 @@ approved_cilium_route_preflight if {
 	input.name == "Cilium migration trial"
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "980ce06e87e05d19a50ab1e417ba34b44e24de48680c5b528b0616db5d889b64"
+	crypto.sha256(json.marshal(canonical)) == "4f66e32ed91797ed4f14f2670c50ed9e4df2af904403fb6497faf34a5d7d478f"
 }
 
 deny contains "Cilium route preflight requires the exact reviewed read-only production dispatch contract" if {
@@ -1320,7 +1320,7 @@ deny contains "Cilium route preflight requires the exact reviewed read-only prod
 
 approved_tailnet_kubernetes_workflow if {
 	expected := {
-		"Terragrunt Plan": "b5bb8b181f45013519ff41a245d90210f4f8bf651a61c575705257d70aa10b9d",
+		"Terragrunt Plan": "4644361ad1173bd3c4e5bd91b43403145fefc95979bf99e0fd00a0624cf6fe5e",
 		"Terragrunt Apply": "4dd63a105a4f7c0966cc759e6028c2c3acd70244e36d65801ac03b106fb1f6f3",
 		"AFFiNE Paired Checkpoint": "7dce0d76b25f69600134b3a5472363641281a0d3ef4eb138cfb58a1c01b9cfaf",
 		"Langfuse PostgreSQL Checkpoint": "3eff3216f4c46383b9d136d3aedb7b23366479ee27d695a45d56bf24feb62ece",

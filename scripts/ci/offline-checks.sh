@@ -989,7 +989,9 @@ for workflow in .github/workflows/*.yml; do
          (.value | has("branches-ignore") | not) and
          ((.value | has("branches") | not) or
           (.value.branches == ["main"] and
-           (.key == "push" or ($workflow == ".github/workflows/codeql.yml" and .key == "pull_request")))))
+           (.key == "push" or
+            (.key == "pull_request" and
+             ($workflow == ".github/workflows/codeql.yml" or $workflow == ".github/workflows/terragrunt-plan.yml"))))))
      end) and
     if (.on // {} | has("pull_request")) then
       (.on.pull_request.types | index("edited") != null)
@@ -1016,7 +1018,7 @@ while read -r workflow expected_hash; do
   }
 done <<'EOF'
 .github/workflows/affine-paired-checkpoint.yml 664a3c5b9fa3413bb534e5b8c83e1cd6c81f8323a6e817953b3ee8145ffc1d13
-.github/workflows/cilium-migration-check.yml 62e19f8cd540dbc3052fadc1801b3531678079475f2ea139fb33ee5c05c84fd9
+.github/workflows/cilium-migration-check.yml d6d1097712628f5f31e737682b5f4504aadb694b2b3686004344ed3913cd2677
 .github/workflows/codex-review-gate.yml 8169b12c7d6ea1a3ecfcefff9c32cbbb50d1f123cde2af6afc949f685defece1
 .github/workflows/bulldozer-credential.yml 438d91af9ba8e9153d01e41db8d514260dc1ad3cd785a9428a9ff72c01d3ceae
 .github/workflows/deluge-vpn-credentials.yml 781bcfdaec6eddd5cc3ae7b95a798da0668ed4153ad32a6f20767a7f26a34347
@@ -1041,7 +1043,7 @@ done <<'EOF'
 .github/workflows/n8n-paired-checkpoint.yml c7af3cdeffb92286ca943d63b756bba733e1372581ba798d6516f5b7804ab1f3
 .github/workflows/release.yml 73a8058b29f9f0451b3df94f64ac06b508ebf83b19c4eefea55638c50f3254dd
 .github/workflows/terragrunt-apply.yml 9de981cf33e0ebaa8b5608e7de1063b85e2fc4a409e138bd2c2b1cbc081fffc7
-.github/workflows/terragrunt-plan.yml a9a18ad29f4789c9f3d6ae4212e9e48c099b5bcef5971c9805c237804d44fd0a
+.github/workflows/terragrunt-plan.yml 82485643349946d1e1a07576fa85a476c898ccd34412b9efbc4f63764a8dbd2c
 .github/workflows/validate.yml fa626191becceb408700e8ef03a16abdb585b501598f4ba98e9b20c44038e41b
 EOF
 echo "::endgroup::"

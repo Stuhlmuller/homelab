@@ -11,6 +11,7 @@ on:
       - clusters/homelab/platform/multus/multus.yaml
       - scripts/ci/cilium-migration-check.py
   push:
+    branches: [main]
     paths:
       - .github/workflows/cilium-migration-check.yml
       - clusters/homelab/platform/cilium/**
