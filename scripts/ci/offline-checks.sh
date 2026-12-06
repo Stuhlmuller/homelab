@@ -1600,6 +1600,7 @@ echo "::endgroup::"
 
 echo "::group::Credential rotation script"
 bash -n scripts/rotate-external-secrets-aws-key.sh
+python3 -I scripts/ci/external-secrets-aws-key-rotation-test.py
 rg -Fq 'set +x' scripts/rotate-external-secrets-aws-key.sh
 rg -Fq -- '--cli-input-json "file://$1"' scripts/rotate-external-secrets-aws-key.sh
 rg -Fq 'KUBECONFIG must be unset' scripts/rotate-external-secrets-aws-key.sh
