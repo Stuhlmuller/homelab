@@ -279,6 +279,22 @@ inputs = {
         prefix  = "Aa1"
       }
     }
+    "/homelab/harbor/agentbox-robot-pull-password" = {
+      description = "Read-only robot credential for the private AgentBox project; no access to other Harbor projects."
+      generated = {
+        length  = 32
+        special = false
+        prefix  = "Aa1"
+      }
+    }
+    "/homelab/harbor/agentbox-robot-push-password" = {
+      description = "Publisher robot credential restricted to the private AgentBox project."
+      generated = {
+        length  = 32
+        special = false
+        prefix  = "Aa1"
+      }
+    }
     "/homelab/harbor/proxy-dockerhub-pull-password" = {
       description = "Read-only Harbor robot credential for the private Docker Hub proxy cache."
       generated = {
