@@ -90,7 +90,7 @@ jobs:
 
       - name: Join Tailnet for Harbor Publication
         if: ${{ !inputs.bootstrap_registry }}
-        uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4
+        uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4.2.0
         with:
           oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
           audience: https://github.com/Stuhlmuller/homelab/tailscale/apply
@@ -181,7 +181,7 @@ jobs:
           set -o noclobber
           printf '%s\n' "$CORE_REFERENCE" >"${RUNNER_TEMP:?}/harbor-core-published-image.txt"
       - name: Upload Published Reference
-        uses: chainguard-actions/actions-upload-artifact@ebf8f2543b7189e9a67dcac1af8cabbc5d7a3fd6 # v7.0.2
+        uses: chainguard-actions/actions-upload-artifact@ebf8f2543b7189e9a67dcac1af8cabbc5d7a3fd6 # v7.0.2-r0
         with:
           name: harbor-core-published-image-${{ github.sha }}
           path: ${{ runner.temp }}/harbor-core-published-image.txt
