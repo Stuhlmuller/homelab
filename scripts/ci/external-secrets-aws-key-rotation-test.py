@@ -89,7 +89,10 @@ def mock_aws(args, state):
             "Condition": {"Null": {"aws:TokenIssueTime": "false"}, "Bool": {"aws:ViaAWSService": "false"}},
         }]}}}
     if action == "list-access-keys":
-        return {"AccessKeyMetadata": [{"AccessKeyId": key, "Status": "Active"} for key in state["keys"]]}
+        return {"AccessKeyMetadata": [
+            {"AccessKeyId": key, "Status": "Inactive" if key == state.get("inactive_key") else "Active"}
+            for key in state["keys"]
+        ]}
     if action == "create-access-key":
         assert option("--user-name") == IAM_USER and state["keys"] == [OLD[ACCESS]]
         state["keys"].append(NEW[ACCESS])
@@ -166,8 +169,9 @@ def verify_rotation(runtime_key, region, ca_sha, revision, *, rollback_fails):
                        if not name.startswith("AWS_") and name not in ("BASH_ENV", "KUBECONFIG")}
         environment.update(PATH=f"{bin_dir}:{environment['PATH']}", TMPDIR=location,
                            ROTATION_FIXTURE=location)
-        result = subprocess.run(["bash", str(ROTATE), PROFILE, revision], cwd=directory,
-                                env=environment, capture_output=True, text=True, timeout=30)
+        command = ["bash", str(ROTATE), PROFILE, revision]
+        result = subprocess.run(command, cwd=directory, env=environment,
+                                capture_output=True, text=True, timeout=30)
         state = json.loads(fixture.read_text())
         pairs = (NEW, OLD, NEW) if rollback_fails else (NEW, OLD)
         expected_writes = [{"Name": name, "Value": value, "Type": "SecureString",
@@ -182,6 +186,37 @@ def verify_rotation(runtime_key, region, ca_sha, revision, *, rollback_fails):
         assert not list(directory.glob("homelab-external-secrets-key.*"))
         assert all(value not in result.stdout + result.stderr for value in (*OLD.values(), *NEW.values()))
 
+        retry = subprocess.run(command, cwd=directory, env=environment,
+                               capture_output=True, text=True, timeout=30)
+        retried_state = json.loads(fixture.read_text())
+        assert all(value not in retry.stdout + retry.stderr for value in (*OLD.values(), *NEW.values()))
+        assert retried_state["lock"] is None
+        assert not list(directory.glob("homelab-external-secrets-key.*"))
+        if rollback_fails:
+            recovery = "docs/secrets-aws-ssm.md#recover-an-interrupted-external-secrets-key-rotation"
+            assert recovery in result.stderr and "retry the reviewed rotation" not in result.stderr
+            assert retry.returncode == 1
+            assert "expected exactly one IAM access key before rotation" in retry.stderr
+            assert recovery in retry.stderr
+            assert retried_state == state
+
+            # Another recovery may have already restored the prior pair and
+            # deactivated the replacement while leaving its IAM slot occupied.
+            state.update(parameters=OLD, inactive_key=NEW[ACCESS])
+            fixture.write_text(json.dumps(state))
+            inactive_retry = subprocess.run(command, cwd=directory, env=environment,
+                                            capture_output=True, text=True, timeout=30)
+            assert all(value not in inactive_retry.stdout + inactive_retry.stderr
+                       for value in (*OLD.values(), *NEW.values()))
+            assert inactive_retry.returncode == 1
+            assert "expected exactly one IAM access key before rotation" in inactive_retry.stderr
+            assert recovery in inactive_retry.stderr
+            assert json.loads(fixture.read_text()) == state
+        else:
+            assert retry.returncode == 23
+            assert retried_state["writes"] == expected_writes + expected_writes
+            assert retried_state["parameters"] == OLD and retried_state["keys"] == [OLD[ACCESS]]
+
 
 def main():
     runtime_key = re.search(r'^\s*runtime_kms_key_id\s*=\s*"([^"]+)"', (ROOT / "IaC/root.hcl").read_text(), re.M)[1]
@@ -194,7 +229,7 @@ def main():
     revision = re.search(r'^\s*data_revision\s*=\s*(\d+)', (ROOT / SECRET_UNIT).read_text(), re.M)[1]
     for rollback_fails in (False, True):
         verify_rotation(runtime_key, region, ca_sha, revision, rollback_fails=rollback_fails)
-    print("External Secrets rotation and rollback payloads match the runtime SSM key")
+    print("External Secrets rotation rollback and retry match the runtime SSM key and one-key gate")
 
 
 if __name__ == "__main__":

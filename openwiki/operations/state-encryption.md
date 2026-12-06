@@ -14,7 +14,8 @@ and plan encryption. These keys have separate ownership and purposes.
 The [External Secrets AWS key rotation](../../docs/secrets-aws-ssm.md#external-secrets-aws-auth-bootstrap)
 uses the runtime SSM key for both credential parameters in `us-west-2`, including
 restoring the previous pair or recovering the replacement pair after an incomplete
-rollback.
+rollback. Follow the [interrupted-rotation recovery procedure](../../docs/secrets-aws-ssm.md#recover-an-interrupted-external-secrets-key-rotation)
+when both IAM keys remain active or the mounted and stored pairs differ.
 
 The shared [`IaC/root.hcl`](../../IaC/root.hcl) owns client-side state and saved-plan encryption through
 `remote_state.encryption`. Units, including temporary retirement configurations, inherit that policy; reusable
