@@ -115,6 +115,10 @@ IaC/homelab/**/terragrunt.values *.hcl
 # Bazel output links
 /bazel-*
 
+# Retired Deluge profiling experiment
+/scripts/gluetun-cpu-profile.py
+/scripts/ci/gluetun-cpu-profile-check.py
+
 # Local migration output and retired artifacts
 /scripts/ci/sonarr-config-transfer-test.py
 /scripts/ci/radarr-config-transfer-test.py
