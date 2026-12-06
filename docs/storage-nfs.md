@@ -352,12 +352,24 @@ app has acceptable backup and restore coverage.
 
 ## Harbor OCI registry
 
-Harbor stores registry blobs and logical PostgreSQL backups on retained NFS
-claims; active PostgreSQL data uses a retained node-local volume on `acer`.
-See [`clusters/homelab/apps/harbor/README.md`](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/README.md)
-for backup and coordinated database/blob recovery. A same-NAS backup is not
-independent disaster recovery; retain GHCR migration sources until the registry
-restore contract has been proven.
+Harbor PostgreSQL uses `harbor-postgres-qnap`. Registry blobs use
+`harbor-registry`, and the daily 03:35 Pacific backup writes checksummed globals
+and a logical database dump to `harbor-postgres-backup`. All three are
+separate retained NFS claims on the same QNAP. The `harbor-postgres-local`
+volume on `acer` is the retained former database claim. Before serving from
+that claim, recover or reconcile writes accepted since cutover and verify the
+resulting recovery point.
+
+Fence pushes and garbage collection before capturing or restoring a matched
+database dump and registry blob snapshot. Use the reviewed maintenance values
+and Kustomize component together when fencing the application. Keep independent
+copies of the paired database and blobs outside the NAS. Preserve separate
+protected backups of the encryption key and signing Secret, and retain the
+public verification key. Retain GHCR migration sources until the coordinated
+restore is proven in isolation. See the
+[maintenance values](../clusters/homelab/apps/harbor/maintenance-fence.values.yaml),
+[maintenance component](../clusters/homelab/apps/harbor/maintenance-fence/kustomization.yaml)
+and [archived restore sequence](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/README.md#restore-and-rollback).
 
 ## Independent application publication candidate
 

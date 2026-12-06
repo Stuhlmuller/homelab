@@ -327,13 +327,12 @@ namespace, review the exact initializer objects separately. The subsequent CRD
 cleanup needs a new zero-instance check per CRD. Application state and
 AppProject permissions have their own reviewed retirement.
 
-`octelium-storage` keeps its PostgreSQL resource store and Redis AOF state on
-retained NFS. A daily CronJob writes a verified 14-day PostgreSQL logical
-archive to a separate retained NFS claim. The archive supports logical recovery, but it shares the QNAP failure domain and has not passed a
-restore drill. The daily isolated PostgreSQL drill has a repository-owned
-candidate excluded from live GitOps and suspended; activation and scheduled
-success remain required. Redis still lacks an independent
-backup.
+The `octelium-storage` PostgreSQL and Redis workloads, backup CronJob and
+isolated restore-drill candidate were retired. Any data and logical archives
+retained on NFS are historical recovery sources that share the QNAP failure
+domain. Verify a specific archive before relying on it. See
+[retained Octelium archives](../../docs/application-recovery.md#retained-octelium-archives)
+for authorized historical access.
 
 `media-postgres` keeps recovery-aware 30-minute startup and runtime liveness
 windows plus a 120-second termination grace period, but active data now uses a
@@ -726,10 +725,11 @@ covers Helm/operator-generated workloads and system images; publication must
 precede node cutover or new consumer versions.
 New builds use a local signing Job and the cert-manager-owned
 `harbor-image-signing` Secret; see the rollout status below.
-Its database uses retained local storage on `acer`; registry blobs and logical
-backups use retained NFS. See [Harbor Private OCI Registry](../operations/harbor-oci.md) for secret,
-networking, publication and acceptance boundaries. Live readiness remains subject
-to the evidence recorded there.
+Its active PostgreSQL, registry blobs and logical backups use
+`harbor-postgres-qnap`, `harbor-registry` and `harbor-postgres-backup`, which
+share the QNAP failure domain. The former `harbor-postgres-local` claim on
+`acer` is retained. See [Harbor Private OCI Registry](../operations/harbor-oci.md)
+for recovery, secret, networking, publication and acceptance boundaries.
 The staged native Chainguard receipt targets private Python and curl imports;
 it neither publishes them nor moves consumers until protected receipt and
 provenance gates pass.
