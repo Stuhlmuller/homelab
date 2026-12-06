@@ -247,17 +247,18 @@ See [Secrets And Identity](../architecture/secrets-and-identity.md), [Tailnet An
 
 ## macOS API carrier
 
-Before the retained ingress preflight, `multica-desktop-connect.py --resume-only` reconnects the
-verified saved Tailscale profile without changing Desktop or its carrier. After
-the owner tailnet DNS setting passes normal client checks, the full migration preserves Desktop credentials and
-removes only owned transports after authenticated canonical API checks.
+Use the [current Multica Desktop migration](tailnet-ingress.md#cutover-utilities) for a saved
+tailnet profile. `--resume-only` checks that profile and ingress while keeping
+Desktop and the carrier unchanged. A Mac with the former system carrier still
+needs the native checks and the guarded privileged helper before migration can
+change Desktop. The setup and home-LAN checks below record the former carrier.
 
-The retained `scripts/octelium-macos-api-carrier.py install` supports reviewed
-rollback to the loopback API carrier. macOS requires administrator permission for
-its port 443 listener. The installer checks TLS, native gRPC, and browser
+The former rollback used `scripts/octelium-macos-api-carrier.py install` to
+restore the loopback API carrier. macOS required administrator permission for
+its port 443 listener. The installer checked TLS, native gRPC, and browser
 gRPC-Web before adding one marked canonical API hostname entry to `/etc/hosts`;
-public DNS remains unchanged. It rejects conflicting local hostname entries or
-listeners, preserves unrelated hosts entries, and provides an uninstall path.
+public DNS stayed unchanged. It rejected conflicting local hostname entries or
+listeners, preserved unrelated hosts entries, and provided an uninstall path.
 The macOS curl status-line trailing-space regression is covered by the offline
 check in `scripts/ci/octelium-macos-api-carrier-test.py`.
 
