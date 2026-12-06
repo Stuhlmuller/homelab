@@ -95,20 +95,18 @@ or prove offsite recovery; those verification steps remain separate.
 
 ## Octelium resource-store backup publisher
 
-The `octelium-rscstore-backup` operator unit owns the dedicated GitHub OIDC
-role, its inline policy, and a matching permissions boundary. It targets the
-existing application backup bucket and uses separate state from the bucket
-and OpenClaw publisher. Use an administrator session and a reviewed saved
-plan scoped to this unit. Expect only the three new IAM resources.
+The `octelium-rscstore-backup` workflow and publisher are retired. The
+operator unit keeps the IAM role and its permissions boundary in state.
+The role denies the former GitHub OIDC environment subject, and the unit
+no longer declares an inline publication policy. The boundary sets a
+maximum on permissions and grants no access by itself.
+[IAM declaration](../IaC/terragrunt-catalog/modules/aws-octelium-rscstore-backup/main.tf)
 
-Use the `github-iac` environment declaration to restrict
-`octelium-rscstore-backup` deployments to `main` before any workflow requests
-the role. The GitHub workflow checks that its run still targets the reviewed
-current `main` revision. The AWS role can inspect bucket encryption and
-versioning, conditionally create encrypted files under
-`applications/octelium-rscstore/`, read recorded object versions, and
-discover a completion marker's version. It operates on the AWS-managed S3
-key only through S3 with the application backup bucket's encryption context.
+The shared versioned backup bucket remains separate from publisher retirement.
+For an approved historical recovery, use an existing authorized read-only AWS
+profile with access to the selected S3 object versions and encrypted
+checksums. Follow the [retained archive procedure](application-recovery.md#retained-octelium-archives)
+to verify the recorded marker and payload versions.
 
 ## GitHub Actions apply-role policy
 
