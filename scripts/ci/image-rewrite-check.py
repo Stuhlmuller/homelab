@@ -8,7 +8,6 @@ import re
 import runpy
 import subprocess
 import tempfile
-import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 POLICY = ROOT / "clusters/homelab/platform/image-policy"
@@ -91,19 +90,6 @@ assert deployment["spec"]["replicas"] >= 2
 assert deployment["spec"]["template"]["spec"]["topologySpreadConstraints"]
 print(f"Image rewrite checks passed: {len(selected['images'])} reviewed sources")
 
-def public_mirror_runs():
-    # Pull requests only need the public run metadata, including on forks.
-    url = ("https://api.github.com/repos/Stuhlmuller/homelab/actions/workflows/harbor-mirror.yml/runs"
-           "?branch=main&event=workflow_dispatch&status=success&per_page=100")
-    page = 1
-    while True:
-        with urllib.request.urlopen(f"{url}&page={page}", timeout=30) as response:
-            yield json.load(response)
-            if 'rel="next"' not in response.headers.get("Link", ""):
-                return
-        page += 1
-
-
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--publication-base", help="Validate newly selected namespaces against a full mirror publication")
 args = parser.parse_args()
@@ -134,4 +120,4 @@ if args.publication_base:
     if added:
         print("Checking full Harbor publication for added namespaces:", ", ".join(sorted(added)), flush=True)
         tested = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, cwd=ROOT).strip()
-        runpy.run_path(str(ROOT / "scripts/talos-harbor-mirrors.py"))["verify_publication"](tested, public_mirror_runs())
+        runpy.run_path(str(ROOT / "scripts/talos-harbor-mirrors.py"))["verify_publication"](tested)

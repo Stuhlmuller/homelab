@@ -2207,7 +2207,8 @@ is a projection, not rollout acceptance.
 
 The required repository check verifies the protected full-catalog mirror
 receipt when the [admission selector](../../clusters/homelab/platform/image-policy/image-rewrite.yaml)
-adds namespaces. A successful scoped mirror or an older publication with
+adds namespaces. It reads workflow runs using the existing read-only Actions
+token. A successful scoped mirror or an older publication with
 different catalog or publisher inputs fails that check.
 
 The core compatibility candidate adds `scripts/ci/harbor-core-source-test.py`

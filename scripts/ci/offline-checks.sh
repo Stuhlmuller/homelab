@@ -1034,7 +1034,7 @@ done <<'EOF'
 .github/workflows/release.yml a409bab29dfef722cf3bf76cb0f379f4927c3875e6923ea1c0d9b65dbb76b95a
 .github/workflows/terragrunt-apply.yml 9de981cf33e0ebaa8b5608e7de1063b85e2fc4a409e138bd2c2b1cbc081fffc7
 .github/workflows/terragrunt-plan.yml 9410915ce9ed07c3927dc6f4c4095f49669526a96ef99ae28a1fdf41cd6583f7
-.github/workflows/validate.yml 3625051b70cefdd2b37b948c91b5c268cb6440d5323df15ddf18d71d9db2fb07
+.github/workflows/validate.yml 86a10c5dbcf0e74ed62934351a549f4920f24ee16cba1bf2ff1406df0e241643
 EOF
 echo "::endgroup::"
 
