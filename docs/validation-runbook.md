@@ -185,10 +185,13 @@ pool stays closed after a database interruption. A pod that is Ready while
 `/healthz/readiness` returns HTTP 503 is running stale probe configuration.
 
 n8n advertises `https://n8n-webhook.tail67beb.ts.net` through path-limited Funnel
-and Traefik; its editor keeps the canonical private mesh URL. Converge Funnel
-before n8n restarts. Existing GitHub registrations move separately through the
-[fixed two-hook helper](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/n8n/README.md#access-contract),
-which uses safe OPTIONS probes and requires fresh delivery receipts.
+and Traefik using `N8N_WEBHOOK_URL`. Its editor keeps the canonical private mesh
+URL. Converge Funnel before n8n restarts. The legacy migration helper targets
+only the existing Emergency Bot registration, which remains on Funnel with its
+unsigned path contained. The [signed replacement
+procedure](../openwiki/runbooks/tailnet-ingress.md#pending-n8n-signed-emergency-callback)
+has separate approval and read-only verification. Keep the retired Codex
+Review Helper registration absent.
 
 ```sh
 kubectl -n traefik get deployment/traefik service/traefik-private
@@ -200,9 +203,12 @@ curl -sS -D /tmp/n8n-webhook-headers.txt -o /tmp/n8n-webhook-body.txt -w '%{http
 grep -i webhook /tmp/n8n-webhook-body.txt
 ```
 
-Require backend-specific missing-webhook 404, public root/admin denial and fresh
-successful signed GitHub delivery after cutover. Do not POST known webhooks or
-trigger redelivery merely to validate ingress.
+Require the backend-specific missing-webhook 404 and public root and admin
+denial for routing acceptance. After approved signed-trigger activation, verify
+the old Funnel path still returns edge 404 and require a fresh successful
+signed GitHub delivery and corresponding workflow execution before retiring
+the old hook. Use naturally occurring deliveries and non-executing route
+probes.
 
 ## Current Validation Record
 

@@ -598,11 +598,11 @@ console upstream TLS/SNI, Harbor Authorization preservation, and projected
 certificate reload. Test certificate verification bypasses are confined to this
 local harness. Neither fixture replaces live ingress acceptance.
 
-Private DNS readiness uses the transport-neutral `octelium-api-response.py`
-parser. It checks only the final HTTP/2 response, retains duplicate fields for
-rejection, accepts native `+proto` and gRPC-Web trailer frames, and requires one
-unambiguous unauthenticated status. Focused tests reject conflicting statuses,
-earlier-response confusion, and malformed bodies before DNS can change.
+The legacy Octelium API probe used the transport-neutral
+`octelium-api-response.py` parser. Its focused fixtures still check the final
+HTTP/2 response, native `+proto`, gRPC-Web trailer frames, and rejection of
+duplicate or conflicting statuses and malformed bodies. Current private route
+checks exclude the retired Octelium API hostname.
 
 Validate and test the Tailscale provider module, compare the complete live policy,
 and import the existing ACL before the private authenticated saved plan. Do not
@@ -618,21 +618,28 @@ hosts also require exact policy grants, pending-host identity and raw TCP Serve
 configuration. Prove actual traffic and wrong-host/withdrawal refusal paths.
 
 Before traffic cutover, verify observed Argo revision and health, certificate
-readiness, real mesh application access, Fleet device check-in, native Cordium
-execution/reconnection, and an uncached Talos registry pull from every node.
-Converge the exact LAN/bridge/overlay source policies before host-only node migration;
-a successful mapping or loopback preflight does not prove the node's SNAT path.
-Prove callback
-admin/root rejection off mesh and actual signed webhook delivery. Run protected
-CI plan/apply through the operator API proxy, with a denied real plan-identity
-write. Local tests and HTTP health alone do not satisfy these gates.
+readiness, real mesh application access, Fleet device check-in, and an
+uncached Talos registry pull from every node. Converge the exact LAN, bridge
+and overlay source policies before host-only node migration. A successful
+mapping or loopback preflight leaves the node's SNAT path unverified.
+Verify public callback admin and root denial off mesh. Require fresh signed
+delivery for the affected enabled GitHub callbacks under their
+[acceptance gates](../../docs/networking-tailnet-ingress.md#policy-bot-webhook-callback),
+including the separate activation gate for n8n's signed replacement.
 
-The retained ambient `octelium-client` is an authenticated principal, so the
-private TLS listener temporarily permits its exact service account on 8443.
-The focused regression rejects wrong namespace/account identities and callback
-or registry ports, and requires the matching exact Pod/namespace NetworkPolicy
-selector. Require connector readiness and authenticated native API access after
-CoreDNS reconciliation; offline assertions do not prove live authorization.
+Verify affected protected CI workflows through the [Tailscale Kubernetes API
+proxy](../../docs/ci-cd.md#kubernetes-ci-access). Check scoped OIDC identity,
+DNS and API reachability, and Kubernetes authorization. The plan identity
+must pass a server-side dry run and receive the expected denial for the real
+no-op write. The apply identity must prove its protected administration
+binding. Local fixtures and HTTP health alone leave those live gates open.
+
+The earlier CoreDNS switch used a temporary private TLS grant on 8443 for the
+exact Octelium bridge principal. The [grant and bridge were
+removed](../runbooks/tailnet-ingress.md#security-and-rollout-gates). Verify
+current Traefik identities, listener boundaries and authenticated app access
+after CoreDNS changes. Keep the separate operator connectivity checks where
+operator access is affected.
 
 The Talos helper regression covers full active/persistent resource capture,
 additional-document divergence, a normal STATE-only boot with active version 1,
@@ -642,13 +649,17 @@ preserving the node identity, configuration-scope and no-reboot gates.
 
 The private DNS readiness checker accepts AFFiNE HTTP 500, 502, or 503 and
 legacy OpenClaw HTTP 500 or 502 only when each reviewed declaration and live
-Deployment specify zero replicas and no live replicas remain. Other application
-5xx responses fail. These stopped-app exceptions check routing, not runtime
-health. Deployed Traefik routes and TLS must match the reviewed checkout.
-`--retire-private --check` probes the original 27 migration routes; bare
-`--check` also probes the two staged Enterprise routes. Its Agent probe uses an
-`agent-<32 hex>.agents.oce.stinkyboi.com` host matching Traefik's router and
-rejects an edge 404. Enterprise backend readiness is a separate rollout gate.
+Deployment specify zero replicas and no live replicas remain. The [routine
+route check](../../docs/networking-tailnet-ingress.md#routine-route-verification)
+also allows Dispatcharr HTTP 503 only under its full paused-workload check.
+These exceptions establish routing while the backend is stopped. Deployed
+Traefik routes and TLS must match the reviewed checkout.
+`--retire-private --check` probes the current routes from the original
+migration inventory after filtering retired private names. Routine `--check`
+also includes the current private-only names. The Enterprise Agent probe uses
+an `agent-<32 hex>.agents.oce.stinkyboi.com` host matching Traefik's router
+and rejects an edge 404. Enterprise backend readiness is a separate rollout
+gate.
 
 The DNS regression includes a dual-address peer whose LoadBalancer Service
 publishes only IPv4: it must produce A records and no AAAA. Probe each published
@@ -661,12 +672,15 @@ callback path after cutover. No webhook POST or redelivery is part of preflight.
 Keep raw CI auth keys out of arguments, temporary files and public logs.
 Credential-bearing command failures require private output handling.
 
-Phase 2a removes the public DNS restoration workflow and helper, changes internal
-CoreDNS routing, and advertises n8n's Funnel URL. Confirm Funnel readiness before
-n8n rolls out because it can register hooks on startup. External DNS execution,
-Mac hosts migration, old-TTL expiry and normal canonical DNS/API verification
-remain ordered steps; callback receipts require fresh natural deliveries. Old
-CI and native operator transport stay until their later acceptance stage.
+The earlier Phase 2a cutover retired the public DNS restoration workflow and
+helper, changed internal CoreDNS routing, and introduced n8n's Funnel URL.
+Verify Funnel readiness before n8n changes `N8N_WEBHOOK_URL`, because startup
+can register hooks. Follow the current [DNS preparation and verification
+boundary](../../docs/networking-tailnet-ingress.md#dns-model) and the callback
+acceptance gates. The former Cordium CI runner and workflows were
+[retired](../../docs/cordium-ci.md). Dedicated Cordium catalog retirement and
+separately owned operator access are independent of hosted workflow
+acceptance through Tailscale.
 
 The current Flannel CNI does not enforce NetworkPolicy. Do not count those
 manifests as isolation evidence; validate Tailscale ACLs, Istio authorization,
@@ -768,40 +782,36 @@ unchanged digest and complete authenticated Harbor pull. This scoped receipt
 does not prove live resolver health.
 
 After Argo reports `tailnet-dns` Synced/Healthy, verify its observed Service IP
-and online proxy identity. Probe current approved A/AAAA names over UDP and TCP,
-including a concrete Cordium wildcard child. Compare public apex MX/TXT and an
-unrelated public name. Direct queries establish resolver reachability; ordinary
-client resolution also requires the correct tailnet nameserver configuration.
+and online proxy identity. Follow the [direct resolver
+procedure](../../docs/networking-tailnet-ingress.md#direct-resolver-verification):
+probe A and AAAA for the current Traefik Service allowlist over UDP and TCP,
+including a concrete Enterprise Agent wildcard child. Compare public apex
+MX/TXT and an unrelated public name. Verify ordinary client DNS and canonical
+HTTPS separately.
 
 ### Public app subdomain retirement
 
-The [feature 005 cutover](../../specs/005-retire-public-app-dns/quickstart.md)
-is a separate live gate. Its public deletion set is the 26 approved non-apex
-app subdomains from the fixed first 27 migration names. Private DNS checks
-cover all 29 current names; retirement HTTPS checks cover the original 27 routes.
-Run the focused retirement fixtures and fresh checks from reviewed `main`.
-Record a per-name off-tailnet decision, the exact Cloudflare record baseline,
-and the previous maximum TTL in private evidence. A 27-name public-retirement
-template is invalid.
+The [October 25 cutover](../../specs/005-retire-public-app-dns/tasks.md)
+retired 26 non-apex public owners drawn from the original 27-name inventory.
+That receipt covers the historical targets, including the Cordium wildcard
+and its sampled child. The current private resolver checks use the active
+Traefik Service inventory.
 
-Before the first DELETE, inspect the complete paginated public-zone
-A/AAAA/CNAME/NS inventory. The helper blocks relevant child NS delegation and
-covering wildcard NS delegation such as `*.stinkyboi.com`, plus any out-of-set
-covering wildcard A/AAAA/CNAME; it does not traverse child zones.
-It checks Cloudflare authoritative answers for all 26 names and a concrete
-Cordium wildcard child. An unexplained answer, drift, or incomplete evidence
-blocks execution. A full-field target reread after the zone scan blocks changed
-content, proxy status, or TTL before the first DELETE. Preserve the public apex
-A/MX/TXT and any CAA, the zone, four legacy endpoint names, and unrelated
-public services. Confirm Cloudflare delegation, Ready DNS-01 ExternalSecret and
-ClusterIssuer, matching solver/Secret references, and Ready application
-Certificates before deletion and after the old TTL.
+The [current cutover contract](../../specs/005-retire-public-app-dns/contracts/cutover.md)
+supports read-only preparation and verification while the execution path lacks
+required private DNS validation. From reviewed `main`, run the scoped fixtures
+and retain the exact-owner Cloudflare baseline, previous maximum TTL and each
+off-tailnet caller decision in private evidence. Inspect the paginated public
+zone for child delegations and covering wildcard NS and address conflicts.
+Require complete, consistent evidence, confirmed Cloudflare delegation,
+ready DNS-01 and matching issuer and solver references. Preserve public apex
+and mail records, DNS-01 records, active shared connector names and unrelated
+owners.
 
-After the old TTL, require no public A/AAAA/CNAME answers for the 26 names and
-Cordium child from authoritative and recursive resolvers. Recheck ordinary
-tailnet client answers and HTTPS routes. The fail-closed check applies to the
-retired subdomains; the apex keeps its public A answer. Resolver recovery
-restores private DNS without republishing app records.
+For names already retired, use the recorded previous maximum TTL and verify
+that public A/AAAA/CNAME answers remain absent through authoritative and public
+recursive resolvers. Recheck ordinary mesh DNS and canonical HTTPS for the
+current inventory. Recover the owned private DNS path through GitOps.
 
 The CI boundary helper is
 `scripts/ci/tailscale-access-check.py`. Its `plan` mode verifies the impersonated
@@ -1076,18 +1086,19 @@ GitHub requires repository `Webhooks: write` to create a hook, and an installed
 App's added repository permission takes effect only after account approval
 ([webhook permission](https://docs.github.com/en/rest/repos/webhooks#create-a-repository-webhook),
 [App permission approval](https://docs.github.com/en/apps/maintaining-github-apps/modifying-a-github-app-registration)).
-Migration activation remains blocked until the registration and installation
-both show the permission and a fresh signed delivery passes.
-The [n8n callback helper](../../scripts/n8n-github-webhooks.py) now has a
-read-only `--verify-signed-trigger --activated-after ACTIVATION_UTC` gate for
-after a separately approved activation and restart. Record the UTC boundary
-immediately before activation. The gate discovers one exact active JSON/TLS
-native hook, reads back a masked signing secret, and requires the latest pull
-request delivery after both that boundary and the hook's `updated_at` to have
-a SHA-256 signature header and 2xx response. It confirms the old hook's
-Funnel path retains Traefik's plain-text 404 under safe OPTIONS. It sends no
-webhook and does not prove HMAC validation or workflow execution; verify a real
-workflow run separately before retiring the old unsigned hook. Run
+Before separately approved activation, confirm the permission on both the App
+registration and its installation, refresh the workflow inventory, and verify
+paired off-NAS PostgreSQL/PVC recovery. Record the UTC boundary immediately
+before activation. After activation and restart, run the [n8n callback
+helper](../../scripts/n8n-github-webhooks.py) in read-only mode
+`--verify-signed-trigger --activated-after ACTIVATION_UTC`. It requires one exact
+active JSON/TLS native hook, a masked signing secret in the settings readback,
+and the latest naturally occurring pull request delivery after both the
+boundary and the hook's `updated_at`. That delivery must include a SHA-256
+signature header and return 2xx. Safe OPTIONS confirms the old hook's Funnel
+path still returns Traefik's plain-text 404. The hook delivery record establishes
+GitHub-side evidence. Verify n8n's HMAC enforcement and the corresponding
+workflow execution separately before retiring the old unsigned hook. Run
 `python3 -I scripts/ci/n8n-github-webhooks-test.py` for the source fixture.
 The inactive [n8n maintenance fence](../../clusters/homelab/apps/n8n/maintenance-fence.values.yaml)
 has a [pinned chart render gate](../../scripts/ci/n8n-maintenance-fence-check.sh):
@@ -2033,22 +2044,15 @@ simulation using the default OKX US public feed. Legacy saved runs retain
 Binance. The September 14 storage rollout was `Synced`/`Healthy` but hit Binance
 HTTP 451 on a new backtest; it did not satisfy this functional gate.
 
-The fixed NOFX reconciliation command defaults to read-only inspection.
-The documented caller verifies exact local/remote reviewed main and a clean
-checkout before Nix evaluates `flake.nix` or `flake.lock`. The helper repeats
-that guard before parsing the catalog or opening transport; it cannot protect
-Nix code that a caller already evaluated. Staged and untracked files also fail
-execution.
-Tests reject wrong resource identities, missing or mismatched pinned CLI builds,
-reported native apply errors, missing convergence, and remaining anonymous
-access. Live acceptance requires an unauthenticated denial,
-authorized human access, and audit correlation after the reviewed apply.
-The operator entrypoint requires `python3 -I` before non-built-in imports.
-A copied-script fixture proves untracked `scripts/json.py` never executes.
-Tests also cover Linux `sha256sum`, Darwin `shasum`, failed-checksum rejection,
-missing-Service recreation without treating auth failures as absence, and
-live `authorizationMode: PASS` verification.
-See [the operator path](../../docs/octelium-nofx-reconciliation.md).
+The [former NOFX catalog reconciler](../../docs/octelium-nofx-reconciliation.md)
+is historical. Its documented caller checked exact reviewed main and a clean
+checkout before Nix evaluated the flake. The retained fixtures cover the
+helper's redundant exact-main guard, isolated Python startup, pinned CLI and
+checksum checks on Linux and Darwin, native apply errors, and missing-Service
+handling. They verify the old authorization and convergence contract.
+
+For current NOFX incidents, verify the private Traefik route and NOFX login.
+Reconcile application desired state through GitOps.
 
 ## Fleet device management rollout
 

@@ -1,7 +1,7 @@
 ---
 type: operation
 title: "CoreDNS GitOps Ownership"
-description: "Ordered CoreDNS handoff from Talos to Argo CD, preserving resolver and Octelium rewrite behavior during upgrades."
+description: "Ordered CoreDNS handoff from Talos to Argo CD, with resolver and Harbor access checks for upgrades."
 tags: ["homelab", "navigation"]
 sources:
   - id: openwiki-source-1ab63006818d653aed251f6d
@@ -27,8 +27,9 @@ verified:
 The Talos-to-Argo ownership handoff completed on 2026-09-07. `platform-dns`
 owns all six CoreDNS resources while preserving DNS behavior and pinning the
 running image content. New clusters still require the ordered takeover below;
-the declaration alone does not complete it. Source and DNS checks are in the
-[platform DNS runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/dns/README.md).
+the declaration alone does not complete it. Follow the [current DNS
+checks](#traefik-routing-change). The [archived platform DNS runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/dns/README.md)
+records the original handoff checks.
 
 ## DNS policy peer dependency
 
@@ -48,35 +49,31 @@ on the isolated canary; render equality does not pass that traffic gate. See
 
 ## Traefik Routing Change
 
-Phase 2a preserves this ownership handoff and changes only the two internal
-hostname rewrites: `octelium-api.stinkyboi.com` and `harbor.stinkyboi.com` now
-point to `traefik-private.traefik.svc.cluster.local`. Clients retain the original
-TLS name and SNI. Public forwarding remains `1.1.1.1` and `1.0.0.1`.
+The earlier Phase 2a cutover routed the Octelium API and Harbor through
+Traefik. The Octelium API rewrite and temporary bridge grant were later
+removed. The current [Corefile](../../clusters/homelab/platform/dns/coredns-configmap.yaml)
+rewrites only `harbor.stinkyboi.com` to
+`traefik-private.traefik.svc.cluster.local`. Clients retain the canonical
+Harbor TLS name and SNI. Public DNS forwarding uses `1.1.1.1` and `1.0.0.1`.
 
-Converge Traefik, its certificate and upstream routes before this Corefile.
-The retained ambient connector uses the authenticated principal
-`cluster.local/ns/octelium-client/sa/octelium-client`. Traefik temporarily allows
-only that identity on private TLS port 8443; an unauthenticated-source rule does
-not admit it. The matching NetworkPolicy names its exact namespace and two Pod
-labels, but Flannel does not enforce that policy. Remove these temporary rules
-with the connector only after final retirement acceptance. Before and after DNS
-reconciliation, require connector readiness and authenticated API access.
-Require the expected Service IP plus working native Cordium API requests and
-Harbor pulls; name resolution alone is insufficient. Talos hosts use the separate
-registry-only Service through their guarded host mapping, not this Pod DNS
-rewrite. External DNS and callbacks follow the
-[ordered cutover](../../clusters/homelab/apps/traefik/CUTOVER.md).
-This prepared source is not evidence of live DNS acceptance. The dated takeover
-and upgrade checks below retain their original historical context.
+Converge Traefik, its certificate and the Harbor backend before applying a
+Corefile change. Verify the expected private Service address, canonical TLS,
+and an authenticated Harbor pull through the affected Pod path. Verify Talos
+node pulls through their separately guarded registry-only host mapping. Use
+the [current DNS and callback
+checks](../../docs/networking-tailnet-ingress.md#acceptance-and-rollback)
+when a change affects those paths. The dated takeover and upgrade checks
+below retain the historical configuration and observations.
 
 ## Why The Handoff Is Required
 
-Talos `v1.11.3 upgrade-k8s` reconciles every bootstrap manifest after upgrading
-Kubernetes. Its built-in CoreDNS ConfigMap differs from the repository's
-Corefile: it removes the internal Octelium rewrite and replaces the explicit
-Cloudflare resolvers with `/etc/resolv.conf`. Waiting for Argo self-healing would
-permit a DNS interruption. Any cluster with both owners must complete this
-handoff before upgrading. The homelab completed it on September 7.
+During September 2026 upgrade preparation, Talos `v1.11.3 upgrade-k8s`
+reconciled bootstrap manifests after upgrading Kubernetes. For CoreDNS, its
+built-in ConfigMap would drop the then-active internal Octelium rewrite and
+replace the explicit Cloudflare resolvers with `/etc/resolv.conf`. Waiting
+for Argo self-healing could interrupt DNS. A cluster with both owners still
+needs a reviewed ownership handoff before an upgrade. The homelab completed
+this handoff on September 7.
 
 An inline ConfigMap cannot override the built-in manifest before reconciliation.
 Talos gives [inline manifests priority `99`](https://github.com/siderolabs/talos/blob/v1.11.3/internal/app/machined/pkg/controllers/k8s/control_plane.go#L406-L410),
@@ -133,9 +130,9 @@ The upgrade processes both objects rather than merging their desired content.
    health alone does not prove adoption. Watch the rollout and require at least
    two available replicas throughout. Finish with two updated, Ready replicas
    using the reviewed image digest, with no crash-looping or failed probes;
-   Pod UIDs change as expected. The
-   [runbook lookups](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/dns/README.md) must resolve
-   public names and the Octelium gateway address correctly through cluster DNS.
+   Pod UIDs change as expected. From a Pod using cluster DNS, verify public
+   name resolution and the current private Harbor answer. Require canonical
+   Harbor TLS and authenticated registry access before transferring ownership.
 3. Only after these gates pass, render the current private control-plane config
    with the repository patch
    [controlplane-coredns-gitops-ownership.yaml](../../clusters/homelab/talos/patches/controlplane-coredns-gitops-ownership.yaml).
@@ -172,14 +169,14 @@ must account for the documented CLI side effects.
 
 ## Returning To Talos CoreDNS
 
-Stage and verify the private Harbor and Octelium answers in DNS reachable from
-the Talos nodes before enabling the stock Corefile. Verify Harbor resolution
-from both Pod and node contexts. The current Pod rewrites and node host
-mapping serve different paths.
+Before enabling the stock Corefile, verify that its resolver path preserves
+the private Harbor answer for Pods and supports canonical TLS and an
+authenticated pull. Verify the distinct registry-only Talos host mapping and
+a node pull separately.
 
 Keep the six DNS objects in place during the ownership handoff. Verify the
-stock bootstrap manifests, the existing Service IP, the CoreDNS rollout, and
-both private lookups before retiring the Argo CD DNS source.
+stock bootstrap manifests, the existing DNS Service IP, the CoreDNS rollout,
+and the Pod DNS and Harbor checks before retiring the Argo CD DNS source.
 
 ## Bootstrap And Rollback
 
