@@ -1193,7 +1193,7 @@ while read -r source expected_hash; do
     exit 1
   }
 done <<'EOF'
-scripts/ci/harbor-native-chainguard-receipt-import.py 3bb5541f181af9d8945ea5be68ecccaf9d7a1a1dc9b432d45a0f52e241af4c3e
+scripts/ci/harbor-native-chainguard-receipt-import.py a0fc0805847dee409a14a37f8ee4ce9b5c78316bce1445d2d147bde1e9522b3a
 scripts/ci/harbor-native-chainguard-receipt.py aa0f770ca2d3ca4184d609581f11fb828d28a1c0e219cedbf744cbb5caad5380
 EOF
 yq -o=json '.' .github/workflows/terragrunt-apply.yml |
