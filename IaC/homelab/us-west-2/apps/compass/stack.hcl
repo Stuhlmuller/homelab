@@ -22,7 +22,7 @@ inputs = {
     info = [
       {
         name  = "ingress"
-        value = "Octelium target compass.homelab with private Istio SNI backend routing"
+        value = "Compass is available at https://compass.stinkyboi.com through private Traefik on Tailscale"
       },
       {
         name  = "state"

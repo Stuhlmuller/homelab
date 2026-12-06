@@ -1562,6 +1562,13 @@ saved-plan policy gates and failure-before-downstream-write behavior without
 cloud or cluster access. Manual production and
 diagnostic dispatches reject every ref except `refs/heads/main`; the production
 environment independently limits deployments to the `main` branch.
+
+For an Application description change, compare the rendered `spec.info` against
+the protected plan and verify that the plan updates only the intended info fields.
+After the approved registration apply, read back `spec.info` on the existing
+Application and check its sync and health. Preserve any planned workload pause
+through that verification.
+
 Deleted-unit handling compares tracked units and explicit-stack paths at
 the base and head revisions. A catalog migration that preserves the state
 identity keeps that state. Retirement requires Terragrunt to discover a unit
