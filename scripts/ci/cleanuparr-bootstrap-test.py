@@ -4,6 +4,7 @@ import importlib.util
 import json
 from pathlib import Path
 import sqlite3
+import subprocess
 import tarfile
 import tempfile
 import unittest
@@ -62,15 +63,24 @@ class BootstrapTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         for app in ('sonarr', 'radarr'):
             path = self.root / 'arr' / app
-            path.mkdir(parents=True)
-            (path / 'config.xml').write_text('<Config><ApiKey>private-key</ApiKey></Config>')
+            path.mkdir(parents=True, mode=0o700)
+            database = ('<PostgresHost>database</PostgresHost><PostgresPort>5432</PostgresPort>'
+                        '<PostgresMainDb>sonarr</PostgresMainDb><PostgresUser>media</PostgresUser>'
+                        '<PostgresPassword>private:secret\\value</PostgresPassword>') if app == 'sonarr' else ''
+            config = path / 'config.xml'
+            config.write_text(f'<Config><ApiKey>{app}-active-key</ApiKey>{database}</Config>')
+            config.chmod(0o600)
+            old_path = self.root / f'{app}-config-local'
+            old_path.mkdir()
+            (old_path / 'config.xml').write_text(f'<Config><ApiKey>{app}-old-key</ApiKey></Config>')
         self.credentials = self.root / 'credentials'
         self.credentials.mkdir()
+        module.prepare_credentials(self.root / 'arr', self.credentials)
         (self.credentials / 'deluge-password').write_text('private-password\n')
 
     def reconcile(self, api):
         with patch.object(module, 'authenticate'):
-            module.reconcile(api, self.root, self.root / 'arr', self.credentials)
+            module.reconcile(api, self.root, self.credentials)
 
     def test_dry_run_precedes_integration_and_enable_and_repeat_does_not_duplicate(self):
         api = FakeApi()
@@ -82,6 +92,8 @@ class BootstrapTests(unittest.TestCase):
         self.assertTrue(writes[-1][2]['enabled'])
         self.reconcile(api)
         self.assertEqual([len(api.instances[x]) for x in ('sonarr', 'radarr')], [1, 1])
+        for app, instances in api.instances.items():
+            self.assertEqual(instances[0]['apiKey'], f'{app}-active-key')
         self.assertEqual(len(api.clients), 1)
         self.assertEqual(len(api.rules), 1)
         self.assertEqual(api.rules[0]['maxStrikes'], 168)
@@ -111,13 +123,29 @@ class BootstrapTests(unittest.TestCase):
         self.assertFalse(any(call[0] == 'POST' for call in api.calls))
 
     def test_readonly_query_file_escapes_password_and_never_embeds_it_in_shell(self):
-        (self.root / 'arr/sonarr/config.xml').write_text('<Config><PostgresHost>database</PostgresHost><PostgresPort>5432</PostgresPort><PostgresMainDb>sonarr</PostgresMainDb><PostgresUser>media</PostgresUser><PostgresPassword>private:secret\\value</PostgresPassword></Config>')
-        module.prepare_deluge(self.root / 'arr', self.credentials)
         script = (self.credentials / 'query.sh').read_text()
         self.assertIn('default_transaction_read_only=on', script)
         self.assertNotIn('private', script)
         self.assertIn('private\\:secret\\\\value', (self.credentials / 'pgpass').read_text())
-        self.assertEqual((self.credentials / 'pgpass').stat().st_mode & 0o777, 0o600)
+        for name in ('pgpass', 'query.sh'):
+            self.assertEqual((self.credentials / name).stat().st_mode & 0o777, 0o600)
+        for name in ('sonarr-api-key', 'radarr-api-key', 'deluge-password'):
+            self.assertEqual((self.credentials / name).stat().st_mode & 0o777, 0o640)
+
+    def test_missing_active_config_does_not_fall_back_to_local(self):
+        (self.root / 'arr/radarr/config.xml').unlink()
+        empty = self.root / 'missing-config'
+        with self.assertRaises(FileNotFoundError):
+            module.prepare_credentials(self.root / 'arr', empty)
+        self.assertFalse(empty.exists())
+
+    def test_ambiguous_api_key_does_not_publish_partial_credentials(self):
+        config = self.root / 'arr/radarr/config.xml'
+        config.write_text('<Config><ApiKey>one</ApiKey><ApiKey>two</ApiKey></Config>')
+        empty = self.root / 'ambiguous-key'
+        with self.assertRaisesRegex(RuntimeError, 'missing or ambiguous'):
+            module.prepare_credentials(self.root / 'arr', empty)
+        self.assertFalse(empty.exists())
 
     def test_existing_account_without_credentials_is_not_taken_over(self):
         class ExistingAccount:
@@ -200,6 +228,37 @@ class BootstrapTests(unittest.TestCase):
         db = sqlite3.connect(restored)
         self.assertEqual(db.execute('SELECT value FROM sample').fetchone(), ('cleanuparr.db',))
         db.close()
+
+
+class ManifestTests(unittest.TestCase):
+    def test_run_as_and_volume_boundaries(self):
+        manifest = ROOT / 'clusters/homelab/apps/cleanuparr/reconcile-job.yaml'
+        job = json.loads(subprocess.check_output(['yq', '-o=json', '.', str(manifest)], timeout=10))
+        pod = job['spec']['template']['spec']
+        self.assertFalse(pod['automountServiceAccountToken'])
+        self.assertEqual({key: pod['securityContext'][key] for key in ('runAsUser', 'runAsGroup', 'fsGroup')},
+                         {'runAsUser': 1000, 'runAsGroup': 1000, 'fsGroup': 1000})
+        prepare, postgres = pod['initContainers']
+        self.assertEqual([prepare['securityContext']['runAsUser'], postgres['securityContext']['runAsUser']],
+                         [65534, 65534])
+        claims = {volume['name']: volume['persistentVolumeClaim'] for volume in pod['volumes']
+                  if 'persistentVolumeClaim' in volume}
+        for app in ('sonarr', 'radarr'):
+            self.assertEqual(claims[f'{app}-config'], {'claimName': f'{app}-config-qnap', 'readOnly': True})
+            mounts = [mount for mount in prepare['volumeMounts'] if mount['name'] == f'{app}-config']
+            self.assertEqual(mounts, [{'name': f'{app}-config', 'mountPath': f'/arr/{app}/config.xml',
+                                       'subPath': 'active/config.xml', 'readOnly': True}])
+        self.assertEqual(next(volume['emptyDir']['medium'] for volume in pod['volumes']
+                              if volume['name'] == 'credentials'), 'Memory')
+        reconcile = pod['containers'][0]
+        self.assertEqual({mount['subPath']: mount['readOnly'] for mount in reconcile['volumeMounts']
+                          if mount['name'] == 'credentials'},
+                         {'sonarr-api-key': True, 'radarr-api-key': True, 'deluge-password': True})
+        self.assertEqual({mount['subPath']: mount.get('readOnly', False) for mount in postgres['volumeMounts']
+                          if mount['name'] == 'credentials'},
+                         {'pgpass': True, 'query.sh': True, 'deluge-password': False})
+        self.assertEqual({mount['name'] for mount in reconcile['volumeMounts']},
+                         {'local-config', 'bootstrap', 'tmp', 'credentials'})
 
 
 if __name__ == '__main__':
