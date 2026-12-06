@@ -77,7 +77,10 @@ those rules, the protected
 `harbor-native-chainguard-receipt.yml` workflow must run from exact current
 `main`. Its receipt is bound to the per-image native import contract: the
 source and private destination mapping, catalog pin, required platforms and
-fixed replication rule. Unrelated consumer or automation-state changes do not
+fixed replication rule. If an upstream `latest` tag moves, refresh its
+reviewed catalog digest and retain the previous digest-only row before
+repeating public publication and private receipt verification. Unrelated
+consumer or automation-state changes do not
 invalidate that contract. The receipt proves that the source root index,
 private destination root index, and a complete authenticated
 `robot$homelab+pull` download have identical bytes; that the required
