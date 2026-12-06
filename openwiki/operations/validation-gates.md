@@ -1018,11 +1018,24 @@ the existing required checks and verify a fresh no-live-plan PR does not
 deadlock.
 
 The CodeQL workflow in `.github/workflows/codeql.yml` runs on pushes
-and pull requests targeting `main` and on its weekly schedule. It has one
-buildless `actions` analysis job because this repository has no compiled
-application source. Treat it as CI/CD security automation: workflow edits
-should pass the static policy gate locally before relying on GitHub's code
-scanning result.
+and pull requests targeting `main` and on its weekly schedule. It runs
+separate buildless `actions` and `python` analysis jobs. The Python job is
+named `CodeQL Python` to avoid colliding with the hosted Code Quality job
+`Analyze (python)`, which does not appear on the observed fork PRs.
+It runs the `security-and-quality` query suite for security, reliability and
+maintainability analysis; this is not a claim of identical hosted Code Quality
+coverage. Both jobs analyze the event checkout without repository build scripts.
+Automatic CodeQL security setup remains disabled by the organization security
+configuration; this checked-in workflow owns security analysis. Hosted Code
+Quality is a separate producer and remains unchanged.
+
+The dependent `github-iac` rules change must replace the required
+`Analyze (python)` context with `CodeQL Python` from GitHub Actions only after
+this workflow lands and the new check succeeds. Keep all other protections.
+Existing PRs then need a fresh `pull_request` event using the updated merge
+tree (for example, reopening the PR); rerunning an old run reuses its workflow.
+Treat this as CI/CD security automation: workflow edits should pass the static
+policy gate before relying on GitHub's analysis result.
 The Chainguard CodeQL action v4.38.2 pin (`05a2b18f97905888db8f883471cc925f1a97a01c`)
 is recorded in the exact normalized workflow security hash. Updating action
 revisions requires reviewing that workflow and refreshing its hash alongside

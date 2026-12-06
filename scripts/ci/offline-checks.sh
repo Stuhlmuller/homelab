@@ -915,6 +915,7 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/cilium-migration-check.yml:preflight-checks' \
     '.github/workflows/cilium-migration-check.yml:route-preflight' \
     '.github/workflows/codeql.yml:analyze-actions' \
+    '.github/workflows/codeql.yml:analyze-python' \
     '.github/workflows/codex-review-gate.yml:verify' \
     '.github/workflows/deluge-vpn-credentials.yml:credential' \
     '.github/workflows/deluge-vpn-credentials.yml:static-policy' \
@@ -986,7 +987,9 @@ for workflow in .github/workflows/*.yml; do
      else
        all((.on // {} | objects | to_entries[] | select(.value | type == "object"));
          (.value | has("branches-ignore") | not) and
-         ((.value | has("branches") | not) or (.key == "push" and .value.branches == ["main"])))
+         ((.value | has("branches") | not) or
+          (.value.branches == ["main"] and
+           (.key == "push" or ($workflow == ".github/workflows/codeql.yml" and .key == "pull_request")))))
      end) and
     if (.on // {} | has("pull_request")) then
       (.on.pull_request.types | index("edited") != null)
@@ -1020,7 +1023,7 @@ done <<'EOF'
 .github/workflows/deluge-vpn-image.yml 1d9ffa8c6643a1c805b34be8476d07ff28db7940fc736cb1047914b65e0d8700
 .github/workflows/deployment-checks.yml 9aa2fb1335ea98a219a91afb38a831a5ea3b1efb3354ea45299d16c66854690e
 .github/workflows/entra-oidc-verify.yml 9e88a954b35170d65ee55ebec2abf383a3cdb9f30509b06fd7d9cac490423685
-.github/workflows/codeql.yml 914692d49c9564653987f570756add39880fcf6a4eb8a08b4d6ecec217992f0d
+.github/workflows/codeql.yml 5f8f1d38c38311c32c39b6cc54ee90b792680d9db0c846d46470177e487dd254
 .github/workflows/harbor-core-images.yml 38732269e808d7d2ead6167bc4e9d480aa37eaeb5bb6ebb77b9f49c5b69d6b92
 .github/workflows/harbor-helm-charts.yml 6141f9245fb42b180ff80bf1677c8e19feeccb30406b6c0bea2db50b4967cbbe
 .github/workflows/harbor-mirror.yml 99f1c0da1726e31fcd19297209523d068b43f8563271d731a60388ec8bb18f13
