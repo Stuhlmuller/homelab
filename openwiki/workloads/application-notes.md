@@ -64,6 +64,10 @@ The Compass Application deploys [Homepage](../../clusters/homelab/apps/homepage/
 from the `apps/homepage` source. Compare the live Deployment and Application
 image summary with the digest in the
 [Homepage Deployment](../../clusters/homelab/apps/homepage/deployment.yaml).
+The [mounted service catalog](../../clusters/homelab/apps/homepage/config/services.yaml)
+links Deluge through private Tailscale access. Dispatcharr and OpenClaw are
+paused at zero app replicas, so their cards identify the retained recovery
+links. The retired Cordium route is removed from the catalog.
 
 ## Kiali retirement
 
