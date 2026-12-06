@@ -136,8 +136,9 @@ withholds CLI errors and does not validate SMTP authentication. Never pass the
 password as a workflow input or argument. After transfer, remove the temporary
 GitHub secret and advance the committed runtime ExternalSecret/Deployment
 revisions. Verify actual email receipt before accepting the new credential.
-See the [Mastodon runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/mastodon/README.md) for provider
-settings, activation, and rollback. This preparation is not live-secret proof.
+The [runtime template](../clusters/homelab/apps/mastodon/runtime-externalsecret.yaml)
+owns the SMTP settings. The [current Mastodon guide](../openwiki/workloads/inventory.md#mastodon)
+covers release and recovery. Verify delivery separately from secret transfer.
 
 ## OpenClaw Enterprise credential contract
 

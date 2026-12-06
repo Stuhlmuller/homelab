@@ -2477,11 +2477,10 @@ its loaded-rule API check is distinct from controller health.
 
 ## Mastodon activation gates
 
-The [offline checks](../../scripts/ci/offline-checks.sh) exercise the Ruby launcher,
-idempotent owner bootstrap, routes, fixed SMTP injection and conflict-safe public
-DNS helpers. Canonical workflow security hashes include the SMTP and DNS lanes;
-the DNS job installs Nix and runs both kubeconfig setup and publication inside
-the pinned shell. These fixtures do not contact SMTP or publish DNS.
+The [offline checks](../../scripts/ci/offline-checks.sh) exercise the Ruby
+launcher, idempotent owner bootstrap, route restrictions and fixed SMTP
+injection. The protected SMTP workflow owns credential transfer. The former
+standalone Mastodon public DNS workflow was retired.
 
 The [scheduled verifier](../../clusters/homelab/apps/mastodon/restore-verification-cronjob.yaml)
 runs at 03:35 America/Los_Angeles after the backup execution window. Kustomize
@@ -2491,13 +2490,20 @@ schedule, read-only backup access, disabled API-token mounting, and absence of
 production database or credential mounts. The verifier checks the dump checksum,
 restored schema, owner and media catalog; failures cannot report success.
 
-These declarations and fixtures are not live recovery receipts. Job outcomes
-record individual database rehearsals; they do not prove media-file or stable-key
-recovery. Protected CI and GitOps own delivery conditions. Login, SMTP, public
-HTTP, WebFinger, media and streaming remain distinct runtime observations.
-The DNS workflow checks Mastodon and the shared connector Synced/Healthy at
-its reviewed revision; this page adds no separate activation approval.
-See the [Mastodon runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/mastodon/README.md).
+The protected Terragrunt live plan runs the [database release
+check](../../scripts/ci/mastodon-release-check.py). It requires a Synced/Healthy
+Mastodon Application, an unsuspended backup schedule, a successful latest
+scheduled backup within 24 hours and a successful isolated restore started
+after that backup. The required gate fails when the baseline is OutOfSync,
+even if the database evidence passes. Preserve an intentional client pause
+while its owner reconciles the reviewed desired state.
+
+A completed restore Job records a database rehearsal. Verify media files and
+stable application keys independently. Verify login and streaming through the
+private route, SMTP delivery, and approved public federation and media paths
+as separate runtime checks. The [current Mastodon operator
+guidance](../workloads/inventory.md#mastodon) owns the application scope and
+links its retained shared connector.
 
 ## Reviewed secret-scan findings
 

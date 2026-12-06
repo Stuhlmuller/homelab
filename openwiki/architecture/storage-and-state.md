@@ -188,18 +188,35 @@ indefinite unattended identity remain unresolved.
 ## Durable Storage
 
 Fleet keeps dedicated MySQL and Redis state on retained `nfs-default` claims.
-A separate retained NFS claim receives nightly transaction-consistent MySQL
-dumps with 14-day retention. A PostSync Job verifies the first backup after
-bootstrap. Both paths use the same authenticated database check within the
-backup Pod before the dump. Each Pod makes up to five attempts so brief
-database or routing startup delays can clear. An unsuccessful check leaves
-earlier backups intact. Both paths atomically publish a timestamped directory containing
-`fleet.sql` and its verified checksum; failed attempts never prune prior sets.
-The server and dump client both allow 512 MiB packets for MDM package data.
-Database restore also needs the stable Fleet server
-key and enrolled platform identities. These copies share the QNAP failure domain;
-offsite coverage and an isolated restore drill remain unverified. See the
-[Fleet backup and restore contract](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/fleet/README.md#secrets-and-storage).
+The [nightly MySQL job](../../clusters/homelab/apps/fleet/backup-cronjob.yaml)
+writes a transaction-consistent dump to a separate retained NFS claim with
+14-day retention. The PostSync Job uses the same backup template after
+bootstrap. Each job retries authenticated database readiness up to five
+times. It publishes a timestamped directory with `fleet.sql` and its verified
+checksum only after a complete dump, and prunes prior sets after success.
+The server and dump client allow 512 MiB packets for MDM package data.
+
+For an isolated rehearsal, select a completed dump, verify its checksum,
+and restore it into a separate empty claim with the matching MySQL version.
+Keep the rehearsal separate from the production route, enrolled devices and
+production access credentials. Verify the restored accounts, device inventory
+and MDM configuration. Retain the original MySQL and Redis claims, stable
+server key and enrollment identities.
+
+Before a production switch, quiesce Fleet and suspend backups through reviewed
+GitOps. Fence the old MySQL writer separately and verify writes have stopped
+before switching claims. Use the matching server key and enrollment identities
+under the protected recovery procedure. Verify an approved test-device
+check-in through the [current Fleet route
+boundary](../../docs/networking-tailnet-ingress.md#fleet-and-future-public-routes)
+before accepting the cutover. Return to an older Fleet version with its
+matching backup if a newer release migrated the database. Review queued
+device commands before sending them again.
+
+The dumps and active claims share the QNAP failure domain. Off-NAS coverage
+and a completed isolated restore drill remain unverified. The
+[Fleet credential references](../../docs/secrets-aws-ssm.md#secret-reference-matrix)
+covers credential ownership.
 When the [AirVPN operator](../../clusters/homelab/apps/fleet/WIREGUARD-AIRVPN.md)
 is used, Fleet command data and backups can also contain client VPN keys.
 Removing a device profile does not erase historical backups or revoke the
@@ -935,9 +952,9 @@ use Acer's unverified storage or reduce retention to bypass those requirements.
 
 ## Harbor registry state
 
-[Harbor](../operations/harbor-oci.md) declares its PostgreSQL writer on the
-retained [QNAP claim](../../clusters/homelab/apps/harbor/pvc.yaml), with the
-QNAP guest identity and worker-only placement. The original local claim is
+[Harbor's current state contract](../operations/harbor-oci.md#identity-and-state)
+places its PostgreSQL writer on `harbor-postgres-qnap`, with the QNAP guest
+identity and worker-only placement. The original local claim on Acer is
 retained for recovery. Registry blobs and logical backups use separate
 retained NFS claims. These claims share the QNAP failure domain.
 
@@ -955,7 +972,11 @@ exporter, both CronJobs and both PostSync hooks. The Harbor render check
 verifies the fenced state. The regular Harbor Application uses its existing
 Helm and Kustomize inputs until a maintenance revision selects the profile.
 
-See [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/README.md) for the concrete restore contract.
+Use the [current Harbor recovery contract](../../docs/storage-nfs.md#harbor-oci-registry)
+for a coordinated restore. Fence pushes and garbage collection before selecting
+a matching database dump and registry blob snapshot. Keep independent copies
+outside QNAP and verify the matched state in isolation before accepting
+recovery. Preserve the encryption key and separate signing material.
 
 Harbor image signing adds the `harbor-image-signing` Kubernetes Secret to the
 etcd recovery set. Its private key is absent from Harbor PostgreSQL dumps and
