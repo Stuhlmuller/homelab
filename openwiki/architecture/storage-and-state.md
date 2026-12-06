@@ -329,10 +329,11 @@ bytes, inodes, depletion rate and recent node I/O pressure in the
 [EPHEMERAL monitoring runbook](../../docs/talos-ephemeral-monitoring.md).
 Device latency, error and wear telemetry remains a separate acceptance item.
 
-Media-library paths are intentionally separate from app state. Deluge, Radarr,
-and Sonarr keep active app config on retained local volumes pinned to
-`zimaboard-0`, while using retained NFS claims as nightly archive targets. Their media paths still use static PV/PVC pairs against the
-QNAP `/media` export for downloads, movies, and TV library data. Read-only
+Media-library paths are separate from app state. Deluge keeps active config
+on its local volume. Radarr and Sonarr write active config to their QNAP
+claims and use separate NFS claims for nightly archives. Their media paths
+use static PV/PVC pairs against the QNAP `/media` export for downloads,
+movies, and TV library data. Read-only
 `showmount -e 10.1.0.2` verified `/media` and `/homelab` on 2026-05-26.
 
 Radarr and Sonarr prepare their media directories with wave `-1` Argo CD Sync
@@ -850,40 +851,15 @@ state is replaced. The
 checks current-source priority, truncated-archive fallback, and refusal of
 incomplete recovery.
 
-Radarr and Sonarr use retained static 10 Gi `hostPath` config volumes at
-`/var/lib/radarr` and `/var/lib/sonarr`, pinned to `zimaboard-0`. Their guarded
-`Recreate` cutovers copied the retained NFS config trees and recovered invalid
-configuration before PostgreSQL/auth normalization. Migration markers make the
-copies idempotent, while the old NFS claims remain archive and rollback targets.
-The 04:00 and 04:15 Pacific CronJobs write verified archives with 14-day
-retention. Read-only inspection on 2026-08-27 found both Applications `Synced`,
-both local claims `Bound`, and successful backup Jobs through 2026-08-25. The
-steady app pods no longer mount the legacy NFS claims; only the backup CronJobs
-mount them as archive and rollback targets.
-
-The retained [Sonarr](../../clusters/homelab/apps/sonarr/media-storage.yaml)
-and [Radarr](../../clusters/homelab/apps/radarr/media-storage.yaml)
-`*-config-qnap` claims stage separate, empty config destinations. ReadWriteMany
-permits cross-node mounts for the single app writer and read-only backup and
-integration consumers. The Deployments and jobs still use the local claims.
-The Dec 2 archives passed integrity and configuration checks. The cutover
-needs a stopped writer, a verified QNAP guest-ownership path for private
-`config.xml`, and coordinated updates to the app, backups and integration
-readers. The application and log databases use the separate media PostgreSQL
-service.
-
-Sonarr starts with its private `active` config directory on QNAP. On a fresh
-install, its init container creates the directory as the NAS guest before
-normalizing PostgreSQL and authentication settings. Its workload and backup
-mount the QNAP claim. The original claim is retained while the integration
-readers switch. Any rollback that changes the active claim requires a current
-verified QNAP config backup.
-
-Radarr and its 04:00 Pacific archive job use the retained
-`radarr-config-qnap` claim as UID/GID 65534. A fresh installation creates
-the guest-owned `active` directory and initializes PostgreSQL config there.
-Keep the local source for integration readers and recovery while readers
-switch. Verify a current QNAP backup before rolling back the active claim.
+Radarr and Sonarr use `active/` on their ReadWriteMany QNAP config claims.
+Their init containers create that private directory for a fresh install and
+normalize the PostgreSQL settings there. The 04:00 and 04:15 Pacific CronJobs
+read the active claims and write verified archives to separate NFS claims
+with 14-day retention. The original local claims remain retained. Bazarr and
+Maintainerr reference the active QNAP subdirectories for integration setup.
+Use the [config recovery procedure](../../docs/storage-nfs.md#radarr-and-sonarr-configuration-recovery)
+for config restore and coordinate any required app and log database recovery
+through the separate media PostgreSQL service.
 
 Deluge keeps 30-minute startup and runtime liveness windows so guarded
 libtorrent recovery is not interrupted. The metrics sidecar refreshes cached
@@ -1142,6 +1118,9 @@ provides a separate recovery target. Before cutover, restore a verified dump
 with the deployed PostgreSQL and VectorChord versions, check the media catalog,
 and fence database writers. After the QNAP database accepts writes, preserve
 those writes before rolling back to the original claim.
-Nightly logical dumps on the QNAP claim protect against database node loss.
+The nightly job checks each dump for definitions and data entries for the
+Immich user, asset, album and migration tables before publishing to QNAP.
+An empty initialized library can pass. A failed archive check preserves earlier
+backups. Recovery from database node loss requires a verified restore.
 Recovery after NAS loss requires a separately stored database dump and matching
 media copy. Valkey is ephemeral and interrupted queue work may need requeuing.

@@ -465,12 +465,13 @@ gate remains disabled; these permissions are source intent, not live access.
   anonymous access. Cloudflare Tunnel forwards to the Octelium ingress dataplane;
   Bazarr's internal upstream remains unchanged. Config backups contain these
   credentials and must remain private.
-- Cleanuparr's PostSync job reads Arr API keys from read-only local config
-  claims. A bounded read-only PostgreSQL query retrieves the single enabled
-  Deluge client's password, which Sonarr's HTTP API masks. Credentials pass
-  through a private memory-backed volume; the application never mounts source
-  claims. Its generated administrator credentials persist in the private config
-  claim and backups. The private Traefik route blocks first-account setup.
+- Cleanuparr's PostSync init container uses QNAP guest UID 65534 to read the
+  two active Arr config files through read-only mounts. A bounded read-only
+  PostgreSQL query retrieves the single enabled Deluge client's password,
+  which Sonarr's HTTP API masks. The UID/GID 1000 reconciler mounts only the
+  two API keys and Deluge password from a memory-backed volume. Its generated
+  administrator credentials persist in the private config claim and backups.
+  The private Traefik route blocks first-account setup.
   See the [Cleanuparr runbook](../../clusters/homelab/apps/cleanuparr/README.md).
 - Dispatcharr's dedicated PostgreSQL password is generated at
   `/homelab/media-postgres/dispatcharr-app-password` and rendered by
@@ -536,24 +537,23 @@ gate remains disabled; these permissions are source intent, not live access.
   rendered to the versioned target Secret `octelium-client-auth-v5`. The token
   belongs to the Octelium workload User `homelab-octelium-client` and is
   created outside git with `octeliumctl`.
-  Public Octelium control-plane access uses the
+  Before the public connector handoff, Octelium access used the
   `octelium-public-cloudflared-credentials` ExternalSecret in
   `octelium-public`, sourced from
   `/homelab/octelium/cloudflare-tunnel-credentials-json` and
   `/homelab/octelium/cloudflare-tunnel-id`. The Cloudflare Tunnel credential
-  JSON and UUID are created outside git with `cloudflared tunnel create
-homelab-octelium-public`. This retained tunnel supports legacy callers only
-  until the staged replacement gates pass. Its public DNS writer and restoration
-  workflow are removed. The canonical mesh DNS helper reuses the scoped
+  and UUID were provisioned outside Git. The canonical mesh DNS helper uses the scoped
   cert-manager token; n8n and Policy Bot external registrations move to Funnel
   through their fixed helpers, preserving credentials and requiring fresh signed
   delivery receipts. Native carrier and CI secrets remain until separate
   acceptance. Token values never enter git or workflow output.
   The [shared public connector](../../clusters/homelab/apps/public-tunnel/README.md)
-  stages its own SSM credential pair under `/homelab/public-tunnel/`. The
-  protected targeted Terragrunt apply copies the existing tunnel identity
-  through ephemeral reads and write-only SecureStrings. Its ExternalSecret
-  reads the new paths while the legacy connector continues using the originals.
+  reads its credential pair through the `public-tunnel-cloudflared-credentials`
+  ExternalSecret. The handoff copied the tunnel identity to write-only
+  SecureStrings under `/homelab/public-tunnel/` before the legacy connector
+  was removed. A fresh install creates the destination slots and provisions
+  the matching credential and UUID directly. Existing installs preserve the
+  stored values by keeping write-only version `1`.
   Octelium portal login previously used Microsoft Entra OIDC. Its existing
   `IaC/homelab/us-west-2/apps/octelium/azuread` unit retires the dedicated
   application and password after native retirement. Four SecureString

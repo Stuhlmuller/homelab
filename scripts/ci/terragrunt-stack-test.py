@@ -702,6 +702,21 @@ inputs = {
                 self.assertEqual(rendered["remote_state"]["config"]["key"],
                                  "IaC/homelab/live/azuread-applications/octelium/terraform.tfstate")
 
+    def test_public_tunnel_parameters_can_bootstrap_without_legacy_credentials(self):
+        target = self.root / "homelab/us-west-2/shared/aws-ssm-parameters"
+        target.mkdir(parents=True, exist_ok=True)
+        source = ROOT / "IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl"
+        shutil.copyfile(source, target / "terragrunt.hcl")
+        rendered = json.loads(run("terragrunt", "--log-disable", "render", "--json",
+                                  "--write=false", "--no-color", cwd=target))
+        parameters = rendered["inputs"]["parameters"]
+        for suffix in ("cloudflare-tunnel-credentials-json", "cloudflare-tunnel-id"):
+            with self.subTest(suffix=suffix):
+                destination = parameters[f"/homelab/public-tunnel/{suffix}"]
+                self.assertEqual(destination["write_only"], {"version": 1})
+                self.assertEqual(destination["initial_value"], "REPLACE_ME")
+                self.assertIn(f"/homelab/octelium/{suffix}", parameters)
+
     def test_scope_settings_follow_unit_ancestors(self):
         scope = self.root / "other"
         target = scope / "eu-west-1"

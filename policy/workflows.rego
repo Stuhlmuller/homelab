@@ -383,7 +383,7 @@ if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
 set -euo pipefail
 umask 077
 talosctl version --client >/dev/null
-sha256sum --check --status <<<'736c7a5154846d7312755f87142e6dd8f14a690bf1cb204e5a876269a27d7586  scripts/ci/platform-maintenance-stage.sh'
+sha256sum --check --status <<<'468df9b77286fa524c11cc589354db8758cfe8c847b848cf6ce7a438ce38f81c  scripts/ci/platform-maintenance-stage.sh'
 bash scripts/ci/platform-maintenance-stage.sh
 EOF
 then
@@ -1309,7 +1309,7 @@ approved_cilium_route_preflight if {
 	input.name == "Cilium migration trial"
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "4f66e32ed91797ed4f14f2670c50ed9e4df2af904403fb6497faf34a5d7d478f"
+	crypto.sha256(json.marshal(canonical)) == "8104d1da21c61d227c31ba0da812620cad054c56e4ba31a9020fa1deedf3ee59"
 }
 
 deny contains "Cilium route preflight requires the exact reviewed read-only production dispatch contract" if {

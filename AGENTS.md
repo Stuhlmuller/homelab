@@ -205,9 +205,10 @@ workflow as unverified until it runs.
 ## Repository artifacts
 
 - Commit maintained desired state, reproducible generators, and deterministic
-  test inputs. Keep local build output, caches, state, plans, rollback exports,
-  and operator receipts outside git. The repository check rejects tracked
-  paths covered by the root `.gitignore`, including force-added paths.
+  test inputs. Keep local build output, caches, state, generated infrastructure
+  plans, rollback exports, and operator receipts outside git. The repository
+  check rejects tracked paths covered by the root `.gitignore`, including
+  force-added paths.
 - Use supported declarative install and reconcile paths for recurring setup.
   Do not add standalone one-time bootstrap, migration, or cleanup scripts,
   manifests, or workflows. Keep transient execution and evidence in CI
@@ -218,6 +219,14 @@ workflow as unverified until it runs.
 
 ## Documentation standards
 
+- Routine changes need no permanent plan. After a complex migration, update
+  the runbook for whoever operates the system today, and keep one completed
+  plan for whoever needs to understand the migration later.
+- For a complex migration, check in one execution plan and record decisions
+  as the work progresses. When it finishes, keep that plan under
+  `docs/exec-plans/completed/`. Preserve the rationale, how the migration was
+  verified, and any unresolved work. Fold unique details from task lists,
+  checklists, and rollout receipts into the plan before retiring duplicates.
 - Write for a reader who is technical but may be new to Talos, Kubernetes, or
   homelab operations.
 - Keep operational runbooks concrete: include commands, expected outputs, and
