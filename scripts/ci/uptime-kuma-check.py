@@ -174,7 +174,15 @@ def validate(catalog, root=ROOT, live_names=()):
             )
         else:
             require(bool(app["monitorIds"]), "missing app coverage")
-        if app["lifecycle"] in {"staged", "suspended"}:
+        if app["id"] == "descheduler" and app["lifecycle"] == "suspended":
+            # The chart values always default to suspended. The registration controls activation.
+            overrides = re.findall(r'\bname\s*=\s*"([^"]+)"\s+value\s*=\s*"([^"]+)"', path.read_text())
+            require(
+                app["source"] == "IaC/homelab/us-west-2/apps/descheduler/stack.hcl"
+                and overrides == [("kind", "CronJob"), ("suspend", "true")],
+                "Descheduler exclusion lacks a suspended CronJob override",
+            )
+        elif app["lifecycle"] in {"staged", "suspended"}:
             evidence = path.read_text()
             pattern = (
                 r'(?:replicas|replicaCount):\s*0|value\s*=\s*"0"'
