@@ -51,13 +51,14 @@ exclude_other_affected_units() {
 
 destroy_deleted_terragrunt_units() {
   local retire_app="${1:-}"
-  local guarded_app live_app
+  local guarded_app live_app require_empty
   local deleted_units=()
   local deleted_unit_paths
   local unit_dir source_dir plan_dir plan_file json_file index
   local -a exclusions
-  local source_dirs=() plan_dirs=()
+  local apply_units=() source_dirs=() plan_dirs=()
 
+  echo "::group::Discover deleted Terragrunt units"
   if ! deleted_unit_paths="$(terragrunt_deleted_unit_paths)"; then
     echo "Unable to determine deleted Terragrunt units; refusing to apply." >&2
     return 1
@@ -65,6 +66,7 @@ destroy_deleted_terragrunt_units() {
   if [[ -n "$retire_app" ]]; then
     deleted_unit_paths="$(terragrunt_retired_argocd_app_path "$retire_app" "$deleted_unit_paths")" || return 1
   fi
+  echo "::endgroup::"
 
   while IFS= read -r unit_dir; do
     [[ -n "$unit_dir" ]] && deleted_units+=("$unit_dir")
@@ -87,8 +89,6 @@ destroy_deleted_terragrunt_units() {
       echo "AzureAD credentials are required for deleted AzureAD units." >&2
       return 1
     fi
-    source_dirs+=("$source_dir")
-    plan_dirs+=("$plan_dir")
     plan_file="${plan_dir}/binary/@main/${source_dir}/tfplan.tfplan"
     json_file="${plan_dir}/json/@main/${source_dir}/tfplan.json"
 
@@ -104,7 +104,14 @@ destroy_deleted_terragrunt_units() {
     fi
     conftest test --policy "${repo_root}/policy" --output github "$json_file" || return 1
     guarded_app="$retire_app"
-    if [[ "$unit_dir" == IaC/live/argocd-apps/kiali ]]; then
+    require_empty=false
+    if [[ "$unit_dir" == IaC/live/argocd-apps/* ]] &&
+      terragrunt_app_requires_explicit_retirement "${unit_dir##*/}"; then
+      guarded_app="${unit_dir##*/}"
+      if [[ -z "$retire_app" ]]; then
+        require_empty=true
+      fi
+    elif [[ "$unit_dir" == IaC/live/argocd-apps/kiali ]]; then
       guarded_app=kiali
     elif [[ "$unit_dir" == IaC/live/argocd-apps/media-backup ]]; then
       guarded_app=media-backup
@@ -115,21 +122,37 @@ destroy_deleted_terragrunt_units() {
       if [[ "$guarded_app" == kiali && -n "$live_app" ]]; then
         terragrunt_kiali_teardown_complete || return 1
       fi
-      if ! terragrunt_retired_argocd_app_plan "$guarded_app" "${live_app:-null}" "$json_file"; then
-        echo "Retirement plan must delete only the selected Application with cascading deletion enabled." >&2
+      if ! terragrunt_retired_argocd_app_plan "$guarded_app" "${live_app:-null}" "$json_file" "$require_empty"; then
+        if [[ "$require_empty" == true ]]; then
+          echo "Full apply requires completed named retirement of $guarded_app before advancing the apply base." >&2
+        else
+          echo "Retirement plan must delete only the selected Application with cascading deletion enabled." >&2
+        fi
         return 1
       fi
     fi
     echo "::endgroup::"
+    if [[ "$require_empty" == true ]]; then
+      continue
+    fi
+    apply_units+=("$unit_dir")
+    source_dirs+=("$source_dir")
+    plan_dirs+=("$plan_dir")
   done
 
   for index in "${!source_dirs[@]}"; do
-    echo "::group::Deleted Terragrunt unit state destroy: ${deleted_units[index]}"
+    echo "::group::Deleted Terragrunt unit state destroy: ${apply_units[index]}"
     verify_current_main_commit
-    if [[ "${deleted_units[index]}" == IaC/live/argocd-apps/media-backup ]]; then
+    if [[ "${apply_units[index]}" == IaC/live/argocd-apps/media-backup ]]; then
       terragrunt_reconcile_media_owners || return 1
       verify_current_main_commit
     fi
+    case "${apply_units[index]}" in
+      IaC/live/argocd-apps/*)
+        terragrunt_retirement_dependencies_absent "${apply_units[index]##*/}" || return 1
+        terragrunt_retirement_storage_preserved "${apply_units[index]##*/}" || return 1
+        ;;
+    esac
     exclude_other_affected_units "${source_dirs[index]}"
     terragrunt run --all --non-interactive --filter-affected "${exclusions[@]}" --filter-allow-destroy \
       --out-dir "${plan_dirs[index]}/binary" -- apply -no-color
@@ -299,6 +322,7 @@ plan_and_apply_argocd_apps() {
   )
 }
 
+echo "::group::Resolve Terragrunt apply scope"
 prepare_terragrunt_filter_base
 existing_argocd_only="${TERRAGRUNT_EXISTING_ARGOCD_ONLY:-false}"
 case "$existing_argocd_only" in
@@ -319,7 +343,10 @@ case "$backup_storage_scope" in
   false) ;;
   *) echo "Invalid backup-storage scope." >&2; exit 2 ;;
 esac
+echo "::endgroup::"
+echo "::group::Generate Terragrunt apply stack"
 terragrunt_generate_stack
+echo "::endgroup::"
 
 if [[ "$backup_storage_scope" == true ]]; then
   echo "::group::OpenClaw legacy offsite bucket plan and apply"
@@ -335,7 +362,9 @@ if [[ -n "${TERRAGRUNT_RETIRE_ARGOCD_APP:-}" ]]; then
     echo "Application retirement requires a protected dispatch without another apply scope." >&2
     exit 2
   fi
+  echo "::group::Discover affected Terragrunt units"
   affected_units="$(terragrunt_affected_units)"
+  echo "::endgroup::"
   destroy_deleted_terragrunt_units "$TERRAGRUNT_RETIRE_ARGOCD_APP"
   exit 0
 fi
@@ -344,7 +373,8 @@ repair_argocd_app_state_unit="$(
   cd IaC/homelab/us-west-2/apps
   terragrunt_argocd_app_state_repair_unit
 )"
-if [[ "${TERRAGRUNT_ARGOCD_APP:-}" == "langfuse" || "${TERRAGRUNT_ARGOCD_APP:-}" == "litellm" || "${TERRAGRUNT_ARGOCD_APP:-}" == "fleet" || "${TERRAGRUNT_ARGOCD_APP:-}" == "mastodon" || "${TERRAGRUNT_ARGOCD_APP:-}" == "traefik" || "${TERRAGRUNT_ARGOCD_APP:-}" == "codex-cloud-signer" || "${TERRAGRUNT_ARGOCD_APP:-}" == "uptime-kuma" || "${TERRAGRUNT_ARGOCD_APP:-}" == "immich" || "${TERRAGRUNT_ARGOCD_APP:-}" == "adguard" ]]; then
+if [[ "${TERRAGRUNT_ARGOCD_APP:-}" == "langfuse" || "${TERRAGRUNT_ARGOCD_APP:-}" == "litellm" || "${TERRAGRUNT_ARGOCD_APP:-}" == "fleet" || "${TERRAGRUNT_ARGOCD_APP:-}" == "mastodon" || "${TERRAGRUNT_ARGOCD_APP:-}" == "traefik" || "${TERRAGRUNT_ARGOCD_APP:-}" == "codex-cloud-signer" || "${TERRAGRUNT_ARGOCD_APP:-}" == "uptime-kuma" || "${TERRAGRUNT_ARGOCD_APP:-}" == "immich" || "${TERRAGRUNT_ARGOCD_APP:-}" == "adguard" ||
+      "${TERRAGRUNT_ARGOCD_APP:-}" == "public-tunnel" ]]; then
   # This path skips bootstrap/platform reconciliation. Fail before any state
   # repair, import or apply if those existing prerequisites are not ready.
   (cd IaC/homelab/us-west-2/apps && terragrunt_argocd_app_filter) >/dev/null
@@ -446,7 +476,8 @@ if [[ "${TERRAGRUNT_ARGOCD_APP:-}" == "langfuse" || "${TERRAGRUNT_ARGOCD_APP:-}"
     kubectl wait --for=condition=Ready --timeout=0s clusterissuer/letsencrypt-cloudflare
   else
     kubectl wait --for=condition=Ready --timeout=0s clustersecretstore/aws-ssm
-    if [[ "$TERRAGRUNT_ARGOCD_APP" == "immich" || "$TERRAGRUNT_ARGOCD_APP" == "litellm" || "$TERRAGRUNT_ARGOCD_APP" == "fleet" || "$TERRAGRUNT_ARGOCD_APP" == "mastodon" || "$TERRAGRUNT_ARGOCD_APP" == "codex-cloud-signer" || "$TERRAGRUNT_ARGOCD_APP" == "uptime-kuma" || "${TERRAGRUNT_ARGOCD_APP:-}" == "adguard" ]]; then
+    if [[ "$TERRAGRUNT_ARGOCD_APP" == "immich" || "$TERRAGRUNT_ARGOCD_APP" == "litellm" || "$TERRAGRUNT_ARGOCD_APP" == "fleet" || "$TERRAGRUNT_ARGOCD_APP" == "mastodon" || "$TERRAGRUNT_ARGOCD_APP" == "codex-cloud-signer" || "$TERRAGRUNT_ARGOCD_APP" == "uptime-kuma" || "${TERRAGRUNT_ARGOCD_APP:-}" == "adguard" ||
+      "$TERRAGRUNT_ARGOCD_APP" == "public-tunnel" ]]; then
       kubectl get clustersecretstore aws-ssm -o json | jq -e --arg app "$target_namespace" '
         any(.spec.conditions[]?.namespaces[]?; . == $app)
       ' >/dev/null
@@ -484,7 +515,8 @@ fi
 if [[ -n "${TERRAGRUNT_ARGOCD_APP:-}" ]]; then
   if [[ "$TERRAGRUNT_ARGOCD_APP" == "langfuse" ]]; then
     plan_and_apply_langfuse_prerequisites
-  elif [[ "$TERRAGRUNT_ARGOCD_APP" == "immich" || "$TERRAGRUNT_ARGOCD_APP" == "litellm" || "$TERRAGRUNT_ARGOCD_APP" == "fleet" || "$TERRAGRUNT_ARGOCD_APP" == "mastodon" || "$TERRAGRUNT_ARGOCD_APP" == "codex-cloud-signer" || "$TERRAGRUNT_ARGOCD_APP" == "uptime-kuma" || "${TERRAGRUNT_ARGOCD_APP:-}" == "adguard" || "$TERRAGRUNT_ARGOCD_APP" == "kagent" || "$TERRAGRUNT_ARGOCD_APP" == "octelium-public" ]]; then
+  elif [[ "$TERRAGRUNT_ARGOCD_APP" == "immich" || "$TERRAGRUNT_ARGOCD_APP" == "litellm" || "$TERRAGRUNT_ARGOCD_APP" == "fleet" || "$TERRAGRUNT_ARGOCD_APP" == "mastodon" || "$TERRAGRUNT_ARGOCD_APP" == "codex-cloud-signer" || "$TERRAGRUNT_ARGOCD_APP" == "uptime-kuma" || "${TERRAGRUNT_ARGOCD_APP:-}" == "adguard" || "$TERRAGRUNT_ARGOCD_APP" == "kagent" || "$TERRAGRUNT_ARGOCD_APP" == "octelium-public" ||
+      "$TERRAGRUNT_ARGOCD_APP" == "public-tunnel" ]]; then
     plan_and_apply_ssm_prerequisites
   fi
   echo "::group::Targeted Argo CD Application registration apply"
@@ -493,6 +525,7 @@ if [[ -n "${TERRAGRUNT_ARGOCD_APP:-}" ]]; then
   exit 0
 fi
 
+echo "::group::Discover affected Terragrunt units"
 affected_units="$(terragrunt_affected_units)"
 azuread_filters=()
 secret_filters=()
@@ -513,6 +546,7 @@ if ((${#azuread_filters[@]} > 0)) && ! azuread_credentials_available; then
   exit 1
 fi
 
+echo "::endgroup::"
 destroy_deleted_terragrunt_units
 
 if terragrunt_active_unit_affected "IaC/homelab/us-west-2/operator/application-backup-storage" "$affected_units"; then

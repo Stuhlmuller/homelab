@@ -179,7 +179,7 @@ webhooks:
       matchExpressions:
         - key: kubernetes.io/metadata.name
           operator: In
-          values: [octelium, monitoring, ai]
+          values: [image-rewrite-canary, monitoring, ai]
     rules:
       - apiGroups: [""]
         apiVersions: [v1]

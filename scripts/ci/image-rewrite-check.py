@@ -1,4 +1,4 @@
-"""Validate the reviewed Octelium image rewrite catalog and admission decisions."""
+"""Validate the reviewed image rewrite catalog and admission decisions."""
 import argparse
 import base64
 import importlib.util
@@ -61,6 +61,7 @@ check({"containers": mirror_digest.split("@", 1)[0] + "@sha256:" + "0" * 64}, al
 check({"containers": module.HARBOR + "unreviewed/repository@" + mirror_digest.split("@", 1)[1]}, allowed=False)
 check({"containers": "harbor.stinkyboi.com/homelab/custom@sha256:" + "a" * 64}, allowed=False)
 check({"containers": "unreviewed.example/app:1"}, allowed=False)
+check({"containers": "ghcr.io/octelium/octelium:0.35.0"}, allowed=False)
 check({"initContainers": short + "@sha256:" + "0" * 64}, allowed=False)
 litellm = next(item["source"] for item in selected["images"]
                if item["source"].startswith("ghcr.io/berriai/litellm-database@"))
@@ -78,7 +79,7 @@ webhook_config, = [doc for doc in resources if doc.get("kind") == "MutatingWebho
                    and doc["metadata"]["name"] == "generated-harbor-images"]
 webhook, = webhook_config["webhooks"]
 assert webhook["failurePolicy"] == "Fail" and webhook["timeoutSeconds"] <= 5
-namespaces = ["octelium", "monitoring", "ai"]
+namespaces = ["image-rewrite-canary", "monitoring", "ai"]
 assert webhook["namespaceSelector"] == {"matchExpressions": [
     {"key": "kubernetes.io/metadata.name", "operator": "In", "values": namespaces}
 ]}

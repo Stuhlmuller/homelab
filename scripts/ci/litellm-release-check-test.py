@@ -37,6 +37,7 @@ def fixture():
                 for name in ("Ready", "MemoryPressure", "DiskPressure", "PIDPressure")]}}
     lease = {"metadata": {"name": "acer"}, "spec": {"holderIdentity": "acer", "renewTime": STAMP}}
     gateway = pod("gateway", "0", "ai")
+    gateway["metadata"]["creationTimestamp"] = "2026-11-01T23:00:00Z"
     gateway["metadata"]["ownerReferences"] = [owner("ReplicaSet", "rs")]
     deployment = {"metadata": {"name": "litellm", "namespace": "ai", "uid": "deploy", "generation": 1},
                   "spec": {"replicas": 1, "template": {"spec": gateway["spec"]}}, "status": {"observedGeneration": 1}}
@@ -49,11 +50,16 @@ def fixture():
         crons.append({"metadata": {"uid": f"cron-{index}", "namespace": "apps"},
                       "spec": {"suspend": False, "concurrencyPolicy": "Forbid",
                                "jobTemplate": {"spec": {"template": template}}}})
-    summary = {"node": {"nodeName": "acer", "memory": {"time": STAMP, "availableBytes": 4 * release.GIB}},
-               "pods": [{"podRef": {"uid": "gateway", "namespace": "ai", "name": "gateway"},
-                         "memory": {"time": STAMP, "workingSetBytes": 512 * MIB}}]}
+    metrics = {
+        "node": {"kind": "NodeMetrics", "metadata": {"name": "acer"},
+                 "timestamp": STAMP, "usage": {"memory": "4Gi"}},
+        "pods": {"kind": "PodMetricsList", "items": [
+            {"metadata": {"namespace": "ai", "name": "gateway"}, "timestamp": STAMP,
+             "containers": [{"name": "litellm", "usage": {"memory": "512Mi"}}]},
+        ]},
+    }
     values = {"nodeSelector": {"kubernetes.io/hostname": "acer"}, "resources": {"requests": {"memory": "1Gi"}}}
-    return [node, lease, [gateway, pod("other", "4Gi")], crons, [], deployment, sets, summary, values, NOW]
+    return [node, lease, [gateway, pod("other", "4Gi")], crons, [], deployment, sets, metrics, values, NOW]
 
 
 class Capacity(unittest.TestCase):
@@ -72,6 +78,7 @@ class Capacity(unittest.TestCase):
             with self.subTest(serving_mib=serving, available_mib=available):
                 data = fixture()
                 data[0]["status"]["allocatable"]["memory"] = f"{4096 + 960 + available}Mi"
+                data[7]["node"]["usage"]["memory"] = "1Gi"
                 data[2][0]["spec"]["containers"][0]["resources"]["requests"]["memory"] = f"{serving}Mi"
                 if admitted:
                     release.check(*data)
@@ -79,18 +86,20 @@ class Capacity(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "two_pod_reservation"):
                         release.check(*data)
 
-    def test_actual_headroom_credits_only_exact_fresh_serving_gateway_usage(self):
+    def test_actual_headroom_reserves_both_pods_without_credit_for_current_usage(self):
         data = fixture()
-        threshold = 2 * release.GIB - 512 * MIB + 960 * MIB
-        data[7]["node"]["memory"]["availableBytes"] = threshold
+        threshold = 2 * release.GIB + 960 * MIB
+        highest_usage = 8 * release.GIB - threshold
+        data[7]["node"]["usage"]["memory"] = str(highest_usage)
         release.check(*data)
-        data[7]["node"]["memory"]["availableBytes"] -= 1
+        data[7]["node"]["usage"]["memory"] = str(highest_usage + 1)
         with self.assertRaisesRegex(ValueError, "actual_memory_margin"):
             release.check(*data)
-        for mutate in (lambda d: d[7]["pods"][0]["podRef"].update(uid="other"),
-                       lambda d: d[7]["pods"][0]["memory"].update(time="2026-11-02T03:59:00Z"),
-                       lambda d: d[7]["pods"][0]["memory"].update(workingSetBytes=2 * release.GIB),
-                       lambda d: d[7].update(pods=d[7]["pods"] * 2)):
+        for mutate in (lambda d: d[7]["pods"]["items"][0]["metadata"].update(name="other"),
+                       lambda d: d[7]["pods"]["items"][0].update(timestamp="2026-11-02T03:59:00Z"),
+                       lambda d: d[2][0]["metadata"].update(creationTimestamp=STAMP),
+                       lambda d: d[7]["pods"]["items"][0]["containers"][0]["usage"].update(memory="2Gi"),
+                       lambda d: d[7]["pods"].update(items=d[7]["pods"]["items"] * 2)):
             changed = fixture()
             mutate(changed)
             with self.assertRaises(ValueError):
@@ -160,9 +169,9 @@ class Capacity(unittest.TestCase):
             lambda d: d[0]["status"]["conditions"][0].update(lastHeartbeatTime="2026-11-02T03:00:00Z"),
             lambda d: d[0]["spec"].update(unschedulable=True),
             lambda d: d[1]["spec"].update(renewTime="2026-11-02T03:00:00Z"),
-            lambda d: d[7]["node"]["memory"].update(time="2026-11-02T03:00:00Z"),
-            lambda d: d[7]["node"]["memory"].update(availableBytes=release.GIB),
-            lambda d: d[7]["node"].update(nodeName="other"),
+            lambda d: d[7]["node"].update(timestamp="2026-11-02T03:00:00Z"),
+            lambda d: d[7]["node"]["usage"].update(memory="7Gi"),
+            lambda d: d[7]["node"]["metadata"].update(name="other"),
             lambda d: d[2][1]["status"].update(resize="InProgress"),
             lambda d: d[2][1]["spec"].pop("nodeName"),
             lambda d: d[2][1]["spec"].update(resources=False),
@@ -205,8 +214,10 @@ class Capacity(unittest.TestCase):
         def read(*args):
             reads.append(args)
             if args[:2] == ("get", "--raw"):
-                if args[2] == "/api/v1/nodes/acer/proxy/stats/summary":
-                    return data[7]
+                if args[2] == "/apis/metrics.k8s.io/v1beta1/nodes/acer":
+                    return data[7]["node"]
+                if args[2] == "/apis/metrics.k8s.io/v1beta1/namespaces/ai/pods":
+                    return data[7]["pods"]
                 kind, objects = raw[args[2]]
                 return {"kind": kind + "List", "metadata": {"resourceVersion": "1"}, "items": objects}
             if "node" in args:
@@ -227,6 +238,9 @@ class Capacity(unittest.TestCase):
              contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
             self.assertEqual(release.main(), 0)
         check.assert_called_once()
+        self.assertIn(("get", "--raw", "/apis/metrics.k8s.io/v1beta1/nodes/acer"), reads)
+        self.assertIn(("get", "--raw", "/apis/metrics.k8s.io/v1beta1/namespaces/ai/pods"), reads)
+        self.assertFalse(any("proxy" in argument for args in reads for argument in args))
         for path in raw:
             self.assertIn(("get", "--raw", path), reads)
 
@@ -249,8 +263,9 @@ class Capacity(unittest.TestCase):
                  "scripts/ci/litellm-release-check.py", "scripts/network-policy-candidate-report.py",
                  ".github/workflows/terragrunt-plan.yml"]
         for path in paths + ["clusters/homelab/apps/litellm/README.md"]:
-            result = subprocess.run(["bash", "-c", classifier], env={**os.environ, "changed_paths": path},
-                                    capture_output=True, text=True, check=True)
+            result = subprocess.run(["bash", "-e", "-c", classifier],
+                                    env={**os.environ, "changed_paths": "/dev/stdin"},
+                                    input=path + "\0", capture_output=True, text=True, check=True)
             expected = not path.endswith(".md")
             self.assertEqual(release.runtime_changed([path]), expected)
             self.assertEqual(result.stdout.strip(), "true true" if expected else "false false")

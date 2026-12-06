@@ -165,7 +165,7 @@ class RolloutTest(unittest.TestCase):
 
     def test_codeberg_mirror_has_matching_upstream_recovery(self):
         def mirrors(name):
-            path = ROOT / ".talos/patches" / name
+            path = ROOT / "clusters/homelab/talos/patches" / name
             document = json.loads(subprocess.check_output(["yq", "-o=json", ".", str(path)], text=True))
             return document["machine"]["registries"]["mirrors"]
 
@@ -235,10 +235,11 @@ class RolloutTest(unittest.TestCase):
         for execute, rollback in ((False, False), (True, False), (True, True)):
             with self.subTest(execute=execute, rollback=rollback), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
-                (root / ".talos/patches").mkdir(parents=True)
+                (root / "clusters/homelab/talos/patches").mkdir(parents=True)
+                (root / ".talos").mkdir()
                 (root / ".talos/talosconfig").touch()
                 declaration = [{"ip": "10.96.0.50", "aliases": ["harbor.stinkyboi.com"]}]
-                (root / ".talos/patches/harbor-registry-host.yaml").write_text(json.dumps(
+                (root / "clusters/homelab/talos/patches/harbor-registry-host.yaml").write_text(json.dumps(
                     {"machine": {"network": {"extraHostEntries": declaration}}}))
                 current = copy.deepcopy(ORIGINAL)
                 current[0]["machine"]["registries"] = {"mirrors": MIRRORS}
@@ -323,9 +324,10 @@ class RolloutTest(unittest.TestCase):
     def test_audit_reads_active_config_without_rendering_or_applying(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            (root / ".talos/patches").mkdir(parents=True)
+            (root / "clusters/homelab/talos/patches").mkdir(parents=True)
+            (root / ".talos").mkdir()
             (root / ".talos/talosconfig").touch()
-            (root / ".talos/patches/harbor-mirrors.yaml").write_text(json.dumps(
+            (root / "clusters/homelab/talos/patches/harbor-mirrors.yaml").write_text(json.dumps(
                 {"machine": {"registries": {"mirrors": MIRRORS}}}))
             current = copy.deepcopy(ORIGINAL)
             current[0]["machine"]["registries"] = {
@@ -402,7 +404,8 @@ class RolloutTest(unittest.TestCase):
             root = base / "repo"
             private = base / "private"
             (root / "scripts/config").mkdir(parents=True)
-            (root / ".talos/patches").mkdir(parents=True)
+            (root / "clusters/homelab/talos/patches").mkdir(parents=True)
+            (root / ".talos").mkdir()
             (root / ".talos/talosconfig").touch()
             private.mkdir()
             private.chmod(0o700)
@@ -437,11 +440,11 @@ class RolloutTest(unittest.TestCase):
                 rollout.registry_auth_config({"config": {
                     rollout.REGISTRY_HOST: {"auth": {"username": "unrelated", "password": "keep"}}}}, auth, False)
 
-            (root / ".talos/patches/harbor-mirrors.yaml").write_text(json.dumps(
+            (root / "clusters/homelab/talos/patches/harbor-mirrors.yaml").write_text(json.dumps(
                 {"machine": {"registries": {"mirrors": MIRRORS}}}))
             rollback_mirrors = {"docker.io": {"endpoints": ["https://registry-1.docker.io/v2"],
                                                "overridePath": True, "skipFallback": False}}
-            (root / ".talos/patches/harbor-mirrors-rollback.yaml").write_text(json.dumps(
+            (root / "clusters/homelab/talos/patches/harbor-mirrors-rollback.yaml").write_text(json.dumps(
                 {"machine": {"registries": {"mirrors": rollback_mirrors}}}))
             current = copy.deepcopy(ORIGINAL)
             current[0]["machine"]["registries"] = {"mirrors": {"old.example": {}}, "config": copy.deepcopy(other_config)}
@@ -566,7 +569,7 @@ class RolloutTest(unittest.TestCase):
                 base = Path(temporary).resolve()
                 root = base / "repo"
                 (root / "scripts/config").mkdir(parents=True)
-                (root / ".talos/patches").mkdir(parents=True)
+                (root / "clusters/homelab/talos/patches").mkdir(parents=True)
                 private = base / "private"
                 private.mkdir()
                 private.chmod(0o700)
@@ -580,6 +583,7 @@ class RolloutTest(unittest.TestCase):
                     "missing-private-route", "wrong-private-route") else None
                 talosconfig = root / ("private-talosconfig" if scenario == "custom-config" else ".talos/talosconfig")
                 if scenario != "missing-config":
+                    talosconfig.parent.mkdir(exist_ok=True)
                     talosconfig.write_text("private test fixture")
                 config_argument = talosconfig if scenario == "custom-config" else None
                 (root / "scripts/config/harbor-images.json").write_text(json.dumps(
@@ -588,7 +592,7 @@ class RolloutTest(unittest.TestCase):
                 if scenario.startswith("rollback"):
                     wanted["docker.io"].update(endpoints=["https://registry-1.docker.io/v2"], skipFallback=False)
                 for name in ("harbor-mirrors.yaml", "harbor-mirrors-rollback.yaml"):
-                    (root / ".talos/patches" / name).write_text(json.dumps({"machine": {"registries": {"mirrors": wanted}}}))
+                    (root / "clusters/homelab/talos/patches" / name).write_text(json.dumps({"machine": {"registries": {"mirrors": wanted}}}))
                 current = copy.deepcopy(ORIGINAL)
                 if scenario == "existing-reader-auth":
                     current[0]["machine"]["registries"] = {"config": {
@@ -805,7 +809,7 @@ class RolloutTest(unittest.TestCase):
 
 
 class RegistryPrepullTest(unittest.TestCase):
-    def test_active_harbor_pre_pull_requires_all_twelve_verified_targets(self):
+    def test_active_harbor_pre_pull_requires_nine_verified_targets(self):
         aliases = set()
         pulls = []
 
@@ -822,10 +826,7 @@ class RegistryPrepullTest(unittest.TestCase):
         with patch.object(rollout, "run", run), patch.object(rollout, "verify_main") as verify:
             rollout.prepull_active_harbor_runtime("10.1.0.199", True, SHA, Path("/private/talosconfig"))
             verify.assert_called_once_with(SHA)
-        self.assertEqual(len(pulls), 12)
-        self.assertTrue(any("/library/postgres:" in image for image in pulls))
-        self.assertTrue(any("/library/python:" in image for image in pulls))
-        self.assertTrue(any("/cosign/cosign:" in image for image in pulls))
+        self.assertEqual(len(pulls), 9)
         self.assertTrue(all(image.startswith("harbor.stinkyboi.com/mirror/") and
                             "@sha256:" in image for image in pulls))
 

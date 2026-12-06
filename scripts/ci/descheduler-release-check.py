@@ -312,10 +312,6 @@ def main():
             if cron and cron["spec"].get("suspend", False) is False:
                 print("Descheduler is already active.")
                 return 0
-            nodes = read_json("get", "nodes", "-o", "json")["items"]
-            dataplane = {node["metadata"]["name"] for node in nodes
-                         if "octelium.com/node-mode-dataplane" in node["metadata"]["labels"]}
-            require(dataplane == NODES - {"acer"}, "dataplane_labels_not_applied")
             collect_live_capacity_evidence(render_activation(values_path))
         else:
             print("Descheduler configuration validated.")

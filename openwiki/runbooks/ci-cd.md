@@ -10,8 +10,6 @@ sources:
     resource: repo://.github/workflows/cordium-runner-credentials.yml
   - id: openwiki-source-d63f608fcb391d5edcf496e7
     resource: repo://.github/workflows/cordium-runner-images.yml
-  - id: openwiki-source-a793a7dd08d0dc13de84207b
-    resource: repo://.github/workflows/cordium-runner-publish.yml
   - id: openwiki-source-ae9e276e4f1f0876814f04a2
     resource: repo://.github/workflows/harbor-native-chainguard-receipt-provenance.yml
   - id: openwiki-source-2ab88915e37908e92fe8ef01
@@ -24,12 +22,6 @@ sources:
     resource: repo://.github/workflows/openclaw-enterprise-images.yml
   - id: openwiki-source-664c834cf8c51093d63fbef4
     resource: repo://.github/workflows/openclaw-enterprise-model-credential.yml
-  - id: openwiki-source-02c6601e3ee1ac6a7a26e042
-    resource: repo://.github/workflows/openclaw-enterprise-operations.yml
-  - id: openwiki-source-c0ca5e405a32db452e0a5896
-    resource: repo://.github/workflows/openclaw-enterprise-startup.yml
-  - id: openwiki-source-f85a2f83ac2451fd051bfc74
-    resource: repo://.github/workflows/platform-maintenance.yml
   - id: openwiki-source-885831275c8e751281369a80
     resource: repo://.github/workflows/terragrunt-plan.yml
   - id: openwiki-source-cd4f78e3208dc4d64a31699a
@@ -105,8 +97,8 @@ verified:
 Canonical runbook: [`docs/ci-cd.md`](../../docs/ci-cd.md)
 
 Pull requests always emit the aggregate `Terragrunt Gate`; only trusted changes
-to live inputs enter the protected plan environment. Pushes to `main` emit an
-exact-SHA apply request, and an operator dispatches the protected apply. AWS,
+to live inputs enter the protected plan environment. An operator dispatches the
+protected apply for the exact current `main` SHA. AWS,
 Azure, Kubernetes, and Octelium credentials remain GitHub environment inputs,
 while desired state stays in repository-owned files.
 
@@ -115,25 +107,26 @@ It rechecks `main` before each live import or apply. Terragrunt's root hook
 repeats the check for each unit in a multi-unit apply. A failed lookup stops
 the apply. The Argo CD install unit orders the controller release before the
 root registration release and rechecks `main` before submitting the root resources.
+On failure, [Terragrunt Apply](../../.github/workflows/terragrunt-apply.yml)
+reports the last recognized phase from a fixed list. The underlying CLI
+output stays private and the runner deletes it on step exit.
 
-The Octelium catalog stages a separate `homelab-ci-plan` User and a
-read-or-dry-run Policy for `kubernetes-api-ci`. Merging the source neither
-applies the catalog nor issues a plan token; the PR plan still reads its
-environment secret.
-
-The separate Octelium Private Kubernetes Apply dispatch verifies the selected
-`main` commit before the protected job. Its fixed helper rechecks current `main`
-immediately before each of two catalog writes; a failed lookup or newer commit
-stops the next write. The second write must report no changes. These source
-guards have not been exercised by a live dispatch in this update.
+Terragrunt uses GitHub OIDC to enroll in Tailscale. Kubernetes impersonates
+the job's scoped identity through the operator API proxy. The plan verifies
+read and dry-run access plus the live-write admission denial. Protected apply
+verifies the separate administration identity.
+The protected AFFiNE, Langfuse PostgreSQL, and n8n checkpoint workflows use
+the same administration identity and verify it before opening their capture
+or recovery paths.
 
 An AzureAD stack, shared root, or plan-input change requires
 `AZUREAD_CLIENT_ID` and `AZUREAD_TENANT_ID` in `homelab-plan` plus a complete
 GitHub OIDC session. Missing inputs fail `Terragrunt Plan`. Restore the plan
 identity through the [Entra provider runbook](../../docs/entra-terraform-provider.md),
 rerun the protected PR plan, and verify `Terragrunt Gate` before merging.
-If the static job cannot read the PR base diff, it fails before deciding to
-skip the live plan.
+Scope detection reads both paths of a rename and fails when it cannot read the
+PR base diff. Retired units with nonempty state must produce readable saved
+plans and pass Conftest before the live plan can succeed.
 
 Policy Bot automatically approves PRs through `requires.count: 0` in
 [`.policy.yml`](../../.policy.yml); human and Codex reviews are optional.
@@ -180,38 +173,7 @@ protected job validates the owner-supplied OpenRouter key, then writes only the
 new Enterprise SSM parameter. It has not run because the key is not yet supplied;
 this source change does not activate Enterprise.
 
-The [Enterprise startup workflow](../../.github/workflows/openclaw-enterprise-startup.yml)
-is a separate protected, exact-current-`main` dispatch. After static checks
-and the production environment gate, its pinned script creates or attests only
-the versioned immutable Installation Secret from reviewed repository bytes.
-The create-only path does not register the dormant Application or run an Agent;
-the post-bootstrap installation-ID annotation and live Pod binding remain
-separate proof work.
-
-The [Enterprise operations workflow](../../.github/workflows/openclaw-enterprise-operations.yml)
-keeps legacy retention behind `legacy_stage` and reserves fixed
-`bind-installation`, `full-sync`, `reconcile`, `stop`, `verification`, `restore`
-and `acceptance` Enterprise selections. Select exactly one stage. Each protected
-job rechecks exact current `main` and shares a non-canceling production queue.
-The binding lane pins the reviewed binder and requires an owner-controlled 0600
-bootstrap service-key file; no hosted-runner delivery is declared. The other
-stages call a pinned [guard](../../scripts/ci/openclaw-enterprise-stage.sh).
-Its `full-sync` branch invokes the pinned
-[helper](../../scripts/ci/openclaw-enterprise-full-sync.sh), which rechecks current
-`main` after the final Argo sync and health readback; a forced-race fixture
-requires a blocked result when `main` advances during sync. The committed
-`unselected` installation phase blocks sync before Kubernetes access.
-`reconcile`, `stop`, and `verification` now call the pinned
-[one-shot Job dispatcher](../../scripts/ci/openclaw-enterprise-journal-operator.py)
-only after `journalOperator.enabled` is true. It rechecks current `main`,
-source and configuration identity, retained journal and bootstrap claim/PV
-identity, and prior Job state before a fresh Job per workflow attempt. The
-[operator bundle](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw-enterprise-operator/README.md)
-declares a local journal claim and scoped proof permissions but is absent from
-active GitOps; the disabled gate stops before Job creation. The hosted runner
-does not mount the private journal. `restore` and `acceptance` still exit before
-mutation pending separate recovery and owner-session proof. No Enterprise
-stage has passed live acceptance.
+The standalone OpenClaw Enterprise startup and operations workflows have been retired.
 
 For legacy `publish-archive`, the workflow reports fixed public pre-upload and
 post-upload phases while withholding private diagnostics. Run `39466313228`
@@ -266,57 +228,13 @@ defaults and environment, step shell or working-directory overrides, and
 eight-variable environment. This is source validation, not a live execution
 receipt.
 
-The separate [Platform Maintenance workflow](../../.github/workflows/platform-maintenance.yml)
-accepts fixed inspect, canary and upgrade stages only from the exact current
-`main` commit. It runs static checks before the protected job, rechecks the SHA
-before AWS credentials, and verifies the pinned stage helper before execution.
-The executor keeps activation and canary placement disabled until private
-recovery, image-publication and isolated-node evidence is available; no upgrade
-stage has run from this source change.
-
-The [workflow policy](../../policy/workflows.rego) accepts only manual
-`workflow_dispatch`, requires explicit empty workflow permissions, and pins both
-jobs' commands, actions, settings and private credential mapping. Regression
-tests reject an added reusable `workflow_call` trigger, run defaults, environment
-overrides, and custom shells that could bypass the reviewed commands. This is a
-source guard, not live readiness.
-
-The protected canary and firewall stages require a configured canary node and
-exact-current-main dispatch. Admission verifies private placement and
-adds the dedicated isolation taint before the selector label. It checks the
-cluster-wide label selector before mutation, immediately before labeling, and
-after the patch. A preflight conflict blocks mutation; a later conflict
-retains the taint and removes this Node's label. After the exact qualify →
-fixture-prune → firewall-prune commits, with unrelated merges allowed only when
-operational source and Nix flake inputs stay invariant, `ownership-capture`
-requires the live
-fixture namespace and all fixture workloads to be absent and stores a
-versioned private snapshot. `ownership-approve` requires the owner actor and
-an exact reviewed digest before it writes an immutable capture-run-specific
-receipt. `owned-cleanup` loads that receipt under current main and the
-original placement under the qualify SHA, then records a private attempt
-before deletion. Capture through release also require a complete node Pod
-list matching the reviewed system DaemonSet UIDs and validated cleanup Pod
-while it runs. A system Pod restart blocks this immutable placement path until
-separately reviewed recovery. Release verifies the same source chain and
-reviewed cleanup run, removes the label, waits for cleanup DaemonSet Pods to
-disappear cluster-wide, then rechecks that only reviewed system Pods remain
-before removing the taint. An incomplete inventory or changed Pod retains
-isolation.
+The standalone platform maintenance workflow has been retired.
 
 See [Validation Gates](../operations/validation-gates.md) and [GitOps Flow](../architecture/gitops-flow.md).
 
-Cordium runner bootstrap is staged as separate workflows from reviewed main for
-credential intake, fixed image builds, protected Harbor publication, and a
-canary. The controller would provision one JIT runner per job with private
-file-backed credentials and verify Workspace, Kubernetes, and GitHub cleanup.
-The pool remains disabled and existing job selectors stay unchanged. The
-[runner contract](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/builds/cordium-runner/README.md) lists the live
-isolation, publication, cold-pull, canary, and recovery evidence required
-before a reviewed selector cutover. The
-[Nix runner image](../../docs/cordium-ci.md#nix-based-actions-runner-image)
-uses the same nixpkgs lock as the development shell and is built by the
-existing image workflow for digest-pinned delivery through Harbor.
+The remote Cordium CI workflows and staged runner pool were retired. See
+[Cordium CI retirement](../../docs/cordium-ci.md#rollback) for cleanup of the
+separate native identity.
 
 ## Credential recovery: 2026-09-26
 

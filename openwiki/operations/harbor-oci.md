@@ -4,10 +4,6 @@ title: "Harbor OCI"
 description: "Harbor ownership, immutable image publication, scanning, recovery and acceptance boundaries."
 tags: [harbor, images, registry, security]
 sources:
-  - id: openwiki-source-e82cbcffb5df1a3ee146efb1
-    resource: repo://.cordium/runner-pool.json
-  - id: openwiki-source-a793a7dd08d0dc13de84207b
-    resource: repo://.github/workflows/cordium-runner-publish.yml
   - id: openwiki-source-5639384dcb82d59768eb1132
     resource: repo://.github/workflows/harbor-core-images.yml
   - id: openwiki-source-bb8a89652a59628537fcc9b2
@@ -21,7 +17,7 @@ sources:
   - id: openwiki-source-7f1128611d8d832ea8e26c38
     resource: repo://.github/workflows/validate.yml
   - id: openwiki-source-1daf47fd9af9a465c8f39005
-    resource: repo://.talos/patches/harbor-registry-host.yaml
+    resource: repo://clusters/homelab/talos/patches/harbor-registry-host.yaml
   - id: openwiki-source-d776ebf3a4d179a97fb3c239
     resource: repo://builds/harbor-core/build.sh
   - id: openwiki-source-5a4bc495baa769b6a5e9cae2
@@ -75,7 +71,7 @@ sources:
   - id: openwiki-source-ac4e5166b14da067a9c57d03
     resource: repo://clusters/homelab/apps/traefik/networkpolicy.yaml
   - id: openwiki-source-e26a7307e86732ce7e6a34b6
-    resource: repo://clusters/homelab/apps/traefik/routes.yaml
+    resource: repo://clusters/homelab/apps/traefik/route-config/routes.yaml
   - id: openwiki-source-45967fd30b5845212c1a62be
     resource: repo://clusters/homelab/platform/image-policy/binding.yaml
   - id: openwiki-source-c14c7585bd2e583682b8b7f7
@@ -159,6 +155,10 @@ verified:
 ---
 
 # Harbor Private OCI Registry
+
+The retired Octelium and Cordium images were removed from the Harbor mirror
+publication and admission rewrite catalogs. Historical registry artifacts
+remain subject to the existing retention policy.
 
 ## Argo CD bootstrap image
 
@@ -1265,11 +1265,7 @@ and mirror coverage are measured. A later `Deny` promotion requires clean
 static and live inventory, protected Harbor publication, and authenticated
 node-pull acceptance. See the [policy source](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/image-policy/README.md).
 
-The staged [Cordium runner publisher](../../.github/workflows/cordium-runner-publish.yml)
-uses an exact-main manual dispatch for a fixed runner/controller pair. It
-requires authenticated Harbor pulls and signatures before emitting immutable
-digests. Publication and cold-pull acceptance remain pending; the runner pool
-stays disabled. See the [runner contract](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/builds/cordium-runner/README.md).
+The Cordium runner publisher was retired with the optional CI workflows.
 
 No consumer migration, zero-CVE result or live egress enforcement is
 established by these prerequisites. The full catalog has a protected receipt;
@@ -1415,11 +1411,9 @@ retain their existing authentication/signing contract.
 The webhook accepts a digest-only Harbor mirror reference when its repository
 and digest match a reviewed catalog entry.
 
-Argo reconciles the pinned Octelium manifests. Octelium owns the generated
-service-proxy Deployments. Their controllers pass each new Pod through the
-[admission webhook](../../clusters/homelab/platform/image-policy/image-rewrite.yaml)
-on creation. Existing Pods keep their image until normal replacement. Record
-the live image inventory and Pod readiness after reconciliation.
+The [admission webhook](../../clusters/homelab/platform/image-policy/image-rewrite.yaml)
+checks new Pods in the monitoring and AI namespaces. Verify the rendered
+selector, server dry-run admission, and Pod readiness after reconciliation.
 
 The [first copy](https://github.com/Stuhlmuller/homelab/actions/runs/36382200622)
 and [retry](https://github.com/Stuhlmuller/homelab/actions/runs/36388691071)
@@ -1454,7 +1448,7 @@ accepting reader-robot, authenticated-receipt, or Talos prerequisites. Keep
 `refreshPolicy: OnChange` to avoid periodically regenerating the salted bcrypt
 registry password hash; an annotation change alone is not readiness evidence.
 
-`.talos/patches/harbor-mirrors.yaml` and the validated
+`clusters/homelab/talos/patches/harbor-mirrors.yaml` and the validated
 `scripts/talos-harbor-mirrors.py` path redirect containerd for all inventoried
 registries, covering controller-generated Pods and Talos system images.
 After a successful full-catalog receipt, the credential materializer writes only

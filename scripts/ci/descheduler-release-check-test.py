@@ -113,6 +113,22 @@ class Activation(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "insufficient_gateway_memory"):
             gate["verify"](worker, [], summary, template, NOW)
 
+    def test_activation_checks_capacity_without_octelium_labels(self):
+        values = subprocess.CompletedProcess([], 0, stdout='{"deschedulerPolicy": {}}')
+        cron = {"spec": {"suspend": True}}
+        with (
+            patch("sys.argv", ["check", "--activation-preflight"]),
+            patch.object(release.subprocess, "run", return_value=values),
+            patch.dict(release.POLICY, {"check": lambda _: None}),
+            patch.object(release, "activation_requested", return_value=True),
+            patch.object(release, "read_json", return_value=cron) as read,
+            patch.object(release, "render_activation", return_value=cron),
+            patch.object(release, "collect_live_capacity_evidence", side_effect=lambda _: self.check(fixture())) as capacity,
+        ):
+            self.assertEqual(release.main(), 0)
+        read.assert_called_once_with("-n", "kube-system", "get", "cronjob", "descheduler", "--ignore-not-found", "-o", "json")
+        capacity.assert_called_once_with(cron)
+
     def test_stale_capacity_snapshot_rejected(self):
         with self.assertRaises(ValueError):
             release.fresh((NOW - timedelta(seconds=361)).isoformat(), NOW, 360)
@@ -385,8 +401,9 @@ class Activation(unittest.TestCase):
         for path in ("clusters/homelab/apps/descheduler/values.yaml", "IaC/homelab/us-west-2/apps/descheduler/stack.hcl",
                      "scripts/ci/descheduler-release-check.py", "scripts/ci/descheduler-policy-check.py",
                      ".github/workflows/terragrunt-plan.yml", "clusters/homelab/apps/descheduler/README.md"):
-            result = subprocess.run(["bash", "-c", body], env={**os.environ, "changed_paths": path},
-                                    capture_output=True, text=True, check=True)
+            result = subprocess.run(["bash", "-e", "-c", body],
+                                    env={**os.environ, "changed_paths": "/dev/stdin"},
+                                    input=path + "\0", capture_output=True, text=True, check=True)
             expected = not path.endswith(".md")
             self.assertEqual(release.runtime_changed([path]), expected)
             self.assertEqual(result.stdout.strip(), "true true" if expected else "false false")

@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 import unittest
 from pathlib import Path
 
@@ -69,6 +70,12 @@ units = {
     "IaC/homelab/us-west-2/apps/uptime-kuma/argocd": "repair",
 }
 unit = units.get(cwd, cwd)
+retired_units = config.get("retired_units", {})
+
+def retirement_app(name):
+    return {"apiVersion": "argoproj.io/v1alpha1", "kind": "Application", "metadata": {
+        "name": name, "namespace": "argocd", "finalizers": ["resources-finalizer.argocd.argoproj.io"],
+    }}
 
 def event(name):
     with (root / "calls.jsonl").open("a") as log:
@@ -143,13 +150,37 @@ if tool == "git":
         if config.get("inventory_error"):
             print('unit "partial" {\n  path = "live/argocd-apps/partial"\n}')
             sys.exit(23)
-        pass  # Both fixture revisions have no deleted units.
+        if args[1] == "base:IaC/terragrunt.stack.hcl":
+            for name in retired_units:
+                print(f'unit "{name}" {{\n  path = "live/argocd-apps/{name}"\n}}')
     elif args[:2] == ["diff", "--name-only"]:
         pass
     else:
         unexpected()
 elif tool == "kubectl":
-    if args == ["-n", "argocd", "get", "appproject",
+    if args[:3] == ["-n", "argocd", "get"] and args[3] == "application" and args[5:] == ["--ignore-not-found", "-o", "json"]:
+        name = args[4]
+        assert name in retired_units
+        event(f"retirement.{name}.live")
+        if name in config.get("retirement_live_apps", []):
+            print(json.dumps(retirement_app(name)))
+    elif args[:5] == ["--request-timeout=15s", "-n", "argocd", "get", "applications"]:
+        assert args[-3:] == ["--ignore-not-found", "-o", "name"]
+        event("retirement.dependencies")
+        for name in args[5:-3]:
+            if name in config.get("retirement_live_apps", []):
+                print("application.argoproj.io/" + name)
+    elif args == ["--request-timeout=15s", "get", "namespace", "octelium", "--ignore-not-found", "-o", "name"]:
+        event("retirement.namespace")
+        if config.get("octelium_namespace"):
+            print("namespace/octelium")
+    elif args[:2] == ["--request-timeout=15s", "-n"] and args[2] in ("octelium", "octelium-storage") and args[3:] == ["get", "pvc", "-o", "json"]:
+        event("retirement.claims")
+        print('{"items":[]}')
+    elif args == ["--request-timeout=15s", "get", "pv", "-o", "json"]:
+        event("retirement.volumes")
+        print('{"items":[]}')
+    elif args == ["-n", "argocd", "get", "appproject",
                 "homelab-workloads" if config["target"] in ("codex-cloud-signer", "adguard") else "homelab", "-o", "json"]:
         event("preflight.project")
         print(json.dumps(config["project"]))
@@ -212,7 +243,7 @@ elif tool == "terragrunt":
     command = [arg for arg in args if arg != "--log-disable"]
     if command == ["stack", "generate"] and cwd == "IaC":
         event("generate")
-        for name in ("langfuse", "fleet", "mastodon", "traefik", "nofx", "codex-cloud-signer", "adguard", *([config["target"]] if config["target"] in {"immich", "uptime-kuma"} else [])):
+        for name in ("langfuse", "fleet", "mastodon", "traefik", "nofx", "codex-cloud-signer", "adguard", *([config["target"]] if config["target"] in {"immich", "uptime-kuma", "public-tunnel"} else [])):
             if name != config.get("missing_target"):
                 path = root / "IaC/homelab/us-west-2/apps" / name / "argocd/terragrunt.hcl"
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -254,6 +285,31 @@ elif tool == "terragrunt":
             assert command[2] == "-auto-approve"
         else:
             checked(Path(command[2]))
+    elif command[:2] == ["run", "--all"] and "--filter-allow-destroy" in command:
+        assert "--non-interactive" in command and "--filter-affected" in command
+        filters = [command[index + 1] for index, arg in enumerate(command) if arg == "--filter"]
+        name, = [name for name in retired_units if f"!./IaC/live/argocd-apps/{name}" not in filters]
+        unit = f"retirement.{name}"
+        path = Path(command[command.index("--out-dir") + 1]) / "@main" / "IaC/live/argocd-apps" / name / "tfplan.tfplan"
+        tail = command[command.index("--") + 1:]
+        if tail == ["plan", "-refresh=false", "-no-color"]:
+            event(unit + ".plan")
+            changes = []
+            if retired_units[name]:
+                app = retirement_app(name)
+                changes.append({"address": "kubernetes_manifest.this", "mode": "managed", "type": "kubernetes_manifest",
+                                "change": {"actions": ["delete"], "before": {"manifest": app, "object": app}}})
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps({"unit": unit, "resource_changes": changes}))
+            plan_json = Path(command[command.index("--json-out-dir") + 1]) / path.relative_to(path.parents[5]).with_suffix(".json")
+            plan_json.parent.mkdir(parents=True)
+            plan_json.write_bytes(path.read_bytes())
+        elif tail == ["apply", "-no-color"]:
+            plan_json = path.parents[5].parent / "json" / path.relative_to(path.parents[5]).with_suffix(".json")
+            assert Path(str(plan_json) + ".checked").read_text() == hashlib.sha256(path.read_bytes()).hexdigest()
+            event(unit + ".apply")
+        else:
+            unexpected()
     elif command[:2] == ["run", "--all"]:
         filters = [command[index + 1] for index, arg in enumerate(command) if arg == "--filter"]
         assert filters and all(target.startswith("./") for target in filters)
@@ -310,6 +366,9 @@ class TerragruntApplyTest(unittest.TestCase):
                     {"group": "", "kind": "PersistentVolume"},
                     {"group": "storage.k8s.io", "kind": "StorageClass"},
                 ]
+        elif target == "public-tunnel":
+            project["spec"]["destinations"][0]["namespace"] = target
+            project["spec"]["sourceRepos"] = project["spec"]["sourceRepos"][:1]
         elif target == "immich":
             project["spec"]["destinations"][0]["namespace"] = target
             project["spec"]["sourceRepos"] = project["spec"]["sourceRepos"][:1]
@@ -390,6 +449,7 @@ class TerragruntApplyTest(unittest.TestCase):
                            "RUNNER_TEMP": str(root), "APPLY_BASE_SHA": "base",
                            "APPLY_HEAD_SHA": "head", "GITHUB_EVENT_NAME": "workflow_dispatch",
                            "TERRAGRUNT_ARGOCD_APP": target,
+                           "TERRAGRUNT_RETIRE_ARGOCD_APP": config.get("retire_app", ""),
                            "TERRAGRUNT_EXISTING_ARGOCD_ONLY": config.get("existing_argocd_only", "false"),
                            "TERRAGRUNT_REPAIR_ARGOCD_APP_STATE": repair,
                            "TERRAGRUNT_APPLICATION_BACKUP_STORAGE": scope}
@@ -446,7 +506,58 @@ class TerragruntApplyTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(events, ["generate"])
 
-    def test_failed_deleted_inventory_stops_full_apply_before_writes(self):
+    def test_full_apply_waits_for_explicit_retirement_without_advancing_base(self):
+        cluster = "octelium-cluster"
+        enterprise = "octelium-enterprise"
+        affected = [f"IaC/live/argocd-apps/{app}" for app in (cluster, enterprise)]
+        affected.append("IaC/homelab/us-west-2/apps/fleet/argocd")
+        for retired_units, live in (({cluster: False, enterprise: True}, []),
+                                    ({cluster: False, enterprise: False}, [cluster])):
+            with self.subTest(retired_units=retired_units, live=live):
+                result, events = self.run_apply(target="", without_azuread=True, affected_units=affected,
+                                               retired_units=retired_units, retirement_live_apps=live)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Full apply requires completed named retirement", result.stderr)
+                self.assertFalse(any(event.endswith(".apply") or event.endswith(".import") for event in events), events)
+
+        result, events = self.run_apply(target="", without_azuread=True,
+                                       affected_units=affected, retired_units={cluster: False, enterprise: False})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f"retirement.{cluster}.live", events)
+        self.assertIn(f"retirement.{enterprise}.live", events)
+        self.assertEqual([event for event in events if event.endswith(".apply")], ["apps.apply"])
+
+    def test_named_retirement_checks_live_foreground_prerequisites_before_write(self):
+        blocked = {
+            "cordium": ["cordium-bootstrap"],
+            "octelium-cluster": ["cordium", "octelium", "octelium-enterprise"],
+            "octelium-enterprise": ["cordium"],
+            "octelium-storage": ["octelium-cluster", "octelium-enterprise"],
+        }
+        for app, dependencies in blocked.items():
+            scope = dict(target="", without_azuread=True, retire_app=app, retired_units={app: True},
+                         affected_units=[f"IaC/live/argocd-apps/{app}"])
+            for dependency in dependencies:
+                with self.subTest(app=app, dependency=dependency):
+                    result, events = self.run_apply(**scope, retirement_live_apps=[app, dependency])
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("requires completed foreground deletion of:", result.stderr)
+                    self.assertIn("retirement.dependencies", events)
+                    self.assertFalse(any(event.endswith(".apply") for event in events), events)
+            if app == "cordium":
+                continue
+            result, events = self.run_apply(**scope, retirement_live_apps=[app])
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertLess(events.index("retirement.dependencies"), events.index(f"retirement.{app}.apply"))
+
+        app = "octelium-storage"
+        result, events = self.run_apply(target="", without_azuread=True, retire_app=app, retired_units={app: True},
+                                       affected_units=[f"IaC/live/argocd-apps/{app}"],
+                                       retirement_live_apps=[app], octelium_namespace=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("requires the native namespace to be absent", result.stderr)
+        self.assertNotIn(f"retirement.{app}.apply", events)
+
         result, events = self.run_apply(target="", inventory_error=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertNotIn("No deleted Terragrunt units", result.stdout)
@@ -813,7 +924,7 @@ class TerragruntApplyTest(unittest.TestCase):
                                     for event in events), events)
 
     def test_generated_secret_apps_check_ssm_then_only_target_without_azuread(self):
-        for target in ("fleet", "mastodon"):
+        for target in ("fleet", "mastodon", "public-tunnel"):
             with self.subTest(target=target):
                 result, events = self.run_apply(target=target, without_azuread=True)
                 self.assertEqual(result.returncode, 0, result.stderr)
@@ -826,7 +937,7 @@ class TerragruntApplyTest(unittest.TestCase):
                 ])
 
     def test_generated_secret_apps_missing_prerequisites_fail_before_any_write(self):
-        for target, access_app in (("fleet", "traefik"), ("mastodon", "octelium-public")):
+        for target, access_app in (("fleet", "traefik"), ("mastodon", "octelium-public"), ("public-tunnel", None)):
             app_names = [*APPS, *([access_app] if access_app else [])]
             variants = [
                 {"project": PROJECT},  # Project permits Langfuse, not this target.
@@ -850,7 +961,7 @@ class TerragruntApplyTest(unittest.TestCase):
                                         for event in events), events)
 
     def test_generated_secret_apps_failures_stop_later_stages(self):
-        for target in ("fleet", "mastodon"):
+        for target in ("fleet", "mastodon", "public-tunnel"):
             for failure in ("ssm.plan", "ssm.policy", "ssm.apply", "apps.plan", "apps.policy"):
                 with self.subTest(target=target, failure=failure):
                     result, events = self.run_apply(target=target, fail=failure)
@@ -1110,6 +1221,44 @@ class AzureADCredentialsTest(unittest.TestCase):
                     self.assertEqual(result.returncode == 0, expected, result.stderr)
                     self.assertEqual(result.stdout, "")
                     self.assertEqual(result.stderr, "")
+
+
+class ApplyDiagnosticsTest(unittest.TestCase):
+    def test_workflow_prints_only_verified_failure_phase(self):
+        workflow = SOURCE.parents[1] / ".github/workflows/terragrunt-apply.yml"
+        run = textwrap.dedent(workflow.read_text().split(
+            "      - name: Run Live Terragrunt Apply\n", 1
+        )[1].split("        run: |\n", 1)[1])
+        failure = "::error::Terragrunt apply failed; private diagnostics withheld.\n"
+        cases = (
+            (False, 0, 0, ""),
+            (False, 1, 1, "Live apply last recognized stage: retirement; details withheld.\n" + failure),
+            (True, 1, 1, failure),
+        )
+        for modified, status, expected_status, expected_output in cases:
+            with self.subTest(modified=modified, status=status), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                helper = root / "scripts/ci/terragrunt-plan-stage.sh"
+                helper.parent.mkdir(parents=True)
+                helper.write_bytes((SOURCE / helper.name).read_bytes() + (b"\n" if modified else b""))
+                nix = root / "nix"
+                nix.write_text("#!/bin/bash\n"
+                               "echo SYNTHETIC_PRIVATE_STDOUT\n"
+                               "echo '::group::Deleted Terragrunt unit state destroy: SYNTHETIC_PRIVATE_UNIT'\n"
+                               "echo SYNTHETIC_PRIVATE_STDERR >&2\n"
+                               f"exit {status}\n")
+                nix.chmod(0o700)
+                temp = root / "tmp"
+                temp.mkdir()
+                result = subprocess.run(
+                    ["bash", "-euo", "pipefail", "-c", run], cwd=root,
+                    env={**os.environ, "PATH": f"{root}{os.pathsep}{os.environ['PATH']}", "TMPDIR": str(temp)},
+                    text=True, capture_output=True, timeout=10, check=False,
+                )
+                self.assertEqual(result.returncode, expected_status)
+                self.assertEqual(result.stdout, expected_output)
+                self.assertEqual(result.stderr, "")
+                self.assertEqual(list(temp.iterdir()), [])
 
 
 if __name__ == "__main__":

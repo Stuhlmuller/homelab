@@ -1,4 +1,25 @@
-mock_provider "aws" {}
+mock_provider "aws" {
+  mock_resource "aws_iam_policy" {
+    defaults = {
+      arn = "arn:aws:iam::000000000000:policy/reader-fixture"
+    }
+  }
+
+  mock_data "aws_iam_policy_document" {
+    defaults = {
+      json = <<-JSON
+        {
+          "Version": "2012-10-17",
+          "Statement": [{
+            "Effect": "Allow",
+            "Action": "ssm:GetParameter",
+            "Resource": "arn:aws:ssm:us-west-2:000000000000:parameter/homelab/fixture"
+          }]
+        }
+      JSON
+    }
+  }
+}
 
 variables {
   aws_region = "us-west-2"
@@ -76,4 +97,44 @@ run "adguard_bcrypt_credential_and_exact_reader" {
     ])
     error_message = "The reader grant must contain exact declared parameter names, with no wildcard or unrelated addition."
   }
+}
+
+run "reader_revocation_keeps_other_policy_membership" {
+  command = plan
+
+  variables {
+    parameter_reader_iam_user_names   = ["reader-fixture"]
+    additional_parameter_reader_names = ["/homelab/fixture/secret-04"]
+    parameters = {
+      for index in range(28) : format("/homelab/fixture/secret-%02d", index) => {
+        description         = "Managed parameter fixture."
+        reader_access       = index != 4
+        reserve_reader_slot = index == 4
+      }
+    }
+  }
+
+  assert {
+    condition = local.parameter_reader_policy_chunks == tomap({
+      "00" = [for index in range(25) : format("/homelab/fixture/secret-%02d", index) if index != 4]
+      "01" = [for index in range(25, 28) : format("/homelab/fixture/secret-%02d", index)]
+    })
+    error_message = "Revocation must remove only the retired grant while preserving every other grant in its original policy."
+  }
+}
+
+run "reader_slot_requires_revoked_access" {
+  command = plan
+
+  variables {
+    parameters = {
+      "/homelab/fixture/active" = {
+        description         = "This fixture still grants reads."
+        reader_access       = true
+        reserve_reader_slot = true
+      }
+    }
+  }
+
+  expect_failures = [var.parameters]
 }

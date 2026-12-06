@@ -69,6 +69,23 @@ def volume_pod(kind, name):
 
 
 class HarborRenderPrerequisites(unittest.TestCase):
+    def test_postgres_requires_qnap_claim_and_guest_identity(self):
+        pod = volume_pod("PersistentVolumeClaim", "harbor-postgres-qnap")
+        pod["volumes"][0]["name"] = "data"
+        pod["securityContext"] = {"runAsUser": 65534, "runAsGroup": 65534, "fsGroup": 65534}
+        self.assertEqual(CHECK.postgres_storage_errors([
+            workload("StatefulSet", name="harbor-postgres", pod=pod),
+        ]), [])
+        pod["volumes"][0]["persistentVolumeClaim"]["claimName"] = "harbor-postgres-local"
+        self.assertIn("QNAP claim", CHECK.postgres_storage_errors([
+            workload("StatefulSet", name="harbor-postgres", pod=pod),
+        ])[0])
+        pod["volumes"][0]["persistentVolumeClaim"]["claimName"] = "harbor-postgres-qnap"
+        pod["securityContext"]["runAsUser"] = 999
+        self.assertIn("guest UID and GID", CHECK.postgres_storage_errors([
+            workload("StatefulSet", name="harbor-postgres", pod=pod),
+        ])[0])
+
     def test_maintenance_sources_must_switch_together(self):
         source_check = Path(__file__).with_name("harbor-check.sh")
         base = '"$values/clusters/homelab/apps/harbor/values.yaml"'

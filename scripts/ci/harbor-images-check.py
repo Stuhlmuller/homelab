@@ -205,7 +205,7 @@ def runtime_unmirrored(paths, known_mirrors, known, known_tags, allowed):
 
 
 def manifest_paths():
-    return sorted(path for directory in (ROOT / "clusters", ROOT / ".talos/patches")
+    return sorted(path for directory in (ROOT / "clusters", ROOT / "clusters/homelab/talos/patches")
                   for path in directory.rglob("*") if path.suffix in {".yaml", ".yml", ".json"})
 
 
@@ -557,7 +557,7 @@ def check():
         "endpoints": [f"https://harbor.stinkyboi.com/v2/mirror/{registry}"],
         "overridePath": True, "skipFallback": True,
     } for registry in registries}
-    patch = yaml_documents([ROOT / ".talos/patches/harbor-mirrors.yaml"])[0]
+    patch = yaml_documents([ROOT / "clusters/homelab/talos/patches/harbor-mirrors.yaml"])[0]
     registry_config = patch["machine"]["registries"]
     if "config" in registry_config:
         errors.append("Talos Harbor mirror patch must not contain registry authentication")

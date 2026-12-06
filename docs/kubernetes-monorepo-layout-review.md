@@ -44,7 +44,7 @@ shared bases or charts when two targets actually need them.
 
 For any later expansion, check bootstrap manifest paths in the
 [Argo CD unit](../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl),
-direct child sources such as [Cordium bootstrap](../clusters/homelab/apps/cordium/cordium-bootstrap-application.yaml),
+direct child sources such as the [NFS provisioner](../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml),
 and path consumers in [Terragrunt Plan](../.github/workflows/terragrunt-plan.yml),
 [app equivalence checks](../scripts/ci/terragrunt-app-equivalence.py),
 [Renovate](../renovate.json), and

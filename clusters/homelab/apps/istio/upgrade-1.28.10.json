@@ -29,11 +29,6 @@
       "chart": "gateway",
       "releaseName": "istio-ingressgateway",
       "archiveSha256": "7c79ecf1ca2b79760be73ad521b50cc1fa573297c41169042a116a13ce3005df"
-    },
-    {
-      "chart": "gateway",
-      "releaseName": "octelium-api-ingressgateway",
-      "archiveSha256": "7c79ecf1ca2b79760be73ad521b50cc1fa573297c41169042a116a13ce3005df"
     }
   ]
 }

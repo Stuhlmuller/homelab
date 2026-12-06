@@ -53,8 +53,7 @@ for name, service in services.items():
     original = service['loadBalancer']['servers'][0]['url']
     scheme = original.split(':', 1)[0]
     service['loadBalancer']['servers'] = [{'url': f'{scheme}://127.0.0.1:{backend_ports[name]}'}]
-for name in ('octelium-console', 'mastodon'):
-    routes['http']['serversTransports'][name]['rootCAs'] = [str(HERE/'backend.crt')]
+routes['http']['serversTransports']['mastodon']['rootCAs'] = [str(HERE/'backend.crt')]
 
 tls = yaml(ROOT / 'clusters/homelab/apps/traefik/tls.yaml')
 for cert in tls['tls']['certificates']:
@@ -68,7 +67,7 @@ for version in (1, 2):
     (folder/'tls.yaml').write_text(json.dumps(tls))
     subprocess.run(['openssl', 'req', '-new', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
                     '-set_serial', str(version), '-subj', '/CN=*.stinkyboi.com',
-                    '-addext', 'subjectAltName=DNS:stinkyboi.com,DNS:*.stinkyboi.com,DNS:*.cordium.stinkyboi.com,DNS:console.oce.stinkyboi.com,DNS:*.agents.oce.stinkyboi.com',
+                    '-addext', 'subjectAltName=DNS:stinkyboi.com,DNS:*.stinkyboi.com,DNS:*.agents.oce.stinkyboi.com',
                     '-keyout', str(folder/'tls.key'), '-out', str(folder/'tls.crt')], check=True,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 shutil.copyfile(DYNAMIC/'..version1'/'tls.crt', HERE/'backend.crt')
@@ -81,7 +80,6 @@ for name in ('tls.crt', 'tls.key', 'routes.yaml', 'tls.yaml', '..data'):
 
 node_code = '''
 const http = require('node:http');
-const http2 = require('node:http2');
 const https = require('node:https');
 const fs = require('node:fs');
 for (const [name, port] of Object.entries(PORTS)) {
@@ -90,8 +88,7 @@ for (const [name, port] of Object.entries(PORTS)) {
     res.end(JSON.stringify({name, url: req.url, headers: req.headers, version: req.httpVersion,
       servername: req.socket.servername}));
   };
-  const server = name === 'octelium-api' ? http2.createServer() :
-    ['octelium-console', 'mastodon'].includes(name) ? https.createServer({cert: fs.readFileSync(CERT), key: fs.readFileSync(KEY)}) :
+  const server = name === 'mastodon' ? https.createServer({cert: fs.readFileSync(CERT), key: fs.readFileSync(KEY)}) :
     http.createServer();
   server.on('request', handle);
   server.on('upgrade', (req, socket) => {
@@ -164,26 +161,19 @@ try:
     for name, route in routes['http']['routers'].items():
         if route['entryPoints'] != ['websecure']:
             continue
-        hosts = {'cordium': 'cordium.stinkyboi.com', 'octelium-cluster': 'stinkyboi.com',
-                 'octelium-alias': 'octelium.stinkyboi.com', 'octelium-console': 'console.stinkyboi.com',
-                 'oce-console': 'console.oce.stinkyboi.com',
-                 'oce-native-admin': 'agent-' + 'a'*32 + '.agents.oce.stinkyboi.com'}
+        hosts = {'oce-native-admin': 'agent-' + 'a'*32 + '.agents.oce.stinkyboi.com'}
         host = hosts.get(name, name+'.stinkyboi.com')
         status, body = request(host)
         assert status == 200, (name,status,body)
         data = json.loads(body)
         assert data['name'] == route['service'], (name,data)
-        if name == 'octelium-api':
-            assert data['version'] == '2.0', data
-        if name == 'octelium-alias':
-            assert data['headers']['host'] == 'stinkyboi.com', data
-        if name in ('octelium-console', 'mastodon'):
-            expected_host = 'console.stinkyboi.com' if name == 'octelium-console' else 'mastodon.stinkyboi.com'
-            assert data['servername'] == expected_host, data
+        if name == 'mastodon':
+            assert data['servername'] == 'mastodon.stinkyboi.com', data
         checks += 1
-    for host in ('workspace.cordium.stinkyboi.com', 'portal.stinkyboi.com'):
-        status,body = request(host)
-        assert status == 200, (host,status,body)
+    for host in ('stinkyboi.com', 'portal.stinkyboi.com', 'octelium.stinkyboi.com',
+                 'octelium-api.stinkyboi.com', 'console.stinkyboi.com', 'cordium.stinkyboi.com',
+                 'workspace.cordium.stinkyboi.com', 'console.oce.stinkyboi.com'):
+        assert request(host)[0] == 404, host
         checks += 1
     for host in ('admin.agents.oce.stinkyboi.com',
                  'agent-' + 'a'*31 + '.agents.oce.stinkyboi.com',
@@ -263,7 +253,7 @@ try:
     assert request('mastodon.stinkyboi.com', '/api/v1/streaming', websocket=True)[0] == 101
     assert request('mastodon.stinkyboi.com', '/auth/sign_in', entry='funnel')[0] == 404
     checks += 3
-    for name in ('multica', 'openclaw', 'cordium'):
+    for name in ('multica', 'openclaw'):
         assert request(name+'.stinkyboi.com','/ws',websocket=True)[0] == 101
         checks += 1
     assert request('agent-' + 'a'*32 + '.agents.oce.stinkyboi.com', '/ws', websocket=True)[0] == 101
@@ -283,7 +273,7 @@ try:
     else:
         raise AssertionError('Projected-secret rotation did not reload TLS certificate within 8 seconds')
     checks += 1
-    print(f'PASS: {checks} executable checks; private routes, h2c, WebSockets, callback isolation, Fleet setup, path normalization, TLS rotation')
+    print(f'PASS: {checks} executable checks; private routes, retired hosts, WebSockets, callback isolation, Fleet setup, path normalization, TLS rotation')
 except Exception:
     lines = (HERE/'traefik.log').read_text().splitlines()
     print('\n'.join(lines[:3] + lines[-3:]))

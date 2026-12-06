@@ -131,27 +131,55 @@ read_talos_routes() {
 }
 
 enable_cilium_gateway_route() {
-    local dir="${RUNNER_TEMP:?}/octelium-tailnet" node address peer
-    local -a client=(sudo "$dir/tailscale_1.102.3_amd64/tailscale" "--socket=$dir/tailscaled.sock")
+    local node address peer snapshot status
     preflight_phase=tailnet-subnet-peer
+    snapshot="$(sudo tailscale status --json)"
     # Check the control plane's active subnet owners before accepting any route.
-    peer="$("${client[@]}" status --json | jq -er '
+    peer="$(jq -er '
       select(.BackendState == "Running" and .Self.Tags == ["tag:homelab-ci-apply"]) |
       [.Peer[] | select((.PrimaryRoutes // []) | length > 0)] |
       select(length == 1) | .[0] |
       select(.Online == true and .DNSName == "homelab-exit-node.tail67beb.ts.net." and
              .Tags == ["tag:k8s"] and .PrimaryRoutes == ["10.1.0.0/24"]) |
-      .TailscaleIPs[] | select(test("^100[.]"))')"
-    [[ -n "$peer" && "$peer" != *$'\n'* ]]
+      .TailscaleIPs[] | select(test("^100[.]"))' <<<"$snapshot")" &&
+      [[ -n "$peer" && "$peer" != *$'\n'* ]] || {
+      status=$?
+      jq -c '
+        [(.Peer // {})[]] as $peers |
+        [$peers[] | select(.DNSName == "homelab-exit-node.tail67beb.ts.net.")] as $expected |
+        {
+          runnerReady: (.BackendState == "Running"),
+          runnerTagMatches: (.Self.Tags == ["tag:homelab-ci-apply"]),
+          primaryOwnerCount: ([$peers[] | select((.PrimaryRoutes // []) | length > 0)] | length),
+          expectedRouterCount: ($expected | length),
+          expectedRouterOnline: any($expected[]; .Online == true),
+          expectedRouterTagMatches: any($expected[]; .Tags == ["tag:k8s"]),
+          expectedRouterRouteMatches: any($expected[]; .PrimaryRoutes == ["10.1.0.0/24"]),
+          expectedRouterIPv4Count: ([$expected[] | .TailscaleIPs[]? | select(test("^100[.]"))] | length)
+        }' <<<"$snapshot" >"$work/cilium-route-check.log"
+      return "$status"
+    }
     preflight_phase=tailnet-subnet-reachability
-    "${client[@]}" ping --tsmp --c=1 --timeout=10s "$peer" >/dev/null
-    "${client[@]}" set --accept-routes=true
-    # Require the declared LAN on the Tailscale interface for both native gateways.
-    for node in zimaboard-0 zimaboard-1; do
+    sudo tailscale ping --tsmp --c=1 --timeout=10s "$peer" >/dev/null
+    sudo tailscale set --accept-routes=true
+    # Confirm the route to every inventoried Talos node, including the API endpoint.
+    for node in acer zimaboard-0 zimaboard-1 zimaboard-2; do
       address="$(jq -er --arg node "$node" '.expectedStart.nodes[$node].address' "$config")"
       ip -j route get "$address" | jq -e --arg dst "$address" '
         length == 1 and .[0].dst == $dst and .[0].dev == "tailscale0"' >/dev/null
     done
+}
+
+connect_cilium_preflight() {
+    [[ -n "${OCE_TALOSCONFIG_B64:-}" ]] || exit 1
+    preflight_phase=kubeconfig-install
+    bash scripts/ci/install-kubeconfig.sh --tailscale
+    preflight_phase=kubernetes-identity
+    python3 -I scripts/ci/tailscale-access-check.py apply
+    enable_cilium_gateway_route
+    preflight_phase=talosconfig-decode
+    printf %s "$OCE_TALOSCONFIG_B64" | base64 --decode >"$work/talosconfig"
+    chmod 600 "$work/talosconfig"
 }
 
 connect_talos() {
@@ -159,9 +187,6 @@ connect_talos() {
     # CLIENT credential is limited by homelab-platform-talos-ci-access.
     [[ -n "${OCTELIUM_AUTH_TOKEN:-}" && -n "${OCE_OCTELIUM_CLIENT_AUTH_TOKEN:-}" &&
        -n "${OCE_TALOSCONFIG_B64:-}" ]] || exit 1
-    if [[ "$stage" == cilium-route-preflight ]]; then
-      enable_cilium_gateway_route
-    fi
     preflight_phase=kubeconfig-install
     bash scripts/ci/install-kubeconfig.sh
     preflight_phase=talosconfig-decode
@@ -206,7 +231,7 @@ case "$stage" in
     preflight_phase=transport-inputs
     : >"$work/cilium-route-check.log"
     trap 'finish_cilium_preflight "$?"' EXIT
-    connect_talos
+    connect_cilium_preflight
     preflight_phase=cilium-daemonset-check
     current_cilium="$(kubectl -n kube-system get daemonset cilium --ignore-not-found -o name)"
     [[ -z "$current_cilium" ]]
@@ -215,7 +240,7 @@ case "$stage" in
     preflight_phase=kubernetes-service-cidr-inventory
     kubectl get servicecidrs -o json >"$work/services.json"
     preflight_phase=reviewed-route-inputs
-    endpoint="$(jq -er .protectedTalosEndpoint "$config")"
+    endpoint="$(jq -er .expectedStart.nodes.acer.address "$config")"
     pool="$(yq -o=json '.ipam.operator.clusterPoolIPv4PodCIDRList' \
       clusters/homelab/platform/cilium/values-migration.yaml | jq -er 'select(length == 1) | .[0]')"
     route_args=()
