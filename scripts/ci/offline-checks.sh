@@ -37,6 +37,7 @@ python3 -I scripts/ci/uptime-kuma-backup-test.py
 
 python3 -I scripts/ci/speckit-check.py
 python3 -I scripts/ci/release-test.py
+python3 -I scripts/ci/codeql-workflow-test.py
 python3 -I scripts/ci/static-cache-test.py
 python3 -I scripts/ci/checkov-reviewed-findings-test.py
 python3 -I scripts/ci/argocd-computed-fields-test.py
