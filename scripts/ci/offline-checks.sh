@@ -565,6 +565,7 @@ kubectl kustomize clusters/homelab/apps/media-postgres-recovery |
       .spec.suspend == true
     )
   ' >/dev/null
+python3 -I scripts/ci/media-postgres-recovery-test.py
 echo "::endgroup::"
 
 echo "::group::DNS NetworkPolicy peers"
