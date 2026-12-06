@@ -13,7 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
-      group: semantic-release-${{ github.ref }}
+      # Use the same lock as publisher jobs queued by earlier revisions.
+      group: semantic-release-main
       cancel-in-progress: false
       queue: max
     environment:

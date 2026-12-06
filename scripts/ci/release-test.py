@@ -32,7 +32,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(workflow["on"], {"push": {"branches": ["main"]}})
         self.assertEqual(set(workflow["jobs"]), {"release"})
         self.assertEqual(publisher["concurrency"], {
-            "group": "semantic-release-${{ github.ref }}",
+            "group": "semantic-release-main",
             "cancel-in-progress": False,
             "queue": "max",
         })
