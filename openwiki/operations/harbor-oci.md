@@ -647,7 +647,7 @@ before registering the Application. Talos mirrors keep `skipFallback: true`;
 an upstream digest pin cannot make an uncopied image pullable. Scoped publication
 preserves digest checks and complete authenticated Harbor pulls without coupling Bazarr to
 unrelated historical images. See the
-[Bazarr rollout](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/bazarr/README.md).
+[Bazarr rollout](../../docs/argocd-app-onboarding.md#bazarr-rollout-and-recovery).
 
 Traefik uses `image_scope=traefik` with the fixed two-image
 `scripts/config/harbor-traefik-images.json` subset of the reviewed full catalog.

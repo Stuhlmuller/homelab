@@ -356,7 +356,7 @@ beside the media files and belong to the NAS media backup scope; config/database
 archives alone do not protect captions. The configure init container gets the
 Arr API keys from the `active` subdirectories of the QNAP config claims.
 These mounts are read-only and scoped to that init container. See the
-[Bazarr runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/bazarr/README.md) for backup,
+[Bazarr operator guide](../../docs/argocd-app-onboarding.md#bazarr-rollout-and-recovery) for backup,
 recovery, and live acceptance gates.
 
 The retained [Bazarr QNAP claim](../../clusters/homelab/apps/bazarr/qnap-storage.yaml)
