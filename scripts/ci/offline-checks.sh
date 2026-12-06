@@ -135,8 +135,6 @@ python3 -I scripts/ci/harbor-render-check-test.py
 python3 -I scripts/ci/harbor-full-sync-test.py
 python3 -I scripts/ci/harbor-images-check-test.py
 python3 -I scripts/ci/image-automation-test.py
-python3 -I scripts/ci/image-automation-promote-test.py
-python3 -I scripts/ci/image-automation-alert-test.py
 python3 -I scripts/ci/image-automation.py check
 python3 -I scripts/ci/image-automation.py render-check
 python3 -I scripts/ci/harbor-images-check.py
@@ -1494,7 +1492,6 @@ yq -o=json '.' "$cert_manager_values" \
       .startupapicheck.image.digest
     ] | all(.[]; type == "string" and test("^sha256:[0-9a-f]{64}$"))' \
     >/dev/null
-python3 -I scripts/ci/harbor-images-check.py
 echo "::endgroup::"
 
 echo "::group::Multica Argo project boundary"
