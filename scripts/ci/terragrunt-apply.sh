@@ -259,8 +259,10 @@ plan_and_apply_argocd_apps() {
   local filters=() plan_json_files=()
   local live_apps=""
   local plan_dir app_unit app
+  local require_existing_registration=true
 
   if [[ -n "${TERRAGRUNT_ARGOCD_APP:-}" ]]; then
+    require_existing_registration=false
     app_unit="$(cd IaC/homelab/us-west-2/apps && terragrunt_argocd_app_filter)"
     filters+=(--filter "./$app_unit")
   else
@@ -305,7 +307,7 @@ plan_and_apply_argocd_apps() {
 
   conftest test --policy policy --output github "${plan_json_files[@]}"
   python3 -I scripts/ci/argocd-registration-plan-check.py \
-    --existing-only "$existing_argocd_only" "${plan_json_files[@]}"
+    --existing-only "$require_existing_registration" "${plan_json_files[@]}"
 
   for app_unit in "${filters[@]}"; do
     if [[ "$app_unit" == "./descheduler/argocd" ]]; then
