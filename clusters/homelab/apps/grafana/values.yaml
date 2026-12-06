@@ -48,7 +48,7 @@ grafana.ini:
     skip_org_role_sync: false
     use_pkce: true
 podAnnotations:
-  homelab.rst.io/alerting-provisioning-version: "23"
+  homelab.rst.io/alerting-provisioning-version: "24"
 plugins:
   - yesoreyeram-infinity-datasource@4.0.0
 defaultCurlOptions: "-sSfL"
@@ -673,8 +673,8 @@ alerting:
                     (
                       time()
                       - kube_cronjob_status_last_successful_time{
-                          namespace=~"media|octelium-storage",
-                          cronjob=~"(deluge|radarr|sonarr)-config-backup|(media|octelium)-postgres-backup|octelium-postgres-restore-drill"
+                          namespace="media",
+                          cronjob=~"(deluge|radarr|sonarr)-config-backup|media-postgres-backup"
                         }
                       > 30 * 60 * 60
                     )
@@ -683,15 +683,15 @@ alerting:
                       (
                         time()
                         - kube_cronjob_created{
-                            namespace=~"media|octelium-storage",
-                            cronjob=~"(deluge|radarr|sonarr)-config-backup|(media|octelium)-postgres-backup|octelium-postgres-restore-drill"
+                            namespace="media",
+                            cronjob=~"(deluge|radarr|sonarr)-config-backup|media-postgres-backup"
                           }
                         > 30 * 60 * 60
                       )
                       unless on (namespace, cronjob)
                       kube_cronjob_status_last_successful_time{
-                        namespace=~"media|octelium-storage",
-                        cronjob=~"(deluge|radarr|sonarr)-config-backup|(media|octelium)-postgres-backup|octelium-postgres-restore-drill"
+                        namespace="media",
+                        cronjob=~"(deluge|radarr|sonarr)-config-backup|media-postgres-backup"
                       }
                     )
                   instant: true
@@ -748,15 +748,12 @@ alerting:
             for: 10m
             annotations:
               summary: >-
-                A nightly homelab backup or restore drill is older than 30 hours
-                or has never succeeded.
+                A nightly media backup has gone more than 30 hours without a
+                successful run.
               description: >-
-                The alert is scoped to the Deluge, Radarr, Sonarr, media
-                PostgreSQL, and Octelium PostgreSQL backup CronJobs, plus the
-                isolated Octelium PostgreSQL restore drill. Restore the
-                owning node or storage path, then verify a successful Job before
-                treating the recovery
-                point as current.
+                The alert covers the Deluge, Radarr, Sonarr, and media PostgreSQL
+                backup CronJobs. Restore the owning node or storage path, then
+                verify a successful Job before treating the recovery point as current.
               runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/docs/storage-nfs.md
             labels:
               severity: warning
