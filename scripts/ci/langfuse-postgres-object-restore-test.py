@@ -4,6 +4,7 @@
 import hashlib
 import json
 import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -17,6 +18,9 @@ BODY = b"PGDMPfixture"
 SHA = "a" * 40
 PVC = "e" * 36
 PV = "1" * 36
+IMAGE_DIGEST = re.search(r"pgvector/pgvector:[^@\s]+@(sha256:[0-9a-f]{64})",
+                         (ROOT / "clusters/homelab/apps/langfuse/datastores.yaml").read_text()).group(1)
+RESTORE_IMAGE = "docker.io/pgvector/pgvector@" + IMAGE_DIGEST
 
 MOCK = r'''#!/usr/bin/env python3
 import base64, hashlib, json, os, sys
@@ -56,7 +60,10 @@ elif name == "aws":
     else:
         raise SystemExit("unexpected aws command")
 elif name == "docker":
-    if args[0] == "volume":
+    if args[0] == "pull":
+        if mode == "restore-image-unavailable":
+            raise SystemExit("image pull failed")
+    elif args[0] == "volume":
         print("volume-1")
     elif args[0] == "run":
         assert args[args.index("--network") + 1] == "none"
@@ -114,10 +121,19 @@ class ObjectRestoreTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("tables=8", receipt)
         self.assertIn("version=version-1", receipt)
-        self.assertTrue(any(name == "docker" and args[0] == "run" and
-                            args[args.index("--network") + 1] == "none"
-                            for name, args in commands))
+        docker = [args for name, args in commands if name == "docker"]
+        self.assertEqual(docker[0], ["pull", RESTORE_IMAGE])
+        run, = (args for args in docker if args[0] == "run")
+        self.assertEqual(run[run.index("--network") + 1], "none")
+        self.assertEqual(run[run.index("--pull") + 1], "never")
+        self.assertEqual(run[-1], RESTORE_IMAGE)
         self.assertFalse(any(name == "kubectl" for name, _ in commands))
+
+    def test_restore_image_pull_failure_prevents_container_and_receipt(self):
+        result, commands, receipt = self.run_case("restore-image-unavailable")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(receipt, "")
+        self.assertEqual([args for name, args in commands if name == "docker"], [["pull", RESTORE_IMAGE]])
 
     def test_wrong_key_and_source_uid_rejected_before_credentials(self):
         for overrides in (

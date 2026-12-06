@@ -28,6 +28,7 @@ account="${BASH_REMATCH[1]}"
 
 image="$(yq -r 'select(.kind == "Deployment" and .metadata.name == "langfuse-postgres") | .spec.template.spec.containers[] | select(.name == "postgres") | .image' clusters/homelab/apps/langfuse/datastores.yaml)"
 [[ "$image" =~ ^harbor\.stinkyboi\.com/mirror/docker\.io/pgvector/pgvector:[^@]+@sha256:[0-9a-f]{64}$ ]] || exit 1
+restore_image="docker.io/pgvector/pgvector@${image##*@}"
 checksum="$(python3 - "$OBJECT_SHA256" <<'PY'
 import base64
 import sys
@@ -69,13 +70,14 @@ jq -e --arg version "$OBJECT_VERSION" --arg checksum "$checksum" \
   ' "$work/readback.json" >/dev/null
 [[ "$(sha256sum "$work/retrieved.dump" | cut -d' ' -f1)" == "$OBJECT_SHA256" ]] || exit 1
 
+docker pull "$restore_image" >/dev/null
 volume="langfuse-checkpoint-restore-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
 docker volume create "$volume" >/dev/null
-container="$(docker run --detach --rm --network none \
+container="$(docker run --detach --rm --pull never --network none \
   --mount "type=volume,src=$volume,dst=/var/lib/postgresql/data" \
   --mount "type=bind,src=$work/retrieved.dump,dst=/checkpoint.dump,readonly" \
   --env POSTGRES_DB=langfuse --env POSTGRES_USER=langfuse \
-  --env POSTGRES_HOST_AUTH_METHOD=trust "$image")"
+  --env POSTGRES_HOST_AUTH_METHOD=trust "$restore_image")"
 ready=false
 for _ in {1..60}; do
   if docker exec "$container" pg_isready -h 127.0.0.1 -U langfuse -d langfuse >/dev/null 2>&1; then

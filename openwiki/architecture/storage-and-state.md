@@ -620,7 +620,10 @@ has a protected CI capture-and-restore path. When CI cluster access is down,
 a clean exact-main operator checkout can capture and verify the S3 object
 version, leaving a pending receipt. A separate protected workflow then checks
 that exact S3 version and source-identity metadata and restores it in a
-networkless Docker container. The restore job has no Kubernetes access, so it
+networkless Docker container. Both hosted restore paths pull the PostgreSQL
+deployment's exact image digest from Docker Hub because Harbor DNS is private.
+The capture-and-restore job pulls before dumping the source. Operator-only
+capture uses no Docker. The restore job has no Kubernetes access, so it
 does not independently recheck live PVC/PV state. Only its matching final
 receipt qualifies as a PostgreSQL move safety copy, not whole-service recovery.
 The October 5 ClickHouse quarantine disables six corrupt diagnostic log tables
