@@ -178,6 +178,16 @@ with tempfile.TemporaryDirectory() as location:
         assert new_secret not in error.getvalue()
     receipt.unlink()
 
+    with (patch.object(rotation, 'current_main', side_effect=['a' * 40, 'b' * 40]),
+          patch.object(rotation, 'api_request') as api):
+        try:
+            rotation.create_client(admin_key, 'a' * 40, state, receipt)
+            raise AssertionError('Created an OAuth client after main advanced')
+        except RuntimeError as error:
+            assert str(error) == 'Main moved before OAuth client creation'
+        assert not api.called
+    assert not receipt.exists()
+
     def created(path, **kwargs):
         assert path == '/tailnet/-/keys'
         assert kwargs['method'] == 'POST'
@@ -189,8 +199,9 @@ with tempfile.TemporaryDirectory() as location:
                 'scopes': list(rotation.SCOPES), 'tags': [rotation.TAG]}
 
     with patch.object(rotation, 'current_main', return_value='a' * 40), \
-            patch.object(rotation, 'api_request', side_effect=created):
+            patch.object(rotation, 'api_request', side_effect=created) as api:
         record = rotation.create_client(admin_key, 'a' * 40, state, receipt)
+        assert api.call_count == 1
     assert record['phase'] == 'created'
     assert rotation.read_receipt(receipt)['client_secret'] == new_secret
     assert stat.S_IMODE(receipt.stat().st_mode) == 0o600
@@ -219,6 +230,7 @@ with tempfile.TemporaryDirectory() as location:
             parameter = args[args.index('--name') + 1]
             name = next(key for key, value in rotation.PARAMETERS.items() if value == parameter)
             return {'Parameter': {'Name': parameter, 'Type': 'SecureString',
+                                  'ARN': f'arn:aws:ssm:us-west-2:716182248480:parameter{parameter}',
                                   'Version': versions[name], 'Value': values[name]}}
         if action == 'put-parameter':
             path = Path(args[args.index('--cli-input-json') + 1].removeprefix('file://'))
@@ -236,11 +248,12 @@ with tempfile.TemporaryDirectory() as location:
             return {'Version': versions[name]}
         raise AssertionError(action)
 
-    with patch.object(rotation, 'aws', side_effect=fake_aws):
-        rotation.transfer('homelab', record, receipt)
+    with patch.object(rotation, 'aws', side_effect=fake_aws), \
+            patch.object(rotation, 'current_main', return_value='a' * 40):
+        rotation.transfer('homelab', record, receipt, 'a' * 40)
         assert writes == ['client_secret', 'client_id']
         assert rotation.read_receipt(receipt)['phase'] == 'stored'
-        rotation.transfer('homelab', record, receipt)
+        rotation.transfer('homelab', record, receipt, 'a' * 40)
         assert writes == ['client_secret', 'client_id']  # retry is idempotent
 
     # A competing SSM write aborts before replacement.
@@ -248,11 +261,147 @@ with tempfile.TemporaryDirectory() as location:
     versions['client_id'] += 1
     with patch.object(rotation, 'aws', side_effect=fake_aws):
         try:
-            rotation.transfer('homelab', record, receipt)
+            rotation.transfer('homelab', record, receipt, 'a' * 40)
             raise AssertionError('Competing SSM update accepted')
         except RuntimeError:
             pass
     assert writes == ['client_secret', 'client_id']
+
+    checkout = directory / 'checkout'
+    checkout.mkdir()
+
+    def git(*args):
+        return subprocess.check_output(
+            ['git', '-c', 'user.name=Rotation Fixture', '-c', 'user.email=fixture@example.invalid',
+             '-c', 'core.hooksPath=/dev/null', *args], cwd=checkout, stderr=subprocess.DEVNULL, text=True,
+        ).strip()
+
+    def commit(message):
+        git('add', '.')
+        git('commit', '--no-gpg-sign', '-m', message)
+        return git('rev-parse', 'HEAD')
+
+    contract_files = (rotation.OPERATOR_SECRET, 'clusters/homelab/apps/tailscale/values.yaml', rotation.TAILNET_POLICY,
+                      'clusters/homelab/apps/external-secrets/cluster-secret-store.yaml',
+                      'IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl')
+    for contract in (*contract_files, rotation.ROTATION_HELPER):
+        (checkout / contract).parent.mkdir(parents=True, exist_ok=True)
+        (checkout / contract).write_bytes((rotation.ROOT / contract).read_bytes())
+    git('init', '-b', 'main')
+    origin = commit('test: record operator contract')
+    record.update(phase='created', revision=origin)
+    rotation.save_receipt(receipt, record)
+    values.update(old)
+    versions.update(client_secret=2, client_id=2)
+    writes.clear()
+
+    def advance_main_after_first_write(profile, action, *args):
+        response = fake_aws(profile, action, *args)
+        if action == 'put-parameter' and writes == ['client_secret']:
+            (checkout / 'unrelated.md').write_text('unrelated reviewed change\n')
+            commit('docs: merge unrelated work')
+        return response
+
+    def resume_api(path, **kwargs):
+        if path == '/tailnet/-/keys' and kwargs.get('method', 'GET') == 'GET':
+            return {'keys': []}
+        assert path == '/oauth/token'
+        assert kwargs['basic'] == (new_id, new_secret)
+        return {'access_token': 'fixture-token', 'token_type': 'bearer'}
+
+    args = ['rotate', '--api-key-file', str(key_file), '--receipt', str(receipt), '--aws-profile', 'homelab']
+    with patch.object(rotation, 'ROOT', checkout), \
+            patch.object(rotation, 'current_main', side_effect=lambda: git('rev-parse', 'HEAD')), \
+            patch.object(rotation, 'ssm_state', return_value=read_state), \
+            patch.object(rotation, 'api_request', side_effect=resume_api), \
+            patch.object(rotation, 'aws', side_effect=advance_main_after_first_write), \
+            contextlib.redirect_stderr(StringIO()):
+        assert rotation.main(args) == 1
+    assert writes == ['client_secret']
+    assert values == {'client_id': old['client_id'], 'client_secret': new_secret}
+    assert rotation.read_receipt(receipt)['phase'] == 'created'
+
+    descendant = git('rev-parse', 'HEAD')
+    assert origin != descendant
+    with patch.object(rotation, 'ROOT', checkout), \
+            patch.object(rotation, 'current_main', return_value=descendant), \
+            patch.object(rotation, 'ssm_state', return_value=read_state), \
+            patch.object(rotation, 'api_request', side_effect=resume_api), \
+            patch.object(rotation, 'aws', side_effect=fake_aws), \
+            contextlib.redirect_stdout(StringIO()):
+        assert rotation.main(args) == 0
+        assert rotation.main(args) == 0  # already stored on the descendant
+    assert writes == ['client_secret', 'client_id']
+    assert values == {'client_id': new_id, 'client_secret': new_secret}
+    assert rotation.read_receipt(receipt)['phase'] == 'stored'
+    assert rotation.read_receipt(receipt)['revision'] == origin
+
+    with patch.object(rotation, 'ROOT', checkout), \
+            patch.object(rotation, 'ssm_state') as ssm, patch.object(rotation, 'api_request') as api:
+        for contract in contract_files:
+            path = checkout / contract
+            path.write_bytes(path.read_bytes() + b'\n')
+            changed = commit('test: change operator contract')
+            with patch.object(rotation, 'current_main', return_value=changed):
+                try:
+                    rotation.preflight(admin_key, 'homelab', receipt)
+                    raise AssertionError('Receipt was accepted after a contract change')
+                except RuntimeError as error:
+                    assert str(error) == 'Operator credential contract changed since the receipt was created'
+            git('checkout', '--detach', descendant)
+        helper = checkout / rotation.ROTATION_HELPER
+        helper.write_text(helper.read_text().replace("'auth_keys', ", '', 1))
+        helper_change = commit('test: change operator helper privilege')
+        with patch.object(rotation, 'current_main', return_value=helper_change):
+            try:
+                rotation.preflight(admin_key, 'homelab', receipt)
+                raise AssertionError('Receipt was accepted after the helper changed')
+            except RuntimeError as error:
+                assert str(error) == 'Operator credential helper changed since the receipt was created'
+        original_fixture_blob = git('rev-parse', f'{origin}:{rotation.ROTATION_HELPER}')
+        with patch.object(rotation, 'ORIGINAL_HELPER_BLOB', original_fixture_blob):
+            rotation.check_receipt_revision(record, helper_change)
+            for changed in ({'SCOPES': ('devices:core',)}, {'REGION': 'us-east-1'},
+                            {'AWS_ACCOUNT': '123456789012'}, {'API': 'https://other.example/'},
+                            {'PARAMETERS': {'client_id': '/homelab/tailscale/other-id'}}, {'TAG': 'tag:other'}):
+                with patch.multiple(rotation, **changed):
+                    try:
+                        rotation.check_receipt_revision(record, helper_change)
+                        raise AssertionError('Legacy receipt was accepted for a changed operation')
+                    except RuntimeError as error:
+                        assert str(error) == 'Operator credential helper changed since the receipt was created'
+        git('checkout', '--orphan', 'divergent')
+        (checkout / 'unrelated.md').write_text('unrelated history\n')
+        divergent = commit('test: replace history')
+        with (patch.object(rotation, 'current_main', return_value=divergent),
+              contextlib.redirect_stderr(StringIO())):
+            assert rotation.main(args) == 1
+        assert not ssm.called and not api.called
+
+    values.update(old)
+    versions.update(client_secret=2, client_id=2)
+    writes.clear()
+    with patch.object(rotation, 'aws', side_effect=fake_aws), \
+            patch.object(rotation, 'current_main', return_value=descendant):
+        try:
+            rotation.transfer('homelab', record, receipt, origin)
+            raise AssertionError('SSM changed after main advanced')
+        except RuntimeError as error:
+            assert str(error) == 'Main moved before the SSM write'
+    assert not writes
+
+    def different_account(profile, action, *args):
+        outcome = fake_aws(profile, action, *args)
+        outcome['Parameter']['ARN'] = outcome['Parameter']['ARN'].replace('716182248480', '123456789012')
+        return outcome
+
+    with patch.object(rotation, 'aws', side_effect=different_account):
+        try:
+            rotation.transfer('homelab', record, receipt, descendant)
+            raise AssertionError('SSM pair in a different AWS account received a write')
+        except RuntimeError as error:
+            assert str(error) == 'SSM readback failed'
+    assert not writes
 
     # A command failure must discard private stdout/stderr; AWS env cannot steer the profile.
     with patch.dict(rotation.os.environ, {'AWS_ENDPOINT_URL': 'http://invalid',
