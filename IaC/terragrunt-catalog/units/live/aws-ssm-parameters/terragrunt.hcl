@@ -55,11 +55,9 @@ inputs = {
     "/homelab/grafana/azuread/allowed-organizations",
     "/homelab/langfuse/s3-access-key-id",
     "/homelab/langfuse/s3-secret-access-key",
+    "/homelab/harbor/ecr-pull/access-key-id",
+    "/homelab/harbor/ecr-pull/secret-access-key",
     "/homelab/litellm/bedrock-credentials",
-    # Operator-owned trust material: reader grants only, no duplicate parameter ownership.
-    "/homelab/media-backup/ca-certificate",
-    "/homelab/media-backup/ca-private-key",
-    "/homelab/media-backup/repository-password",
   ]
 
   parameters = {
@@ -350,6 +348,28 @@ inputs = {
       }
       initial_value = local.placeholder
     }
+    "/homelab/public-tunnel/cloudflare-tunnel-credentials-json" = {
+      description   = "Cloudflare Tunnel credentials JSON for the shared public connector."
+      initial_value = local.placeholder
+      write_only = {
+        version          = 1
+        source_parameter = "/homelab/octelium/cloudflare-tunnel-credentials-json"
+      }
+    }
+    "/homelab/public-tunnel/bazel-cache-writer-password" = {
+      description = "Writer password for the shared Bazel remote cache."
+      generated = {
+        source_parameter = "/homelab/octelium/bazel-cache-writer-password"
+      }
+    }
+    "/homelab/public-tunnel/cloudflare-tunnel-id" = {
+      description   = "Cloudflare Tunnel UUID for the shared public connector."
+      initial_value = local.placeholder
+      write_only = {
+        version          = 1
+        source_parameter = "/homelab/octelium/cloudflare-tunnel-id"
+      }
+    }
     "/homelab/cert-manager/cloudflare-api-token" = {
       description   = "Cloudflare API token used by cert-manager for DNS-01 challenges."
       initial_value = local.placeholder
@@ -363,8 +383,10 @@ inputs = {
       initial_value = local.placeholder
     }
     "/homelab/cordium/agent-auth-token" = {
-      description   = "Octelium authentication token used to apply the Cordium ClusterConfig."
-      initial_value = local.placeholder
+      description         = "Retired Cordium cluster configuration token. Retain as a state tombstone."
+      reader_access       = false
+      reserve_reader_slot = true
+      initial_value       = local.placeholder
     }
     "/homelab/renovate/github-app/issuer-id" = {
       description   = "Existing Renovate GitHub App client ID used as the JWT issuer; transfer from the companion repository before activation."
@@ -406,8 +428,16 @@ inputs = {
       initial_value = local.placeholder
     }
     "/homelab/octelium/client-auth-token" = {
-      description   = "Octelium authentication token for the homelab workload client connector."
-      initial_value = local.placeholder
+      description         = "Retired Octelium connector token. Retain as a state tombstone."
+      reader_access       = false
+      reserve_reader_slot = true
+      initial_value       = local.placeholder
+    }
+    "/homelab/octelium/bazel-cache-writer-password" = {
+      description = "Writer password for the Homelab Bazel remote cache."
+      generated = {
+        length = 48
+      }
     }
     "/homelab/octelium/cloudflare-tunnel-credentials-json" = {
       description   = "Cloudflare Tunnel credentials JSON for the public Octelium control-plane connector."
@@ -423,7 +453,9 @@ inputs = {
       reader_access = false
     }
     "/homelab/octelium/postgres-password" = {
-      description = "Octelium Cluster PostgreSQL password."
+      description         = "Retained Octelium PostgreSQL recovery password. Operator access only."
+      reader_access       = false
+      reserve_reader_slot = true
       generated = {
         length  = 40
         special = false
@@ -431,7 +463,9 @@ inputs = {
       initial_value = local.placeholder
     }
     "/homelab/octelium/redis-password" = {
-      description = "Octelium Cluster Redis password."
+      description         = "Retained Octelium Redis recovery password. Operator access only."
+      reader_access       = false
+      reserve_reader_slot = true
       generated = {
         length  = 40
         special = false

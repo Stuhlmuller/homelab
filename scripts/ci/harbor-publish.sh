@@ -2,15 +2,22 @@
 set -euo pipefail
 
 # Fixed production destinations; only ephemeral GitHub runner state is changed.
-[[ ( $# -eq 1 || ( $# -eq 2 && "$2" == --tailscale ) ) && ("$1" == publish-cordium || "$1" == publish-deluge-vpn || "$1" == publish || "$1" == publish-harbor-core || "$1" == publish-openclaw-enterprise || "$1" == mirror || "$1" == mirror-fleet || "$1" == mirror-bazarr || "$1" == mirror-traefik || "$1" == mirror-chainguard || "$1" == mirror-mastodon || "$1" == mirror-harbor || "$1" == mirror-renovate || "$1" == mirror-n8n || "$1" == mirror-dns || "$1" == mirror-litellm || "$1" == mirror-prometheus || "$1" == mirror-immich || "$1" == mirror-uptime-kuma || "$1" == mirror-adguard || "$1" == mirror-cilium || "$1" == mirror-kagent || "$1" == mirror-image-updater-canary || "$1" == mirror-bazel-cache || "$1" == mirror-home-assistant || "$1" == mirror-homepage || "$1" == mirror-affine || "$1" == mirror-argocd || "$1" == mirror-cleanuparr || "$1" == mirror-media-backup) ]] || {
-  echo 'Usage: harbor-publish.sh publish|publish-cordium|publish-deluge-vpn|publish-harbor-core|publish-openclaw-enterprise|mirror|mirror-fleet|mirror-bazarr|mirror-traefik|mirror-chainguard|mirror-mastodon|mirror-harbor|mirror-renovate|mirror-n8n|mirror-dns|mirror-litellm|mirror-prometheus|mirror-immich|mirror-uptime-kuma|mirror-adguard|mirror-cilium|mirror-kagent|mirror-image-updater-canary|mirror-bazel-cache|mirror-home-assistant|mirror-homepage|mirror-affine|mirror-argocd|mirror-cleanuparr|mirror-media-backup [--tailscale for public mirrors only]' >&2
+[[ ( $# -eq 1 || ( $# -eq 2 && ( "$2" == --tailscale || "$2" == --tailscale-kubernetes ) ) ) && ("$1" == publish-deluge-vpn || "$1" == publish || "$1" == publish-harbor-core || "$1" == publish-openclaw-enterprise || "$1" == mirror || "$1" == mirror-fleet || "$1" == mirror-bazarr || "$1" == mirror-traefik || "$1" == mirror-chainguard || "$1" == mirror-mastodon || "$1" == mirror-harbor || "$1" == mirror-renovate || "$1" == mirror-n8n || "$1" == mirror-dns || "$1" == mirror-litellm || "$1" == mirror-prometheus || "$1" == mirror-immich || "$1" == mirror-uptime-kuma || "$1" == mirror-adguard || "$1" == mirror-cilium || "$1" == mirror-kagent || "$1" == mirror-image-updater-canary || "$1" == mirror-bazel-cache || "$1" == mirror-home-assistant || "$1" == mirror-homepage || "$1" == mirror-affine || "$1" == mirror-argocd || "$1" == mirror-cleanuparr || "$1" == mirror-maintainerr) ]] || {
+  echo 'Usage: harbor-publish.sh publish|publish-deluge-vpn|publish-harbor-core|publish-openclaw-enterprise|mirror|mirror-fleet|mirror-bazarr|mirror-traefik|mirror-chainguard|mirror-mastodon|mirror-harbor|mirror-renovate|mirror-n8n|mirror-dns|mirror-litellm|mirror-prometheus|mirror-immich|mirror-uptime-kuma|mirror-adguard|mirror-cilium|mirror-kagent|mirror-image-updater-canary|mirror-bazel-cache|mirror-home-assistant|mirror-homepage|mirror-affine|mirror-argocd|mirror-cleanuparr|mirror-maintainerr [--tailscale for public mirrors, --tailscale-kubernetes for private builds]' >&2
   exit 2
 }
 tailnet_https=false
-if [[ $# -eq 2 ]]; then
-  [[ "$1" == mirror || "$1" == mirror-* ]] || exit 2
-  tailnet_https=true
-fi
+tailnet_kubernetes=false
+case "${2:-}" in
+  --tailscale)
+    [[ "$1" == mirror || "$1" == mirror-* ]] || exit 2
+    tailnet_https=true
+    ;;
+  --tailscale-kubernetes)
+    [[ "$1" == publish || "$1" == publish-* ]] || exit 2
+    tailnet_kubernetes=true
+    ;;
+esac
 mode="$1"
 publish_outputs=(backend frontend)
 core_publication=false
@@ -34,14 +41,6 @@ if [[ "$mode" == publish-deluge-vpn ]]; then
   mode=publish
   publish_names=(homelab-deluge-vpn)
   publish_outputs=(image)
-fi
-cordium_publication=false
-if [[ "$mode" == publish-cordium ]]; then
-  [[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]]
-  cordium_publication=true
-  mode=publish
-  publish_names=(homelab-cordium-runner homelab-cordium-controller)
-  publish_outputs=(runner controller)
 fi
 if [[ "$mode" == publish-openclaw-enterprise ]]; then
   enterprise_publication=true
@@ -115,9 +114,9 @@ elif [[ "$mode" == mirror-homepage ]]; then
 elif [[ "$mode" == mirror-affine ]]; then
   mode=mirror
   mirror_manifest=scripts/config/harbor-affine-images.json
-elif [[ "$mode" == mirror-media-backup ]]; then
+elif [[ "$mode" == mirror-maintainerr ]]; then
   mode=mirror
-  mirror_manifest=scripts/config/harbor-media-backup-images.json
+  mirror_manifest=scripts/config/harbor-maintainerr-images.json
 elif [[ "$mode" == mirror-cleanuparr ]]; then
   mode=mirror
   mirror_manifest=scripts/config/harbor-cleanuparr-images.json
@@ -143,8 +142,10 @@ fi
 repository_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$repository_root"
 [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
-if "$cordium_publication"; then
-  bash scripts/ci/cordium-publication-source.sh
+if [[ "$mode" == mirror ]]; then
+  mirror_scope="${1#mirror-}"
+  [[ "$1" == mirror ]] && mirror_scope=all
+  bash scripts/ci/harbor-publication-source.sh "$mirror_scope"
 else
   [[ "$(git ls-remote https://github.com/Stuhlmuller/homelab.git refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
 fi
@@ -160,6 +161,13 @@ fi
 # Validate the mirror inventory before installing credentials or contacting AWS.
 if [[ "$mode" == mirror ]]; then
   manifest="$mirror_manifest"
+  batch="${HARBOR_MIRROR_BATCH:-}"
+  case "$batch" in
+    "") ;; # Existing callers process their entire inventory.
+    scope) [[ "$mirror_scope" != all ]] || exit 2 ;;
+    [0-7]) [[ "$mirror_scope" == all ]] || exit 2 ;;
+    *) exit 2 ;;
+  esac
   jq --exit-status '
     (keys == ["images"]) and
     (.images | type == "array" and length > 0 and length <= 1000) and
@@ -200,8 +208,8 @@ if [[ "$mode" == mirror ]]; then
   if [[ "$manifest" == scripts/config/harbor-affine-images.json ]]; then
     jq --exit-status '.images == [{"source":"ghcr.io/toeverything/affine@sha256:b649f5ce2384ffdf13c23bccf81d759e15973d59d0b0058af65d895a84373099"}]' "$manifest" >/dev/null
   fi
-  if [[ "$manifest" == scripts/config/harbor-media-backup-images.json ]]; then
-    jq --exit-status '.images == [{"source":"docker.io/library/busybox:1.38.0-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6"},{"source":"docker.io/restic/restic:0.19.1@sha256:136600b6ff6843d61d355f7f71f460a166429f35de6fd11b568fece3c9a4d510"},{"source":"ghcr.io/maintainerr/maintainerr:3.33.0@sha256:124b53cfec9c17dae03a69243b0a2e7b6de740150112b5210b784ce8fa0a2852"},{"source":"public.ecr.aws/rolesanywhere/credential-helper:latest@sha256:8f366a68499d06097d0ddb78f882298f17997eeb7171fc3f5e59ebc8c58ec46a"}]' "$manifest" >/dev/null
+  if [[ "$manifest" == scripts/config/harbor-maintainerr-images.json ]]; then
+    jq --exit-status '.images == [{"source":"docker.io/library/busybox:1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e"},{"source":"ghcr.io/maintainerr/maintainerr:3.33.0@sha256:124b53cfec9c17dae03a69243b0a2e7b6de740150112b5210b784ce8fa0a2852"}]' "$manifest" >/dev/null
   fi
   if [[ "$manifest" == scripts/config/harbor-cleanuparr-images.json ]]; then
     jq --exit-status '.images == [{"source":"ghcr.io/cleanuparr/cleanuparr:2.11.3@sha256:cdfeff21366be8a1018b90af9e98467f555ace2b738a5a50961546bdf673c1f5"}]' "$manifest" >/dev/null
@@ -255,7 +263,17 @@ fi
 if [[ "$mode" == publish ]]; then
   : "${GITHUB_OUTPUT:?GITHUB_OUTPUT must be set by GitHub Actions}"
 fi
-if "$tailnet_https"; then
+if "$tailnet_kubernetes"; then
+  case "$1" in
+    publish) publisher_workflow=nofx-images ;;
+    publish-deluge-vpn) publisher_workflow=deluge-vpn-image ;;
+    publish-harbor-core) publisher_workflow=harbor-core-images ;;
+    publish-openclaw-enterprise) publisher_workflow=openclaw-enterprise-images ;;
+    *) exit 2 ;;
+  esac
+  [[ "${GITHUB_WORKFLOW_REF:-}" == "Stuhlmuller/homelab/.github/workflows/$publisher_workflow.yml@refs/heads/main" ]]
+  [[ ! -e "$HOME/.kube/config" ]]
+elif "$tailnet_https"; then
   [[ "$mode" == mirror && "${GITHUB_EVENT_NAME:-}" == workflow_dispatch &&
      "${GITHUB_WORKFLOW_REF:-}" == Stuhlmuller/homelab/.github/workflows/harbor-mirror.yml@refs/heads/main ]] || exit 2
 else
@@ -358,11 +376,27 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-# Reuse the declared clientless Octelium Kubernetes CI lane. Kubernetes streams
+if [[ "$mode" == mirror ]]; then
+  # Materialize the work list so a failed read or empty part cannot earn a receipt.
+  if [[ "$batch" =~ ^[0-7]$ ]]; then
+    jq -er --argjson batch "$batch" '
+      .images | to_entries[] | select(.key % 8 == $batch) | .value.source
+    ' "$manifest" >"$scratch/expected-sources"
+  else
+    jq -er '.images[].source' "$manifest" >"$scratch/expected-sources"
+  fi
+fi
+
+# Use the scoped Kubernetes API for private builds. Kubernetes streams
 # carry image uploads, avoiding the public HTTP Tunnel's request-size limit.
 if ! "$tailnet_https"; then
   kubeconfig_added=true
-  bash scripts/ci/install-kubeconfig.sh
+  if "$tailnet_kubernetes"; then
+    bash scripts/ci/install-kubeconfig.sh --tailscale
+    python3 -I scripts/ci/tailscale-access-check.py apply
+  else
+    bash scripts/ci/install-kubeconfig.sh
+  fi
   kubectl --request-timeout=15s version >/dev/null
   cp "$(command -v kubectl)" "$scratch/kubectl"
   chmod 700 "$scratch/kubectl"
@@ -494,6 +528,21 @@ if [[ "$mode" == mirror ]]; then
         { ! grep -Eiq 'HTTP status|status code' "$scratch/mirror-error" &&
           grep -Eiq 'connection refused|connection reset|unexpected EOF|TLS handshake timeout|i/o timeout|context deadline exceeded|stream error: stream ID [0-9]+; INTERNAL_ERROR; received from peer' "$scratch/mirror-error"; }; }
   }
+  mirror_lookup_digest() {
+    local attempt read_status
+    for attempt in 1 2 3; do
+      if skopeo inspect --raw --authfile "$scratch/mirror-pull-auth.json" \
+        "docker://${artifact_ref}" >"$scratch/manifest.json" 2>"$scratch/mirror-error"; then
+        return 0
+      else
+        read_status=$?
+      fi
+      if [[ "$attempt" == 3 ]] || ! mirror_retryable_read_error; then
+        return "$read_status"
+      fi
+      sleep "$attempt"
+    done
+  }
   mirror_copy_from_upstream() {
     local publisher_config="$scratch/regctl-publisher.json"
     if [[ "$source_repository" == ghcr.io/home-assistant/home-assistant ]]; then
@@ -601,8 +650,7 @@ if [[ "$mode" == mirror ]]; then
       # This scope retags only an existing, completely readable Harbor artifact.
       artifact_ref="${destination}@${source_digest}"
     fi
-    if skopeo inspect --raw --authfile "$scratch/mirror-pull-auth.json" \
-      "docker://${artifact_ref}" >"$scratch/manifest.json" 2>"$scratch/mirror-error"; then
+    if mirror_lookup_digest; then
       : # Resume only after checking the exact bytes below.
     else
       lookup_status=$?
@@ -741,8 +789,10 @@ if [[ "$mode" == mirror ]]; then
       mirror_alias "$tag"
     fi
     printf '%s:%s@%s\n' "$destination" "$tag" "$source_digest" >>"$scratch/verified-digests"
-  done < <(jq --raw-output '.images[].source' "$manifest")
+    printf '%s\n' "$source" >>"$scratch/verified-sources"
+  done <"$scratch/expected-sources"
   mirror_phase="acceptance"
+  cmp "$scratch/expected-sources" "$scratch/verified-sources"
   cat "$scratch/verified-digests" >>"${GITHUB_STEP_SUMMARY:?GITHUB_STEP_SUMMARY is required}"
   exit 0
 fi

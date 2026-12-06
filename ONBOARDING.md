@@ -52,7 +52,7 @@ canonical Kubernetes API endpoint or Talos endpoint for new work.
 
 Read-only discovery on 2026-10-10 confirmed the service-account issuer and
 JWKS URL use `https://10.1.0.199:6443`. Keep
-`.talos/patches/controlplane-service-account-issuer.yaml` in the desired Talos
+`clusters/homelab/talos/patches/controlplane-service-account-issuer.yaml` in the desired Talos
 configuration so rebuilds preserve that endpoint. See
 `docs/talos-control-plane-maintenance.md` for verification and recovery.
 
@@ -347,7 +347,7 @@ Render a per-node config:
 
 ```sh
 talosctl machineconfig patch .talos/worker.yaml \
-  --patch @.talos/patches/worker-zimaboard-2.yaml \
+  --patch @clusters/homelab/talos/patches/worker-zimaboard-2.yaml \
   --output /private/tmp/worker-zimaboard-2.yaml
 ```
 
@@ -371,35 +371,8 @@ change-specific validation:
 
 ## Argo CD Bootstrap
 
-Argo CD is bootstrapped through one Terragrunt stack:
-
-```sh
-cd IaC
-terragrunt stack generate
-cd bootstrap/argocd
-terragrunt apply
-```
-
-Use `docs/argocd-bootstrap.md` for the full runbook, validation sequence,
-handoff rules, rollback path, and recovery notes. The initial bootstrap installs
-Argo CD in the `argocd` namespace, keeps the service internal, and creates the
-`argocd-self-management` Application with repository-defined automated prune
-and self-heal. Argo CD SSO is configured through bundled Dex with an upstream
-OIDC connector. The connector reads its settings from an External Secrets
-Operator-managed Kubernetes Secret backed by AWS Systems Manager Parameter
-Store paths under `/homelab/argocd/oidc`.
-
-Quick recovery summary:
-
-- Missing CRDs: fix the Helm release before retrying Application registration.
-- Bad repo path or target revision: correct repository desired state and
-  reapply the same Terragrunt stack.
-- Missing credentials: inject them through CI/CD or an external secret path; do
-  not commit tokens or kubeconfigs.
-- Partial install: capture read-only state, fix or revert repository code, and
-  reapply the reviewed state.
-- Emergency recovery follows the same code-first rule: commit and validate
-  desired state before applying through the declared recovery path.
+The [Argo CD bootstrap runbook](docs/argocd-bootstrap.md) covers the
+Terragrunt plan and apply, GitOps registration, Dex SSO, and recovery.
 
 ## Argo CD Application Onboarding
 

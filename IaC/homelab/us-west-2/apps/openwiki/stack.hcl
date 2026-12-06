@@ -4,5 +4,6 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
+  metadata     = { finalizers = ["resources-finalizer.argocd.argoproj.io"] }
   dependencies = ["../../octelium-public/argocd"]
 }

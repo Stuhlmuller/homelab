@@ -154,24 +154,25 @@ persistence:
           - path: /bootstrap
             readOnly: true
   sonarr-config:
-    # Whole claims avoid Talos kubelet's isolated hostPath subPath resolution.
     # Only the configure init container can read either source config claim.
     enabled: true
     type: persistentVolumeClaim
-    existingClaim: sonarr-config-local
+    existingClaim: sonarr-config-qnap
     advancedMounts:
       bazarr:
         configure:
           - path: /arr/sonarr
+            subPath: active
             readOnly: true
   radarr-config:
     enabled: true
     type: persistentVolumeClaim
-    existingClaim: radarr-config-local
+    existingClaim: radarr-config-qnap
     advancedMounts:
       bazarr:
         configure:
           - path: /arr/radarr
+            subPath: active
             readOnly: true
   television:
     enabled: true

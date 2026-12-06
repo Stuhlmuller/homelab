@@ -19,3 +19,20 @@ spec:
   storageClassName: multica-runtime-local
   volumeMode: Filesystem
   volumeName: multica-runtime-local
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: multica-workspaces-qnap
+  namespace: ai
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+  storageClassName: nfs-default
+  volumeMode: Filesystem

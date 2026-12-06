@@ -18,8 +18,6 @@ sources:
     resource: repo://clusters/homelab/apps/n8n/values.yaml
   - id: openwiki-source-d190dbce4c50934f34b78ce1
     resource: repo://clusters/homelab/apps/nofx/networkpolicy.yaml
-  - id: openwiki-source-c6350999c9f74bf0f53f9005
-    resource: repo://clusters/homelab/apps/octelium-cluster/console-redirect.yaml
   - id: openwiki-source-eb9ba8868bbd263b0cd40e71
     resource: repo://clusters/homelab/apps/octelium-public/configmap.yaml
   - id: openwiki-source-92921fc2790f07b9b1a48bd3
@@ -43,7 +41,7 @@ sources:
   - id: openwiki-source-ac4e5166b14da067a9c57d03
     resource: repo://clusters/homelab/apps/traefik/networkpolicy.yaml
   - id: openwiki-source-e26a7307e86732ce7e6a34b6
-    resource: repo://clusters/homelab/apps/traefik/routes.yaml
+    resource: repo://clusters/homelab/apps/traefik/route-config/routes.yaml
   - id: openwiki-source-cc574ebd8a3bf817cd4a4c4b
     resource: repo://clusters/homelab/apps/traefik/values.yaml
   - id: openwiki-source-c071f0a75793c76e7f880496
@@ -84,15 +82,34 @@ verified:
 
 # Tailnet And App Ingress
 
+The [native ingress retirement](../../clusters/homelab/apps/traefik/CUTOVER.md#octelium-native-ingress-retirement)
+withdraws private Octelium and Cordium control names and the dedicated Istio
+API gateway after their consumers move. Shared ingress uses independent
+backends and remains covered by the route fixtures.
+
 The staged migration declares Traefik as the reverse proxy for private
 application URLs. Fleet devices and administrators use the Tailscale mesh;
-Fleet has no Funnel route. Octelium remains for Cordium and its required portal,
-API and console. Existing DNS and Cloudflare transport remain until cutover
-acceptance; foundation source alone does not establish deployed traffic changes.
+Fleet has no Funnel route. The Octelium-only portal, API and console retire
+after their Cordium and CI consumers move.
+
+The [shared public connector](../../clusters/homelab/apps/public-tunnel/README.md)
+serves the retained routes with two replicas following the native DNS cutover.
+It keeps the existing tunnel identity, Istio origins and route restrictions for
+Mastodon federation, Fleet, and the n8n and Policy Bot public webhooks. The
+shared Bazel cache runs in `public-tunnel`. OpenWiki keeps its configured origin
+and stays unpublished in public DNS.
+
+<!-- uptime-kuma-retired: octelium-public -->
+
+The `octelium-public` Application preserves its namespace while existing
+Terragrunt dependencies are rewired. The retired connector, runtime
+credentials, and duplicate Bazel cache have been removed. Kuma keeps the
+paused monitor history. Private application URLs continue to route through
+Traefik.
 
 Canonical desired state and validation:
 [Traefik README](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/traefik/README.md),
-[route inventory](../../clusters/homelab/apps/traefik/routes.yaml), and
+[route inventory](../../clusters/homelab/apps/traefik/route-config/routes.yaml), and
 [Tailscale provider runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/IaC/terragrunt-catalog/modules/tailscale-access/README.md).
 The [ingress runbook](../../docs/networking-tailnet-ingress.md) describes the
 phase 2a source and the separate external DNS and later CI cutover gates.

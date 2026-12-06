@@ -7,6 +7,18 @@ metadata:
     app.kubernetes.io/name: affine
     app.kubernetes.io/part-of: homelab-productivity
 data:
+  migration-exit.cjs: |
+    const { resolve } = require('node:path');
+
+    // The 0.27.0 CLI records a terminal error in exitCode. Open runtime
+    // connections can otherwise keep the failed init container running.
+    if (process.env.SERVER_FLAVOR === 'script' &&
+        process.argv[1] === resolve('dist/main.js') &&
+        process.argv.length === 3 && process.argv[2] === 'run') {
+      setInterval(() => {
+        if (process.exitCode === 1) process.exit(1);
+      }, 1000).unref();
+    }
   config.json: |
     {
       "$schema": "https://github.com/toeverything/AFFiNE/releases/download/v0.27.0/config.schema.json",

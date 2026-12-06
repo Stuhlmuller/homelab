@@ -35,14 +35,18 @@ generate "aws_provider" {
   if_exists = "overwrite_terragrunt"
   contents  = <<EOF
 provider "aws" {
-  region = "${read_terragrunt_config(find_in_parent_folders("root.hcl")).locals.aws_region}"
+  region = "${local.root_config.locals.aws_region}"
 }
 EOF
 }
 
+locals {
+  root_config = read_terragrunt_config(find_in_parent_folders("root.hcl"))
+  policy      = file("${dirname(find_in_parent_folders("root.hcl"))}/../scripts/config/tailscale-policy.json")
+}
+
 inputs = {
-  aws_region = read_terragrunt_config(find_in_parent_folders("root.hcl")).locals.aws_region
   # Generation 2 exists in encrypted state since 2026-10-14 UTC; rotate 60 days after provider creation.
   ci_key_generation = 2
-  policy            = file("${dirname(find_in_parent_folders("root.hcl"))}/../scripts/config/tailscale-policy.json")
+  policy            = local.policy
 }

@@ -313,6 +313,77 @@ terragrunt_retired_argocd_app_path() {
   printf '%s\n' "$unit"
 }
 
+# Bind legacy children to their native owners before Argo cascades the app.
+# The saved Application-only plan has already been validated at this point.
+terragrunt_media_owner_patches() {
+  jq -ce '
+    def tracked($id): .metadata.annotations["argocd.argoproj.io/tracking-id"] == $id;
+    def patch($object; $owner):
+      ($object.metadata.ownerReferences // []) as $refs |
+      if ($object.metadata.uid // "") == "" or ($object.metadata.resourceVersion // "") == ""
+        or ($owner.metadata.uid // "") == "" then error("missing resource identity")
+      elif ($refs | length) == 1 and $refs[0].uid == $owner.metadata.uid
+        and $refs[0].name == $owner.metadata.name and $refs[0].kind == $owner.kind then empty
+      elif $refs != [] then error("foreign owner")
+      else {resource: ($object.kind + "/" + $object.metadata.name), patch: [
+        {op:"test",path:"/metadata/uid",value:$object.metadata.uid},
+        {op:"test",path:"/metadata/resourceVersion",value:$object.metadata.resourceVersion},
+        {op:"add",path:"/metadata/ownerReferences",value:[
+          ($owner | {apiVersion,kind,name:.metadata.name,uid:.metadata.uid})]}]} end;
+    .cron as $c | .cert as $t |
+    if ($c | tracked("media-backup:batch/CronJob:media/media-cloud-backup") | not)
+      or ($t | tracked("media-backup:cert-manager.io/Certificate:media/media-restic") | not)
+      or $c.spec.suspend != true or (($c.status.active // []) | length) != 0
+      or $t.spec.secretName != "media-restic" or $t.spec.issuerRef.name != "media-backup"
+      then error("unexpected media owners or active scheduler") else . end |
+    $c.spec.jobTemplate.spec.template.spec.containers[0].image as $image |
+    [.jobs.items[] |
+      if (.metadata.namespace != "media" or .metadata.labels["app.kubernetes.io/name"] != "media-backup"
+        or .metadata.labels["app.kubernetes.io/part-of"] != "homelab-media"
+        or (.spec.template.spec.containers | length) != 1
+        or .spec.template.spec.containers[0].image != $image
+        or .spec.template.spec.containers[0].command[:3] != ["/tools/busybox","sh","/script/backup.sh"]
+        or (.spec.template.spec.containers[0].command | length) != 4
+        or (.spec.template.spec.containers[0].command[3] | IN("initialize","verify","backup","probe") | not)
+        or (any(.status.conditions[]?; .status=="True" and (.type=="Complete" or .type=="Failed")) | not))
+        then error("unexpected or unfinished media Job") else patch(.; $c) end] +
+    [.leaf | select(. != null) |
+      if (.metadata.namespace != "media" or .metadata.name != "media-restic"
+        or .type != "kubernetes.io/tls" or .metadata.annotations["cert-manager.io/certificate-name"] != $t.metadata.name
+        or .metadata.annotations["cert-manager.io/issuer-name"] != $t.spec.issuerRef.name)
+        then error("unexpected leaf Secret") else patch(.; $t) end]'
+}
+
+terragrunt_reconcile_media_owners() {
+  local app cron cert jobs leaf patches entry account location
+  account="$(aws sts get-caller-identity --region us-east-1 --query Account --output text)" || return 1
+  if [[ "$account" != 716182248480 ]]; then
+    echo "Unexpected AWS account for media retirement." >&2
+    return 1
+  fi
+  if location="$(aws s3api get-bucket-location --region us-east-1 --expected-bucket-owner "$account" \
+    --bucket homelab-media-backups-716182248480-us-east-1 2>&1)" || [[ "$location" != *"(NoSuchBucket)"* ]]; then
+    echo "Media retirement requires verified absence of the dedicated bucket: $location" >&2
+    return 1
+  fi
+  app="$(kubectl -n argocd get application media-backup --ignore-not-found -o name)" || return 1
+  if [[ -z "$app" ]]; then
+    return 0
+  fi
+  cron="$(kubectl -n media get cronjob media-cloud-backup -o json)" || return 1
+  cert="$(kubectl -n media get certificate media-restic -o json)" || return 1
+  jobs="$(kubectl -n media get jobs -l app.kubernetes.io/name=media-backup -o json)" || return 1
+  # Send only the certificate metadata and Secret type to the ownership check.
+  leaf="$(kubectl -n media get secret media-restic --ignore-not-found -o json |
+    jq -c '{kind,type,metadata:(.metadata | {name,namespace,uid,resourceVersion,annotations,ownerReferences})}')" || return 1
+  patches="$(printf '%s\n' "$cron" "$cert" "$jobs" "${leaf:-null}" |
+    jq -sc '{cron:.[0],cert:.[1],jobs:.[2],leaf:.[3]}' | terragrunt_media_owner_patches)" || return 1
+  while read -r entry; do
+    [[ -n "$entry" ]] || continue
+    kubectl -n media patch "$(jq -r .resource <<<"$entry")" --type=json -p "$(jq -c .patch <<<"$entry")" -o name || return 1
+  done < <(jq -c '.[]' <<<"$patches")
+}
+
 terragrunt_kiali_teardown_complete() {
   local remaining
   if ! remaining="$(kubectl --request-timeout=15s -n monitoring get \
@@ -326,12 +397,90 @@ terragrunt_kiali_teardown_complete() {
   fi
 }
 
+terragrunt_app_requires_explicit_retirement() {
+  case "$1" in
+    cordium|octelium|octelium-enterprise|octelium-cluster|octelium-storage|octelium-public) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+terragrunt_retirement_dependencies_absent() {
+  local app="$1"
+  local remaining
+  local -a prerequisites
+  case "$app" in
+    cordium) prerequisites=(cordium-bootstrap) ;;
+    octelium-cluster) prerequisites=(cordium octelium octelium-enterprise) ;;
+    octelium-enterprise) prerequisites=(cordium) ;;
+    octelium-storage) prerequisites=(octelium-cluster octelium-enterprise) ;;
+    *) return 0 ;;
+  esac
+  if ! remaining="$(kubectl --request-timeout=15s -n argocd get applications "${prerequisites[@]}" --ignore-not-found -o name)" ||
+    [[ -n "$remaining" ]]; then
+    echo "Retirement of $app requires completed foreground deletion of: ${prerequisites[*]}." >&2
+    return 1
+  fi
+  if [[ "$app" == octelium-storage ]]; then
+    if ! remaining="$(kubectl --request-timeout=15s get namespace octelium --ignore-not-found -o name)" ||
+      [[ -n "$remaining" ]]; then
+      echo "Octelium storage retirement requires the native namespace to be absent." >&2
+      return 1
+    fi
+  fi
+}
+
+terragrunt_retirement_storage_preserved() {
+  local app="$1"
+  local namespace claims
+  case "$app" in
+    cordium)
+      if ! kubectl --request-timeout=15s get namespace cordium -o json | jq -e '
+        .kind == "Namespace" and .metadata.name == "cordium" and
+        .metadata.deletionTimestamp == null and
+        ((.metadata.annotations["argocd.argoproj.io/sync-options"] // "") | split(",") |
+          index("Delete=false") != null and index("Prune=false") != null)
+      ' >/dev/null ||
+        ! kubectl --request-timeout=15s -n cordium get pvc -o json | jq -e '
+        (.items | type) == "array" and
+        all(.items[]; .metadata.namespace == "cordium" and
+          .metadata.deletionTimestamp == null and ((.metadata.ownerReferences // []) | length) == 0 and
+          ((.metadata.annotations["argocd.argoproj.io/tracking-id"] // "") | startswith("cordium:") | not))
+      ' >/dev/null; then
+        echo "Cordium retirement requires a retained namespace and claims independent of the Application cascade." >&2
+        return 1
+      fi
+      return 0
+      ;;
+    octelium-enterprise|octelium-cluster) namespace=octelium ;;
+    octelium-storage) namespace=octelium-storage ;;
+    *) return 0 ;;
+  esac
+
+  if ! claims="$(kubectl --request-timeout=15s -n "$namespace" get pvc -o json)" ||
+    ! kubectl --request-timeout=15s get pv -o json | jq -e --arg namespace "$namespace" --argjson claims "$claims" '
+    (.items | type) == "array" and ($claims.items | type) == "array" and
+    ([.items[] | select(.spec.claimRef.namespace == $namespace)] as $volumes |
+      all($volumes[]; .metadata.deletionTimestamp == null and .spec.persistentVolumeReclaimPolicy == "Retain") and
+      all($claims.items[]; . as $claim |
+        $claim.metadata.namespace == $namespace and
+        (if ($claim.spec.volumeName // "") == "" then $claim.status.phase != "Bound"
+         else ($claim.metadata.uid // "") != "" and
+           any($volumes[]; .metadata.name == $claim.spec.volumeName and
+             .spec.claimRef.name == $claim.metadata.name and .spec.claimRef.uid == $claim.metadata.uid)
+         end)))
+  ' >/dev/null; then
+    echo "Octelium retirement requires verified Retain volumes for ${namespace}." >&2
+    return 1
+  fi
+}
+
 terragrunt_retired_argocd_app_plan() {
   local app="$1"
   local live_app="$2"
   local plan="$3"
+  local require_empty="${4:-false}"
 
-  jq -e --arg app "$app" --argjson live "$live_app" '
+  jq -e --arg app "$app" --argjson live "$live_app" --argjson require_empty "$require_empty" '
     def identity:
       .apiVersion == "argoproj.io/v1alpha1" and .kind == "Application" and
       .metadata.namespace == "argocd" and .metadata.name == $app;
@@ -341,6 +490,7 @@ terragrunt_retired_argocd_app_plan() {
     .resource_changes // [] |
     if length == 0 then
       $live == null
+    elif $require_empty then false
     else
       length == 1 and
       (.[0] |

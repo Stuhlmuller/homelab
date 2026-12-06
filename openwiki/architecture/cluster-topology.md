@@ -174,6 +174,22 @@ Talos on `zimaboard-1` does not expose AppArmor enforcement, so repo-owned
 support Pods use RuntimeDefault seccomp and explicitly request an unconfined
 AppArmor profile to clear stale server-side-applied defaults.
 
+### Acer rollout capacity
+
+The Acer request changes are based on 15 days of cumulative cgroup memory
+peaks. They project 2,024 MiB of scheduler relief, including 176 MiB of
+recurring backup reservations. Fleet's database preparation init request
+still determines its effective Pod request. The Mastodon restore reservation
+keeps its current request while the protected release preflight awaits a
+fresh successful restore.
+
+The affected movable serving Pods stay assigned to Acer. The request changes
+do not lower memory limits. The shared ztunnel and Multus DaemonSets preserve
+their non-surging rollout policies. Check the native Octelium endpoints before
+rolling their single-replica fallbacks and verify backup execution and LiteLLM
+rollout headroom after reconciliation. See the
+[capacity measurements and trial budgets](https://github.com/Stuhlmuller/homelab/issues/793).
+
 ### October 17 Cordium capacity preparation
 
 Acer's measured allocatable memory was 15,260.7 MiB against 14,483 MiB of
@@ -286,6 +302,12 @@ their required digest-pinned managed sidecars; Cordium gets a bounded writable
 the measured Auth API and admin API managed containers, which request 384 MiB
 and are capped at 512 MiB.
 
+During retirement, the AFFiNE and Argo CD fallback proxies run on
+`zimaboard-0` to free 128 MiB of requested memory on `acer` for LiteLLM
+rollouts. Their native proxies stay on `zimaboard-1` and serve while each
+fallback reschedules. Both Services keep their existing selectors. The canary inventory excludes
+these two fallbacks when measuring evacuation of `zimaboard-0`.
+
 The 24 temporary service-proxy Pods intentionally use only the primary
 Kubernetes network. The ingress Envoy resolves their existing Kubernetes
 Services, and Vigil listens on all Pod interfaces. Attaching Octelium's
@@ -343,6 +365,14 @@ and addresses the version-independent condition in
 It cannot revive an unreachable kubelet; the NotReady workers still require an
 operator reboot or physical recovery before GitOps can roll out this hardening.
 
+The Multus installer and daemon pull the same digest from upstream GHCR.
+Harbor Core needs Multus to create a pod, so pulling the CNI from Harbor can
+stall recovery even when the image layers are already cached. The Cilium
+coexistence trial installs the declared Multus manifest and checks both
+admitted image references before waiting for the DaemonSet. After a rollout,
+verify four Ready Multus pods, the Harbor registry authentication challenge,
+and ready Octelium service proxy endpoints.
+
 ## Staged Cilium Migration
 
 The [platform-cilium Terragrunt stack](../../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)
@@ -351,7 +381,20 @@ declares the Cilium 1.20.5 Argo CD Application in `kube-system`, after
 preserve Flannel, Multus, and kube-proxy and leave Cilium policy enforcement
 off. The standalone node migration manifest is outside the Application's
 sources. Use the [Cilium rollout checkpoints](../../clusters/homelab/platform/cilium/README.md#rollout-checkpoints)
-to qualify live activation and node cutover separately.
+to qualify live activation and node cutover separately. The protected route
+preflight runs in the existing Cilium migration workflow. It uses the
+scoped production Tailscale CI identity for Kubernetes and authenticates
+directly to the Talos control plane over the verified Tailscale subnet route.
+It keeps revision-bound route evidence in a private receipt.
+
+The protected Cilium run on December 3 stopped at `tailnet-subnet-peer`.
+The approved subnet router was online, but the CI runner received no primary
+subnet route. The live Tailnet policy lacked the four declared Talos host
+aliases and their CI grant. Whole-policy reconciliation would apply additional
+grant changes. Review the live-to-declared policy diff before reconciling the
+CI subnet access and rerunning preflight. The preceding run stopped at the
+same check. [Current run](https://github.com/Stuhlmuller/homelab/actions/runs/47077371225)
+and [preceding run](https://github.com/Stuhlmuller/homelab/actions/runs/47049200002).
 
 ## Canonical Endpoints
 
@@ -406,14 +449,33 @@ AdGuard is placed away from `zimaboard-2` to reserve memory for the planned
 Cilium agent and Envoy. Its NFS-backed work volume permits rescheduling to
 another eligible node. Verify the tailnet DNS path after rescheduling.
 
+## Harbor Startup Dependencies
+
+[CoreDNS](../../clusters/homelab/platform/dns/coredns-deployment.yaml),
+[External Secrets](../../clusters/homelab/apps/external-secrets/values.yaml),
+[cert-manager](../../clusters/homelab/apps/cert-manager/values-v1.20.3.yaml),
+and the [NFS provisioner](../../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)
+use upstream digest pins. Harbor needs them to resolve cluster service names,
+read secrets, issue certificates, and provision new NFS claims on a cold
+installation. A bound NFS claim mounts without waiting for the provisioner.
+
+Traefik's registry listener uses the Istio ambient dataplane. Its
+[Istio control plane and CNI](../../IaC/homelab/us-west-2/apps/istio/stack.hcl),
+the [Tailscale operator and generated proxies](../../clusters/homelab/apps/tailscale/values.yaml),
+and the [tailnet DNS resolver](../../IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl)
+also use upstream pins. Argo CD fetches the resolver chart by its reviewed
+Codeberg OCI digest, so the tailnet publisher route can be rebuilt while
+Harbor is offline. See [image mirroring](../../docs/harbor-image-mirroring.md)
+for the remaining bootstrap image and rollout checks.
+
 ## Source Files
 
 - `ONBOARDING.md`
 - `docs/talos-control-plane-maintenance.md`
-- `.talos/patches/controlplane-kubernetes-api-san.yaml`
-- `.talos/patches/controlplane-octelium-talos-api.yaml`
-- `.talos/patches/controlplane-service-account-issuer.yaml`
-- `.talos/patches/worker-zimaboard-2.yaml`
+- `clusters/homelab/talos/patches/controlplane-kubernetes-api-san.yaml`
+- `clusters/homelab/talos/patches/controlplane-octelium-talos-api.yaml`
+- `clusters/homelab/talos/patches/controlplane-service-account-issuer.yaml`
+- `clusters/homelab/talos/patches/worker-zimaboard-2.yaml`
 - `clusters/homelab/platform/multus`
 - [Cilium migration trial](../../clusters/homelab/platform/cilium/README.md)
 

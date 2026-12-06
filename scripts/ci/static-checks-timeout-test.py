@@ -24,6 +24,7 @@ class Timeout(unittest.TestCase):
                          "IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl"):
                 shutil.copyfile(ROOT / name, root / name)
             for name in ("nix-cache-signature-test.py", "openclaw-retirement-test.py",
+                         "affine-migration-exit-test.py",
                          "argocd-command-params-check.sh",
                          "cordium-genesis-recovery-test.py",
                          "openclaw-retirement-status-test.py",
@@ -55,6 +56,7 @@ class Timeout(unittest.TestCase):
                          "renovate-acceptance-final-report-test.py",
                          "renovate-acceptance-ledger-cleanup-test.py",
                          "tailnet-dns-test.py",
+                         "public-tunnel-connector-test.py",
                          "codex-cloud-signer-test.py",
                          "codex-cloud-signer-manifest-test.py",
                          "openclaw-enterprise-foundation-test.py",

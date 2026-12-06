@@ -106,7 +106,10 @@ deny contains msg if {
 
 deny contains msg if {
 	live_homelab_workflow
+	not approved_cilium_route_preflight
 	not approved_tailnet_harbor_mirror
+	not approved_tailnet_kubernetes_workflow
+	not approved_tailnet_harbor_publishers
 	not workflow_step_env_has("OCTELIUM_AUTH_TOKEN")
 	name := object.get(input, "name", "<unnamed workflow>")
 	msg := sprintf("workflow %q touches live homelab access but does not provide an Octelium clientless access token", [name])
@@ -114,7 +117,10 @@ deny contains msg if {
 
 deny contains msg if {
 	live_homelab_workflow
+	not approved_cilium_route_preflight
 	not approved_tailnet_harbor_mirror
+	not approved_tailnet_kubernetes_workflow
+	not approved_tailnet_harbor_publishers
 	value := workflow_env_value("KUBE_API_SERVER_URL")
 	value != "https://kubernetes-api-ci.stinkyboi.com"
 	name := object.get(input, "name", "<unnamed workflow>")
@@ -254,7 +260,7 @@ approved_platform_maintenance if {
 	static := input.jobs["static-policy"]
 	count(object.keys(static)) == 4
 	static.name == "Validate Platform Stage Source"
-	static.permissions == {"contents": "read"}
+	static.permissions == {"actions": "read", "contents": "read"}
 	static["runs-on"] == "ubuntu-24.04"
 	count(static.steps) == 4
 	count(object.keys(static.steps[0])) == 3
@@ -263,7 +269,8 @@ approved_platform_maintenance if {
 	trim(static.steps[0].run, "\n") == platform_maintenance_dispatch_check
 	static.steps[1] == platform_maintenance_static_checkout
 	static.steps[2] == platform_maintenance_install_nix
-	count(object.keys(static.steps[3])) == 2
+	count(object.keys(static.steps[3])) == 3
+	static.steps[3].env == platform_maintenance_static_env
 	static.steps[3].name == "Run Static Checks"
 	trim(static.steps[3].run, "\n") == platform_maintenance_static_checks
 	job := input.jobs.maintenance
@@ -342,10 +349,15 @@ if [ "$RUN_STAGE" = ownership-approve ]; then
   test "$GITHUB_RUN_ATTEMPT" = 1
 fi`
 
-platform_maintenance_static_checks := `git fetch --no-tags origin main
-cache_policy="${RUNNER_TEMP}/nix-cache-policy.json"
-git show origin/main:scripts/config/nix-cache.json >"$cache_policy"
-bash scripts/ci/nix-checks.sh --policy "$cache_policy"
+platform_maintenance_static_env := {"GH_TOKEN": "${{ github.token }}", "RUN_STAGE": "${{ inputs.stage }}"}
+
+platform_maintenance_static_checks := `if [[ "$RUN_STAGE" != cilium-route-preflight ]] ||
+  ! bash scripts/ci/reuse-main-offline-validation.sh; then
+  git fetch --no-tags origin main
+  cache_policy="${RUNNER_TEMP}/nix-cache-policy.json"
+  git show origin/main:scripts/config/nix-cache.json >"$cache_policy"
+  bash scripts/ci/nix-checks.sh --policy "$cache_policy"
+fi
 nix develop --command bash scripts/ci/static-checks.sh --offline-verified
 nix develop --command python3 -I scripts/ci/platform-maintenance-stage-test.py`
 
@@ -376,7 +388,7 @@ if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
 set -euo pipefail
 umask 077
 talosctl version --client >/dev/null
-sha256sum --check --status <<<'6b9fb14b5f2450c9f6209f48f5dc6f8bc93d29cdad104a26b092e83be46dd35c  scripts/ci/platform-maintenance-stage.sh'
+sha256sum --check --status <<<'736c7a5154846d7312755f87142e6dd8f14a690bf1cb204e5a876269a27d7586  scripts/ci/platform-maintenance-stage.sh'
 bash scripts/ci/platform-maintenance-stage.sh
 EOF
 then
@@ -453,7 +465,7 @@ fi`)
 	contains(step.run, `if [[ "$RUN_STAGE" == network-preflight ]]; then
   printf '%s\n' network-source >"$OPENCLAW_PHASE_FILE"
 fi`)
-	contains(step.run, concat("", [`sha256sum --check --status <<<'fac3034c426bd1539fee8cad06cb838e9b55681784d6eadd12fda30ea79a63fa  scripts/ci/openclaw-enterprise-operations.sh'`, "\n", `sha256sum --check --status <<<'24e540b78832995a011f37441701dc98167dc905fafb391c098d43e6db41e278  scripts/ci/openclaw-legacy-netns-preflight.py'`, "\n", `sha256sum --check --status <<<'71dffb033928d510d91a252b056ce540c8a377314b44dafb2b732d6fa8822d79  scripts/ci/openclaw-enterprise-upload.py'`, "\n", `sha256sum --check --status <<<'c32a6d36d561e9f3903193aae0bbbea0db66ee4bb19aa146be20ec55605a6708  scripts/ci/openclaw-enterprise-download.py'`, "\n", `sha256sum --check --status <<<'be00c82ecc835d07b2a0da4b002ec075d81e998a6bf98a643269e89d218b3a59  scripts/openclaw-discord-offline-cache.py'`, "\n", `sha256sum --check --status <<<'97c41edc52cc7370f97433824f3d9211e9f1ae8497e52a80c7cf75191c6a5037  scripts/ci/openclaw-discord-cache-publication.py'`, "\n", `bash scripts/ci/openclaw-enterprise-operations.sh "$RUN_STAGE"`, "\n"]))
+	contains(step.run, concat("", [`sha256sum --check --status <<<'5961619fd0e633a144d4230617067e16c8c87a6ea6773e8e4de172317085eced  scripts/ci/openclaw-enterprise-operations.sh'`, "\n", `sha256sum --check --status <<<'ad8cc3e6a959d69adbe3116a2af3e4c226f08221e51d0610e8df5c27dc20cfc6  scripts/openclaw-archive-status.py'`, "\n", `sha256sum --check --status <<<'24e540b78832995a011f37441701dc98167dc905fafb391c098d43e6db41e278  scripts/ci/openclaw-legacy-netns-preflight.py'`, "\n", `sha256sum --check --status <<<'71dffb033928d510d91a252b056ce540c8a377314b44dafb2b732d6fa8822d79  scripts/ci/openclaw-enterprise-upload.py'`, "\n", `sha256sum --check --status <<<'c32a6d36d561e9f3903193aae0bbbea0db66ee4bb19aa146be20ec55605a6708  scripts/ci/openclaw-enterprise-download.py'`, "\n", `sha256sum --check --status <<<'be00c82ecc835d07b2a0da4b002ec075d81e998a6bf98a643269e89d218b3a59  scripts/openclaw-discord-offline-cache.py'`, "\n", `sha256sum --check --status <<<'97c41edc52cc7370f97433824f3d9211e9f1ae8497e52a80c7cf75191c6a5037  scripts/ci/openclaw-discord-cache-publication.py'`, "\n", `bash scripts/ci/openclaw-enterprise-operations.sh "$RUN_STAGE"`, "\n"]))
 }
 
 
@@ -609,7 +621,7 @@ harbor_encrypted_diagnostic_step := {
 	"if": "failure()",
 	"uses": "chainguard-actions/actions-upload-artifact@ebf8f2543b7189e9a67dcac1af8cabbc5d7a3fd6",
 	"with": {
-		"name": "harbor-publication-error-${{ github.run_id }}-${{ github.run_attempt }}",
+		"name": "harbor-publication-error-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.batch }}",
 		"path": "${{ runner.temp }}/harbor-publication-error.gpg",
 		"if-no-files-found": "ignore",
 		"retention-days": 1,
@@ -924,10 +936,28 @@ quiet_deploy_runs := {
 	`umask 077
 nix develop --command bash scripts/ci/install-kubeconfig.sh >/dev/null 2>&1
 nix develop --command kubectl --request-timeout=15s version >/dev/null 2>&1`,
-	`nix develop --command bash scripts/ci/terragrunt-apply.sh >/dev/null 2>&1`,
+	`umask 077
+nix develop --command bash scripts/ci/install-kubeconfig.sh --tailscale >/dev/null 2>&1
+nix develop --command python3 -I scripts/ci/tailscale-access-check.py apply
+nix develop --command kubectl --request-timeout=15s version >/dev/null 2>&1`,
 	`umask 077
 nix develop --command bash scripts/ci/octelium-private-kubernetes-apply.sh >/dev/null 2>&1`,
 }
+
+private_live_output(run) if {
+	trim(run, "\n") == classified_terragrunt_apply_run
+}
+
+classified_terragrunt_apply_run := `umask 077
+private_log="$(mktemp)"
+trap 'rm -f "$private_log"' EXIT
+if ! nix develop --command bash scripts/ci/terragrunt-apply.sh >"$private_log" 2>&1; then
+  if [[ "$(sha256sum scripts/ci/terragrunt-plan-stage.sh 2>/dev/null | cut -d' ' -f1)" == 'a6fe47896f25001ebe6029d162e8ff4fae443d88954f061010be2eacb2d7292a' ]]; then
+    bash scripts/ci/terragrunt-plan-stage.sh apply <"$private_log"
+  fi
+  echo "::error::Terragrunt apply failed; private diagnostics withheld."
+  exit 1
+fi`
 
 # The AzureAD plan report can contain provider diagnostics, so keep it and the
 # plan log inside the same private directory and expose only the verified helper.
@@ -958,7 +988,8 @@ HOMELAB_AZUREAD_PLAN_REPORT_FILE="$azuread_report" nix develop --command bash <<
 set -euo pipefail
 umask 077
 echo "::group::Kubeconfig setup"
-bash scripts/ci/install-kubeconfig.sh
+bash scripts/ci/install-kubeconfig.sh --tailscale
+python3 -I scripts/ci/tailscale-access-check.py plan
 echo "::group::Kubernetes API check"
 kubectl --request-timeout=15s version >/dev/null
 echo "::group::Mastodon database release checks"
@@ -1032,7 +1063,7 @@ trap 'rm -f "$private_log"' EXIT
 if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
 set -euo pipefail
 umask 077
-bash scripts/ci/harbor-publish.sh publish-openclaw-enterprise
+bash scripts/ci/harbor-publish.sh publish-openclaw-enterprise --tailscale-kubernetes
 EOF
 then
   python3 -I scripts/ci/harbor-encrypt-diagnostic.py "$private_log" \
@@ -1062,6 +1093,7 @@ trap 'rm -f "$private_log" "$public_status"' EXIT
 if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
 set -euo pipefail
 umask 077
+: "${HARBOR_MIRROR_BATCH:?Missing reviewed publication batch}"
 case "$IMAGE_SCOPE" in
   all)
     bash scripts/ci/harbor-publish.sh mirror --tailscale
@@ -1126,8 +1158,8 @@ case "$IMAGE_SCOPE" in
   affine)
     bash scripts/ci/harbor-publish.sh mirror-affine --tailscale
     ;;
-  media-backup)
-    bash scripts/ci/harbor-publish.sh mirror-media-backup --tailscale
+  maintainerr)
+    bash scripts/ci/harbor-publish.sh mirror-maintainerr --tailscale
     ;;
   cleanuparr)
     bash scripts/ci/harbor-publish.sh mirror-cleanuparr --tailscale
@@ -1142,7 +1174,7 @@ case "$IMAGE_SCOPE" in
 esac
 EOF
 then
-  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'401dadc21a019cd68d232caccf1e109798422e29fa8f842712cf821cb6dc5826  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'e29d6a28f2d2e8cd34d7e7e2a99fb101b83a98bc58014a3c7822c0c273e39d19  scripts/ci/harbor-publish.sh' 2>/dev/null; then
     cat "$public_status"
   fi
   echo "::error::Harbor mirror failed; private transport and registry output withheld."
@@ -1246,7 +1278,7 @@ approved_tailnet_harbor_mirror if {
 	# Normalize YAML 1.1 event-key spelling without accepting mixed aliases.
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "550c16ed24b5e4723f2feead5ffa251e12ceb7e56f3e227b1d03e51707bee807"
+	crypto.sha256(json.marshal(canonical)) == "be7ec5081fe6b6c21da1d3009e39c1d5a777d0563e7e43b75dd24cf2e1f029c5"
 }
 
 tailnet_workflow_requested if {
@@ -1278,9 +1310,53 @@ approved_tailnet_octelium_catalog if {
 	crypto.sha256(json.marshal(canonical)) == "ae1b53b4e3fb488c82a4b55fedab683375617d990da04742e1e4d799d05fb999"
 }
 
-deny contains "Tailnet workflow access requires the exact reviewed production Harbor mirror contract or an exact protected Octelium contract" if {
+# Pin the live job and its isolation from the unprivileged trial jobs.
+approved_cilium_route_preflight if {
+	input.name == "Cilium migration trial"
+	count({"on", "true", true} & object.keys(input)) == 1
+	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
+	crypto.sha256(json.marshal(canonical)) == "58f5cb76b2590510fbb9c4ea2a753adeabe54b4932435190aaf22392d050d3f1"
+}
+
+deny contains "Cilium route preflight requires the exact reviewed read-only production dispatch contract" if {
+	workflow_run_contains("scripts/ci/platform-maintenance-stage.sh")
+	not approved_platform_maintenance
+	not approved_cilium_route_preflight
+}
+
+approved_tailnet_kubernetes_workflow if {
+	expected := {
+		"Terragrunt Plan": "3ea394df24c80debc1ec202e552466cc6b0449270dab21549cf8bdb9fc4d3a66",
+		"Terragrunt Apply": "4dd63a105a4f7c0966cc759e6028c2c3acd70244e36d65801ac03b106fb1f6f3",
+		"AFFiNE Paired Checkpoint": "7dce0d76b25f69600134b3a5472363641281a0d3ef4eb138cfb58a1c01b9cfaf",
+		"Langfuse PostgreSQL Checkpoint": "7aaa734e26e21a2cc1ec5f82b9acbd7b5363ca754657485ed7251992638163f9",
+		"n8n Paired Checkpoint": "7dc5805e3323f8502c5e65d53091ea8daad341569ea7a274c2ba3ebe6f986039",
+	}
+	count({"on", "true", true} & object.keys(input)) == 1
+	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
+	crypto.sha256(json.marshal(canonical)) == expected[input.name]
+}
+
+approved_tailnet_harbor_publishers if {
+	expected := {
+		"Deluge VPN Image": "4350f192a7276ee6ffd5addc18776a1f95c190c1d8c56240fd94d998c5678eb3",
+		"Harbor Core Images": "1465f0d4e9c25ec8dae1f2923cec51400445a5dd07787e0082a3d6add7a9c503",
+		"NOFX Images": "d77fcf641d6957589e2ad7fe1c45c4a38b897e254cf5cf4bc23f580f2500d7ab",
+		"OpenClaw Enterprise Images": "befea4f3f012c35af3293135c187c26014563751073b78b6317c25fcfa9ffda7",
+		"Publish Reviewed Helm Charts To Harbor": "552a8cbfde3e44dc50fcc07386ea65ad86940af382fe13a7f6e7a72e8e3f0ba8",
+		"Verify Native Chainguard Harbor Imports": "e7ed18787721957335cec1bbc8c95bb5c361783fcc05e1b74a3391e3347b572e",
+	}
+	count({"on", "true", true} & object.keys(input)) == 1
+	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
+	crypto.sha256(json.marshal(canonical)) == expected[input.name]
+}
+
+deny contains "Tailnet workflow access requires an exact reviewed workflow contract" if {
 	tailnet_workflow_requested
 	not approved_tailnet_harbor_mirror
 	not approved_platform_maintenance
 	not approved_tailnet_octelium_catalog
+	not approved_cilium_route_preflight
+	not approved_tailnet_kubernetes_workflow
+	not approved_tailnet_harbor_publishers
 }

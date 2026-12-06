@@ -19,15 +19,14 @@ CHART_PACKAGE_SHA256 = "dbffe7bbd71919d4a204be6821fa9266483824335dc593b319a4b9a1
 CHART_CATALOG = ROOT / "scripts/config/harbor-helm-charts.json"
 CHART_INVENTORY = ROOT / "scripts/config/harbor-image-charts.json"
 ARGO_SELF_MANAGEMENT = ROOT / "clusters/homelab/argocd/self-management"
-HARBOR_CHART_REPOSITORY = "harbor.stinkyboi.com/mirror/helm"
-IMAGE = ("harbor.stinkyboi.com/mirror/codeberg.org/k8s-gateway/k8s_gateway:1.9.0@"
+CHART_REPOSITORY = "codeberg.org/k8s-gateway/charts"
+CHART_OCI_DIGEST = "sha256:b02209df03b08706179875b6e1887cb6064a589b591a0ce1e809a354811e37a7"
+IMAGE = ("codeberg.org/k8s-gateway/k8s_gateway:1.9.0@"
          "sha256:0b556f261d46873d7d2e86e5d345bb99db30de6b3869b83e32d273a466e980e4")
 CORDIUM_RULE = r"^[^.]+\.cordium\.stinkyboi\.com$"
 OCE_RULE = r"^agent-[0-9a-f]{32}\.agents\.oce\.stinkyboi\.com$"
-WILDCARD_RULES = {CORDIUM_RULE: "*.cordium.stinkyboi.com",
-                  OCE_RULE: "*.agents.oce.stinkyboi.com"}
+WILDCARD_RULES = {OCE_RULE: "*.agents.oce.stinkyboi.com"}
 VIEW_WILDCARDS = {
-    "*.cordium.stinkyboi.com": r"^[^.]+\\.cordium\\.stinkyboi\\.com\\.$",
     "*.agents.oce.stinkyboi.com": r"^[^.]+\\.agents\\.oce\\.stinkyboi\\.com\\.$",
 }
 HOST = re.compile(r"Host\(`([^`]+)`\)")
@@ -96,7 +95,7 @@ def private_view_contract(names, dns_values):
     require(exact_match is not None, "private view needs an exact-name allowlist")
     skeleton = re.sub(r"name\(\) matches '[^']+'", "WILDCARD",
                       re.sub(r"name\(\) in \[[^\]]+\]", "NAMES", expression))
-    require(skeleton == "expr type() in ['A', 'AAAA'] && ( NAMES || WILDCARD || WILDCARD)",
+    require(skeleton == "expr type() in ['A', 'AAAA'] && ( NAMES || WILDCARD)",
             "private view contains an unexpected route condition")
     exact_names = re.findall(r"'([^']+)'", exact_match.group(1))
     wildcards = re.findall(r"name\(\) matches '([^']+)'", expression)
@@ -175,9 +174,11 @@ def mutation_checks(values, routes, inventory, dns_values):
     second_service = copy.deepcopy(values)
     second_service["service"]["other"] = {"labels": {"homelab.rst.io/private-dns": "approved"}}
     expect_reject(second_service, routes, inventory, "second selected Service passed")
-    require(re.fullmatch(CORDIUM_RULE, "team.cordium.stinkyboi.com") is not None
-            and re.fullmatch(CORDIUM_RULE, "two.team.cordium.stinkyboi.com") is None,
-            "Cordium wildcard must match one label")
+    removed_values, removed_routes = copy.deepcopy(values), copy.deepcopy(routes)
+    removed_values["service"]["private"]["annotations"]["coredns.io/hostname"] += ",*.cordium.stinkyboi.com"
+    removed_routes["http"]["routers"]["retired-cordium"] = {
+        "entryPoints": ["websecure"], "rule": f"HostRegexp(`{CORDIUM_RULE}`)"}
+    expect_reject(removed_values, removed_routes, inventory, "retired Cordium wildcard was accepted")
     require(re.fullmatch(OCE_RULE, "agent-" + "a" * 32 + ".agents.oce.stinkyboi.com") is not None
             and all(re.fullmatch(OCE_RULE, name) is None for name in (
                 "agent-" + "a" * 31 + ".agents.oce.stinkyboi.com",
@@ -191,16 +192,11 @@ def chart_source_contract():
                if row["source"] == "IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl"]
     require(len(matches) == 1 and
             (matches[0]["chart"], matches[0]["targetRevision"], matches[0]["repoURL"])
-            == ("k8s-gateway", "4.0.0", HARBOR_CHART_REPOSITORY),
-            "resolver must use the reviewed Harbor chart")
+            == ("k8s-gateway", CHART_OCI_DIGEST, CHART_REPOSITORY),
+            "resolver must use the reviewed upstream OCI digest")
     project = load_yaml(ARGO_SELF_MANAGEMENT / "appproject.yaml")
-    require(HARBOR_CHART_REPOSITORY in project["spec"]["sourceRepos"],
-            "homelab project must allow the Harbor chart repository")
-    secret = load_yaml(ARGO_SELF_MANAGEMENT / "harbor-helm-repository.yaml")
-    repository = secret["spec"]["target"]["template"]["data"]
-    require(repository["url"] == HARBOR_CHART_REPOSITORY and repository["type"] == "helm"
-            and repository["enableOCI"] == "true",
-            "Argo CD must use its Helm OCI repository configuration")
+    require(f"oci://{CHART_REPOSITORY}/k8s-gateway" in project["spec"]["sourceRepos"],
+            "homelab project must allow the upstream OCI chart")
 
 
 def render_pinned_chart():
@@ -208,8 +204,9 @@ def render_pinned_chart():
     catalog = json.loads(CHART_CATALOG.read_text())
     matches = [row for row in catalog["charts"] if row["chart"] == "k8s-gateway"
                and row["version"] == "4.0.0"
-               and row["repository"] == "codeberg.org/k8s-gateway/charts"]
-    require(len(matches) == 1 and matches[0]["sha256"] == CHART_PACKAGE_SHA256,
+               and row["repository"] == CHART_REPOSITORY]
+    require(len(matches) == 1 and matches[0]["sha256"] == CHART_PACKAGE_SHA256
+            and matches[0].get("oci_digest") == CHART_OCI_DIGEST,
             "reviewed chart 4.0.0 catalog hash changed")
     require(CHART_PACKAGE.is_file()
             and hashlib.sha256(CHART_PACKAGE.read_bytes()).hexdigest() == CHART_PACKAGE_SHA256,

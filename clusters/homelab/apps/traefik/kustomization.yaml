@@ -7,10 +7,4 @@ resources:
   - networkpolicy.yaml
   - authorizationpolicy.yaml
   - funnel.yaml
-configMapGenerator:
-  - name: traefik-routes
-    files:
-      - routes.yaml
-      - tls.yaml
-generatorOptions:
-  disableNameSuffixHash: true
+  - route-config

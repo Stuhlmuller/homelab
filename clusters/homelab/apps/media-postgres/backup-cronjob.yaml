@@ -49,8 +49,6 @@ spec:
             app.kubernetes.io/part-of: homelab-media
         spec:
           automountServiceAccountToken: false
-          nodeSelector:
-            kubernetes.io/hostname: acer
           restartPolicy: Never
           securityContext:
             runAsGroup: 65534
@@ -67,6 +65,19 @@ spec:
                 - -ec
                 - |
                   umask 0077
+                  host=media-postgres.media.svc.cluster.local
+                  password="$(cat /run/secrets/media-postgres/POSTGRES_PASSWORD)"
+                  if [ -z "$password" ] || [ "$password" = REPLACE_ME ] ||
+                    [ "$password" != "$(printf '%s' "$password" | tr -d '\r\n')" ]; then
+                    echo 'Invalid media PostgreSQL backup credential' >&2
+                    exit 1
+                  fi
+                  export PGPASSFILE=/work/pgpass
+                  trap 'rm -f "$PGPASSFILE"' EXIT
+                  escaped_password="$(printf '%s' "$password" | sed 's/[\\:]/\\&/g')"
+                  printf '%s:5432:*:media_apps:%s\n' "$host" "$escaped_password" > "$PGPASSFILE"
+                  unset password escaped_password
+
                   timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
                   backup_root=/backup/logical-backups
                   partial="${backup_root}/.${timestamp}.partial"
@@ -75,9 +86,10 @@ spec:
                   mkdir "$partial"
 
                   pg_dumpall \
-                    --host=/local \
+                    --host="$host" \
                     --port=5432 \
                     --username=media_apps \
+                    --no-password \
                     --no-role-passwords \
                     --globals-only > "${partial}/globals.sql"
 
@@ -87,9 +99,10 @@ spec:
                     prowlarr-main prowlarr-log
                   do
                     pg_dump \
-                      --host=/local \
+                      --host="$host" \
                       --port=5432 \
                       --username=media_apps \
+                      --no-password \
                       --format=custom \
                       --file="${partial}/${database}.dump" \
                       "$database"
@@ -117,7 +130,7 @@ spec:
               resources:
                 requests:
                   cpu: 25m
-                  memory: 64Mi
+                  memory: 32Mi
                 limits:
                   cpu: 500m
                   memory: 512Mi
@@ -128,16 +141,24 @@ spec:
                     - ALL
                 readOnlyRootFilesystem: true
               volumeMounts:
-                - name: local-data
-                  mountPath: /local
+                - name: postgres-auth
+                  mountPath: /run/secrets/media-postgres
                   readOnly: true
+                - name: work
+                  mountPath: /work
                 - name: backup-data
                   mountPath: /backup
           volumes:
-            - name: local-data
-              persistentVolumeClaim:
-                claimName: media-postgres-local
-                readOnly: true
+            - name: postgres-auth
+              secret:
+                secretName: media-postgres-auth
+                items:
+                  - key: POSTGRES_PASSWORD
+                    path: POSTGRES_PASSWORD
+            - name: work
+              emptyDir:
+                medium: Memory
+                sizeLimit: 1Mi
             - name: backup-data
               persistentVolumeClaim:
                 claimName: data-media-postgres-0

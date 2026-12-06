@@ -400,7 +400,7 @@ external_secret_allowed_prefixes := {
 	"immich": {"/homelab/immich/postgres-admin-password", "/homelab/immich/postgres-app-password"},
 	"kagent": {"/homelab/kagent/litellm-token", "/homelab/kagent/postgres-password"},
 	"langfuse": {"/homelab/langfuse/"},
-	"media": {"/homelab/deluge/", "/homelab/media-postgres/", "/homelab/media-backup/ca-certificate", "/homelab/media-backup/ca-private-key", "/homelab/media-backup/repository-password"},
+	"media": {"/homelab/deluge/", "/homelab/media-postgres/"},
 	"monitoring": {"/homelab/grafana/", "/homelab/uptime-kuma/admin-password"},
 	"nofx": {"/homelab/nofx/"},
 	"octelium": {"/homelab/cordium/"},
@@ -410,6 +410,7 @@ external_secret_allowed_prefixes := {
 	"octelium-client": {"/homelab/octelium/"},
 	"octelium-public": {"/homelab/octelium/"},
 	"octelium-storage": {"/homelab/octelium/"},
+	"public-tunnel": {"/homelab/public-tunnel/cloudflare-tunnel-credentials-json", "/homelab/public-tunnel/cloudflare-tunnel-id", "/homelab/public-tunnel/bazel-cache-writer-password"},
 	"tailscale": {"/homelab/tailscale/"},
 }
 

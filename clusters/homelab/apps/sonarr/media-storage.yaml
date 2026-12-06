@@ -21,6 +21,26 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
+  name: sonarr-config-qnap
+  namespace: media
+  labels:
+    app.kubernetes.io/name: sonarr
+    app.kubernetes.io/part-of: homelab-media
+    homelab.stuhlmuller.dev/data-class: app-config
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: nfs-default
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
   name: sonarr-media
   namespace: media
   labels:

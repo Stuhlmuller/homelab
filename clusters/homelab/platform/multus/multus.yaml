@@ -179,10 +179,10 @@ spec:
           effect: NoExecute
       priorityClassName: system-node-critical
       serviceAccountName: multus
-      # Use the pinned local image when Harbor needs Multus to start.
+      # Use the cached digest when available and upstream GHCR on a cold node.
       initContainers:
         - name: install-multus-binary
-          image: harbor.stinkyboi.com/mirror/ghcr.io/k8snetworkplumbingwg/multus-cni:v4.3.0-thick@sha256:2b9671447f3ea4e7e56730843dbf59445b9307246f393b61386b896d56ae51c9
+          image: ghcr.io/k8snetworkplumbingwg/multus-cni:v4.3.0-thick@sha256:2b9671447f3ea4e7e56730843dbf59445b9307246f393b61386b896d56ae51c9
           imagePullPolicy: IfNotPresent
           command:
             - /usr/src/multus-cni/bin/install_multus
@@ -206,14 +206,14 @@ spec:
               mountPropagation: Bidirectional
       containers:
         - name: kube-multus
-          image: harbor.stinkyboi.com/mirror/ghcr.io/k8snetworkplumbingwg/multus-cni:v4.3.0-thick@sha256:2b9671447f3ea4e7e56730843dbf59445b9307246f393b61386b896d56ae51c9
+          image: ghcr.io/k8snetworkplumbingwg/multus-cni:v4.3.0-thick@sha256:2b9671447f3ea4e7e56730843dbf59445b9307246f393b61386b896d56ae51c9
           imagePullPolicy: IfNotPresent
           command:
             - /usr/src/multus-cni/bin/multus-daemon
           resources:
             requests:
               cpu: 100m
-              memory: 128Mi
+              memory: 104Mi
             limits:
               memory: 512Mi
           securityContext:

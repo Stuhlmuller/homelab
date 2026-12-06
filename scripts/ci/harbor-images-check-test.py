@@ -17,6 +17,21 @@ images, _ = check.declared_images({"image": {"registry": "harbor.stinkyboi.com",
                                                "repository": "mirror/docker.io/library/busybox",
                                                "tag": "1.38", "sha": sha}})
 assert images == {"harbor.stinkyboi.com/mirror/docker.io/library/busybox:1.38@sha256:" + sha}
+# A selected BusyBox digest grants only the exact reserved workload selector.
+canary_path = "clusters/homelab/apps/image-updater-busybox-canary/deployment.yaml"
+canary_source = "docker.io/library/busybox@sha256:" + sha
+canary_selector = "docker.io/library/busybox:issue-1846-canary"
+with tempfile.TemporaryDirectory() as directory:
+    original_root = check.ROOT
+    check.ROOT = Path(directory)
+    inventory = check.ROOT / "scripts/config/harbor-image-updater-canary.json"
+    inventory.parent.mkdir(parents=True)
+    inventory.write_text(json.dumps({"images": [{"source": canary_source}]}))
+    assert check.runtime_tags(canary_path, set(), {canary_source}) == {canary_selector}
+    assert check.runtime_tags("clusters/homelab/apps/other/deployment.yaml", set(), {canary_source}) == set()
+    assert check.runtime_tags(canary_path, set(), set()) == set()
+    check.ROOT = original_root
+
 # Shared stack defaults and sparse sources must not hide chart upgrades from
 # the image inventory gate. A chart needs no Helm overrides to deploy.
 with tempfile.TemporaryDirectory() as directory:
@@ -210,6 +225,35 @@ with tempfile.TemporaryDirectory() as directory:
     check.CATALOG.write_text(json.dumps(catalog))
     with contextlib.redirect_stdout(io.StringIO()):
         check.check()
+    ecr_values = check.ROOT / check.HARBOR_VALUES
+    ecr_values.parent.mkdir(parents=True)
+    ecr_image = {"repository": "716182248480.dkr.ecr.us-west-2.amazonaws.com/homelab-harbor-core",
+                 "tag": "homelab-" + "a" * 40 + "-1234-1@sha256:" + "e" * 64}
+    ecr_document = {"core": {"image": ecr_image}}
+    ecr_values.write_text(json.dumps(ecr_document))
+    documents.append(ecr_document)
+    with contextlib.redirect_stdout(io.StringIO()):
+        check.check()
+    reference = f"{ecr_image['repository']}:{ecr_image['tag']}"
+    ecr_values.write_text(json.dumps({**ecr_document, "helper": {"image": reference}}))
+    assert check.runtime_unmirrored([ecr_values], set(), set(), set(), set()) == [check.normalize(reference)]
+    ecr_values.write_text(json.dumps(ecr_document))
+    other_values = ecr_values.parent / "other-values.yaml"
+    other_values.write_text(json.dumps(ecr_document))
+    assert check.runtime_unmirrored([ecr_values, other_values], set(), set(), set(), set()) == [check.normalize(reference)]
+    ecr_values.write_text(json.dumps({"core": {"image": {**ecr_image, "tag": "latest"}}}))
+    assert check.runtime_unmirrored([ecr_values], set(), set(), set(), set()) == [ecr_image["repository"] + ":latest"]
+    check.CATALOG.write_text(json.dumps({"images": [*catalog["images"], {"source": reference}]}))
+    try:
+        check.check()
+    except SystemExit as error:
+        assert "cannot enter the public mirror catalog" in str(error)
+    else:
+        raise AssertionError("Private Harbor Core image passed public mirror catalog validation")
+    check.CATALOG.write_text(json.dumps(catalog))
+    documents.pop()
+    ecr_values.unlink()
+    other_values.unlink()
     check.DNS_CATALOG.write_text(json.dumps({"images": [{"source": dns_source.replace("0b556", "0b557")}]}))
     try:
         check.check()

@@ -19,15 +19,21 @@ controllers:
         command:
           - /bin/sh
           - -ec
-          - chown 1000:1000 /config
+          - |
+            test ! -L /qnap-config/active
+            mkdir -p -m 0700 /qnap-config/active
+            test "$(stat -c '%u:%g:%a' /qnap-config/active)" = 65534:65534:700
         securityContext:
           allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 65534
+          runAsGroup: 65534
           capabilities:
             drop:
               - ALL
-            add:
-              - CHOWN
           readOnlyRootFilesystem: true
+          seccompProfile:
+            type: RuntimeDefault
       configure-postgres:
         dependsOn: prepare-config
         image:
@@ -40,8 +46,17 @@ controllers:
           - /bin/sh
           - -ec
           - |
-            config=/config/config.xml
-            tmp="$(mktemp /tmp/radarr-config.XXXXXXXXXX)"
+            umask 0077
+            work="$(mktemp -d /config/.radarr-config.XXXXXXXXXX)"
+            trap 'rm -rf "$work"' EXIT
+            config="$work/config.xml"
+            tmp="$work/edit.xml"
+            test ! -L /config/config.xml
+            if [ -e /config/config.xml ]; then
+              cp /config/config.xml "$config"
+            else
+              printf '<Config>\n</Config>\n' > "$config"
+            fi
 
             xml_escape() {
               printf '%s' "$1" \
@@ -131,10 +146,6 @@ controllers:
             : "${RADARR_POSTGRES_MAIN_DB:?}"
             : "${RADARR_POSTGRES_LOG_DB:?}"
 
-            if [ ! -s "$config" ]; then
-              printf '<Config>\n</Config>\n' > "$config"
-            fi
-
             if ! grep -q '</Config>' "$config"; then
               echo "Radarr config.xml is missing a closing </Config> tag" >&2
               exit 1
@@ -158,9 +169,18 @@ controllers:
             assert_absent_config_tag AuthenticationType
             assert_single_config_tag AuthenticationMethod External
             assert_single_config_tag AuthenticationRequired DisabledForLocalAddresses
+            mv -f "$config" /config/config.xml
         securityContext:
-          runAsGroup: 1000
-          runAsUser: 1000
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          runAsGroup: 65534
+          runAsUser: 65534
+          seccompProfile:
+            type: RuntimeDefault
     containers:
       app:
         image:
@@ -174,8 +194,9 @@ controllers:
             exec /init
         env:
           TZ: America/Los_Angeles
-          PUID: "1000"
-          PGID: "1000"
+          PUID: "65534"
+          PGID: "65534"
+          UMASK: "077"
           DELUGE_URL: http://deluge.media.svc.cluster.local:8112
           RADARR__AUTH__METHOD: External
           RADARR__AUTH__REQUIRED: DisabledForLocalAddresses
@@ -233,15 +254,17 @@ persistence:
   config:
     enabled: true
     type: persistentVolumeClaim
-    existingClaim: radarr-config-local
+    existingClaim: radarr-config-qnap
     advancedMounts:
       radarr:
         prepare-config:
-          - path: /config
+          - path: /qnap-config
         app:
           - path: /config
+            subPath: active
         configure-postgres:
           - path: /config
+            subPath: active
   media:
     enabled: true
     type: persistentVolumeClaim

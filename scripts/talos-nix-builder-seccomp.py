@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Install only the reviewed Nix builder seccomp profile on an eligible worker."""
+"""Install only a reviewed seccomp profile on its eligible workers."""
 import argparse
 import copy
+import hashlib
 import importlib.util
 import json
 import os
@@ -15,6 +16,9 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "nix-builder-containerd-2.1.4.json"
 NODES = ("10.1.0.200", "10.1.0.201")
+MEDIA_NAME = "media-postgres-unix-only.json"
+MEDIA_PROFILE_SHA256 = "de89c55c215c18aee77f294f8f7f47fcbb53595ac7af7d6a1c33d6c46baa6b67"
+PROFILES = {"nix-builder": (NAME, NODES), "media-postgres": (MEDIA_NAME, ("10.1.0.201",))}
 spec = importlib.util.spec_from_file_location("talos_operator", ROOT / "scripts/talos-harbor-mirrors.py")
 operator = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(operator)
@@ -27,12 +31,13 @@ def profiles(before, wanted, rollback):
         raise RuntimeError("Expected one machine configuration")
     machine = configs[0]["machine"]
     existing = machine.get("seccompProfiles", [])
-    ours = [item for item in existing if item.get("name") == NAME]
+    name = wanted["name"]
+    ours = [item for item in existing if item.get("name") == name]
     if len(ours) > 1 or (ours and ours != [wanted]):
         raise RuntimeError("Refusing conflicting profile content")
     if rollback and not ours:
         return result
-    updated = [item for item in existing if item.get("name") != NAME]
+    updated = [item for item in existing if item.get("name") != name]
     if not rollback:
         # Preserve order on an idempotent apply.
         if ours:
@@ -86,8 +91,9 @@ def ready(node):
     return boot
 
 
-def verify_file(client, wanted):
+def verify_file(client, wanted, name=NAME):
     # Talos materializes the declared profile asynchronously after config apply.
+    profile_path = "/var/lib/kubelet/seccomp/profiles/" + name
     deadline = time.monotonic() + 30
     while True:
         remaining = deadline - time.monotonic()
@@ -95,7 +101,7 @@ def verify_file(client, wanted):
             raise RuntimeError("Profile readback did not converge within its deadline")
         try:
             result = subprocess.run([operator.TALOSCTL, *client[1:], "read",
-                                     "/var/lib/kubelet/seccomp/profiles/" + NAME],
+                                     profile_path],
                                     check=True, capture_output=True, text=True, timeout=min(5, remaining))
             if wanted is not None:
                 if json.loads(result.stdout) != wanted:
@@ -104,7 +110,7 @@ def verify_file(client, wanted):
         except (subprocess.SubprocessError, json.JSONDecodeError) as error:
             missing = (isinstance(error, subprocess.CalledProcessError)
                        and re.search(r"rpc error: code = NotFound desc = stat "
-                                     + re.escape("/var/lib/kubelet/seccomp/profiles/" + NAME)
+                                     + re.escape(profile_path)
                                      + r": no such file or directory", error.stderr or ""))
             if wanted is None and missing:
                 return
@@ -114,26 +120,41 @@ def verify_file(client, wanted):
 
 
 def reconcile(args):
+    name, nodes = PROFILES[args.profile]
+    if args.node not in nodes:
+        raise RuntimeError("Profile is not reviewed for this node")
     if not re.search(r"^Talos v1\.11\.3$", operator.run("talosctl", "version", "--client", "--short"), re.MULTILINE):
         raise RuntimeError("Requires talosctl 1.11.3")
     if args.execute:
         operator.verify_main(args.expected_sha)
     if args.rollback:
         pods = json.loads(operator.run("kubectl", "get", "pods", "--all-namespaces", "-o", "json"))
-        for pod in pods["items"]:
-            contexts = [pod["spec"].get("securityContext", {})]
+        pod_specs = [pod["spec"] for pod in pods["items"]]
+        if args.profile == "media-postgres":
+            jobs = json.loads(operator.run("kubectl", "-n", "media", "get", "jobs,cronjobs", "-o", "json"))
+            for job in jobs["items"]:
+                spec = job["spec"]
+                if job["kind"] == "CronJob":
+                    spec = spec["jobTemplate"]["spec"]
+                pod_specs.append(spec["template"]["spec"])
+        for pod_spec in pod_specs:
+            contexts = [pod_spec.get("securityContext", {})]
             for kind in ("containers", "initContainers", "ephemeralContainers"):
-                contexts += [item.get("securityContext", {}) for item in pod["spec"].get(kind, [])]
-            if any(context.get("seccompProfile", {}).get("localhostProfile") == "profiles/" + NAME
+                contexts += [item.get("securityContext", {}) for item in pod_spec.get(kind, [])]
+            if any(context.get("seccompProfile", {}).get("localhostProfile") == "profiles/" + name
                    for context in contexts):
                 raise RuntimeError("Revert workload selection before removing the profile")
-    wanted = operator.documents(ROOT / ".talos/patches/nix-builder-seccomp.yaml")[0]["machine"]["seccompProfiles"]
-    if len(wanted) != 1 or wanted[0]["name"] != NAME or wanted[0]["value"]["defaultAction"] != "SCMP_ACT_ERRNO":
+    wanted = operator.documents(ROOT / f"clusters/homelab/talos/patches/{args.profile}-seccomp.yaml")[0]["machine"]["seccompProfiles"]
+    if len(wanted) != 1 or wanted[0]["name"] != name or wanted[0]["value"]["defaultAction"] != "SCMP_ACT_ERRNO":
         raise RuntimeError("Unexpected profile declaration")
     wanted = wanted[0]
+    if args.profile == "media-postgres":
+        canonical = json.dumps(wanted["value"], sort_keys=True, separators=(",", ":")).encode()
+        if hashlib.sha256(canonical).hexdigest() != MEDIA_PROFILE_SHA256:
+            raise RuntimeError("Media rehearsal profile differs from the kernel-tested profile")
     client = ["talosctl", "--talosconfig", str(args.talosconfig.resolve()), "--endpoints", "10.1.0.199", "--nodes", args.node]
     boot = ready(args.node)
-    with tempfile.TemporaryDirectory(prefix="talos-nix-seccomp-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="talos-seccomp-") as temporary:
         directory = Path(temporary)
         before = capture(client, directory)
         after = profiles(before, wanted, args.rollback)
@@ -148,12 +169,13 @@ def reconcile(args):
                 operator.run(*client, "apply-config", "--mode", "no-reboot", "--file", str(candidate))
             if capture(client, directory) != after or ready(args.node) != boot:
                 raise RuntimeError("Post-apply configuration/boot verification failed")
-            verify_file(client, None if args.rollback else wanted["value"])
+            verify_file(client, None if args.rollback else wanted["value"], name)
     print(f"{operator.NODES[args.node]}: profile {'reconciled' if args.execute else 'validated only'}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--profile", choices=PROFILES, default="nix-builder")
     parser.add_argument("--node", required=True, choices=NODES)
     parser.add_argument("--talosconfig", required=True, type=Path)
     parser.add_argument("--talosctl", default="talosctl", help="Talos 1.11.3 executable")
@@ -172,4 +194,4 @@ if __name__ == "__main__":
     try:
         main()
     except (RuntimeError, ValueError, KeyError, TypeError, IndexError, subprocess.SubprocessError, OSError):
-        raise SystemExit("Talos Nix profile operation failed; private command output withheld") from None
+        raise SystemExit("Talos seccomp profile operation failed; private command output withheld") from None

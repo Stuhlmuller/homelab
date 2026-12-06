@@ -18,7 +18,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PIN_SHA256 = "e296e99fb36c7b6e3d6e798a93d13afd5a93641efdd409d91fd73772377c840b"
+PIN_SHA256 = "4f42667b20ebae82a2498f6d74a5926cbdcf81319a45a283b81ff34da1ef65a8"
 NODES = ("zimaboard-0", "zimaboard-1", "zimaboard-2", "acer")
 ADDRESSES = ("10.1.0.200", "10.1.0.201", "10.1.0.202", "10.1.0.199")
 RECEIPTS = ("placement", "direct-recovery", "off-node-etcd-backup", "artifact-publication")
@@ -613,7 +613,6 @@ def verify_live_istio_target(config):
     expected = {
         ("Deployment", "istiod"): "pilot",
         ("Deployment", "istio-ingressgateway"): "proxyv2",
-        ("Deployment", "octelium-api-ingressgateway"): "proxyv2",
         ("DaemonSet", "istio-cni-node"): "install-cni",
         ("DaemonSet", "ztunnel"): "ztunnel",
     }
@@ -635,7 +634,7 @@ def verify_live_istio_target(config):
         image = target[expected[identity]]
         images = [container.get("image") for container in
                   item.get("spec", {}).get("template", {}).get("spec", {}).get("containers", [])]
-        if identity[1] in ("istio-ingressgateway", "octelium-api-ingressgateway"):
+        if identity[1] == "istio-ingressgateway":
             if images != ["auto"]:
                 raise ValueError("live Istio gateway template is not injected")
         elif images != [image]:
@@ -658,7 +657,7 @@ def verify_live_istio_target(config):
         if (not isinstance(desired, int) or desired < 1 or
                 any(status.get(field) != desired for field in fields)):
             raise ValueError("live Istio workload is not fully ready")
-        if identity[1] in ("istio-ingressgateway", "octelium-api-ingressgateway"):
+        if identity[1] == "istio-ingressgateway":
             selector = spec.get("selector", {}).get("matchLabels")
             if not isinstance(selector, dict) or not selector:
                 raise ValueError("live Istio gateway selector is missing")
@@ -1035,7 +1034,7 @@ def validate_rendered_configs(config, control_plane, worker):
             subprocess.run(["talosctl", "validate", "--config", str(base),
                             "--mode", "metal", "--strict"],
                            capture_output=True, text=True, timeout=60, check=True)
-            patches = [ROOT / f'.talos/patches/talos-{stage["to"]}.yaml'
+            patches = [ROOT / f'clusters/homelab/talos/patches/talos-{stage["to"]}.yaml'
                        for stage in config["talosStages"]]
             patches.append(ROOT / config["kubernetesStage"]["offlineRenderPatches"][role])
             for index, patch in enumerate(patches):
@@ -1063,7 +1062,7 @@ def validate_target_patches(config):
                 if line.strip() and not line.lstrip().startswith("#")]
 
     for stage in config["talosStages"]:
-        patch = ROOT / f'.talos/patches/talos-{stage["to"]}.yaml'
+        patch = ROOT / f'clusters/homelab/talos/patches/talos-{stage["to"]}.yaml'
         if lines(patch) != ["machine:", "  install:",
                             f'    image: {stage["installerImage"]}']:
             raise ValueError("Talos target patch changes more than the pinned installer image")

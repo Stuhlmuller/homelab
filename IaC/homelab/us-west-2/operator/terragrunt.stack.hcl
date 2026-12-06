@@ -81,3 +81,9 @@ unit "operator_media_backup_storage" {
   path                    = "media-backup-storage"
   no_dot_terragrunt_stack = true
 }
+
+unit "operator_harbor_core_registry" {
+  source                  = "${dirname(find_in_parent_folders("root.hcl"))}/terragrunt-catalog/units/operator/harbor-core-registry"
+  path                    = "harbor-core-registry"
+  no_dot_terragrunt_stack = true
+}

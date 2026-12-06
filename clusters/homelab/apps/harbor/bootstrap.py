@@ -695,8 +695,6 @@ def reconcile(client, robot_passwords, replication_policy=None):
     if replication_policy is not None:
         reconcile_replication(client, replication_policy)
     reconcile_proxy_caches(client)
-    print("Harbor bootstrap is checking image scan and SBOM backfill.", flush=True)
-    backfill_scans(client)
     print("Harbor homelab is private, mirror is public; project-scoped robots reconciled.")
 
 
@@ -712,8 +710,21 @@ def read_secret(name):
     return value
 
 
-def main():
+def main(args=()):
+    backfill = tuple(args) == ("--backfill-scans",)
+    operation = "Harbor scan backfill" if backfill else "Harbor bootstrap"
     try:
+        if backfill:
+            client = Client(read_secret("admin-password"))
+            project = read_project(client, "homelab")
+            metadata = PROJECTS["homelab"]["metadata"]
+            if project is None or any(project["metadata"].get(key) != value for key, value in metadata.items()):
+                raise BootstrapError("Harbor private project scan policy is not ready")
+            print("Harbor scan backfill is checking retained image reports.", flush=True)
+            backfill_scans(client)
+            return 0
+        if args:
+            raise BootstrapError("Harbor bootstrap mode is invalid")
         read_replication_policy()
         admin_password = read_secret("admin-password")
         passwords = {name: read_secret(filename) for name, filename in SECRET_FILES.items()}
@@ -737,15 +748,15 @@ def main():
         print("Harbor bootstrap verified API readiness.", flush=True)
         reconcile(client, passwords, read_replication_policy())
     except BootstrapError as error:
-        print(f"Harbor bootstrap failed: {error}", file=sys.stderr)
+        print(f"{operation} failed: {error}", file=sys.stderr)
         return 1
     except Exception:
         # Do not print exception repr, response bodies, headers, or tracebacks:
         # all can contain credentials supplied by Harbor or mounted secrets.
-        print("Harbor bootstrap failed: unexpected local error", file=sys.stderr)
+        print(f"{operation} failed: unexpected local error", file=sys.stderr)
         return 1
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

@@ -30,8 +30,6 @@ terragrunt_generate_stack
 
 # Kuma catalog/freshness/ownership/recovery contracts run in the pinned offline
 # tool set. Real-image timed/network fixtures are a separate local delivery gate.
-command -v promtool >/dev/null
-bash scripts/ci/octelium-proxy-alert-check.sh
 python3 -I scripts/ci/uptime-kuma-check.py
 python3 -I scripts/ci/uptime-kuma-check-test.py
 node --test scripts/ci/uptime-kuma-test.js
@@ -48,6 +46,7 @@ python3 -I scripts/ci/argocd-image-updater-policy.py
 node --test scripts/ci/renovate-repository-test.js
 python3 -I scripts/ci/renovate-registry-relay-test.py
 python3 -I scripts/ci/verify-gitops-test.py
+python3 -I scripts/ci/kagent-alert-adapter-test.py
 ruby scripts/ci/mastodon-launch-test.rb
 ruby scripts/ci/mastodon-bootstrap-test.rb
 python3 -I scripts/ci/mastodon-database-role-test.py
@@ -56,9 +55,9 @@ python3 -I scripts/ci/terragrunt-app-equivalence-test.py
 python3 -I scripts/ci/mastodon-release-check-test.py
 python3 -I scripts/ci/litellm-release-check-test.py
 python3 -I scripts/ci/descheduler-release-check-test.py
+python3 -I scripts/ci/qnap-pvc-canary-test.py
 python3 -I scripts/ci/mastodon-smtp-credential-test.py
 python3 -I scripts/ci/mastodon-public-dns-test.py
-python3 -I scripts/ci/public-dns-validate-test.py
 python3 -I scripts/ci/openwiki-check.py
 node --test scripts/ci/openwiki-viewer-navigation-test.mjs
 python3 -I scripts/ci/pr-delivery-test.py
@@ -90,17 +89,8 @@ python3 -I scripts/ci/adguard-dns-cutover-test.py
 python3 -I scripts/ci/multica-desktop-connect-test.py
 python3 -I scripts/ci/policy-bot-webhook-test.py
 python3 -I scripts/ci/n8n-github-webhooks-test.py
-python3 -I scripts/ci/cordium-check-test.py
-python3 -I scripts/ci/cordium-runner-test.py
-python3 -I scripts/ci/cordium-runner-controller-test.py
-python3 -I scripts/ci/cordium-code-quality-test.py
-python3 -I scripts/ci/cordium-runner-access-test.py
-python3 -I scripts/ci/cordium-runner-credentials-test.py
-python3 -I scripts/ci/cordium-runner-network-test.py
-python3 -I scripts/ci/cordium-ci-acceptance-test.py
 python3 -I scripts/ci/cordium-ci-retire-test.py
 python3 -I scripts/ci/octelium-service-retire-test.py
-python3 -I scripts/ci/cordium-ci-reconcile-test.py
 python3 -I scripts/ci/cordium-isolation-check-test.py
 python3 -I scripts/ci/bulldozer-credential-test.py
 python3 -I scripts/ci/nofx-registry-credential-test.py
@@ -120,7 +110,7 @@ python3 -I scripts/ci/octelium-bazarr-reconcile-test.py
 python3 -I scripts/ci/bazarr-bootstrap-test.py
 python3 -I scripts/ci/cleanuparr-bootstrap-test.py
 node --test scripts/ci/maintainerr-bootstrap-test.mjs
-python3 -I scripts/ci/media-backup-test.py
+python3 -I scripts/ci/retire-media-bucket-test.py
 python3 -I scripts/ci/nas-media-permissions-test.py
 python3 -I scripts/ci/arr-playback-policy-test.py
 python3 -I scripts/ci/harbor-bootstrap-test.py
@@ -156,7 +146,6 @@ python3 -I scripts/ci/image-rewrite-check.py
 python3 -I scripts/ci/network-policy-inventory-test.py
 python3 -I scripts/ci/network-policy-candidate-report-test.py
 python3 -I scripts/ci/crossplane-retirement-check-test.py
-python3 -I scripts/ci/network-policy-octelium-service-inventory-test.py
 python3 -I scripts/ci/talos-harbor-mirror-credential-test.py
 python3 -I scripts/ci/talos-harbor-mirrors-test.py
 python3 -I scripts/ci/talos-nri-preparation-check-test.py
@@ -164,7 +153,6 @@ python3 -I scripts/ci/talos-nri-preparation-check.py
 python3 -I scripts/ci/talos-nix-builder-seccomp-test.py
 python3 scripts/ci/octelium-tunnel-check-test.py
 python3 -I scripts/ci/octelium-macos-api-carrier-test.py
-python3 scripts/ci/octelium-restore-drill-test.py
 python3 scripts/ci/terragrunt-plan-stage-test.py
 python3 -I scripts/ci/terragrunt-affected-units-test.py
 python3 -I scripts/ci/terragrunt-plan-runner-test.py
@@ -173,6 +161,7 @@ python3 scripts/ci/istio-ambient-log-check-test.py
 python3 scripts/ci/istio-ambient-probe-check.py
 python3 -I scripts/ci/istio-egress-test.py
 python3 -I scripts/ci/affine-suspension-probe-check.py
+python3 -I scripts/ci/affine-checkpoint-test.py
 python3 scripts/ci/talos-etcd-backup-check.py
 python3 scripts/ci/talos-etcd-schedule-check.py
 python3 scripts/ci/etcd-offline-restore-check-test.py
@@ -195,6 +184,32 @@ python3 -I scripts/ci/clickhouse-log-quarantine-test.py
 python3 scripts/ci/gluetun-cpu-profile-check.py
 python3 scripts/ci/deluge-daemon-status-test.py
 python3 -I scripts/ci/deluge-catalog-recovery-test.py
+python3 -I scripts/ci/deluge-restore-verification-test.py
+kubectl kustomize clusters/homelab/apps/deluge |
+  yq ea -o=json -I=0 '[.]' - |
+  jq -e '
+    [.[] | select(.metadata.name == "deluge-config-restore-verification")] as $objects |
+    ($objects[] | select(.kind == "CronJob") | .spec.jobTemplate.spec.template.spec) as $pod |
+    ($objects[] | select(.kind == "NetworkPolicy") | .spec) as $policy |
+    $pod.automountServiceAccountToken == false and
+    ($pod.hostNetwork // false) == false and
+    ($pod.initContainers | map(.name)) == ["isolate-network", "restore-archive", "deluge"] and
+    $pod.initContainers[0].securityContext.capabilities == {"drop": ["ALL"], "add": ["NET_ADMIN"]} and
+    $pod.initContainers[1].securityContext.capabilities.drop == ["ALL"] and
+    $pod.initContainers[2].securityContext.capabilities.drop == ["NET_ADMIN", "NET_RAW"] and
+    $pod.initContainers[2].restartPolicy == "Always" and
+    ($pod.containers | map(.name)) == ["verify"] and
+    $pod.containers[0].securityContext.capabilities.drop == ["ALL"] and
+    ($pod.volumes | map(.persistentVolumeClaim // empty)) == [
+      {"claimName": "deluge-config", "readOnly": true},
+      {"claimName": "deluge-restore-scratch"}
+    ] and
+    ($pod.initContainers[1].volumeMounts | any(.name == "archive" and .readOnly == true)) and
+    (($pod.initContainers[2].volumeMounts + $pod.containers[0].volumeMounts) |
+      all(.name != "archive")) and
+    ($policy.policyTypes | sort) == ["Egress", "Ingress"] and
+    ($policy | (has("egress") or has("ingress")) | not)
+  ' >/dev/null
 python3 scripts/ci/langfuse-staging-check.py
 python3 scripts/ci/openclaw-config-check.py
 python3 scripts/ci/openclaw-assistant-check.py
@@ -203,16 +218,6 @@ python3 -I scripts/ci/nix-cache-test.py
 
 # Keep the shell fixtures in their own scope with the same generated stack.
 (
-echo "::group::Octelium console login redirect"
-(
-  redirect_source="$(mktemp)"
-  trap 'rm -f "$redirect_source"' EXIT
-  yq -r '.spec.configPatches[0].patch.value.typed_config.inlineCode' \
-    clusters/homelab/apps/octelium-cluster/console-redirect.yaml > "$redirect_source"
-  lua scripts/ci/octelium-console-redirect-check.lua "$redirect_source"
-)
-echo "::endgroup::"
-
 echo "::group::Terragrunt HCL"
 terragrunt hcl fmt --check
 terragrunt --working-dir IaC/homelab/us-west-2 hcl validate
@@ -244,8 +249,7 @@ terragrunt --log-disable --working-dir IaC/homelab/us-west-2/apps/istio/argocd \
         ["https://blob.istio.io/istio-release/charts", "istiod", "istiod", "1.27.3"],
         ["https://blob.istio.io/istio-release/charts", "cni", "istio-cni", "1.27.3"],
         ["https://blob.istio.io/istio-release/charts", "ztunnel", "ztunnel", "1.27.3"],
-        ["https://blob.istio.io/istio-release/charts", "gateway", "istio-ingressgateway", "1.27.3"],
-        ["https://blob.istio.io/istio-release/charts", "gateway", "octelium-api-ingressgateway", "1.27.3"]
+        ["https://blob.istio.io/istio-release/charts", "gateway", "istio-ingressgateway", "1.27.3"]
       ]) and
       any($spec.sources[];
         .chart == "ztunnel" and
@@ -266,15 +270,13 @@ jq -e '
   .chartRepository == "https://blob.istio.io/istio-release/charts" and
   ([.components[] | [.chart, .releaseName]] == [
     ["base", "istio-base"], ["istiod", "istiod"], ["cni", "istio-cni"],
-    ["ztunnel", "ztunnel"], ["gateway", "istio-ingressgateway"],
-    ["gateway", "octelium-api-ingressgateway"]
+    ["ztunnel", "ztunnel"], ["gateway", "istio-ingressgateway"]
   ]) and
   ([.components[].archiveSha256] == [
     "32b3d9833cf6473e8e567407855c029012b1080416ae4f9ee7bd4ce93617e132",
     "125367e6eec08c8e7fc6e165c35ecf306dc23ea069b7953aed57fe83098004f1",
     "7fd3133f6232c590493bb94974b2647dc287cd9a3a6acde621f6d4c7c1939295",
     "02dc5cee6532b0ed7ebf289e4dff003518a9bda5f09ab1ff7eff8c2530d6fc49",
-    "7c79ecf1ca2b79760be73ad521b50cc1fa573297c41169042a116a13ce3005df",
     "7c79ecf1ca2b79760be73ad521b50cc1fa573297c41169042a116a13ce3005df"
   ])
 ' clusters/homelab/apps/istio/upgrade-1.28.10.json >/dev/null
@@ -488,64 +490,66 @@ kubectl kustomize clusters/homelab/apps/multica |
   ' >/dev/null
 echo "::endgroup::"
 
-echo "::group::Media PostgreSQL backup claim"
+echo "::group::Media PostgreSQL backup and restore verification"
 kubectl kustomize clusters/homelab/apps/media-postgres |
   yq ea -o=json -I=0 '[.]' - |
   jq -e '
     [.[] | select(.kind == "PersistentVolumeClaim" and .metadata.name == "data-media-postgres-0")] as $claims |
     [.[] | select(.kind == "CronJob" and .metadata.name == "media-postgres-backup")] as $backups |
+    [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "media-postgres-backup")] as $backup_policies |
+    [.[] | select(.kind == "CronJob" and .metadata.name == "media-postgres-restore-verification")] as $restores |
+    [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "media-postgres-restore-verification")] as $policies |
+    $backups[0].spec.jobTemplate.spec.template.spec as $backup |
+    $restores[0].spec.jobTemplate.spec.template as $restore |
     ($claims | length) == 1 and
     ($backups | length) == 1 and
+    ($backup_policies | length) == 1 and
     $claims[0].metadata.annotations["argocd.argoproj.io/sync-options"] == "Prune=false,Delete=false" and
     $claims[0].spec.storageClassName == "nfs-default" and
     $claims[0].spec.resources.requests.storage == "20Gi" and
-    any($backups[0].spec.jobTemplate.spec.template.spec.volumes[];
-      .persistentVolumeClaim.claimName == "data-media-postgres-0"
-    )
+    [$backup.volumes[].persistentVolumeClaim.claimName | select(. != null)] == ["data-media-postgres-0"] and
+    $backup.nodeSelector == null and
+    any($backup.volumes[]; .secret.secretName == "media-postgres-auth") and
+    any($backup.volumes[]; .name == "work" and .emptyDir.medium == "Memory") and
+    ($backup.containers[0].command[2] | contains("host=media-postgres.media.svc.cluster.local")) and
+    ([$backup_policies[0].spec.egress[].ports[] | [.protocol, .port]] ==
+      [["TCP", 5432], ["UDP", 53], ["TCP", 53]]) and
+    $backup_policies[0].spec.egress[0].to[0].podSelector.matchLabels["app.kubernetes.io/name"] == "media-postgres" and
+    $backup_policies[0].spec.egress[1].to[0].namespaceSelector.matchLabels["kubernetes.io/metadata.name"] == "kube-system" and
+    $backup_policies[0].spec.egress[1].to[0].podSelector.matchLabels["k8s-app"] == "kube-dns" and
+    ($restores | length) == 1 and
+    ($policies | length) == 1 and
+    $restores[0].spec.concurrencyPolicy == "Forbid" and
+    $restore.spec.automountServiceAccountToken == false and
+    $restore.spec.securityContext.runAsUser == 65534 and
+    $restore.spec.securityContext.runAsGroup == 65534 and
+    $restore.spec.nodeSelector["kubernetes.io/hostname"] == "zimaboard-1" and
+    $restore.spec.securityContext.seccompProfile == {"type": "RuntimeDefault"} and
+    ($restore.spec.containers | map(.name)) == ["verify"] and
+    ($restore.spec.initContainers // []) == [] and
+    $restore.spec.containers[0].securityContext.seccompProfile == {
+      "type": "Localhost", "localhostProfile": "profiles/media-postgres-unix-only.json"
+    } and
+    $restore.spec.containers[0].securityContext.capabilities.drop == ["ALL"] and
+    $restore.spec.containers[0].terminationMessagePath == "/root/restore-termination-log" and
+    $restore.spec.containers[0].terminationMessagePolicy == "File" and
+    $restore.spec.containers[0].securityContext.readOnlyRootFilesystem == true and
+    ($restore.spec.volumes | all(has("secret") | not)) and
+    ([$restore.spec.volumes[] | .persistentVolumeClaim // empty] | sort_by(.claimName)) == [
+      {"claimName": "data-media-postgres-0", "readOnly": true},
+      {"claimName": "media-postgres-qnap"}
+    ] and
+    $policies[0].spec.podSelector.matchLabels["app.kubernetes.io/name"] ==
+      $restore.metadata.labels["app.kubernetes.io/name"] and
+    ($policies[0].spec.policyTypes | sort) == ["Egress", "Ingress"] and
+    ($policies[0].spec | (has("egress") or has("ingress")) | not)
   ' >/dev/null
-echo "::endgroup::"
-
-echo "::group::Octelium PostgreSQL backup contract"
-kubectl kustomize clusters/homelab/apps/octelium-storage |
+kubectl kustomize clusters/homelab/apps/media-postgres-recovery |
   yq ea -o=json -I=0 '[.]' - |
   jq -e '
-    [.[] | select(.kind == "CronJob" and .metadata.name == "octelium-postgres-backup")] as $backups |
-    [.[] | select(.kind == "PersistentVolumeClaim" and .metadata.name == "octelium-postgres-backup")] as $claims |
-    [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "octelium-postgres-backup")] as $policies |
-    $backups[0] as $backup |
-    $backup.spec.jobTemplate.spec.template.spec as $pod |
-    $pod.containers[0].command[2] as $script |
-    ($backups | length) == 1 and
-    ($claims | length) == 1 and
-    ($policies | length) == 1 and
-    $backup.spec.schedule == "30 2 * * *" and
-    $backup.spec.timeZone == "Etc/UTC" and
-    $backup.spec.concurrencyPolicy == "Forbid" and
-    $backup.spec.jobTemplate.spec.activeDeadlineSeconds == 3600 and
-    $backup.spec.jobTemplate.spec.backoffLimit == 1 and
-    $pod.automountServiceAccountToken == false and
-    ($script | contains("pg_dumpall")) and
-    ($script | contains("--no-role-passwords")) and
-    ($script | test("(?m)^pg_dump[[:space:]]+\\\\$")) and
-    ($script | contains("--file=\"${partial}/octelium.dump\"")) and
-    ($script | test("(?m)^[[:space:]]+octelium$")) and
-    ($script | contains("pg_restore --list")) and
-    ($script | contains("sha256sum --check")) and
-    ($script | contains("mv \"$partial\" \"$complete\"")) and
-    ($script | contains("-mtime +13")) and
-    any($pod.volumes[];
-      .name == "backup" and
-      .persistentVolumeClaim.claimName == "octelium-postgres-backup"
-    ) and
-    $claims[0].metadata.annotations["argocd.argoproj.io/sync-options"] == "Prune=false,Delete=false" and
-    $claims[0].spec.storageClassName == "nfs-default" and
-    $claims[0].spec.resources.requests.storage == "20Gi" and
-    $policies[0].spec.podSelector.matchLabels["app.kubernetes.io/name"] == "octelium-postgres" and
-    any($policies[0].spec.ingress[];
-      any(.from[];
-        .podSelector.matchLabels["app.kubernetes.io/name"] == "octelium-postgres-backup"
-      ) and
-      any(.ports[]; .protocol == "TCP" and .port == 5432)
+    any(.[];
+      .kind == "CronJob" and .metadata.name == "media-postgres-restore-verification" and
+      .spec.suspend == true
     )
   ' >/dev/null
 echo "::endgroup::"
@@ -564,17 +568,16 @@ yq -e '.metadata.namespace == "kube-system" and
 (
   rendered="$(mktemp)"
   trap 'rm -f "$rendered"' EXIT
-  for overlay in cordium harbor mastodon nix-builder nofx octelium-public; do
+  for overlay in harbor mastodon nix-builder nofx public-tunnel; do
     kubectl kustomize "clusters/homelab/apps/$overlay" >> "$rendered"
     printf '\n---\n' >> "$rendered"
   done
   yq ea -o=json -I=0 '[.]' "$rendered" |
     jq -e '
-      ["octelium/cordium-genesis", "octelium/cordium-cluster-config",
-       "harbor/harbor-postgres-backup", "harbor/harbor-vulnerability-exporter",
+      ["harbor/harbor-postgres-backup", "harbor/harbor-vulnerability-exporter",
        "harbor/harbor-image-signing", "mastodon/mastodon-datastores",
        "nix-builder/nix-builder", "nofx/nofx-frontend",
-       "octelium-public/cloudflared-egress"] as $ids |
+       "public-tunnel/cloudflared-egress"] as $ids |
       [.[] | select(.kind == "NetworkPolicy") |
         (.metadata.namespace + "/" + .metadata.name) as $id |
         select($ids | index($id)) |
@@ -594,9 +597,7 @@ yq -e '.metadata.namespace == "kube-system" and
 )
 echo "::endgroup::"
 
-echo "::group::Cordium genesis privilege lifecycle"
-yq -e '.data."controller.sync.timeout.seconds" == "900"' \
-  clusters/homelab/argocd/self-management/cmd-params-configmap.yaml >/dev/null
+echo "::group::Argo CD project and shared SSM namespaces"
 yq ea -o=json -I=0 '[.]' clusters/homelab/argocd/self-management/appproject.yaml |
   jq -e '
     [.[] | select(.kind == "AppProject" and .metadata.name == "homelab")][0].spec as $project |
@@ -605,9 +606,14 @@ yq ea -o=json -I=0 '[.]' clusters/homelab/argocd/self-management/appproject.yaml
       "server": "https://kubernetes.default.svc",
       "namespace": "argocd"
     }) and
+    all($project.destinations[]; .namespace | IN("octelium", "octelium-client", "octelium-storage") | not) and
     any($project.destinations[]; . == {
       "server": "https://kubernetes.default.svc",
-      "namespace": "octelium"
+      "namespace": "octelium-public"
+    }) and
+    any($project.destinations[]; . == {
+      "server": "https://kubernetes.default.svc",
+      "namespace": "public-tunnel"
     }) and
     any($project.clusterResourceWhitelist[]; . == {
       "group": "rbac.authorization.k8s.io",
@@ -618,146 +624,12 @@ yq ea -o=json -I=0 '[.]' clusters/homelab/argocd/self-management/appproject.yaml
       "kind": "ClusterRoleBinding"
     })
   ' >/dev/null
-kubectl kustomize clusters/homelab/apps/cordium |
-  yq ea -o=json -I=0 '[.]' - |
-  jq -e '
-    [.[] | select(.kind == "Application" and .metadata.name == "cordium-bootstrap")] as $bootstrap_apps |
-    [.[] | select(.kind == "NetworkPolicy" and (.metadata.name == "cordium-genesis" or .metadata.name == "cordium-cluster-config"))] as $bootstrap_policies |
-    [.[] | select(.kind == "ExternalSecret" and .metadata.name == "cordium-agent-auth")] as $bootstrap_secrets |
-    [.[] | select(.kind == "DaemonSet" and .metadata.name == "cordium-user-namespace-sysctl")] as $bootstrap_hosts |
-    [.[] | select(
-      (.kind == "Job" and (.metadata.name == "cordium-genesis" or .metadata.name == "cordium-genesis-cleanup" or .metadata.name == "cordium-cluster-config")) or
-      ((.kind == "ServiceAccount" or .kind == "ClusterRole" or .kind == "ClusterRoleBinding") and .metadata.name == "cordium-genesis")
-    )] as $misowned_bootstrap |
-    ($bootstrap_apps | length) == 1 and
-    $bootstrap_apps[0].metadata.namespace == "argocd" and
-    $bootstrap_apps[0].metadata.finalizers == ["resources-finalizer.argocd.argoproj.io"] and
-    $bootstrap_apps[0].metadata.annotations["argocd.argoproj.io/hook"] == null and
-    $bootstrap_apps[0].metadata.annotations["argocd.argoproj.io/sync-wave"] == "1" and
-    $bootstrap_apps[0].spec.project == "homelab" and
-    $bootstrap_apps[0].spec.source == {
-      "repoURL": "https://github.com/Stuhlmuller/homelab.git",
-      "targetRevision": "main",
-      "path": "clusters/homelab/apps/cordium-bootstrap"
-    } and
-    $bootstrap_apps[0].spec.destination == {
-      "server": "https://kubernetes.default.svc",
-      "namespace": "octelium"
-    } and
-    $bootstrap_apps[0].spec.syncPolicy == {
-      "automated": {
-        "allowEmpty": false,
-        "enabled": false,
-        "prune": true,
-        "selfHeal": true
-      },
-      "syncOptions": ["CreateNamespace=false", "ServerSideApply=true"],
-      "retry": {
-        "limit": 0
-      }
-    } and
-    ($bootstrap_policies | length) == 2 and
-    all($bootstrap_policies[]; .metadata.annotations["argocd.argoproj.io/sync-wave"] == null) and
-    ($bootstrap_secrets | length) == 1 and
-    $bootstrap_secrets[0].metadata.annotations["argocd.argoproj.io/sync-wave"] == null and
-    ($bootstrap_hosts | length) == 1 and
-    $bootstrap_hosts[0].metadata.annotations["argocd.argoproj.io/sync-wave"] == null and
-    ($misowned_bootstrap | length) == 0
-  ' >/dev/null
-kubectl kustomize clusters/homelab/apps/cordium-bootstrap |
-  yq ea -o=json -I=0 '[.]' - |
-  jq -e '
-    [.[] | select(
-      .metadata.name == "cordium-genesis" and
-      (.kind == "ServiceAccount" or .kind == "ClusterRole" or .kind == "ClusterRoleBinding")
-    )] as $bootstrap |
-    [.[] | select(.kind == "ServiceAccount" and .metadata.name == "cordium-genesis-cleanup")] as $cleanup_service_accounts |
-    [.[] | select(.kind == "Role" and .metadata.name == "cordium-genesis-cleanup")] as $cleanup_roles |
-    [.[] | select(.kind == "RoleBinding" and .metadata.name == "cordium-genesis-cleanup")] as $cleanup_role_bindings |
-    [.[] | select(.kind == "ClusterRole" and .metadata.name == "cordium-genesis-cleanup")] as $cleanup_cluster_roles |
-    [.[] | select(.kind == "ClusterRoleBinding" and .metadata.name == "cordium-genesis-cleanup")] as $cleanup_cluster_role_bindings |
-    [.[] | select(.kind == "Job" and .metadata.name == "cordium-genesis")] as $genesis_jobs |
-    [.[] | select(.kind == "Job" and .metadata.name == "cordium-genesis-cleanup")] as $cleanup_jobs |
-    [.[] | select(.kind == "Job" and .metadata.name == "cordium-cluster-config")] as $cluster_config_jobs |
-    [.[] | select(.kind == "ConfigMap" and (.metadata.name | startswith("cordium-cluster-config-")))] as $cluster_configs |
-    [.[] | select(.kind == "Application" or .kind == "NetworkPolicy" or .kind == "ExternalSecret" or .kind == "DaemonSet")] as $misowned_prerequisites |
-    ($bootstrap | length) == 3 and
-    all($bootstrap[];
-      .metadata.annotations["argocd.argoproj.io/hook"] == "PostSync" and
-      .metadata.annotations["argocd.argoproj.io/hook-delete-policy"] == "BeforeHookCreation" and
-      .metadata.annotations["argocd.argoproj.io/sync-wave"] == "-1"
-    ) and
-    ($cleanup_service_accounts | length) == 1 and
-    $cleanup_service_accounts[0].automountServiceAccountToken == false and
-    $cleanup_service_accounts[0].metadata.annotations["homelab.rst.io/cordium-genesis-revision"] ==
-      $genesis_jobs[0].metadata.annotations["homelab.rst.io/cordium-genesis-revision"] and
-    $genesis_jobs[0].spec.template.metadata.annotations["homelab.rst.io/cordium-genesis-revision"] ==
-      $genesis_jobs[0].metadata.annotations["homelab.rst.io/cordium-genesis-revision"] and
-    ($cleanup_roles | length) == 1 and
-    $cleanup_roles[0].rules == [{
-      "apiGroups": [""],
-      "resources": ["serviceaccounts"],
-      "resourceNames": ["cordium-genesis"],
-      "verbs": ["delete"]
-    }] and
-    ($cleanup_role_bindings | length) == 1 and
-    $cleanup_role_bindings[0].roleRef == {
-      "apiGroup": "rbac.authorization.k8s.io",
-      "kind": "Role",
-      "name": "cordium-genesis-cleanup"
-    } and
-    $cleanup_role_bindings[0].subjects == [{
-      "kind": "ServiceAccount",
-      "name": "cordium-genesis-cleanup",
-      "namespace": "octelium"
-    }] and
-    ($cleanup_cluster_roles | length) == 1 and
-    $cleanup_cluster_roles[0].rules == [{
-      "apiGroups": ["rbac.authorization.k8s.io"],
-      "resources": ["clusterroles", "clusterrolebindings"],
-      "resourceNames": ["cordium-genesis"],
-      "verbs": ["delete"]
-    }] and
-    ($cleanup_cluster_role_bindings | length) == 1 and
-    $cleanup_cluster_role_bindings[0].roleRef == {
-      "apiGroup": "rbac.authorization.k8s.io",
-      "kind": "ClusterRole",
-      "name": "cordium-genesis-cleanup"
-    } and
-    $cleanup_cluster_role_bindings[0].subjects == [{
-      "kind": "ServiceAccount",
-      "name": "cordium-genesis-cleanup",
-      "namespace": "octelium"
-    }] and
-    ($genesis_jobs | length) == 1 and
-    $genesis_jobs[0].metadata.annotations["argocd.argoproj.io/hook"] == "PostSync" and
-    $genesis_jobs[0].metadata.annotations["argocd.argoproj.io/sync-wave"] == "0" and
-    $genesis_jobs[0].spec.activeDeadlineSeconds == 720 and
-    ($cleanup_jobs | length) == 1 and
-    $cleanup_jobs[0].metadata.annotations["argocd.argoproj.io/hook"] == "PostSync,SyncFail" and
-    $cleanup_jobs[0].metadata.annotations["argocd.argoproj.io/hook-delete-policy"] == "BeforeHookCreation,HookSucceeded" and
-    $cleanup_jobs[0].metadata.annotations["argocd.argoproj.io/sync-wave"] == "1" and
-    $cleanup_jobs[0].spec.activeDeadlineSeconds == 120 and
-    $cleanup_jobs[0].spec.template.spec.serviceAccountName == "cordium-genesis-cleanup" and
-    $cleanup_jobs[0].spec.template.spec.automountServiceAccountToken == true and
-    ($cluster_config_jobs | length) == 1 and
-    $cluster_config_jobs[0].metadata.annotations["argocd.argoproj.io/hook"] == "PostSync" and
-    $cluster_config_jobs[0].metadata.annotations["argocd.argoproj.io/sync-wave"] == "1" and
-    ($cluster_configs | length) == 1 and
-    $cluster_configs[0].metadata.annotations["homelab.rst.io/cordium-cluster-config-revision"] == "20260905" and
-    ($misowned_prerequisites | length) == 0 and
-    ($cleanup_jobs[0].spec.template.spec.containers[0] | has("command") | not) and
-    $cleanup_jobs[0].spec.template.spec.containers[0].args == [
-      "delete",
-      "clusterrolebinding.rbac.authorization.k8s.io/cordium-genesis",
-      "clusterrole.rbac.authorization.k8s.io/cordium-genesis",
-      "serviceaccount/cordium-genesis",
-      "--namespace=octelium",
-      "--ignore-not-found=true",
-      "--wait=false",
-      "--cache-dir=/tmp/kubectl-cache"
-    ]
-  ' >/dev/null
+yq -e '
+  ([.spec.conditions[].namespaces[] | select(test("^octelium(-client|-storage)?$"))] | length) == 0 and
+  ([.spec.conditions[].namespaces[] | select(. == "octelium-public")] | length) == 1 and
+  ([.spec.conditions[].namespaces[] | select(. == "public-tunnel")] | length) == 1 and
+  ([.spec.conditions[].namespaces[] | select(. == "cordium-runners")] | length) == 1
+' clusters/homelab/apps/external-secrets/cluster-secret-store.yaml >/dev/null
 echo "::endgroup::"
 
 echo "::group::Prowlarr config normalization"
@@ -914,7 +786,7 @@ yq -o=json '.' .github/workflows/terragrunt-plan.yml |
     ([$repo.steps[] | select(.name == "Verify Offline Nix Checks" or .name == "Run Static Checks" or .name == "Cache Nix Store")] |
       length == 3 and
       .[0].name == "Verify Offline Nix Checks" and .[0].if == null and
-      (.[0].run | contains("bash scripts/ci/nix-checks.sh --policy") and
+      (.[0].run | contains("nix run .#bazel-offline -- --policy") and
         contains("git show origin/main:scripts/config/nix-cache.json")) and
       .[1].name == "Run Static Checks" and .[1].if == "github.event_name == '\''pull_request'\''" and
       .[1].run == "nix develop --command bash scripts/ci/static-checks.sh --offline-verified" and
@@ -942,8 +814,7 @@ yq -o=json '.' .github/workflows/terragrunt-plan.yml |
     $provider_cache[0].env == null and
     ($plan_inputs | length) == 1 and
     $plan_inputs[0].env == {
-      "AWS_PLAN_ROLE_ARN": "${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB || secrets.AWS_ROLE_TO_ASSUME_HOMELAB }}",
-      "OCTELIUM_AUTH_TOKEN": "${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}"
+      "AWS_PLAN_ROLE_ARN": "${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB || secrets.AWS_ROLE_TO_ASSUME_HOMELAB }}"
     } and
     ($aws_credentials | length) == 1 and
     $aws_credentials[0].with["role-to-assume"] == "${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB || secrets.AWS_ROLE_TO_ASSUME_HOMELAB }}" and
@@ -954,9 +825,7 @@ yq -o=json '.' .github/workflows/terragrunt-plan.yml |
       "ARM_USE_OIDC": "true",
       "ARM_USE_CLI": "false",
       "ARM_USE_MSI": "false",
-      "ARM_TENANT_ID": "${{ secrets.AZUREAD_TENANT_ID }}",
-      "KUBE_API_SERVER_URL": "${{ env.KUBE_API_SERVER_URL }}",
-      "OCTELIUM_AUTH_TOKEN": "${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}"
+      "ARM_TENANT_ID": "${{ secrets.AZUREAD_TENANT_ID }}"
     } and
     ([.jobs["terragrunt-plan"].steps[] |
       .env.ARM_CLIENT_SECRET // empty] | length) == 0 and
@@ -982,7 +851,7 @@ gate_body_sha256="$(
     sha256sum |
     cut -d' ' -f1
 )"
-[[ "$scope_body_sha256" == "1fee4aac6decf54b55fd68f4a1f530b26160a1c57f7181d534443d71e10d4807" ]] || {
+[[ "$scope_body_sha256" == "c65c5467d238fc2a2018d675d5595b17ea2812083e6cb9062552577a3236c6b4" ]] || {
   echo "Live-plan scope body changed; review it and update its exact security hash." >&2
   exit 1
 }
@@ -1040,18 +909,16 @@ jq -en '
 ' >/dev/null
 expected_credentialed_job_inventory="$({
   printf '%s\n' \
+    '.github/workflows/affine-paired-checkpoint.yml:checkpoint' \
+    '.github/workflows/affine-paired-checkpoint.yml:static-policy' \
     '.github/workflows/bulldozer-credential.yml:credential' \
     '.github/workflows/bulldozer-credential.yml:static-policy' \
+    '.github/workflows/cilium-migration-check.yml:coexistence' \
+    '.github/workflows/cilium-migration-check.yml:preflight-checks' \
+    '.github/workflows/cilium-migration-check.yml:route-preflight' \
     '.github/workflows/codeql.yml:analyze-actions' \
+    '.github/workflows/codeql.yml:analyze-python' \
     '.github/workflows/codex-review-gate.yml:verify' \
-    '.github/workflows/cordium-check.yml:check' \
-    '.github/workflows/cordium-runner-canary.yml:canary' \
-    '.github/workflows/cordium-login-denial.yml:deny' \
-    '.github/workflows/cordium-runner-credentials.yml:credential' \
-    '.github/workflows/cordium-runner-credentials.yml:static-policy' \
-    '.github/workflows/cordium-runner-publish.yml:publish' \
-    '.github/workflows/cordium-runner-publish.yml:published-digests' \
-    '.github/workflows/cordium-runner-publish.yml:test-build' \
     '.github/workflows/deluge-vpn-credentials.yml:credential' \
     '.github/workflows/deluge-vpn-credentials.yml:static-policy' \
     '.github/workflows/deluge-vpn-image.yml:published-digest' \
@@ -1075,8 +942,6 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/lint.yml:build' \
     '.github/workflows/litellm-provider-credential.yml:credential' \
     '.github/workflows/litellm-provider-credential.yml:static-policy' \
-    '.github/workflows/mastodon-public-dns.yml:credential' \
-    '.github/workflows/mastodon-public-dns.yml:static-policy' \
     '.github/workflows/mastodon-smtp-credential.yml:credential' \
     '.github/workflows/mastodon-smtp-credential.yml:static-policy' \
     '.github/workflows/n8n-paired-checkpoint.yml:checkpoint' \
@@ -1089,20 +954,7 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/openclaw-enterprise-images.yml:publish' \
     '.github/workflows/openclaw-enterprise-model-credential.yml:credential' \
     '.github/workflows/openclaw-enterprise-model-credential.yml:static-policy' \
-    '.github/workflows/openclaw-enterprise-operations.yml:legacy' \
-    '.github/workflows/openclaw-enterprise-operations.yml:enterprise' \
-    '.github/workflows/openclaw-enterprise-operations.yml:binding' \
-    '.github/workflows/openclaw-enterprise-operations.yml:static-policy' \
-    '.github/workflows/openclaw-enterprise-startup.yml:startup' \
-    '.github/workflows/openclaw-enterprise-startup.yml:static-policy' \
-    '.github/workflows/octelium-rscstore-backup.yml:backup' \
-    '.github/workflows/octelium-rscstore-backup.yml:static-policy' \
-    '.github/workflows/octelium-private-kubernetes-apply.yml:static-policy' \
-    '.github/workflows/octelium-private-kubernetes-apply.yml:reconcile' \
-    '.github/workflows/platform-maintenance.yml:maintenance' \
-    '.github/workflows/platform-maintenance.yml:static-policy' \
     '.github/workflows/release.yml:release' \
-    '.github/workflows/terragrunt-apply-request.yml:request' \
     '.github/workflows/terragrunt-apply.yml:static-policy' \
     '.github/workflows/terragrunt-apply.yml:terragrunt-apply' \
     '.github/workflows/terragrunt-plan.yml:plan-scope' \
@@ -1122,6 +974,13 @@ expected_credentialed_job_inventory="$({
 
 for workflow in .github/workflows/*.yml; do
   workflow_json="$(yq -o=json '.' "$workflow")"
+  jq -e '
+    all(.jobs[] | select(.uses == "./.github/workflows/deployment-checks.yml");
+      .permissions == {"contents":"read"} or .permissions == {"contents":"read","actions":"read"})
+  ' <<<"$workflow_json" >/dev/null || {
+    echo "Deployment Checks callers must explicitly limit their token to read-only access: $workflow" >&2
+    exit 1
+  }
   jq -e '
     if (.on // {} | has("pull_request")) then
       .on.pull_request.branches == ["main"] and
@@ -1148,55 +1007,41 @@ while read -r workflow expected_hash; do
     exit 1
   }
 done <<'EOF'
+.github/workflows/affine-paired-checkpoint.yml 664a3c5b9fa3413bb534e5b8c83e1cd6c81f8323a6e817953b3ee8145ffc1d13
+.github/workflows/cilium-migration-check.yml eec955aaf593fa96e61e8d509eeed8964bac9963f0c73240f39b87008fcf410a
 .github/workflows/codex-review-gate.yml 1adf9da4236b2427450c6418b14f6e46e250acd738b2534893bb89984d7e8102
 .github/workflows/bulldozer-credential.yml 1787f54c991165c5fcc60f7ba1f025e5f3685b814e21c1fe0d171c90b2dd1e21
-.github/workflows/cordium-check.yml 957fe1074da565fc355d2727727a71984ff13ad8023ceac60dbcab048eeba22c
-.github/workflows/cordium-runner-canary.yml 40b543a204a539d85bdaf481670ff53742c623c8fed7e3299b19842383284396
-.github/workflows/cordium-login-denial.yml 1eb78dd60cec6f3be11729a9403aeae11c1a2e7e99117e7ffb3d043d697b6b6c
-.github/workflows/cordium-runner-credentials.yml d3b62fe8d9915f819c9ab105f9107a635cc8e7b0e0e289af5c188a2751a6b03f
-.github/workflows/cordium-runner-publish.yml 6e6b144bb533599bbd7152d56ac8f22086ade9187f09202b54588b54275be6b8
 .github/workflows/deluge-vpn-credentials.yml 781bcfdaec6eddd5cc3ae7b95a798da0668ed4153ad32a6f20767a7f26a34347
-.github/workflows/deluge-vpn-image.yml e9e9ea65f93071fcb790389af3edd5b8d89069eb495b82aa8b15dd3f0cef408e
-.github/workflows/deployment-checks.yml 2cfeeda43c50b922216f047a7eb7cdeb65d76a1f3a8ad0f73d1333db956c14da
+.github/workflows/deluge-vpn-image.yml e8a1a16331480e6d7a2cd87dbcc7fe69e979243df95f90465e0bf8843ab81102
+.github/workflows/deployment-checks.yml 9aa2fb1335ea98a219a91afb38a831a5ea3b1efb3354ea45299d16c66854690e
 .github/workflows/entra-oidc-verify.yml bbbdb8c357cc218504342f2625d881b8a60602f0833219b00ab4d1d4e0f12df6
-.github/workflows/codeql.yml 4a748f0a98e47d440b0b2757b09bd5ef40f3ccb87295cf69170fd40233657b20
-.github/workflows/harbor-core-images.yml 0ae0df62b75f82932376b53644d91e6dd178bdbf97d04c764e4afeca2e6cfac7
-.github/workflows/harbor-mirror.yml 43bfec4c81068763bdbe8e0ff809552fa5efabdb24c13359e6b62dc1a4d697c0
+.github/workflows/codeql.yml 5f8f1d38c38311c32c39b6cc54ee90b792680d9db0c846d46470177e487dd254
+.github/workflows/harbor-core-images.yml fcbc351f2b13b7158f7afd84b0df9ff4676fb93aa355aa5ee99d7df52496ecb0
+.github/workflows/harbor-helm-charts.yml 026f24d3fc0cdec64e8c2bdcb4c3ecf7ce43c7fa0cd51e68e596bf80cb4e9279
+.github/workflows/harbor-mirror.yml 99f1c0da1726e31fcd19297209523d068b43f8563271d731a60388ec8bb18f13
 .github/workflows/harbor-native-chainguard-receipt-provenance.yml 1fd8b998454b8a2dc438c98bf521eda7deed6039e1706206f040bdf79c6ebd2d
-.github/workflows/harbor-native-chainguard-receipt.yml 578cf0f546ad41d88567aa696e907eff5d195a0565bd538dd2be918cefbf68ea
-.github/workflows/langfuse-postgres-checkpoint.yml 7b028ccb8580e20b1ea2e23e25d1ae1a149cc2c00a79c1e4c1726165f525213d
+.github/workflows/harbor-native-chainguard-receipt.yml a54acf8ff1f8c12e703f94c88dce58affa05eb645d26c79cd25167af91634701
+.github/workflows/langfuse-postgres-checkpoint.yml 4a13e12458da0e2bde59c9c17b89d61c165b9f93e13e65074651f6bf640a49de
 .github/workflows/langfuse-postgres-object-restore.yml 82c087cdd4030a8444f78374cf6e27f0aa22c91ddb691aabb44ddb1e7a862aec
 .github/workflows/lint.yml a0348d00b52e0e8d7269fa1ba98ed45615bee45c5ce94cef3d8e300e06b76819
-.github/workflows/nofx-images.yml a25ee2e23e3774ba6459badb3d03e29511778b1190ee6a605da3c63a30738c09
-.github/workflows/openclaw-enterprise-images.yml bb5ca9da4a9c2b3909129d71e574496aa4a5c7b4c118eed5f2dfac190ab24cbd
+.github/workflows/nofx-images.yml f19164cdf12d3a2876af44729c2ce13e26917ece052d5e322ae45307866fc335
+.github/workflows/openclaw-enterprise-images.yml 6b0e3d5a5f80491f2b545decc29ca58d5e5effdfddba7137ac0e3e2d4e44a486
 .github/workflows/openclaw-enterprise-model-credential.yml df104c8914cdc9985652389046c788a09395ba650be0f181dfd2bebb4e21ed9f
-.github/workflows/openclaw-enterprise-operations.yml 7dbee4f31068b8106cc290b2d1b98ed92ef7a23046f8d7c3332419388bd5a229
-.github/workflows/openclaw-enterprise-startup.yml 8fc3a709d338571ce50a95d5364b32b372f78cfaea82c891aad18d3b81df2c09
-.github/workflows/platform-maintenance.yml 7e5634542de101c56345444a974cf7afe51f12e157f5d2dfcfcb78d7bc78d813
 .github/workflows/nofx-registry-credential.yml 26f1c1b7d31dece4a1c68c8f14e7b9470a889dc54315ff99f2991367f577e7c5
 .github/workflows/litellm-provider-credential.yml 5beb1f14e97a8f8e0c6d8ac456f4d05fde57d8aa951cbd7dd0017a1a4ba06aaa
-.github/workflows/mastodon-public-dns.yml a7eb99576302d118f72057b33c3724ae61435aa597fbd029fd782afd8d05ee98
 .github/workflows/mastodon-smtp-credential.yml 0d3bf6ba80b1bcb721445ee427870ca60ab95df62cadce967f328e32d92d0faf
-.github/workflows/n8n-paired-checkpoint.yml a62c86a206a11ed7c09170ed73d978b181b415ad88b06862b6942ae82764fb89
-.github/workflows/octelium-rscstore-backup.yml cbdfd780f10ff081c7862708b977005c1362f5502a580001dddc62af583e1462
-.github/workflows/octelium-private-kubernetes-apply.yml e80beae6f8b959749ae0f190bd3679b54a10e5a50d0fc9663178e310a16d0493
+.github/workflows/n8n-paired-checkpoint.yml ee8f8b232f82080498ac89c5df87160520672ead63c49c217a7d8aab610cea22
 .github/workflows/release.yml a409bab29dfef722cf3bf76cb0f379f4927c3875e6923ea1c0d9b65dbb76b95a
-.github/workflows/terragrunt-apply-request.yml 0dbfe8ce2f5900c5b40120f880b678166fd601869fd97996d5e29ef8ee2c0f7c
-.github/workflows/terragrunt-apply.yml dff2d6caa6269456bfbbfbd4b072f9a85a95607546e96b11091243cc3e773c1b
-.github/workflows/terragrunt-plan.yml a9deec729fd86bfa1c8974517f3f916facff7a86c5cc4194a6983da14f81681f
-.github/workflows/validate.yml acdf35b1219acf80166088ee1c96458c14950c86f5782f1f897640b079094689
+.github/workflows/terragrunt-apply.yml 9de981cf33e0ebaa8b5608e7de1063b85e2fc4a409e138bd2c2b1cbc081fffc7
+.github/workflows/terragrunt-plan.yml 9410915ce9ed07c3927dc6f4c4095f49669526a96ef99ae28a1fdf41cd6583f7
+.github/workflows/validate.yml b00c6505b8ed11f4e3140533959caf694f43ae6842ecba4858a1756d3d2d7538
 EOF
 echo "::endgroup::"
 
 echo "::group::Exact workflow dispatch commits"
 for workflow_job in \
   '.github/workflows/bulldozer-credential.yml:static-policy' \
-  '.github/workflows/cordium-check.yml:check' \
-  '.github/workflows/cordium-runner-canary.yml:canary' \
-  '.github/workflows/cordium-login-denial.yml:deny' \
-  '.github/workflows/cordium-runner-credentials.yml:static-policy' \
   '.github/workflows/deluge-vpn-image.yml:publish' \
-  '.github/workflows/cordium-runner-publish.yml:test-build' \
   '.github/workflows/entra-oidc-verify.yml:verify' \
   '.github/workflows/harbor-core-images.yml:publish' \
   '.github/workflows/harbor-mirror.yml:static-policy' \
@@ -1205,16 +1050,11 @@ for workflow_job in \
   '.github/workflows/langfuse-postgres-object-restore.yml:static-policy' \
   '.github/workflows/openclaw-enterprise-images.yml:publish' \
   '.github/workflows/openclaw-enterprise-model-credential.yml:static-policy' \
-  '.github/workflows/openclaw-enterprise-operations.yml:static-policy' \
-  '.github/workflows/openclaw-enterprise-startup.yml:static-policy' \
-  '.github/workflows/platform-maintenance.yml:static-policy' \
   '.github/workflows/nofx-images.yml:test-build' \
   '.github/workflows/nofx-registry-credential.yml:static-policy' \
   '.github/workflows/litellm-provider-credential.yml:static-policy' \
-  '.github/workflows/mastodon-public-dns.yml:static-policy' \
   '.github/workflows/mastodon-smtp-credential.yml:static-policy' \
-  '.github/workflows/n8n-paired-checkpoint.yml:static-policy' \
-  '.github/workflows/octelium-rscstore-backup.yml:static-policy'; do
+  '.github/workflows/n8n-paired-checkpoint.yml:static-policy'; do
   workflow="${workflow_job%%:*}"
   job="${workflow_job##*:}"
   yq -o=json '.' "$workflow" |
@@ -1228,17 +1068,24 @@ for workflow_job in \
       (.jobs[$job].steps[0].run | contains("test \"${ACTUAL_SHA}\" = \"${EXPECTED_SHA}\""))
     ' >/dev/null
 done
-for workflow in terragrunt-apply octelium-private-kubernetes-apply; do
-  yq -o=json '.' ".github/workflows/$workflow.yml" |
-    jq -e '
-      .on.workflow_dispatch.inputs.expected_sha.required == true and
-      .jobs["static-policy"] == {
-        "uses": "./.github/workflows/deployment-checks.yml",
-        "permissions": {"contents": "read"},
-        "with": {"expected_sha": "${{ inputs.expected_sha }}"}
-      }
-    ' >/dev/null
-done
+yq -o=json '.' .github/workflows/affine-paired-checkpoint.yml |
+  jq -e '
+    .on.workflow_dispatch.inputs.expected_sha.required == true and
+    .jobs["static-policy"] == {
+      "uses": "./.github/workflows/deployment-checks.yml",
+      "permissions": {"contents": "read"},
+      "with": {"expected_sha": "${{ inputs.expected_sha }}"}
+    }
+  ' >/dev/null
+yq -o=json '.' .github/workflows/terragrunt-apply.yml |
+  jq -e --arg eligible "\${{ inputs.argocd_app != '' && !inputs.retire_argocd_app && !inputs.existing_argocd_only && !inputs.repair_argocd_app_state && !inputs.application_backup_storage }}" '
+    .on.workflow_dispatch.inputs.expected_sha.required == true and
+    .jobs["static-policy"] == {
+      "uses": "./.github/workflows/deployment-checks.yml",
+      "permissions": {"actions": "read", "contents": "read"},
+      "with": {"expected_sha": "${{ inputs.expected_sha }}", "reuse_main_offline": $eligible}
+    }
+  ' >/dev/null
 yq -o=json '.' .github/workflows/harbor-native-chainguard-receipt.yml |
   jq -e '
     (.on | keys) == ["workflow_dispatch"] and
@@ -1250,7 +1097,7 @@ yq -o=json '.' .github/workflows/harbor-native-chainguard-receipt.yml |
       }
     } and
     .permissions == {} and
-    .env == {"KUBE_API_SERVER_URL": "https://kubernetes-api-ci.stinkyboi.com"} and
+    .env == null and
     (.jobs | keys | sort) == ["receipt", "static-policy"] and
     .jobs["static-policy"].permissions == {"contents": "read"} and
     .jobs.receipt.needs == ["static-policy"] and
@@ -1265,8 +1112,7 @@ yq -o=json '.' .github/workflows/harbor-native-chainguard-receipt.yml |
       contains("parameter/homelab/harbor/robot-scan-password") and
       contains("ssm:GetParameter") and contains("kms:ViaService")) and
     ([.jobs.receipt.steps[] | select(.name == "Verify Native Imports Without Exposing Transport Output")][0].env == {
-      "EXPECTED_SHA": "${{ inputs.expected_sha }}",
-      "OCTELIUM_AUTH_TOKEN": "${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}"
+      "EXPECTED_SHA": "${{ inputs.expected_sha }}"
     }) and
     ([.jobs.receipt.steps[] | select(.name == "Upload Native Receipt")][0].with == {
       "name": "harbor-native-chainguard-receipt-${{ github.sha }}",
@@ -1347,27 +1193,6 @@ done <<'EOF'
 scripts/ci/harbor-native-chainguard-receipt-import.py 3bb5541f181af9d8945ea5be68ecccaf9d7a1a1dc9b432d45a0f52e241af4c3e
 scripts/ci/harbor-native-chainguard-receipt.py aa0f770ca2d3ca4184d609581f11fb828d28a1c0e219cedbf744cbb5caad5380
 EOF
-yq -o=json '.' .github/workflows/terragrunt-apply-request.yml |
-  jq -e '
-    (.on | keys) == ["push"] and
-    .on.push == {"branches": ["main"]} and
-    .permissions == {} and
-    .env == null and
-    (.jobs | keys) == ["request"] and
-    .concurrency == null and
-    .jobs.request.concurrency == null and
-    .jobs.request.environment == null and
-    .jobs.request.env == null and
-    .jobs.request.permissions == null and
-    (.jobs.request | tostring | contains("secrets") | not) and
-    (.jobs.request.permissions["id-token"] == null) and
-    (.jobs.request.steps | length) == 1 and
-    .jobs.request.steps[0].name == "Show Exact Apply Command" and
-    .jobs.request.steps[0].env.REQUEST_SHA == "${{ github.sha }}" and
-    (.jobs.request.steps[0].run |
-      contains("gh workflow run terragrunt-apply.yml --repo ${GH_REPO} --ref main -f expected_sha=${REQUEST_SHA}") and
-      contains("${GITHUB_STEP_SUMMARY}"))
-  ' >/dev/null
 yq -o=json '.' .github/workflows/terragrunt-apply.yml |
   jq -e '
     [.jobs["terragrunt-apply"].steps[] | select(.name == "Run Live Terragrunt Apply")] as $live_apply |
@@ -1402,7 +1227,7 @@ yq -o=json '.' .github/workflows/terragrunt-apply.yml |
     .jobs["terragrunt-apply"].environment == {"name": "homelab-production"} and
     ($live_apply | length) == 1 and
     ([.jobs["terragrunt-apply"].steps[] | select(.name == "Configure Kubernetes Credentials").env] ==
-      [{"OCTELIUM_AUTH_TOKEN": "${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}"}]) and
+      [null]) and
     $live_apply[0].env == {
       "ARM_CLIENT_ID": "${{ secrets.AZUREAD_CLIENT_ID }}",
       "ARM_USE_OIDC": "true",
@@ -1472,54 +1297,6 @@ yq -o=json '.' .github/workflows/entra-oidc-verify.yml |
     ([.jobs.verify.steps[] | .env.ARM_CLIENT_SECRET // empty] | length) == 0 and
     (.jobs.verify | tostring | contains("OCTELIUM") | not)
   ' >/dev/null
-yq -o=json '.' .github/workflows/octelium-private-kubernetes-apply.yml |
-  jq -e '
-    [.jobs.reconcile.steps[] |
-      select(.name == "Reconcile Private Kubernetes Catalog")] as $catalog_steps |
-    (.on | keys) == ["workflow_dispatch"] and
-    .on.workflow_dispatch.inputs == {
-      "expected_sha": {
-        "description": "Exact main commit to apply",
-        "required": true,
-        "type": "string"
-      },
-      "dispatch_id": {
-        "description": "Unique identifier used to bind the caller to this run",
-        "required": true,
-        "type": "string"
-      }
-    } and
-    .["run-name"] == "Private Kubernetes @ ${{ github.sha }} / ${{ inputs.dispatch_id }}" and
-    .permissions == {} and
-    (.jobs | keys | sort) == ["reconcile", "static-policy"] and
-    .jobs["static-policy"].permissions == {"contents": "read"} and
-    .jobs.reconcile.needs == ["static-policy"] and
-    .jobs.reconcile.environment == {"name": "homelab-production"} and
-    .jobs.reconcile.permissions == {"contents": "read"} and
-    .jobs.reconcile["timeout-minutes"] == 15 and
-    .jobs.reconcile.concurrency == {
-      "group": "octelium-private-kubernetes-production",
-      "cancel-in-progress": false
-    } and
-    .jobs.reconcile.steps[1] == {
-      "name": "Verify Current Main Commit",
-      "run": "bash scripts/ci/terragrunt-current-main.sh"
-    } and
-    ($catalog_steps | length) == 1 and
-    $catalog_steps[0].env == {
-      "OCTELIUM_CATALOG_AUTH_TOKEN": "${{ secrets.OCTELIUM_CATALOG_AUTH_TOKEN }}"
-    } and
-    ($catalog_steps[0].run |
-      contains("bash scripts/ci/octelium-private-kubernetes-apply.sh") and
-      endswith(" >/dev/null 2>&1\n")) and
-    ([.jobs.reconcile.steps[] |
-      select(.name != "Reconcile Private Kubernetes Catalog") |
-      .env.OCTELIUM_CATALOG_AUTH_TOKEN // empty] | length) == 0 and
-    (.jobs.reconcile | tostring | contains("id-token") | not) and
-    (.jobs.reconcile | tostring | contains("OCTELIUM_CI_AUTH_TOKEN") | not) and
-    (.jobs.reconcile | tostring | contains("kubectl") | not) and
-    ($catalog_steps[0].run | contains("terragrunt") | not)
-  ' >/dev/null
 sha256sum --check --status <<<'c283bf8f43c12e6575232996917d105ef5ffe46b3e94fd5137c333aef7b31a30  scripts/ci/protected-octelium-tailnet.sh'
 bash -n \
   scripts/ci/octelium-private-kubernetes-apply.sh \
@@ -1530,7 +1307,7 @@ bash -n \
   exit 1
 }
 [[ "$(sha256sum scripts/octelium-private-kubernetes-credential.sh | cut -d' ' -f1)" == \
-  "f3252fb26d58b7eb4ae57ac8eab64b5d8e76028406a0b60cbc1cc2332ff97ace" ]] || {
+  "f96ec694fbaa38f3593b38f6d92d1bbe0dd434c5773607b68dc434d9de685205" ]] || {
   echo "Octelium private Kubernetes credential helper changed; review its exact security hash." >&2
   exit 1
 }
