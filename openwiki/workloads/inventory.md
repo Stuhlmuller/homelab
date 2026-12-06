@@ -220,6 +220,17 @@ and all-repository merge behavior.
 
 ## Platform And Support Applications
 
+The [AgentBox Kubernetes pilot](../../docs/agentbox-pilot.md) stages namespaces
+`agentbox-pilot-a`, `agentbox-pilot-b` and `agentbox-storage` with a dedicated
+`agentbox-pilot` AppProject. Its foundation and separate pinned local-path
+provisioner remain manually synced, with automation, pruning and self-healing
+disabled. The developer namespace is the management boundary; admission
+requires `agentbox-kata` and `agentbox-local`. No worker is labeled or runtime
+image consumed. Kata installation, capacity, POSIX/subPath storage, actual CNI
+enforcement, private Harbor publication/reader scope, and native account plus
+connector tests remain activation gates. The companion Kata proposal owns the
+runtime and qualification path; this staged source is not deployed acceptance.
+
 Fleet Free adds family device management in namespace `fleet`, registered by
 `IaC/homelab/us-west-2/apps/fleet/argocd` from `clusters/homelab/apps/fleet`. It depends on
 SSM, External Secrets, Istio and retained NFS; registration retains the legacy

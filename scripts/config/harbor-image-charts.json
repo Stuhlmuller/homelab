@@ -152,6 +152,12 @@
   {
     "chart": "git:deploy/chart/local-path-provisioner",
     "repoURL": "https://github.com/rancher/local-path-provisioner.git",
+    "source": "clusters/homelab/apps/agentbox-foundation/local-path-application.yaml",
+    "targetRevision": "5d4bfc84b32cd9c5f56ed3aba921b1a3924ea2f0"
+  },
+  {
+    "chart": "git:deploy/chart/local-path-provisioner",
+    "repoURL": "https://github.com/rancher/local-path-provisioner.git",
     "source": "clusters/homelab/platform/storage/cordium-local-path-provisioner-application.yaml",
     "targetRevision": "5d4bfc84b32cd9c5f56ed3aba921b1a3924ea2f0"
   },
