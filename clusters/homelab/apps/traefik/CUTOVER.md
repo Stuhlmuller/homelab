@@ -1,9 +1,9 @@
 # Staged Tailscale cutover
 
 The staged Traefik migration below records how private ingress and operator
-utilities were established. Keep Octelium routes, Cloudflare Tunnel, callback
-URLs, native catalog, and macOS carrier until their separate replacement gates
-pass. Fleet has no Funnel route; its application hostname uses private mesh DNS.
+utilities were established. Keep retained callback compatibility routes until
+their separately reviewed replacements pass acceptance. Fleet uses private
+mesh DNS for application access and the shared public connector for check-in.
 
 ## Octelium native ingress retirement
 
@@ -24,38 +24,33 @@ and the shared public records were preserved.
 The [shared public connector](../public-tunnel/README.md) serves the retained
 routes. The legacy `octelium-public` Application keeps only its namespace
 while its registration dependencies are removed. The fixed native-record
-write mode is retired. The 26-name private-app retirement scope remains
-available for its existing reconciliation procedure.
+write mode is retired. The 26-name public record scope remains available for
+read-only preparation and verification.
 
 ## Initial tailnet DNS cutover
 
-The separate [tailnet resolver](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/tailnet-dns/README.md) serves all
-30 current approved names, including `stinkyboi.com`; Traefik retains HTTPS and host
-routing. Confirm its proxy, observed Service IP, and direct UDP/TCP
-answers:
+The [tailnet resolver](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/tailnet-dns/README.md) serves the current approved names from the Traefik Service annotation.
+The apex uses public DNS. Confirm the resolver proxy and Service IP, then
+verify direct UDP and TCP answers for a private name:
 
 ```sh
-dig @"<DNS_TAILNET_IP>" stinkyboi.com A +notcp +ignore +time=3 +tries=1 +noall +comments +answer
-dig @"<DNS_TAILNET_IP>" stinkyboi.com A +tcp +time=3 +tries=1 +noall +comments +answer
+dig @"<DNS_TAILNET_IP>" harbor.stinkyboi.com A +notcp +ignore +time=3 +tries=1 +noall +comments +answer
+dig @"<DNS_TAILNET_IP>" harbor.stinkyboi.com A +tcp +time=3 +tries=1 +noall +comments +answer
 ```
 
 Use the full [direct resolver verification](../../../../docs/networking-tailnet-ingress.md#direct-resolver-verification) procedure for approved-name, identity and answer checks.
 
 Confirm the owner enabled that IP as the restricted `stinkyboi.com` nameserver
-in tailnet DNS, with **Use with exit node** when needed. An ordinary client's OS
-DNS path must answer all 30 names privately. The
-[current public cutover](../../../../specs/005-retire-public-app-dns/quickstart.md)
-defines the public absence boundary for A/AAAA/CNAME records for the 26 approved non-apex app
-subdomains. It preserves the public apex, mail and DNS-01 records, Cloudflare
-zone, four legacy public endpoints, and unrelated names. Confirm existing
-HTTPS, Fleet, Harbor node pulls, native clients, and Funnel restrictions first.
-For an intentionally stopped app, confirm zero replicas in both reviewed source
-and the live Deployment; its backend HTTP error is then expected while its DNS
-name remains private. Serving routes must still pass.
-Run `python3 -I scripts/tailscale-private-dns-check.py --retire-private --check`
-for the original 27 migration routes. Bare `--check` also probes the two staged
-Enterprise routes; their backend readiness is separate from this public
-record retirement.
+in tailnet DNS, with **Use with exit node** when needed. Verify ordinary client
+DNS for the current approved names. The
+[public cutover contract](../../../../specs/005-retire-public-app-dns/contracts/cutover.md)
+preserves public apex, mail and DNS-01 records, the shared connector and
+unrelated names. Verify affected HTTPS, Fleet check-in, Harbor node pulls, and
+Funnel restrictions. For an intentionally stopped app, confirm zero replicas in
+reviewed source and live before accepting its expected backend response.
+`--retire-private --check` probes the active routes from the migration inventory.
+Bare `--check` also covers current private-only names. Verify direct UDP and
+TCP answers separately from those HTTPS checks.
 For every one of the 26 names, record whether off-tailnet callers were
 `migrated` or `accepted_loss`. A missing decision blocks deletion.
 
@@ -83,8 +78,8 @@ state; do not republish retired app addresses.
 ## Before execution
 
 Merge the reviewed source and use a clean checkout of the exact current `main`.
-Confirm Traefik and both Funnel proxies are synced and healthy, certificates are
-Ready, and the private ingress Service publishes the unique online
+Confirm Traefik is synced and healthy, verify the affected Funnel proxies, and
+require Ready certificates. The private ingress Service must publish the unique online
 `homelab-ingress.tail67beb.ts.net` peer. Before DNS changes, reconnect the Mac's
 existing authorized Tailscale profile without changing Desktop or its carrier:
 
@@ -95,10 +90,10 @@ python3 -I scripts/multica-desktop-connect.py --resume-only
 This verifies the saved tailnet and owner before reconnecting, then requires the
 ingress peer online. Complete the Desktop/carrier migration only at step 5.
 
-The DNS utility uses the existing `octelium-nofx-reconcile.py` reviewed-main
-guard only. Its old native transport remains unchanged during preparation;
-changing that shared transport before DNS and Mac migration would strand its
-existing callers.
+The staged cutover retained native transport until replacement acceptance.
+The current DNS helper has its own reviewed-main guard. Follow the read-only
+public DNS boundary above and verify any separately affected operator
+connectivity through its current path.
 
 Run local checks before executing any utility:
 
@@ -119,13 +114,13 @@ nix develop --command python3 -I scripts/ci/n8n-github-webhooks-test.py
    Argo convergence, then use the reviewed Talos host-only helper, workers first,
    and prove uncached image pulls from every node. Do not advance the remaining
    nodes while the first pull fails. Converge internal CoreDNS, additive
-   application access, and n8n `WEBHOOK_URL` changes through this reviewed
+   application access, and n8n `N8N_WEBHOOK_URL` changes through this reviewed
    phase 2a GitOps change. Confirm n8n uses
    `https://n8n-webhook.tail67beb.ts.net/` after its rollout.
-2. Phase 2a removes the legacy `octelium-public-tunnel.yml` DNS-restoration
-   workflow and `octelium-public-dns.sh`. Wait for any in-flight run to finish
-   before writing private DNS. Keep the tunnel Deployment running for remaining
-   legacy callers and rollback; neither deleted writer may restore public CNAMEs.
+2. Phase 2a removed the legacy `octelium-public-tunnel.yml` DNS-restoration
+   workflow and `octelium-public-dns.sh`. Keep the shared Cloudflare connector
+   serving its remaining approved origins. Follow the current public DNS
+   preparation and verification boundary above.
 3. Verify private TLS and upstream readiness at each published mesh address.
    The old public DNS publication preview is superseded by the current tailnet
    DNS cutover above.
@@ -155,49 +150,39 @@ nix develop --command python3 -I scripts/ci/n8n-github-webhooks-test.py
    Multica and verify its runtimes after a successful migration. The former
    Octelium status and Cordium reconnection checks belong to the historical
    cutover. See the [current Mac procedure](../../../../openwiki/runbooks/tailnet-ingress.md#cutover-utilities).
-6. For the current resolver rollout, verify direct UDP/TCP answers before the
-   owner setting, then normal OS DNS and canonical TLS afterward. Public
-   record deletion follows those checks and the old maximum TTL wait described
-   above.
-7. Once Funnel is reachable from outside the mesh and its root/admin paths fail,
-   preview the surviving GitHub callbacks and the unused helper retirement:
+6. For resolver changes, verify direct UDP/TCP answers before the owner
+   setting, then normal OS DNS and canonical TLS afterward. For public names
+   already retired, verify absence after the previous maximum TTL. Current
+   public record retirement is limited to read-only preparation and verification.
+7. Verify public Funnel routing from outside the mesh with non-executing
+   requests and require root and admin denial. For Policy Bot, follow the
+   [current callback checks](../../../../docs/networking-tailnet-ingress.md#policy-bot-webhook-callback)
+   with its existing GitHub App. The POST-only hook's safe GET returns HTTP 404
+   with one valid backend `X-Request-ID`; the unrouted root returns HTTP 404
+   without it. The delivery check requires the latest matching delivery for
+   the reviewed URL to succeed and be newer than the saved receipt. Policy Bot
+   verifies the HMAC in the application. Keep the cutover receipt under
+   `~/.local/state/homelab` through acceptance.
 
-   ```sh
-   python3 -I scripts/policy-bot-webhook.py
-   python3 -I scripts/n8n-github-webhooks.py
-   python3 -I scripts/n8n-github-webhooks.py --retire-helper
-   python3 -I scripts/policy-bot-webhook.py --execute --expected-sha '<merged-main-sha>'
-   python3 -I scripts/n8n-github-webhooks.py --execute --expected-sha '<merged-main-sha>'
-   python3 -I scripts/n8n-github-webhooks.py --retire-helper --execute --expected-sha '<merged-main-sha>'
-   ```
-
-   Policy Bot uses its existing GitHub App identity. n8n keeps repository hook
-   `636944763` (Github Emergency Bot) and retires exact hook `589400612`
-   (inactive Codex Review Helper) without publishing its workflow. URL changes
-   preserve secrets and settings; retirement requires a fresh Emergency delivery,
-   deletes only the reviewed helper ID, then checks its absence and preserves
-   Emergency settings. The helpers preflight without triggering workflows and
-   save non-secret URL cutover receipts under `~/.local/state/homelab`. Do not
-   delete these receipts before acceptance.
-   Policy Bot's safe GET preflight requires the POST-only hook's `404` plus one
-   valid backend `X-Request-ID`; the unrouted root must return `404` without that
-   header. This proves routing only, not HMAC acceptance. See the
-   [pinned application behavior](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/policy-bot/README.md#validation).
-   After naturally occurring deliveries, require fresh success:
-
-   ```sh
-   python3 -I scripts/policy-bot-webhook.py --require-delivery
-   python3 -I scripts/n8n-github-webhooks.py --require-delivery
-   ```
-
-   These checks never trigger an event or redelivery. Both surviving callbacks
-   need delivery IDs and timestamps newer than their saved cutovers; the n8n
-   check also rejects a remaining helper ID or reused callback path. Old
-   successes do not count.
-8. Move each CI consumer only after its Tailscale trust, connectivity, RBAC, and
-   real admission-denial checks pass. Cordium CI additionally needs the canonical
-   native API path from the runner. Change the shared native operator transport
-   only after the operator's normal DNS/API path passes step 6.
+   The October cutover migrated Emergency Bot hook `636944763` to Funnel
+   and retired the unused Codex Review Helper hook `589400612` without
+   publishing its workflow. See the [dated cutover
+   record](../../../../specs/005-retire-public-app-dns/tasks.md). The legacy
+   migration and helper deletion steps belong to that cutover. Keep the
+   unsigned Emergency callback contained at Funnel. After separately approved
+   activation, use the [read-only signed replacement
+   checks](../../../../openwiki/runbooks/tailnet-ingress.md#pending-n8n-signed-emergency-callback)
+   and verify the workflow ran before retiring the old Emergency hook.
+   Use naturally occurring deliveries for acceptance and retain the affected
+   compatibility routes until their replacement is accepted.
+8. Verify each affected hosted workflow that uses Kubernetes through the
+   [current CI access contract](../../../../docs/ci-cd.md#kubernetes-ci-access).
+   Require scoped Tailscale OIDC enrollment, DNS and Kubernetes API reachability,
+   and expected RBAC. For the plan identity, require a successful server-side
+   dry run and the specific real no-op admission denial. For the apply identity, verify its
+   protected administration binding. The Cordium CI runner was [retired
+   separately](../../../../docs/cordium-ci.md). Verify normal operator DNS and
+   API access separately before changing operator connectivity.
 
 ## October 10 ingress preflight evidence
 
@@ -256,78 +241,41 @@ bypass readiness or issue an ad hoc reboot.
 
 ## Final retirement
 
-Require all private app checks, an off-LAN Fleet device check-in (use the
-[one-shot iPhone verifier](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/fleet/README.md#rollout-and-validation)), Harbor
-pulls, migrated CI,
-fresh signed callback deliveries, and Cordium execution/reconnection before a
-separate retirement change. That change removes old application/native catalog
-routes, obsolete credentials, the Cloudflare Tunnel, and finally legacy DNS.
-This preparation DNS helper has no legacy-route retirement action.
+Review each remaining legacy route and its affected callers in a separate
+change. Verify replacements through the affected private application, Fleet
+check-in, Harbor pull, hosted Kubernetes CI, or signed callback gates. Keep
+the shared Cloudflare connector serving the approved Fleet, Mastodon,
+callback and other retained origins. Mastodon already uses private Traefik
+for client traffic and a path-limited public federation route. Preserve
+those boundaries. Dedicated Cordium identity retirement and remaining
+operator recovery material follow their [separate procedure](../../../../docs/cordium-ci.md).
 
 ### Legacy application bypass
 
-The old Istio gateway and Octelium ingress dataplane are ClusterIP Services.
-An unrelated in-cluster Pod can call their app hosts directly, bypassing the
-tailnet listener. Flannel does not enforce the declared NetworkPolicies, so a
-new policy alone would not close this path. The 18-app retirement set is the
-17 Istio-backed public Octelium WEB Services plus direct Bazarr; Mastodon,
-Fleet, Cordium, OpenClaw Enterprise, native API, and callbacks have separate
-caller gates and remain outside this set.
-
-Before removing a route, run the read-only source inventory:
+The legacy Istio gateway provided a separate in-cluster path to apps during
+the migration. Use the [retirement source
+audit](../../../../scripts/ci/legacy-ingress-retirement-check.py) to determine
+which legacy catalog, Cloudflared, VirtualService and Gateway entries remain
+for the approved private app inventory:
 
 ```sh
 nix develop --command python3 -I scripts/ci/legacy-ingress-retirement-check.py
 ```
 
-It checks that each candidate has a direct private Traefik route and private
-DNS declaration, and reports remaining catalog, Cloudflared, VirtualService,
-and gateway wildcard sources. A passing inventory is not live acceptance.
-From a real mesh client, open every app URL and exercise its authenticated
-workflow; verify Harbor login and image pulls separately. Record the client,
-time, response, and merged revision. Keep Fleet's off-LAN check-in, Cordium
-execution/reconnection, signed callbacks, native API, and Mastodon federation
-as independent gates.
+Verify each affected app from an authorized mesh client before removing its
+exact retained legacy declaration. Change the Istio gateway host list only
+after verifying the exact hosts its retained routes require. Compatibility
+callbacks follow their own accepted migration or shutdown, and public DNS
+changes remain under the separate read-only preparation procedure above.
 
-Only after the 18 app callers are accepted, submit a reviewed GitOps/catalog
-change that removes those public WEB entries, their Cloudflared app hosts, and
-their 17 Istio application VirtualService files and Kustomization entries.
-Replace the Istio gateway's broad `*.stinkyboi.com` host with the exact hosts
-still served by its retained control, Fleet, Mastodon, Cordium, and callback
-routes. The catalog reconciler does not prune Services: use the reviewed-main
-`scripts/octelium-service-retire.py` for each removed Service, then read back
-the live catalog. Keep the old control and callback routes until their own
-acceptance gates pass. Mastodon needs a private Traefik route and split public
-federation path enforcement before its old route can retire.
-
-After Argo sync and native Service retirement, run the source closure gate:
+After reviewed source cleanup, run the closure check:
 
 ```sh
 nix develop --command python3 -I scripts/ci/legacy-ingress-retirement-check.py --retired
 ```
 
-Then test from an unrelated existing Pod, for example `media/radarr`. The
-Istio request keeps the target Host and SNI while connecting to the gateway:
-
-```sh
-gateway=istio-ingressgateway.istio-system.svc.cluster.local
-kubectl -n media exec deploy/radarr -- curl -ksS --max-time 8 \
-  --connect-to "grafana.stinkyboi.com:443:${gateway}:443" \
-  -D - https://grafana.stinkyboi.com/
-kubectl -n media exec deploy/radarr -- curl -sS --max-time 8 \
-  -H 'Host: grafana.stinkyboi.com' -D - \
-  http://octelium-ingress-dataplane.octelium.svc.cluster.local:8080/
-```
-
-Repeat for representative protected hosts and Bazarr through Octelium. The
-response must not expose the target app or offer its old Octelium login route;
-inspect headers, redirect, and body rather than trusting a status code alone.
-Verify the same app still works through private Traefik from the authorized
-client. A source-only pass cannot establish live denial, and the Mastodon and
-control paths must keep working.
-
-Until then, preserve Enterprise PVCs, Cordium state, existing credentials, and
-owned Mac backups. Roll back through reviewed desired-state changes or the
-retained carrier installer; never restore an old desktop token/profile backup
-without checking it against the current working credentials. See the
-[Traefik acceptance guide](README.md#validation-and-cutover) for route boundaries.
+The source check leaves live enforcement unverified. Use the approved
+isolated network canary and authorized client checks to verify that retired
+paths deny application access and retained paths still function. Preserve
+recovery material and use reviewed desired-state changes for rollback. See
+the [current route boundaries](../../../../docs/networking-tailnet-ingress.md#route-inventory).

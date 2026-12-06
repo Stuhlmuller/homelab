@@ -84,15 +84,44 @@ roll back database migrations or recover raw event bodies already expired by
 the 30-day lifecycle; restore the three stores from a coordinated NAS backup
 before returning to an older Langfuse release.
 
-n8n public webhook exposure is independent of its stored workflow data. Remove
-`n8n-webhook-octelium`, its `octelium-public` tunnel/DNS hostname, and the
-public `WEBHOOK_URL` first, then roll back the app while preserving both n8n
-PVCs unless intentionally rebuilding from exports.
+For an app-only rollback of n8n or Policy Bot, revert the failed application
+revision through GitOps and preserve the reviewed Funnel routes and external
+registrations. Keep n8n's public `N8N_WEBHOOK_URL`, private editor URL, both
+PVCs, and encryption key. Keep the unsigned Emergency Bot callback contained.
+Policy Bot is stateless. Preserve its GitHub App settings and existing webhook
+secret for HMAC verification.
 
-Policy Bot is stateless. Roll back its public exposure by removing the
-`policy-bot-webhook-octelium` route and its `octelium-public` tunnel/DNS
-hostname first, then roll back the Deployment and ExternalSecret if the GitHub
-App should stop evaluating pull requests.
+To move a callback, review the transport and sender registration separately
+from the application revision. Verify the approved replacement route, switch
+only the intended sender registration, and preserve its events, TLS checks,
+content type, and signing secret. Accept a fresh, naturally occurring signed
+delivery for each moved GitHub callback before withdrawing its old route.
+Verify other affected n8n deliveries using their existing workflow
+authentication. The existing migration helpers target the documented Funnel
+URLs. A different destination requires its own reviewed procedure.
+
+To withdraw a single callback path, record the accepted delivery loss and
+coordinate the affected workflow and any sender registration. Restrict only
+the affected path at the router when removing public reachability. Keep the
+hostname, Ingress and unrelated callbacks on that host in service. Verify the
+withdrawal on each transport that served the path and preserve routing and
+authentication for the remaining callbacks. Traefik contains the unsigned
+Emergency Bot path at the Funnel edge. The retained n8n Istio route matches
+webhook path families, so inspect its scope separately.
+
+For whole-host withdrawal, inventory all callbacks on that host. Complete the
+migration and delivery acceptance or coordinated shutdown with accepted loss
+for each callback before retiring the host's ingress and routes. The
+`traefik` Application owns the `n8n-webhook` and `policy-bot-hook` [Funnel
+Ingresses](../clusters/homelab/apps/traefik/funnel.yaml) and [matching
+routers](../clusters/homelab/apps/traefik/route-config/routes.yaml).
+The `n8n-webhook-octelium` and `policy-bot-webhook-octelium` Istio routes serve
+the separately retained Cloudflare hostnames through the [shared
+`public-tunnel` connector](../clusters/homelab/apps/public-tunnel/README.md).
+If retiring one of those hostnames, review its exact Istio and tunnel routes
+and DNS separately. Keep shared services and other approved origins in
+service. Follow the [Policy Bot checks](networking-tailnet-ingress.md#policy-bot-webhook-callback)
+and the [n8n checks](networking-tailnet-ingress.md#n8n-webhook-callback).
 
 Kiali is stateless. Disabling `cr.create` lets Argo CD prune the Kiali custom
 resource while the operator is still running. Apply the Application

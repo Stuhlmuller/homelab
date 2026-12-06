@@ -214,16 +214,15 @@ During the migration, an audit probe from `media/radarr` reached Grafana
 through the legacy Istio gateway. This was a separate in-cluster path from the
 private DNS route. The
 [retirement source audit](../../scripts/ci/legacy-ingress-retirement-check.py)
-tracks 17 Istio-backed public WEB Services and direct Bazarr against their
-Traefik replacements. Its normal mode reports the retained catalog,
-Cloudflared, VirtualService, and broad Gateway hosts; `--retired` must pass
-after their reviewed removal. Confirm denial from an unrelated Pod and normal
-access from a mesh client, since source checks do not prove live enforcement.
+tracks the reviewed legacy Istio-backed app routes and direct Bazarr against
+their private Traefik replacements. Its normal mode reports retained catalog,
+Cloudflared, VirtualService, and broad Gateway hosts. Run `--retired` after
+reviewed removal and verify live denial and retained app access separately.
 The [cutover runbook](../../clusters/homelab/apps/traefik/CUTOVER.md#legacy-application-bypass)
-records the exact positive and negative probes. Mastodon uses split DNS and
-private Traefik to its existing Istio web/streaming gateway. Its public tunnel
-retains only the federation/media allowlist; all other paths return 404.
-The obsolete Octelium Service is retired after tailnet login verification.
+defines the scope and acceptance. Mastodon uses split DNS and private Traefik
+to its existing Istio web/streaming gateway. Its public tunnel retains only
+the federation/media allowlist. Handle residual catalog retirement separately
+from those retained paths.
 
 ## Device authentication
 
@@ -350,31 +349,32 @@ Without it, the exit node's DNS resolver cannot resolve private app names.
 Check on an exit-node client that `sonarr.stinkyboi.com` resolves and HTTPS
 loads; repeat with the exit node disabled to isolate this setting.
 
-The callback helpers keep the surviving Github Emergency Bot hook `636944763`
-and Policy Bot App webhook configured on Funnel. Temporary Traefik containment
-returns edge 404 for the Emergency Bot path
-`/webhook/7d4342d3-103b-437a-a941-811a75dacb2f`; other n8n webhook IDs
-remain routed. Defer legacy-hook delivery acceptance and helper retirement
-while containment is active.
+The [October 25 cutover record](../../specs/005-retire-public-app-dns/tasks.md)
+records the move to Funnel for the Emergency Bot repository hook `636944763`
+and the completed retirement of the Codex Review Helper hook `589400612`.
+The exact-ID retirement preserved the Emergency hook's settings. Keep the
+retired helper ID and callback path absent from the registration inventory and
+its workflow unpublished.
 
-The unused Codex Review Helper hook `589400612` is retired through the reviewed
-[`n8n-github-webhooks.py`](../../scripts/n8n-github-webhooks.py) command from
-clean current `main`, after a fresh Emergency delivery. It verifies the exact
-helper identity and URL before deleting that ID, then requires its ID and
-callback path to be absent on any host and Emergency settings unchanged.
-Non-executing preflights protect live workflows; private local receipts require
-both a newer delivery ID and timestamp after cutover. The separate Policy Bot
-check also requires a fresh signed delivery. The
-[CI access runbook](../../docs/ci-cd.md#kubernetes-ci-access) covers the
+The current Emergency Bot registration stays on Funnel. Traefik returns edge
+404 for the contained unsigned path
+`/webhook/7d4342d3-103b-437a-a941-811a75dacb2f`; other n8n webhook paths remain
+routed. Preserve the existing settings and keep the unsigned path contained
+through the replacement's approved activation and old-hook retirement. Use the
+[callback rollback guide](../../docs/rollback-argocd-apps.md#persistent-data)
+for separately reviewed transport changes.
+
+Policy Bot keeps its existing GitHub App webhook on the approved Funnel URL.
+The POST-only hook's safe GET returns HTTP 404 with exactly one valid backend
+`X-Request-ID` at `/api/github/hook`. Its unrouted root returns HTTP 404 without
+that header. The [delivery check](../../docs/networking-tailnet-ingress.md#policy-bot-webhook-callback)
+requires the latest matching naturally occurring delivery to succeed with both
+a newer ID and timestamp than the private receipt. Policy Bot verifies HMAC in
+the application. Keep the existing signing secret and delivery settings.
+
+The [CI access runbook](../../docs/ci-cd.md#kubernetes-ci-access) covers
 current OIDC enrollment and Kubernetes verification. The public Harbor
 mirror retains its separate signed production enrollment key.
-
-PolicyBot's safe GET preflight requires HTTP 404 with exactly one valid backend
-`X-Request-ID` at `/api/github/hook`, and root HTTP 404 without that header.
-The pinned app registers POST only: GET proves routing, not HMAC validation.
-Fresh successful signed delivery remains the acceptance gate. The surviving
-Emergency Bot POST-only hook uses a non-executing OPTIONS probe before its URL
-change; the inactive helper workflow stays unpublished.
 
 ### Pending n8n signed Emergency callback
 
@@ -389,11 +389,12 @@ GitHub signed the request, while n8n must verify its HMAC before execution.
 
 The excluded one-time GitHub Trigger conversion overlay has been removed.
 The unsigned callback remains contained by Traefik's old-path exclusion.
-A future conversion must be prepared from a fresh workflow inventory and needs
-a verified paired off-NAS PostgreSQL/PVC recovery path plus the GitHub App's
-repository `Webhooks: write` permission. Verify a fresh signed delivery and
-workflow execution on the new hook before retiring the old unsigned hook.
-Removing the overlay changes no live workflow or callback acceptance status.
+Before separately approved activation, refresh the workflow inventory, verify
+paired off-NAS PostgreSQL/PVC recovery, and confirm repository `Webhooks: write`
+on both the GitHub App registration and its installation. After activation,
+use the [read-only signed delivery gate](../operations/validation-gates.md#kubernetes-source-checks)
+and verify the corresponding workflow execution before retiring the unsigned
+hook. Removing the overlay changed no live workflow or callback acceptance.
 
 The [October 10 preflight record](../../clusters/homelab/apps/traefik/CUTOVER.md#october-10-ingress-preflight-evidence)
 records all 28 canonical private routes passing strict TLS over published IPv4,
