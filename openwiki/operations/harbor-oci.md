@@ -522,6 +522,18 @@ reports and active scans alone, and excludes signatures and attestations.
 Check Job status and completed reports separately. See the
 [backfill runbook](../../docs/harbor-image-mirroring.md#historical-scan-backfill).
 
+On December 6, 2026, both native Chainguard imports reached their reviewed
+digests. The amd64 vulnerability and SBOM jobs failed with an internal registry
+pull denial. The arm64 reports completed. The error matches the
+[upstream scanner startup race report](https://github.com/goharbor/harbor/issues/23082#issuecomment-7038536125).
+
+For this error, compare the affected child digest with the reviewed index and
+retry only the failed scan or SBOM operation in Harbor. Wait for each retry to
+finish before starting the next. Serial retries recovered all four reports on
+December 6, and the [protected receipt](https://github.com/Stuhlmuller/homelab/actions/runs/47626390537)
+verified the complete authenticated pulls, vulnerability reports, and SBOMs.
+Keep the scan policy and receipt credential permissions in place.
+
 Backfill traverses the complete repository/artifact inventory, including histories
 over 1,000 artifacts, bounded at 1,000 repositories and 10,000 total artifacts
 before submitting scans; duplicate IDs and inconsistent pagination fail closed.
