@@ -422,12 +422,19 @@ gate remains disabled; these permissions are source intent, not live access.
   operator client through the Tailscale keys API using a separate Owner/Admin
   API key file, verifies its `devices:core`, `auth_keys`, `services` scopes and
   `tag:k8s-operator`, then stores the pair in the existing SSM SecureStrings.
-  Its private receipt makes partial SSM writes resumable. Because this
-  ExternalSecret uses `OnChange`, a reviewed metadata revision must refresh the
-  target Secret before a separate reviewed operator pod-annotation revision
-  restarts the chart's mounted-Secret consumer. The staged ingress canary's
-  `tag:homelab-ingress-canary` still needs a reviewed tailnet policy ownership
-  delegation to `tag:k8s-operator` before activation. See
+  Its private receipt makes partial SSM writes resumable from current `main`
+  when the original commit is an ancestor and the rotation helper, consumer
+  manifests, tailnet policy, and SSM authority still match. Receipts from the
+  original helper can also resume if the exact AWS and Tailscale operation
+  is unchanged. Preserve the original receipt when a contract changed or the
+  creation result is uncertain. Review the owning change and reconcile the
+  incomplete credential pair before refreshing the
+  Kubernetes Secret. This ExternalSecret uses `OnChange`, so a reviewed
+  metadata revision must refresh the target Secret before a separate operator
+  pod-annotation revision restarts the chart's mounted-Secret consumer.
+  The staged ingress canary's `tag:homelab-ingress-canary` still needs a
+  reviewed tailnet policy ownership delegation to `tag:k8s-operator` before
+  activation. See
   [the rotation runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/tailscale/README.md).
 - Cordium uses the `cordium-agent-auth` ExternalSecret in `octelium`, sourced
   from `/homelab/cordium/agent-auth-token`, for the policy-bound
