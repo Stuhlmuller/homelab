@@ -795,8 +795,11 @@ object versions and records the isolated restore.
 `SELECT 1` instead of treating socket acceptance as usable database service.
 The active `media-postgres-local` StatefulSet mounts only local storage. The
 `media-postgres-recovery` overlay fences the writer and backup schedule before
-a logical restore. See [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/media-postgres/README.md) for the
-failure mode and operator response.
+a logical restore. The [active recovery procedure](../../docs/rollback-argocd-apps.md#media-postgresql-logical-recovery)
+uses a stable operation ID for retries and a separate backup ID for provenance.
+The Job verifies all seven backup members before restoring and before promoting
+its restored data directory. It keeps the previous directory and records the
+completed operation on the target claim.
 
 The former `octelium-postgres` CronJob wrote password-free role globals, a
 custom-format dump and checksums to retained QNAP storage.

@@ -152,7 +152,7 @@ all six application databases, writable SQL access, and a completed scheduled
 backup with seven checksum successes. The backup uses the Service endpoint and
 mounts only the QNAP PVC for persistent storage. Test indexer searches in
 Prowlarr, Sonarr and Radarr. Use the
-[database restore procedure](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/media-postgres/README.md#backup-and-restore)
+[database restore procedure](rollback-argocd-apps.md#media-postgresql-logical-recovery)
 for recovery; preserve both claims.
 
 For Radarr access lockout checks, validate that the auth-normalized

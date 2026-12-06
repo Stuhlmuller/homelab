@@ -73,50 +73,140 @@ spec:
           env:
             - name: BACKUP_ID
               value: REPLACE_WITH_UTC_BACKUP_DIRECTORY
+            - name: RESTORE_ID
+              value: REPLACE_WITH_REVIEWED_UTC_RECOVERY_ID
             - name: TMPDIR
               value: /work
           command:
             - /bin/sh
             - -ec
             - |
-              case "$BACKUP_ID" in
-                20[0-9][0-9][01][0-9][0-3][0-9]T[0-2][0-9][0-5][0-9][0-5][0-9]Z) ;;
-                *)
-                  echo "set BACKUP_ID to a verified UTC backup directory" >&2
-                  exit 1
-                  ;;
-              esac
+              umask 077
+
+              fail() {
+                printf '%s\n' "$1" >&2
+                exit 1
+              }
+
+              valid_id() {
+                case "$1" in
+                  20[0-9][0-9][01][0-9][0-3][0-9]T[0-2][0-9][0-5][0-9][0-5][0-9]Z) return 0 ;;
+                  *) return 1 ;;
+                esac
+              }
+
+              valid_id "$BACKUP_ID" || fail "set BACKUP_ID to a verified UTC backup directory"
+              restore_id="${RESTORE_ID:-}"
+              if [ -n "$restore_id" ]; then
+                valid_id "$restore_id" || fail "set RESTORE_ID to the reviewed UTC recovery operation ID"
+                restore_record="$restore_id $BACKUP_ID"
+                restore_suffix="op-$restore_id"
+              else
+                restore_record="$BACKUP_ID"
+                restore_suffix="$BACKUP_ID"
+              fi
 
               current=/target/pgdata
-              restoring="/target/pgdata.restoring-${BACKUP_ID}"
-              previous="/target/pgdata.pre-restore-${BACKUP_ID}"
+              restoring="/target/pgdata.restoring-${restore_suffix}"
+              previous="/target/pgdata.pre-restore-${restore_suffix}"
               backup="/backup/logical-backups/${BACKUP_ID}"
               in_progress=/target/.logical-restore-in-progress
               socket=/work/socket
 
+              for directory in "$current" "$restoring" "$previous"; do
+                if [ -L "$directory" ] || { [ -e "$directory" ] && [ ! -d "$directory" ]; }; then
+                  fail "unexpected restore directory path; inspect the target volume before retrying"
+                fi
+              done
+
+              read_record() {
+                if [ -L "$1" ] || { [ -e "$1" ] && [ ! -f "$1" ]; }; then
+                  fail "unexpected restore marker path; inspect the target volume before retrying"
+                fi
+                if [ -f "$1" ]; then
+                  test "$(stat -c '%s' "$1")" -le 64 || fail "invalid restore marker; inspect the target volume before retrying"
+                  marker="$(cat "$1")"
+                  case "$marker" in
+                    *" "*)
+                      if ! valid_id "${marker%% *}" || ! valid_id "${marker#* }"; then
+                        fail "invalid restore marker; inspect the target volume before retrying"
+                      fi
+                      ;;
+                    *) valid_id "$marker" || fail "invalid restore marker; inspect the target volume before retrying" ;;
+                  esac
+                  printf '%s\n' "$marker"
+                fi
+              }
+
+              move_directory() {
+                mv -T --no-clobber "$1" "$2" && test ! -e "$1" && test ! -L "$1"
+              }
+
+              record_completion() {
+                case "$1" in
+                  *" "*)
+                    receipt="/target/.logical-restore-receipt-${1%% *}"
+                    recorded="$(read_record "$receipt")"
+                    if [ -z "$recorded" ]; then
+                      (set -C; printf '%s\n' "$1" > "$receipt")
+                    elif [ "$recorded" != "$1" ]; then
+                      fail "restore operation already has a different receipt; inspect the target volume"
+                    fi
+                    ;;
+                esac
+              }
+
               password="$(cat /run/secrets/media-postgres/POSTGRES_PASSWORD)"
               if [ -z "$password" ] || [ "$password" = "REPLACE_ME" ]; then
-                echo "media-postgres password is empty or still a placeholder" >&2
-                exit 1
+                fail "media-postgres password is empty or still a placeholder"
               fi
               unset password
 
               restore_dirty=false
-              if [ -e "$in_progress" ]; then
-                test -f "$in_progress"
-                active_restore="$(cat "$in_progress")"
-                if [ -f "$current/.logical-restore-complete" ] &&
-                   [ "$(cat "$current/.logical-restore-complete")" = "$active_restore" ]; then
+              current_record="$(read_record "$current/.logical-restore-complete")"
+              active_restore="$(read_record "$in_progress")"
+              if [ -n "$active_restore" ]; then
+                if [ "$current_record" = "$active_restore" ]; then
+                  record_completion "$active_restore"
                   rm -f "$in_progress"
-                elif [ "$active_restore" != "$BACKUP_ID" ]; then
-                  echo "restore ${active_restore} is still incomplete; retry that backup first" >&2
-                  exit 1
+                  active_restore=
+                elif [ "$active_restore" != "$restore_record" ]; then
+                  fail "another restore is incomplete; inspect its journal and retry that same operation"
                 else
                   restore_dirty=true
                 fi
               fi
-              if [ ! -e "$in_progress" ]; then
-                printf '%s\n' "$BACKUP_ID" > "$in_progress"
+
+              if [ "$current_record" = "$restore_record" ]; then
+                record_completion "$restore_record"
+                echo "this restore operation is already complete"
+                exit 0
+              fi
+
+              staged_record="$(read_record "$restoring/.logical-restore-complete")"
+              if [ -n "$staged_record" ] && [ "$staged_record" != "$restore_record" ]; then
+                fail "staged restore belongs to another operation; inspect the target volume"
+              fi
+              if [ -n "$restore_id" ]; then
+                if [ -n "$staged_record" ] && [ -z "$active_restore" ]; then
+                  fail "staged restore has no matching journal; inspect the target volume"
+                fi
+                receipt="$(read_record "/target/.logical-restore-receipt-${restore_id}")"
+                if [ -n "$receipt" ]; then
+                  fail "restore operation ID was already completed; use a newly reviewed ID for another recovery"
+                fi
+              elif [ -z "$active_restore" ] && [ -z "$staged_record" ]; then
+                fail "set RESTORE_ID for a new recovery; backup-only records can only finish or retry an existing restore"
+              fi
+
+              if [ -z "$active_restore" ]; then
+                if [ -e "$restoring" ] && [ -z "$staged_record" ]; then
+                  fail "staging directory exists without a matching journal; inspect the target volume"
+                fi
+                if [ -e "$previous" ] && { [ -z "$staged_record" ] || [ -e "$current" ]; }; then
+                  fail "retained previous directory already exists; inspect the target volume"
+                fi
+                (set -C; printf '%s\n' "$restore_record" > "$in_progress")
               fi
               postgres_started=false
               cleanup() {
@@ -130,16 +220,7 @@ spec:
               trap cleanup EXIT
               trap 'exit 1' HUP INT TERM
 
-              if [ -f "$current/.logical-restore-complete" ] &&
-                 [ "$(cat "$current/.logical-restore-complete")" = "$BACKUP_ID" ]; then
-                rm -f "$in_progress"
-                restore_dirty=false
-                echo "backup ${BACKUP_ID} is already restored"
-                exit 0
-              fi
-
-              if [ -f "$restoring/.logical-restore-complete" ] &&
-                 [ "$(cat "$restoring/.logical-restore-complete")" = "$BACKUP_ID" ]; then
+              if [ -n "$staged_record" ]; then
                 restore_dirty=true
                 test "$(cat "$restoring/PG_VERSION")" = "14"
                 test ! -e "$restoring/postmaster.pid"
@@ -148,9 +229,13 @@ spec:
                   test "$(cat "$current/PG_VERSION")" = "14"
                   test ! -e "$current/postmaster.pid"
                   test ! -e "$previous"
-                  mv "$current" "$previous"
+                  move_directory "$current" "$previous"
+                elif [ -e "$previous" ]; then
+                  test "$(cat "$previous/PG_VERSION")" = "14"
+                  test ! -e "$previous/postmaster.pid"
                 fi
-                mv "$restoring" "$current"
+                move_directory "$restoring" "$current"
+                record_completion "$restore_record"
                 rm -f "$in_progress"
                 restore_dirty=false
                 echo "completed the interrupted restore directory swap"
@@ -158,8 +243,10 @@ spec:
               fi
 
               if [ ! -e "$current" ] && [ -e "$previous" ]; then
-                restore_dirty=true
-                mv "$previous" "$current"
+                test -n "$active_restore"
+                test "$(cat "$previous/PG_VERSION")" = "14"
+                test ! -e "$previous/postmaster.pid"
+                move_directory "$previous" "$current"
               fi
 
               if [ -e "$current" ]; then
@@ -168,12 +255,42 @@ spec:
               fi
               test ! -S /target/.s.PGSQL.5432
               test ! -e "$previous"
-              test -d "$backup"
 
-              (
-                cd "$backup"
-                sha256sum --check SHA256SUMS
+              validate_backup() (
+                test ! -L /backup/logical-backups
+                test ! -L "$backup"
+                cd "$backup" || fail "selected backup directory is unavailable"
+                for file in SHA256SUMS globals.sql sonarr-main.dump sonarr-log.dump radarr-main.dump radarr-log.dump prowlarr-main.dump prowlarr-log.dump; do
+                  test -f "$file"
+                  test ! -L "$file"
+                done
+                test "$(stat -c '%s' SHA256SUMS)" -le 16384
+                LC_ALL=C awk '
+                  BEGIN {
+                    names = "globals.sql sonarr-main.dump sonarr-log.dump radarr-main.dump radarr-log.dump prowlarr-main.dump prowlarr-log.dump"
+                    count = split(names, files, " ")
+                    for (i = 1; i <= count; i++) expected[files[i]] = 1
+                  }
+                  {
+                    digest = substr($0, 1, 64)
+                    delimiter = substr($0, 65, 2)
+                    file = substr($0, 67)
+                    sub(/^\.\//, "", file)
+                    if (length(digest) != 64 || digest !~ /^[[:xdigit:]]+$/ ||
+                        (delimiter != "  " && delimiter != " *") || !(file in expected) || file in checked) {
+                      invalid = 1
+                      next
+                    }
+                    checked[file] = 1
+                    print tolower(digest) "  " file
+                    matched++
+                  }
+                  END { if (invalid || matched != count) exit 1 }
+                ' SHA256SUMS > "$1"
+                sha256sum --strict --check "$1"
               )
+
+              validate_backup /work/verified-checksums
 
               for database in \
                 sonarr-main sonarr-log \
@@ -183,11 +300,12 @@ spec:
                 pg_restore --list "${backup}/${database}.dump" >/dev/null
               done
 
-              restore_dirty=true
               if [ -e "$restoring" ]; then
-                test ! -e "$restoring/.logical-restore-complete"
+                test -n "$active_restore"
+                test ! -e "$restoring/postmaster.pid"
                 find "$restoring" -depth -delete
               fi
+              restore_dirty=true
 
               mkdir "$restoring"
               initdb \
@@ -290,17 +408,20 @@ spec:
               pg_ctl --pgdata="$restoring" --mode=fast --wait stop
               postgres_started=false
               test ! -e "$restoring/postmaster.pid"
-              printf '%s\n' "$BACKUP_ID" > "$restoring/.logical-restore-complete"
+              validate_backup /work/final-checksums
+              cmp -s /work/verified-checksums /work/final-checksums || fail "backup manifest changed during restore"
+              printf '%s\n' "$restore_record" > "$restoring/.logical-restore-complete"
 
               if [ -e "$current" ]; then
-                mv "$current" "$previous"
+                move_directory "$current" "$previous"
               fi
-              if ! mv "$restoring" "$current"; then
+              if ! move_directory "$restoring" "$current"; then
                 if [ -e "$previous" ]; then
-                  mv "$previous" "$current"
+                  move_directory "$previous" "$current"
                 fi
                 exit 1
               fi
+              record_completion "$restore_record"
               rm -f "$in_progress"
               restore_dirty=false
               trap - 0 1 2 15
