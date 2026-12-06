@@ -2,9 +2,14 @@
 """Offline fault injection for the real application publication state machine."""
 import hashlib
 import importlib.util
+import io
 import json
+import os
+import sys
 import tempfile
 import unittest
+from collections import Counter
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
@@ -178,6 +183,105 @@ class PublicationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             APP.publish(prepared, self.workspace, self.aws)
         self.assertEqual(self.aws.objects, {})
+
+    def test_publish_cli_hashes_preparation_once_before_publisher_checks(self):
+        self.make_source('media-postgres')
+        prepared = self.prepare('media-postgres')
+        digest = APP.OFFSITE.digest
+        argv = ['application-backup.py', 'publish', '--app', 'media-postgres', '--workspace', str(self.workspace),
+                '--id', prepared.name, '--aws-cli', '/fixture/aws']
+
+        def counted(path):
+            if path.parent == prepared:
+                hashes[path.name] += 1
+            return digest(path)
+
+        self.addCleanup(os.umask, os.umask(0o077))
+        members = APP.CONTRACTS['media-postgres']
+        for retry in (False, True):
+            hashes = Counter()
+            self.aws.calls.clear()
+            with self.subTest(retry=retry), patch.object(sys, 'argv', argv), \
+                    patch.object(APP.OFFSITE, 'AWS', return_value=self.aws), \
+                    patch.object(APP.OFFSITE, 'digest', side_effect=counted), redirect_stdout(io.StringIO()):
+                self.assertEqual(APP.main(), 0)
+                self.assertEqual(hashes, {name: len(members) + 2 for name in members})
+                self.assertEqual(self.aws.calls.count('get-object'), 8)
+                self.assertEqual(self.aws.calls.count('put-object'), 0 if retry else 8)
+
+    def test_publish_cli_rejects_wrong_app_before_contacting_provider(self):
+        prepared = self.prepare()
+        argv = ['application-backup.py', 'publish', '--app', 'media-postgres', '--workspace', str(self.workspace),
+                '--id', prepared.name, '--aws-cli', '/fixture/aws']
+        self.addCleanup(os.umask, os.umask(0o077))
+        error = io.StringIO()
+        with patch.object(sys, 'argv', argv), patch.object(APP.OFFSITE, 'AWS', return_value=self.aws), \
+                patch.object(self.aws, 'check') as check, redirect_stderr(error):
+            self.assertEqual(APP.main(), 1)
+        self.assertIn('Application backup failed; retain private scratch.', error.getvalue())
+        check.assert_not_called()
+        self.assertEqual(self.aws.calls, [])
+
+    def test_sibling_mutation_with_same_size_and_mtime_stops_before_next_put(self):
+        self.make_source('media-postgres')
+        prepared = self.prepare('media-postgres')
+        names = sorted(APP.CONTRACTS['media-postgres'])
+        sibling = prepared / names[-1]
+        original = sibling.read_bytes()
+        info = sibling.stat()
+        lstat = Path.lstat
+
+        def same_tick(path):
+            current = lstat(path)
+            if path != sibling:
+                return current
+            return os.stat_result(current, {
+                'st_ctime_ns': info.st_ctime_ns // resolution * resolution,
+                'st_mtime_ns': info.st_mtime_ns // resolution * resolution,
+            })
+
+        def mutate(service, operation, args=(), missing=False):
+            result = call(service, operation, args, missing)
+            if operation == 'get-object' and args[args.index('--key')+1].endswith('/' + names[0]):
+                sibling.write_bytes(b'X' * len(original))
+                os.utime(sibling, ns=(info.st_atime_ns, info.st_mtime_ns))
+            return result
+
+        for resolution in (None, 10_000, 1_000_000_000):
+            self.aws = FakeAWS()
+            call = self.aws.call
+            with self.subTest(resolution_ns=resolution), patch.object(Path, 'lstat', same_tick if resolution else lstat):
+                with patch.object(self.aws, 'call', side_effect=mutate), self.assertRaisesRegex(ValueError, 'source changed'):
+                    APP.publish(prepared, self.workspace, self.aws)
+                self.assertEqual(self.aws.calls, ['head-object', 'put-object', 'head-object', 'get-object'])
+                self.assertEqual([key.rsplit('/', 1)[-1] for key in self.aws.objects], [names[0]])
+                self.assertFalse((prepared / 'publication.json').exists())
+                sibling.write_bytes(original)
+        APP.publish(prepared, self.workspace, self.aws)
+        self.assertEqual(len(self.aws.objects), len(names) + 1)
+
+    def test_mutation_during_upload_or_after_final_readback_cannot_publish_marker(self):
+        for phase in ('put-object', 'get-object'):
+            self.aws = FakeAWS()
+            prepared = self.prepare()
+            path = prepared / 'globals.sql'
+            original = path.read_bytes()
+            call = self.aws.call
+
+            def mutate(service, operation, args=(), missing=False):
+                if phase == operation == 'put-object':
+                    path.write_bytes(b'X' * len(original))
+                result = call(service, operation, args, missing)
+                if phase == operation == 'get-object' and args[args.index('--key')+1].endswith('/octelium.dump'):
+                    path.write_bytes(b'X' * len(original))
+                return result
+
+            with self.subTest(phase=phase), patch.object(self.aws, 'call', side_effect=mutate), \
+                    self.assertRaises((AssertionError, ValueError)):
+                APP.publish(prepared, self.workspace, self.aws)
+            self.assertEqual(len(self.aws.objects), 0 if phase == 'put-object' else 2)
+            self.assertFalse((prepared / 'publication.json').exists())
+            path.write_bytes(original)
 
     def test_stale_and_future_source_not_refreshed_by_upload(self):
         for hours in (31, -1):

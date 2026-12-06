@@ -1038,6 +1038,10 @@ proposed RPO/RTO, private secret dependencies, version-specific S3 publication,
 paired capture contract, synthetic fixtures, and retention.
 Media PostgreSQL continues to write logical dumps to QNAP. The shared S3
 destination and manual publication commands support independent recovery.
+Publication validates the application and hashes the prepared set before
+contacting S3. It revalidates the set before each transfer and before writing
+the completion marker. The marker references only versions retrieved and
+verified by checksum.
 The publisher preserves retained data. AFFiNE and Multica adapters require a
 reviewed writer fence. See the
 [retained archive procedure](../../docs/application-recovery.md#retained-octelium-archives)
