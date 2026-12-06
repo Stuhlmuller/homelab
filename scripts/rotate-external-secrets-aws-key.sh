@@ -113,6 +113,7 @@ rotation_lock_acquired=false
 aws_cli=(aws --profile "$profile")
 iam_user="external-secrets_aws-ssm-auth"
 region="us-west-2"
+runtime_kms_key_id="alias/aws/ssm" # IaC/root.hcl runtime_kms_key_id
 access_parameter="/homelab/external-secrets/aws-ssm/access-key-id"
 secret_parameter="/homelab/external-secrets/aws-ssm/secret-access-key"
 probe_parameter="/homelab/argocd/oidc/issuer"
@@ -563,20 +564,20 @@ new_key_id="$(jq -r .AccessKey.AccessKeyId "$tmp_dir/new-key.json")"
 new_key_created=true
 chmod 600 "$tmp_dir"/*.json
 
-jq --arg name "$access_parameter" \
-  '{Name:$name,Value:.AccessKey.AccessKeyId,Type:"SecureString",KeyId:"alias/homelab-opentofu",Overwrite:true}' \
+jq --arg name "$access_parameter" --arg key_id "$runtime_kms_key_id" \
+  '{Name:$name,Value:.AccessKey.AccessKeyId,Type:"SecureString",KeyId:$key_id,Overwrite:true}' \
   "$tmp_dir/new-key.json" \
   >"$tmp_dir/new-access-parameter.json"
-jq --arg name "$secret_parameter" \
-  '{Name:$name,Value:.AccessKey.SecretAccessKey,Type:"SecureString",KeyId:"alias/homelab-opentofu",Overwrite:true}' \
+jq --arg name "$secret_parameter" --arg key_id "$runtime_kms_key_id" \
+  '{Name:$name,Value:.AccessKey.SecretAccessKey,Type:"SecureString",KeyId:$key_id,Overwrite:true}' \
   "$tmp_dir/new-key.json" \
   >"$tmp_dir/new-secret-parameter.json"
-jq --arg name "$access_parameter" \
-  '{Name:$name,Value:(.Parameters[] | select(.Name == $name) | .Value),Type:"SecureString",KeyId:"alias/homelab-opentofu",Overwrite:true}' \
+jq --arg name "$access_parameter" --arg key_id "$runtime_kms_key_id" \
+  '{Name:$name,Value:(.Parameters[] | select(.Name == $name) | .Value),Type:"SecureString",KeyId:$key_id,Overwrite:true}' \
   "$tmp_dir/old-parameters.json" \
   >"$tmp_dir/old-access-parameter.json"
-jq --arg name "$secret_parameter" \
-  '{Name:$name,Value:(.Parameters[] | select(.Name == $name) | .Value),Type:"SecureString",KeyId:"alias/homelab-opentofu",Overwrite:true}' \
+jq --arg name "$secret_parameter" --arg key_id "$runtime_kms_key_id" \
+  '{Name:$name,Value:(.Parameters[] | select(.Name == $name) | .Value),Type:"SecureString",KeyId:$key_id,Overwrite:true}' \
   "$tmp_dir/old-parameters.json" \
   >"$tmp_dir/old-secret-parameter.json"
 chmod 600 "$tmp_dir"/*.json

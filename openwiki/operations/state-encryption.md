@@ -11,6 +11,11 @@ Runtime SSM SecureStrings use AWS-managed `alias/aws/ssm` in `us-west-2`.
 OpenTofu retains `alias/homelab-opentofu` in `us-east-1` for client-side state
 and plan encryption. These keys have separate ownership and purposes.
 
+The [External Secrets AWS key rotation](../../docs/secrets-aws-ssm.md#external-secrets-aws-auth-bootstrap)
+uses the runtime SSM key for both credential parameters in `us-west-2`, including
+restoring the previous pair or recovering the replacement pair after an incomplete
+rollback.
+
 The shared [`IaC/root.hcl`](../../IaC/root.hcl) owns client-side state and saved-plan encryption through
 `remote_state.encryption`. Units, including temporary retirement configurations, inherit that policy; reusable
 modules no longer declare their own encryption blocks or accept encryption-only inputs. Use the pinned
