@@ -1013,15 +1013,31 @@ the existing required checks and verify a fresh no-live-plan PR does not
 deadlock.
 
 The CodeQL workflow in `.github/workflows/codeql.yml` runs on pushes
-and pull requests targeting `main` and on its weekly schedule. It has one
-buildless `actions` analysis job because this repository has no compiled
-application source. Treat it as CI/CD security automation: workflow edits
-should pass the static policy gate locally before relying on GitHub's code
-scanning result.
+and pull requests targeting `main` and on its weekly schedule. It runs
+separate buildless `actions` and `python` analysis jobs. The Python job is
+named `CodeQL Python` to avoid colliding with the hosted Code Quality job
+`Analyze (python)`, which does not appear on the observed fork PRs.
+It runs the `security-and-quality` query suite for security, reliability and
+maintainability analysis; this is not a claim of identical hosted Code Quality
+coverage. Both jobs analyze the event checkout without repository build scripts.
+Automatic CodeQL security setup remains disabled by the organization security
+configuration; this checked-in workflow owns security analysis. Hosted Code
+Quality is a separate producer and remains unchanged.
+
+The dependent `github-iac` rules change must replace the required
+`Analyze (python)` context with `CodeQL Python` from GitHub Actions only after
+this workflow lands and the new check succeeds. Keep all other protections.
+Existing PRs then need a fresh `pull_request` event using the updated merge
+tree (for example, reopening the PR); rerunning an old run reuses its workflow.
+Treat this as CI/CD security automation: workflow edits should pass the static
+policy gate before relying on GitHub's analysis result.
 The Chainguard CodeQL action v4.38.2 pin (`05a2b18f97905888db8f883471cc925f1a97a01c`)
 is recorded in the exact normalized workflow security hash. Updating action
 revisions requires reviewing that workflow and refreshing its hash alongside
 the pin; the credentialed-job inventory and permission checks still apply.
+The offline gate runs `scripts/ci/codeql-workflow-test.py`, including negative
+fixtures for missing check names, fork exclusions, filtered events, ignored
+failures and disabled analysis uploads.
 
 For docs-only or wiki-only changes, run the OpenWiki navigation check plus
 focused Markdown and whitespace checks when the infrastructure graph is untouched:
@@ -1604,24 +1620,6 @@ metrics, a serving Service endpoint and successful access through the original
 route. A direct loopback check alone does not prove browser access. See the
 [Deluge runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/deluge/README.md#troubleshooting)
 and [October incident](deluge-cpu-audit-2026-09-05.md#october-8-daemon-health-failure).
-
-## Gluetun CPU capture
-
-The static gate exercises the bounded profiling helper with synthetic Pod,
-process, and HTTP responses. Wrong or insecure API endpoints, identity,
-readiness, image, listener, deadline, response-size, and cleanup failures must
-stop capture. Endpoint flags remain pinned if the ambient context changes;
-an already-absent capture directory counts as cleaned. Chart rendering must
-retain the existing Deluge networking, CPU limits, capabilities, and storage;
-only Gluetun mounts the two private-listener configuration files. Rendering
-the committed disabled configuration with `pprof_enabled: "on"` must change
-the Pod's ConfigMap checksum; the default remains `"off"`.
-
-Synthetic checks do not prove a runtime bind address, safe profiling overhead,
-or the cause of saturation. After reviewed activation, the helper verifies the
-actual listener before collecting a private profile. After a reviewed disable
-rollout, `check-disabled` verifies its absence. See
-[Deluge CPU Audit — 2026-09-05](deluge-cpu-audit-2026-09-05.md) for measurement and rollback requirements.
 
 ## Cordium remote repository gate
 

@@ -28,6 +28,7 @@ GitHub Action remains the only PR writer until the reviewed cutover.
 [Argo CD Image Updater](../../docs/argocd-image-updater.md) resolves mutable
 tags for explicitly enrolled workloads and writes the digest to the Argo CD
 Application. The legacy Git proposal workflow has been removed.
+The retired workflow's promotion and Discord alert helpers have also been removed.
 
 The [BusyBox canary](../../docs/argocd-image-updater.md#disposable-busybox-canary)
 uses a dedicated public mirror alias and two reviewed image digests. Its

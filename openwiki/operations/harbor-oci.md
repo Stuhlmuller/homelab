@@ -1176,8 +1176,10 @@ Static rendering did not catch either runtime validation issue.
 ## Expanded publication and egress prerequisites
 
 Both publication catalogs list thirteen tagged `cgr.dev/chainguard/*` sources
-and one retained Python digest for the staged network-policy canary. Native
-Python and curl receipts resolve the current reviewed `:latest` rows. See the
+and retained digests for prior pins and the staged network-policy canary. Native
+Python and curl receipts resolve the current reviewed `:latest` rows. When an
+upstream tag moves, update its reviewed row and retain the old digest-only pin
+before refreshing the public copies and private receipts. See the
 [mirror alias and receipt contract](../../docs/harbor-image-mirroring.md#chainguard-source-provenance).
 Go, nginx, Node runtime, Node dev, static, and Wolfi base are the six
 additions to the original seven-image scope. Earlier seven-image receipts exclude

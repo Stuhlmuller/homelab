@@ -115,6 +115,10 @@ IaC/homelab/**/terragrunt.values *.hcl
 # Bazel output links
 /bazel-*
 
+# Retired Deluge profiling experiment
+/scripts/gluetun-cpu-profile.py
+/scripts/ci/gluetun-cpu-profile-check.py
+
 # Local migration output and retired artifacts
 /scripts/ci/sonarr-config-transfer-test.py
 /scripts/ci/radarr-config-transfer-test.py
@@ -190,3 +194,9 @@ IaC/homelab/**/terragrunt.values *.hcl
 /clusters/homelab/apps/prometheus/octelium-proxy-prometheusrules.yaml
 /scripts/ci/octelium-proxy-alert-check.sh
 /scripts/ci/fixtures/octelium-proxy-alerts/
+
+# Retired image promotion workflow helpers
+/scripts/ci/image-automation-alert.py
+/scripts/ci/image-automation-alert-test.py
+/scripts/ci/image-automation-promote.py
+/scripts/ci/image-automation-promote-test.py

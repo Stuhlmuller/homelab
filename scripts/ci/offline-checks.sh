@@ -37,6 +37,7 @@ python3 -I scripts/ci/uptime-kuma-backup-test.py
 
 python3 -I scripts/ci/speckit-check.py
 python3 -I scripts/ci/release-test.py
+python3 -I scripts/ci/codeql-workflow-test.py
 python3 -I scripts/ci/static-cache-test.py
 python3 -I scripts/ci/checkov-reviewed-findings-test.py
 python3 -I scripts/ci/argocd-computed-fields-test.py
@@ -135,8 +136,6 @@ python3 -I scripts/ci/harbor-render-check-test.py
 python3 -I scripts/ci/harbor-full-sync-test.py
 python3 -I scripts/ci/harbor-images-check-test.py
 python3 -I scripts/ci/image-automation-test.py
-python3 -I scripts/ci/image-automation-promote-test.py
-python3 -I scripts/ci/image-automation-alert-test.py
 python3 -I scripts/ci/image-automation.py check
 python3 -I scripts/ci/image-automation.py render-check
 python3 -I scripts/ci/harbor-images-check.py
@@ -181,7 +180,6 @@ python3 scripts/ci/etcd-offsite-backup-check.py
 python3 scripts/ci/etcd-offsite-schedule-check.py
 python3 -I scripts/ci/n8n-runtime-check.py
 python3 -I scripts/ci/clickhouse-log-quarantine-test.py
-python3 scripts/ci/gluetun-cpu-profile-check.py
 python3 scripts/ci/deluge-daemon-status-test.py
 python3 -I scripts/ci/deluge-catalog-recovery-test.py
 python3 -I scripts/ci/deluge-restore-verification-test.py
@@ -499,6 +497,7 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
     [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "media-postgres-backup")] as $backup_policies |
     [.[] | select(.kind == "CronJob" and .metadata.name == "media-postgres-restore-verification")] as $restores |
     [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "media-postgres-restore-verification")] as $policies |
+    [.[] | select(.kind == "ConfigMap" and (.metadata.name | startswith("media-postgres-restore-verification-")))] as $scripts |
     $backups[0].spec.jobTemplate.spec.template.spec as $backup |
     $restores[0].spec.jobTemplate.spec.template as $restore |
     ($claims | length) == 1 and
@@ -519,6 +518,11 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
     $backup_policies[0].spec.egress[1].to[0].podSelector.matchLabels["k8s-app"] == "kube-dns" and
     ($restores | length) == 1 and
     ($policies | length) == 1 and
+    ($scripts | length) == 1 and
+    $scripts[0].metadata.namespace == $restores[0].metadata.namespace and
+    ($scripts[0].data | has("verify-restore.sh")) and
+    any($restore.spec.volumes[];
+      .name == "script" and .configMap.name == $scripts[0].metadata.name) and
     $restores[0].spec.concurrencyPolicy == "Forbid" and
     $restore.spec.automountServiceAccountToken == false and
     $restore.spec.securityContext.runAsUser == 65534 and
@@ -917,6 +921,7 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/cilium-migration-check.yml:preflight-checks' \
     '.github/workflows/cilium-migration-check.yml:route-preflight' \
     '.github/workflows/codeql.yml:analyze-actions' \
+    '.github/workflows/codeql.yml:analyze-python' \
     '.github/workflows/codex-review-gate.yml:verify' \
     '.github/workflows/deluge-vpn-credentials.yml:credential' \
     '.github/workflows/deluge-vpn-credentials.yml:static-policy' \
@@ -1014,7 +1019,7 @@ done <<'EOF'
 .github/workflows/deluge-vpn-image.yml e8a1a16331480e6d7a2cd87dbcc7fe69e979243df95f90465e0bf8843ab81102
 .github/workflows/deployment-checks.yml 9aa2fb1335ea98a219a91afb38a831a5ea3b1efb3354ea45299d16c66854690e
 .github/workflows/entra-oidc-verify.yml bbbdb8c357cc218504342f2625d881b8a60602f0833219b00ab4d1d4e0f12df6
-.github/workflows/codeql.yml 4a748f0a98e47d440b0b2757b09bd5ef40f3ccb87295cf69170fd40233657b20
+.github/workflows/codeql.yml 5f8f1d38c38311c32c39b6cc54ee90b792680d9db0c846d46470177e487dd254
 .github/workflows/harbor-core-images.yml fcbc351f2b13b7158f7afd84b0df9ff4676fb93aa355aa5ee99d7df52496ecb0
 .github/workflows/harbor-helm-charts.yml 026f24d3fc0cdec64e8c2bdcb4c3ecf7ce43c7fa0cd51e68e596bf80cb4e9279
 .github/workflows/harbor-mirror.yml 99f1c0da1726e31fcd19297209523d068b43f8563271d731a60388ec8bb18f13
@@ -1482,7 +1487,6 @@ yq -o=json '.' "$cert_manager_values" \
       .startupapicheck.image.digest
     ] | all(.[]; type == "string" and test("^sha256:[0-9a-f]{64}$"))' \
     >/dev/null
-python3 -I scripts/ci/harbor-images-check.py
 echo "::endgroup::"
 
 echo "::group::Multica Argo project boundary"

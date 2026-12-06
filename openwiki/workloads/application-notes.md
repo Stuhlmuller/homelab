@@ -300,10 +300,8 @@ source manifests before changing an application.
 
 The September 6 [Deluge CPU Audit — 2026-09-05](../operations/deluge-cpu-audit-2026-09-05.md) isolates Gluetun's
 sustained 300m use mostly to its main process while VPN and RPC health remain
-good. Its disabled file-configured loopback profiler and bounded private
-capture helper support diagnosis before changing the cap. Current saturation
-must be revalidated before activation. Activation and
-removal require separate reviewed Recreate rollouts; live profiling is unverified.
+good. The temporary profiler was retired before activation. Re-measure the
+current load before changing the CPU cap.
 
 ## Prometheus
 

@@ -297,6 +297,10 @@ export with authenticated `talosctl`. The disaster recovery overlay suspends
 the verifier alongside the backup CronJob. The verifier runs on
 `zimaboard-1` with the Talos Unix-only seccomp profile. Verify the
 materialized profile on that worker before reconciling this CronJob.
+The rendered CronJob must mount the generated script ConfigMap by its hashed
+name in the `media` namespace. If kubelet reports a missing script ConfigMap,
+the restore container has not started. Check the rendered volume reference
+before diagnosing the backup or QNAP mount.
 
 Keep the backup claim mounted read-only during rehearsal. Verify startup and
 logical restore as UID/GID 65534 on the new claim, then measure write and
