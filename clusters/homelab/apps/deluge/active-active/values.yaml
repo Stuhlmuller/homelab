@@ -23,6 +23,8 @@ controllers:
             drop: [NET_RAW, NET_ADMIN]
       gluetun:
         enabled: false
+      prepare-config:
+        dependsOn: vpn-guard
       vpn-guard:
         image: &vpnImage
           # Replace the staged tag with the published immutable tag and digest before activation.
@@ -40,7 +42,7 @@ controllers:
           requests: {cpu: 50m, memory: 24Mi}
           limits: {cpu: 200m, memory: 64Mi}
       vpn-client-preflight:
-        dependsOn: vpn-guard
+        dependsOn: prepare-config
         image:
           repository: harbor.stinkyboi.com/mirror/lscr.io/linuxserver/deluge
           tag: 18.04.1@sha256:0ac8716243944d28890565f759c7cedfc9e36a3fd5a827c9d0927abc0c8f97c9
@@ -49,7 +51,8 @@ controllers:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true
           runAsNonRoot: true
-          runAsUser: 1000
+          runAsUser: 65534
+          runAsGroup: 65534
           capabilities:
             drop: [ALL]
         resources:
@@ -173,7 +176,7 @@ persistence:
     advancedMounts:
       deluge:
         vpn-client-preflight:
-          - {path: /config, readOnly: true}
+          - {path: /config, subPath: active, readOnly: true}
   vpn-client-preflight:
     type: configMap
     name: deluge-vpn-client-preflight

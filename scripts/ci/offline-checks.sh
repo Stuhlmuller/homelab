@@ -185,6 +185,7 @@ python3 scripts/ci/gluetun-cpu-profile-check.py
 python3 scripts/ci/deluge-daemon-status-test.py
 python3 -I scripts/ci/deluge-catalog-recovery-test.py
 python3 -I scripts/ci/deluge-restore-verification-test.py
+python3 -I scripts/ci/deluge-cutover-check-test.py
 kubectl kustomize clusters/homelab/apps/deluge |
   yq ea -o=json -I=0 '[.]' - |
   jq -e '
@@ -851,7 +852,7 @@ gate_body_sha256="$(
     sha256sum |
     cut -d' ' -f1
 )"
-[[ "$scope_body_sha256" == "c65c5467d238fc2a2018d675d5595b17ea2812083e6cb9062552577a3236c6b4" ]] || {
+[[ "$scope_body_sha256" == "75562b625cefebd80f9f90e2cd1d92cf25b08a4538771b06cab9d3db06170dae" ]] || {
   echo "Live-plan scope body changed; review it and update its exact security hash." >&2
   exit 1
 }
@@ -1033,7 +1034,7 @@ done <<'EOF'
 .github/workflows/n8n-paired-checkpoint.yml ee8f8b232f82080498ac89c5df87160520672ead63c49c217a7d8aab610cea22
 .github/workflows/release.yml a409bab29dfef722cf3bf76cb0f379f4927c3875e6923ea1c0d9b65dbb76b95a
 .github/workflows/terragrunt-apply.yml 9de981cf33e0ebaa8b5608e7de1063b85e2fc4a409e138bd2c2b1cbc081fffc7
-.github/workflows/terragrunt-plan.yml 9410915ce9ed07c3927dc6f4c4095f49669526a96ef99ae28a1fdf41cd6583f7
+.github/workflows/terragrunt-plan.yml a4303d094bad1f5603a39d6a2e2853ef1c12f63b0ee2e0bb854f03ece5a7ad6a
 .github/workflows/validate.yml b00c6505b8ed11f4e3140533959caf694f43ae6842ecba4858a1756d3d2d7538
 EOF
 echo "::endgroup::"

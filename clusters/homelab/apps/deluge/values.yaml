@@ -26,6 +26,107 @@ controllers:
         homelab.rst.io/catalog-recovery-script-revision: "reject-parent-paths-v1"
     strategy: Recreate
     initContainers:
+      prepare-config:
+        image:
+          repository: harbor.stinkyboi.com/mirror/docker.io/library/python
+          tag: 3.14.7-alpine3.23@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d
+        command:
+          - python3
+          - -I
+          - -c
+          - |
+            import os
+            from pathlib import Path
+            import shutil
+            from stat import S_IMODE
+            import sys
+            import tempfile
+
+            OWNER = (65534, 65534)
+            RECEIPT = ".local-config-copied"
+            SOURCE = b"deluge-config-local\n"
+
+            def verify_config(root):
+                for name in ("core.conf", "auth", "state/torrents.state", "state/torrents.fastresume"):
+                    path = root / name
+                    if path.is_symlink() or not path.is_file() or not path.stat().st_size:
+                        raise ValueError("incomplete config")
+
+            def verify_private(path):
+                info = path.stat()
+                if (path.is_symlink() or not path.is_dir()
+                        or (info.st_uid, info.st_gid) != OWNER or S_IMODE(info.st_mode) != 0o700):
+                    raise ValueError("unexpected config owner or mode")
+
+            def sync_dir(path):
+                fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+                try:
+                    os.fsync(fd)
+                finally:
+                    os.close(fd)
+
+            def copy_file(source, target):
+                with open(source, "rb") as src, open(target, "xb") as dest:
+                    shutil.copyfileobj(src, dest)
+                    os.fchmod(dest.fileno(), os.fstat(src.fileno()).st_mode & 0o700)
+                    dest.flush()
+                    os.fsync(dest.fileno())
+                return target
+
+            def publish(source, target):
+                active = target / "active"
+                if active.is_symlink() or active.exists():
+                    verify_private(active)
+                    receipt = active / RECEIPT
+                    if receipt.is_symlink() or not receipt.is_file() or receipt.read_bytes() != SOURCE:
+                        raise ValueError("unmarked target")
+                    sync_dir(target)
+                    return
+
+                if any(path.is_symlink() or not (path.is_dir() or path.is_file())
+                       for path in source.rglob("*")):
+                    raise ValueError("unsupported source entry")
+                verify_config(source)
+                with tempfile.TemporaryDirectory(prefix=".deluge-config-", dir=target) as scratch:
+                    pending = Path(scratch) / "active"
+                    shutil.copytree(source, pending, copy_function=copy_file)
+                    verify_config(pending)
+                    with (pending / RECEIPT).open("xb") as receipt:
+                        receipt.write(SOURCE)
+                        receipt.flush()
+                        os.fsync(receipt.fileno())
+                    for path, _, _ in os.walk(pending, topdown=False):
+                        os.chmod(path, 0o700)
+                        sync_dir(path)
+                    verify_private(pending)
+                    pending.rename(active)
+                    sync_dir(target)
+
+            if __name__ == "__main__":
+                os.umask(0o077)
+                try:
+                    publish(Path(sys.argv[1]), Path(sys.argv[2]))
+                except (OSError, ValueError):
+                    sys.exit("Deluge config transfer refused or failed before startup")
+          - /legacy-config
+          - /qnap-config
+        resources:
+          requests:
+            cpu: 25m
+            memory: 48Mi
+          limits:
+            cpu: 250m
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 1000
+          capabilities:
+            drop: [ALL]
+          readOnlyRootFilesystem: true
+          seccompProfile:
+            type: RuntimeDefault
       download-dirs:
         image:
           repository: harbor.stinkyboi.com/mirror/docker.io/library/busybox
@@ -144,76 +245,11 @@ controllers:
         image:
           repository: harbor.stinkyboi.com/mirror/lscr.io/linuxserver/deluge
           tag: 18.04.1@sha256:0ac8716243944d28890565f759c7cedfc9e36a3fd5a827c9d0927abc0c8f97c9
-        command:
-          - /bin/sh
-          - -ec
-          - |
-            validate_session_states() {
-              timeout 15s python3 - "$@" <<'PY'
-            import libtorrent as lt, sys
-            session = lt.session()
-            for path in sys.argv[1:]:
-                with open(path, "rb") as state_file:
-                    state = lt.bdecode(state_file.read())
-                session.load_state(state)
-            PY
-            }
-
-            normalize_web_daemon_host() {
-              python3 - <<'PY'
-            import os
-            from deluge.config import Config
-
-            if os.path.exists("/config/hostlist.conf"):
-                config = Config("hostlist.conf", config_dir="/config")
-                hosts = config.get("hosts", [])
-                changed = False
-                for host in hosts:
-                    if isinstance(host, list) and len(host) > 1 and host[1] == "localhost":
-                        host[1] = "127.0.0.1"
-                        changed = True
-                if changed:
-                    config["hosts"] = hosts
-                    if not config.save():
-                        raise RuntimeError("Unable to save normalized Deluge hostlist")
-                    print("Normalized Deluge Web daemon host to 127.0.0.1")
-            PY
-            }
-
-            state=/config/session.state
-            backup=${state}.bak
-            timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
-
-            if ! [ -e "$state" ] && ! [ -e "$backup" ]; then
-              echo "No persisted session state found; allowing Deluge to initialize it"
-            elif ! [ -s "$state" ] || ! validate_session_states "$state"; then
-              test -s "$backup"
-              validate_session_states "$backup"
-              if [ -e "$state" ]; then
-                archive="${state}.broken-${timestamp}"
-                cp -a "$state" "$archive"
-                echo "Archived invalid session state at $archive"
-              fi
-              cp -a "$backup" "$state"
-              echo "Restored validated session state backup"
-            elif [ -e "$backup" ]; then
-              if ! [ -s "$backup" ] || ! validate_session_states "$state" "$backup"; then
-                archive="${backup}.broken-${timestamp}"
-                cp -a "$backup" "$archive"
-                cp -a "$state" "$backup"
-                echo "Archived incompatible session state backup at $archive and refreshed it from current state"
-              fi
-            fi
-
-            python3 /scripts/recover-torrent-catalog.py
-            normalize_web_daemon_host
-            chown "${PUID}:${PGID}" /config
-            rm -f /etc/cont-init.d/30-config
-            exec /init
+        command: [/bin/sh, /qnap-launcher/run-qnap-deluge.sh]
         env:
           TZ: America/Los_Angeles
-          PUID: "1000"
-          PGID: "1000"
+          PUID: "65534"
+          PGID: "65534"
         resources:
           requests:
             cpu: 450m
@@ -334,8 +370,8 @@ controllers:
             cpu: 1
             memory: 64Mi
         securityContext:
-          runAsGroup: 1000
-          runAsUser: 1000
+          runAsGroup: 65534
+          runAsUser: 65534
       daemon-metrics:
         image:
           repository: harbor.stinkyboi.com/mirror/lscr.io/linuxserver/deluge
@@ -445,8 +481,8 @@ controllers:
             memory: 96Mi
         securityContext:
           allowPrivilegeEscalation: false
-          runAsGroup: 1000
-          runAsUser: 1000
+          runAsGroup: 65534
+          runAsUser: 65534
 service:
   app:
     controller: deluge
@@ -471,15 +507,29 @@ persistence:
   config:
     enabled: true
     type: persistentVolumeClaim
+    existingClaim: deluge-config-qnap
+    advancedMounts:
+      deluge:
+        prepare-config:
+          - path: /qnap-config
+        app:
+          - path: /config
+            subPath: active
+        port-config:
+          - path: /config
+            subPath: active
+        daemon-metrics:
+          - path: /config
+            subPath: active
+            readOnly: true
+  legacy-config:
+    enabled: true
+    type: persistentVolumeClaim
     existingClaim: deluge-config-local
     advancedMounts:
       deluge:
-        app:
-          - path: /config
-        port-config:
-          - path: /config
-        daemon-metrics:
-          - path: /config
+        prepare-config:
+          - path: /legacy-config
             readOnly: true
   downloads:
     enabled: true
@@ -493,6 +543,15 @@ persistence:
         app:
           - path: /downloads
             subPath: downloads
+  qnap-launcher:
+    enabled: true
+    type: configMap
+    name: deluge-restore-verification
+    advancedMounts:
+      deluge:
+        app:
+          - path: /qnap-launcher
+            readOnly: true
   recovery-script:
     enabled: true
     type: configMap

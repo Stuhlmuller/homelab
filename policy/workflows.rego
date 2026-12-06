@@ -994,6 +994,8 @@ echo "::group::Kubernetes API check"
 kubectl --request-timeout=15s version >/dev/null
 echo "::group::Mastodon database release checks"
 python3 -I scripts/ci/mastodon-release-check.py --base-ref "origin/$BASE_REF"
+echo "::group::Deluge QNAP cutover checks"
+python3 -I scripts/ci/deluge-cutover-check.py --base-ref "origin/$BASE_REF"
 echo "::group::LiteLLM rollout capacity checks"
 python3 -I scripts/ci/litellm-release-check.py --base-ref "origin/$BASE_REF"
 echo "::group::Descheduler activation checks"
@@ -1326,7 +1328,7 @@ deny contains "Cilium route preflight requires the exact reviewed read-only prod
 
 approved_tailnet_kubernetes_workflow if {
 	expected := {
-		"Terragrunt Plan": "3ea394df24c80debc1ec202e552466cc6b0449270dab21549cf8bdb9fc4d3a66",
+		"Terragrunt Plan": "e9ee3081f9ae196cd94dcedf7fb70f5be15366f615c46776deca2178815aa673",
 		"Terragrunt Apply": "4dd63a105a4f7c0966cc759e6028c2c3acd70244e36d65801ac03b106fb1f6f3",
 		"AFFiNE Paired Checkpoint": "7dce0d76b25f69600134b3a5472363641281a0d3ef4eb138cfb58a1c01b9cfaf",
 		"Langfuse PostgreSQL Checkpoint": "7aaa734e26e21a2cc1ec5f82b9acbd7b5363ca754657485ed7251992638163f9",
