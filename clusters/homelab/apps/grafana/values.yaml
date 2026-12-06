@@ -48,7 +48,7 @@ grafana.ini:
     skip_org_role_sync: false
     use_pkce: true
 podAnnotations:
-  homelab.rst.io/alerting-provisioning-version: "22"
+  homelab.rst.io/alerting-provisioning-version: "23"
 plugins:
   - yesoreyeram-infinity-datasource@4.0.0
 defaultCurlOptions: "-sSfL"
@@ -576,28 +576,24 @@ alerting:
                       sum by (namespace, pod, container) (
                         increase(prober_probe_total{
                           container="postgres",
-                          namespace=~"affine|automation|media|octelium-storage",
-                          pod=~"affine-postgres-0|media-postgres-local-0|n8n-postgres-0|octelium-postgres-0",
+                          namespace=~"affine|automation|media",
+                          pod=~"affine-postgres-0|media-postgres-local-0|n8n-postgres-0",
                           probe_type="Readiness",
                           result="successful"
                         }[2m])
-                      ) == 0
+                      ) == bool 0
                     )
                     or
                     sum by (namespace, pod, container) (
-                      absent(prober_probe_total{namespace="affine",pod="affine-postgres-0",container="postgres",probe_type="Readiness",result="successful"})
+                      absent_over_time(prober_probe_total{namespace="affine",pod="affine-postgres-0",container="postgres",probe_type="Readiness",result="successful"}[2m])
                     )
                     or
                     sum by (namespace, pod, container) (
-                      absent(prober_probe_total{namespace="automation",pod="n8n-postgres-0",container="postgres",probe_type="Readiness",result="successful"})
+                      absent_over_time(prober_probe_total{namespace="automation",pod="n8n-postgres-0",container="postgres",probe_type="Readiness",result="successful"}[2m])
                     )
                     or
                     sum by (namespace, pod, container) (
-                      absent(prober_probe_total{namespace="media",pod="media-postgres-local-0",container="postgres",probe_type="Readiness",result="successful"})
-                    )
-                    or
-                    sum by (namespace, pod, container) (
-                      absent(prober_probe_total{namespace="octelium-storage",pod="octelium-postgres-0",container="postgres",probe_type="Readiness",result="successful"})
+                      absent_over_time(prober_probe_total{namespace="media",pod="media-postgres-local-0",container="postgres",probe_type="Readiness",result="successful"}[2m])
                     )
                   instant: true
                   intervalMs: 1000
@@ -652,8 +648,8 @@ alerting:
             execErrState: Alerting
             for: 3m
             annotations:
-              summary: A repository-owned PostgreSQL database is not passing readiness probes.
-              description: Successful kubelet readiness probes have stopped or the expected probe series is missing. Inspect the labeled pod, its events, logs, and backing storage before recovery.
+              summary: A monitored PostgreSQL database has no recent successful readiness probes.
+              description: The AFFiNE, n8n, or media PostgreSQL target has a stalled success counter or no success samples in the two-minute window. Inspect the labeled Pod and kubelet probe scrape before recovery.
               runbook_url: https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/grafana/README.md
             labels:
               severity: critical
