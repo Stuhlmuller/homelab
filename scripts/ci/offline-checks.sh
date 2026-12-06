@@ -917,6 +917,7 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/cilium-migration-check.yml:preflight-checks' \
     '.github/workflows/cilium-migration-check.yml:route-preflight' \
     '.github/workflows/codeql.yml:analyze-actions' \
+    '.github/workflows/codeql.yml:analyze-python' \
     '.github/workflows/codex-review-gate.yml:verify' \
     '.github/workflows/deluge-vpn-credentials.yml:credential' \
     '.github/workflows/deluge-vpn-credentials.yml:static-policy' \
@@ -1014,7 +1015,7 @@ done <<'EOF'
 .github/workflows/deluge-vpn-image.yml e8a1a16331480e6d7a2cd87dbcc7fe69e979243df95f90465e0bf8843ab81102
 .github/workflows/deployment-checks.yml 9aa2fb1335ea98a219a91afb38a831a5ea3b1efb3354ea45299d16c66854690e
 .github/workflows/entra-oidc-verify.yml bbbdb8c357cc218504342f2625d881b8a60602f0833219b00ab4d1d4e0f12df6
-.github/workflows/codeql.yml 4a748f0a98e47d440b0b2757b09bd5ef40f3ccb87295cf69170fd40233657b20
+.github/workflows/codeql.yml 4a633fdfff9cfbe5f4b6191e9b2759657e162d09c37f43ff76c30bc30f0d4b72
 .github/workflows/harbor-core-images.yml fcbc351f2b13b7158f7afd84b0df9ff4676fb93aa355aa5ee99d7df52496ecb0
 .github/workflows/harbor-helm-charts.yml 026f24d3fc0cdec64e8c2bdcb4c3ecf7ce43c7fa0cd51e68e596bf80cb4e9279
 .github/workflows/harbor-mirror.yml 99f1c0da1726e31fcd19297209523d068b43f8563271d731a60388ec8bb18f13

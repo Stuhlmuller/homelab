@@ -1013,9 +1013,16 @@ the existing required checks and verify a fresh no-live-plan PR does not
 deadlock.
 
 The CodeQL workflow in `.github/workflows/codeql.yml` runs on pushes
-and pull requests targeting `main` and on its weekly schedule. It has one
-buildless `actions` analysis job because this repository has no compiled
-application source. Treat it as CI/CD security automation: workflow edits
+and pull requests targeting `main` and on its weekly schedule. It runs
+separate buildless `actions` and `python` analysis jobs. The Python
+job is named exactly `Analyze (python)` to satisfy the existing required
+check, including on fork pull requests. Both jobs analyze the checked-out
+PR merge revision without executing repository build scripts. Automatic
+CodeQL setup remains disabled by the organization security configuration;
+the checked-in workflow owns both analyses. After this workflow lands,
+existing PRs need a fresh `pull_request` run using the updated base workflow
+(for example, reopen the PR); rerunning an older run reuses its old workflow.
+Treat it as CI/CD security automation: workflow edits
 should pass the static policy gate locally before relying on GitHub's code
 scanning result.
 The Chainguard CodeQL action v4.38.2 pin (`05a2b18f97905888db8f883471cc925f1a97a01c`)
