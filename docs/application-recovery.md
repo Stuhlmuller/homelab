@@ -11,14 +11,17 @@ The journal persists one recovery attempt before any ref movement, so restart
 cannot create a second revert. Resume requires reviewed resolution and a new
 healthy baseline.
 
-The offline contract can be exercised with:
+Run the [offline CI fixture](../scripts/ci/image-automation-test.py) from the
+repository root.
 
 ```sh
-python3 -I scripts/ci/image-automation.py gate \\
-  --application exporter --operation update
-python3 -I scripts/ci/image-automation.py recover \\
-  --application exporter --data-safety safe
+python3 -I scripts/ci/image-automation-test.py
 ```
+
+The fixture uses synthetic deployment records. It checks that the gate blocks
+updates for a paused application, that recovery accepts one safe attempt, and
+that a second attempt or unknown data safety is rejected. A successful run exits
+with status 0 and leaves the repository journal untouched.
 
 This is a **staged implementation, not operational recovery proof**. Source was
 revalidated at `32dc911c8f86638ae2e2012afbe7f80c4d3f17b3` on 2026-09-29.
