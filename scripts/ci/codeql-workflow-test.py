@@ -22,7 +22,7 @@ def validate(workflow):
     jobs = workflow.get("jobs", {})
     assert "analyze-actions" in jobs, "preserve the existing Actions check"
     job = jobs.get("analyze-python", {})
-    assert job.get("name") == "Analyze (python)", "exact required Python context is missing"
+    assert job.get("name") == "CodeQL Python", "exact required Python context is missing"
     assert "if" not in job, "Python analysis must include fork PRs"
     assert not job.get("continue-on-error"), "analysis failure must fail the check"
     assert job.get("permissions") == {"contents": "read", "security-events": "write"}, "minimal permissions"
@@ -40,7 +40,7 @@ def validate(workflow):
         assert len(revision) == 40 and all(c in "0123456789abcdef" for c in revision), "pin actions"
     assert steps[0].get("with", {}).get("persist-credentials") is False, "do not persist checkout token"
     assert "ref" not in steps[0].get("with", {}), "analyze the event merge revision"
-    assert steps[1].get("with") == {"languages": "python", "build-mode": "none"}, "buildless Python extraction"
+    assert steps[1].get("with") == {"languages": "python", "build-mode": "none", "queries": "security-and-quality"}, "buildless Python extraction"
     assert steps[2].get("with", {}).get("upload", "always") == "always", "upload analysis results"
 
 
