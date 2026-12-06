@@ -778,7 +778,8 @@ yq -o=json '.' .github/workflows/terragrunt-plan.yml |
     $scope[0].env.BASE_REF == "${{ github.base_ref }}" and
     ($scope[0].run | type) == "string" and
     ([.jobs["plan-scope"].steps[].name] == ["Check Out Repository", "Detect Live Terragrunt Plan Scope"]) and
-    $validate.on.pull_request == .on.pull_request and
+    $validate.on.pull_request.branches == null and
+    ($validate.on.pull_request + {"branches": ["main"]}) == .on.pull_request and
     $repo.if == null and $repo.needs == null and
     ([$repo.steps[] | select(.name == "Verify Offline Nix Checks" or .name == "Run Static Checks" or .name == "Restore Nix Store Cache")] |
       length == 3 and
