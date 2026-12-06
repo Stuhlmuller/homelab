@@ -499,6 +499,7 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
     [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "media-postgres-backup")] as $backup_policies |
     [.[] | select(.kind == "CronJob" and .metadata.name == "media-postgres-restore-verification")] as $restores |
     [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "media-postgres-restore-verification")] as $policies |
+    [.[] | select(.kind == "ConfigMap" and (.metadata.name | startswith("media-postgres-restore-verification-")))] as $scripts |
     $backups[0].spec.jobTemplate.spec.template.spec as $backup |
     $restores[0].spec.jobTemplate.spec.template as $restore |
     ($claims | length) == 1 and
@@ -519,6 +520,11 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
     $backup_policies[0].spec.egress[1].to[0].podSelector.matchLabels["k8s-app"] == "kube-dns" and
     ($restores | length) == 1 and
     ($policies | length) == 1 and
+    ($scripts | length) == 1 and
+    $scripts[0].metadata.namespace == $restores[0].metadata.namespace and
+    ($scripts[0].data | has("verify-restore.sh")) and
+    any($restore.spec.volumes[];
+      .name == "script" and .configMap.name == $scripts[0].metadata.name) and
     $restores[0].spec.concurrencyPolicy == "Forbid" and
     $restore.spec.automountServiceAccountToken == false and
     $restore.spec.securityContext.runAsUser == 65534 and
