@@ -98,19 +98,19 @@ ExternalSecret.
 
 ## Tailscale CI credentials
 
-The administrator-only `IaC/homelab/us-west-2/operator/tailscale-access` unit
-owns three CI auth keys in encrypted OpenTofu state. They are not SSM parameters
-and are unavailable to External Secrets or application Pods. The Kubernetes
-operator OAuth parameters remain separate.
+Hosted jobs using the Tailscale Action read the environment secret
+`TS_OIDC_CLIENT_ID`. Trusted Terragrunt plans use the plan audience and
+`tag:homelab-ci-plan` in `homelab-plan`. Production applies, checkpoints,
+private publishers, and the Cilium route preflight use the apply audience
+and `tag:homelab-ci-apply` in `homelab-production`. The
+[CI access runbook](ci-cd.md#kubernetes-ci-access) owns the workflow contract.
 
-The `homelab-plan` and `homelab-production` environments each hold their scoped
-`TAILSCALE_AUTH_KEY`; the repository holds `TAILSCALE_CORDIUM_AUTH_KEY`.
-Same-repository PR plans use `homelab-plan`; production is restricted to `main`.
-Cordium's separate tag has no Kubernetes RBAC. No private kubeconfig or Tailscale
-administrator credential belongs in GitHub. Protect auth keys as credentials,
-rotate every 60 days before their 90-day expiry, and verify actual CI enrollment.
-The [module runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/IaC/terragrunt-catalog/modules/tailscale-access/README.md)
-owns the provider, scope and rotation contract.
+Public Harbor mirroring still uses the signed production `TAILSCALE_AUTH_KEY`
+through its [guarded operator path](harbor-tailscale-production.md).
+The previous plan and Cordium auth-key paths have no current hosted workflow
+consumer. Encrypted Tailscale provider state retains their declared resources.
+The local provider OAuth credential and the SSM-backed Kubernetes operator
+OAuth pair have separate purposes and stay outside GitHub.
 
 ## Mastodon secret contract
 
@@ -212,40 +212,28 @@ Bootstrap writes the initial administrator password and service key to the
 retained private bootstrap volume. Cert-manager owns the private gateway CA and
 listener certificate in separate Secrets; neither is an SSM password. Preserve
 the bootstrap files, CA Secret, auth key, gateway key, database roles and new
-agent state as one recovery set. The protected operations workflow must receive
-Talos client identity through its protected credential path, never a repo file
-or an SSM value projected into application Pods. No live Talos projection or
-Enterprise model-credential write has occurred yet.
+agent state as one recovery set.
 
-The protected workflows use distinct `homelab-production` environment
-secrets: `OCE_MODEL_API_KEY` is one-time input to the fixed model-credential
-writer; `OCE_TALOSCONFIG_B64` is decoded to a mode-`0600` file only inside
-the fixed platform-maintenance job; and
-`OCE_OCTELIUM_CLIENT_AUTH_TOKEN` is a separate Octelium `CLIENT` credential
-for its private TCP Talos Service. Neither token nor config is a workflow
-dispatch input or an application environment variable. The fixed upgrade
-stages consume `OCE_CONTROLPLANE_CONFIG_B64` and
-`OCE_WORKER_CONFIG_B64` as private role-specific Talos configs for strict
-validation and ordered execution. Their committed activation gate is false;
-placement, recovery and publication receipts remain required before a live
-upgrade. Kubernetes API reads,
-including protected inspect, reuse the existing clientless
-`OCTELIUM_CI_AUTH_TOKEN` route, and AWS writes
-use the existing `AWS_ROLE_TO_ASSUME_HOMELAB` OIDC role. Before enabling any
-stage, verify its exact destination and direct recovery access; declarations
-alone do not grant Talos or model access.
+The fixed model-credential writer consumes `OCE_MODEL_API_KEY` as a one-time
+`homelab-production` input. The protected Cilium route preflight uses a
+distinct credential, `OCE_TALOSCONFIG_B64`. The job verifies the Tailscale
+Kubernetes proxy and reviewed subnet route before decoding the Talos client
+to a private file and querying the inventoried node addresses with mTLS.
 
-Publish the two protected Talos inspection inputs only through
-[`scripts/platform-maintenance-credentials.sh`](../scripts/platform-maintenance-credentials.sh)
-from a clean, current `main` checkout. Its Octelium mode verifies the dedicated
-CLIENT policy and service without deleting the existing clientless CI sessions.
-Its Talos mode issues and tests a separate 30-day client from a valid private
-operator identity; it does not reuse or upload the operator certificate. The
-helper writes fixed `homelab-production` environment secret names and verifies
-their presence without reading them back. Rotate before the Talos client
-expires. Protected inspect run `39362087271` stopped before Talos connection
-because these two inputs were empty; publication and live tunnel validation
-remain outstanding.
+Use the `talos-client` mode of
+[the credential helper](../scripts/platform-maintenance-credentials.sh)
+from a clean, current `main` checkout to renew this CI client. It issues a
+separate 30-day credential from a valid operator identity, tests direct
+Talos access and publishes only the new client to `homelab-production`.
+Human operators use their private client through the
+[LAN or approved subnet route](talos-control-plane-maintenance.md#operator-talos-access).
+
+The retired platform maintenance workflow used the
+`OCE_OCTELIUM_CLIENT_AUTH_TOKEN` TCP credential, the clientless Kubernetes
+token and separate role-specific configs. Its inspection run `39362087271`
+stopped before Talos connection with both inspection inputs empty. The
+[retirement record](https://github.com/Stuhlmuller/homelab/issues/2307) tracks
+the old transport. The hosted route preflight is read-only.
 
 ## AI gateway contract
 
@@ -455,7 +443,7 @@ Terragrunt-generated internal values:
 - `/homelab/media-postgres/app-password`
 - `/homelab/multica/jwt-secret`
 - `/homelab/multica/postgres-password`
-- `/homelab/multica/dev-verification-code` (six digits; private fixed sign-in code behind Octelium)
+- `/homelab/multica/dev-verification-code` (six-digit sign-in code for the private Traefik route)
 - `/homelab/n8n/encryption-key`
 - `/homelab/n8n/postgres-admin-password`
 - `/homelab/n8n/postgres-app-password`

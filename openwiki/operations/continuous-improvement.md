@@ -83,8 +83,8 @@ organization-policy blocker is tracked below.
 
 ## Open Findings
 
-- **Status:** PostgreSQL move superseded; CI credential follow-up open as of
-  2026-11-01.
+- **Status:** PostgreSQL move superseded. The November 1 credential finding
+  predates the December CI transport cutover.
 - **Area:** Langfuse / CI access and storage recovery.
 - **Evidence:** The proposed [evacuation PR #1584](https://github.com/Stuhlmuller/homelab/pull/1584)
   and [PostgreSQL move PR #1583](https://github.com/Stuhlmuller/homelab/pull/1583)
@@ -96,14 +96,12 @@ organization-policy blocker is tracked below.
   show 2026-09-26 update times on November 1, beyond the 30-day token lifetime
   configured for the `homelab-ci` User. The saved values cannot be read back,
   so their validity is not proven by those timestamps alone.
-- **Risk:** Protected diagnostics and backup jobs may fail authentication. No
-  Langfuse database relocation is currently queued.
-- **Next step:** Rotate the shared token through the guarded
-  [CI credential helper](../../scripts/octelium-ci-credential.sh), then verify
-  authenticated read-only Kubernetes access from a private operator terminal
-  using the [private route](../../docs/octelium.md#private-kubernetes-access).
-  Verify the CI token separately in the next authorized protected apply.
-  Any future PostgreSQL move needs fresh PVC/PV identity checks, versioned
+- **Risk:** The old token may have expired at the time of that checkpoint.
+  Its private failure was not classified.
+- **Current procedure:** The
+  [Langfuse checkpoint](../../.github/workflows/langfuse-postgres-checkpoint.yml)
+  uses the [Tailscale CI proxy](../../docs/ci-cd.md#kubernetes-ci-access).
+  Any new PostgreSQL move needs fresh PVC/PV identity checks, versioned
   off-NAS readback, and an isolated restore receipt before merge.
 
 - **Status:** recovered; capacity follow-up open

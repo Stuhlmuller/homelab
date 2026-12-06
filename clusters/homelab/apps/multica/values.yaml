@@ -51,7 +51,7 @@ backend:
       accessModes:
         - ReadWriteOnce
   config:
-    # Fixed-code sign-in is available only outside production; Octelium gates access.
+    # Development-mode fixed-code sign-in is scoped to the private Traefik route.
     appEnv: development
     appUrl: https://multica.stinkyboi.com
     frontendOrigin: https://multica.stinkyboi.com

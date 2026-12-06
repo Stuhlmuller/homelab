@@ -120,13 +120,15 @@ The [binder source](../../scripts/openclaw-enterprise-bind-installation.py)
 reads a private bootstrap-key file, verifies `GET /installation` and both Ready
 Pods, and patches only the Secret annotation with a guarded readback. The standalone binding workflow has been retired.
 
-## Protected Talos upgrade inputs
+## Protected Talos access
 
-The fixed platform upgrade stages read `OCE_CONTROLPLANE_CONFIG_B64` and
-`OCE_WORKER_CONFIG_B64` from protected workflow secrets, decode private
-role-specific Talos configs, and pass them to strict validation and ordered
-execution. `activationEnabled` remains false; accepted placement, recovery,
-and publication receipts are still required before a live upgrade.
+The hosted Cilium route preflight uses `OCE_TALOSCONFIG_B64` for read-only
+Talos queries over the reviewed subnet route. Renew the distinct client
+through the `talos-client` mode in the
+[current credential runbook](../../docs/secrets-aws-ssm.md#openclaw-enterprise-credential-contract).
+The former platform upgrade workflow used separate control-plane and worker
+configs. Use the [Talos operator runbook](../../docs/talos-control-plane-maintenance.md#operator-talos-access)
+for current human access and upgrade procedures.
 
 ## Harbor native receipt prerequisite
 

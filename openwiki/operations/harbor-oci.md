@@ -211,31 +211,24 @@ the reviewed full catalog passed protected publication and authenticated Harbor
 pulls in [run `40011909180`](https://github.com/Stuhlmuller/homelab/actions/runs/40011909180),
 while consuming-reference cutover remains pending.
 
-The retained legacy `https://harbor.stinkyboi.com` path uses Cloudflare Tunnel,
-the Octelium `harbor` WEB Service, and the shared Istio gateway until private
-DNS acceptance. Octelium transport is anonymous and
-passes Authorization headers; Harbor authenticates every private artifact
-request. Browser login interception would break Docker, Helm, ORAS and
-containerd. Harbor registration is disabled and only administrators can create
-projects. The `homelab` project is private.
+Private Harbor HTTPS uses the canonical `harbor.stinkyboi.com` host and
+Traefik. Traefik passes native Authorization headers so Harbor can
+authenticate Docker, Helm, ORAS and containerd. Registration is disabled and
+administrators manage project creation. The `homelab` project is private.
 
-Phase 2a declares in-cluster DNS directly to Traefik, retaining the same
-publicly trusted TLS identity. Talos/containerd uses host DNS and moves through
-the separate guarded registry mapping below before external DNS changes.
-The public mirror workflow now declares direct private Tailscale HTTPS and a
-strict TLS/401 registry challenge, without Kubernetes forwarding or host-file
-changes. Legacy private-publication callers retain the bounded Octelium-backed
-Kubernetes port-forward and disposable loopback mapping. Both paths retain TLS
-verification. The protected mirror's checksum-pinned Tailscale client accepts
-private DNS and declines subnet routes from its first connection. See [the production path](../../docs/harbor-tailscale-production.md)
-and `scripts/ci/harbor-publish.sh`. Source publication alone does not install a
-credential, enroll a runner, or prove live mirror acceptance.
+In-cluster DNS rewrites the canonical hostname to `traefik-private`. Talos
+node pulls use the separate registry-only Service and host DNS mapping below.
+[Public mirror jobs](../../docs/harbor-tailscale-production.md) join Tailscale
+with the signed production key and reach Harbor directly over HTTPS.
+[Private image and chart publishers](../../docs/harbor-image-mirroring.md)
+verify the Tailscale apply identity, reach Kubernetes through the operator
+API proxy, and use a disposable loopback port-forward to `traefik-private`.
+Both paths verify TLS and the registry challenge. Successful publication
+requires separate live evidence.
 
-The shared Octelium-to-Istio hop currently skips upstream certificate validation
-for the Kubernetes Service hostname, as declared in
-`docs/examples/octelium/homelab-services.yaml`. Public clients and CI still
-verify Harbor TLS. A shared ingress hardening change should establish a trusted
-upstream server name/CA and remove this bypass across the service catalog.
+The old Cloudflare and Octelium Harbor hop belonged to the prior ingress
+design. Its catalog's upstream TLS exception does not apply to the current
+private route.
 
 ## Repository and lifecycle audit
 
