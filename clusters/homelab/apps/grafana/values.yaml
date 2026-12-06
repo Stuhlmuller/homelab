@@ -48,7 +48,7 @@ grafana.ini:
     skip_org_role_sync: false
     use_pkce: true
 podAnnotations:
-  homelab.rst.io/alerting-provisioning-version: "25"
+  homelab.rst.io/alerting-provisioning-version: "26"
 plugins:
   - yesoreyeram-infinity-datasource@4.0.0
 defaultCurlOptions: "-sSfL"
@@ -329,7 +329,7 @@ alerting:
             annotations:
               summary: Harbor completed image scans report one or more critical CVEs.
               description: The alert is grouped by Harbor project. Triage the affected image scan in Harbor; the metric intentionally omits artifact, digest, and CVE labels.
-              runbook_url: https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/README.md#critical-cve-alerting
+              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/harbor-oci.md#image-scanning
             labels:
               severity: critical
               managed_by: grafana-provisioning
@@ -650,7 +650,7 @@ alerting:
             annotations:
               summary: A monitored PostgreSQL database has no recent successful readiness probes.
               description: The AFFiNE, n8n, or media PostgreSQL target has a stalled success counter or no success samples in the two-minute window. Inspect the labeled Pod and kubelet probe scrape before recovery.
-              runbook_url: https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/grafana/README.md
+              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/monitoring-resource-requests.md#postgresql-readiness-alert
             labels:
               severity: critical
               managed_by: grafana-provisioning
@@ -923,7 +923,7 @@ alerting:
             annotations:
               summary: Deluge's VPN or daemon health probe is failing or missing.
               description: The daemon-metrics sidecar could not reach Gluetun's health endpoint, could not query authenticated daemon RPC, or Prometheus is not scraping those metrics. Check Gluetun health, Deluge app logs, port-config logs, and the session.state recovery runbook.
-              runbook_url: https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/deluge/README.md
+              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/validation-gates.md#deluge-daemon-health
             labels:
               severity: critical
               managed_by: grafana-provisioning

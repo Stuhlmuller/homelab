@@ -199,13 +199,47 @@ values while retaining other app checks; shell/YAML/whitespace checks passed.
 
 ### PostgreSQL readiness alert
 
-The current PostgreSQL rule covers AFFiNE, n8n and media PostgreSQL. The
-two-minute window returns `1` for a stalled success counter or an expected
-probe series with no recent samples. Healthy counters return `0`. The alert
-evaluates once per minute with a three-minute hold. The retired Octelium
-database is outside the target list. The
-[Promtool fixture](../../scripts/ci/grafana-postgres-alert-check.py) uses the
-Grafana query and threshold to check normal, stalled and missing probes.
+The PostgreSQL rule watches kubelet readiness probes for
+`affine/affine-postgres-0`, `automation/n8n-postgres-0`, and
+`media/media-postgres-local-0`. The two-minute window returns `1` for a
+stalled success counter or an expected probe series with no recent samples.
+Healthy counters return `0`. The alert evaluates once per minute with a
+three-minute hold. The retired Octelium database is outside the target list.
+The [Promtool fixture](../../scripts/ci/grafana-postgres-alert-check.py) uses
+the Grafana query and threshold to check normal, stalled and missing probes.
+
+Start with the alert's `namespace` and `pod` labels. Inspect the Pod's state,
+node placement, events, and PostgreSQL logs. In Prometheus, query
+`up{job="kubelet",metrics_path="/metrics/probes"}` and check the target for that
+node. If that scrape is down or absent, investigate the kubelet scrape path
+before treating a missing success series as a database failure. If the scrape
+is healthy and the Pod is unready, inspect its backing storage and follow the
+[workload recovery procedure](../../docs/application-recovery.md) if needed.
+Fence the previous writer before lock-file recovery. Keep `postmaster.pid` in
+place until you have confirmed that the previous writer cannot access the data
+directory.
+
+### Argo CD application metrics alert
+
+When `argocd_app_info` is absent for ten minutes, the application health and
+sync alerts lack their input. In Prometheus, check the controller target with
+`up{namespace="argocd",service="argocd-application-controller-metrics"}`.
+
+Use the [direct operator Kubernetes context](../../ONBOARDING.md#operator-kubernetes-access)
+to check the controller metrics Service, its endpoints, and the ServiceMonitor.
+
+```sh
+kubectl -n argocd get svc argocd-application-controller-metrics
+kubectl -n argocd get endpointslice -l kubernetes.io/service-name=argocd-application-controller-metrics
+kubectl -n monitoring get servicemonitor argocd-application-controller
+```
+
+If the target is absent, compare the Service labels and port with the
+[ServiceMonitor selector](../../clusters/homelab/apps/prometheus/argocd-servicemonitors.yaml).
+If the target is down, inspect its scrape error and controller endpoints. If
+the target is up, check whether the controller's `/metrics` still exports
+`argocd_app_info` and whether Prometheus is dropping that metric. Verify that
+the series returns before relying on the application health and sync alerts.
 
 ### Scrape target and hardware node alerts
 
