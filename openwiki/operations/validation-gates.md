@@ -1035,6 +1035,9 @@ The Chainguard CodeQL action v4.38.2 pin (`05a2b18f97905888db8f883471cc925f1a97a
 is recorded in the exact normalized workflow security hash. Updating action
 revisions requires reviewing that workflow and refreshing its hash alongside
 the pin; the credentialed-job inventory and permission checks still apply.
+The offline gate runs `scripts/ci/codeql-workflow-test.py`, including negative
+fixtures for missing check names, fork exclusions, filtered events, ignored
+failures and disabled analysis uploads.
 
 For docs-only or wiki-only changes, run the OpenWiki navigation check plus
 focused Markdown and whitespace checks when the infrastructure graph is untouched:
