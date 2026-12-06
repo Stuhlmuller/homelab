@@ -108,6 +108,7 @@ desired state.
 | --- | --- | --- |
 | `README.md` | [Homelab Knowledge Base](quickstart.md) | Project overview, repository map, and first-read navigation |
 | `AGENTS.md` | [Continuous Improvement](operations/continuous-improvement.md) | Agent workflow, safety boundaries, ownership, ongoing stewardship |
+| [`projects/`](../projects/README.md) | [App onboarding](runbooks/argocd-app-onboarding.md) | Custom application and service source code |
 | `ONBOARDING.md` | [Homelab Onboarding](runbooks/homelab-onboarding.md) | Talos and cluster onboarding |
 
 ## Runbooks
