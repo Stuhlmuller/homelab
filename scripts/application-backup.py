@@ -221,8 +221,10 @@ def download(aws, key, item, path):
         raise ValueError('downloaded bytes failed checksum')
 
 
-def publish(directory, workspace, aws, *, create_only=False):
+def publish(directory, workspace, aws, *, create_only=False, expected_app=None):
     record = load(directory)
+    if expected_app is not None and record['app'] != expected_app:
+        raise ValueError('application differs from preparation')
     fresh(record['captured_at'])
     aws.check()
     prefix = f"applications/{record['app']}/{directory.name}"
@@ -352,9 +354,7 @@ def main():
         if args.command == 'publish':
             if not args.id or not ID.fullmatch(args.id):
                 raise ValueError('explicit prepared recovery ID required')
-            if load(workspace / args.id)['app'] != args.app:
-                raise ValueError('application differs from preparation')
-            print(publish(workspace / args.id, workspace, aws, create_only=args.create_only))
+            print(publish(workspace / args.id, workspace, aws, create_only=args.create_only, expected_app=args.app))
         elif args.command == 'retrieve':
             print(retrieve(args.app, args.id or '', workspace, aws).name)
         else:
