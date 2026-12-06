@@ -37,6 +37,7 @@ python3 -I scripts/ci/uptime-kuma-backup-test.py
 
 python3 -I scripts/ci/speckit-check.py
 python3 -I scripts/ci/release-test.py
+python3 -I scripts/ci/codeql-workflow-test.py
 python3 -I scripts/ci/static-cache-test.py
 python3 -I scripts/ci/checkov-reviewed-findings-test.py
 python3 -I scripts/ci/argocd-computed-fields-test.py
@@ -179,7 +180,6 @@ python3 scripts/ci/etcd-offsite-backup-check.py
 python3 scripts/ci/etcd-offsite-schedule-check.py
 python3 -I scripts/ci/n8n-runtime-check.py
 python3 -I scripts/ci/clickhouse-log-quarantine-test.py
-python3 scripts/ci/gluetun-cpu-profile-check.py
 python3 scripts/ci/deluge-daemon-status-test.py
 python3 -I scripts/ci/deluge-catalog-recovery-test.py
 python3 -I scripts/ci/deluge-restore-verification-test.py
@@ -497,6 +497,7 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
     [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "media-postgres-backup")] as $backup_policies |
     [.[] | select(.kind == "CronJob" and .metadata.name == "media-postgres-restore-verification")] as $restores |
     [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "media-postgres-restore-verification")] as $policies |
+    [.[] | select(.kind == "ConfigMap" and (.metadata.name | startswith("media-postgres-restore-verification-")))] as $scripts |
     $backups[0].spec.jobTemplate.spec.template.spec as $backup |
     $restores[0].spec.jobTemplate.spec.template as $restore |
     ($claims | length) == 1 and
@@ -517,6 +518,11 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
     $backup_policies[0].spec.egress[1].to[0].podSelector.matchLabels["k8s-app"] == "kube-dns" and
     ($restores | length) == 1 and
     ($policies | length) == 1 and
+    ($scripts | length) == 1 and
+    $scripts[0].metadata.namespace == $restores[0].metadata.namespace and
+    ($scripts[0].data | has("verify-restore.sh")) and
+    any($restore.spec.volumes[];
+      .name == "script" and .configMap.name == $scripts[0].metadata.name) and
     $restores[0].spec.concurrencyPolicy == "Forbid" and
     $restore.spec.automountServiceAccountToken == false and
     $restore.spec.securityContext.runAsUser == 65534 and
@@ -1041,7 +1047,7 @@ done <<'EOF'
 .github/workflows/mastodon-smtp-credential.yml e657363617c24f329ddd2a51182a0e6b2e1a2dfc2731a79d477f49859bb6ff2b
 .github/workflows/n8n-paired-checkpoint.yml c7af3cdeffb92286ca943d63b756bba733e1372581ba798d6516f5b7804ab1f3
 .github/workflows/release.yml 73a8058b29f9f0451b3df94f64ac06b508ebf83b19c4eefea55638c50f3254dd
-.github/workflows/terragrunt-apply.yml 9de981cf33e0ebaa8b5608e7de1063b85e2fc4a409e138bd2c2b1cbc081fffc7
+.github/workflows/terragrunt-apply.yml 957db85b9d4fcb3a2467992e89467e15a451362cb9d2754be88b3c3ff8fbaa9c
 .github/workflows/terragrunt-plan.yml 82485643349946d1e1a07576fa85a476c898ccd34412b9efbc4f63764a8dbd2c
 .github/workflows/validate.yml fa626191becceb408700e8ef03a16abdb585b501598f4ba98e9b20c44038e41b
 EOF
@@ -1206,7 +1212,8 @@ yq -o=json '.' .github/workflows/terragrunt-apply.yml |
     (.concurrency == null) and
     (.on | keys) == ["workflow_dispatch"] and
     (.jobs | keys) == ["static-policy", "terragrunt-apply"] and
-    (."run-name" | contains("Full @ {0}") and contains("Targeted {0} @ {1}") and contains("Backup storage @ {0}") and contains("Retire {0} @ {1}")) and
+    (."run-name" | contains("inputs.existing_argocd_only && format(\u0027Existing Argo CD @ {0}\u0027, github.sha) || inputs.argocd_app == \u0027\u0027 && format(\u0027Full apply @ {0}\u0027, github.sha)") and
+      contains("Targeted {0} @ {1}") and contains("Backup storage @ {0}") and contains("Retire {0} @ {1}")) and
     .on.workflow_dispatch.inputs.retire_argocd_app == {
       "description": "Optional exact deleted Argo CD Application unit to retire",
       "required": false,
@@ -1273,8 +1280,9 @@ yq -o=json '.' .github/workflows/terragrunt-apply.yml |
       contains("branch=main&status=success&per_page=100") and
       contains(".event == \"push\"") and
       contains(".event == \"workflow_dispatch\"") and
-      contains("startswith(\"Full @ \")") and
-      contains("max_by(.run_number)"))
+      contains(".display_title == \"Full apply @ \\(.head_sha)\"") and
+      contains("sort_by(.run_number)") and
+      contains("git merge-base --is-ancestor"))
   ' >/dev/null
 yq -o=json '.' .github/workflows/entra-oidc-verify.yml |
   jq -e '

@@ -72,9 +72,9 @@ claim in issued service-account tokens and drives service-account issuer
 discovery. The rendered control-plane config must also keep `10.1.0.199` in
 `cluster.apiServer.certSANs` so clients can verify the canonical endpoint.
 
-The separate `clusters/homelab/talos/patches/controlplane-octelium-talos-api.yaml` patch adds
-`talos-api.homelab.local.stinkyboi.com` to `machine.certSANs`. That name is the
-private Octelium TCP Service endpoint for the Talos API.
+The reviewed render below still includes the compatibility SAN from
+`clusters/homelab/talos/patches/controlplane-octelium-talos-api.yaml`. That DNS
+name belonged to the former Octelium TCP transport.
 `clusters/homelab/talos/patches/controlplane-kubernetes-api-san.yaml` replaces the Kubernetes
 API SAN list with the canonical `10.1.0.199` address. Both SAN patches use
 RFC 6902 list replacement so rerendering an already patched live config stays
@@ -85,8 +85,7 @@ without resetting Talos, generated a new local `os:admin` client from the
 original CA, and saved a fresh etcd snapshot off-node. The SAN-only patch then
 validated strictly, applied without a reboot, and appeared on Acer's live Talos
 server certificate. Kubernetes readiness and Talos services remained healthy.
-The private Octelium Service still requires its catalog rollout and an off-LAN
-authenticated check before the Tailscale subnet route can be removed.
+See [operator Talos access](#operator-talos-access) for the current transport.
 
 ## Render And Validate The Control-Plane Changes
 
@@ -137,10 +136,9 @@ are:
 
 Do not run these commands until the rendered config has passed validation and
 the operator has explicitly approved the live Talos apply sequence.
-Use the direct `10.1.0.199` Talos endpoint for this first apply because the
-Octelium hostname is not valid until the new machine certificate is active.
-Use the homelab LAN or the temporarily retained Tailscale subnet route, and do
-not withdraw that fallback until the Octelium path passes the off-LAN check.
+Verify [direct LAN Talos access](#operator-talos-access) and the [local
+Kubernetes context](../ONBOARDING.md#operator-kubernetes-access) before
+starting this sequence.
 
 1. Confirm every node, non-terminal Pod, the API, and etcd are healthy with
    read-only commands:
@@ -316,8 +314,8 @@ not withdraw that fallback until the Octelium path passes the off-LAN check.
    traces to such a CNI error on an unrebooted worker. Missing or different
    evidence is an unrelated failure and stops the sequence. Also stop if the
    reboot or target-local readiness gate fails.
-   The sequence recreates worker-bound projected tokens, and keeps
-   `zimaboard-0`, which runs Istiod and the Octelium dataplane, until last.
+   The sequence recreates worker-bound projected tokens. Keep `zimaboard-0`
+   until last in this sequence.
 
 7. After `zimaboard-0`, restore the normal global gates:
 
@@ -345,44 +343,34 @@ not withdraw that fallback until the Octelium path passes the off-LAN check.
   Emergency recovery also requires a repository-owned patch, rendered config,
   and validation before applying through the documented path.
 
-## Remote Talos Through Octelium
+## Operator Talos Access
 
-The private `talos-api.homelab` Octelium TCP Service forwards raw port `50000`
-to `10.1.0.199`. Its policy permits only the `homelab-owner` human client;
-Talos mutual TLS still authenticates every request.
+Use Talos mutual TLS with a current private `.talos/talosconfig` and the
+direct endpoint `10.1.0.199:50000`. From off-LAN, use the same endpoint only
+after the client has accepted the approved Tailscale subnet route and the
+authenticated Talos check succeeds. If the route is unavailable, use a
+workstation on the homelab LAN. The Tailscale Kubernetes API proxy serves CI
+Kubernetes requests separately.
 
-The separate private `talos-api-ci.homelab` service uses the same upstream but
-allows only the `homelab-ci` workload in a `CLIENT` session. Octelium's
-clientless mode supports HTTP-based services, not Talos's raw TCP transport.
-The standalone Talos upgrade and canary dispatch has been retired.
-
-With the control-plane patch and Octelium catalog in place,
-validate from an off-LAN workstation before withdrawing the Tailscale subnet
-route:
+Before an upgrade, verify the direct path from a LAN workstation:
 
 ```sh
-octelium connect --domain stinkyboi.com --ip-mode=v4 -d
 talosctl --talosconfig .talos/talosconfig \
-  --endpoints talos-api.homelab.local.stinkyboi.com:50000 \
+  --endpoints 10.1.0.199 \
   --nodes 10.1.0.199,10.1.0.200,10.1.0.201,10.1.0.202 \
   version
-```
-
-The node addresses select Talos API targets; the client connection itself uses
-the Octelium Service endpoint. Keep direct IP access as the LAN recovery path.
-
-Before an upgrade, verify the independent direct path from a LAN
-machine with the current private Talos client config:
-
-```sh
-talosctl --talosconfig /path/to/private/talosconfig \
-  --endpoints 10.1.0.199 \
-  --nodes 10.1.0.199,10.1.0.200,10.1.0.201,10.1.0.202 version
-talosctl --talosconfig /path/to/private/talosconfig \
+talosctl --talosconfig .talos/talosconfig \
   --endpoints 10.1.0.199 --nodes 10.1.0.199 etcd status
 ```
 
-Expect all four server versions and a healthy etcd member.
+Expect all four server versions and a healthy etcd member. Use
+`talosctl --insecure` only for a node confirmed to be in maintenance mode
+before it accepts machine configuration. If a configured node cannot be
+reached with valid local credentials, use the reviewed recovery procedure
+for that node.
+
+The former `talos-api.homelab` and `talos-api-ci.homelab` transports are part of
+the [Octelium retirement](https://github.com/Stuhlmuller/homelab/issues/2307).
 
 ## Degraded zimaboard-0 recovery
 
@@ -416,9 +404,9 @@ procedure](maintainerr.md#storage-and-recovery).
 
 ## Remote Worker Reboot
 
-When physical access is unavailable and a ZimaBoard needs a restart, use its
-authenticated Talos API instead of waiting for a manual power cycle. Reboot
-only one exact node at a time:
+When physical access is unavailable and a ZimaBoard needs a restart, first
+verify [authenticated Talos access](#operator-talos-access) to the target.
+Reboot only one exact node at a time:
 
 | Node | Talos address |
 | --- | --- |

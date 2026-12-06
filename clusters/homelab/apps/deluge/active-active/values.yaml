@@ -1,7 +1,4 @@
 # Load after ../values.yaml only once both standalone gateways have passed acceptance.
-configMaps:
-  gluetun-profiling:
-    enabled: false
 controllers:
   deluge:
     pod:
@@ -163,8 +160,6 @@ service:
       metrics: {port: 9797}
       vpn-metrics: {port: 9798}
 persistence:
-  gluetun-profiling:
-    enabled: false
   tun:
     enabled: false
   vpn-profile-source:

@@ -106,7 +106,11 @@ state write. The root Terragrunt `before_hook` repeats the check for every unit
 in a multi-unit apply. A later unit stops if `main` advances while the workflow
 runs. The Argo CD install unit installs its root registration release after the
 controller release becomes ready. The registration release rechecks `main`
-before submitting the root resources.
+before submitting the root resources. The
+[bootstrap Helm module](../../IaC/terragrunt-catalog/modules/helm-release/main.tf)
+exposes the settings used by the controller release and retains `helm_release.this`
+as its state address. The bootstrap unit declares the root registration release
+separately.
 
 `IaC/homelab/us-west-2/operator` owns bootstrap permissions outside the
 GitHub OIDC role's scope. An administrator applies those units using reviewed

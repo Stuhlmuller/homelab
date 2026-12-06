@@ -123,7 +123,10 @@ Sequential reads, health probes, and diagnostic overhead limit exact attribution
 This supports profiling the Go process; it does not establish its busy function
 or demonstrate a current functional outage.
 
-## Next Step
+## Historical profiling proposal
+
+The temporary capture tooling was retired before activation. The image default
+keeps profiling disabled. The following describes the original proposal.
 
 Keep the 300m cap while identifying the busy path. The diagnostic change keeps
 Gluetun's existing pprof listener disabled, commits its loopback-only address,

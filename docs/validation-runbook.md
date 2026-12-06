@@ -3,9 +3,8 @@
 Run these checks before any live mutation. Record output or a short summary in
 the PR.
 
-GitHub Actions now runs the same validation path for pull requests and
-post-merge applies. See `docs/ci-cd.md` for required GitHub environment
-secrets, Octelium CI identity setup, and AWS OIDC role boundaries.
+See the [CI/CD security model](ci-cd.md#security-model) for the protected
+Tailscale plan and apply identities, GitHub environments, and AWS OIDC roles.
 
 `scripts/ci/static-checks.sh` puts Terragrunt downloads and backend-free
 OpenTofu initialization metadata in a unique mode-0700 directory under `/tmp`,
@@ -16,6 +15,13 @@ plan/state files inside the checkout still fail validation and require private
 inspection; the static gate does not delete or exempt them.
 
 ## Pre-Mutation Checks
+
+For local plans and live diffs, first follow [operator Kubernetes
+access](../ONBOARDING.md#operator-kubernetes-access). Confirm the current
+context in `~/.kube/config` uses the direct Kubernetes API and passes the
+authenticated node check. The local Helm and Kubernetes providers use that
+file. Use the same kubeconfig for `kubectl` and keep `KUBECONFIG` unset in the
+shell running the Terragrunt plan.
 
 ```sh
 nix run .#validate
@@ -40,38 +46,16 @@ for overlay in clusters/homelab/platform/* clusters/homelab/apps/*; do
 done
 ```
 
-For remote Kubernetes access, connect through Octelium and use its generated
-kubeconfig:
+Run the server-side diff for the changed overlay. Replace `SERVICE` or `APP`
+with its directory name. An exit status of 1 indicates differences to review.
+An exit status above 1 indicates the diff failed.
 
 ```sh
-octelium connect --domain stinkyboi.com --ip-mode=v4 -d
-octelium config kubernetes-api.homelab --domain stinkyboi.com
+kubectl --kubeconfig "$HOME/.kube/config" diff --server-side \
+  -k clusters/homelab/platform/SERVICE
+kubectl --kubeconfig "$HOME/.kube/config" diff --server-side \
+  -k clusters/homelab/apps/APP
 ```
-
-Run the `KUBECONFIG` export printed by `octelium config`, then restrict the
-generated file and run live diffs:
-
-```sh
-chmod 0600 "$KUBECONFIG"
-kubectl diff --server-side -k clusters/homelab/platform/<service>
-kubectl diff --server-side -k clusters/homelab/apps/<app>
-```
-
-Before treating Tailscale as unnecessary for Kubernetes, repeat the access
-check inside a disposable Cordium Workspace:
-
-```sh
-cordium run --rm --domain stinkyboi.com \
-  --repository https://github.com/Stuhlmuller/homelab.git
-```
-
-Inside the Workspace, run `octelium config kubernetes-api.homelab --domain
-stinkyboi.com`, run its printed export, set the generated file to mode `0600`,
-and require a 15-second `kubectl get nodes` check to succeed. After local
-validation, require `! kubectl get secrets --all-namespaces` and `! kubectl
-create namespace octelium-policy-deny-check --dry-run=server -o name` to
-confirm Cordium sensitive reads and mutation are denied. Then run `octelium
-disconnect --domain stinkyboi.com` on the operator workstation.
 
 Secret scan:
 
@@ -97,30 +81,11 @@ argocd app get platform-storage
 
 Private ingress also requires healthy `tailscale` and `traefik` Applications,
 online mesh peers and valid canonical TLS. Follow the
-[staged ingress acceptance](../clusters/homelab/apps/traefik/CUTOVER.md); existing
-Octelium routes remain only until replacement acceptance.
-
-For retained legacy Octelium routing only, the old e2e gate remains available:
-This is not a mesh acceptance gate and may fail intentionally after DNS cutover.
-
-```sh
-scripts/octelium-e2e-check.sh
-```
-
-Use `--octelium-context <octelium-cluster-context>` and
-`--homelab-context <homelab-context>` when those are separate Kubernetes
-clusters.
-
-Expected result: the Octelium control plane exists, `octelium-client` has a
-ready replica, the Cluster/API/portal hostnames are serving Octelium instead of
-generic Istio 404 responses, every homelab app Service is present in the
-Octelium catalog, `kubernetes-api.homelab` is private and uses `KUBERNETES`
-mode, each existing `*.stinkyboi.com` app hostname resolves
-publicly through Cloudflare into the `octelium-public` tunnel, and each app
-responds over HTTPS through its matching Octelium published service with the
-real URL and SNI preserved. The gate also probes the reviewed public callback
-hosts. If any probe fails, the gate should print one or more `FAIL:` lines and
-exit nonzero; a quiet early exit is a validation harness bug.
+[native ingress retirement runbook](../clusters/homelab/apps/traefik/CUTOVER.md#octelium-native-ingress-retirement)
+for private application access and the [shared public tunnel
+runbook](../clusters/homelab/apps/public-tunnel/README.md) for retained public
+routes. The [Octelium retirement plan](https://github.com/Stuhlmuller/homelab/issues/2307)
+records the legacy route and CI cutover evidence.
 
 For image automation, validate Renovate configuration:
 
@@ -267,11 +232,8 @@ trigger redelivery merely to validate ingress.
 - Repository secret scan found no raw secret material. Matches were expected
   ExternalSecret names, AWS SSM paths, documentation references, and existing
   placeholder environment variable names.
-- First-rollout Funnel review found no enabled public Funnel paths. Current
-  rendered policy rejects Tailscale Funnel; reviewed external callbacks must
-  use Octelium-public first-level hostnames with
-  `homelab.rst.io/public-callback-reviewed: "true"` and be documented in
-  `docs/networking-tailnet-ingress.md`.
+- First-rollout Funnel review found no enabled public Funnel paths. At that
+  stage, external callbacks used Octelium-public first-level hostnames.
 - Prometheus direct tailnet ingress is intentionally absent from desired state;
   Grafana is the reviewed operator-facing metrics UI.
 - First live rollout on 2026-05-24 applied AWS SSM Parameter Store placeholders
@@ -320,8 +282,8 @@ trigger redelivery merely to validate ingress.
 | External Secrets unavailable | Hold dependent apps until `external-secrets` is synced and healthy. |
 | NFS provisioner missing | Restore `platform-storage` readiness first; do not rely on stateful apps until PVC validation passes. |
 | Media PostgreSQL unavailable | Hold Sonarr, Radarr, and Prowlarr; verify `media-postgres-auth`, `media-postgres-arr-env`, the StatefulSet, and the six logical databases before app sync. |
-| Tailscale unavailable | App, human/CI Kubernetes, callback, and Octelium client readiness should be evaluated through Octelium; only the temporary remote Talos/LAN/egress fallback is unavailable. |
-| Policy Bot webhook unreachable | Inspect the `policy-bot-webhook-octelium` VirtualService, `octelium-public` tunnel logs, DNS CNAME, and Policy Bot webhook HMAC handling; do not expose additional Funnel routes. |
-| n8n webhook unreachable | Inspect the `n8n-webhook-octelium` VirtualService, `octelium-public` tunnel logs, DNS CNAME, and n8n webhook path config; keep editor/API routes off the callback host. |
+| Tailscale unavailable | Check Kubernetes and Talos from the homelab LAN with private credentials. Hold hosted plans and applies until their scoped Tailscale API proxy checks pass. Verify private ingress and Funnel separately after Tailscale recovers. |
+| Policy Bot webhook unreachable | Check the Funnel route and Policy Bot webhook HMAC handling. For the retained Cloudflare callback, inspect the `public-tunnel` connector, public DNS CNAME, and `policy-bot-webhook-octelium` Istio route. |
+| n8n webhook unreachable | Check the Funnel route and n8n webhook path. For the retained Cloudflare callback, inspect the `public-tunnel` connector, public DNS CNAME, and `n8n-webhook-octelium` Istio route. Keep editor and API routes private. |
 | Image update PR is incompatible | Add a narrow Renovate `allowedVersions` rule or close the PR, then document the workload-specific migration gate; never bypass digest pin checks. |
 | Argo CD app unhealthy | Record status, operator action, and rollback decision in `docs/argocd-app-onboarding.md`. |

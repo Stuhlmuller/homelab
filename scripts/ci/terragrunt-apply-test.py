@@ -89,7 +89,7 @@ def unexpected():
 
 def plan(path):
     path.parent.mkdir(parents=True, exist_ok=True)
-    actions = (["no-op"] if config.get("existing_only_noop") else
+    actions = (["no-op"] if config.get("existing_only_noop") or config.get("full_reconcile_noop") else
                ["delete", "create"] if config.get("replacement") else ["create"])
     if unit == "apps" and "registration_changes" in config:
         path.write_text(json.dumps({"unit": unit, "resource_changes": config["registration_changes"]}))
@@ -398,6 +398,7 @@ class TerragruntApplyTest(unittest.TestCase):
             crds = ["certificates.cert-manager.io", "clusterissuers.cert-manager.io",
                     "authorizationpolicies.security.istio.io"]
         config = {"target": target, "sha": FIXTURE_SHA, "project": project,
+                  "full_reconcile_noop": not target and overrides.get("existing_argocd_only") != "true",
                   "live_apps": ["langfuse", "fleet", "mastodon", "traefik", "nofx", "codex-cloud-signer", "adguard"],
                   "traefik_deployment": {"metadata": {"generation": 4}, "spec": {"replicas": 1},
                       "status": {"observedGeneration": 4, "updatedReplicas": 1,
@@ -1169,6 +1170,17 @@ class TerragruntApplyTest(unittest.TestCase):
         self.assertIn("would create an Application", result.stderr)
         self.assertNotIn("apps.apply", events)
 
+    def test_full_apply_requires_targeted_activation_for_new_registration(self):
+        result, events = self.run_apply(
+            target="", affected_units=["IaC/homelab/us-west-2/apps/nofx/argocd"],
+            full_reconcile_noop=False, without_azuread=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("would create an Application", result.stderr)
+        self.assertNotIn("apps.apply", events)
+        targeted, targeted_events = self.run_apply(target="nofx", without_azuread=True)
+        self.assertEqual(targeted.returncode, 0, targeted.stderr)
+        self.assertIn("apps.apply", targeted_events)
+
     def test_existing_only_rejects_backup_scope(self):
         result, events = self.run_apply(target="", scope="true", existing_argocd_only="true")
         self.assertNotEqual(result.returncode, 0)
@@ -1221,6 +1233,86 @@ class AzureADCredentialsTest(unittest.TestCase):
                     self.assertEqual(result.returncode == 0, expected, result.stderr)
                     self.assertEqual(result.stdout, "")
                     self.assertEqual(result.stderr, "")
+
+
+class ApplyCheckpointTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.workflow = Path(".github/workflows/terragrunt-apply.yml")
+        source = (SOURCE.parents[1] / self.workflow).read_text()
+        self.resolve = textwrap.dedent(source.split(
+            "      - name: Resolve Last Successful Apply\n", 1
+        )[1].split("        run: |\n", 1)[1].split("\n      - name:", 1)[0])
+        self.environment = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull,
+                            "GIT_CONFIG_NOSYSTEM": "1", "GITHUB_REPOSITORY": "Stuhlmuller/homelab",
+                            "GITHUB_ENV": str(self.root / "github.env")}
+        self.git("init", "-qb", "main")
+        (self.root / self.workflow.parent).mkdir(parents=True)
+        self.legacy = self.commit("on: workflow_dispatch\n")
+        self.ambiguous = self.commit("on:\n  workflow_dispatch:\n    inputs:\n      existing_argocd_only: {}\n")
+        self.head = self.commit(source)
+        self.environment["GITHUB_SHA"] = self.head
+        gh = self.root / "gh"
+        gh.write_text("#!/bin/bash\n"
+                      '[[ "$1 $2 $3" = "api --paginate --slurp" ]] || exit 22\n'
+                      'printf "%s\\n" "$FIXTURE_RUN_PAGES"\n')
+        gh.chmod(0o700)
+        self.environment["PATH"] = f"{self.root}{os.pathsep}{os.environ['PATH']}"
+
+    def git(self, *arguments):
+        return subprocess.check_output(
+            ["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+             "-c", "commit.gpgsign=false", *arguments], cwd=self.root, env=self.environment,
+            text=True).strip()
+
+    def commit(self, workflow):
+        (self.root / self.workflow).write_text(workflow)
+        self.git("add", str(self.workflow))
+        self.git("commit", "-qm", "fixture")
+        return self.git("rev-parse", "HEAD")
+
+    def run_record(self, number, sha, title="Full", **changes):
+        return {"path": str(self.workflow), "head_branch": "main", "status": "completed",
+                "conclusion": "success", "event": "workflow_dispatch", "head_sha": sha,
+                "display_title": f"{title} @ {sha}", "run_number": number, **changes}
+
+    def checkpoint(self, *pages, expected=None):
+        count = sum(len(page) for page in pages)
+        response = [{"workflow_runs": page, "total_count": count} for page in pages]
+        output = Path(self.environment["GITHUB_ENV"])
+        output.unlink(missing_ok=True)
+        result = subprocess.run(
+            ["bash", "-euo", "pipefail", "-c", self.resolve], cwd=self.root,
+            env={**self.environment, "FIXTURE_RUN_PAGES": json.dumps(response)},
+            capture_output=True, text=True, timeout=10, check=False,
+        )
+        if expected is None:
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(output.exists())
+        else:
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(output.read_text(), f"APPLY_BASE_SHA={expected}\n")
+
+    def test_ambiguous_legacy_dispatch_cannot_hide_older_checkpoint_on_next_page(self):
+        self.checkpoint([self.run_record(3, self.ambiguous)],
+                        [self.run_record(1, self.legacy)], expected=self.legacy)
+
+    def test_latest_confirmed_full_dispatch_wins_over_scoped_and_mismatched_titles(self):
+        prior = self.run_record(1, self.legacy)
+        scope = [self.run_record(6, self.head, "Existing Argo CD"),
+                 self.run_record(5, self.head, "Targeted app"),
+                 self.run_record(4, self.head, display_title=f"Full apply @ {self.legacy}")]
+        confirmed = self.run_record(3, self.ambiguous, "Full apply")
+        self.checkpoint([confirmed, *scope], [prior], expected=self.ambiguous)
+
+    def test_historical_push_and_missing_or_unreachable_checkpoint(self):
+        self.checkpoint([self.run_record(2, self.legacy, "Historical title", event="push")],
+                        expected=self.legacy)
+        self.checkpoint([self.run_record(2, self.ambiguous)])
+        self.checkpoint([self.run_record(2, "f" * 40, "Full apply")],
+                        [self.run_record(1, self.legacy)])
 
 
 class ApplyDiagnosticsTest(unittest.TestCase):

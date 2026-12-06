@@ -598,13 +598,6 @@ could reach the internal Grafana service, where its dedicated login authorized
 datasource queries. No default Kubernetes context is provided.
 See [OpenClaw](application-notes.md#openclaw).
 
-Deluge's disabled Gluetun profiling contract uses a chart-owned ConfigMap and
-two read-only files, with a loopback address and private bounded capture helper.
-Activation requires renewed high CPU and a successful latest config backup.
-It introduces no persistent data or external service. See
-[Deluge CPU Audit — 2026-09-05](../operations/deluge-cpu-audit-2026-09-05.md) for the open diagnosis, live verification,
-and required disable rollout.
-
 Deluge's [staged active-active AirVPN profile](../../docs/deluge-active-active-vpn.md)
 keeps one Deluge daemon and uses two WireGuard gateways on separate workers.
 A pod-local firewall blocks direct public egress, with connection-tracked
@@ -750,9 +743,10 @@ and any later `Deny` promotion require separate acceptance.
 
 [Application recovery](../../docs/application-recovery.md) records per-workload durable
 data, proposed loss/time budgets and remaining capture/secret gaps. Publication
-adapters cover complete Octelium/media logical sets and fenced AFFiNE/Multica
-DB/blob bundles, but only the existing Octelium/media jobs currently declare
-automatic capture. The off-NAS publisher is a manual recovery tool.
+adapters cover media PostgreSQL logical sets and fenced AFFiNE and Multica
+database and blob bundles. The media PostgreSQL job captures automatically.
+The off-NAS publisher is a manual recovery tool. Retired Octelium workloads
+have a separate [historical archive procedure](../../docs/application-recovery.md#retained-octelium-archives).
 No new recovery coverage is claimed for runtime OAuth/PAT state, Langfuse, Harbor,
 n8n, NOFX or monitoring. Acceptance requires independent retrieval and isolated
 application behavior, not only a checksum or successful backup Job.

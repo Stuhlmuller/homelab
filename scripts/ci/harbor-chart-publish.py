@@ -46,27 +46,29 @@ def validate(manifest, sources):
             or not re.fullmatch(r"sha256:[0-9a-f]{64}", source_revision)
         ):
             raise ValueError("Harbor chart OCI pin is invalid")
-        covered.add((chart, source_revision))
         if "revision" in row:
             if (row["repository"], row["path"]) not in {
                 ("https://github.com/rancher/local-path-provisioner.git", "deploy/chart/local-path-provisioner"),
                 ("https://github.com/openclaw/openclaw-enterprise.git", "deploy/helm/openclaw-enterprise"),
             } or not re.fullmatch(r"[0-9a-f]{40}", row["revision"]):
                 raise ValueError("Git chart source is invalid")
-            if ("git:" + row["path"], row["revision"], row["repository"]) not in declared and (chart, version, DESTINATION) not in declared:
-                raise ValueError("Git chart is not in the Argo CD inventory")
+            upstream = ("git:" + row["path"], row["revision"], row["repository"])
         elif not (row["repository"].startswith("https://") or re.fullmatch(r"[a-z0-9.-]+(?:/[a-z0-9.-]+)+", row["repository"])):
             raise ValueError("Helm chart source is invalid")
-        elif (chart, source_revision, row["repository"]) not in declared and (
-            "oci_digest" in row or (chart, version, DESTINATION) not in declared
-        ):
-            raise ValueError("Helm chart is not in the Argo CD inventory")
-    for chart, version, repository in declared:
-        if chart.startswith("git:"):
-            if not any(row.get("path") == chart[4:] and row.get("revision") == version for row in charts):
-                raise ValueError("Argo CD Git chart lacks a Harbor package")
-        elif (chart, version) not in covered:
-            raise ValueError("Argo CD chart lacks a Harbor package")
+        else:
+            upstream = (chart, source_revision, row["repository"])
+        sources_for_package = {upstream}
+        # Digest-pinned OCI dependencies require their exact upstream source.
+        if "oci_digest" not in row:
+            sources_for_package.add((chart, version, DESTINATION))
+        if sources_for_package.isdisjoint(declared):
+            source_type = "Git" if "revision" in row else "Helm"
+            raise ValueError(f"{source_type} chart is not in the Argo CD inventory")
+        covered.update(sources_for_package)
+    missing = declared - covered
+    if missing:
+        chart, revision, repository = min(missing)
+        raise ValueError(f"Argo CD chart lacks a Harbor package: {chart} {revision} at {repository}")
     return charts
 
 
@@ -185,8 +187,8 @@ def main():
             location.mkdir()
             os.environ[name] = str(location)
         for row in charts:
-            chart_directory = directory / row["chart"]
-            chart_directory.mkdir()
+            chart_directory = directory / row["chart"] / row["version"]
+            chart_directory.mkdir(parents=True)
             package = upstream_package(row, chart_directory, anonymous_config)
             publish(row, package, chart_directory, *map(Path, sys.argv[2:]))
 
