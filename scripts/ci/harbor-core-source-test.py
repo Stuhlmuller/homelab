@@ -25,7 +25,7 @@ class PhotonRuntimeTests(unittest.TestCase):
         recipe = (ROOT / "builds/harbor-core/Dockerfile").read_text().replace("\\\n", " ")
         _, rpm_recipe = recipe.split("FROM photon-base AS photon-rpms\n")
         downloads, runtime = rpm_recipe.split("\nFROM photon-base\n")
-        self.assertEqual(len(re.findall(r"'[0-9a-f]{64}  [\w.-]+\.ph5\.x86_64\.rpm'", downloads)), 7)
+        self.assertEqual(len(re.findall(r"'[0-9a-f]{64}  [\w.-]+\.ph5\.x86_64\.rpm'", downloads)), 9)
         self.assertIn("rpm_url=https://packages.broadcom.com/photon/5.0/photon_updates_5.0_x86_64/x86_64 ", downloads)
         self.assertIn("--proto '=https' --proto-redir '=https'", downloads)
         self.assertIn(' --output "$rpm" "$rpm_url/$rpm"', downloads)

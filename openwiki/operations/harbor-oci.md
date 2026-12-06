@@ -930,6 +930,11 @@ The [December 2 runtime audit](https://github.com/Stuhlmuller/homelab/actions/ru
 reported an available fix. The Core recipe now installs signed Photon
 `zlib-1.3.2-2.ph5` alongside the other pinned security updates.
 
+The [December 5 runtime audit](https://github.com/Stuhlmuller/homelab/actions/runs/47616342428/job/145977219323)
+found available fixes for the base image's Kerberos and SQLite libraries.
+Core installs the signed Photon `krb5-1.20.2-17.ph5` and
+`sqlite-libs-3.54.1-1.ph5` RPMs through the same offline transaction.
+
 Photon's rolling package index dropped OpenSSL 3.5.9-3 while its RPMs
 remained available. [PR #2265](https://github.com/Stuhlmuller/homelab/pull/2265)
 upgraded `openssl` and `openssl-libs` to signed 3.5.10-1.ph5 packages.
