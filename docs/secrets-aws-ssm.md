@@ -576,42 +576,93 @@ hand-editing the Kubernetes Secret. Check its Ready condition, the Cloudflare
 ClusterIssuer, and both Traefik and Istio Certificates before and after public
 app subdomain retirement.
 
-## Microsoft Entra SSO Bootstrap
+## Grafana Microsoft Entra SSO
 
-Grafana and Octelium SSO use Microsoft Entra application registrations managed
-through the Terragrunt catalog `azuread-application` module pinned to commit
-`19df2cb291eef0084cafb85bed644dcdb082108c`, the immutable commit behind the
-reviewed `0.4.0` catalog release.
-
-Bootstrap order:
+The [Grafana identity stack](../IaC/homelab/us-west-2/apps/grafana/terragrunt.stack.hcl)
+generates its `azuread` unit using the repository's
+[Entra OIDC module](../IaC/terragrunt-catalog/modules/azuread-oidc-application/sso.tf).
+For a fresh deployment:
 
 1. Apply `IaC/homelab/us-west-2/shared/aws-ssm-parameters` so External Secrets can read the
    `/homelab/grafana/azuread/*` parameter names after the Entra unit creates
    them.
-2. Apply the relevant unit under `IaC/homelab/us-west-2/apps` with AzureAD
-   credentials available to the provider through the operator's approved login
-   path.
+2. Apply the generated `IaC/homelab/us-west-2/apps/grafana/azuread` unit
+   through the reviewed Terragrunt path with the approved Entra provider login.
 3. Sync Grafana through Argo CD so `grafana-azuread-sso` is mounted into the
    Grafana pod and the `auth.azuread` provider can read the generated values.
+   Verify a new Entra sign-in with the expected Grafana role.
 
 The Entra application unit registers `https://grafana.stinkyboi.com/` and
 `https://grafana.stinkyboi.com/login/azuread` as redirect URIs, writes the
 client ID and generated one-year client secret to SSM, and derives the
 tenant-specific authorization and token URLs from the active AzureAD client
-configuration. Reapplying an unchanged Entra unit does not rotate its password;
-both application-password resources currently lack a rotation trigger. Before
-either password expires, add or advance a reviewed `rotate_when_changed`
-revision, apply only that Entra unit, then force the `OnChange`
-`grafana-azuread-sso` ExternalSecret through a repository-owned metadata change
-and sync Grafana. Rerun `scripts/octelium-entra-oidc.sh` immediately after an
-Octelium password rotation. Keep this coordinated because SSM updates alone do
-not refresh either consumer.
+configuration. The former Octelium Entra registration was retired through
+[#2361](https://github.com/Stuhlmuller/homelab/pull/2361).
 
-The Octelium unit registers `https://stinkyboi.com/callback` and
-`https://portal.stinkyboi.com/callback`, writes the client ID,
-generated one-year client secret, tenant ID, and issuer URL to SSM, and leaves
-the Octelium native IdentityProvider activation to
-`scripts/octelium-entra-oidc.sh`.
+### Rotate the Grafana Entra client secret
+
+The current Entra module manages one password and has no rotation trigger.
+An unchanged apply leaves that password in place. Before expiry, confirm local
+Grafana administrator sign-in and prepare a reviewed IaC change that declares
+a second credential on the same Entra application, retains the original, and
+points the existing SSM parameter to the new credential. Record the current
+SSM version. Stop if the staging plan revokes the old credential or replaces
+the app registration. Apply only the reviewed identity change and confirm
+the SSM version and modification time advanced. Use an approved AWS profile
+in place of `ROTATION_PROFILE`.
+
+```sh
+aws --profile ROTATION_PROFILE --region us-west-2 ssm describe-parameters \
+  --parameter-filters \
+  'Key=Name,Option=Equals,Values=/homelab/grafana/azuread/client-secret' \
+  --query 'Parameters[0].[Version,LastModifiedDate]' --output text
+```
+
+1. Record the current ExternalSecret refresh timestamp. Change a non-secret
+   `homelab.rst.io/azuread-sso-revision` annotation in the top-level `metadata`
+   of `grafana-azuread-sso` in
+   [externalsecret.yaml](../clusters/homelab/apps/grafana/externalsecret.yaml).
+   After that change reaches Grafana's Argo CD Application, require the live
+   annotation to match the reviewed revision, `Ready=True`, and a refresh
+   timestamp newer than the previous refresh and the SSM update.
+
+   ```sh
+   kubectl -n monitoring get externalsecret grafana-azuread-sso \
+     -o jsonpath='{.metadata.annotations.homelab\.rst\.io/azuread-sso-revision}{"\n"}'
+   kubectl -n monitoring get externalsecret grafana-azuread-sso \
+     -o jsonpath='{.status.refreshTime}{"\n"}{.status.conditions[?(@.type=="Ready")].status}{"\n"}'
+   ```
+
+   The ExternalSecret uses `OnChange`, so an SSM update alone leaves the
+   Kubernetes Secret on the previous version. If refresh fails, keep the
+   running Grafana Pod and the previous Entra credential while diagnosing it.
+
+2. Once the refresh passes, set `homelab.rst.io/azuread-sso-revision` to the
+   same revision under `podAnnotations` in
+   [Grafana values.yaml](../clusters/homelab/apps/grafana/values.yaml) through
+   a separate reviewed change. Use a separate revision in Git so Argo CD
+   reconciles the Secret before it can replace the Pod. Grafana resolves
+   the mounted `$__file` settings at startup. The `Recreate` deployment
+   strategy briefly interrupts Grafana during Pod replacement.
+
+   ```sh
+   kubectl -n monitoring get deployment grafana \
+     -o jsonpath='{.spec.template.metadata.annotations.homelab\.rst\.io/azuread-sso-revision}{"\n"}'
+   kubectl -n monitoring rollout status deployment/grafana --timeout=5m
+   ```
+
+   Verify the new revision and confirm Grafana is Synced and Healthy in Argo
+   CD at the reviewed rollout revision. Sign in with Microsoft Entra from a
+   fresh browser session and verify the expected role. Also confirm local
+   administrator access before removing the old credential through a separate
+   reviewed identity change.
+
+If sign-in fails before retirement, use a reviewed identity change to point
+the existing SSM parameter back to the original credential while both remain
+valid. Confirm the SSM version advanced and repeat the ExternalSecret refresh
+and Pod rollout with a fresh rollback revision. Record only credential
+identities, versions, timestamps, and outcomes. Keep the SSM value, mounted
+Secret data, and OAuth tokens private.
 
 ### Deluge VPN
 
