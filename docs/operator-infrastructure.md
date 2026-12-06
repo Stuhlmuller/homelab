@@ -518,10 +518,18 @@ After the full operator apply succeeds, rerun the protected `Terragrunt Apply`
 workflow. Its short-lived OIDC role can then create, version, tag, attach, and
 delete only the declared SSM reader policy family.
 
-After a boundary correction, verify `kubectl -n octelium get externalsecret
-cordium-agent-auth -o yaml` reports `Ready=True` and a new refresh time within
-five minutes. Cordium polls SSM periodically; unchanged `OnChange` secrets can
-retain older success statuses without exercising current KMS permissions.
+Record the successful boundary apply time in UTC. The public-tunnel reader
+uses the shared `aws-ssm` ClusterSecretStore and refreshes every five minutes.
+After its next reconcile, check its Ready condition and refresh time:
+
+```sh
+kubectl -n public-tunnel get externalsecret public-tunnel-cloudflared-credentials \
+  -o 'jsonpath={.status.conditions[?(@.type=="Ready")].status}{"\t"}{.status.refreshTime}{"\n"}'
+```
+
+Require `True` and a refresh time later than the boundary apply. An unchanged
+`OnChange` reader or a Ready store can retain older success without exercising
+the current KMS permissions.
 
 Do not destroy this unit while `IaC/homelab/us-west-2/shared/aws-ssm-parameters` still manages that
 policy family or the cluster uses the External Secrets IAM user. The user has

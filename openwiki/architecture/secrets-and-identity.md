@@ -4,8 +4,6 @@ title: "Secrets And Identity"
 description: "SSM and External Secrets ownership, credential boundaries, Entra and Cordium identities, and application recovery access."
 tags: [architecture, secrets, identity]
 sources:
-  - id: openwiki-source-36db39acd9400bc022704939
-    resource: repo://.github/workflows/cordium-runner-credentials.yml
   - id: openwiki-source-23ac5bc03d1cee79a72b06af
     resource: repo://.github/workflows/mastodon-smtp-credential.yml
   - id: openwiki-source-664c834cf8c51093d63fbef4
@@ -131,12 +129,13 @@ identities; an existing federated administrator applies the operator unit.
 
 ## Boundary
 
-After foreground deletion of the Octelium client, native, and storage
-Applications, their three namespaces lose Argo CD destination access and use
-of the shared SSM ClusterSecretStore. The legacy public registration keeps
-its existing project destination while Mastodon still declares it as a
-dependency. The public connector and Cordium runner retain their namespace
-access. The SSM parameters and backup objects stay in their existing stores.
+The retired Octelium client, native, and storage namespaces lost Argo CD
+destination access and use of the shared SSM ClusterSecretStore. The legacy
+public registration keeps its existing project destination while Mastodon
+still declares it as a dependency. The `public-tunnel` and `cordium-runners`
+namespaces remain on the shared-store allowlist. The Cordium runner workload
+and its ExternalSecret are retired. The SSM parameters and backup objects
+stay in their existing stores.
 
 The SSM reader module reserves the previous policy positions of the four
 retired Octelium and Cordium grants. Revocation removes their ARNs while
@@ -273,11 +272,10 @@ administrator applied the reviewed single-update plan from
 `IaC/homelab/us-west-2/operator/github-actions-role-policy`; Cordium's scheduled refresh succeeded
 at `2026-08-30T16:56:48Z`. The native policy regression checks all four direct
 and forwarded request contexts, retaining direct temporary-credential denial.
-Only Cordium refreshes periodically (every five minutes); the other 23 live
-ExternalSecrets use `OnChange`. Their existing Ready conditions and the global
-store's Ready status do not prove that a new decryption works under the current
-boundary. After repair, verify a controlled repository-driven refresh before
-rotating dependent credentials.
+The current repair procedure uses a new periodic refresh of
+`public-tunnel/public-tunnel-cloudflared-credentials` through the same shared
+store. Require a Ready condition and refresh time after the apply, as shown in
+the [operator runbook](../../docs/operator-infrastructure.md#full-unit-reconciliation).
 See [AWS forward access sessions](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_forward_access_sessions.html)
 and [ViaAWSService](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-viaawsservice).
 
@@ -436,23 +434,10 @@ gate remains disabled; these permissions are source intent, not live access.
   reviewed tailnet policy ownership delegation to `tag:k8s-operator` before
   activation. See
   [the rotation runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/tailscale/README.md).
-- Cordium uses the `cordium-agent-auth` ExternalSecret in `octelium`, sourced
-  from `/homelab/cordium/agent-auth-token`, for the policy-bound
-  `homelab-cordium-agent` Workload User. The PostSync configuration hook uses
-  that token only to apply the repository-owned Cordium ClusterConfig. This
-  ExternalSecret polls the current SSM version every five minutes so bootstrap
-  can replace the declared placeholder without a follow-up git change. The
-  production apply adopts a pre-populated Cordium parameter before planning.
-- Cordium genesis uses a separate temporary Kubernetes ServiceAccount and
-  cluster RBAC. A failed Argo cleanup hook can strand those privileged objects.
-  The cleanup Job uses the mounted in-cluster identity and has a 120-second
-  deadline. Static checks enforce the exact kubectl invocation.
-  The [Cordium recovery runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/cordium/README.md)
-  requires a clean exact-main checkout, matched live UIDs, a finished failed
-  child sync and no active bootstrap workload before a reviewed one-shot,
-  UID-preconditioned deletion. The child auto-sync is paused in source and must
-  be observed paused live before recovery; a full child sync reruns genesis and
-  is not the retirement procedure.
+- The former Cordium configuration hook read `/homelab/cordium/agent-auth-token`
+  through `cordium-agent-auth`. The reader and hook are retired. Leave the
+  retained token slot unseeded on fresh installs. The [historical Cordium runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/cordium/README.md)
+  records the former genesis identity and UID-guarded cleanup.
 - The retired GitHub Actions runner no longer consumes an SSM registration
   token. `/homelab/github-actions-runner/registration-token` remains declared
   and adoptable only as an OpenTofu state tombstone because the production
@@ -535,11 +520,10 @@ gate remains disabled; these permissions are source intent, not live access.
   and a fresh successful Secret refresh. Bootstrap
   PR #1031 retained upstream images while establishing this credential path;
   see the [private-image runbook](../../docs/nofx-private-images.md).
-- Octelium client bridge auth uses the `octelium-client-auth` ExternalSecret in
-  `octelium-client`, sourced from `/homelab/octelium/client-auth-token` and
-  rendered to the versioned target Secret `octelium-client-auth-v5`. The token
-  belongs to the Octelium workload User `homelab-octelium-client` and is
-  created outside git with `octeliumctl`.
+- The former Octelium client bridge read `/homelab/octelium/client-auth-token`
+  through `octelium-client-auth` and rendered a versioned target Secret. The
+  bridge and reader are retired. Leave the retained token slot unseeded on
+  fresh installs.
   Before the public connector handoff, Octelium access used the
   `octelium-public-cloudflared-credentials` ExternalSecret in
   `octelium-public`, sourced from
@@ -638,16 +622,11 @@ gate remains disabled; these permissions are source intent, not live access.
   mandatory revoke step. Octelium v0.35 cannot scope these methods by object
   name; the fixed helper, reviewed hashes, exact `main` SHA, and production
   approval provide that boundary. See `docs/ci-cd.md`.
-  The self-hosted Octelium Cluster storage layer uses generated
-  `/homelab/octelium/postgres-password` and
-  `/homelab/octelium/redis-password` values materialized by
-  `octelium-storage-auth`; `scripts/octelium-cluster-bootstrap.sh` reads those
-  Kubernetes Secret values into a temporary `octops init` bootstrap file that is
-  never committed.
-  After Cordium and Octelium runtime retirement, the existing parameter-reader
-  policy drops the Cordium agent token, Octelium connector token and both
-  datastore passwords. The parameters remain in encrypted state for authorized
-  recovery. Cloudflare Tunnel and Bazel cache keep separate active grants.
+  The former `octelium-storage-auth` reader materialized the generated
+  Octelium PostgreSQL and Redis passwords. The shared reader policy excludes
+  both passwords, the Cordium agent token and the Octelium connector token.
+  Retain the parameters and encrypted state for authorized recovery.
+  Cloudflare Tunnel and Bazel cache keep separate active grants.
   Octelium Enterprise license material, if required for commercial or
   production use, also stays outside git; add only a safe SSM or
   ExternalSecret contract in a future change if the package needs one.

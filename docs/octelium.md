@@ -11,7 +11,9 @@ Mac migration, and CI/native transport changes have separate acceptance gates.
 
 The private Octelium and Cordium workloads were retired. The remaining public routes
 use the [shared public tunnel](../clusters/homelab/apps/public-tunnel).
-The catalog, bootstrap and client commands below describe the former installation.
+The catalog, bootstrap, credential seeding and client commands below describe
+the former installation. Leave the [retired SSM token placeholders](secrets-aws-ssm.md#secret-reference-matrix)
+as declared on fresh installs.
 The [retirement runbook](../openwiki/runbooks/octelium.md#application-retirement)
 records the teardown and identifies the retained workspace and backup data.
 
