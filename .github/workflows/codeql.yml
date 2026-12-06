@@ -35,7 +35,7 @@ jobs:
         uses: chainguard-actions/github-codeql-action/analyze@05a2b18f97905888db8f883471cc925f1a97a01c # v4.38.2
 
   analyze-python:
-    name: Analyze (python)
+    name: CodeQL Python
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -50,5 +50,6 @@ jobs:
         with:
           languages: python
           build-mode: none
+          queries: security-and-quality
       - name: Perform CodeQL analysis
         uses: chainguard-actions/github-codeql-action/analyze@05a2b18f97905888db8f883471cc925f1a97a01c # v4.38.2
