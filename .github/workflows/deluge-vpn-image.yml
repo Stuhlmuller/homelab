@@ -183,7 +183,7 @@ jobs:
           set -o noclobber
           printf '%s\n' "$IMAGE_REFERENCE" >"${RUNNER_TEMP:?}/deluge-vpn-published-image.txt"
       - name: Upload Published Reference
-        uses: chainguard-actions/actions-upload-artifact@ebf8f2543b7189e9a67dcac1af8cabbc5d7a3fd6 # v7.0.2
+        uses: chainguard-actions/actions-upload-artifact@ebf8f2543b7189e9a67dcac1af8cabbc5d7a3fd6 # v7.0.2-r0
         with:
           name: deluge-vpn-published-image-${{ github.sha }}
           path: ${{ runner.temp }}/deluge-vpn-published-image.txt
