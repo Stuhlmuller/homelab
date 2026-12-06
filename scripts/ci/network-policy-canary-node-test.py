@@ -193,6 +193,8 @@ class CanaryNodeTests(unittest.TestCase):
                 return git("rev-parse", "HEAD")
 
             git("init", "-q")
+            # A detached maintenance process can race TemporaryDirectory cleanup.
+            git("config", "maintenance.auto", "false")
             (root / canary_manifest).write_text(
                 "apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\n"
                 "resources:\n  - fixtures.yaml\n")

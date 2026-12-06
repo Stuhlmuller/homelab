@@ -4,7 +4,7 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../external-secrets/argocd", "../../istio/argocd", "../../octelium/argocd", "../../litellm/argocd", "../../platform-storage/argocd"]
+  dependencies = ["../../external-secrets/argocd", "../../istio/argocd", "../../litellm/argocd", "../../platform-storage/argocd"]
   spec = {
     syncPolicy = {
       retry = {

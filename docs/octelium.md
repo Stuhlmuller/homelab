@@ -9,12 +9,14 @@ until a separate retirement. Follow the
 [ordered cutover](../clusters/homelab/apps/traefik/CUTOVER.md); DNS changes,
 Mac migration, and CI/native transport changes have separate acceptance gates.
 
-This guide retains the existing Octelium catalog, credentials, bootstrap, and
-carrier recovery procedures until replacement acceptance. Their presence does
-not authorize restoring public Tunnel DNS. Cordium and its required Octelium
-control plane remain; retiring other native resources is a separate change.
+The private Octelium and Cordium workloads were retired. The remaining public routes
+use the [shared public tunnel](../clusters/homelab/apps/public-tunnel).
+The catalog, bootstrap and client commands below describe the former installation.
+The [retirement runbook](../openwiki/runbooks/octelium.md#application-retirement)
+records the teardown and identifies the retained workspace and backup data.
 
-## Current Model
+
+## Former Model
 
 The following catalog model describes the retained legacy resources during
 cutover. The [network guide](networking-tailnet-ingress.md) owns the target
@@ -124,7 +126,10 @@ They create:
   workspace access and WORKLOAD User `homelab-cordium-agent` for agent API
   automation through Cordium's package-managed API, plus the matching
   `cordium-users` and `cordium-agents` Groups those Users reference.
-- WEB Service `homelab-demo.homelab` for service-proxy smoke tests.
+- WEB Service `homelab-demo.homelab` with two proxy replicas for service-proxy
+  smoke tests. With at least two Ready dataplane gateways, verify that the
+  Service has two Ready endpoints on distinct workers and that an authenticated
+  request through the demo route succeeds.
 
 The Enterprise console hostname `https://console.stinkyboi.com` is not an
 Octelium app catalog Service. The public tunnel forwards it to the Istio
@@ -157,11 +162,7 @@ octeliumctl apply --domain stinkyboi.com docs/examples/octelium/homelab-services
 second command to apply the catalog's other resource kinds.
 
 Never add `--prune` to that command: this catalog is not an exhaustive list of
-every non-system resource in the Octelium Cluster. Routine changes to the
-private Kubernetes Policy or Service use the protected
-`octelium-private-kubernetes-apply.yml` workflow documented in
-`docs/ci-cd.md`. It extracts only those two objects, uses a one-authentication
-Credential, and requires a second no-change apply. IdentityProvider, User,
+every non-system resource in the Octelium Cluster. The standalone private catalog deployment has been retired. IdentityProvider, User,
 Namespace, ClusterConfig, and other Credential changes still use the
 authenticated operator path above. Never apply the helper-only Credential
 template directly; its committed timestamp is deliberately expired.
@@ -749,7 +750,7 @@ Application.
 The self-hosted Octelium Cluster bootstrap is now represented by repo-owned
 prerequisites plus the Octelium-native `octops init` operation.
 
-Terragrunt/OpenTofu manages the Octelium node labels:
+Before retirement, Terragrunt/OpenTofu managed these Octelium node labels:
 
 | Node | Octelium label |
 | --- | --- |
@@ -769,12 +770,13 @@ Argo CD manages:
   that upgrades Istio-to-Octelium upstream traffic to HTTP/2 so Octelium CLI
   gRPC calls keep response trailers.
 
-The `octelium-cluster` Application deliberately keeps the `VirtualService` in
-`istio-system` and does not manage the `octelium` namespace. The Octelium
-Cluster workloads and their runtime namespace are created and upgraded by
-`octops`, and genesis deletes/recreates that namespace during `octops init`.
-Automated pruning is disabled on the front-door Application so Argo does not
-delete the formerly managed namespace during the handoff to `octops`.
+The `octelium-cluster` Application keeps the `VirtualService` in
+`istio-system`. The Octelium runtime is created and upgraded by `octops`.
+For retirement, Argo CD tracks the existing `octelium` namespace and five
+cluster-role and binding pairs. Server-side apply leaves existing RBAC rules
+and binding subjects owned by the upstream installers. Automated pruning
+remains disabled. Verify that the namespace and RBAC UIDs are unchanged and
+tracked by `octelium-cluster` before its finalizer can cascade them.
 Use the repo-owned wrapper after the prerequisite apps are synced:
 
 ```sh
@@ -925,6 +927,7 @@ creates a fresh 30-day Session instead of reusing the prior expiry.
 
 ## Rollback
 
+
 Roll back the Cordium storage default through
 `clusters/homelab/apps/cordium-bootstrap/cluster-config.yaml`: remove the
 storage rule or point it at a reviewed replacement, merge, and let Argo CD
@@ -933,10 +936,34 @@ Existing Workspace PVCs do not migrate; recreate only disposable Workspaces
 that should use the replacement. Remove the `cordium-local` provisioner only
 after no PVC references it.
 
-For full Cordium retirement, remove `cordium-bootstrap-application.yaml` from
-the parent Kustomization and sync `cordium` before deleting the parent
-Application. The child Application's foreground resources finalizer cascades
-its tracked bootstrap resources, preventing an orphaned genesis identity.
+<!-- uptime-kuma-retired: cordium-bootstrap -->
+<!-- uptime-kuma-retired: cordium -->
+<!-- uptime-kuma-retired: octelium -->
+<!-- uptime-kuma-retired: octelium-cluster -->
+<!-- uptime-kuma-retired: octelium-enterprise -->
+<!-- uptime-kuma-retired: octelium-storage -->
+
+The Cordium parent source omits the bootstrap Application for retirement.
+Argo CD prunes the child and its tracked bootstrap resources through the
+child's existing foreground finalizer. Verify that the child and its cleanup
+RBAC are absent before retiring the parent. Check that the workspace namespace
+and its PVCs are still present. The Cordium parent registration is removed
+through Terragrunt Apply with `retire_argocd_app=cordium`. Its foreground
+finalizer removes tracked runtime resources and preserves the retained namespace.
+
+After replacement access is verified, dispatch Terragrunt Apply separately with
+`retire_argocd_app=octelium` and `retire_argocd_app=octelium-enterprise`. Verify
+that the client namespace and Enterprise-managed runtime resources are gone.
+After the legacy ingress and DNS routes are withdrawn, dispatch Terragrunt
+Apply with `retire_argocd_app=octelium-cluster`. Verify that foreground
+deletion removed the native namespace and its tracked cluster RBAC before
+retiring the PostgreSQL and Redis stores. Verify the affected PersistentVolumes
+still use the Retain policy, then dispatch Terragrunt Apply with
+`retire_argocd_app=octelium-storage`. Check that the storage namespace is gone
+and the retained PersistentVolumes still exist. The named dispatch leaves the
+backup payloads in their existing storage. Reconcile the shared node metadata
+unit after native shutdown to remove the Octelium gateway labels and annotations.
+Descheduler remains suspended and bases future activation on live capacity.
 
 Do not retire the connector, application catalog, shared Kubernetes Secret, or
 Tunnel Deployment until the [replacement acceptance gate](../clusters/homelab/apps/traefik/CUTOVER.md#final-retirement)

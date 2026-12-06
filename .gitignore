@@ -83,18 +83,13 @@ secrets/
 *.crt
 
 # Talos client credentials
-.talos/talosconfig
+/.talos/
 
 #Ignore vscode AI rules
 node_modules/
 .github/copilot-instructions.md
 
 # Talos generated/local credential material
-.talos/secrets.yaml
-.talos/controlplane.yaml
-.talos/worker.yaml
-.talos/*.kubeconfig
-.talos/*talosconfig*
 talosconfig
 talos-secrets.yaml
 
@@ -117,8 +112,81 @@ IaC/homelab/**/terragrunt.values.hcl
 IaC/homelab/**/terragrunt *.hcl
 IaC/homelab/**/terragrunt.values *.hcl
 
+# Bazel output links
+/bazel-*
+
 # Local migration output and retired artifacts
+/scripts/ci/sonarr-config-transfer-test.py
+/scripts/ci/radarr-config-transfer-test.py
 *.bak
 *.orig
 *.rej
 /clusters/homelab/apps/compass/
+/clusters/homelab/apps/media-backup/
+/IaC/homelab/us-west-2/apps/media-backup/
+/scripts/ci/media-backup-test.py
+/scripts/config/harbor-media-backup-images.json
+/specs/20261116-210437-uptime-kuma/acceptance-before-replacement.json
+/specs/20261115-185603-adguard-tailnet-dns/checkpoints/analyze.md
+/specs/20261115-185603-adguard-tailnet-dns/checkpoints/binding-completeness.md
+/specs/20261115-185603-adguard-tailnet-dns/checkpoints/checklist.md
+/specs/20261115-185603-adguard-tailnet-dns/checkpoints/clarify.md
+/specs/20261115-185603-adguard-tailnet-dns/checkpoints/main-integration-convergence.md
+/specs/20261115-185603-adguard-tailnet-dns/checkpoints/plan-amendment.md
+/specs/20261115-185603-adguard-tailnet-dns/checkpoints/scoped-publication-convergence.md
+/specs/20261115-185603-adguard-tailnet-dns/checkpoints/specify.md
+/specs/20261115-185603-adguard-tailnet-dns/checkpoints/tasks-source-preparation.md
+/specs/20261115-185603-adguard-tailnet-dns/checkpoints/workload-convergence.md
+/specs/20261118-050111-centralize-state-encryption/checklists/encryption-migration.md
+/scripts/openclaw-retirement.py
+
+# Retired Octelium public connector resource manifests
+/clusters/homelab/apps/octelium-public/configmap.yaml
+/clusters/homelab/apps/octelium-public/deployment.yaml
+/clusters/homelab/apps/octelium-public/externalsecret.yaml
+/clusters/homelab/apps/octelium-public/networkpolicy.yaml
+/clusters/homelab/apps/octelium-public/serviceaccount.yaml
+
+# Retired standalone deployments
+/.github/workflows/mastodon-public-dns.yml
+/.github/workflows/octelium-private-kubernetes-apply.yml
+/.github/workflows/openclaw-enterprise-startup.yml
+/.github/workflows/openclaw-enterprise-operations.yml
+/.github/workflows/platform-maintenance.yml
+/.github/workflows/terragrunt-apply-request.yml
+
+# Retired Cordium CI paths
+/.cordium/
+/builds/cordium-runner/
+/.github/workflows/cordium-check.yml
+/.github/workflows/cordium-login-denial.yml
+/.github/workflows/cordium-runner-*.yml
+
+# Retired Cordium and private Octelium manifests
+/clusters/homelab/apps/cordium/
+/clusters/homelab/apps/cordium-bootstrap/
+/clusters/homelab/apps/octelium/
+/clusters/homelab/apps/octelium-cluster/
+/clusters/homelab/apps/octelium-enterprise/
+/clusters/homelab/apps/octelium-storage/
+/scripts/ci/cordium-runner-access-test.py
+/scripts/ci/network-policy-octelium-service-inventory-test.py
+/scripts/ci/octelium-console-redirect-check.lua
+/scripts/ci/octelium-restore-drill-test.py
+/scripts/network-policy-octelium-service-inventory.py
+/scripts/octelium-enterprise-package.sh
+
+# Retired Octelium resource-store backup workflow
+/.github/workflows/octelium-rscstore-backup.yml
+/scripts/ci/octelium-rscstore-backup.sh
+
+# Retired Octelium and Cordium registration paths
+/IaC/homelab/us-west-2/apps/cordium/terragrunt.stack.hcl
+/IaC/homelab/us-west-2/apps/octelium-cluster/terragrunt.stack.hcl
+/IaC/homelab/us-west-2/apps/octelium-enterprise/terragrunt.stack.hcl
+/IaC/homelab/us-west-2/apps/octelium-storage/terragrunt.stack.hcl
+
+# Retired Octelium alert paths
+/clusters/homelab/apps/prometheus/octelium-proxy-prometheusrules.yaml
+/scripts/ci/octelium-proxy-alert-check.sh
+/scripts/ci/fixtures/octelium-proxy-alerts/

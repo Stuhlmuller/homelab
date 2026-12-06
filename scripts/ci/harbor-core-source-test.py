@@ -9,6 +9,7 @@ import json
 import os
 from collections import Counter
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tarfile
@@ -17,6 +18,27 @@ import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+class PhotonRuntimeTests(unittest.TestCase):
+    def test_runtime_installs_only_checksum_pinned_signed_rpms_offline(self):
+        recipe = (ROOT / "builds/harbor-core/Dockerfile").read_text().replace("\\\n", " ")
+        _, rpm_recipe = recipe.split("FROM photon-base AS photon-rpms\n")
+        downloads, runtime = rpm_recipe.split("\nFROM photon-base\n")
+        self.assertEqual(len(re.findall(r"'[0-9a-f]{64}  [\w.-]+\.ph5\.x86_64\.rpm'", downloads)), 7)
+        self.assertIn("rpm_url=https://packages.broadcom.com/photon/5.0/photon_updates_5.0_x86_64/x86_64 ", downloads)
+        self.assertIn("--proto '=https' --proto-redir '=https'", downloads)
+        self.assertIn(' --output "$rpm" "$rpm_url/$rpm"', downloads)
+        self.assertIn("&& sha256sum -c /tmp/photon-rpms.sha256", downloads)
+
+        installer, = [line for line in runtime.splitlines() if "tdnf " in line]
+        self.assertTrue(installer.startswith("RUN --network=none "))
+        self.assertIn("--mount=type=bind,from=photon-rpms,source=/rpms,target=/mnt/photon-rpms,ro ", installer)
+        self.assertIn('--setopt=repodir="$rpm_scratch"', installer)
+        self.assertIn("--setopt=@cmdline.gpgcheck=1", installer)
+        self.assertIn("--setopt=@cmdline.gpgkey=file:///etc/pki/rpm-gpg/VMWARE-RPM-GPG-KEY-4096", installer)
+        self.assertIn("install -y /mnt/photon-rpms/*.rpm", installer)
+        self.assertNotRegex(installer, r"--(?:no(?:cli)?gpgcheck|skip(?:signature|digest))\b")
 
 
 class BootstrapPublicationTests(unittest.TestCase):
@@ -135,14 +157,31 @@ class SourceTests(unittest.TestCase):
                                              "archive_sha256": hashlib.sha256(data).hexdigest()}))
         return data
 
-    def test_verified_source_checks_every_patch_and_keeps_baseline(self):
+    def test_verified_source_applies_each_patch_and_keeps_baseline(self):
         data = self.archive()
         with patch.object(self.source.urllib.request, "urlopen", return_value=io.BytesIO(data)), \
                 patch.object(self.source.subprocess, "run") as commands:
             self.source.prepare(self.destination)
-        self.assertEqual(commands.call_count, 8)
+        self.assertEqual([call.args[0][:2] + [Path(call.args[0][2]).name]
+                          for call in commands.call_args_list],
+                         [["git", "apply", f"{index:04}.patch"] for index in range(1, 5)])
         self.assertTrue(all(call.kwargs["check"] for call in commands.call_args_list))
         self.assertEqual((self.destination / "homelab-build/original-manager.go").read_bytes(), b"original source\n")
+
+    def test_rejected_patch_leaves_applicable_hunk_untouched(self):
+        data = self.archive()
+        first_patch = self.contract.parent / "patches/0001.patch"
+        first_patch.write_text(
+            "--- a/src/pkg/artifact/manager.go\n+++ b/src/pkg/artifact/manager.go\n"
+            "@@ -1 +1 @@\n-original source\n+patched source\n"
+            "--- a/missing.go\n+++ b/missing.go\n"
+            "@@ -1 +1 @@\n-missing source\n+patched source\n"
+        )
+        with patch.object(self.source.urllib.request, "urlopen", return_value=io.BytesIO(data)), \
+                self.assertRaises(subprocess.CalledProcessError):
+            self.source.prepare(self.destination)
+        self.assertEqual((self.destination / "upstream/src/pkg/artifact/manager.go").read_text(), "original source\n")
+        self.assertFalse((self.destination / "Dockerfile").exists())
 
     def test_hash_mismatch_stops_before_extraction_or_patches(self):
         self.archive()

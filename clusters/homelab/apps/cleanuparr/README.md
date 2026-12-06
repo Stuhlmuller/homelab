@@ -42,6 +42,16 @@ archive credentials, data-protection keys and settings to a retained NFS claim.
 Archives are private and retained for 14 days. The local disk and QNAP remain
 separate failure domains, but the backup is not an off-site copy.
 
+The empty `cleanuparr-config-qnap` claim stages storage for configuration and
+data-protection keys. The Deployment and jobs still use the local claim.
+Cleanuparr 2.11.3's
+[PostgreSQL migrator](https://github.com/Cleanuparr/Cleanuparr/blob/v2.11.3/docs/docs/installation/database.mdx)
+converted all three SQLite databases from the Dec 1 QNAP backup in isolation.
+Per-table counts matched across 44 tables and 13,854 rows. PostgreSQL heap and
+index checks passed, and a second import refused the populated target. Use a
+private writable scratch copy of the backup for migration. The SQLite driver
+needs to create WAL sidecars even with a stopped source.
+
 For recovery, stop the writer through GitOps, retain the damaged claim, validate
 an archive's three SQLite databases with `PRAGMA integrity_check`, and restore
 all archived files together into the local config directory with UID/GID 1000

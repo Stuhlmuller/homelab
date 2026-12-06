@@ -374,15 +374,18 @@ cluster CA is intentionally rotated.
 | argocd-image-updater | retired; no ExternalSecret consumer | none | `/homelab/argocd-image-updater/github-app/id`, `/homelab/argocd-image-updater/github-app/installation-id`, `/homelab/argocd-image-updater/github-app/private-key` state tombstones |
 | affine | `affine-secrets` | `affine-secrets` | `/homelab/affine/postgres-password`, `/homelab/affine/redis-password`, `/homelab/affine/private-key` |
 | cert-manager | `cert-manager-cloudflare-api-token` | `cloudflare-api-token` | `/homelab/cert-manager/cloudflare-api-token` |
-| cordium | `cordium-agent-auth` | `cordium-agent-auth-v1` | `/homelab/cordium/agent-auth-token` |
+| cordium | Retired cluster configuration reader | none | `/homelab/cordium/agent-auth-token` state tombstone |
 | cordium-runners | `cordium-runner-credentials` | `cordium-runner-credentials` | `/homelab/cordium-runners/github-app-private-key`, `/homelab/cordium-runners/auth-token` |
 | external-secrets | Terragrunt-managed Kubernetes provider Secret | `aws-ssm-auth` | `/homelab/external-secrets/aws-ssm/access-key-id`, `/homelab/external-secrets/aws-ssm/secret-access-key` |
 | cert-manager | reserved for DNS-01 issuer | `cloudflare-api-token` | `/homelab/cert-manager/cloudflare-api-token` |
 | tailscale | `tailscale-oauth` | `operator-oauth` | `/homelab/tailscale/oauth-client-id`, `/homelab/tailscale/oauth-client-secret` |
-| octelium | `octelium-client-auth` | `octelium-client-auth-v5` | `/homelab/octelium/client-auth-token` |
-| octelium-public | `octelium-public-cloudflared-credentials` | `octelium-public-cloudflared-credentials` | `/homelab/octelium/cloudflare-tunnel-credentials-json`, `/homelab/octelium/cloudflare-tunnel-id` |
+| octelium | Retired client connector reader | none | `/homelab/octelium/client-auth-token` state tombstone |
+| octelium-storage | Retired datastore reader | none | `/homelab/octelium/postgres-password`, `/homelab/octelium/redis-password` retained for operator recovery |
+| public-tunnel | legacy Cloudflare transfer sources | none | `/homelab/octelium/cloudflare-tunnel-credentials-json`, `/homelab/octelium/cloudflare-tunnel-id` (retained until the transfer source references are removed) |
+| public-tunnel | legacy Bazel writer generation source | none | `/homelab/octelium/bazel-cache-writer-password` (retained until the generator state moves) |
+| public-tunnel | `bazel-cache-auth` | `bazel-cache-auth` (bcrypt htpasswd only) | `/homelab/public-tunnel/bazel-cache-writer-password` (same managed writer generator) |
 | octelium-public | retired Cloudflare zone-setting token; no runtime consumer | none | `/homelab/octelium/cloudflare-zone-settings-token` |
-| octelium | Octelium native Secret `entra-oidc-client-secret` | Octelium IdentityProvider `entra` | `/homelab/octelium/entra/client-id`, `/homelab/octelium/entra/client-secret`, `/homelab/octelium/entra/issuer-url`, `/homelab/octelium/entra/tenant-id` |
+| octelium | Retired Entra identity | none | `/homelab/octelium/entra/client-id`, `/homelab/octelium/entra/client-secret`, `/homelab/octelium/entra/issuer-url`, `/homelab/octelium/entra/tenant-id` |
 | grafana | `grafana-admin` | `grafana-admin` | `/homelab/grafana/admin-user`, `/homelab/grafana/admin-password` |
 | grafana | `grafana-azuread-sso` | `grafana-azuread-sso` | `/homelab/grafana/azuread/client-id`, `/homelab/grafana/azuread/client-secret`, `/homelab/grafana/azuread/auth-url`, `/homelab/grafana/azuread/token-url`, `/homelab/grafana/azuread/allowed-organizations` |
 | prometheus | `alertmanager-discord-webhook` | `alertmanager-discord-webhook` | `/homelab/grafana/discord-webhook-url` |
@@ -422,6 +425,16 @@ The retired `/homelab/argocd-image-updater/github-app/*` parameters likewise
 have no ExternalSecret, workload consumer, or reader IAM grant. They remain
 declared only as OpenTofu state tombstones; remove their values and state
 through a separate reviewed secret-retirement workflow.
+
+After Cordium and the dedicated Octelium runtime are absent, reconcile the
+shared SSM unit to revoke workload reads for their connector and database
+parameters. Encrypted values and OpenTofu state remain available for authorized
+recovery. Cloudflare Tunnel and Bazel cache have separate readers.
+
+Set `reserve_reader_slot` when revoking a parameter already assigned to one of
+the managed reader policies. It retains the name's place in the sorted shard
+assignment while `reader_access = false` removes its grant. Review the saved
+plan per policy so active grants stay in their original shards during rollout.
 
 For Argo CD, `/homelab/argocd/oidc/issuer` is a compatibility copy for the
 generated Secret and should match the literal Microsoft Entra issuer committed
@@ -527,29 +540,16 @@ allowlist and source policy permit only `/homelab/cordium-runners/` there.
 source deletion. The manager must mount both keys as read-only files; Workspaces
 receive neither key. Existing values are adopted before placeholder apply.
 
-The protected exact-main `cordium-runner-credentials.yml` intake validates the
-App private key against App `5270069`, validates the native token against the
-dedicated WORKLOAD User and exact forbidden-method denial, and verifies both slots' encryption
-metadata before writing. It accepts no parameter-name or command input. Only
-fixed slot names and version receipts reach public logs. Writes are not atomic:
-a partial failure is a failed intake and requires private inspection/retry.
-The pinned native logout can hide server logout failure; allow the one-hour
-session to expire or verify its revocation before starting the manager. Stop
-manager authentication before rotating the native credential because the User
-allows one session. Controller deployment and mounted-file refresh acceptance
-remain pending. See [runner bootstrap](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/builds/cordium-runner/README.md).
+The CI runner credential intake workflow was retired. The existing SSM slots
+remain declared until the Cordium runtime and its credential readers are
+retired.
 
-Octelium portal login uses Microsoft Entra OIDC. The Entra application is
-managed by `IaC/homelab/us-west-2/apps/octelium/azuread`, which writes generated
-client material to `/homelab/octelium/entra/*`. Those parameters are not
-materialized by External Secrets. Run `scripts/octelium-entra-oidc.sh` after
-the Entra unit applies so the client secret is copied into the Octelium native
-Secret `entra-oidc-client-secret` and IdentityProvider `entra` is applied. Pass
-`--admin-user-name`, `--admin-email` and `--admin-object-id` when creating the
-runtime-only HUMAN admin mapping. Email is contact metadata; the Entra `oid`
-claim supplies identity. Do not commit personal Entra identifiers into this
-public repo. Follow the [immutable-ID mapping checks](octelium.md#entra-owner-conversion)
-before refreshing an older email-based mapping.
+Octelium portal login previously used Microsoft Entra OIDC. After native
+teardown, the existing `IaC/homelab/us-west-2/apps/octelium/azuread` unit
+retires the Octelium app and password. Its existing SecureString addresses
+and values remain managed at `/homelab/octelium/entra/*`. External Secrets has
+no reader grant for these parameters. The scoped retirement plan deletes the
+dedicated Entra app and password while preserving the four parameters in place.
 
 The legacy `octelium-public` Cloudflare Tunnel Deployment and its existing
 `/homelab/octelium/cloudflare-tunnel-credentials-json` and
@@ -642,6 +642,9 @@ ExternalSecret and pod-template annotations together. Keep the original
 Sonarr, Radarr, and Prowlarr use the PostgreSQL password contract in
 `media-postgres-arr-env`. Application passwords, API keys, and integrations
 remain on the respective /config volumes.
+The media PostgreSQL backup CronJob mounts the `POSTGRES_PASSWORD` key from
+`media-postgres-auth` and creates a private libpq password file in memory for
+the backup process.
 
 n8n stores its Terragrunt-generated first-boot encryption key in SSM. The app
 and workflow-migration init container receive that value as
@@ -930,18 +933,6 @@ only ARN/version metadata. Administrator recovery requires independent access to
 SSM and encrypted IaC state. The [app runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/adguard/README.md)
 describes private password files, isolated recovery and retention limits.
 
-## Media backup certificate identity
+## Retired media backup
 
-The [media backup operator unit](../IaC/homelab/us-west-2/operator/terragrunt.stack.hcl)
-creates three SecureString parameters in `us-west-2`:
-`/homelab/media-backup/ca-certificate`, `/homelab/media-backup/ca-private-key`
-and `/homelab/media-backup/repository-password`. The shared catalog grants
-External Secrets read access to those exact paths without owning their values.
-The operator state enforces OpenTofu encryption independently of SSM encryption.
-
-External Secrets materializes `media/homelab-media-backup-ca` (`tls.crt`,
-`tls.key`) and `media/homelab-media-backup-repository` (`password`), using
-`OnChange` refresh and retained target data. cert-manager owns the renewing
-`media/media-restic` leaf Secret. Only that leaf and the repository password
-mount into backup jobs; the CA private key does not. No new static AWS access
-keys are created. See [rotation and independent recovery](media-cloud-backup.md).
+The shared reader policy no longer includes the three media backup parameter names. See [media backup retirement](media-cloud-backup.md).

@@ -59,9 +59,11 @@ spec:
           mountPath: /tmp
         - name: sonarr-config
           mountPath: /arr/sonarr
+          subPath: active
           readOnly: true
         - name: radarr-config
           mountPath: /arr/radarr
+          subPath: active
           readOnly: true
       volumes:
       - name: bootstrap
@@ -73,9 +75,9 @@ spec:
           sizeLimit: 32Mi
       - name: sonarr-config
         persistentVolumeClaim:
-          claimName: sonarr-config-local
+          claimName: sonarr-config-qnap
           readOnly: true
       - name: radarr-config
         persistentVolumeClaim:
-          claimName: radarr-config-local
+          claimName: radarr-config-qnap
           readOnly: true

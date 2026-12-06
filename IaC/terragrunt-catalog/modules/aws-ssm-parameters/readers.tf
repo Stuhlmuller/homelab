@@ -41,8 +41,8 @@ resource "aws_iam_group" "parameter_readers" {
 
   lifecycle {
     precondition {
-      condition     = length(local.parameter_reader_policy_chunks) <= 10
-      error_message = "The SSM parameter reader group cannot attach more than 10 managed IAM policies. Reduce the parameter set or increase the deterministic chunk size."
+      condition     = length(local.reader_slots) <= 10
+      error_message = "The SSM parameter reader group has 10 managed IAM policy slots, including reserved positions."
     }
   }
 }

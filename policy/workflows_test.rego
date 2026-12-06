@@ -130,7 +130,7 @@ test_rejects_unreviewed_platform_stage_helper if {
 	steps := platform_maintenance_fixture.jobs.maintenance.steps
 	changed := object.union(steps[5], {"run": replace(
 		platform_maintenance_private_run,
-		"6b9fb14b5f2450c9f6209f48f5dc6f8bc93d29cdad104a26b092e83be46dd35c",
+		"736c7a5154846d7312755f87142e6dd8f14a690bf1cb204e5a876269a27d7586",
 		"0000000000000000000000000000000000000000000000000000000000000000",
 	)})
 	candidate_steps := [steps[0], steps[1], steps[2], steps[3], steps[4], changed]
@@ -277,7 +277,7 @@ test_rejects_openclaw_operations_run_overrides if {
 test_rejects_changed_openclaw_legacy_operation if {
 	every candidate in [
 		workflow_with_openclaw_legacy_operation(
-			replace(openclaw_legacy_run, "fac3034c426bd1539fee8cad06cb838e9b55681784d6eadd12fda30ea79a63fa", "0000000000000000000000000000000000000000000000000000000000000000"),
+			replace(openclaw_legacy_run, "5961619fd0e633a144d4230617067e16c8c87a6ea6773e8e4de172317085eced", "0000000000000000000000000000000000000000000000000000000000000000"),
 			{"actions": "read", "contents": "read", "id-token": "write"},
 		),
 		workflow_with_openclaw_legacy_operation(
@@ -317,6 +317,10 @@ test_rejects_changed_openclaw_legacy_operation if {
 			{"actions": "read", "contents": "read", "id-token": "write"},
 		),
 		workflow_with_openclaw_legacy_operation(openclaw_legacy_run, {"actions": "read", "contents": "write", "id-token": "write"}),
+		workflow_with_openclaw_legacy_operation(
+			replace(openclaw_legacy_run, "ad8cc3e6a959d69adbe3116a2af3e4c226f08221e51d0610e8df5c27dc20cfc6", "0000000000000000000000000000000000000000000000000000000000000000"),
+			{"actions": "read", "contents": "read", "id-token": "write"},
+		),
 		workflow_with_openclaw_legacy_operation(replace(openclaw_legacy_run, `bash scripts/ci/openclaw-enterprise-operations.sh "$RUN_STAGE"`, `bash scripts/ci/openclaw-enterprise-operations.sh "$RUN_STAGE" || true`), {"actions": "read", "contents": "read", "id-token": "write"}),
 		object.union(openclaw_operations_fixture, {"jobs": object.union(openclaw_operations_fixture.jobs, {"legacy": object.union(openclaw_operations_fixture.jobs.legacy, {"steps": array.concat(array.slice(openclaw_operations_fixture.jobs.legacy.steps, 0, 5), [object.union(openclaw_operations_fixture.jobs.legacy.steps[5], {"if": "true"}), openclaw_operations_fixture.jobs.legacy.steps[6], openclaw_operations_fixture.jobs.legacy.steps[7]])})})}),
 		object.union(openclaw_operations_fixture, {"jobs": object.union(openclaw_operations_fixture.jobs, {"legacy": object.union(openclaw_operations_fixture.jobs.legacy, {"steps": array.concat(array.slice(openclaw_operations_fixture.jobs.legacy.steps, 0, 6), [object.union(openclaw_operations_fixture.jobs.legacy.steps[6], {"if": "true"}), openclaw_operations_fixture.jobs.legacy.steps[7]])})})}),
@@ -421,7 +425,8 @@ fi
 if [[ "$RUN_STAGE" == network-preflight ]]; then
   printf '%s\n' network-source >"$OPENCLAW_PHASE_FILE"
 fi
-sha256sum --check --status <<<'fac3034c426bd1539fee8cad06cb838e9b55681784d6eadd12fda30ea79a63fa  scripts/ci/openclaw-enterprise-operations.sh'
+sha256sum --check --status <<<'5961619fd0e633a144d4230617067e16c8c87a6ea6773e8e4de172317085eced  scripts/ci/openclaw-enterprise-operations.sh'
+sha256sum --check --status <<<'ad8cc3e6a959d69adbe3116a2af3e4c226f08221e51d0610e8df5c27dc20cfc6  scripts/openclaw-archive-status.py'
 sha256sum --check --status <<<'24e540b78832995a011f37441701dc98167dc905fafb391c098d43e6db41e278  scripts/ci/openclaw-legacy-netns-preflight.py'
 sha256sum --check --status <<<'71dffb033928d510d91a252b056ce540c8a377314b44dafb2b732d6fa8822d79  scripts/ci/openclaw-enterprise-upload.py'
 sha256sum --check --status <<<'c32a6d36d561e9f3903193aae0bbbea0db66ee4bb19aa146be20ec55605a6708  scripts/ci/openclaw-enterprise-download.py'
@@ -924,6 +929,23 @@ test_allows_visible_terragrunt_plan if {
 	count(violations) == 0
 }
 
+test_allows_classified_terragrunt_apply if {
+	violations := deny with input as workflow_with_live_run(classified_terragrunt_apply_run)
+	count(violations) == 0
+}
+
+test_rejects_unsafe_terragrunt_apply_diagnostics if {
+	every run in [
+		concat("\n", [classified_terragrunt_apply_run, `cat "$private_log"`]),
+		replace(classified_terragrunt_apply_run, `>"$private_log" 2>&1`, `>"$private_log"`),
+		replace(classified_terragrunt_apply_run, "exit 1", "exit 0"),
+	] {
+		violations := deny with input as workflow_with_live_run(run)
+		some msg in violations
+		contains(msg, "withhold sensitive command output")
+	}
+}
+
 test_rejects_changed_visible_terragrunt_plan if {
 	every changed in [
 		replace(visible_terragrunt_plan_run, `python3 -I scripts/ci/litellm-release-check.py --base-ref "origin/$BASE_REF"`, `kubectl get pods -A -o json`),
@@ -1047,7 +1069,7 @@ test_rejects_modified_harbor_mirror_status if {
 		replace(harbor_mirror_private_run, `trap 'rm -f "$private_log" "$public_status"' EXIT`, `trap 'rm -f "$private_log"' EXIT`),
 		replace(harbor_mirror_private_run, "sha256sum --check --status", "true"),
 		replace(harbor_mirror_private_run, "&& sha256sum", "|| sha256sum"),
-		replace(harbor_mirror_private_run, "b1581b74ef666b8fc090055908f41544510ae09ebeaaeb38a04c7684ed797054", "0000000000000000000000000000000000000000000000000000000000000000"),
+		replace(harbor_mirror_private_run, "e29d6a28f2d2e8cd34d7e7e2a99fb101b83a98bc58014a3c7822c0c273e39d19", "0000000000000000000000000000000000000000000000000000000000000000"),
 		replace(harbor_mirror_private_run, "scripts/ci/harbor-publish.sh'", "scripts/ci/other.sh'"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror", "harbor-publish.sh publish"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-dns", "harbor-publish.sh mirror-other"),
@@ -1055,7 +1077,7 @@ test_rejects_modified_harbor_mirror_status if {
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-prometheus", "harbor-publish.sh mirror-other"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-uptime-kuma", "harbor-publish.sh mirror-other"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-adguard", "harbor-publish.sh mirror-other"),
-		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-media-backup", "harbor-publish.sh mirror-other"),
+		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-maintainerr", "harbor-publish.sh mirror-other"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-cilium", "harbor-publish.sh mirror-other"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-image-updater-canary", "harbor-publish.sh mirror-other"),
 		replace(harbor_mirror_private_run, `>"$private_log" 2>&1`, ""),
@@ -1320,7 +1342,7 @@ test_encrypted_oce_image_artifact_exception_is_exact if {
 	job := object.union(base.jobs.test, {"steps": array.concat(base.jobs.test.steps, [oce_encrypted_diagnostic_step])})
 	workflow := object.union(base, {"jobs": {"publish": job}})
 	violations := deny with input as workflow
-	count(violations) == 0
+	violations == {"Tailnet workflow access requires an exact reviewed workflow contract"}
 	every changed in [
 		object.union(oce_encrypted_diagnostic_step, {"with": object.union(oce_encrypted_diagnostic_step.with, {"path": "${{ runner.temp }}/*"})}),
 		object.union(oce_encrypted_diagnostic_step, {"with": object.union(oce_encrypted_diagnostic_step.with, {"retention-days": 2})}),
@@ -1375,4 +1397,16 @@ test_rejects_octelium_catalog_tailnet_credential_override if {
 	steps := [{}, {}, {}, object.union(octelium_tailnet_join, {"env": {"TAILSCALE_AUTH_KEY": "${{ secrets.GITHUB_TOKEN }}"}}), {"name": "Reconcile Private Kubernetes Catalog"}, octelium_tailnet_leave]
 	candidate := {"name": "Octelium Private Kubernetes Apply", "jobs": {"reconcile": {"steps": steps}}}
 	"Private Kubernetes catalog requires the exact tailnet enrollment and cleanup steps" in deny with input as candidate
+}
+
+test_rejects_tailnet_enrollment_outside_exact_kubernetes_workflow if {
+	every name in ["Terragrunt Plan", "Terragrunt Apply", "AFFiNE Paired Checkpoint", "Langfuse PostgreSQL Checkpoint", "n8n Paired Checkpoint"] {
+		candidate := {"name": name, "on": {"pull_request_target": {}}, "jobs": {"plan": {"steps": [
+			{"uses": "tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd", "with": {
+				"oauth-client-id": "${{ secrets.TS_OIDC_CLIENT_ID }}",
+				"tags": "tag:homelab-ci-apply",
+			}},
+		]}}}
+		"Tailnet workflow access requires an exact reviewed workflow contract" in deny with input as candidate
+	}
 }

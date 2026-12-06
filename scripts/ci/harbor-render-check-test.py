@@ -4,6 +4,7 @@
 import copy
 import importlib.util
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -68,6 +69,67 @@ def volume_pod(kind, name):
 
 
 class HarborRenderPrerequisites(unittest.TestCase):
+    def test_postgres_requires_qnap_claim_and_guest_identity(self):
+        pod = volume_pod("PersistentVolumeClaim", "harbor-postgres-qnap")
+        pod["volumes"][0]["name"] = "data"
+        pod["securityContext"] = {"runAsUser": 65534, "runAsGroup": 65534, "fsGroup": 65534}
+        self.assertEqual(CHECK.postgres_storage_errors([
+            workload("StatefulSet", name="harbor-postgres", pod=pod),
+        ]), [])
+        pod["volumes"][0]["persistentVolumeClaim"]["claimName"] = "harbor-postgres-local"
+        self.assertIn("QNAP claim", CHECK.postgres_storage_errors([
+            workload("StatefulSet", name="harbor-postgres", pod=pod),
+        ])[0])
+        pod["volumes"][0]["persistentVolumeClaim"]["claimName"] = "harbor-postgres-qnap"
+        pod["securityContext"]["runAsUser"] = 999
+        self.assertIn("guest UID and GID", CHECK.postgres_storage_errors([
+            workload("StatefulSet", name="harbor-postgres", pod=pod),
+        ])[0])
+
+    def test_maintenance_sources_must_switch_together(self):
+        source_check = Path(__file__).with_name("harbor-check.sh")
+        base = '"$values/clusters/homelab/apps/harbor/values.yaml"'
+        fence = '"$values/clusters/homelab/apps/harbor/maintenance-fence.values.yaml"'
+        with tempfile.TemporaryDirectory() as directory:
+            stack = Path(directory, "IaC/homelab/us-west-2/apps/harbor/stack.hcl")
+            stack.parent.mkdir(parents=True)
+            for helm_fenced, kustomize_fenced in ((False, False), (True, True), (True, False), (False, True)):
+                with self.subTest(helm=helm_fenced, kustomize=kustomize_fenced):
+                    values = ", ".join((base, fence)) if helm_fenced else base
+                    component = '  components = ["maintenance-fence"]\n' if kustomize_fenced else ""
+                    stack.write_text(f"  valueFiles = [{values}]\n{component}")
+                    result = subprocess.run(["bash", str(source_check), "--source-only"], cwd=directory,
+                                            text=True, capture_output=True, check=False)
+                    self.assertEqual(result.returncode, int(helm_fenced != kustomize_fenced), result.stderr)
+
+    def test_maintenance_fence_rejects_unfenced_or_missing_resources(self):
+        fenced = [
+            resource("Deployment", "harbor-core", spec={"replicas": 0}),
+            resource("Deployment", "harbor-registry", spec={"replicas": 0}),
+            resource("Deployment", "harbor-jobservice", spec={"replicas": 0}),
+            resource("Deployment", "harbor-exporter", spec={"replicas": 0}),
+            resource("StatefulSet", "harbor-postgres", spec={"replicas": 1}),
+            resource("CronJob", "harbor-postgres-backup", spec={"suspend": True}),
+            resource("CronJob", "harbor-scan-backfill", spec={"suspend": True}),
+            resource("Job", "harbor-bootstrap", hook="Skip"),
+            resource("Job", "harbor-postgres-backup-initial", hook="Skip"),
+        ]
+        self.assertEqual(CHECK.maintenance_fence_errors(fenced), [])
+        for manifest in fenced:
+            _, _, name = CHECK.identity(manifest)
+            with self.subTest(name=name):
+                rest = [item for item in fenced if item is not manifest]
+                self.assertIn(name, CHECK.maintenance_fence_errors(rest)[0])
+                self.assertIn(name, CHECK.maintenance_fence_errors([*fenced, manifest])[0])
+                active = copy.deepcopy(manifest)
+                if active["kind"] == "Job":
+                    active["metadata"]["annotations"]["argocd.argoproj.io/hook"] = "PostSync"
+                elif active["kind"] == "CronJob":
+                    active["spec"]["suspend"] = False
+                else:
+                    active["spec"]["replicas"] = 1 - active["spec"]["replicas"]
+                self.assertIn(name, CHECK.maintenance_fence_errors([*rest, active])[0])
+
     def test_proxy_cache_adapter_must_be_in_both_rendered_allowlists(self):
         core = resource("ConfigMap", "harbor-core")
         bootstrap = resource("ConfigMap", "harbor-bootstrap")
@@ -261,6 +323,38 @@ class HarborRenderPrerequisites(unittest.TestCase):
                 mutate(changed[0]["spec"]["template"]["spec"])
                 errors = CHECK.harbor_pull_secret_errors(changed)
                 self.assertTrue(any(expected in error for error in errors))
+
+    def test_ecr_core_requires_independent_credentials_before_startup(self):
+        core = workload(name="harbor-core", pod={"containers": [{"name": "core", "image":
+            f"{CHECK.ECR_REGISTRY}/homelab-harbor-core@sha256:{'a' * 64}"}]})
+        self.assertEqual(CHECK.bootstrap_auth_errors([]), [])
+        self.assertIn("requires the reader", CHECK.bootstrap_auth_errors([core])[0])
+        reader = resource("ExternalSecret", CHECK.ECR_READER, wave=-5,
+                          spec={"secretStoreRef": {"kind": "ClusterSecretStore", "name": "aws-ssm"}})
+        generator = resource("ECRAuthorizationToken", CHECK.ECR_PULL, wave=-4)
+        pull = resource("ExternalSecret", CHECK.ECR_PULL, wave=-3)
+        account = resource("ServiceAccount", CHECK.ECR_ACCOUNT, wave=-2)
+        self.assertIn("dedicated SSM reader", CHECK.bootstrap_auth_errors([core, reader, generator, pull, account])[0])
+        account["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] = "1"
+        self.assertIn("before the Core workload", CHECK.bootstrap_auth_errors([core, reader, generator, pull, account])[0])
+
+    def test_ecr_reader_must_declare_server_defaults(self):
+        source = Path(__file__).resolve().parents[2] / "clusters/homelab/apps/harbor/core-bootstrap-pull.yaml"
+        resources = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "-I=0", "[.]", str(source)]))
+        self.assertEqual(CHECK.bootstrap_auth_errors(resources), [])
+        reader = next(item["spec"] for item in resources if item["metadata"]["name"] == CHECK.ECR_READER)
+        fields = [(reader["target"], "deletionPolicy")]
+        fields.extend((item["remoteRef"], field) for item in reader["data"]
+                      for field in ("conversionStrategy", "decodingStrategy", "metadataPolicy"))
+        for mapping, field in fields:
+            with self.subTest(field=field):
+                candidate = dict(mapping)
+                mapping.pop(field, None)
+                try:
+                    self.assertTrue(any("explicit ExternalSecret API defaults" in error
+                                        for error in CHECK.bootstrap_auth_errors(resources)))
+                finally:
+                    mapping.update(candidate)
 
     def test_enrolled_native_harbor_image_requires_harbor_pull(self):
         image = "harbor.stinkyboi.com/homelab/chainguard-python:latest"

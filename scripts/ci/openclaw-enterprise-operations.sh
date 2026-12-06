@@ -103,7 +103,11 @@ bucket="$(sed -nE 's/^[[:space:]]*bucket[[:space:]]*=[[:space:]]*"([a-z0-9-]+)"[
 
 work="$(mktemp -d)"
 status_refresh_count=0
-python3 scripts/openclaw-retirement-status.py --config scripts/config/openclaw-enterprise.json --output "$work/status.json"
+status_script=scripts/openclaw-retirement-status.py
+if [[ "$stage" == verify || "$stage" == prepare-restore ]]; then
+  status_script=scripts/openclaw-archive-status.py
+fi
+python3 -I "$status_script" --config scripts/config/openclaw-enterprise.json --output "$work/status.json"
 pod="$(jq -er .readerPod "$work/status.json")"
 pod_uid="$(jq -er .readerPodUid "$work/status.json")"
 [[ "$pod" =~ ^openclaw-retirement-reader-[a-z0-9-]+$ && "$pod_uid" =~ ^[0-9a-f-]{36}$ ]] || exit 1
@@ -149,12 +153,13 @@ restore_version() {
 refresh_status() {
   status_refresh_count=$((status_refresh_count + 1))
   recheck="$work/recheck-${status_refresh_count}.json"
-  python3 scripts/openclaw-retirement-status.py --config scripts/config/openclaw-enterprise.json --output "$recheck"
+  python3 -I "$status_script" --config scripts/config/openclaw-enterprise.json --output "$recheck"
   jq -e --arg stage "$1" --slurpfile before "$work/status.json" '
     .readerPodUid == $before[0].readerPodUid and .readerPod == $before[0].readerPod and
     .claims == $before[0].claims and .volumes == $before[0].volumes and
     .roots == $before[0].roots and .image == $before[0].image and
     .assistantSha256 == $before[0].assistantSha256 and
+    .deploymentUid == $before[0].deploymentUid and .deploymentGeneration == $before[0].deploymentGeneration and
     ($stage != "stopped" or (.replicas == 0 and .readyReplicas == 0 and
       .pods == 0 and .activeJobs == 0 and
       (.cronJobSuspended == true or .cronJobAbsent == true)))
@@ -566,17 +571,22 @@ case "$stage" in
     archive_sha="$(jq -er .archiveSha256 "$work/final.json")"
     [[ "$archive_bytes" =~ ^[1-9][0-9]*$ && "$archive_sha" =~ ^[0-9a-f]{64}$ &&
        "$receipt_object_bytes" =~ ^[1-9][0-9]*$ && "$receipt_bytes" == "$receipt_object_bytes" ]] || exit 1
-    if [[ "$stage" == prepare-restore || "$stage" == resume-restore ]]; then
-      refresh_status stopped
-      validate_archive_identity "$work/receipt.json" "$recheck"
-      [[ "$(jq -er .sha256 "$work/receipt.json")" == "$archive_sha" ]] || exit 1
-      if [[ "$stage" == prepare-restore ]]; then
-        tree_bytes="$(jq -er '[.inventory.roots.local.tree.bytes, .inventory.roots.nas.tree.bytes] |
-          if all(type == "number" and . >= 0) then add else empty end' "$work/receipt.json")"
-        free_kib="$("${reader[@]}" df -Pk /archive | awk 'NR == 2 {print $4}')"
-        [[ "$archive_bytes" =~ ^[0-9]+$ && "$tree_bytes" =~ ^[0-9]+$ && "$free_kib" =~ ^[0-9]+$ ]] || exit 1
-        (( free_kib * 1024 > archive_bytes + tree_bytes + 2147483648 )) || exit 1
-      fi
+    if [[ "$stage" == verify || "$stage" == prepare-restore ]]; then
+      jq -e --slurpfile contract scripts/config/openclaw-enterprise.json '
+        $contract[0].legacyRetention as $source |
+        .inventory.kubernetes.image == $source.image and
+        .inventory.kubernetes.assistantSha256 == $source.assistantSha256
+      ' "$work/receipt.json" >/dev/null
+    fi
+    refresh_status stopped
+    validate_archive_identity "$work/receipt.json" "$recheck"
+    [[ "$(jq -er .sha256 "$work/receipt.json")" == "$archive_sha" ]] || exit 1
+    if [[ "$stage" == prepare-restore ]]; then
+      tree_bytes="$(jq -er '[.inventory.roots.local.tree.bytes, .inventory.roots.nas.tree.bytes] |
+        if all(type == "number" and . >= 0) then add else empty end' "$work/receipt.json")"
+      free_kib="$("${reader[@]}" df -Pk /archive | awk 'NR == 2 {print $4}')"
+      [[ "$archive_bytes" =~ ^[0-9]+$ && "$tree_bytes" =~ ^[0-9]+$ && "$free_kib" =~ ^[0-9]+$ ]] || exit 1
+      (( free_kib * 1024 > archive_bytes + tree_bytes + 2147483648 )) || exit 1
     fi
     if [[ "$stage" == resume-restore ]]; then
       restore="/archive/private/offsite-${PRIOR_RUN_ID}"
@@ -609,16 +619,16 @@ case "$stage" in
         "$receipt_bytes" "$receipt_sha"
       phase=verification-restore
       if [[ "$stage" == prepare-restore ]]; then
-      rehearsal="/archive/private/rehearsal-${GITHUB_RUN_ID}"
-      verify_restored_archive "$restore/receipt.json" "$rehearsal"
-      "${reader[@]}" cat "$rehearsal/completed.json" |
-        jq -e --arg sha "$(jq -er .archiveSha256 "$work/final.json")" \
-          '.format == 1 and .archiveSha256 == $sha and (.linkCount | type == "number")' >/dev/null
-      refresh_status stopped
-      validate_archive_identity "$work/receipt.json" "$recheck"
+        rehearsal="/archive/private/rehearsal-${GITHUB_RUN_ID}"
+        verify_restored_archive "$restore/receipt.json" "$rehearsal"
+        "${reader[@]}" cat "$rehearsal/completed.json" |
+          jq -e --arg sha "$(jq -er .archiveSha256 "$work/final.json")" \
+            '.format == 1 and .archiveSha256 == $sha and (.linkCount | type == "number")' >/dev/null
       else
         verify_restored_archive "$restore/receipt.json"
       fi
+      refresh_status stopped
+      validate_archive_identity "$work/receipt.json" "$recheck"
       "${reader[@]}" cat "$restore/receipt.json" | jq -e --arg sha "$(jq -er .archiveSha256 "$work/final.json")" '.sha256 == $sha' >/dev/null
       "${reader[@]}" sh -c 'case "$1" in /archive/private/offsite-[0-9]*) rm -rf -- "$1";; *) exit 1;; esac' sh "$restore"
     fi

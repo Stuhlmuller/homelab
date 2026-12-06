@@ -48,7 +48,7 @@ def main():
               ["annotations"]["coredns.io/hostname"].split(","))
     services = {row["metadata"]["name"]: row for row in catalog()
                 if row.get("kind") == "Service"}
-    tunnel = yaml(source=yaml("clusters/homelab/apps/octelium-public/configmap.yaml")
+    tunnel = yaml(source=yaml("clusters/homelab/apps/public-tunnel/configmap.yaml")
                   ["data"]["config.yaml"])["ingress"]
     tunnel_hosts = {row.get("hostname") for row in tunnel}
     virtual_hosts = set()

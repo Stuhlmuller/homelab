@@ -3,8 +3,10 @@
 import json
 from pathlib import Path
 import subprocess
+import tempfile
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -29,9 +31,12 @@ class QnapProbe(unittest.TestCase):
         probe = {"__name__": "probe"}
         exec(compile(config["data"]["probe.py"], str(MANIFEST), "exec"), probe)
         cls.verify = staticmethod(probe["verify_payload"])
+        cls.probe = probe
+        cls.verify_directory = staticmethod(probe["verify_private_directory"])
 
     def test_verified_writer_and_guest_mode(self):
         self.assertEqual(self.expected_writer, self.writer)
+        self.assertEqual(self.reader, "zimaboard-2")
         self.verify(self.payload, self.metadata(), self.expected_writer, self.reader, self.hour)
 
     def test_invalid_payloads(self):
@@ -49,6 +54,25 @@ class QnapProbe(unittest.TestCase):
             with self.subTest(attributes=attributes):
                 with self.assertRaisesRegex(RuntimeError, "owner or permissions"):
                     self.verify(self.payload, attributes, self.expected_writer, self.reader, self.hour)
+
+    def test_private_directory_probe_cleans_up(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            owner = root.stat()
+            with patch.dict(self.probe, {"GUEST": (owner.st_uid, owner.st_gid)}):
+                self.verify_directory(root)
+            self.assertEqual(list(root.iterdir()), [])
+
+    def test_private_directory_permission_failure_preserves_payload(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            payload = root / self.hour
+            payload.write_bytes(self.payload)
+            with patch.object(self.probe["os"], "chown", side_effect=PermissionError("fixture")):
+                with self.assertRaises(PermissionError):
+                    self.verify_directory(root)
+            self.assertEqual(list(root.iterdir()), [payload])
+            self.assertEqual(payload.read_bytes(), self.payload)
 
     @staticmethod
     def metadata(uid=65534, gid=65534, mode=0o600):

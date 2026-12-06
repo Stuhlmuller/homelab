@@ -6,7 +6,6 @@ import hashlib
 import ipaddress
 import json
 import os
-import re
 import runpy
 import shutil
 import subprocess
@@ -23,14 +22,12 @@ SHA = "a" * 40
 
 
 class PlatformStageTests(unittest.TestCase):
-    def test_workflow_pins_current_stage_script(self):
-        workflow = (ROOT / ".github/workflows/platform-maintenance.yml").read_text()
-        script = re.escape(STAGE.relative_to(ROOT).as_posix())
-        pins = re.findall(rf"sha256sum --check --status <<<'([0-9a-f]{{64}})  {script}'", workflow)
-        self.assertEqual(pins, [hashlib.sha256(STAGE.read_bytes()).hexdigest()])
-
     def test_offline_validation_reuse_is_bound_to_main_push_job_and_attempt(self):
         verifier = ROOT / "scripts/ci/reuse-main-offline-validation.sh"
+        dispatch_checks = subprocess.check_output([
+            "yq", "-r", '.jobs.validate.steps[] | select(.name == "Run Static Checks") | .run',
+            ROOT / ".github/workflows/deployment-checks.yml",
+        ], text=True)
         repo = "Stuhlmuller/homelab"
         run = {"id": 123, "run_attempt": 2, "repository": {"full_name": repo},
                "head_repository": {"full_name": repo}, "head_sha": SHA,
@@ -51,6 +48,8 @@ class PlatformStageTests(unittest.TestCase):
             ("wrong job head", {}, {"head_sha": "b" * 40}, 0, False),
             ("missing step", {}, {"steps": []}, 0, False),
             ("skipped step", {}, {"steps": [dict(step, conclusion="skipped")]}, 0, False),
+            ("no run", None, {}, 0, False),
+            ("failed step", {}, {"steps": [dict(step, conclusion="failure")]}, 0, False),
             ("API error", {}, {}, 1, False),
         )
         with tempfile.TemporaryDirectory() as directory:
@@ -65,10 +64,14 @@ class PlatformStageTests(unittest.TestCase):
                 'esac\n'
             )
             gh.chmod(0o700)
+            nix = path / "nix"
+            nix.write_text('#!/bin/sh\ntest -z "${GH_TOKEN+x}" || exit 99\nprintf "%s\\n" "$@" >"$NIX_ARGS"\n')
+            nix.chmod(0o700)
+            args = path / "nix-args"
             runs, jobs = path / "runs.json", path / "jobs.json"
             for name, run_override, job_override, api_exit, valid in cases:
                 with self.subTest(case=name):
-                    runs.write_text(json.dumps({"workflow_runs": [run | run_override]}))
+                    runs.write_text(json.dumps({"workflow_runs": [] if run_override is None else [run | run_override]}))
                     jobs.write_text(json.dumps({"jobs": [job | job_override]}))
                     env = dict(os.environ, PATH=f"{path}:{os.environ['PATH']}",
                                GITHUB_ACTIONS="true", GITHUB_REF="refs/heads/main",
@@ -78,6 +81,17 @@ class PlatformStageTests(unittest.TestCase):
                                             capture_output=True, text=True, timeout=5)
                     self.assertEqual(result.returncode == 0, valid, result.stderr)
                     self.assertEqual("/actions/runs/123/attempts/2" in result.stdout, valid)
+                    for eligible in ("true", "false"):
+                        with self.subTest(reuse=eligible):
+                            args.unlink(missing_ok=True)
+                            subprocess.run(["bash", "-euc", dispatch_checks], cwd=ROOT,
+                                           env=dict(env, REUSE_MAIN_OFFLINE=eligible,
+                                                    GH_TOKEN="fixture", NIX_ARGS=str(args)),
+                                           check=True, capture_output=True, timeout=5)
+                            expected = ["develop", "--command", "bash", "scripts/ci/static-checks.sh"]
+                            if valid and eligible == "true":
+                                expected.append("--offline-verified")
+                            self.assertEqual(args.read_text().splitlines(), expected)
 
     def run_stage(self, stage, canary_node=None):
         with tempfile.TemporaryDirectory() as directory:
@@ -128,14 +142,42 @@ class PlatformStageTests(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertTrue(external)
 
+    def test_protected_cilium_workflow_enforces_the_reviewed_dispatch(self):
+        workflow = ROOT / ".github/workflows/cilium-migration-check.yml"
+        command = ["conftest", "test", "--policy", "policy", "--no-color"]
+        subprocess.run([*command, workflow], cwd=ROOT, check=True, capture_output=True, text=True)
+
+        source = workflow.read_text()
+        cases = (
+            ("unprotected event", "github.event_name == 'workflow_dispatch'", "github.event_name == 'pull_request'"),
+            ("missing source checks", "needs: preflight-checks", "needs: []"),
+            ("mutable stage", "RUN_STAGE: cilium-route-preflight", "RUN_STAGE: cilium-evacuate-worker"),
+            ("wrong Tailnet identity", "tags: tag:homelab-ci-apply", "tags: tag:homelab-ci-plan"),
+            ("unscoped subnet routes", "sudo tailscale set --accept-routes=false",
+             "sudo tailscale set --accept-routes=true"),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            candidate = Path(directory) / workflow.name
+            for label, before, after in cases:
+                with self.subTest(case=label):
+                    self.assertIn(before, source)
+                    candidate.write_text(source.replace(before, after))
+                    result = subprocess.run([*command, candidate], cwd=ROOT, capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                    self.assertIn("Cilium route preflight requires the exact reviewed", result.stdout)
+
     def test_cilium_route_preflight_reaches_read_only_entry_before_activation(self):
         result, external = self.run_stage("cilium-route-preflight")
         self.assertNotEqual(result.returncode, 0)
         self.assertTrue(external)
         body = STAGE.read_text().split("  cilium-route-preflight)\n", 1)[1].split("    ;;", 1)[0]
-        self.assertIn("get routes -o json", body)
+        helper = STAGE.read_text().split("read_talos_routes() {", 1)[1].split("\n}\n", 1)[0]
+        self.assertIn('read_talos_routes "$node" "$address"', body)
+        self.assertIn("get routes -o json", helper)
         self.assertIn("cilium-route-preflight.py", body)
-        self.assertNotRegex(body, r"kubectl\s+(apply|patch|delete|drain)|talosctl.*(reboot|apply-config)")
+        self.assertIn('endpoint="$(jq -er .expectedStart.nodes.acer.address "$config")"', body)
+        self.assertNotIn("protectedTalosEndpoint", body)
+        self.assertNotRegex(body + helper, r"kubectl\s+(apply|patch|delete|drain)|talosctl.*(reboot|apply-config)")
 
     def test_cilium_route_preflight_rejects_overlap_and_missing_nodes(self):
         check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check"]
@@ -233,7 +275,7 @@ cleanup() { touch "$work/cleaned"; }
     def test_cilium_route_preflight_identifies_inventory_failure_without_recording_stderr(self):
         source = STAGE.read_text()
         functions = []
-        for start in ("connect_talos() {", "finish_cilium_preflight() {"):
+        for start in ("connect_cilium_preflight() {", "finish_cilium_preflight() {"):
             functions.append(start + source.split(start, 1)[1].split("\n}\n", 1)[0] + "\n}")
         body = source.split("  cilium-route-preflight)\n", 1)[1].split("    ;;", 1)[0]
         fixture = """
@@ -245,11 +287,11 @@ fixture_phase="$3"
 stage=cilium-route-preflight
 GITHUB_RUN_ATTEMPT=1
 GITHUB_RUN_ID=123
-unset OCTELIUM_AUTH_TOKEN OCE_OCTELIUM_CLIENT_AUTH_TOKEN OCE_TALOSCONFIG_B64
+unset OCE_TALOSCONFIG_B64
 retain_result() { cat "$1"; }
 cleanup() { :; }
 if [[ "$fixture_phase" != transport-inputs ]]; then
-  connect_talos() { :; }
+  connect_cilium_preflight() { :; }
 fi
 kubectl() {
   case "$*" in
@@ -272,6 +314,134 @@ kubectl() {
                 receipt = json.loads(result.stdout)
                 self.assertEqual((receipt["phase"], receipt["exitCode"], receipt["detail"]),
                                  (phase, status, ""))
+
+    def test_cilium_preflight_verifies_kubernetes_before_accepting_subnet_route(self):
+        start = "connect_cilium_preflight() {"
+        helper = start + STAGE.read_text().split(start, 1)[1].split("\n}\n", 1)[0] + "\n}"
+        fixture = """
+set -euo pipefail
+work="$1"
+identity_status="$2"
+OCE_TALOSCONFIG_B64=Zml4dHVyZQ==
+bash() { [[ "$*" == "scripts/ci/install-kubeconfig.sh --tailscale" ]]; }
+python3() {
+  [[ "$*" == "-I scripts/ci/tailscale-access-check.py apply" ]]
+  printf '%s\\n' identity
+  return "$identity_status"
+}
+enable_cilium_gateway_route() { printf '%s\\n' route; }
+connect_cilium_preflight
+"""
+        for status, trace in ((0, ["identity", "route"]), (27, ["identity"])):
+            with self.subTest(status=status), tempfile.TemporaryDirectory() as directory:
+                result = subprocess.run(
+                    ["bash", "-c", helper + "\n" + fixture, "test", directory, str(status)],
+                    capture_output=True, text=True, check=False, timeout=10,
+                )
+                self.assertEqual(result.returncode, status, result.stderr)
+                self.assertEqual(result.stdout.splitlines(), trace)
+                self.assertEqual((Path(directory) / "talosconfig").exists(), status == 0)
+
+    def test_native_gateway_subnet_is_limited_to_reviewed_router_and_routes(self):
+        source = STAGE.read_text()
+        helper = "enable_cilium_gateway_route() {" + source.split("enable_cilium_gateway_route() {", 1)[1].split("\n}\n", 1)[0] + "\n}"
+        fixture = """
+set -euo pipefail
+RUNNER_TEMP="$1"
+work="$1"
+config="$2"
+sudo() {
+  [[ "$1" == tailscale ]]
+  shift
+  echo "$1" >>"$RUNNER_TEMP/trace"
+  case "$1" in
+    status) cat "$RUNNER_TEMP/status.json";;
+    ping) [[ "$3" == --c=1 && "$5" == 100.64.0.44 && "$PING_RESULT" == success ]];;
+    set) [[ "$2" == --accept-routes=true ]];;
+    *) return 93;;
+  esac
+}
+ip() {
+  [[ "$1 $2 $3" == "-j route get" ]]
+  echo "route $4" >>"$RUNNER_TEMP/trace"
+  jq -n --arg dst "$4" --arg dev "$DEVICE" '[{dst:$dst,dev:$dev}]'
+}
+enable_cilium_gateway_route
+"""
+        expected_peer = {"Online": True, "DNSName": "homelab-exit-node.tail67beb.ts.net.",
+                         "Tags": ["tag:k8s"], "PrimaryRoutes": ["10.1.0.0/24"], "TailscaleIPs": ["100.64.0.44"]}
+        for name, peers, tag, ping, device, expected in (
+                ("valid", [expected_peer], "tag:homelab-ci-apply", "success", "tailscale0", True),
+                ("missing router", [], "tag:homelab-ci-apply", "success", "tailscale0", False),
+                ("two routers", [expected_peer, expected_peer], "tag:homelab-ci-apply", "success", "tailscale0", False),
+                ("wider route", [dict(expected_peer, PrimaryRoutes=["10.0.0.0/8"])], "tag:homelab-ci-apply", "success", "tailscale0", False),
+                ("wrong router", [dict(expected_peer, DNSName="other")], "tag:homelab-ci-apply", "success", "tailscale0", False),
+                ("wrong tag", [dict(expected_peer, Tags=["tag:ci"])], "tag:homelab-ci-apply", "success", "tailscale0", False),
+                ("offline", [dict(expected_peer, Online=False)], "tag:homelab-ci-apply", "success", "tailscale0", False),
+                ("wrong identity", [expected_peer], "tag:homelab-ci-plan", "success", "tailscale0", False),
+                ("multiple IPv4 addresses", [dict(expected_peer, TailscaleIPs=["100.64.0.44", "100.64.0.45"])],
+                 "tag:homelab-ci-apply", "success", "tailscale0", False),
+                ("unreachable", [expected_peer], "tag:homelab-ci-apply", "failed", "tailscale0", False),
+                ("wrong device", [expected_peer], "tag:homelab-ci-apply", "success", "eth0", False)):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
+                status = {"BackendState": "Running", "Self": {"Tags": [tag]},
+                          "Peer": {str(i): peer for i, peer in enumerate(peers)}}
+                (Path(tmp) / "status.json").write_text(json.dumps(status))
+                result = subprocess.run(["bash", "-c", helper + "\n" + fixture, "test", tmp, str(CONFIG)],
+                                        env=dict(os.environ, PING_RESULT=ping, DEVICE=device),
+                                        capture_output=True, text=True, timeout=15, check=False)
+                self.assertEqual(result.returncode == 0, expected, result.stderr)
+                trace = (Path(tmp) / "trace").read_text().splitlines()
+                if expected:
+                    self.assertEqual(trace, ["status", "ping", "set", "route 10.1.0.199", "route 10.1.0.200",
+                                             "route 10.1.0.201", "route 10.1.0.202"])
+                elif name != "wrong device":
+                    self.assertNotIn("set", trace)
+                diagnostic = Path(tmp) / "cilium-route-check.log"
+                if trace == ["status"]:
+                    expected_routers = [peer for peer in peers if peer["DNSName"] == expected_peer["DNSName"]]
+                    self.assertEqual(json.loads(diagnostic.read_text()), {
+                        "runnerReady": True,
+                        "runnerTagMatches": tag == "tag:homelab-ci-apply",
+                        "primaryOwnerCount": sum(bool(peer["PrimaryRoutes"]) for peer in peers),
+                        "expectedRouterCount": len(expected_routers),
+                        "expectedRouterOnline": any(peer["Online"] for peer in expected_routers),
+                        "expectedRouterTagMatches": any(peer["Tags"] == expected_peer["Tags"] for peer in expected_routers),
+                        "expectedRouterRouteMatches": any(peer["PrimaryRoutes"] == expected_peer["PrimaryRoutes"] for peer in expected_routers),
+                        "expectedRouterIPv4Count": sum(
+                            ip.startswith("100.") for peer in expected_routers for ip in peer["TailscaleIPs"]
+                        ),
+                    })
+                else:
+                    self.assertFalse(diagnostic.exists())
+
+    def test_talos_route_read_preserves_exit_code_and_redacts_transport_errors(self):
+        source = STAGE.read_text()
+        helper = "read_talos_routes() {" + source.split("read_talos_routes() {", 1)[1].split("\n}\n", 1)[0] + "\n}"
+        fixture = """
+set -euo pipefail
+work="$1"
+endpoint=fixture
+talosctl() { echo "$diagnostic_message" >&2; return 31; }
+diagnostic_message="$2"
+read_talos_routes acer fixture
+"""
+        for message, category in (
+                ("x509: certificate has expired or is not yet valid", "certificate-validity"),
+                ("authentication handshake failed: tls: bad certificate", "tls"),
+                ("rpc error: code = PermissionDenied", "authorization"),
+                ("rpc error: code = NotFound", "resource-not-found"),
+                ("context deadline exceeded", "timeout"),
+                ("dial tcp: connection refused", "connection"),
+                ("unrecognized transport failure", "unclassified")):
+            with self.subTest(category=category), tempfile.TemporaryDirectory() as tmp:
+                result = subprocess.run(
+                    ["bash", "-c", helper + "\n" + fixture, "test", tmp, message + " private payload"],
+                    text=True, capture_output=True, check=False, timeout=10,
+                )
+                self.assertEqual(result.returncode, 31)
+                self.assertEqual(result.stdout + result.stderr, "")
+                self.assertEqual((Path(tmp) / "cilium-route-check.log").read_text(), f"acer {category}\n")
 
     def test_upgrade_executor_requires_protected_inputs(self):
         source = STAGE.read_text()
@@ -449,22 +619,10 @@ aws() {
 
     def test_ownership_stages_only_dispatch_protected_source(self):
         source = STAGE.read_text()
-        workflow = (ROOT / ".github/workflows/platform-maintenance.yml").read_text()
         self.assertIn('python3 -I scripts/network-policy-ownership.py capture', source)
         self.assertIn('python3 -I scripts/network-policy-ownership.py approve', source)
-        for value in ("qualification_run_id", "evidence_source_sha", "capture_run_id",
-                      "reviewed_snapshot_sha256"):
-            self.assertIn(value + ":", workflow)
         self.assertIn('--evidence-source-sha "${EVIDENCE_SOURCE_SHA:-}"', source)
-        self.assertIn("environment:\n      name: homelab-production", workflow)
         self.assertIn("--reviewed-snapshot-sha256", source)
-        self.assertEqual(workflow.count('test "$GITHUB_ACTOR_ID" = 57728706'), 2)
-        self.assertEqual(workflow.count('test "$GITHUB_RUN_ATTEMPT" = 1'), 2)
-        self.assertLess(workflow.index('test "$GITHUB_ACTOR_ID" = 57728706'),
-                        workflow.index("Configure AWS Credentials"))
-        maintenance_checkout = workflow.split("  maintenance:\n", 1)[1].split(
-            "      - name: Check Out Repository\n", 1)[1].split("      - name: Install Nix\n", 1)[0]
-        self.assertIn("fetch-depth: 0", maintenance_checkout)
 
 
 if __name__ == "__main__":

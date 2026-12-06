@@ -4,14 +4,32 @@
 import json
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 from uuid import uuid4
 
 
-def run(*command, data=None):
+ROOT_CRDS = ("applications.argoproj.io", "appprojects.argoproj.io")
+
+
+def run(*command, data=None, timeout=None):
     return subprocess.run(
-        command, input=data, text=True, stdout=subprocess.PIPE, check=True,
+        command, input=data, text=True, stdout=subprocess.PIPE, check=True, timeout=timeout,
     ).stdout
+
+
+def wait_for_root_crds(kube, timeout=30):
+    deadline = time.monotonic() + timeout
+    while (remaining := deadline - time.monotonic()) > 0:
+        items = json.loads(run(*kube, "get", "crd", *ROOT_CRDS, "-o", "json", timeout=remaining))["items"]
+        if len(items) != len(ROOT_CRDS) or {item["metadata"]["name"] for item in items} != set(ROOT_CRDS):
+            raise ValueError("Unexpected Argo CD CRD snapshot")
+        # Creating a CRD can return before the API server publishes its conditions.
+        if all(any(condition["type"] == "Established" and condition["status"] == "True"
+                   for condition in ((item.get("status") or {}).get("conditions") or [])) for item in items):
+            return
+        time.sleep(min(0.2, max(0, deadline - time.monotonic())))
+    raise TimeoutError("Argo CD Application and AppProject CRDs did not become Established")
 
 
 def main():
@@ -59,8 +77,7 @@ def main():
                 "--kubeconfig", kubeconfig, "--wait", "120s")
             run(*kube, "create", "namespace", "argocd")
             run(*kube, "create", "-f", "-", data=crds)
-            run(*kube, "wait", "--for=condition=Established", "crd/applications.argoproj.io",
-                "crd/appprojects.argoproj.io", "--timeout=30s")
+            wait_for_root_crds(kube)
             run(*install, data=fields["values"][0])
             fresh = identities()
             run(*helm, "uninstall", fields["name"])

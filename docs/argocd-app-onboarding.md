@@ -66,7 +66,6 @@ cross-namespace RoleBindings there.
 | prowlarr                        | requested         | `media`                 | `clusters/homelab/apps/prowlarr`                                           | `IaC/homelab/us-west-2/apps/prowlarr/argocd`                        | Yes           | cert-manager, istio, media-postgres, platform-storage                                              |
 | cleanuparr                      | requested         | media                   | `clusters/homelab/apps/cleanuparr`                                         | `IaC/homelab/us-west-2/apps/cleanuparr/argocd`                      | Yes, dry-run  | platform-storage, radarr, sonarr, deluge                                                           |
 | maintainerr                     | requested         | `media`                 | `clusters/homelab/apps/maintainerr`                                        | `IaC/homelab/us-west-2/apps/maintainerr/argocd`                     | Yes           | platform-storage, radarr, sonarr                                                                   |
-| media-backup                    | support           | `media`                 | `clusters/homelab/apps/media-backup`                                       | `IaC/homelab/us-west-2/apps/media-backup/argocd`                    | Yes           | external-secrets, cert-manager, platform-storage, radarr, sonarr                                   |
 | bazarr                          | requested         | `media`                 | `clusters/homelab/apps/bazarr`                                             | `IaC/homelab/us-west-2/apps/bazarr/argocd`                          | Yes           | platform-storage, radarr, sonarr                                                                   |
 | radarr                          | requested         | `media`                 | `clusters/homelab/apps/radarr`                                             | `IaC/homelab/us-west-2/apps/radarr/argocd`                          | Yes           | cert-manager, istio, deluge, media-postgres, prowlarr, platform-storage                            |
 | sonarr                          | requested         | `media`                 | `clusters/homelab/apps/sonarr`                                             | `IaC/homelab/us-west-2/apps/sonarr/argocd`                          | Yes           | cert-manager, istio, deluge, media-postgres, prowlarr, platform-storage                            |
@@ -285,7 +284,7 @@ generated SSM owner password before Application registration.
 
 The route is `https://uptime-kuma.stinkyboi.com` on private Traefik `websecure`,
 with native Kuma authentication. The owning
-[route file](../clusters/homelab/apps/traefik/routes.yaml) and private DNS
+[route file](../clusters/homelab/apps/traefik/route-config/routes.yaml) and private DNS
 declarations govern browser access; older Octelium-default instructions do not
 add an Octelium Service requirement to these routes. This adds no public or
 Funnel endpoint. Image publication uses the fixed `uptime-kuma` Harbor scope

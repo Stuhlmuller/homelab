@@ -72,6 +72,15 @@
           archive = xerjArchives.${system};
         in
         {
+          bazel-offline = pkgs.writeShellApplication {
+            name = "bazel-offline";
+            runtimeInputs = [ pkgs.bazel_8 pkgs.jq pkgs.nixVersions.latest ];
+            text = ''
+              export JAVA_HOME=${pkgs.jdk21_headless}
+              ${builtins.readFile ./scripts/ci/bazel-offline.sh}
+            '';
+          };
+
           openwiki = pkgs.buildNpmPackage {
             pname = "homelab-openwiki";
             version = "0.7.0";
@@ -251,8 +260,7 @@
             nativeBuildInputs = [ pkgs.python3 self.packages.${system}.xerj ];
             __darwinAllowLocalNetworking = true;
           } ''
-            python3 -I ${./scripts/ci/xerj-autoindex-check.py} \
-              ${./clusters/homelab/apps/octelium-enterprise/resources.yaml}
+            python3 -I ${./scripts/ci/xerj-autoindex-check.py}
             mkdir "$out"
             printf 'passed\n' > "$out/result"
           '';
@@ -274,6 +282,7 @@
               printf 'passed\n' > "$out/result"
             '';
           manifest-policy = check "homelab-manifest-policy" source "bash scripts/ci/conftest-policies.sh";
+          nix-signature-fixture = pkgs.writeText "homelab-nix-signature-fixture" "cache signature proof\n";
         }
       );
 

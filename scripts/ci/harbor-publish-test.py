@@ -27,8 +27,6 @@ class HarborPublicationGates(unittest.TestCase):
         shutil.copyfile(ROOT / "scripts/ci/harbor-publish.sh", self.root / "scripts/ci/harbor-publish.sh")
         shutil.copyfile(ROOT / "scripts/ci/harbor-publication-source.sh",
                         self.root / "scripts/ci/harbor-publication-source.sh")
-        shutil.copyfile(ROOT / "scripts/ci/cordium-publication-source.sh",
-                        self.root / "scripts/ci/cordium-publication-source.sh")
         shutil.copyfile(ROOT / "clusters/homelab/apps/harbor/signing-job.yaml",
                         self.root / "clusters/homelab/apps/harbor/signing-job.yaml")
         (self.root / "scripts/config/harbor-signing.json").write_text(json.dumps({
@@ -54,7 +52,7 @@ class HarborPublicationGates(unittest.TestCase):
         self.homepage_mirror_manifest = None
         self.affine_mirror_manifest = None
         self.cleanuparr_mirror_manifest = None
-        self.media_backup_mirror_manifest = None
+        self.maintainerr_mirror_manifest = None
         self.argocd_mirror_manifest = None
         self.canary_mirror_manifest = None
         self.calls = self.root / "external-calls"
@@ -88,7 +86,7 @@ class HarborPublicationGates(unittest.TestCase):
         script.write_text("#!/bin/sh\n" + body)
         script.chmod(0o700)
 
-    def run_helper(self, mode="publish", *, tailnet=False):
+    def run_helper(self, mode="publish", *, tailnet=False, tailnet_kubernetes=False):
         (self.root / "scripts/config/harbor-images.json").write_text(json.dumps(self.mirror_manifest))
         fleet_manifest_path = self.root / "scripts/config/harbor-fleet-images.json"
         if self.fleet_mirror_manifest is None:
@@ -178,11 +176,11 @@ class HarborPublicationGates(unittest.TestCase):
             affine_path.unlink(missing_ok=True)
         else:
             affine_path.write_text(json.dumps(self.affine_mirror_manifest))
-        media_backup_path = self.root / "scripts/config/harbor-media-backup-images.json"
-        if self.media_backup_mirror_manifest is None:
-            media_backup_path.unlink(missing_ok=True)
+        maintainerr_path = self.root / "scripts/config/harbor-maintainerr-images.json"
+        if self.maintainerr_mirror_manifest is None:
+            maintainerr_path.unlink(missing_ok=True)
         else:
-            media_backup_path.write_text(json.dumps(self.media_backup_mirror_manifest))
+            maintainerr_path.write_text(json.dumps(self.maintainerr_mirror_manifest))
         cleanuparr_path = self.root / "scripts/config/harbor-cleanuparr-images.json"
         if self.cleanuparr_mirror_manifest is None:
             cleanuparr_path.unlink(missing_ok=True)
@@ -198,8 +196,13 @@ class HarborPublicationGates(unittest.TestCase):
             canary_path.unlink(missing_ok=True)
         else:
             canary_path.write_text(json.dumps(self.canary_mirror_manifest))
+        args = ["bash", str(self.root / "scripts/ci/harbor-publish.sh"), mode]
+        if tailnet:
+            args.append("--tailscale")
+        if tailnet_kubernetes:
+            args.append("--tailscale-kubernetes")
         result = subprocess.run(
-            ["bash", str(self.root / "scripts/ci/harbor-publish.sh"), mode] + (["--tailscale"] if tailnet else []),
+            args,
             cwd=self.root,
             env=self.env,
             capture_output=True,
@@ -224,7 +227,7 @@ class HarborPublicationGates(unittest.TestCase):
     def transport_mocks(self, failure=None, mirror=False, resume=False, oci_index=False,
                         missing_error="manifest unknown", registries=("docker.io", "quay.io"),
                         source_error="toomanyrequests", destination_error="502 Bad Gateway",
-                        core=False, cordium=False, enterprise=False,
+                        core=False, enterprise=False,
                         forward_start_delay=0, canary=False, home_assistant=False, mirror_names=None, deluge=False):
         """Replace service clients and runner sudo; never modify real host routing."""
         manifests = {}
@@ -233,11 +236,6 @@ class HarborPublicationGates(unittest.TestCase):
             names = mirror_names
         if canary:
             names = ["busybox"]
-        if cordium:
-            names = ["homelab-cordium-runner", "homelab-cordium-controller"]
-            self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/cordium-runner-publish.yml@refs/heads/main"
-            self.executable("git", f'if [ "$1" = ls-remote ]; then printf "%s\\trefs/heads/main\\n" {SHA}; '
-                            f'else printf "%s\\n" {SHA}; fi\n')
         if deluge:
             names = ["homelab-deluge-vpn"]
             self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/deluge-vpn-image.yml@refs/heads/main"
@@ -434,6 +432,12 @@ class HarborPublicationGates(unittest.TestCase):
                         authfile = Path(args[args.index("--authfile") + 1])
                         assert json.loads(authfile.read_text()) == {"username": "robot$mirror+pull"}
                     if FIXTURE["mirror"] and ":" in reference and not reference.endswith(":stable"):
+                        fail_read("digest-lookup", {
+                            "mirror-digest-503-once": "HTTP status code: 503",
+                            "mirror-digest-503-always": "HTTP status code: 503",
+                            "mirror-digest-auth": "unauthorized; HTTP status code: 503",
+                            "mirror-digest-invalid": "digest mismatch; connection reset",
+                        })
                         if FIXTURE["failure"] == "mirror-lookup":
                             print("connection refused private-test-credential-must-never-appear", file=sys.stderr)
                             raise SystemExit(18)
@@ -739,6 +743,76 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
                 self.mirror_manifest = catalog
                 self.rejected(mode="mirror")
 
+    def test_full_batches_cover_every_source_once_after_authenticated_pull(self):
+        names = [f"fixture-{i}" for i in range(11)]
+        self.tailnet_mocks(registries=["docker.io"] * len(names), mirror_names=names)
+        summary = self.root / "summary"
+        for batch in range(8):
+            self.env["HARBOR_MIRROR_BATCH"] = str(batch)
+            result = self.run_helper("mirror", tailnet=True)
+            self.assertEqual(result.returncode, 0, result.stderr + self.public_status)
+            expected = []
+            for name in names[batch::8]:
+                digest = self.published_digests[name]
+                repository = f"harbor.stinkyboi.com/mirror/docker.io/library/{name}"
+                expected.append(f"{repository}:{digest.removeprefix('sha256:')}@{digest}")
+                self.assertTrue(any(args[0] == "copy" and "--src-authfile" in args
+                                    and f"docker://{repository}@{digest}" in args
+                                    and args[-1].startswith("dir:")
+                                    for args in self.calls_for("skopeo")))
+            self.assertEqual(summary.read_text().splitlines(), expected)
+            summary.unlink()
+
+    def test_planned_batches_cover_actual_catalog_without_overlap(self):
+        catalog = ROOT / "scripts/config/harbor-images.json"
+        self.mirror_manifest = json.loads(catalog.read_text())
+        expected = [image["source"] for image in self.mirror_manifest["images"]]
+        workflow = json.loads(subprocess.check_output([
+            "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-mirror.yml"),
+        ], text=True))
+        plan = next(step for step in workflow["jobs"]["static-policy"]["steps"] if step.get("id") == "plan")
+        subprocess.run(["bash", "-c", plan["run"]], cwd=ROOT, env={**self.env, "IMAGE_SCOPE": "all"}, check=True)
+        batches = json.loads((self.root / "outputs").read_text().removeprefix("batches="))
+        # Inspect the publisher's selected sources at the first service boundary.
+        # Exiting here avoids a real transfer and must never earn a receipt.
+        (self.root / "scripts/ci/install-kubeconfig.sh").write_text(
+            'set -eu\ncp "$RUNNER_TEMP"/harbor-publish.*/expected-sources "$RUNNER_TEMP/part"\nexit 86\n'
+        )
+        covered = set()
+        for batch in batches:
+            self.env["HARBOR_MIRROR_BATCH"] = str(batch)
+            observed = self.run_helper("mirror")
+            self.assertEqual(observed.returncode, 86)
+            sources = (self.root / "runner/part").read_text().splitlines()
+            self.assertEqual(sources, expected[batch::8])
+            self.assertTrue(sources)
+            self.assertTrue(covered.isdisjoint(sources))
+            covered.update(sources)
+        self.assertEqual(covered, set(expected))
+        self.assertEqual(len(covered), len(expected))
+        self.assertFalse((self.root / "summary").exists())
+
+    def test_batch_failure_and_empty_selection_withhold_receipt(self):
+        self.tailnet_mocks(failure="pull-digest")
+        for batch in ("1", "3", "8", "-1", "scope"):
+            self.env["HARBOR_MIRROR_BATCH"] = batch
+            with self.subTest(batch=batch):
+                self.assertNotEqual(self.run_helper("mirror", tailnet=True).returncode, 0)
+                self.assertFalse((self.root / "summary").exists())
+
+    def test_failed_last_source_withholds_earlier_digests_in_same_batch(self):
+        names = [f"fixture-{i}" for i in range(8)] + ["frontend"]
+        self.tailnet_mocks(failure="pull-digest", registries=["docker.io"] * len(names), mirror_names=names)
+        self.env["HARBOR_MIRROR_BATCH"] = "0"
+        self.assertNotEqual(self.run_helper("mirror", tailnet=True).returncode, 0)
+        self.assertIn("source=docker.io/library/frontend:", self.public_status)
+        self.assertIn("phase=pull-verify", self.public_status)
+        self.assertFalse((self.root / "summary").exists())
+
+    def test_scoped_mirror_rejects_numeric_batch_before_credentials(self):
+        self.env["HARBOR_MIRROR_BATCH"] = "0"
+        self.rejected(mode="mirror-fleet")
+
     def test_image_updater_canary_rejects_other_artifacts_before_credentials(self):
         source = "docker.io/library/busybox@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e"
         first = {"source": source}
@@ -1021,10 +1095,10 @@ fi
         result = self.rejected(mode="mirror-affine")
         self.assertIn("The production Octelium CI credential is required", result.stderr)
 
-    def test_media_backup_scope_requires_exact_catalog_and_dispatch(self):
-        selected = json.loads((ROOT / "scripts/config/harbor-media-backup-images.json").read_text())
+    def test_maintainerr_scope_requires_exact_catalog_and_dispatch(self):
+        selected = json.loads((ROOT / "scripts/config/harbor-maintainerr-images.json").read_text())
         catalog = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())
-        self.assertEqual(len(selected["images"]), 4)
+        self.assertEqual(len(selected["images"]), 2)
         for entry in selected["images"]:
             self.assertIn(entry, catalog["images"])
         self.mirror_manifest = selected
@@ -1033,46 +1107,46 @@ fi
         for scope in (None, {"images": []}, {"images": selected["images"][:-1]}, tampered,
                       {"images": [*selected["images"], {"source": "docker.io/example/other:1@sha256:" + "c" * 64}]}):
             with self.subTest(scope=scope):
-                self.media_backup_mirror_manifest = scope
-                self.rejected(mode="mirror-media-backup")
-        self.media_backup_mirror_manifest = selected
+                self.maintainerr_mirror_manifest = scope
+                self.rejected(mode="mirror-maintainerr")
+        self.maintainerr_mirror_manifest = selected
         self.mirror_manifest = {"images": selected["images"][:-1]}
-        self.rejected(mode="mirror-media-backup")
+        self.rejected(mode="mirror-maintainerr")
         self.mirror_manifest = selected
         for key, value in (("GITHUB_EVENT_NAME", "push"), ("GITHUB_REF", "refs/heads/test"),
                            ("EXPECTED_SHA", "b" * 40)):
             with self.subTest(key=key):
                 previous = self.env[key]
                 self.env[key] = value
-                self.rejected(mode="mirror-media-backup")
+                self.rejected(mode="mirror-maintainerr")
                 self.env[key] = previous
-        self.rejected(mode="mirror-media-backup:docker.io/other")
+        self.rejected(mode="mirror-maintainerr:docker.io/other")
         workflow = (ROOT / ".github/workflows/harbor-mirror.yml").read_text()
-        self.assertIn("mirror-media-backup --tailscale", workflow)
+        self.assertIn("mirror-maintainerr --tailscale", workflow)
         del self.env["OCTELIUM_AUTH_TOKEN"]
-        result = self.rejected(mode="mirror-media-backup")
+        result = self.rejected(mode="mirror-maintainerr")
         self.assertIn("The production Octelium CI credential is required", result.stderr)
 
-    def test_media_backup_scope_preserves_all_image_pulls_and_digest_failures(self):
-        reviewed = json.loads((ROOT / "scripts/config/harbor-media-backup-images.json").read_text())
+    def test_maintainerr_scope_preserves_all_image_pulls_and_digest_failures(self):
+        reviewed = json.loads((ROOT / "scripts/config/harbor-maintainerr-images.json").read_text())
         for failure in (None, "digest", "mirror-tag", "pull", "pull-digest"):
             with self.subTest(failure=failure):
                 self.transport_mocks(failure=failure, mirror=True,
-                                     registries=("docker.io", "docker.io", "ghcr.io", "public.ecr.aws"),
-                                     mirror_names=("busybox", "restic", "maintainerr", "credential-helper-controller"))
-                self.media_backup_mirror_manifest = self.mirror_manifest
+                                     registries=("docker.io", "ghcr.io"),
+                                     mirror_names=("busybox", "maintainerr-controller"))
+                self.maintainerr_mirror_manifest = self.mirror_manifest
                 source = (ROOT / "scripts/ci/harbor-publish.sh").read_text()
                 for old, replacement in zip(reviewed["images"], self.mirror_manifest["images"]):
                     source = source.replace(old["source"], replacement["source"])
                 (self.root / "scripts/ci/harbor-publish.sh").write_text(source)
-                result = self.run_helper(mode="mirror-media-backup")
+                result = self.run_helper(mode="mirror-maintainerr")
                 self.assertEqual(result.returncode == 0, failure is None, result.stderr)
                 copies = [args for args in self.calls_for("skopeo") if args[0] == "copy"]
                 if failure is None:
-                    self.assertEqual(len(copies), 16)
+                    self.assertEqual(len(copies), 8)
                     self.assertEqual(sum(args[-1].startswith("dir:") and
                                          args[-2].startswith("docker://harbor.stinkyboi.com/")
-                                         for args in copies), 4)
+                                         for args in copies), 2)
                     self.assert_mirror_copy_credentials(copies)
                 self.assert_cleaned()
 
@@ -1373,6 +1447,7 @@ fi
         self.rejected(mode="mirror-fleet:docker.io/library/busybox")
 
     def test_fleet_scope_excludes_unrelated_images_and_verifies_complete_pulls(self):
+        self.env["HARBOR_MIRROR_BATCH"] = "scope"
         self.transport_mocks(mirror=True)
         selected = self.mirror_manifest["images"][1]
         self.fleet_mirror_manifest = {"images": [selected]}
@@ -1870,6 +1945,31 @@ fi
         sources = [image["source"] for image in self.mirror_manifest["images"]]
         self.assertTrue(any(image.startswith("factory.talos.dev/") for image in sources))
         self.assert_cleaned()
+
+    def test_mirror_digest_lookup_retries_transient_errors_only(self):
+        for failure, attempts, success in (
+            ("mirror-digest-503-once", 2, True),
+            ("mirror-digest-503-always", 3, False),
+            ("mirror-digest-auth", 1, False),
+            ("mirror-digest-invalid", 1, False),
+        ):
+            with self.subTest(failure=failure):
+                self.calls.unlink(missing_ok=True)
+                (self.root / "summary").unlink(missing_ok=True)
+                self.transport_mocks(failure=failure, mirror=True, resume=True, registries=("docker.io",))
+                result = self.run_helper(mode="mirror")
+                reads = [args for args in self.calls_for("skopeo") if args[0] == "inspect"
+                         and args[-1].startswith("docker://harbor.stinkyboi.com/")]
+                self.assertEqual(reads.count(reads[0]), attempts)
+                if success:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertTrue((self.root / "summary").read_text().strip())
+                else:
+                    self.assertEqual(result.returncode, 22)
+                    self.assertIn("phase=digest-lookup", self.public_status)
+                    self.assertFalse(any(args[0] == "copy" for args in self.calls_for("skopeo")))
+                    self.assertFalse((self.root / "summary").exists())
+                self.assert_cleaned()
 
     def test_mirror_accepts_only_expected_harbor_missing_content(self):
         for message, accepted in (
@@ -2501,17 +2601,6 @@ fi
                     self.assertEqual(self.calls_for("cosign"), [])
                 self.assert_cleaned()
 
-    def test_cordium_publication_uses_only_fixed_pair_and_signed_outputs(self):
-        self.transport_mocks(cordium=True)
-        result = self.run_helper(mode="publish-cordium")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        output = (self.root / "outputs").read_text()
-        self.assertIn("runner=harbor.stinkyboi.com/homelab/homelab-cordium-runner:", output)
-        self.assertIn("controller=harbor.stinkyboi.com/homelab/homelab-cordium-controller:", output)
-        self.assertNotIn("homelab-nofx", output)
-        self.assertEqual(len(self.calls_for("cosign")), 2)
-        self.assert_cleaned()
-
     def test_deluge_publication_uses_only_the_signed_runtime_digest(self):
         self.transport_mocks(deluge=True)
         result = self.run_helper(mode="publish-deluge-vpn")
@@ -2528,25 +2617,6 @@ fi
         self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/deluge-vpn-image.yml@refs/heads/main"
         self.env["GITHUB_EVENT_NAME"] = "push"
         self.rejected(mode="publish-deluge-vpn")
-
-    def test_cordium_push_cannot_reach_credentials_or_publication(self):
-        self.env["GITHUB_EVENT_NAME"] = "push"
-        self.rejected(mode="publish-cordium")
-
-    def test_cordium_publication_rejects_a_different_workflow(self):
-        self.transport_mocks(cordium=True)
-        self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/harbor-mirror.yml@refs/heads/main"
-        result = self.rejected(mode="publish-cordium")
-        self.assertIn("Invalid Cordium publication dispatch context", result.stderr)
-
-    def test_cordium_digest_or_signing_failure_withholds_success(self):
-        for failure in ("digest", "pull", "pull-digest", "sign", "verify"):
-            self.transport_mocks(cordium=True, failure=failure)
-            result = self.run_helper(mode="publish-cordium")
-            self.assertNotEqual(result.returncode, 0)
-            self.assertFalse((self.root / "outputs").exists())
-            self.assert_cleaned()
-            (self.root / "published-images.json").unlink(missing_ok=True)
 
     def test_signing_failure_withholds_success_and_cleans(self):
         for failure in ("sign", "verify", "signer-owner"):
@@ -2637,6 +2707,23 @@ PYMOCK
         self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/unrelated.yml@refs/heads/main"
         self.assertNotEqual(self.run_helper("mirror", tailnet=True).returncode, 0)
         self.assertEqual(self.calls_for("aws"), [])
+
+    def test_private_publisher_requires_scoped_tailnet_kubernetes_identity(self):
+        self.transport_mocks(deluge=True)
+        del self.env["OCTELIUM_AUTH_TOKEN"]
+        del self.env["KUBE_API_SERVER_URL"]
+        verify = self.root / "scripts/ci/tailscale-access-check.py"
+        verify.write_text("import sys\nraise SystemExit(32)\n")
+        result = self.run_helper("publish-deluge-vpn", tailnet_kubernetes=True)
+        self.assertEqual(result.returncode, 32, result.stderr)
+        self.assertFalse(self.calls_for("aws"))
+        self.assert_cleaned()
+
+        verify.write_text("import sys\nassert sys.argv[1:] == ['apply']\n")
+        result = self.run_helper("publish-deluge-vpn", tailnet_kubernetes=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.calls_for("aws"))
+        self.assert_cleaned()
 
     def test_kubeconfig_failure_cleans_partial_credentials(self):
         self.transport_mocks(failure="kubeconfig")
@@ -2802,7 +2889,7 @@ class MirrorProjectQueue(unittest.TestCase):
             return json.loads(subprocess.check_output([
                 "yq", "-o=json", ".", str(ROOT / ".github/workflows" / name),
             ], text=True))
-        mirror = workflow("harbor-mirror.yml")["jobs"]["mirror"]
+        mirror = workflow("harbor-mirror.yml")
         canary_group = "harbor-mirror-image-updater-canary-production"
         ordinary_group = "harbor-mirror-production"
         self.assertEqual(mirror["concurrency"], {
@@ -2815,6 +2902,58 @@ class MirrorProjectQueue(unittest.TestCase):
             private = [job["concurrency"]["group"] for job in jobs.values() if "concurrency" in job]
             self.assertIn("harbor-packages-production", private)
             self.assertTrue({canary_group, ordinary_group}.isdisjoint(private))
+
+    def test_core_ecr_bootstrap_does_not_require_tailnet(self):
+        workflow = json.loads(subprocess.check_output([
+            "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-core-images.yml"),
+        ], text=True))
+        steps = {step["name"]: step for step in workflow["jobs"]["publish"]["steps"]}
+        for name in ("Join Tailnet for Harbor Publication", "Scope Tailnet Routing and DNS"):
+            self.assertEqual(steps[name]["if"], "${{ !inputs.bootstrap_registry }}")
+        self.assertEqual(steps["Configure Bootstrap Registry Credentials"]["if"], "inputs.bootstrap_registry")
+
+    def test_complete_matrix_is_required_for_workflow_success(self):
+        workflow = json.loads(subprocess.check_output([
+            "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-mirror.yml"),
+        ], text=True))
+        jobs = workflow["jobs"]
+        plan = next(step for step in jobs["static-policy"]["steps"] if step.get("id") == "plan")
+        self.assertEqual(jobs["static-policy"]["outputs"], {"batches": "${{ steps.plan.outputs.batches }}"})
+        mirror = jobs["mirror"]
+        self.assertEqual(mirror["strategy"], {
+            "fail-fast": False, "max-parallel": 1,
+            "matrix": {"batch": "${{ fromJSON(needs.static-policy.outputs.batches) }}"},
+        })
+        copy = next(step for step in mirror["steps"] if step["name"] == "Copy And Verify Fixed Public Digests")
+        self.assertEqual(copy["env"]["HARBOR_MIRROR_BATCH"], "${{ matrix.batch }}")
+        receipt = jobs["receipt"]
+        self.assertEqual(receipt["needs"], ["static-policy", "mirror"])
+        self.assertEqual(receipt["if"], "always()")
+        step, = receipt["steps"]
+        self.assertEqual(step["env"], {"PLAN": "${{ needs.static-policy.result }}", "MIRROR": "${{ needs.mirror.result }}"})
+        for phase in ("PLAN", "MIRROR"):
+            for status in ("success", "cancelled", "skipped", "failure"):
+                env = {**os.environ, "PLAN": "success", "MIRROR": "success", phase: status}
+                result = subprocess.run(["bash", "-c", step["run"]], env=env)
+                self.assertEqual(result.returncode == 0, status == "success")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            catalog = root / "scripts/config/harbor-images.json"
+            catalog.parent.mkdir(parents=True)
+            output = root / "outputs"
+            for count, scope, expected in ((0, "all", None), (1, "all", [0]), (3, "all", [0, 1, 2]),
+                                           (254, "all", list(range(8))), (254, "fleet", ["scope"])):
+                output.unlink(missing_ok=True)
+                catalog.write_text(json.dumps({"images": [None] * count}))
+                result = subprocess.run(["bash", "-c", plan["run"]], cwd=root, env={
+                    **os.environ, "IMAGE_SCOPE": scope, "GITHUB_OUTPUT": str(output),
+                })
+                if expected is None:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertFalse(output.exists())
+                else:
+                    self.assertEqual(result.returncode, 0)
+                    self.assertEqual(json.loads(output.read_text().removeprefix("batches=")), expected)
 
 
 class TailnetMirrorWorkflow(unittest.TestCase):
@@ -2965,47 +3104,6 @@ class PublicationSourceFixture(unittest.TestCase):
         target.write_text(contents)
         self.git(self.main, "add", "--", path)
         self.git(self.main, "commit", "-m", "update " + path)
-
-class CordiumPublicationSource(PublicationSourceFixture):
-    def setUp(self):
-        super().setUp()
-        self.commit("flake.lock", "pinned source")
-        self.check_out("cordium-runner-publish.yml")
-
-    def verify(self):
-        return subprocess.run(["bash", str(ROOT / "scripts/ci/cordium-publication-source.sh")],
-                              cwd=self.checkout, env=self.env, capture_output=True, text=True, timeout=10)
-
-    def test_same_commit_and_prose_only_descendant_keep_original_checkout(self):
-        result = self.verify()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.commit("docs/guide.md", "updated prose")
-        self.commit("openwiki/runbooks/guide.md", "updated runbook")
-        result = self.verify()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.git(self.checkout, "rev-parse", "HEAD").strip(), self.sha)
-
-    def test_publication_inputs_and_non_prose_docs_fail_closed(self):
-        self.commit("docs/example.yaml", "modified configuration")
-        result = self.verify()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("publication inputs changed", result.stderr)
-        self.git(self.main, "reset", "--hard", self.sha)
-        self.commit("flake.lock", "different inputs")
-        result = self.verify()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("publication inputs changed", result.stderr)
-
-    def test_rewritten_main_and_wrong_dispatch_are_rejected(self):
-        self.git(self.main, "checkout", "--orphan", "rewritten")
-        self.commit("README.md", "new branch")
-        self.git(self.main, "branch", "-M", "main")
-        result = self.verify()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("no longer an ancestor", result.stderr)
-        self.env["EXPECTED_SHA"] = "0" * 40
-        self.assertIn("Invalid Cordium publication dispatch context", self.verify().stderr)
-
 
 class HarborPublicationSource(PublicationSourceFixture):
     def setUp(self):

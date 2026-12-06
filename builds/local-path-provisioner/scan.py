@@ -36,9 +36,7 @@ def manifest(ref, env):
 
 
 def verify_config(raw, arch, diff_id):
-    expected = BUILD['image_config'](arch, diff_id)
-    require(raw == json.dumps(expected, sort_keys=True, separators=(',', ':')).encode(),
-            'unexpected OCI runtime configuration')
+    require(raw == BUILD['image_config'](arch, diff_id), 'unexpected OCI runtime configuration')
 
 
 def run_trivy(scanner, args, work, env, **options):
@@ -60,9 +58,10 @@ def verified_binary(archive, child, arch, work, env):
         layers = child['layers']
         require(len(layers) == 1 and layers[0]['mediaType'] == OCI + 'layer.v1.tar', 'unexpected OCI layer')
         layer = tar.extractfile(entries[0]['Layers'][0]).read()
-        require(len(layer) == layers[0]['size'] and digest(layer) == layers[0]['digest']
-                and config['rootfs']['diff_ids'] == [digest(layer)], 'layer bytes differ from the OCI child')
-        verify_config(config_raw, arch, layers[0]['digest'])
+        layer_digest = digest(layer)
+        require(len(layer) == layers[0]['size'] and layer_digest == layers[0]['digest']
+                and config['rootfs']['diff_ids'] == [layer_digest], 'layer bytes differ from the OCI child')
+        verify_config(config_raw, arch, layer_digest)
     with tarfile.open(fileobj=io.BytesIO(layer), mode='r:') as tar:
         expected = {BINARY, 'etc/ssl/certs/ca-certificates.crt', 'usr/share/licenses/go/LICENSE',
                     'usr/share/licenses/local-path-provisioner/LICENSE',
@@ -116,7 +115,7 @@ def scan(layout, output, scanner):
     output.mkdir(mode=0o700)
     with tempfile.TemporaryDirectory(prefix='local-path-scan-') as directory:
         work = Path(directory)
-        env = {k: os.environ[k] for k in ('PATH', 'TMPDIR', 'SSL_CERT_FILE', 'NIX_SSL_CERT_FILE') if k in os.environ}
+        env = BUILD['tool_env']()
         env.update(REGCTL_CONFIG=str(work / 'regctl.json'), DOCKER_CONFIG=str(work / 'docker'), GOTOOLCHAIN='local',
                    GOENV='off', GOWORK='off', GOAUTH='off')
         (work / 'docker').mkdir()

@@ -16,12 +16,10 @@ publishes a pointer to the local admin key for each loopback port. Check for
 `using the admin key at` in the `autoindex` startup output. If indexing
 returns 401, check the node URL and its pointer under `~/.xerj/by-port/`.
 
-Codex runs the flake package from this repository's `main` branch through
-[`.codex/config.toml`](../.codex/config.toml).
-The absolute Nix executable path lets desktop MCP hosts start it without a shell `PATH`.
-The packaged MCP command keeps node startup under operator control. Start
-the node before running a search in Codex. The MCP server reads its
-credential from the local key file.
+For Codex searches, register `nix run github:Stuhlmuller/homelab#xerj -- mcp
+--disable-feedback` as the `xerj` MCP server in your user settings. Start the
+node before searching. The MCP server reads its credential from the local key
+file.
 
 ## Reference sources
 
@@ -74,11 +72,10 @@ xerj autoindex . --prefix homelab-local-v4 \
 ```
 
 The `--no-default-stubs` flag keeps lockfile contents searchable. XERJ rc.104
-resolves the dotted Octelium annotation during structured indexing
-and catalog finalization. Start with the new prefix and state directory
-above because a reconciliation of the old generation can keep the previous
-name-card dataset for unchanged YAML. Keep the old generation until a search
-against the new index returns the Octelium entries.
+indexes dotted Kubernetes annotations as structured fields. Start with the
+new prefix and state directory above because a reconciliation can keep the
+previous name-card dataset for unchanged YAML. Verify sorted annotation
+searches on the new generation before removing the previous index.
 [Upstream fix](https://github.com/xerj-org/xerj/pull/3035)
 
 Make searchable text cards from Git-tracked hidden files. Indexing hidden

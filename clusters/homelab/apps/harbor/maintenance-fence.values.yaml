@@ -1,0 +1,8 @@
+core:
+  replicas: 0
+registry:
+  replicas: 0
+jobservice:
+  replicas: 0
+exporter:
+  replicas: 0

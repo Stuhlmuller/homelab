@@ -110,7 +110,7 @@ the acceptance ledger record the current evidence separately.
 Implementation surfaces in the deployment-oriented Terragrunt layout:
 
 ```text
-.talos/patches/                         # reviewed role/version inputs
+clusters/homelab/talos/patches/                         # reviewed role/version inputs
 scripts/config/platform-maintenance.json
 scripts/platform-maintenance.py         # bounded upgrade lane
 .github/workflows/platform-maintenance.yml
@@ -126,7 +126,7 @@ clusters/homelab/apps/openclaw-enterprise/ # local values and lifecycle hooks
 IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl
 scripts/config/openclaw-enterprise.json
 scripts/openclaw-enterprise.py           # serialized API reconciliation/verification
-scripts/openclaw-retirement.py          # inventory/archive verification and handoff
+clusters/homelab/apps/openclaw/retirement/retirement.py          # inventory/archive verification and handoff
 scripts/ci/*-test.py                    # focused boundary/failure tests
 ```
 

@@ -25,10 +25,8 @@ IMAGE = ("codeberg.org/k8s-gateway/k8s_gateway:1.9.0@"
          "sha256:0b556f261d46873d7d2e86e5d345bb99db30de6b3869b83e32d273a466e980e4")
 CORDIUM_RULE = r"^[^.]+\.cordium\.stinkyboi\.com$"
 OCE_RULE = r"^agent-[0-9a-f]{32}\.agents\.oce\.stinkyboi\.com$"
-WILDCARD_RULES = {CORDIUM_RULE: "*.cordium.stinkyboi.com",
-                  OCE_RULE: "*.agents.oce.stinkyboi.com"}
+WILDCARD_RULES = {OCE_RULE: "*.agents.oce.stinkyboi.com"}
 VIEW_WILDCARDS = {
-    "*.cordium.stinkyboi.com": r"^[^.]+\\.cordium\\.stinkyboi\\.com\\.$",
     "*.agents.oce.stinkyboi.com": r"^[^.]+\\.agents\\.oce\\.stinkyboi\\.com\\.$",
 }
 HOST = re.compile(r"Host\(`([^`]+)`\)")
@@ -97,7 +95,7 @@ def private_view_contract(names, dns_values):
     require(exact_match is not None, "private view needs an exact-name allowlist")
     skeleton = re.sub(r"name\(\) matches '[^']+'", "WILDCARD",
                       re.sub(r"name\(\) in \[[^\]]+\]", "NAMES", expression))
-    require(skeleton == "expr type() in ['A', 'AAAA'] && ( NAMES || WILDCARD || WILDCARD)",
+    require(skeleton == "expr type() in ['A', 'AAAA'] && ( NAMES || WILDCARD)",
             "private view contains an unexpected route condition")
     exact_names = re.findall(r"'([^']+)'", exact_match.group(1))
     wildcards = re.findall(r"name\(\) matches '([^']+)'", expression)
@@ -176,9 +174,11 @@ def mutation_checks(values, routes, inventory, dns_values):
     second_service = copy.deepcopy(values)
     second_service["service"]["other"] = {"labels": {"homelab.rst.io/private-dns": "approved"}}
     expect_reject(second_service, routes, inventory, "second selected Service passed")
-    require(re.fullmatch(CORDIUM_RULE, "team.cordium.stinkyboi.com") is not None
-            and re.fullmatch(CORDIUM_RULE, "two.team.cordium.stinkyboi.com") is None,
-            "Cordium wildcard must match one label")
+    removed_values, removed_routes = copy.deepcopy(values), copy.deepcopy(routes)
+    removed_values["service"]["private"]["annotations"]["coredns.io/hostname"] += ",*.cordium.stinkyboi.com"
+    removed_routes["http"]["routers"]["retired-cordium"] = {
+        "entryPoints": ["websecure"], "rule": f"HostRegexp(`{CORDIUM_RULE}`)"}
+    expect_reject(removed_values, removed_routes, inventory, "retired Cordium wildcard was accepted")
     require(re.fullmatch(OCE_RULE, "agent-" + "a" * 32 + ".agents.oce.stinkyboi.com") is not None
             and all(re.fullmatch(OCE_RULE, name) is None for name in (
                 "agent-" + "a" * 31 + ".agents.oce.stinkyboi.com",
