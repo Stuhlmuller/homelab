@@ -145,18 +145,20 @@ nix develop --command python3 -I scripts/ci/n8n-github-webhooks-test.py
    python3 -I scripts/multica-desktop-connect.py --resume-tailscale
    ```
 
-   This can resume only the verified saved Tailscale profile. It validates
-   authenticated canonical Multica access and native API TLS/gRPC before
-   retiring owned local transports. It preserves current token/profile data,
-   backs up owned files, and restores the current carrier state if canonical
-   API validation fails after removing the hosts override. Restart Multica,
-   verify both runtimes, then check authenticated Octelium status and an actual
-   Cordium action/reconnection. Keep `octelium-macos-api-carrier.py install`
-   available for reviewed rollback until acceptance.
+   This can resume only the verified saved Tailscale profile. It matches the
+   saved Multica user through the canonical HTTPS endpoint before updating
+   Desktop and retiring the owned user transport. It preserves the saved
+   token and profile settings and backs up owned files. If the system carrier
+   plist or managed hosts entry is present, the existing native TLS/gRPC and
+   guarded privileged migration checks also apply. The carrier helper restores its
+   prior state if validation fails after removing the hosts override. Restart
+   Multica and verify its runtimes after a successful migration. The former
+   Octelium status and Cordium reconnection checks belong to the historical
+   cutover. See the [current Mac procedure](../../../../openwiki/runbooks/tailnet-ingress.md#cutover-utilities).
 6. For the current resolver rollout, verify direct UDP/TCP answers before the
-   owner setting, then normal OS DNS, canonical TLS, and native gRPC/gRPC-Web
-   afterward. Public record deletion follows those checks and the old maximum
-   TTL wait described above.
+   owner setting, then normal OS DNS and canonical TLS afterward. Public
+   record deletion follows those checks and the old maximum TTL wait described
+   above.
 7. Once Funnel is reachable from outside the mesh and its root/admin paths fail,
    preview the surviving GitHub callbacks and the unused helper retirement:
 

@@ -363,10 +363,15 @@ the verified saved tailnet profile and checks the ingress peer. It polls at most
 20 times with half-second pauses for the same macOS profile to become online,
 rejecting any owner or tailnet change. Each CLI call retains its separate
 45-second timeout; Desktop credentials and the local carrier remain unchanged.
-After the owner tailnet DNS setting passes normal client checks, the Mac helper
-migrates the verified existing account while preserving credentials and
-owned-file rollback. After any later public retirement, wait the old TTL and
-verify normal DNS, canonical TLS and native gRPC.
+After tailnet DNS passes normal client checks, run
+[`scripts/multica-desktop-connect.py`](../../scripts/multica-desktop-connect.py)
+as the signed-in macOS user. It checks the canonical HTTPS endpoint and
+matches the saved user through `/api/me` before updating the Desktop profile.
+A system carrier plist or its managed hosts entry triggers the existing native
+TLS/gRPC and privileged carrier migration checks before Desktop changes.
+If those checks fail, the profile and carrier stay in place. On Macs without
+that carrier, the canonical Multica check suffices. The helper preserves
+credentials and owned-file rollback.
 
 Clients using a Tailscale exit node need the `stinkyboi.com` split resolver's
 `use_with_exit_node` setting in the
