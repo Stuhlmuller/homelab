@@ -1618,24 +1618,6 @@ route. A direct loopback check alone does not prove browser access. See the
 [Deluge runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/deluge/README.md#troubleshooting)
 and [October incident](deluge-cpu-audit-2026-09-05.md#october-8-daemon-health-failure).
 
-## Gluetun CPU capture
-
-The static gate exercises the bounded profiling helper with synthetic Pod,
-process, and HTTP responses. Wrong or insecure API endpoints, identity,
-readiness, image, listener, deadline, response-size, and cleanup failures must
-stop capture. Endpoint flags remain pinned if the ambient context changes;
-an already-absent capture directory counts as cleaned. Chart rendering must
-retain the existing Deluge networking, CPU limits, capabilities, and storage;
-only Gluetun mounts the two private-listener configuration files. Rendering
-the committed disabled configuration with `pprof_enabled: "on"` must change
-the Pod's ConfigMap checksum; the default remains `"off"`.
-
-Synthetic checks do not prove a runtime bind address, safe profiling overhead,
-or the cause of saturation. After reviewed activation, the helper verifies the
-actual listener before collecting a private profile. After a reviewed disable
-rollout, `check-disabled` verifies its absence. See
-[Deluge CPU Audit — 2026-09-05](deluge-cpu-audit-2026-09-05.md) for measurement and rollback requirements.
-
 ## Cordium remote repository gate
 
 The optional remote workflow and staged runner workflows were removed.

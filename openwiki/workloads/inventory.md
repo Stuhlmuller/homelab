@@ -598,13 +598,6 @@ could reach the internal Grafana service, where its dedicated login authorized
 datasource queries. No default Kubernetes context is provided.
 See [OpenClaw](application-notes.md#openclaw).
 
-Deluge's disabled Gluetun profiling contract uses a chart-owned ConfigMap and
-two read-only files, with a loopback address and private bounded capture helper.
-Activation requires renewed high CPU and a successful latest config backup.
-It introduces no persistent data or external service. See
-[Deluge CPU Audit — 2026-09-05](../operations/deluge-cpu-audit-2026-09-05.md) for the open diagnosis, live verification,
-and required disable rollout.
-
 Deluge's [staged active-active AirVPN profile](../../docs/deluge-active-active-vpn.md)
 keeps one Deluge daemon and uses two WireGuard gateways on separate workers.
 A pod-local firewall blocks direct public egress, with connection-tracked
