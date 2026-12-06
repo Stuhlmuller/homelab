@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise mesh cutover guards and DNS reconciliation without network access."""
 import contextlib
+import copy
 import importlib.util
 import io
 import json
@@ -267,8 +268,121 @@ class Readiness(unittest.TestCase):
                         check.routes({'hostnames':['openclaw.stinkyboi.com']})
                 guard.assert_called_once()
 
+    def dispatcharr_fixture(self):
+        selector = {"app.kubernetes.io/controller": "dispatcharr", "app.kubernetes.io/instance": "dispatcharr",
+                    "app.kubernetes.io/name": "dispatcharr"}
+        return {
+            "values.yaml": 0,
+            "routes.yaml": {"router": {"entryPoints": ["websecure"], "rule": "Host(`dispatcharr.stinkyboi.com`)",
+                                       "service": "dispatcharr", "tls": {}},
+                            "servers": [{"url": "http://dispatcharr.media.svc.cluster.local:9191"}]},
+            "service": {"kind": "Service", "metadata": {"namespace": "media", "name": "dispatcharr", "uid": "service-uid"},
+                        "spec": {"selector": selector, "ports": [{"port": 9191, "targetPort": 9191, "protocol": "TCP"}]}},
+            "deployment": {"kind": "Deployment", "metadata": {"namespace": "media", "name": "dispatcharr",
+                                                              "uid": "deployment-uid", "generation": 10},
+                           "spec": {"selector": {"matchLabels": dict(selector)}, "replicas": 0},
+                           "status": {"observedGeneration": 10}},
+            "endpointslices": {"kind": "List", "items": [{"kind": "EndpointSlice", "endpoints": None,
+                    "metadata": {"namespace": "media", "labels": {"kubernetes.io/service-name": "dispatcharr"},
+                                 "ownerReferences": [{"apiVersion": "v1", "kind": "Service", "name": "dispatcharr",
+                                                      "uid": "service-uid", "controller": True}]}}]},
+        }
+
+    def dispatcharr_command(self, responses, *args):
+        if args[0] == "yq":
+            return json.dumps(responses[Path(args[-1]).name])
+        self.assertEqual(args[:4], ("kubectl", "-n", "media", "get"))
+        name = args[4]
+        target = ("-l", "kubernetes.io/service-name=dispatcharr") if name == "endpointslices" else ("dispatcharr",)
+        self.assertEqual(args[5:], (*target, "-o", "json"))
+        return json.dumps(responses[name])
+
+    def test_dispatcharr_503_is_reported_as_paused_only_by_routine_check(self):
+        dispatcharr = "dispatcharr.stinkyboi.com"
+        other = "n8n.stinkyboi.com"
+        response = self.dispatcharr_fixture()
+
+        def commands(*args):
+            return self.dispatcharr_command(response, *args)
+
+        with tempfile.TemporaryDirectory() as directory:
+            evidence = Path(directory) / "evidence.json"
+            evidence.write_text('{"previous_ttl_seconds": 60}\n')
+            for flags, routine in (
+                (["--check"], True),
+                (["--retire-private", "--check"], False),
+                (["--retire-private", "--execute", "--expected-sha", "a" * 40, "--evidence", str(evidence)], False),
+            ):
+                log = io.StringIO()
+                with self.subTest(flags=flags), patch.object(sys, "argv", ["check", *flags]), \
+                        patch.object(check, "mesh_addresses", return_value={"A": ["100.100.100.1"], "AAAA": []}), \
+                        patch.object(check, "declared_routes") as declared, \
+                        patch.object(check, "active_names", return_value=[dispatcharr, other]), \
+                        patch.object(check, "verify_main"), \
+                        patch.object(check, "validate_retirement_evidence", return_value="100.100.100.2"), \
+                        patch.object(check, "previous_ttl", return_value=60), \
+                        patch.object(check, "verify_private_dns") as verify_dns, \
+                        patch.object(check, "run", side_effect=commands) as run, \
+                        patch.object(check, "probe", side_effect=[(503, []), (200, [])]) as probe, \
+                        contextlib.redirect_stderr(log):
+                    if routine:
+                        check.main()
+                        self.assertIn(f"intentionally paused backend: {dispatcharr}: HTTP 503", log.getvalue())
+                        self.assertIn(f"Verified mesh TLS route: {other}", log.getvalue())
+                        self.assertEqual(probe.call_count, 2)
+                    else:
+                        with self.assertRaisesRegex(RuntimeError, r"dispatcharr[.]stinkyboi[.]com: HTTP 503"):
+                            check.main()
+                        self.assertEqual(probe.call_count, 1)
+                        self.assertNotIn("intentionally paused", log.getvalue())
+                        run.assert_not_called()
+                    declared.assert_called_once()
+                    verify_dns.assert_not_called()
+
+        response["endpointslices"]["items"][0]["endpoints"] = []
+        with patch.object(check, "run", side_effect=commands):
+            self.assertTrue(check.dispatcharr_suspended())
+
+    def test_dispatcharr_pause_rejects_reactivation_and_mismatched_backend(self):
+        original = self.dispatcharr_fixture()
+        deleting = {"deletionTimestamp": "2026-12-06T00:00:00Z"}
+        changes = (
+            ("positive source replicas", lambda responses: responses.update({"values.yaml": 1})),
+            ("non-integer source replicas", lambda responses: responses.update({"values.yaml": False})),
+            ("wrong route", lambda responses: responses["routes.yaml"]["router"].update(service="other")),
+            ("live desired replicas", lambda responses: responses["deployment"]["spec"].update(replicas=1)),
+            ("live actual replicas", lambda responses: responses["deployment"]["status"].update(replicas=1)),
+            ("live ready replicas", lambda responses: responses["deployment"]["status"].update(readyReplicas=1)),
+            ("unobserved Deployment", lambda responses: responses["deployment"]["status"].update(observedGeneration=9)),
+            ("terminating Deployment", lambda responses: responses["deployment"]["metadata"].update(deleting)),
+            ("wrong service namespace", lambda responses: responses["service"]["metadata"].update(namespace="other")),
+            ("wrong service port", lambda responses: responses["service"]["spec"]["ports"][0].update(targetPort=9192)),
+            ("wrong backend selector", lambda responses: responses["service"]["spec"]["selector"].update(other="app")),
+            ("terminating Service", lambda responses: responses["service"]["metadata"].update(deleting)),
+            ("missing EndpointSlice", lambda responses: responses["endpointslices"].update(items=[])),
+            ("missing endpoints field", lambda responses: responses["endpointslices"]["items"][0].pop("endpoints")),
+            ("stale Service owner", lambda responses: responses["endpointslices"]["items"][0]["metadata"]["ownerReferences"][0].update(uid="old-uid")),
+            ("wrong EndpointSlice namespace", lambda responses: responses["endpointslices"]["items"][0]["metadata"].update(namespace="other")),
+            ("terminating EndpointSlice", lambda responses: responses["endpointslices"]["items"][0]["metadata"].update(deleting)),
+            ("still draining", lambda responses: responses["endpointslices"]["items"][0].update(endpoints=[{"conditions": {"ready": False}}])),
+        )
+        hosts = {"hostnames": ["dispatcharr.stinkyboi.com"]}
+        for label, change in changes:
+            responses = copy.deepcopy(original)
+            change(responses)
+            with self.subTest(label=label), patch.object(check, "run", side_effect=lambda *args: self.dispatcharr_command(responses, *args)), \
+                    patch.object(check, "probe", return_value=(503, [])):
+                with self.assertRaisesRegex(RuntimeError, "HTTP 503"):
+                    check.routes(hosts, "100.100.100.1", allow_dispatcharr_pause=True)
+        for host, status in (("dispatcharr", 500), ("dispatcharr", 502), ("dispatcharr", 504), ("n8n", 503)):
+            with self.subTest(host=host, status=status), patch.object(check, "probe", return_value=(status, [])), \
+                    patch.object(check, "dispatcharr_suspended") as guard:
+                with self.assertRaises(RuntimeError):
+                    check.routes({"hostnames": [f"{host}.stinkyboi.com"]}, allow_dispatcharr_pause=True)
+                guard.assert_not_called()
+
     def test_suspension_exception_does_not_allow_other_apps_or_other_5xx(self):
-        for host in ('affine', 'openclaw', 'n8n', 'fleet', 'harbor'):
+        for host in ('affine', 'openclaw', 'dispatcharr', 'n8n', 'fleet', 'harbor'):
             for status in (500, 502, 503, 504):
                 if (host == 'affine' and status in (500, 502, 503)) or (host == 'openclaw' and status in (500, 502)):
                     continue

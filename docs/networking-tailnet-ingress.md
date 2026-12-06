@@ -116,6 +116,16 @@ status and record sets; public forwarding must retain `ra`. Then verify ordinary
 client OS resolution and canonical HTTPS separately. Direct queries do not prove
 client DNS adoption, application authentication or service availability.
 
+### Routine route verification
+
+Run `python3 -I scripts/tailscale-private-dns-check.py --check` for an ordinary
+read-only mesh route check. If Dispatcharr returns HTTP 503 during its reviewed
+pause, the check reports its verified TLS route and intentionally paused
+backend. That result requires matching zero replicas in source and live
+state, the declared route and Service, and empty EndpointSlices owned by that
+Service. The report indicates routing only. Use the public-retirement
+procedure's own checks for DNS record decisions.
+
 ## Route Inventory
 
 | Surface | HTTPS host | Backbone |
