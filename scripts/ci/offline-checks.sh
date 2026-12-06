@@ -171,6 +171,7 @@ python3 -I scripts/ci/octelium-rscstore-backup-receipt-test.py
 python3 -I scripts/ci/application-backup-restore-test.py
 python3 scripts/ci/job-alert-recovery-check.py
 python3 scripts/ci/renovate-alert-check.py
+python3 -I scripts/ci/grafana-postgres-alert-check.py
 python3 -I scripts/ci/memory-overcommit-check.py
 python3 -I scripts/ci/talos-filesystem-check.py
 python3 -I scripts/ci/state-encryption-test.py

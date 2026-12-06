@@ -197,8 +197,12 @@ while detecting missing probes for the other three databases. The committed
 AFFiNE suspension probe check covers zero, nonzero, omitted, and invalid replica
 values while retaining other app checks; shell/YAML/whitespace checks passed.
 
-Separate monitoring follow-up: the existing Grafana PostgreSQL query returns
-zero for its `increase(...) == 0` branch, while its threshold requires a value
-greater than zero. Verify stalled-but-present probe series with a dedicated
-fixture and correct that pre-existing detection gap separately; the missing
-probe branch returns one and remains active.
+### PostgreSQL readiness alert
+
+The current PostgreSQL rule covers AFFiNE, n8n and media PostgreSQL. The
+two-minute window returns `1` for a stalled success counter or an expected
+probe series with no recent samples. Healthy counters return `0`. The alert
+evaluates once per minute with a three-minute hold. The retired Octelium
+database is outside the target list. The
+[Promtool fixture](../../scripts/ci/grafana-postgres-alert-check.py) uses the
+Grafana query and threshold to check normal, stalled and missing probes.

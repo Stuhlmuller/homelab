@@ -603,6 +603,10 @@ observations below retain their original dates.
   fallback. Treat a future `up == 0` as transport regression before changing
   workload alert expressions.
 
+The PostgreSQL rule now covers AFFiNE, n8n and media PostgreSQL. Its current
+[evaluation contract](monitoring-resource-requests.md#postgresql-readiness-alert)
+also checks stalled success counters and excludes the retired Octelium target.
+
 - **Status:** mitigated; 30-minute rollout validation passed
 - **Area:** AFFiNE / storage I/O
 - **Evidence:** The operator reported that QNAP responsiveness returned several
