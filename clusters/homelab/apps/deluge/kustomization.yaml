@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: media
 resources:
   - backup-cronjob.yaml
+  - restore-verification.yaml
   - namespace.yaml
   - externalsecret.yaml
   - local-storage.yaml
@@ -14,5 +15,9 @@ configMapGenerator:
       - daemon-status.py
       - recover-torrent-catalog.py
       - reconcile-completed.py
+  - name: deluge-restore-verification
+    files:
+      - prepare-restore-rehearsal.py
+      - run-qnap-deluge.sh
 generatorOptions:
   disableNameSuffixHash: true

@@ -331,6 +331,57 @@ inputs = { defaults = local.shared.argocd_defaults }
             with self.subTest(name=name), self.assertRaisesRegex(AssertionError, "Unknown deleted Argo CD Application"):
                 self.shell(setup + f'terragrunt_retired_argocd_app_path "{name}" "$deleted"')
 
+    def test_media_retirement_requires_confirmed_bucket_absence(self):
+        for account, location, status, accepted in [
+            ("716182248480", "null", 0, False),
+            ("716182248480", "(AccessDenied)", 254, False),
+            ("111111111111", "(NoSuchBucket)", 254, False),
+            ("716182248480", "(NoSuchBucket)", 254, True),
+        ]:
+            with self.subTest(account=account, location=location):
+                command = f'''aws() {{
+                    if [[ "$1 $2" == "sts get-caller-identity" ]]; then echo {account}; return; fi
+                    [[ "$*" == "s3api get-bucket-location --region us-east-1 --expected-bucket-owner 716182248480 --bucket homelab-media-backups-716182248480-us-east-1" ]] || return 1
+                    echo '{location}' >&2; return {status}
+                }}
+                kubectl() {{ return 0; }}
+                terragrunt_reconcile_media_owners'''
+                if accepted:
+                    self.shell(command)
+                else:
+                    with self.assertRaisesRegex(AssertionError, "Unexpected AWS account|verified absence"):
+                        self.shell(command)
+
+    def test_media_retirement_binds_only_owned_workload_children(self):
+        cron = {"kind": "CronJob", "apiVersion": "batch/v1", "metadata": {"uid": "cron", "name": "media-cloud-backup",
+                "annotations": {"argocd.argoproj.io/tracking-id": "media-backup:batch/CronJob:media/media-cloud-backup"}},
+                "spec": {"suspend": True, "jobTemplate": {"spec": {"template": {"spec": {"containers": [{"image": "pinned"}]}}}}}}
+        cert = {"kind": "Certificate", "metadata": {"uid": "cert", "name": "media-restic", "annotations": {
+                "argocd.argoproj.io/tracking-id": "media-backup:cert-manager.io/Certificate:media/media-restic"}},
+                "spec": {"secretName": "media-restic", "issuerRef": {"name": "media-backup"}}}
+        meta = {"uid": "child", "resourceVersion": "12", "name": "media-probe-example", "namespace": "media",
+                "labels": {"app.kubernetes.io/name": "media-backup", "app.kubernetes.io/part-of": "homelab-media"}}
+        container = {"image": "pinned", "command": ["/tools/busybox", "sh", "/script/backup.sh", "probe"]}
+        job = {"kind": "Job", "metadata": meta, "spec": {"template": {"spec": {"containers": [container]}}},
+               "status": {"conditions": [{"type": "Complete", "status": "True"}]}}
+        doc = {"cron": cron, "cert": cert, "jobs": {"items": [job]}, "leaf": None}
+
+        def evaluate():
+            return self.shell("terragrunt_media_owner_patches <<'JSON'\n" + json.dumps(doc) + "\nJSON")
+
+        patch = json.loads(evaluate())[0]["patch"]
+        self.assertEqual([op["path"] for op in patch], ["/metadata/uid", "/metadata/resourceVersion", "/metadata/ownerReferences"])
+        self.assertEqual(patch[-1]["value"][0]["uid"], "cron")
+        meta["ownerReferences"] = patch[-1]["value"]
+        self.assertEqual(json.loads(evaluate()), [])
+        meta["ownerReferences"] = [{"uid": "another"}]
+        with self.assertRaisesRegex(AssertionError, "foreign owner"):
+            evaluate()
+        meta.pop("ownerReferences")
+        container["image"] = "unrelated"
+        with self.assertRaisesRegex(AssertionError, "unexpected or unfinished"):
+            evaluate()
+
     def test_kiali_teardown_requires_custom_resource_and_server_absence(self):
         setup = '''kubectl() {
   [[ "$*" == "--request-timeout=15s -n monitoring get kialis.kiali.io/kiali deployment.apps/kiali service/kiali --ignore-not-found -o name" ]] || return 95
@@ -343,6 +394,81 @@ inputs = { defaults = local.shared.argocd_defaults }
                 self.shell(setup + f'remaining="{resource}" terragrunt_kiali_teardown_complete')
         with self.assertRaisesRegex(AssertionError, "Unable to verify Kiali teardown"):
             self.shell("kubectl() { return 23; }; terragrunt_kiali_teardown_complete")
+
+    def test_retirement_guard_protects_cordium_claims_from_cascade(self):
+        kubectl = '''kubectl() {
+  case "$*" in
+    "--request-timeout=15s get namespace cordium -o json") cat namespace.json ;;
+    "--request-timeout=15s -n cordium get pvc -o json") cat claims.json ;;
+    *) return 95 ;;
+  esac
+}
+'''
+        annotation = "argocd.argoproj.io/sync-options"
+        namespace = {"kind": "Namespace", "metadata": {"name": "cordium", "annotations": {
+            annotation: "Prune=false,Delete=false",
+        }}}
+        claim = {"kind": "PersistentVolumeClaim", "metadata": {"name": "workspace", "namespace": "cordium"}}
+
+        def verify(protection=namespace, data=claim):
+            (self.root / "namespace.json").write_text(json.dumps(protection))
+            (self.root / "claims.json").write_text(json.dumps({"items": [data]}))
+            self.shell(kubectl + "terragrunt_retirement_storage_preserved cordium")
+
+        verify()
+        unsafe_claims = [
+            {**claim["metadata"], "ownerReferences": [{"kind": "ConfigMap"}]},
+            {**claim["metadata"], "annotations": {
+                "argocd.argoproj.io/tracking-id": "cordium:/PersistentVolumeClaim:cordium/workspace",
+            }},
+            {**claim["metadata"], "deletionTimestamp": "2026-12-03T06:00:00Z"},
+        ]
+        for metadata in unsafe_claims:
+            with self.subTest(metadata=metadata), self.assertRaisesRegex(AssertionError, "retained namespace and claims"):
+                verify(data={**claim, "metadata": metadata})
+        with self.assertRaisesRegex(AssertionError, "retained namespace and claims"):
+            verify(protection={**namespace, "metadata": {**namespace["metadata"], "annotations": {
+                annotation: "Prune=false",
+            }}})
+        with self.assertRaisesRegex(AssertionError, "retained namespace and claims"):
+            self.shell("kubectl() { return 23; }; terragrunt_retirement_storage_preserved cordium")
+
+    def test_retirement_guard_requires_octelium_bound_volumes_to_be_retained(self):
+        kubectl = '''kubectl() {
+  case "$*" in
+    "--request-timeout=15s -n $namespace get pvc -o json") cat claims.json ;;
+    "--request-timeout=15s get pv -o json") cat volumes.json ;;
+    *) return 95 ;;
+  esac
+}
+'''
+        for app, namespace in (("octelium-enterprise", "octelium"), ("octelium-cluster", "octelium"),
+                               ("octelium-storage", "octelium-storage")):
+            claim = {"metadata": {"name": "data", "uid": "data-uid", "namespace": namespace},
+                     "status": {"phase": "Bound"}, "spec": {"volumeName": "volume"}}
+            volume = {"metadata": {"name": "volume"}, "spec": {"persistentVolumeReclaimPolicy": "Retain",
+                      "claimRef": claim["metadata"]}}
+
+            def verify(volumes, claims):
+                (self.root / "claims.json").write_text(json.dumps({"items": claims}))
+                (self.root / "volumes.json").write_text(json.dumps({"items": volumes}))
+                self.shell(kubectl + f"namespace={namespace} terragrunt_retirement_storage_preserved {app}")
+
+            other_volume = {"metadata": {"name": "other"}, "spec": {"persistentVolumeReclaimPolicy": "Delete",
+                            "claimRef": {"namespace": "unrelated"}}}
+            with self.subTest(app=app):
+                verify([volume, other_volume], [claim])
+                verify([volume], [])
+                verify([], [])
+                wrong_uid = {**volume, "spec": {**volume["spec"], "claimRef": {**claim["metadata"], "uid": "other"}}}
+                delete = {**volume, "spec": {**volume["spec"], "persistentVolumeReclaimPolicy": "Delete"}}
+                terminating = {**volume, "metadata": {**volume["metadata"], "deletionTimestamp": "2026-12-03T06:00:00Z"}}
+                for unsafe in ([], [wrong_uid], [delete], [terminating]):
+                    with self.subTest(volumes=unsafe), self.assertRaisesRegex(AssertionError, "requires verified Retain"):
+                        verify(unsafe, [claim])
+                with self.assertRaisesRegex(AssertionError, "requires verified Retain"):
+                    verify([delete], [])
+        self.shell("kubectl() { return 95; }; terragrunt_retirement_storage_preserved unrelated")
 
     def test_targeted_retirement_plan_rejects_unrelated_changes_and_missing_finalizer(self):
         app = {
@@ -558,6 +684,23 @@ inputs = {
                                           "--write=false", "--no-color", cwd=target))
                 self.assertEqual(rendered["remote_state"]["config"]["key"],
                                  f"IaC/homelab/{state_path}/terraform.tfstate")
+
+    def test_oidc_retirement_preserves_backend_address_and_existing_callers(self):
+        target = self.root / "homelab/us-west-2/apps/octelium/azuread"
+        target.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / "IaC/terragrunt-catalog/units/live/azuread-applications/oidc/terragrunt.hcl",
+                        target / "terragrunt.hcl")
+        for inputs, module in (("", "azuread-oidc-application"),
+                               ("retired_identity = true\n", "azuread-oidc-tombstones")):
+            with self.subTest(module=module):
+                (target / "terragrunt.values.hcl").write_text(
+                    inputs + 'sso_parameters = {"/homelab/octelium/entra/client-id" = {description = "Fixture"}}\n')
+                rendered = json.loads(run("terragrunt", "--log-disable", "render", "--json",
+                                          "--write=false", "--no-color", cwd=target))
+                self.assertTrue(rendered["terraform"]["source"].endswith("/" + module))
+                self.assertNotIn("retired_identity", rendered["inputs"])
+                self.assertEqual(rendered["remote_state"]["config"]["key"],
+                                 "IaC/homelab/live/azuread-applications/octelium/terraform.tfstate")
 
     def test_scope_settings_follow_unit_ancestors(self):
         scope = self.root / "other"

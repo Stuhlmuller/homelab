@@ -66,6 +66,8 @@ image summary with the digest in the
 
 ## Kiali retirement
 
+The [media backup retirement](../../docs/media-cloud-backup.md) covers the former Restic workload and its cloud identity. Maintainerr and the QNAP movies and TV claims have separate owners.
+
 <!-- uptime-kuma-retired: kiali -->
 
 The Kiali server and operator are removed from desired state along with their
@@ -103,8 +105,10 @@ is the leading explanation for the reset; ztunnel logs did not confirm it.
 
 ## Dispatcharr
 
-Dispatcharr runs in upstream modular mode in the `media` namespace and exposes
-`https://dispatcharr.stinkyboi.com` through the Octelium app access plane. Its
+Dispatcharr uses upstream modular mode in the `media` namespace. Its app
+Deployment is paused for Acer capacity; PostgreSQL and both PVCs are retained.
+When active, the app is available at `https://dispatcharr.stinkyboi.com` through
+the Octelium app access plane. Its
 `data` PVC stores uploads and file-backed runtime data; accounts, including the
 first administrator, and database configuration live in the dedicated
 `dispatcharr-postgres` StatefulSet and PVC. Do not switch it to upstream

@@ -57,9 +57,115 @@ def patch_operations(test, command):
 
 
 class RolloutTest(unittest.TestCase):
+    def test_maintenance_prepull_rejects_unreviewed_pins_and_mirrors(self):
+        catalog = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())["images"]
+        components = {"harbor-jobservice", "registry-photon", "harbor-registryctl"}
+        images = {item["source"].split("/")[2].split(":")[0]: item["source"] for item in catalog
+                  if "/goharbor/" in item["source"] and ":v2.15.2@" in item["source"]}
+        registry = {"registry-photon", "harbor-registryctl"}
+        node = "10.1.0.201"
+
+        for failure in (None, "unreviewed image", "docker.io mirror", "default mirror", "missing cache"):
+            with self.subTest(failure=failure):
+                pulled = []
+                aliases = set()
+
+                def run(*command):
+                    if command[0] == "kubectl":
+                        def deployment(name, names):
+                            containers = [{"image": images[n], "imagePullPolicy": "IfNotPresent"} for n in sorted(names)]
+                            if failure == "unreviewed image":
+                                containers[0]["image"] = containers[0]["image"].split("@")[0] + "@sha256:" + "0" * 64
+                            return {"metadata": {"name": name},
+                                    "spec": {"template": {"spec": {"containers": containers}}}}
+                        return json.dumps({"items": [deployment("harbor-registry", registry),
+                                                     deployment("harbor-jobservice", components - registry)]})
+                    if "machineconfig" in command:
+                        mirrors = {"docker.io": MIRRORS["docker.io"]} if failure == "docker.io mirror" else {}
+                        if failure == "default mirror":
+                            mirrors["*"] = MIRRORS["docker.io"]
+                        config = {"version": "v1alpha1", "machine": {"registries": {"mirrors": mirrors}}}
+                        return json.dumps({"spec": json.dumps(config)})
+                    if command[-2:] == ("image", "list"):
+                        return "NODE REF\n" + "\n".join(f"{node} {alias}" for alias in aliases)
+                    self.assertEqual(command[-3:-1], ("image", "pull"))
+                    source = command[-1]
+                    pulled.append(source)
+                    if failure != "missing cache":
+                        repository, digest = source.split(":v2.15.2@")
+                        aliases.add(repository + "@" + digest)
+                    return ""
+
+                with patch.object(rollout, "run", run), patch.object(rollout, "verify_main") as verify, \
+                        contextlib.redirect_stdout(io.StringIO()) as output:
+                    if failure:
+                        with self.assertRaises(RuntimeError):
+                            rollout.prepull_maintenance_runtime(node, True, SHA, Path("/unused"))
+                        self.assertEqual(len(pulled), 1 if failure == "missing cache" else 0)
+                    else:
+                        rollout.prepull_maintenance_runtime(node, False, None, Path("/unused"))
+                        self.assertEqual(pulled, [])
+                        self.assertEqual(output.getvalue().count("missing "), 3)
+                        verify.assert_not_called()
+                        rollout.prepull_maintenance_runtime(node, True, SHA, Path("/unused"))
+                        self.assertEqual(pulled, sorted(images[name] for name in components))
+                        self.assertEqual(output.getvalue().count("pulled and verified "), 3)
+                    verify.assert_called_once_with(SHA)
+
+    def test_bootstrap_image_routes_include_live_init_containers_and_rendered_hooks(self):
+        independent = f"123456789012.dkr.ecr.us-west-2.amazonaws.com/bootstrap@sha256:{DIGEST}"
+
+        def workload(name, image=independent, init_image=None):
+            pod = {"containers": [{"image": image}]}
+            if init_image:
+                pod["initContainers"] = [{"image": init_image}]
+            return {"metadata": {"name": name}, "spec": {"template": {"spec": pod}}}
+
+        for scenario, expected in (
+            ("independent", None),
+            ("direct", "harbor/harbor-core"),
+            ("init", "kube-system/kube-multus-ds"),
+            ("hook", "harbor/backup-job"),
+            ("talos", "Talos pod sandbox"),
+            ("wildcard", "traefik/traefik"),
+            ("missing", "Incomplete Harbor bootstrap workload inventory in argocd"),
+        ):
+            with self.subTest(scenario=scenario):
+                mirrors = copy.deepcopy(MIRRORS)
+                if scenario in ("init", "talos", "wildcard"):
+                    registry = {"init": "ghcr.io", "talos": "registry.k8s.io", "wildcard": "*"}[scenario]
+                    mirrors[registry] = {"endpoints": [f"https://{rollout.REGISTRY_HOST}/v2"]}
+
+                def run(*command):
+                    self.assertEqual(command[:3], ("kubectl", "get", "--namespace"))
+                    self.assertEqual(command[-2:], ("-o", "json"))
+                    namespace, names = command[3], command[4:-2]
+                    self.assertEqual(names, rollout.BOOTSTRAP_WORKLOADS[namespace])
+                    items = []
+                    for name in names:
+                        if scenario == "missing" and namespace == "argocd":
+                            continue
+                        image = (f"{rollout.REGISTRY_HOST}/homelab/core"
+                                 if name == "deployment/harbor-core" and scenario == "direct" else independent)
+                        init = ("ghcr.io/k8snetworkplumbingwg/multus-cni:tag"
+                                if name == "daemonset/kube-multus-ds" and scenario == "init" else None)
+                        items.append(workload(name.split("/")[1], image, init))
+                    return json.dumps(items[0] if len(items) == 1 else {"items": items})
+
+                def documents(path):
+                    image = "library/postgres:18" if scenario == "hook" and path.name == "backup-job.yaml" else independent
+                    return [workload(path.stem, image)]
+
+                with patch.object(rollout, "run", run), patch.object(rollout, "documents", documents):
+                    if expected:
+                        with self.assertRaisesRegex(RuntimeError, expected):
+                            rollout.require_independent_bootstrap(mirrors, ORIGINAL[0])
+                    else:
+                        rollout.require_independent_bootstrap(mirrors, ORIGINAL[0])
+
     def test_codeberg_mirror_has_matching_upstream_recovery(self):
         def mirrors(name):
-            path = ROOT / ".talos/patches" / name
+            path = ROOT / "clusters/homelab/talos/patches" / name
             document = json.loads(subprocess.check_output(["yq", "-o=json", ".", str(path)], text=True))
             return document["machine"]["registries"]["mirrors"]
 
@@ -129,10 +235,11 @@ class RolloutTest(unittest.TestCase):
         for execute, rollback in ((False, False), (True, False), (True, True)):
             with self.subTest(execute=execute, rollback=rollback), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
-                (root / ".talos/patches").mkdir(parents=True)
+                (root / "clusters/homelab/talos/patches").mkdir(parents=True)
+                (root / ".talos").mkdir()
                 (root / ".talos/talosconfig").touch()
                 declaration = [{"ip": "10.96.0.50", "aliases": ["harbor.stinkyboi.com"]}]
-                (root / ".talos/patches/harbor-registry-host.yaml").write_text(json.dumps(
+                (root / "clusters/homelab/talos/patches/harbor-registry-host.yaml").write_text(json.dumps(
                     {"machine": {"network": {"extraHostEntries": declaration}}}))
                 current = copy.deepcopy(ORIGINAL)
                 current[0]["machine"]["registries"] = {"mirrors": MIRRORS}
@@ -217,9 +324,10 @@ class RolloutTest(unittest.TestCase):
     def test_audit_reads_active_config_without_rendering_or_applying(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            (root / ".talos/patches").mkdir(parents=True)
+            (root / "clusters/homelab/talos/patches").mkdir(parents=True)
+            (root / ".talos").mkdir()
             (root / ".talos/talosconfig").touch()
-            (root / ".talos/patches/harbor-mirrors.yaml").write_text(json.dumps(
+            (root / "clusters/homelab/talos/patches/harbor-mirrors.yaml").write_text(json.dumps(
                 {"machine": {"registries": {"mirrors": MIRRORS}}}))
             current = copy.deepcopy(ORIGINAL)
             current[0]["machine"]["registries"] = {
@@ -296,7 +404,8 @@ class RolloutTest(unittest.TestCase):
             root = base / "repo"
             private = base / "private"
             (root / "scripts/config").mkdir(parents=True)
-            (root / ".talos/patches").mkdir(parents=True)
+            (root / "clusters/homelab/talos/patches").mkdir(parents=True)
+            (root / ".talos").mkdir()
             (root / ".talos/talosconfig").touch()
             private.mkdir()
             private.chmod(0o700)
@@ -331,11 +440,11 @@ class RolloutTest(unittest.TestCase):
                 rollout.registry_auth_config({"config": {
                     rollout.REGISTRY_HOST: {"auth": {"username": "unrelated", "password": "keep"}}}}, auth, False)
 
-            (root / ".talos/patches/harbor-mirrors.yaml").write_text(json.dumps(
+            (root / "clusters/homelab/talos/patches/harbor-mirrors.yaml").write_text(json.dumps(
                 {"machine": {"registries": {"mirrors": MIRRORS}}}))
             rollback_mirrors = {"docker.io": {"endpoints": ["https://registry-1.docker.io/v2"],
                                                "overridePath": True, "skipFallback": False}}
-            (root / ".talos/patches/harbor-mirrors-rollback.yaml").write_text(json.dumps(
+            (root / "clusters/homelab/talos/patches/harbor-mirrors-rollback.yaml").write_text(json.dumps(
                 {"machine": {"registries": {"mirrors": rollback_mirrors}}}))
             current = copy.deepcopy(ORIGINAL)
             current[0]["machine"]["registries"] = {"mirrors": {"old.example": {}}, "config": copy.deepcopy(other_config)}
@@ -449,12 +558,12 @@ class RolloutTest(unittest.TestCase):
                          "fleet-only", "bazarr-only", "traefik-only", "untitled", "wrong-title-sha",
                          "fresh-boot", "pending-config", "try-without-persistent", "config-read-error",
                          "duplicate-config", "missing-active", "missing-reader-auth", "existing-reader-auth",
-                         "missing-private-route", "wrong-private-route"):
+                         "missing-private-route", "wrong-private-route", "bootstrap-route"):
             with self.subTest(scenario=scenario), tempfile.TemporaryDirectory() as temporary:
                 base = Path(temporary).resolve()
                 root = base / "repo"
                 (root / "scripts/config").mkdir(parents=True)
-                (root / ".talos/patches").mkdir(parents=True)
+                (root / "clusters/homelab/talos/patches").mkdir(parents=True)
                 private = base / "private"
                 private.mkdir()
                 private.chmod(0o700)
@@ -468,6 +577,7 @@ class RolloutTest(unittest.TestCase):
                     "missing-private-route", "wrong-private-route") else None
                 talosconfig = root / ("private-talosconfig" if scenario == "custom-config" else ".talos/talosconfig")
                 if scenario != "missing-config":
+                    talosconfig.parent.mkdir(exist_ok=True)
                     talosconfig.write_text("private test fixture")
                 config_argument = talosconfig if scenario == "custom-config" else None
                 (root / "scripts/config/harbor-images.json").write_text(json.dumps(
@@ -476,7 +586,7 @@ class RolloutTest(unittest.TestCase):
                 if scenario.startswith("rollback"):
                     wanted["docker.io"].update(endpoints=["https://registry-1.docker.io/v2"], skipFallback=False)
                 for name in ("harbor-mirrors.yaml", "harbor-mirrors-rollback.yaml"):
-                    (root / ".talos/patches" / name).write_text(json.dumps({"machine": {"registries": {"mirrors": wanted}}}))
+                    (root / "clusters/homelab/talos/patches" / name).write_text(json.dumps({"machine": {"registries": {"mirrors": wanted}}}))
                 current = copy.deepcopy(ORIGINAL)
                 if scenario == "existing-reader-auth":
                     current[0]["machine"]["registries"] = {"config": {
@@ -635,13 +745,16 @@ class RolloutTest(unittest.TestCase):
                     raise AssertionError(f"Unexpected command: {command[0]}")
 
                 output = io.StringIO()
+                bootstrap_error = RuntimeError("Harbor bootstrap image routes depend on Harbor") if scenario == "bootstrap-route" else None
                 with patch.object(rollout, "ROOT", root), patch.object(rollout, "run", run), \
+                        patch.object(rollout, "require_independent_bootstrap", side_effect=bootstrap_error) as bootstrap_check, \
                         contextlib.redirect_stdout(output):
                     if scenario in ("dry", "apply", "rollback", "custom-config", "prior-success", "later-page-success", "fresh-boot", "existing-reader-auth"):
                         rollout.reconcile("10.1.0.202", scenario != "dry", SHA, scenario.startswith("rollback"), config_argument,
                                           registry_auth_file=registry_auth_file)
-                    elif scenario in ("missing-private-route", "wrong-private-route"):
-                        with self.assertRaisesRegex(RuntimeError, "exact private Harbor hostname mapping"):
+                    elif scenario in ("missing-private-route", "wrong-private-route", "bootstrap-route"):
+                        message = "bootstrap image routes" if bootstrap_error else "exact private Harbor hostname mapping"
+                        with self.assertRaisesRegex(RuntimeError, message):
                             rollout.reconcile("10.1.0.202", True, SHA, False, config_argument,
                                               registry_auth_file=registry_auth_file)
                     else:
@@ -652,7 +765,8 @@ class RolloutTest(unittest.TestCase):
                 if scenario in ("prior-success", "later-page-success"):
                     self.assertEqual({call[2].split(":", 1)[1] for call in calls if call[:2] == ("git", "show")},
                                      {"scripts/config/harbor-images.json", ".github/workflows/harbor-mirror.yml",
-                                      "scripts/ci/harbor-publish.sh", "scripts/ci/install-kubeconfig.sh", "flake.nix", "flake.lock"})
+                                      "scripts/ci/harbor-publish.sh", "scripts/ci/harbor-publication-source.sh",
+                                      "scripts/ci/install-kubeconfig.sh", "flake.nix", "flake.lock"})
                 if scenario in ("bundle-changed", "non-ancestor", "missing-history", "missing-blob", "wrong-branch",
                                 "wrong-event", "wrong-status", "wrong-conclusion", "short-sha",
                                 "fleet-only", "bazarr-only", "traefik-only", "untitled", "wrong-title-sha"):
@@ -668,11 +782,13 @@ class RolloutTest(unittest.TestCase):
                     self.assertFalse(any(call[:3] == ("talosctl", "machineconfig", "patch")
                                          and call[call.index("--patch") + 1].startswith("@")
                                          for call in calls))
-                if scenario in ("missing-private-route", "wrong-private-route"):
+                if scenario in ("missing-private-route", "wrong-private-route", "bootstrap-route"):
                     self.assertFalse(any(call[0] in ("gh", "curl") for call in calls))
                     self.assertFalse(any("apply-config" in call for call in calls))
+                    bootstrap_check.assert_called_once()
                 if scenario in ("dry", "rollback", "rollback-reboot"):
                     self.assertFalse(any(call[0] in ("gh", "curl") for call in calls))
+                    bootstrap_check.assert_not_called()
                 if scenario.startswith("rollback"):
                     self.assertFalse(any(call[0] == "kubectl" for call in calls))
                 self.assertFalse(any("patch" in call and "machineconfig" not in call for call in calls))

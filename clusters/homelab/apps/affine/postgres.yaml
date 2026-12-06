@@ -48,6 +48,8 @@ spec:
         app.kubernetes.io/component: database
         app.kubernetes.io/part-of: homelab-productivity
     spec:
+      nodeSelector:
+        kubernetes.io/hostname: acer
       serviceAccountName: affine
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 120
@@ -164,7 +166,7 @@ spec:
           resources:
             requests:
               cpu: 100m
-              memory: 512Mi
+              memory: 136Mi
             limits:
               cpu: "1"
               memory: 2Gi

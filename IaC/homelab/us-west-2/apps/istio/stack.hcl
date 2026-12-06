@@ -32,15 +32,15 @@ inputs = {
           parameters = [
             {
               name  = "pilot.image"
-              value = "harbor.stinkyboi.com/mirror/docker.io/istio/pilot:1.27.3-distroless@sha256:70f4f8ccf75ba51187f0920b3f40a6517ba98c068b1b88399a342cbd5e31b857"
+              value = "docker.io/istio/pilot:1.27.3-distroless@sha256:70f4f8ccf75ba51187f0920b3f40a6517ba98c068b1b88399a342cbd5e31b857"
             },
             {
               name  = "global.proxy.image"
-              value = "harbor.stinkyboi.com/mirror/docker.io/istio/proxyv2:1.27.3-distroless@sha256:0ff2299890e3e5b9fe0e38391b048c0788900f69af27306a7aef3036a59220e1"
+              value = "docker.io/istio/proxyv2:1.27.3-distroless@sha256:0ff2299890e3e5b9fe0e38391b048c0788900f69af27306a7aef3036a59220e1"
             },
             {
               name  = "global.proxy_init.image"
-              value = "harbor.stinkyboi.com/mirror/docker.io/istio/proxyv2:1.27.3-distroless@sha256:0ff2299890e3e5b9fe0e38391b048c0788900f69af27306a7aef3036a59220e1"
+              value = "docker.io/istio/proxyv2:1.27.3-distroless@sha256:0ff2299890e3e5b9fe0e38391b048c0788900f69af27306a7aef3036a59220e1"
             },
             {
               name  = "pilot.resources.requests.memory"
@@ -61,7 +61,7 @@ inputs = {
           parameters = [
             {
               name  = "image"
-              value = "harbor.stinkyboi.com/mirror/docker.io/istio/install-cni:1.27.3-distroless@sha256:cfe35258547be35aed2f3c94b56949d5460c0dd3810b94a16d3310c7e9337e62"
+              value = "docker.io/istio/install-cni:1.27.3-distroless@sha256:cfe35258547be35aed2f3c94b56949d5460c0dd3810b94a16d3310c7e9337e62"
             }
           ]
           skipSchemaValidation = true
@@ -83,7 +83,7 @@ inputs = {
             },
             {
               name  = "resources.requests.memory"
-              value = "256Mi"
+              value = "120Mi"
             },
             {
               name  = "env.IPV6_ENABLED"
@@ -113,17 +113,6 @@ inputs = {
         helm = {
           releaseName          = "istio-ingressgateway"
           valueFiles           = ["$values/clusters/homelab/apps/istio/values.yaml"]
-          skipSchemaValidation = true
-        }
-      },
-      {
-        repoURL        = "https://blob.istio.io/istio-release/charts"
-        chart          = "gateway"
-        path           = "."
-        targetRevision = "1.27.3"
-        helm = {
-          releaseName          = "octelium-api-ingressgateway"
-          valueFiles           = ["$values/clusters/homelab/apps/istio/octelium-api-gateway-values.yaml"]
           skipSchemaValidation = true
         }
       },

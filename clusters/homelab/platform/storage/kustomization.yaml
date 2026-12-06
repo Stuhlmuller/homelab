@@ -6,6 +6,7 @@ resources:
   - cordium-namespace.yaml
   - cordium-local-path-provisioner-application.yaml
   - nfs-subdir-external-provisioner-application.yaml
+  - qnap-pvc-canary.yaml
   - openclaw-runtime.yaml
   - multica-runtime.yaml
   - renovate-cache-local.yaml

@@ -166,6 +166,32 @@ may host user workloads and remains outside this cluster-owned routing contract.
 
 ## Current rollout dependency
 
+### December 2, 2026 — Kagent inference awaits LiteLLM rollout capacity
+
+At 08:48 UTC, Alertmanager accepted a two-minute synthetic health alert on
+the staged route from [#2171](https://github.com/Stuhlmuller/homelab/pull/2171).
+The adapter recorded 21 failed deliveries and the serving gateway recorded
+21 HTTP 401 responses on the chat endpoint. The alert expired without a
+successful firing or resolution receipt.
+
+Both ExternalSecrets reported Ready and referenced the same dedicated SSM
+parameter. Kagent reads `kagent-litellm/token`. The
+[gateway startup hook](../../clusters/homelab/apps/litellm/gateway.py) invokes
+the [native key importer](../../clusters/homelab/apps/litellm/native_keys.py)
+during application startup. The serving gateway still ran identity revision
+12. Kubernetes reported insufficient memory for revision 13 on its only
+eligible node, `acer`.
+
+At observation, the node had 15,626,920 KiB allocatable and 15,070 MiB in
+requests. The 1 GiB replacement needed another 833.34 MiB of schedulable
+memory while the existing replica served traffic. The
+[rollout capacity check](../../scripts/ci/litellm-release-check.py) also
+accounts for scheduled jobs and physical headroom. Reclaim sufficient capacity
+through a reviewed placement or hardware change, retain the serving replica
+throughout the rollout, and verify revision 13 becomes Ready. Repeat the
+[synthetic firing and resolution test](../../docs/kagent.md#argo-cd-health-alert-triage)
+before enabling production alert routing.
+
 ### October 10, 2026: Langfuse queue recovery pending
 
 Read-only follow-up found `langfuse-valkey` in CrashLoopBackOff and its worker
@@ -441,10 +467,13 @@ RollingUpdate keeps the old revision's resources: the first unreserved-to-1-GiB
 transition needs 1 GiB; future 1-GiB-to-1-GiB rollouts need 2 GiB. Existing active
 Job requests are counted once; terminating Pods, init sidecars and overhead
 retain their cost. Unknown scheduling, resize or parallel recurring behavior
-fails closed. A fresh kubelet Summary must still show a 2 GiB gateway envelope
-plus absent recurring demand, crediting only the exact serving Pod's existing
-working set (at most 1 GiB). This sampled physical margin is not a hard memory
-bound; neither gateway revision has a memory limit. The check uses existing CI
-access and withholds private metrics; a denied read fails `Terragrunt Gate`.
+fails closed. The protected plan reads fresh Node and Pod samples from the
+[Kubernetes Metrics API](https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/).
+It subtracts the Node working set from allocatable memory and requires room
+for the full 2 GiB gateway envelope and remaining recurring reservations.
+The serving Pod sample must match its current name and namespace, postdate
+its creation, and fit within 1 GiB. This sampled margin is not a hard memory
+bound. A denied or stale metrics read fails `Terragrunt Gate`; private
+metrics stay out of CI logs.
 It does not prove N-1 capacity, recover a worker or activate an extra approval
 step.

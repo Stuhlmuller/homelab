@@ -47,3 +47,18 @@ patches:
           argocd.argoproj.io/sync-wave: "-2"
       spec:
         suspend: true
+  - target:
+      group: batch
+      version: v1
+      kind: CronJob
+      name: media-postgres-restore-verification
+    patch: |-
+      apiVersion: batch/v1
+      kind: CronJob
+      metadata:
+        name: media-postgres-restore-verification
+        namespace: media
+        annotations:
+          argocd.argoproj.io/sync-wave: "-2"
+      spec:
+        suspend: true

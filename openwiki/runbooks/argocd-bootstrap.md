@@ -9,13 +9,8 @@ tags: ["runbook", "argocd", "bootstrap"]
 
 Canonical runbook: [`docs/argocd-bootstrap.md`](../../docs/argocd-bootstrap.md)
 
-The unit at `IaC/homelab/us-west-2/bootstrap/argocd` installs Argo CD and its
-CRDs, then installs the root registration Helm release from the manifests in
-`clusters/homelab/argocd/self-management`. The existing Helm release state
-address stays stable. Preserve
-the documented single-apply path, generate the explicit stack from `IaC/`
-before entering the generated unit, and keep OIDC secret material outside git.
-Emergency recovery also requires validated repository-owned desired state
-before mutation; live edits followed by backfilling are not supported.
+Generate the Terragrunt unit from `IaC/homelab/us-west-2/bootstrap`.
+One apply installs Argo CD and registers its root resources through a second
+Helm release. Use the canonical runbook for validation, Dex SSO, and recovery.
 
 See [GitOps Flow](../architecture/gitops-flow.md) and [Validation](validation.md).

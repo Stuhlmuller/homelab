@@ -78,33 +78,27 @@ class PeerTests(unittest.TestCase):
         }])
 
     def test_cloudflared_targets_only_declared_cluster_services(self):
-        egress = policy("octelium-public", "cloudflared-egress")["egress"]
+        egress = policy("public-tunnel", "cloudflared-egress")["egress"]
         gateway = next(rule for rule in egress if rule["ports"] == [
             {"protocol": "TCP", "port": 443}])
-        self.assertEqual(gateway["to"], [peer("istio-system", expression={
-            "key": "istio", "operator": "In",
-            "values": ["ingressgateway", "octelium-api-ingressgateway"],
-        })])
-        dataplane = next(rule for rule in egress if rule["ports"] == [
-            {"protocol": "TCP", "port": 8080}])
-        octelium = peer("octelium", labels={
-            "app": "octelium",
-            "octelium.com/component": "ingress-dataplane",
-            "octelium.com/component-type": "cluster",
-        })
-        self.assertEqual(dataplane["to"], [
-            octelium, peer("openwiki", labels={"app.kubernetes.io/name": "openwiki"}),
+        self.assertEqual(gateway["to"], [
+            peer("istio-system", labels={"istio": "ingressgateway"}),
+        ])
+        http_peers = [rule["to"] for rule in egress if rule["ports"] == [
+            {"protocol": "TCP", "port": 8080}]]
+        self.assertEqual(http_peers, [
+            [{"podSelector": {"matchLabels": {"app.kubernetes.io/name": "bazel-cache"}}}],
+            [peer("openwiki", labels={"app.kubernetes.io/name": "openwiki"})],
         ])
 
-        config = nested_yaml(documents(APPS / "octelium-public/configmap.yaml")[0]
+        config = nested_yaml(documents(APPS / "public-tunnel/configmap.yaml")[0]
                              ["data"]["config.yaml"])
         origins = {urlparse(route["service"]).netloc for route in config["ingress"]
                    if not route["service"].startswith("http_status:")}
         self.assertEqual(origins, {
             "istio-ingressgateway.istio-system.svc.cluster.local:443",
-            "octelium-api-ingressgateway.istio-system.svc.cluster.local:443",
-            "octelium-ingress-dataplane.octelium.svc.cluster.local:8080",
             "openwiki.openwiki.svc.cluster.local:8080",
+            "bazel-cache.public-tunnel.svc.cluster.local:8080",
         })
         self.assertEqual([route for route in config["ingress"]
                           if route.get("hostname") == "openwiki.stinkyboi.com"], [{
@@ -113,16 +107,62 @@ class PeerTests(unittest.TestCase):
         }])
         self.assertEqual(len([rule for rule in egress if rule["ports"] == [
             {"protocol": "TCP", "port": 443}]]), 1)
-        self.assertEqual(len([rule for rule in egress if rule["ports"] == [
-            {"protocol": "TCP", "port": 8080}]]), 1)
         self.assertEqual(documents(APPS / "istio/tailnet-gateway.yaml")[0]
                          ["spec"]["selector"], {"istio": "ingressgateway"})
-        self.assertEqual(documents(APPS / "istio/octelium-api-gateway-values.yaml")[0]
-                         ["labels"]["istio"], "octelium-api-ingressgateway")
-        emergency = documents(APPS / "octelium-enterprise/emergency-dataplane.yaml")[0]
-        self.assertEqual({key: emergency["spec"]["template"]["metadata"]["labels"][key]
-                          for key in octelium["podSelector"]["matchLabels"]},
-                         octelium["podSelector"]["matchLabels"])
+
+    def test_openwiki_allows_only_the_declared_tunnel_peers(self):
+        incoming = policy("openwiki", "openwiki")["ingress"]
+        self.assertEqual(incoming, [{
+            "from": [peer(namespace, labels={
+                "app.kubernetes.io/name": "cloudflared",
+                "app.kubernetes.io/part-of": namespace,
+            }) for namespace in ("octelium-public", "public-tunnel")],
+            "ports": [{"protocol": "TCP", "port": 8080}],
+        }])
+        outgoing = policy("public-tunnel", "cloudflared-egress")["egress"]
+        wiki_namespace = peer("openwiki")["namespaceSelector"]
+        self.assertEqual([rule for rule in outgoing if any(
+            item.get("namespaceSelector") == wiki_namespace for item in rule["to"]
+        )], [{
+            "to": [peer("openwiki", labels={"app.kubernetes.io/name": "openwiki"})],
+            "ports": [{"protocol": "TCP", "port": 8080}],
+        }])
+
+    def test_bazel_cache_public_boundary(self):
+        config = nested_yaml(documents(APPS / "public-tunnel/configmap.yaml")[0]
+                             ["data"]["config.yaml"])
+        host = "bazel-cache.stinkyboi.com"
+        self.assertEqual([route for route in config["ingress"]
+                          if route.get("hostname") == host], [{
+            "hostname": host,
+            "path": "^/(ac|cas)/[a-f0-9]{64}$",
+            "service": "http://bazel-cache.public-tunnel.svc.cluster.local:8080",
+        }, {"hostname": host, "service": "http_status:404"}])
+        resources = {item["kind"]: item["spec"] for item in
+                     documents(APPS / "public-tunnel/bazel-cache/resources.yaml")}
+        self.assertEqual(resources["NetworkPolicy"]["ingress"], [{
+            "from": [peer("octelium-public", labels={
+                "app.kubernetes.io/name": "cloudflared",
+                "app.kubernetes.io/part-of": "octelium-public",
+            })],
+            "ports": [{"port": 8080, "protocol": "TCP"}],
+        }])
+        pod = resources["Deployment"]["template"]["spec"]
+        self.assertFalse(pod["automountServiceAccountToken"])
+        self.assertEqual(pod["containers"][0]["args"], [
+            "--dir=/data", "--max_size=2", "--http_address=0.0.0.0:8080",
+            "--grpc_address=none", "--profile_address=none", "--htpasswd_file=/auth/htpasswd",
+            "--allow_unauthenticated_reads",
+        ])
+        self.assertEqual(resources["ExternalSecret"]["data"], [{
+            "secretKey": "writerPassword",
+            "remoteRef": {
+                "key": "/homelab/public-tunnel/bazel-cache-writer-password",
+                "conversionStrategy": "Default",
+                "decodingStrategy": "None",
+                "metadataPolicy": "None",
+            },
+        }])
 
     def test_harbor_metrics_accept_only_prometheus(self):
         monitor = peer("monitoring", labels={"app.kubernetes.io/name": "prometheus"})

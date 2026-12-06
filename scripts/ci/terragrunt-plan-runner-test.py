@@ -29,7 +29,12 @@ prepare_terragrunt_filter_base() {
   TERRAGRUNT_EFFECTIVE_FILTER_HEAD_REF=fixture-head
 }
 terragrunt_generate_stack() { :; }
-terragrunt_deleted_unit_paths() { :; }
+terragrunt_deleted_unit_paths() { printf '%s\\n' "${FIXTURE_DELETED_UNIT:-}"; }
+terragrunt_deleted_unit_source() { printf '%s\\n' 'IaC/homelab/us-west-2/apps/old/argocd'; }
+terragrunt_create_deleted_unit_destroy_stack() {
+  mkdir -p "$1/$2"
+  touch "$1/$2/terragrunt.hcl"
+}
 terragrunt_affected_units() { printf '%s\n' "$FIXTURE_SELECTED"; }
 terragrunt_unit_affected() { grep -Fxq "$1" <<<"$2"; }
 terragrunt_active_unit_affected() { [[ -f "$1/terragrunt.hcl" ]] && terragrunt_unit_affected "$1" "$2"; }
@@ -55,6 +60,11 @@ with open(os.environ["FIXTURE_LOG"], "a") as log:
     log.write(json.dumps({"tool": "terragrunt", "args": args}) + "\\n")
 if "show" in args:
     print(Path(args[-1]).read_text())
+    sys.exit(int(os.environ.get("FIXTURE_SHOW_EXIT", "0")))
+elif "init" in args:
+    pass
+elif "state" in args:
+    print("helm_release.retained")
 elif "plan" in args:
     if "run" in args:
         filters = [args[i + 1] for i, arg in enumerate(args) if arg == "--filter"]
@@ -93,6 +103,7 @@ sys.exit(int(os.environ.get("FIXTURE_POLICY_EXIT", "0")))
         self.environment.update({
             "PATH": f"{self.bin}{os.pathsep}{os.environ['PATH']}",
             "FIXTURE_LOG": str(self.root / "calls.jsonl"),
+            "RUNNER_TEMP": str(self.root),
             "TG_PROVIDER_CACHE_DIR": str(self.root / "providers"),
         })
 
@@ -138,6 +149,26 @@ sys.exit(int(os.environ.get("FIXTURE_POLICY_EXIT", "0")))
         result, calls = self.run_plan(["apps/one/argocd"], FIXTURE_MISSING_PLAN="true")
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertFalse(any(call["tool"] == "conftest" for call in calls))
+
+    def test_retired_unit_with_state_requires_saved_plan_json_before_policy(self):
+        retired = "IaC/live/argocd-apps/old"
+        for missing, show_exit in (("true", "0"), ("false", "12"), ("false", "0")):
+            with self.subTest(missing=missing, show_exit=show_exit):
+                (self.root / "calls.jsonl").unlink(missing_ok=True)
+                result, calls = self.run_plan(
+                    ["apps/old/argocd"], FIXTURE_DELETED_UNIT=retired,
+                    FIXTURE_MISSING_PLAN=missing, FIXTURE_SHOW_EXIT=show_exit,
+                )
+                self.assertTrue(any("-destroy" in call.get("args", []) for call in calls))
+                if missing == "true" or show_exit != "0":
+                    self.assertNotEqual(result.returncode, 0, result.stdout)
+                    self.assertIn(f"Unable to render saved destroy plan for {retired}", result.stderr)
+                    self.assertFalse(any(call["tool"] == "conftest" for call in calls))
+                else:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    policy = next(call for call in calls if call["tool"] == "conftest")
+                    self.assertEqual(policy["contents"], [{"fixture_unit": "."}])
+                self.assertEqual(list(self.root.glob("terragrunt-deleted-plan.*")), [])
 
     def test_selected_azuread_requires_credentials_even_when_old_scope_is_empty(self):
         result, calls = self.run_plan(["apps/one/azuread"])

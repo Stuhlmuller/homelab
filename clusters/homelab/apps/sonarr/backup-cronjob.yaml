@@ -31,9 +31,9 @@ spec:
             kubernetes.io/hostname: zimaboard-0
           restartPolicy: Never
           securityContext:
-            runAsGroup: 1000
+            runAsGroup: 65534
             runAsNonRoot: true
-            runAsUser: 1000
+            runAsUser: 65534
             seccompProfile:
               type: RuntimeDefault
           containers:
@@ -51,7 +51,8 @@ spec:
                   complete="${backup_root}/${timestamp}.tar.gz"
                   mkdir -p "$backup_root"
 
-                  tar -czf "$partial" -C /config .
+                  test -s /config/active/config.xml
+                  tar -czf "$partial" -C /config/active .
                   tar -tzf "$partial" >/dev/null
                   tar -xOzf "$partial" ./config.xml >"$extracted"
                   if [ ! -s "$extracted" ] || \
@@ -85,15 +86,15 @@ spec:
                     - ALL
                 readOnlyRootFilesystem: true
               volumeMounts:
-                - name: local-config
+                - name: active-config
                   mountPath: /config
                   readOnly: true
                 - name: backup-config
                   mountPath: /backup
           volumes:
-            - name: local-config
+            - name: active-config
               persistentVolumeClaim:
-                claimName: sonarr-config-local
+                claimName: sonarr-config-qnap
                 readOnly: true
             - name: backup-config
               persistentVolumeClaim:

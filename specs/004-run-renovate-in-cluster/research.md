@@ -39,7 +39,7 @@
 
 **Decision**: Add placeholder App issuer-ID/private-key parameters under /homelab/renovate in the SSM catalog, then a reviewed, one-shot protected workflow in Stuhlmuller/renovate that reads its existing GitHub Actions secrets and writes only those exact parameters through a narrowly scoped AWS OIDC role. The existing workflow supplies the value named RENOVATE_APP_ID to a client-id input, so verify its actual issuer type without exposing the value. Add the role/trust in homelab IaC first; remove temporary write access after verified ExternalSecret readiness. Never print, download, or commit the key.
 
-**Rationale**: GitHub Actions secrets cannot be read back through the API. The current workflow already consumes the key, and homelab has [fixed-target credential workflows](../../.github/workflows/cordium-runner-credentials.yml) and [SSM/ExternalSecret contracts](../../docs/secrets-aws-ssm.md). This preserves the existing App and keeps the transfer represented in reviewed code.
+**Rationale**: GitHub Actions secrets cannot be read back through the API. The current workflow already consumes the key, and homelab has [fixed-target credential workflows](https://github.com/Stuhlmuller/homelab/blob/68b342bb8517dfb4fdfdc0384456499b051c7921/.github/workflows/cordium-runner-credentials.yml) and [SSM/ExternalSecret contracts](../../docs/secrets-aws-ssm.md). This preserves the existing App and keeps the transfer represented in reviewed code.
 
 **Alternatives considered**: Manual AWS/GitHub console changes violate repository rules. A new App requires a broader identity migration. Copying a secret through logs or artifacts is unsafe.
 

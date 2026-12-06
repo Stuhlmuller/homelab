@@ -46,6 +46,14 @@ class Retirement(unittest.TestCase):
         with patch.object(retire.native, "run", side_effect=subprocess.CalledProcessError(1, "git")), self.assertRaises(subprocess.CalledProcessError):
             retire.removed_service("removed", "a" * 40)
 
+    def test_archived_readme_is_bound_to_the_exact_kiali_retirement(self):
+        removal = "438de0c76d7a71f7a71cebba905eb5c502bb84c8"
+        self.assertEqual(retire.owner_readme_revision("kiali.homelab", removal),
+                         "0b2333c3c6ba375e3a38ba388e3fae50db661f79^")
+        self.assertEqual(retire.owner_readme_revision("other.homelab", removal), removal + "^")
+        other = "a" * 40
+        self.assertEqual(retire.owner_readme_revision("kiali.homelab", other), other + "^")
+
     def test_live_retirement_is_exact_and_fail_closed(self):
         self.live_retirement(False)
         self.live_retirement(True)

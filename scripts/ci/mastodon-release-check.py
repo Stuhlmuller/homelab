@@ -69,6 +69,11 @@ def failures(application, cronjob, jobs, now):
     status = application.get("status", {})
     if status.get("sync", {}).get("status") != "Synced" or status.get("health", {}).get("status") != "Healthy":
         errors.append(BASELINE_UNHEALTHY)
+    return errors + recovery_failures(cronjob, jobs, now)
+
+
+def recovery_failures(cronjob, jobs, now):
+    errors = []
     if cronjob.get("spec", {}).get("suspend", False):
         errors.append("scheduled database backup is suspended")
     backups = [job for job in jobs if any(

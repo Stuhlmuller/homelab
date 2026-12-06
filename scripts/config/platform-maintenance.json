@@ -97,8 +97,8 @@
       "kubelet": "ghcr.io/siderolabs/kubelet:v1.35.9@sha256:40c4200b8163a952bbde447febd9822cb986b70ec785f39c4cfcb8e377b05b55"
     },
     "offlineRenderPatches": {
-      "controlPlane": ".talos/patches/kubernetes-1.35.9.yaml",
-      "worker": ".talos/patches/worker-kubernetes-1.35.9.yaml"
+      "controlPlane": "clusters/homelab/talos/patches/kubernetes-1.35.9.yaml",
+      "worker": "clusters/homelab/talos/patches/worker-kubernetes-1.35.9.yaml"
     }
   },
   "nodeOrder": [

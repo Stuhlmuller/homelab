@@ -1,4 +1,4 @@
-"""Validate the reviewed Octelium image rewrite catalog and admission decisions."""
+"""Validate the reviewed image rewrite catalog and admission decisions."""
 import base64
 import importlib.util
 import json
@@ -52,6 +52,7 @@ assert check({"containers": short, "ephemeralContainers": short}, subresource="e
 assert check({"containers": target}) == []
 check({"containers": "harbor.stinkyboi.com/homelab/custom@sha256:" + "a" * 64}, allowed=False)
 check({"containers": "unreviewed.example/app:1"}, allowed=False)
+check({"containers": "ghcr.io/octelium/octelium:0.35.0"}, allowed=False)
 check({"initContainers": short + "@sha256:" + "0" * 64}, allowed=False)
 litellm = next(item["source"] for item in selected["images"]
                if item["source"].startswith("ghcr.io/berriai/litellm-database@"))

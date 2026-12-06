@@ -144,7 +144,6 @@ def validate(catalog, root=ROOT, live_names=()):
             "platform-network-policy-canary": "clusters/homelab/platform/network-policy/canary/kustomization.yaml",
             "live": "specs/20261116-210437-uptime-kuma/catalog-evidence.md",
             "argocd-self-management": "clusters/homelab/argocd/self-management/application.yaml",
-            "cordium-bootstrap": "clusters/homelab/apps/cordium/cordium-bootstrap-application.yaml",
             "cordium-local-path-provisioner": "clusters/homelab/platform/storage/cordium-local-path-provisioner-application.yaml",
             "nfs-subdir-external-provisioner": "clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml",
         }

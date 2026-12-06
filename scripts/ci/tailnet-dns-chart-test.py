@@ -31,6 +31,7 @@ class ChartContractTest(unittest.TestCase):
             catalog = Path(tmp) / "catalog.json"
             catalog.write_text(json.dumps({"charts": [{"chart": "k8s-gateway", "version": "4.0.0",
                                                      "repository": "codeberg.org/k8s-gateway/charts",
+                                                     "oci_digest": CONTRACT.CHART_OCI_DIGEST,
                                                      "sha256": "0" * 64}]}))
             with patch.object(CONTRACT, "CHART_CATALOG", catalog), \
                     patch.object(CONTRACT.subprocess, "run") as run:

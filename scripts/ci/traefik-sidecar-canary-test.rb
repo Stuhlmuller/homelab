@@ -74,9 +74,15 @@ check(token_sources.any? { |source| source.key?("serviceAccountToken") }, "expli
 check(!objects.any? { |item| item["kind"] == "Secret" }, "Argo must not own mutable Tailscale state")
 route_map = objects.find { |item| item["kind"] == "ConfigMap" && item.dig("metadata", "name") == "traefik-sidecar-canary-routes" }
 check(route_map, "canary route ConfigMap missing")
+live = "clusters/homelab/apps/traefik"
+live_render, live_stderr, live_status = Open3.capture3("kubectl", "kustomize", live, chdir: root)
+check(live_status.success?, "live Traefik Kustomize render failed: #{live_stderr}")
+live_route_map = YAML.load_stream(live_render).find { |item| item["kind"] == "ConfigMap" && item.dig("metadata", "name") == "traefik-routes" }
+check(live_route_map, "live route ConfigMap missing")
 %w[routes.yaml tls.yaml].each do |file|
-  source = File.binread(File.join(root, canary, file))
-  check(source == File.binread(File.join(root, "clusters/homelab/apps/traefik", file)), "canary #{file} drifted from live route source")
+  source = File.binread(File.join(root, live, "route-config", file))
+  check(File.binread(File.join(root, live, file)) == source, "existing #{file} path differs from shared source")
+  check(live_route_map.fetch("data").fetch(file) == source, "rendered live #{file} differs from source")
   check(route_map.fetch("data").fetch(file) == source, "rendered canary #{file} differs from source")
 end
 check(spec.fetch("volumes").find { |v| v["name"] == "dynamic" }.fetch("projected").fetch("sources").first.fetch("configMap").fetch("name") == "traefik-sidecar-canary-routes", "canary mounts live route ConfigMap")

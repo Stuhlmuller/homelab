@@ -1,6 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+[[ $# -eq 0 || ( $# -eq 1 && $1 == --source-only ) ]]
+stack=IaC/homelab/us-west-2/apps/harbor/stack.hcl
+harbor_values_ref="\$values/clusters/homelab/apps/harbor"
+base_values="[\"$harbor_values_ref/values.yaml\"]"
+fenced_values="[\"$harbor_values_ref/values.yaml\", \"$harbor_values_ref/maintenance-fence.values.yaml\"]"
+active_values="$(sed -nE 's/^[[:space:]]*valueFiles[[:space:]]*=[[:space:]]*(.*)$/\1/p' "$stack")"
+active_components="$(sed -nE 's/^[[:space:]]*components[[:space:]]*=[[:space:]]*(.*)$/\1/p' "$stack")"
+if ! { [[ "$active_values" == "$base_values" && -z "$active_components" ]] ||
+  [[ "$active_values" == "$fenced_values" && "$active_components" == '["maintenance-fence"]' ]]; }; then
+  echo 'Harbor maintenance must select the fenced Helm values and Kustomize component together.' >&2
+  exit 1
+fi
+[[ "${1:-}" != --source-only ]] || exit 0
+
 rendered_dir="$(mktemp -d)"
 trap 'rm -rf -- "$rendered_dir"' EXIT
 helm pull harbor --repo https://helm.goharbor.io --version 1.19.2 --destination "$rendered_dir"
@@ -17,3 +31,17 @@ cmp "$rendered_dir/first.yaml" "$rendered_dir/second.yaml"
 conftest test --policy policy "$rendered_dir/first.yaml" "$rendered_dir/resources.yaml"
 yq ea -o=json -I=0 '[.]' "$rendered_dir/first.yaml" "$rendered_dir/resources.yaml" |
   python3 -I scripts/ci/harbor-render-check.py
+
+helm template harbor "$rendered_dir/harbor-1.19.2.tgz" --namespace harbor \
+  --values clusters/homelab/apps/harbor/values.yaml \
+  --values clusters/homelab/apps/harbor/maintenance-fence.values.yaml >"$rendered_dir/fenced-chart.yaml"
+cp -R clusters/homelab/apps/harbor "$rendered_dir/fenced"
+yq -i '.components = ["maintenance-fence"]' "$rendered_dir/fenced/kustomization.yaml"
+{
+  kubectl kustomize "$rendered_dir/fenced"
+  printf '\n---\n'
+  cat clusters/homelab/apps/harbor/signing-job.yaml
+} >"$rendered_dir/fenced-resources.yaml"
+conftest test --policy policy "$rendered_dir/fenced-chart.yaml" "$rendered_dir/fenced-resources.yaml"
+yq ea -o=json -I=0 '[.]' "$rendered_dir/fenced-chart.yaml" "$rendered_dir/fenced-resources.yaml" |
+  python3 -I scripts/ci/harbor-render-check.py --maintenance-fence

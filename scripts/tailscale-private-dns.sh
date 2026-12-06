@@ -28,7 +28,10 @@ USAGE
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --retire-private) retire_private="true"; shift ;;
+    --retire-private)
+      [[ "$retire_private" == "false" ]] || { echo 'error: select exactly one retirement scope' >&2; exit 2; }
+      retire_private="true"
+      shift ;;
     --dry-run) dry_run="true"; shift ;;
     --execute) dry_run="false"; shift ;;
     --expected-sha) expected_sha="${2:?Missing expected SHA}"; shift 2 ;;
@@ -67,7 +70,8 @@ else
   "${preflight[@]}" >/dev/null
 fi
 
-cloudflare_token="$(aws ssm get-parameter --region "$aws_region" --name "$token_parameter" \
+cloudflare_token="$(AWS_IGNORE_CONFIGURED_ENDPOINT_URLS=true AWS_PAGER='' \
+  aws ssm get-parameter --region "$aws_region" --name "$token_parameter" \
   --with-decryption --query Parameter.Value --output text)"
 
 cf_api() {
@@ -76,9 +80,11 @@ cf_api() {
   local data="${3:-}"
   local response
   local -a curl_args=(
+    --disable
     -fsS
     -X "$method"
-    -H "Authorization: Bearer ${cloudflare_token}"
+    --proto '=https'
+    --header @-
     -H "Content-Type: application/json"
   )
 
@@ -86,7 +92,8 @@ cf_api() {
     curl_args+=(--data "$data")
   fi
 
-  if ! response="$(curl "${curl_args[@]}" "https://api.cloudflare.com/client/v4${path}")"; then
+  if ! response="$(printf 'Authorization: Bearer %s\n' "$cloudflare_token" |
+    curl "${curl_args[@]}" "https://api.cloudflare.com/client/v4${path}")"; then
     echo "error: Cloudflare API transport failed for ${method} ${path}" >&2
     return 1
   fi
