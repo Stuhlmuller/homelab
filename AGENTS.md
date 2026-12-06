@@ -79,6 +79,9 @@ boundaries when adding or moving files:
   `.talos/` path holds private operator configuration when needed.
 - Kubernetes app and cluster directories own manifests, Helm values, Kustomize
   overlays, GitOps resources, and namespace-scoped configuration.
+- [`projects/`](projects/README.md) owns new custom application and service
+  source code, including its tests. Use one subdirectory per project.
+- `builds/` owns image build recipes.
 - Infrastructure-as-code directories own OpenTofu modules, Terragrunt stacks,
   Terragrunt includes, generated backend/provider configuration, and cloud or
   external dependencies such as DNS, object storage, IAM, and state backends.
