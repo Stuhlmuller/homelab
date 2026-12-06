@@ -190,3 +190,9 @@ IaC/homelab/**/terragrunt.values *.hcl
 /clusters/homelab/apps/prometheus/octelium-proxy-prometheusrules.yaml
 /scripts/ci/octelium-proxy-alert-check.sh
 /scripts/ci/fixtures/octelium-proxy-alerts/
+
+# Retired image promotion workflow helpers
+/scripts/ci/image-automation-alert.py
+/scripts/ci/image-automation-alert-test.py
+/scripts/ci/image-automation-promote.py
+/scripts/ci/image-automation-promote-test.py
