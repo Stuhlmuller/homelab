@@ -464,9 +464,7 @@ for capacity and resume checks.
 The current stateful set includes AFFiNE with PostgreSQL/pgvector, ephemeral
 Redis, blob storage, and config state; Prometheus, Grafana, Deluge, Dispatcharr
 with dedicated PostgreSQL, media-postgres, Multica with pgvector PostgreSQL and
-backend upload PVCs, n8n-postgres, octelium-storage PostgreSQL/Redis, Octelium
-Enterprise package stores (`octelium-rscstore`, `octelium-logstore`,
-`octelium-metricstore`), Prowlarr, Radarr, Sonarr, LiteLLM, n8n,
+backend upload PVCs, n8n-postgres, Prowlarr, Radarr, Sonarr, LiteLLM, n8n,
 and NOFX SQLite state. The stopped legacy OpenClaw keeps configuration and
 workspace on its retained NAS claim, while its global state, per-agent SQLite
 databases, and native Codex home remain on `openclaw-runtime-local` on
@@ -691,7 +689,9 @@ inspector. The archived [capture design](https://github.com/Stuhlmuller/homelab/
 describes the former writer fence. The shared backup tooling and its
 [archive verifier](../../scripts/octelium-rscstore-capture.py) can still
 validate retained receipts and prove isolated extraction of exact S3 versions.
-The retired PostgreSQL backup and its NFS data remain available for recovery.
+For historical PostgreSQL and resource-store data, confirm the archive and
+its recorded versions before using the
+[retained archive procedure](../../docs/application-recovery.md#retained-octelium-archives).
 
 The separate operator `octelium-rscstore-backup` unit retires the dedicated
 GitHub OIDC publisher after capture work ends. The saved plan revokes its trust
@@ -785,44 +785,12 @@ The active `media-postgres-local` StatefulSet mounts only local storage. The
 a logical restore. See [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/media-postgres/README.md) for the
 failure mode and operator response.
 
-`octelium-postgres` keeps the 30-minute startup window but uses a 90-second
-runtime liveness window. Its readiness and liveness checks execute `SELECT 1`,
-preventing a server that accepts connections but cannot execute queries from
-remaining falsely healthy. It is pinned to `zimaboard-1` to avoid the worst
-observed NFS client path, but QNAP NFS remains a database availability risk.
-Its availability is required for Octelium service publication, including the
-CI Kubernetes API tunnel. A daily CronJob writes PostgreSQL globals without
-password hashes, a custom-format database dump, and checksums to the separate
-retained `octelium-postgres-backup` NFS claim. It verifies the dump before
-atomic publication and retains 14 days. This is a logical recovery checkpoint,
-not an off-NAS backup. The proposed restore drill lives in
-the separate `octelium-storage/restore-drill-candidate/` kustomization, excluded
-from the live application and additionally suspended. It declares
-a daily 04:45 UTC schedule after the backup's full late-start/runtime window and
-requires the newest complete PostgreSQL set to be from the current UTC day. It restores
-into disposable local scratch using the custom archive's database creation
-metadata, preserving encoding, collation, character classification, and owner;
-the bootstrap cluster's C locale does not replace the source locale. It
-checks resource identities, encrypted-resource key references, and index validity.
-It mounts only the backup claim read-only, injects no production credentials or
-live Kubernetes Secrets, and has a 30-minute deadline. The backup itself contains
-sensitive material. Restore processes discard the original container log handles
-before archive processing; exit status reports completion, while stage and
-database diagnostics stay in disposable scratch. The direct entry point and
-private PID namespace must not acquire a console-bearing wrapper or peer that
-archive-triggered programs could reach through `/proc`.
-A Unix-only PostgreSQL listener does not block outbound
-traffic or other processes, and the current Flannel deployment does not enforce
-the declared NetworkPolicies; see [Runtime Isolation](../runbooks/runtime-isolation.md). **Activation
-requires a reviewed, enforced no-network boundary for all restore processes and
-children, with negative tests under the exact runtime profile before real backup
-material is loaded.** The application README defines that gate; manifest checks
-prove declarations only. Scheduled live success and production application
-recovery remain additional acceptance gates; Redis and Enterprise package-store
-recovery are outside this PostgreSQL drill.
-Grafana's shared backup-staleness rule includes this CronJob alongside the four
-media backup jobs and the isolated PostgreSQL restore drill: warn after 30 hours
-without success, including an established job that has never succeeded. The legacy rule UID is preserved during expansion.
+The former `octelium-postgres` CronJob wrote password-free role globals, a
+custom-format dump and checksums to retained QNAP storage.
+The [archived PostgreSQL restore design](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/openwiki/architecture/storage-and-state.md)
+records the probe settings, backup schedule and isolated restore candidate.
+The current procedure for approved historical data is
+[Retained Octelium archives](../../docs/application-recovery.md#retained-octelium-archives).
 
 Multica uses the standard `nfs-default` class for its dedicated pgvector
 PostgreSQL data and backend uploads. Treat those claims as a matched recovery
@@ -942,7 +910,6 @@ failures so stale catalog state cannot trigger a silent redownload.
 - `clusters/homelab/apps/sonarr/local-storage.yaml`
 - `clusters/homelab/apps/media-postgres`
 - `clusters/homelab/apps/media-postgres-recovery`
-- `clusters/homelab/apps/octelium-storage`
 - `clusters/homelab/apps/radarr/media-storage.yaml`
 - `clusters/homelab/apps/sonarr/media-storage.yaml`
 - `IaC/homelab/us-west-2/apps/platform-storage/argocd`
@@ -1083,10 +1050,12 @@ and seven-day migration acceptance remain separate.
 [Application recovery](../../docs/application-recovery.md) owns the source inventory,
 proposed RPO/RTO, private secret dependencies, version-specific S3 publication,
 paired capture contract, synthetic fixtures, and retention.
-Octelium/media source dumps remain on QNAP. The shared S3 destination and manual
-publication commands support independent recovery. The
-publisher never expires retained data. AFFiNE/Multica adapters require a reviewed
-writer fence; they do not automate capture. Other workload gaps remain explicit.
+Media PostgreSQL continues to write logical dumps to QNAP. The shared S3
+destination and manual publication commands support independent recovery.
+The publisher preserves retained data. AFFiNE and Multica adapters require a
+reviewed writer fence. See the
+[retained archive procedure](../../docs/application-recovery.md#retained-octelium-archives)
+for authorized historical Octelium retrieval.
 Operator-managed independent backups are unverified. Real-data drills require
 HOME-3 containment and separate approval.
 No operational RPO/RTO or application recovery is proven by synthetic tests.

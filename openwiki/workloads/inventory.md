@@ -743,9 +743,10 @@ and any later `Deny` promotion require separate acceptance.
 
 [Application recovery](../../docs/application-recovery.md) records per-workload durable
 data, proposed loss/time budgets and remaining capture/secret gaps. Publication
-adapters cover complete Octelium/media logical sets and fenced AFFiNE/Multica
-DB/blob bundles, but only the existing Octelium/media jobs currently declare
-automatic capture. The off-NAS publisher is a manual recovery tool.
+adapters cover media PostgreSQL logical sets and fenced AFFiNE and Multica
+database and blob bundles. The media PostgreSQL job captures automatically.
+The off-NAS publisher is a manual recovery tool. Retired Octelium workloads
+have a separate [historical archive procedure](../../docs/application-recovery.md#retained-octelium-archives).
 No new recovery coverage is claimed for runtime OAuth/PAT state, Langfuse, Harbor,
 n8n, NOFX or monitoring. Acceptance requires independent retrieval and isolated
 application behavior, not only a checksum or successful backup Job.
