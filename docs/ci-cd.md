@@ -69,7 +69,7 @@ prose does not change pipeline behavior.
   Argo CD Application registrations, and Kubernetes secret materialization.
   They compare against the latest successful historical push apply or full
   dispatch so failed or deferred changes remain in the next affected range;
-  targeted Argo reconciliations never advance that checkpoint.
+  scoped dispatches leave that checkpoint in place.
   A standard apply that targets an Argo CD Application can reuse successful
   offline Nix tests from a trusted push to the same main SHA. Full,
   retirement, existing-Application reconciliation, state repair, and backup
@@ -280,8 +280,9 @@ checks remain fresh.
 - Pull request plans and full production applies discover changed units with
   `--filter-affected`. Pull request plans compare against the merge base of the
   PR checkout and the target branch. Production applies use the latest successful historical push apply
-  or dispatch whose run name starts with `Full @` as the checkpoint; targeted
-  dispatches use `Targeted <app> @ <sha>` and never advance it. A targeted Argo
+  or `Full apply @ <sha>` dispatch as the checkpoint. A historical `Full @ <sha>`
+  dispatch qualifies only when its workflow revision predates the
+  `existing_argocd_only` option. A targeted Argo
   dispatch instead plans and applies its exact named unit regardless of the
   affected range, then exits before unrelated phases. The Langfuse target first
   reconciles the entire shared SSM unit and Langfuse S3 through their existing
@@ -299,9 +300,10 @@ checks remain fresh.
   fails closed because it cannot safely infer which removed units need
   retirement.
 - For a layout-only reconciliation, `existing_argocd_only=true` selects only
-  Argo CD Applications already registered live. The saved-plan gate rejects
-  any creation in that selection; new registrations still require their
-  separately reviewed targeted dispatch and prerequisites.
+  Argo CD Applications already registered live. GitHub names this run
+  `Existing Argo CD @ <sha>`. Both this mode and a full apply reject plans
+  that create an Application. Use a separately reviewed targeted dispatch
+  after its prerequisites pass, then rerun the full apply for the current SHA.
 - Deleted-unit detection compares the last successful full apply SHA with the
   verified head. It covers the historical `IaC/bootstrap` and `IaC/live` state
   paths, including generated units, and excludes catalog templates and

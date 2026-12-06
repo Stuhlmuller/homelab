@@ -32,7 +32,12 @@ on:
         default: false
         type: boolean
 
-run-name: ${{ inputs.application_backup_storage && format('Backup storage @ {0}', github.sha) || inputs.retire_argocd_app != '' && format('Retire {0} @ {1}', inputs.retire_argocd_app, github.sha) || inputs.argocd_app == '' && format('Full @ {0}', github.sha) || format('Targeted {0} @ {1}', inputs.argocd_app, github.sha) }}
+run-name: >-
+  ${{ inputs.application_backup_storage && format('Backup storage @ {0}', github.sha) ||
+  inputs.retire_argocd_app != '' && format('Retire {0} @ {1}', inputs.retire_argocd_app, github.sha) ||
+  inputs.existing_argocd_only && format('Existing Argo CD @ {0}', github.sha) ||
+  inputs.argocd_app == '' && format('Full apply @ {0}', github.sha) ||
+  format('Targeted {0} @ {1}', inputs.argocd_app, github.sha) }}
 
 permissions: {}
 
@@ -86,13 +91,33 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          base_sha="$(
+          candidates="$(
             gh api --paginate --slurp \
               "repos/${GITHUB_REPOSITORY}/actions/workflows/terragrunt-apply.yml/runs?branch=main&status=success&per_page=100" |
-              jq -er '[.[].workflow_runs[] | select(.event == "push" or (.event == "workflow_dispatch" and (.display_title | startswith("Full @ "))))] | max_by(.run_number) | .head_sha'
+              jq -r '
+                [.[].workflow_runs[] | select(
+                  .path == ".github/workflows/terragrunt-apply.yml" and .head_branch == "main" and
+                  .status == "completed" and .conclusion == "success" and
+                  (.head_sha | test("^[0-9a-f]{40}$")) and
+                  (.event == "push" or (.event == "workflow_dispatch" and
+                    (.display_title == "Full apply @ \(.head_sha)" or .display_title == "Full @ \(.head_sha)")))
+                )] | sort_by(.run_number) | reverse[] |
+                  [.head_sha, (.event == "workflow_dispatch" and .display_title == "Full @ \(.head_sha)")] | @tsv
+              '
           )"
-          git merge-base --is-ancestor "${base_sha}" "$GITHUB_SHA"
-          printf 'APPLY_BASE_SHA=%s\n' "${base_sha}" >>"${GITHUB_ENV}"
+          while IFS=$'\t' read -r sha legacy; do
+            [[ -n "$sha" ]] || continue
+            git merge-base --is-ancestor "$sha" "$GITHUB_SHA"
+            if [[ "$legacy" == true ]]; then
+              # The former title covered both scopes once this input existed.
+              workflow_at_run="$(git show "$sha:.github/workflows/terragrunt-apply.yml")"
+              [[ "$workflow_at_run" != *existing_argocd_only* ]] || continue
+            fi
+            printf 'APPLY_BASE_SHA=%s\n' "$sha" >>"$GITHUB_ENV"
+            exit 0
+          done <<<"$candidates"
+          echo '::error::No confirmed successful full apply checkpoint was found.' >&2
+          exit 1
 
       - name: Install Nix
         uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
@@ -101,7 +126,7 @@ jobs:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Join Tailnet as Terragrunt Apply
-        uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4
+        uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4.2.0
         with:
           oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
           audience: https://github.com/Stuhlmuller/homelab/tailscale/apply

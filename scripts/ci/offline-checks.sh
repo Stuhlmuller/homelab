@@ -1032,7 +1032,7 @@ done <<'EOF'
 .github/workflows/mastodon-smtp-credential.yml 0d3bf6ba80b1bcb721445ee427870ca60ab95df62cadce967f328e32d92d0faf
 .github/workflows/n8n-paired-checkpoint.yml ee8f8b232f82080498ac89c5df87160520672ead63c49c217a7d8aab610cea22
 .github/workflows/release.yml a409bab29dfef722cf3bf76cb0f379f4927c3875e6923ea1c0d9b65dbb76b95a
-.github/workflows/terragrunt-apply.yml 9de981cf33e0ebaa8b5608e7de1063b85e2fc4a409e138bd2c2b1cbc081fffc7
+.github/workflows/terragrunt-apply.yml 957db85b9d4fcb3a2467992e89467e15a451362cb9d2754be88b3c3ff8fbaa9c
 .github/workflows/terragrunt-plan.yml 9410915ce9ed07c3927dc6f4c4095f49669526a96ef99ae28a1fdf41cd6583f7
 .github/workflows/validate.yml b00c6505b8ed11f4e3140533959caf694f43ae6842ecba4858a1756d3d2d7538
 EOF
@@ -1199,7 +1199,8 @@ yq -o=json '.' .github/workflows/terragrunt-apply.yml |
     (.concurrency == null) and
     (.on | keys) == ["workflow_dispatch"] and
     (.jobs | keys) == ["static-policy", "terragrunt-apply"] and
-    (."run-name" | contains("Full @ {0}") and contains("Targeted {0} @ {1}") and contains("Backup storage @ {0}") and contains("Retire {0} @ {1}")) and
+    (."run-name" | contains("inputs.existing_argocd_only && format(\u0027Existing Argo CD @ {0}\u0027, github.sha) || inputs.argocd_app == \u0027\u0027 && format(\u0027Full apply @ {0}\u0027, github.sha)") and
+      contains("Targeted {0} @ {1}") and contains("Backup storage @ {0}") and contains("Retire {0} @ {1}")) and
     .on.workflow_dispatch.inputs.retire_argocd_app == {
       "description": "Optional exact deleted Argo CD Application unit to retire",
       "required": false,
@@ -1266,8 +1267,9 @@ yq -o=json '.' .github/workflows/terragrunt-apply.yml |
       contains("branch=main&status=success&per_page=100") and
       contains(".event == \"push\"") and
       contains(".event == \"workflow_dispatch\"") and
-      contains("startswith(\"Full @ \")") and
-      contains("max_by(.run_number)"))
+      contains(".display_title == \"Full apply @ \\(.head_sha)\"") and
+      contains("sort_by(.run_number)") and
+      contains("git merge-base --is-ancestor"))
   ' >/dev/null
 yq -o=json '.' .github/workflows/entra-oidc-verify.yml |
   jq -e '
