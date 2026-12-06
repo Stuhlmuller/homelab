@@ -161,7 +161,7 @@ recovery archive retention.
 
 ## Tailscale provider foundation
 
-The operator-only [Tailscale access module](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/IaC/terragrunt-catalog/modules/tailscale-access/README.md)
+The operator-only [Tailscale access module](../../IaC/terragrunt-catalog/modules/tailscale-access/main.tf)
 owns policy, DNS, settings, contacts, and scoped CI identities and auth keys
 through provider 0.29.2. Review the complete policy so an apply preserves
 unrelated access. Funnel permission is limited to `tag:homelab-funnel`.
@@ -624,27 +624,21 @@ gate remains disabled; these permissions are source intent, not live access.
   refresh. This additional grant has no IAM write, tag, wildcard, or other-user
   permission. Future Langfuse IAM lifecycle or credential-rotation changes
   remain operator-owned through the same saved-plan path.
-- LiteLLM caller keys are generated separately for NOFX, Multica and n8n at
-  dedicated SSM paths. The prepared database-key migration adds separate
-  `/homelab/litellm/postgres-{admin,app}-password` parameters: admin is database
-  only; the client Secret exposes just the nonsuperuser database-owner password.
-  The native cutover imports existing caller values once in a locked database
-  transaction, with a durable `homelab-native-key-import-v1` marker. Native
-  authentication replaces the file-only bypass; startup does not recreate
-  deleted keys or undo UI blocks. Subsequent rotation must coordinate the
-  database value and the caller's SSM refresh. Live UI/revocation acceptance
-  remains pending until deployed and exercised.
-  Existing caller paths remain
-  `/homelab/<app>/litellm-token`; OpenClaw uses
-  `/homelab/openclaw/litellm-app-token`. The prior OpenClaw `litellm-token`
-  remains a retired master-key alias with no workload consumer. LiteLLM alone
-  receives the existing `/homelab/litellm/openai-api-key` provider credential
-  and Langfuse project keys. Its pre-auth guard prevents callers from choosing
-  a provider, collector, or identity. See [AI observability](ai-observability.md) for acceptance
-  evidence and accounting scope. External OpenRouter key injection uses
-  `.github/workflows/litellm-provider-credential.yml`: a temporary production
-  GitHub secret, scoped AWS OIDC write, then a separate GitOps `OnChange`
-  revision bump. See the [SSM runbook](../../docs/secrets-aws-ssm.md#ai-gateway-contract).
+- LiteLLM's dedicated PostgreSQL database uses separate generated admin and
+  app passwords. The client Secret exposes only the nonsuperuser database-owner
+  password. Initial caller values are imported into the native key database.
+  Each import commits its own marker, so later starts preserve UI revocations,
+  blocks and rotations. Coordinate native key rotation with the caller's SSM
+  refresh. Existing caller paths use `/homelab/<app>/litellm-token`; the retained
+  OpenClaw native caller key uses `/homelab/openclaw/litellm-app-token`. Its
+  earlier `litellm-token` master-key alias has no workload consumer.
+  LiteLLM alone receives the OpenRouter bootstrap credential and Langfuse
+  project keys. The [SSM workflow](../../docs/secrets-aws-ssm.md#ai-gateway-contract)
+  refreshes the bootstrap slot through scoped AWS OIDC and a separate GitOps
+  `OnChange` update. Once the provider import marker exists, the active key is
+  the encrypted native credential. Rotate it through LiteLLM's UI or API and
+  preserve the [database and matching secrets](../../docs/secrets-aws-ssm.md#litellm-native-key-and-provider-recovery)
+  for recovery. See [AI observability](ai-observability.md) for attribution.
 - LiteLLM's Bedrock IAM identity can invoke only the declared US profiles
   and Oregon's DeepSeek V3.2 foundation model.
   The operator Terragrunt unit writes its AWS credentials to

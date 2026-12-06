@@ -97,15 +97,16 @@ and four fresh attributed generations reached Langfuse. Keep the original
 archive and all PVCs; an independent restore drill remains unverified. See the
 [Langfuse recovery runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/langfuse/README.md#valkey-offline-capture-and-candidate-inspection).
 
-LiteLLM's prepared UI-key migration adds `ai/data-litellm-postgres-0`, a 20 GiB
-NFS claim for its dedicated PostgreSQL database. Preserve logical dumps, volume
-snapshots and SSM role passwords together. The native cutover transaction stores
-four caller key hashes plus the `homelab-native-key-import-v1` marker. Preserve
-that marker during restore: it prevents startup from recreating revoked keys.
-Live native key listing, revocation and per-key traced gateway generations
-passed; browser UI rendering, native caller actions and database restore
-remain pending. See the
-[LiteLLM runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/litellm/README.md).
+LiteLLM uses `ai/data-litellm-postgres-0`, a 20 GiB NFS claim for its
+dedicated PostgreSQL database. Keep the complete database, recorded import
+markers, initialized role passwords and original master key together for
+[recovery](../../docs/secrets-aws-ssm.md#litellm-native-key-and-provider-recovery).
+The original caller keys, Kagent key and OpenRouter credential have separate
+markers. Restoring them with the database preserves UI revocations, blocks and
+rotations across startup. The
+[original native-key rollout](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/litellm/README.md#october-10-2026-native-key-rollout)
+records live key listing, revocation and attributed generations. A current
+independent database restore still requires its own evidence.
 
 During the final October 10 check, `zimaboard-2` became unreachable and its
 terminating `n8n-postgres-0` left n8n at 0/1 Ready while both Argo Applications
@@ -493,14 +494,13 @@ Redis, blob storage, and config state; Prometheus, Grafana, Deluge, Dispatcharr
 with dedicated PostgreSQL, media-postgres, Multica with pgvector PostgreSQL and
 backend upload PVCs, n8n-postgres, Prowlarr, Radarr, Sonarr, LiteLLM, n8n,
 and NOFX SQLite state. The stopped legacy OpenClaw keeps configuration and
-workspace on its retained NAS claim, while its global state, per-agent SQLite
-databases, and native Codex home remain on `openclaw-runtime-local` on
-`zimaboard-1`. The platform-storage application owns its StorageClass and PV;
-the namespaced OpenClaw application owns its PVC. This permitted local WAL and
-native bindings across Pod replacement. The backup CronJob is suspended;
-historical SQLite snapshots remain on the NAS. The local hostPath survives Pod replacement
-but not node-disk loss; there is no automatic node failover and recovery can lose
-writes since the last backup. Native caches are reconstructed on disaster restore.
+workspace on its retained NAS claim. Its reader mounts `openclaw-runtime-local`,
+`openclaw-runtime-state-local` and `openclaw-runtime-agent-local` read-only. The
+three PVs use a parent host path and two child paths on `zimaboard-1`, so they
+share the same node-disk failure boundary. The platform-storage application
+owns the StorageClass and PVs, and the OpenClaw application owns the namespaced
+claims. The backup CronJob is suspended. Historical SQLite snapshots remain on
+the NAS and recovery of the local roots relies on the retained retirement archive.
 The post-shutdown inventory, protected off-NAS archive publication and separate
 multi-root restore verification passed. [Publication run `39501240221`](https://github.com/Stuhlmuller/homelab/actions/runs/39501240221)
 restored the versioned upload before its private final receipt. The separate

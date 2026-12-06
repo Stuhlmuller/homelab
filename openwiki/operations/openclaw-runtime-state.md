@@ -7,13 +7,15 @@ tags: ["operations", "openclaw", "storage"]
 
 # OpenClaw Runtime State
 
-Configuration, workspace, archived transcripts and recovery archives use the
-retained `openclaw` NFS claim. Global state, agent SQLite databases and native
-Codex state use retained local volumes on `zimaboard-1`. Platform storage owns
-the StorageClass and PVs; the OpenClaw application owns the namespaced PVCs.
-Local WAL state survives Pod replacement, but has no automatic node failover.
-Daily online SQLite backups retain seven snapshots on NFS. Node-disk loss needs
-a verified snapshot restore and can lose writes since the last backup.
+The legacy gateway is stopped and its backup CronJob is suspended. The
+retained `openclaw` NFS claim holds configuration, workspace, archived
+transcripts and historical SQLite snapshots. A separate NAS claim stages the
+retirement archive. The retirement reader mounts the original NAS claim and
+three local claims read-only. Those local PVs share one host path tree on
+`zimaboard-1` and hold runtime files, global state, agent SQLite databases and
+native Codex state. Restoring the versioned off-NAS archive into separate
+scratch was verified. The [isolated compatible boot](../../docs/evidence/openclaw-enterprise-acceptance.md)
+remains unproven.
 
 ## Direct Mount Identity
 
@@ -24,11 +26,10 @@ and child views to identify the same database inodes before starting a CLI.
 Missing local databases stop startup and require reviewed restoration. Never
 silently refill current state from stale NAS data.
 
-The current bootstrap verifies its versioned offline backup, runtime database
-integrity and mount identity before applying configuration. Existing archives
-remain private recovery data. A shared UID-private Pod-local coordinator volume
-keeps identity locks off NFS; single-replica `Recreate` and same-Pod writer
-ownership remain required.
+The retained bootstrap design verifies the versioned offline backup, database
+integrity and mount identity before applying configuration. Its UID-private
+Pod-local coordinator keeps identity locks off NFS. Any approved compatible
+boot rehearsal must use isolated copies and preserve single-writer ownership.
 
 On 2026-10-06, cleanup-triggered cold starts passed init, database-integrity
 and mount-identity gates, but native model-runtime publication repeatedly hit

@@ -139,13 +139,13 @@ Policy Bot automatically approves PRs through `requires.count: 0` in
 
 The pull-request `Lint` job reports its own conclusion without commit-status
 write permission. The static gate rejects that permission in any PR workflow;
-the trusted-base native Chainguard receipt workflow alone sets its provenance
-status after checking the current main and PR head. Its tightly pinned
-`pull_request_target` exception checks only the event PR head after confirming
-it remains in the open `main` PR list. On `main` pushes it compares exact
-base/head native receipt entries and rechecks changed entries; unreadable state
-or an absent receipts map also requires verification. Unrelated heads keep
-their prior status.
+the [native Chainguard receipt verifier](../../.github/workflows/harbor-native-chainguard-receipt-provenance.yml)
+uses trusted `main` code to publish its provenance status. When a
+pull-request `Terragrunt Plan` run completes, the verifier checks its exact head
+if that SHA still belongs to an open PR targeting `main`. On `main` pushes it
+compares each open head's receipt entries against current `main`. Changed
+entries and unreadable or missing receipt maps require verification. Unchanged
+heads keep their prior status.
 Required GitHub checks and explicit Stuhlmuller organization-member disapproval
 still block merges. The policy takes effect from the target branch after merge;
 revert `.policy.yml` to restore review requirements.

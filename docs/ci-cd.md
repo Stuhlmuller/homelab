@@ -21,7 +21,7 @@ The following checks and GitHub protections govern automated runs and merges.
 | PR approval | `.policy.yml` and GitHub rulesets |
 | Static, security, and manifest validation | `scripts/ci/offline-checks.sh`, `scripts/ci/static-checks.sh`, `scripts/ci/conftest-policies.sh` |
 | Current-main and environment restrictions | Production workflows and `scripts/ci/terragrunt-current-main.sh` |
-| Tailnet enrollment and scoped credentials | `harbor-mirror.yml` credential check and Tailscale enrollment |
+| Tailnet enrollment and scoped credentials | [Kubernetes CI access](#kubernetes-ci-access) for hosted OIDC; [Harbor Mirror](harbor-tailscale-production.md) for the production static key |
 | Image publication and complete pulls | `scripts/ci/harbor-publish.sh` |
 | Mastodon database release readiness | `scripts/ci/mastodon-release-check.py` in the protected live-plan job |
 
@@ -158,9 +158,11 @@ Offline fixtures and manifest policy checks use the [signed Nix cache](nix-cache
 Static jobs verify cache signatures or build on a miss; live plans and cluster
 checks remain fresh.
 
-- Workflows use `pull_request` and `push`, except the exact trusted-base native
-  Chainguard receipt provenance workflow. Its pinned `pull_request_target`
-  path reads PR state as bounded API data and owns only its receipt status.
+- Pull-request validation runs without commit-status write permission. The
+  [native Chainguard receipt verifier](../.github/workflows/harbor-native-chainguard-receipt-provenance.yml)
+  runs trusted `main` code on `main` pushes and on completed `Terragrunt Plan`
+  runs triggered by pull requests. It reads proposed receipt state as API data
+  and publishes only its provenance status for the exact eligible PR head.
 - The lint workflow is a lightweight changed-file gate that preserves the
   required `Lint` status context without replacing the repository's stricter
   static and Terragrunt gates. It runs the upstream Super-Linter action with

@@ -273,18 +273,23 @@ The operator `litellm-bedrock` Terragrunt unit generates
 projects it to `ai/litellm-bedrock`. Only LiteLLM mounts the file, and its AWS
 identity can invoke the declared US Bedrock profiles and Oregon's DeepSeek V3.2.
 
+### LiteLLM native key and provider recovery
+
 LiteLLM's database-key migration adds generated
 `/homelab/litellm/postgres-{admin,app}-password` parameters.
 `ai/litellm-postgres-auth` supplies both only to PostgreSQL;
 `ai/litellm-postgres-client` exposes only the file-mounted app password to the
-gateway. Both use `OnChange`. The gateway imports existing caller values once
-into native database keys, atomically with `homelab-native-key-import-v1`.
-After import, SSM edits alone do not rotate keys; coordinate the database key
-and caller refresh. Restarts never recreate deleted keys or undo UI blocks.
-The provider row uses native encryption with the existing master key; preserve
-that key with the database and re-encrypt before any master-key rotation.
-Preserve initialized role passwords, the database and both import markers together
-during recovery. Live cutover acceptance remains separate from source checks.
+gateway. Both use `OnChange`. Separate durable markers track the original
+caller-key import, the Kagent import and the OpenRouter credential import.
+After import, coordinate caller refresh with database key rotation. The import
+markers preserve UI blocks, rotations and deletions across restarts.
+
+Restore the full database with all recorded import markers and matching
+initialized role passwords. The provider credential uses native encryption
+with the original master key. Preserve that key and re-encrypt before rotating
+it. On a historical snapshot, check which imports had already run before
+reconciling under a later revision. Verify the recovered caller allowlist,
+revoked keys and provider routing before restoring traffic.
 
 ## External Secrets AWS Auth Bootstrap
 

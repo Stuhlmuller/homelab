@@ -12,17 +12,18 @@ requested workloads.
 
 ## Project Boundaries
 
-`homelab-workloads` allows only the repository, the pinned app-template chart
-repository, three workload namespaces, and no cluster-scoped resources.
-Dispatcharr, OpenClaw, Policy Bot, and Prowlarr use it. Their committed overlays
-and pinned app-template renders are entirely namespaced.
+The [`homelab-workloads` AppProject](../clusters/homelab/argocd/self-management/workloads-appproject.yaml)
+allows this repository and the declared app-template and Multica chart
+repositories in `ai`, `automation` and `media`, with no cluster-scoped
+resources. Inspect the per-app stack for
+the intended project and check the registered Application before relying on
+those permissions.
 
-Platform controllers, storage workloads, and applications with additional
-cluster-resource requirements remain in `homelab`. `n8n-postgres` also remains
-there because its existing `CreateNamespace` and managed namespace metadata
-contract reconciles the cluster-scoped `automation` Namespace. New applications
-use the most restrictive existing project that covers their rendered sources,
-destination, and resources.
+The [`homelab` AppProject](../clusters/homelab/argocd/self-management/appproject.yaml)
+supports platform controllers and workloads that manage cluster-scoped resources.
+For example, `n8n-postgres` uses it to manage the `automation` Namespace.
+Choose the most restrictive project that covers the application's rendered
+sources, destination and resources.
 
 The staged OpenClaw Enterprise Applications use `openclaw-enterprise`, which
 allows only this repository, the pinned upstream Git chart repository, the
@@ -34,52 +35,31 @@ cross-namespace RoleBindings there.
 
 ## Applications
 
-| App                             | Kind              | Namespace               | GitOps path                                                                | Terragrunt path                                                     | Auto-sync     | Dependencies                                                                                       |
-| ------------------------------- | ----------------- | ----------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------- |
-| uptime-kuma                     | app               | `monitoring`            | `clusters/homelab/apps/uptime-kuma`                                        | `IaC/homelab/us-west-2/apps/uptime-kuma/argocd`                     | Yes           | external-secrets, cert-manager, istio, platform-storage, prometheus, traefik                       |
-| platform-image-policy           | support           | cluster-scoped          | `clusters/homelab/platform/image-policy`                                   | `IaC/homelab/us-west-2/apps/platform-image-policy/argocd`           | Yes           | none (audit-only)                                                                                  |
-| platform-network-policy         | staged            | `kube-system`           | `clusters/homelab/platform/network-policy`                                 | `IaC/homelab/us-west-2/apps/platform-network-policy/argocd`         | No, no prune  | platform-dns; admission and canary qualification before activation                                 |
-| platform-network-policy-canary  | staged            | `network-policy-canary` | `clusters/homelab/platform/network-policy/canary`                          | `IaC/homelab/us-west-2/apps/platform-network-policy-canary/argocd`  | No, no prune  | platform-network-policy; tainted node and mirrored fixtures before activation                      |
-| platform-network-policy-cleanup | staged            | `kube-system`           | `clusters/homelab/platform/network-policy/cleanup`                         | `IaC/homelab/us-west-2/apps/platform-network-policy-cleanup/argocd` | No, no prune  | platform-network-policy; reviewed owner-only cleanup after tenant quiescence                       |
-| platform-dns                    | support           | `kube-system`           | `clusters/homelab/platform/dns`                                            | `IaC/homelab/us-west-2/apps/platform-dns/argocd`                    | Yes, no prune | Argo CD bootstrap                                                                                  |
-| platform-envoy-gateway          | staged            | `envoy-gateway-system`  | `clusters/homelab/platform/envoy-gateway`                                  | `IaC/homelab/us-west-2/apps/platform-envoy-gateway/argocd`          | No, no prune  | platform-gateway-api-crds; image publication and Gateway API qualification before activation       |
-| platform-gateway-api-crds       | staged            | `envoy-gateway-system`  | pinned `gateway-crds-helm` chart                                           | `IaC/homelab/us-west-2/apps/platform-gateway-api-crds/argocd`       | No, no prune  | istio, cert-manager; sole Gateway API CRD owner, establish before waypoints or Envoy Gateway       |
-| platform-istio-egress           | staged            | `istio-egress`          | `clusters/homelab/platform/istio-egress`                                   | `IaC/homelab/us-west-2/apps/platform-istio-egress/argocd`           | No, no prune  | platform-gateway-api-crds and LiteLLM DNS capture before sync; qualify waypoint traffic after sync |
-| platform-storage                | support           | cluster-scoped          | `clusters/homelab/platform/storage`                                        | `IaC/homelab/us-west-2/apps/platform-storage/argocd`                | Yes           | QNAP NFS export validation                                                                         |
-| metrics-server                  | support           | `kube-system`           | official `metrics-server` Helm chart                                       | `IaC/homelab/us-west-2/apps/metrics-server/argocd`                  | Yes           | Kubernetes API and node kubelets                                                                   |
-| media-postgres                  | support           | `media`                 | `clusters/homelab/apps/media-postgres`                                     | `IaC/homelab/us-west-2/apps/media-postgres/argocd`                  | Yes           | external-secrets, platform-storage                                                                 |
-| n8n-postgres                    | support           | `automation`            | `clusters/homelab/apps/n8n-postgres`                                       | `IaC/homelab/us-west-2/apps/n8n-postgres/argocd`                    | Yes           | external-secrets, platform-storage                                                                 |
-| affine                          | requested         | `affine`                | `clusters/homelab/apps/affine`                                             | `IaC/homelab/us-west-2/apps/affine/argocd`                          | Yes           | external-secrets, cert-manager, istio, octelium, octelium-public, platform-storage                 |
-| fleet                           | requested         | `fleet`                 | `clusters/homelab/apps/fleet`                                              | `IaC/homelab/us-west-2/apps/fleet/argocd`                           | Yes           | aws-ssm-parameters, external-secrets, cert-manager, istio, platform-storage, octelium-public       |
-| external-secrets                | requested         | `external-secrets`      | `clusters/homelab/apps/external-secrets`                                   | `IaC/homelab/us-west-2/apps/external-secrets/argocd`                | Yes           | platform-dns                                                                                       |
-| cert-manager                    | requested         | `cert-manager`          | `clusters/homelab/apps/cert-manager`                                       | `IaC/homelab/us-west-2/apps/cert-manager/argocd`                    | Yes           | external-secrets                                                                                   |
-| istio                           | requested         | `istio-system`          | `clusters/homelab/apps/istio`                                              | `IaC/homelab/us-west-2/apps/istio/argocd`                           | Yes           | cert-manager                                                                                       |
-| tailscale                       | requested         | `tailscale`             | `clusters/homelab/apps/tailscale`                                          | `IaC/homelab/us-west-2/apps/tailscale/argocd`                       | Yes           | external-secrets                                                                                   |
-| octelium                        | requested         | `octelium-client`       | `clusters/homelab/apps/octelium`                                           | `IaC/homelab/us-west-2/apps/octelium/argocd`                        | Yes           | external-secrets, istio                                                                            |
-| octelium-enterprise             | requested         | `octelium`              | `clusters/homelab/apps/octelium-enterprise`                                | `IaC/homelab/us-west-2/apps/octelium-enterprise/argocd`             | Yes           | octelium-cluster, octelium-storage, platform-storage                                               |
-| prometheus                      | requested         | `monitoring`            | `clusters/homelab/apps/prometheus`                                         | `IaC/homelab/us-west-2/apps/prometheus/argocd`                      | Yes           | external-secrets, platform-storage                                                                 |
-| grafana                         | requested         | `monitoring`            | `clusters/homelab/apps/grafana`                                            | `IaC/homelab/us-west-2/apps/grafana/argocd`                         | Yes           | external-secrets, cert-manager, istio, prometheus, platform-storage                                |
-| Homepage (compass)              | requested         | `monitoring`            | `clusters/homelab/apps/homepage`                                           | `IaC/homelab/us-west-2/apps/compass/argocd`                         | Yes           | istio                                                                                              |
-| descheduler                     | requested         | `kube-system`           | `clusters/homelab/apps/descheduler/values.yaml`                            | `IaC/homelab/us-west-2/apps/descheduler/argocd`                     | Yes           | prometheus                                                                                         |
-| deluge                          | requested         | `media`                 | `clusters/homelab/apps/deluge`                                             | `IaC/homelab/us-west-2/apps/deluge/argocd`                          | Yes           | cert-manager, istio, platform-storage                                                              |
-| dispatcharr                     | requested         | `media`                 | `clusters/homelab/apps/dispatcharr`                                        | `IaC/homelab/us-west-2/apps/dispatcharr/argocd`                     | Yes           | external-secrets, cert-manager, istio, platform-storage                                            |
-| prowlarr                        | requested         | `media`                 | `clusters/homelab/apps/prowlarr`                                           | `IaC/homelab/us-west-2/apps/prowlarr/argocd`                        | Yes           | cert-manager, istio, media-postgres, platform-storage                                              |
-| cleanuparr                      | requested         | media                   | `clusters/homelab/apps/cleanuparr`                                         | `IaC/homelab/us-west-2/apps/cleanuparr/argocd`                      | Yes, dry-run  | platform-storage, radarr, sonarr, deluge                                                           |
-| maintainerr                     | requested         | `media`                 | `clusters/homelab/apps/maintainerr`                                        | `IaC/homelab/us-west-2/apps/maintainerr/argocd`                     | Yes           | platform-storage, radarr, sonarr                                                                   |
-| bazarr                          | requested         | `media`                 | `clusters/homelab/apps/bazarr`                                             | `IaC/homelab/us-west-2/apps/bazarr/argocd`                          | Yes           | platform-storage, radarr, sonarr                                                                   |
-| radarr                          | requested         | `media`                 | `clusters/homelab/apps/radarr`                                             | `IaC/homelab/us-west-2/apps/radarr/argocd`                          | Yes           | cert-manager, istio, deluge, media-postgres, prowlarr, platform-storage                            |
-| sonarr                          | requested         | `media`                 | `clusters/homelab/apps/sonarr`                                             | `IaC/homelab/us-west-2/apps/sonarr/argocd`                          | Yes           | cert-manager, istio, deluge, media-postgres, prowlarr, platform-storage                            |
-| langfuse                        | requested         | `langfuse`              | `clusters/homelab/apps/langfuse`                                           | `IaC/homelab/us-west-2/apps/langfuse/argocd`                        | Yes           | aws-ssm-parameters, external-secrets, cert-manager, istio, platform-storage, langfuse-blob-storage |
-| litellm                         | requested         | `ai`                    | `clusters/homelab/apps/litellm`                                            | `IaC/homelab/us-west-2/apps/litellm/argocd`                         | Yes           | external-secrets, cert-manager, istio, platform-storage, langfuse                                  |
-| openclaw                        | requested         | `ai`                    | `clusters/homelab/apps/openclaw`                                           | `IaC/homelab/us-west-2/apps/openclaw/argocd`                        | Yes           | external-secrets, cert-manager, istio, litellm, platform-storage                                   |
-| openclaw-enterprise-foundation  | staged            | `openclaw-system`       | `clusters/homelab/apps/openclaw-enterprise-foundation`                     | `IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/argocd`  | No, no prune  | aws-ssm-parameters, external-secrets, cert-manager, platform-storage                               |
-| openclaw-enterprise             | staged            | `openclaw-system`       | pinned upstream Git chart plus `clusters/homelab/apps/openclaw-enterprise` | `IaC/homelab/us-west-2/apps/openclaw-enterprise/argocd`             | No, no prune  | openclaw-enterprise-foundation, platform-envoy-gateway                                             |
-| home-assistant                  | requested         | `home-assistant`        | `clusters/homelab/apps/home-assistant`                                     | `IaC/homelab/us-west-2/apps/home-assistant/argocd`                  | Yes           | Argo CD project namespace allowlist and published Harbor image                                     |
-| n8n                             | requested         | `automation`            | `clusters/homelab/apps/n8n`                                                | `IaC/homelab/us-west-2/apps/n8n/argocd`                             | Yes           | external-secrets, cert-manager, istio, platform-storage, n8n-postgres                              |
-| mastodon                        | requested (draft) | `mastodon`              | `clusters/homelab/apps/mastodon`                                           | `IaC/homelab/us-west-2/apps/mastodon/argocd`                        | Yes           | aws-ssm-parameters, external-secrets, cert-manager, istio, octelium-public, platform-storage       |
-| nofx                            | requested         | `nofx`                  | `clusters/homelab/apps/nofx`                                               | `IaC/homelab/us-west-2/apps/nofx/argocd`                            | Yes           | external-secrets, istio, octelium, litellm, platform-storage                                       |
-| policy-bot                      | requested         | `automation`            | `clusters/homelab/apps/policy-bot`                                         | `IaC/homelab/us-west-2/apps/policy-bot/argocd`                      | Yes           | external-secrets, cert-manager, istio                                                              |
-| renovate                        | requested         | `automation`            | `clusters/homelab/apps/renovate`                                           | `IaC/homelab/us-west-2/apps/renovate/argocd`                        | Yes           | aws-ssm-parameters, external-secrets, platform-storage                                             |
+- Requested workloads use the [app stacks](../IaC/homelab/us-west-2/apps) for
+  registration and the rendered sources under [workload manifests](../clusters/homelab/apps)
+  for their runtime configuration. For example, the `compass` stack sources
+  the [Homepage overlay](../clusters/homelab/apps/homepage).
+- Shared support includes [CoreDNS](../clusters/homelab/platform/dns),
+  [platform storage](../clusters/homelab/platform/storage),
+  [media PostgreSQL](../clusters/homelab/apps/media-postgres) and
+  [n8n PostgreSQL](../clusters/homelab/apps/n8n-postgres). An Application's
+  destination namespace and the scope of its rendered resources are independent.
+  For example, `platform-image-policy` and `platform-storage` target
+  `kube-system` and manage cluster-scoped resources.
+- Follow [dependency readiness](#dependency-readiness) before activating staged
+  platform or Enterprise applications. The rendered sync policy identifies
+  which Applications can reconcile automatically.
+- The former `octelium` and `octelium-enterprise` Argo CD registrations are
+  retired. The separate `octelium-public` Application retains its namespace
+  during staged dependency rewiring. The current public connector is
+  [`public-tunnel`](../clusters/homelab/apps/public-tunnel/README.md).
+
+For a specific Application, find its wrapper at
+`IaC/homelab/us-west-2/apps/<app>/terragrunt.stack.hcl` and its registration
+inputs in the sibling `stack.hcl`. The wrapper generates the
+`IaC/homelab/us-west-2/apps/<app>/argocd` unit locally. Use
+[Inspect an application](#inspect-an-application) to read its effective chart
+and Git sources, project, namespace, dependencies and desired sync policy.
 
 ## Dependency Readiness
 
@@ -97,10 +77,12 @@ retries disabled. Before release, verify the foundation is `Synced`/`Healthy`
 and check PostgreSQL TLS/roles and ExternalSecret readiness separately. The
 shared Argo controller bounds each sync operation to 15 minutes; Enterprise
 preflight adds a 180-second dependency check before migration. Registration
-order alone does not satisfy these gates. The protected fixed `full-sync` stage
-is source-tested but remains unavailable until both Applications are registered
-and prerequisites pass. Selective sync and `ApplyOutOfSyncOnly` are outside the
-declared release path.
+order alone does not satisfy these gates. The repository still tests the fixed
+`full-sync` contract offline. Its standalone hosted operations workflow was
+retired, and the committed installation phase is `unselected`. Keep both
+Applications staged until a reviewed release path restores protected sync and
+passes the [Enterprise rollout prerequisites](openclaw-enterprise-rollout.md).
+Selective sync and `ApplyOutOfSyncOnly` are outside the declared release path.
 
 The legacy `openclaw` Application remains registered for retained recovery,
 with its gateway at zero replicas and backup CronJob suspended. The separate
@@ -189,8 +171,8 @@ generates a raw CRD-shaped `manifest`; app overrides use Argo CD field names.
 ## Register With Shared Defaults
 
 Register the unit in `IaC/homelab/us-west-2/apps/<app>/terragrunt.stack.hcl` and keep its settings in
-`IaC/homelab/us-west-2/apps/<app>/stack.hcl`. All active workload and platform Applications use
-`IaC/terragrunt-catalog/units/live/argocd-app`. Do not edit ignored generated files under
+`IaC/homelab/us-west-2/apps/<app>/stack.hcl`. Use the shared
+`IaC/terragrunt-catalog/units/live/argocd-app` template. Do not edit ignored generated files under
 `IaC/homelab/us-west-2/apps`.
 
 Add the unit to the app stack:
@@ -214,19 +196,23 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["external-secrets"]
+  dependencies = ["../../external-secrets/argocd"]
   spec = {
     project = "homelab-workloads"
+    destination = {
+      namespace = "automation"
+    }
   }
 }
 ```
 
-These app files are ordinary Terragrunt configuration fragments. Keep the name
-`stack.hcl`: only the root `terragrunt.stack.hcl` declares generated units.
+Keep settings in the app's `stack.hcl` and generated unit declarations in its
+`terragrunt.stack.hcl`.
 
-This example assumes the selected AppProject already permits the app's sources,
-namespace, and rendered resources. The directory basename supplies the
-Application name, destination namespace, and default
+This example targets the existing `automation` namespace. Verify that the
+selected AppProject permits your app's sources, namespace and resources. The
+directory basename supplies the Application name, default destination
+namespace and default
 `clusters/homelab/apps/<name>` source. `IaC/stack-defaults.hcl` owns shared
 repository/revision, metadata labels, destination server, project, automated
 sync, retry, and sync options. Add `spec.destination.namespace` or `spec.sources` for exceptions.
@@ -243,20 +229,58 @@ maps. Other fields replace their defaults; lists always replace, including
 Helm applications keep explicit chart repository, chart, pinned revision,
 release name, and values files in `spec.sources`; see
 [Helm chart organization](../openwiki/patterns/helm-chart-organization.md).
-Dependencies are relative to the sibling application directory: use an app name
-for another Application and `../aws-ssm-parameters` for that shared AWS unit.
+Dependency paths are relative to the generated `argocd` unit. Use
+`../../external-secrets/argocd` for the External Secrets Application and
+`../../../shared/aws-ssm-parameters` for the shared AWS unit when required.
 Bootstrap installs Argo CD before its CRDs exist and retains Argo's
 self-management lifecycle. The `platform-storage` Application owns the
 `nfs-subdir-external-provisioner` and `cordium-local-path-provisioner` child
 Applications. The former Cordium bootstrap Application was retired.
 
-Generate and inspect one application before running the repository gate:
+### Inspect an application
+
+From the repository root in the Nix development shell, choose an app directory.
+This generates the ignored local units and renders the requested definition
+without initializing a provider or connecting to the cluster.
 
 ```sh
-terragrunt --working-dir IaC stack generate
-terragrunt --log-disable --working-dir IaC/homelab/us-west-2/apps/example/argocd \
-  render --json --write=false --no-color \
-  | jq '{manifest: .inputs.manifest, dependencies: .dependencies.paths}'
+app=compass
+terragrunt --working-dir IaC stack generate &&
+terragrunt --log-disable --working-dir "IaC/homelab/us-west-2/apps/${app}/argocd" \
+  render --json --write=false --no-color |
+  jq -e '{
+    application: .inputs.manifest.metadata.name,
+    project: .inputs.manifest.spec.project,
+    destination: .inputs.manifest.spec.destination,
+    sources: ((.inputs.manifest.spec.sources // [.inputs.manifest.spec.source]) |
+      map({repoURL, chart, path, targetRevision})),
+    automated: .inputs.manifest.spec.syncPolicy.automated,
+    dependencies: .dependencies.paths
+  }'
+```
+
+With the authorized [operator context](../ONBOARDING.md#operator-kubernetes-access),
+read the registered Application separately. Review desired and deployed
+differences before requesting a rollout.
+
+```sh
+kubectl -n argocd get application compass -o json |
+  jq -e '{
+    application: .metadata.name,
+    project: .spec.project,
+    destination: .spec.destination,
+    sources: ((.spec.sources // [.spec.source]) |
+      map({repoURL, chart, path, targetRevision})),
+    automated: .spec.syncPolicy.automated,
+    sync: .status.sync.status,
+    health: .status.health.status
+  }'
+```
+
+Use the rendered Application name in place of `compass` for another app.
+Before submitting a registration change, run the repository gates.
+
+```sh
 terragrunt hcl fmt --check
 terragrunt hcl validate
 nix develop --command bash scripts/ci/static-checks.sh

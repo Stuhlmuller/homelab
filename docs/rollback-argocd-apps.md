@@ -160,13 +160,15 @@ and DNS separately. Keep shared services and other approved origins in
 service. Follow the [Policy Bot checks](networking-tailnet-ingress.md#policy-bot-webhook-callback)
 and the [n8n checks](networking-tailnet-ingress.md#n8n-webhook-callback).
 
-Kiali is stateless. Disabling `cr.create` lets Argo CD prune the Kiali custom
-resource while the operator is still running. Apply the Application
-registration through targeted Terragrunt Apply to install the Argo CD
-cascading-deletion finalizer. Confirm that the Kiali custom resource and the
-server Deployment and Service are absent before removing the Terragrunt unit.
-Dispatch Terragrunt Apply with `retire_argocd_app=kiali` to delete the
-Application and let Argo CD prune the remaining operator resources.
+### Kiali retirement record
+
+Kiali was stateless and its registration and workloads were retired in
+[#2111](https://github.com/Stuhlmuller/homelab/pull/2111). The staged retirement
+disabled `cr.create` so Argo CD could prune the custom resource while the
+operator was running. The named Terragrunt retirement checked the cascading
+finalizer and required the custom resource, server Deployment and Service to be
+absent before deleting the Application. The current stack has no Kiali unit to
+roll back. A future reinstall requires a reviewed registration and rollout.
 
 ## Emergency Recovery
 
