@@ -1,6 +1,7 @@
 ---
 name: Cilium migration trial
 
+# checkov:skip=CKV_GHA_7: the live read-only dispatch pins the exact reviewed main SHA.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, edited]
@@ -16,11 +17,19 @@ on:
       - clusters/homelab/platform/multus/multus.yaml
       - scripts/ci/cilium-migration-check.py
 
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Exact current main commit to check
+        required: true
+        type: string
+
 permissions:
   contents: read
 
 jobs:
   coexistence:
+    if: github.event_name != 'workflow_dispatch'
     name: Cilium ${{ matrix.trial }}
     strategy:
       fail-fast: false
@@ -44,3 +53,106 @@ jobs:
       - name: Verify Cilium default deny and explicit allowlist
         if: matrix.trial == 'egress'
         run: nix develop --command python3 -I scripts/ci/cilium-migration-check.py --egress
+
+  preflight-checks:
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'Stuhlmuller/homelab' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/deployment-checks.yml
+    permissions:
+      actions: read
+      contents: read
+    with:
+      expected_sha: ${{ inputs.expected_sha }}
+      reuse_main_offline: true
+
+  route-preflight:
+    name: Protected Cilium Route Preflight
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'Stuhlmuller/homelab' && github.ref == 'refs/heads/main'
+    needs: preflight-checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    environment:
+      name: homelab-production
+    concurrency:
+      group: cilium-route-preflight-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check Out Repository
+        uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify Current Main Commit
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          test "$GITHUB_SHA" = "$EXPECTED_SHA"
+          bash scripts/ci/terragrunt-current-main.sh
+
+      - name: Install Nix
+        uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
+        with:
+          enable_kvm: false
+
+      - name: Prepare Preflight Tools
+        run: nix develop --command true
+
+      - name: Verify Current Main Before Credentials
+        run: bash scripts/ci/terragrunt-current-main.sh
+
+      - name: Configure AWS Credentials
+        uses: chainguard-actions/aws-actions-configure-aws-credentials@2ea09546a514e2cbdbe87dd880db44555f7d3508 # v6.2.0
+        with:
+          aws-region: us-east-1
+          mask-aws-account-id: true
+          role-session-name: homelab-platform-${{ github.run_id }}
+          role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB || secrets.AWS_ROLE_TO_ASSUME_HOMELAB }}
+          unset-current-credentials: true
+
+      - name: Join Tailnet for Protected Route Preflight
+        uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
+          audience: https://github.com/Stuhlmuller/homelab/tailscale/apply
+          tags: tag:homelab-ci-apply
+          version: 1.102.3
+          sha256sum: 36ddd9b51be57ffc2990cf76323cfa13643bfbb1b8a969f6183fa164741cdef5
+          use-cache: 'false'
+          log-mode: quiet
+          args: --accept-dns=false
+
+      - name: Scope Tailnet Routing and DNS
+        run: |
+          set -euo pipefail
+          sudo tailscale lock status --json | jq -e '.Enabled == false or .NodeKeySigned == true' >/dev/null
+          # The pinned action sets --accept-routes itself during enrollment.
+          sudo tailscale set --accept-routes=false
+          sudo resolvectl dns tailscale0 100.100.100.100
+          sudo resolvectl domain tailscale0 '~tail67beb.ts.net'
+          sudo resolvectl default-route tailscale0 false
+
+      - name: Run Reviewed Route Preflight
+        env:
+          RUN_STAGE: cilium-route-preflight
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          OCE_TALOSCONFIG_B64: ${{ secrets.OCE_TALOSCONFIG_B64 }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          private_log="$(mktemp)"
+          trap 'rm -f "$private_log"' EXIT
+          if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
+          set -euo pipefail
+          umask 077
+          talosctl version --client >/dev/null
+          sha256sum --check --status <<<'736c7a5154846d7312755f87142e6dd8f14a690bf1cb204e5a876269a27d7586  scripts/ci/platform-maintenance-stage.sh'
+          bash scripts/ci/platform-maintenance-stage.sh
+          EOF
+          then
+            echo "::error::Route preflight failed; private diagnostics withheld."
+            exit 1
+          fi
+          echo "Protected route preflight passed; private receipt withheld."

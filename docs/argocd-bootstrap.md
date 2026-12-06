@@ -1,299 +1,101 @@
-<!-- markdownlint-disable MD013 -->
-
 # Argo CD Bootstrap Runbook
 
-<!-- markdownlint-configure-file { "MD013": { "tables": false } } -->
+The [Terragrunt stack](../IaC/homelab/us-west-2/bootstrap/terragrunt.stack.hcl)
+installs Argo CD and its CRDs, then registers the `homelab` and
+`homelab-workloads` AppProjects and the `argocd-self-management`
+Application through the `argocd-root-registration` Helm release. Argo CD
+uses an internal ClusterIP service.
 
-This runbook bootstraps Argo CD into the Talos-backed homelab cluster using the
-repository-owned Terragrunt stack at `IaC/homelab/us-west-2/bootstrap/argocd`.
+## Plan and apply
 
-## Preconditions
-
-- Work from this repository after the reviewed Argo CD bootstrap desired state
-  is available on the default branch `main`.
-- The local or CI/CD runtime has authenticated access to Kubernetes through the
-  committed provider path `~/.kube/config`.
-- External credentials for S3 remote state and KMS encryption are available as
-  credential material; they are not desired-state inputs.
-- The default branch `main` contains the Argo CD desired-state path before
-  expecting the self-management Application to sync.
-- No raw repository token, kubeconfig, Talos secret, private key, or certificate
-  material is committed.
-- AWS Parameter Store contains the OIDC SSO contract described below before
-  expecting Dex login to succeed.
-
-## OIDC SSO Secret Contract
-
-Argo CD uses the bundled Dex server for SSO. Dex is configured with an upstream
-OpenID Connect connector. The connector references a Kubernetes Secret named
-`argocd-oidc-sso`, and that Secret must keep the label
-`app.kubernetes.io/part-of: argocd` so Argo CD can resolve `$argocd-oidc-sso:*`
-references from `argocd-cm`.
-
-The External Secrets Operator `ExternalSecret` that creates `argocd-oidc-sso`
-from the shared `aws-ssm` ClusterSecretStore live under
-`clusters/homelab/argocd/self-management`. They are intentionally outside the
-initial Terragrunt Helm bootstrap so a fresh cluster can install Argo CD before
-External Secrets CRDs exist. Install External Secrets Operator and give it
-read-only Parameter Store access before expecting the automated
-self-management sync to make `oidc-external-secret.yaml` healthy.
-
-Create these AWS Systems Manager Parameter Store entries before rollout:
-
-| Parameter | Secret key | Expected value |
-| --- | --- | --- |
-| `/homelab/argocd/oidc/issuer` | `issuer` | OIDC issuer URL used for provider discovery. |
-| `/homelab/argocd/oidc/client-id` | `clientID` | OIDC client ID issued by the IdP. |
-| `/homelab/argocd/oidc/client-secret` | `clientSecret` | OIDC client secret stored outside git. |
-
-Store `/homelab/argocd/oidc/client-secret` as a SecureString. The other values
-may be String or SecureString depending on local policy. Dex startup uses the
-literal Microsoft Entra issuer committed in
-`IaC/homelab/us-west-2/bootstrap/argocd/terragrunt.hcl`; the SSM issuer path is kept as a
-compatibility copy for the generated `argocd-oidc-sso` Secret. Do not reset it
-to `REPLACE_ME`, because Dex provider discovery fails before it can serve OIDC
-login when the issuer is a placeholder.
-
-The browser-facing Argo CD URL is committed as non-secret desired state in
-`IaC/homelab/us-west-2/bootstrap/argocd/terragrunt.hcl`, not stored in Parameter Store. This
-change does not create an ingress or DNS record. Register
-`https://argocd.stinkyboi.com/api/dex/callback` with the IdP; Argo CD derives
-that Dex connector callback from the configured `url`.
-
-For Microsoft Entra, keep Dex requested scopes to `openid`, `profile`, and
-`email`. Do not add `groups` as an OAuth scope; Entra rejects it with
-`AADSTS650053`. Argo CD group authorization still uses the token `groups` claim
-through Dex `insecureEnableGroups`, so configure the Entra application
-registration to emit group membership claims. Entra may omit the
-`email_verified` claim from the ID token; the Dex connector sets
-`insecureSkipEmailVerified: true` for this trusted upstream and still relies on
-the Entra app registration, callback URL, client secret, and Argo CD RBAC for
-access control.
-
-## Validate Before Apply
-
-Run formatting and planning from the repo root or stack directory:
+Use reviewed `main` and authenticate to Kubernetes and the S3/KMS state
+backend. From the repository root, generate the unit and inspect the plan.
 
 ```sh
-cd IaC
-terragrunt hcl fmt --check
-```
-
-```sh
-cd IaC
+terragrunt --working-dir IaC hcl fmt --check
+cd IaC/homelab/us-west-2/bootstrap
 terragrunt stack generate
-cd bootstrap/argocd
+cd argocd
 terragrunt init
 terragrunt plan
 ```
 
-Expected plan:
+The plan should preserve the existing Argo CD backend and
+`helm_release.this` address. The registration release runs after the
+controller release and adopts existing root resources in place. Those
+resources have Helm's keep annotation so they survive registration release
+deletion.
 
-- Installs or updates the `argocd` Helm release only through Terragrunt.
-- Keeps the Argo CD service internal with `ClusterIP`.
-- Enables the Argo CD application controller, repo server, and API server
-  metrics services for Prometheus scraping.
-- Configures Dex with an OIDC connector and Argo CD RBAC defaults.
-- Does not render `SecretStore` or `ExternalSecret` resources in the Terragrunt
-  bootstrap Helm release.
-- Adds or updates the `argocd-root-registration` release after the existing
-  `argocd` Helm release has installed its CRDs. The registration release uses
-  the repository-owned `homelab` and `homelab-workloads` AppProjects and the
-  `argocd-self-management` Application manifests.
-- Preserves the existing OpenTofu backend key and `helm_release.this` address.
-- Shows no raw secrets, kubeconfigs, tokens, keys, or certificate material.
+After validating the plan, run `terragrunt apply` in the generated unit
+from the reviewed workstation checkout to install both releases. See the
+[Terragrunt workflow](ci-cd.md) for the CI path.
 
-## Apply
-
-From an operator workstation, use the reviewed checkout and validate the plan above.
+## Verify
 
 ```sh
-cd IaC
-terragrunt stack generate
-cd bootstrap/argocd
-terragrunt apply
-```
-
-Stack generation materializes the unit. A single `terragrunt apply` installs
-Argo CD and its CRDs, then registers the root resources through the second
-Helm release. On an existing cluster, Helm adopts those resources in place.
-The root resources carry Helm's keep annotation so deleting the registration
-release leaves them available to GitOps.
-
-## Verify Healthy State
-
-```sh
-kubectl get namespace argocd
 kubectl -n argocd get pods
 kubectl -n argocd get svc argocd-application-controller-metrics \
   argocd-repo-server-metrics argocd-server-metrics
-kubectl -n argocd get applications.argoproj.io argocd-self-management
+kubectl -n argocd get appprojects.argoproj.io homelab homelab-workloads
 kubectl -n argocd describe applications.argoproj.io argocd-self-management
 ```
 
-Expected result within 10 minutes:
+Expect ready Pods, all three metrics Services, and a synced, healthy
+self-management Application pointing to
+[`clusters/homelab/argocd/self-management`](../clusters/homelab/argocd/self-management/application.yaml).
+The default AppProject should have no source repositories or destinations.
+Argo CD reconciles the self-management path with automated prune and
+self-heal.
 
-- The `argocd` namespace exists.
-- Argo CD pods are running or progressing normally.
-- The Argo CD metrics services exist for the application controller, repo
-  server, and API server.
-- `argocd-self-management` exists in the `argocd` namespace.
-- The `homelab` and `homelab-workloads` AppProjects exist and no Application
-  needs the live `default` project.
-- The `default` AppProject has no source repositories or destinations.
-- The Application source points at
-  `clusters/homelab/argocd/self-management` in this repository.
+## Dex SSO
 
-After External Secrets Operator is installed and the self-management path is
-synced, verify the OIDC secret bridge:
+The bundled Dex connector uses the Microsoft Entra issuer and Argo CD URL
+declared in the [unit](../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl).
+Register `https://argocd.stinkyboi.com/api/dex/callback` in Entra. Use
+`openid`, `profile`, and `email` scopes and emit group membership through the
+`groups` claim. The connector allows Entra to omit `email_verified` and uses
+the issuer, callback, client credentials, and Argo CD RBAC.
+
+External Secrets Operator must be running with access to the `aws-ssm`
+ClusterSecretStore. The self-management Application creates the
+`argocd-oidc-sso` ExternalSecret, which maps these Parameter Store entries.
+
+| Parameter | Secret key |
+| --- | --- |
+| `/homelab/argocd/oidc/issuer` | `issuer` |
+| `/homelab/argocd/oidc/client-id` | `clientID` |
+| `/homelab/argocd/oidc/client-secret` | `clientSecret` |
+
+Store the client secret as a SecureString. The SSM issuer is a compatibility
+copy, while Dex startup uses the issuer in the unit. Keep the generated Secret
+labeled `app.kubernetes.io/part-of: argocd` so Argo CD can resolve its keys.
 
 ```sh
 kubectl describe clustersecretstore aws-ssm
-kubectl -n argocd get externalsecrets.external-secrets.io argocd-oidc-sso
-kubectl -n argocd get secret argocd-oidc-sso
+kubectl -n argocd describe externalsecret argocd-oidc-sso
 ```
 
-Expected OIDC result:
-
-- `aws-ssm` reports as ready.
-- `argocd-oidc-sso` reports as ready.
-- The generated Kubernetes Secret is labeled as part of Argo CD.
-
-If `argocd-oidc-sso` reports `ClusterSecretStore "aws-ssm" is not ready`, wait
-for the `IaC/homelab/us-west-2/shared/kubernetes-secrets/external-secrets-aws-ssm-auth` stack to
-create the `external-secrets/aws-ssm-auth` Secret. The ExternalSecret uses
-`refreshPolicy: OnChange`; if only SSM values changed, make a repo-owned
-metadata or spec change and let Argo CD sync it rather than patching the live
-resource.
-
-## First Handoff
-
-The self-management Application now enables automated prune and self-heal from
-repository desired state by default. Before applying bootstrap changes, confirm
-the Application source path, target revision, and rendered manifests in
-`clusters/homelab/argocd/self-management/application.yaml`.
-
-After bootstrap, Argo CD owns steady-state configuration under
-`clusters/homelab/argocd/self-management`. Keep automation changes in this
-repository; do not patch the live Application as the permanent fix for source
-path, revision, or sync policy changes.
-
-The OIDC ExternalSecret resources in the self-management path require External
-Secrets Operator CRDs and AWS SSM access. Automated sync may retry those
-resources until External Secrets Operator is installed by the app onboarding
-stack.
-
-## Drift And Reconciliation
-
-For routine drift, validate the source on `main` and let Argo CD reconcile it.
-During authorized manual recovery, account for Argo CD reapplying the
-configuration from Git. Capture lasting fixes in the owning source and verify
-Argo CD sync once recovery is complete.
+Both resources should report Ready. If the store is unready, check whether the
+shared external-secrets AWS SSM auth stack created its credentials Secret.
+The ExternalSecret uses `refreshPolicy: OnChange`. After an SSM-only update,
+reconcile a reviewed ExternalSecret metadata or spec change to refresh it.
 
 ## Recovery
 
-Missing CRDs:
+For routine drift, validate the source on `main` and let Argo CD reconcile.
+During authorized manual recovery, account for Git reconciliation. Capture
+lasting fixes in the owning source and verify sync after recovery.
 
-1. Check the Helm release and pods:
-   `kubectl -n argocd get pods` and `kubectl -n argocd get crd | grep argoproj`.
-2. Re-run `terragrunt plan` from `IaC/homelab/us-west-2/bootstrap/argocd`.
-3. Fix Helm install failures before retrying Application registration.
+- If registration fails because CRDs are missing, inspect the `argocd` Helm
+  release and Pods. Repair the controller install before retrying.
+- If the Application cannot sync, inspect its source path and revision. Fix
+  them in the repository, then reconcile.
+- If Dex login fails, check ExternalSecret readiness, the Secret label, Entra
+  app registration, RBAC, and `kubectl -n argocd logs deploy/argocd-dex-server`.
+  Keep assertion, token, and Secret values out of logs you share.
+- For a partial install or rollback, inspect both releases and apply the
+  corrected or reverted reviewed source through the same stack. Review any
+  conflict with an existing manual install before applying.
 
-Bad repository path or target revision:
-
-1. Inspect `kubectl -n argocd describe application argocd-self-management`.
-2. Correct `repoURL`, `path`, or `targetRevision` in the repo-owned Application
-   manifest.
-3. Re-run `terragrunt plan` and `terragrunt apply`.
-
-Missing credentials:
-
-1. Confirm the repository is public or that Argo CD repository credentials are
-   created by an external secret or CI/CD-injected path.
-2. Do not commit tokens, deploy keys, or private kubeconfigs.
-3. Commit only safe references, encrypted manifests, or contracts.
-
-OIDC login fails:
-
-1. Inspect `kubectl -n argocd describe externalsecret argocd-oidc-sso`.
-2. Confirm the External Secrets Operator controller can read AWS Parameter Store
-   in `us-west-2`.
-3. Confirm the `argocd-oidc-sso` Kubernetes Secret exists and has the
-   `app.kubernetes.io/part-of: argocd` label.
-4. Confirm the IdP app uses the same client ID as Parameter Store and has
-   `<url>/api/dex/callback` registered as the callback URL.
-5. Inspect `kubectl -n argocd logs deploy/argocd-dex-server` for OIDC
-   validation errors. Do not paste raw assertion, token, or secret values into
-   the repository.
-6. If Dex logs `AADSTS650053` for the `groups` scope, remove `groups` from the
-   requested Dex scopes and configure the IdP app to emit a `groups` claim
-   instead.
-7. If Dex logs `missing "email_verified" claim`, keep
-   `insecureSkipEmailVerified: true` in the connector for Microsoft Entra and
-   re-apply the Argo CD bootstrap desired state.
-
-Partial install:
-
-1. Capture `kubectl -n argocd get all` and Helm release status.
-2. Fix the repository code that caused the partial state.
-3. Re-run the same Terragrunt stack. If rollback is required, revert to the
-   previous reviewed repo state and apply that state.
-
-Existing manual Argo CD install conflict:
-
-1. Inspect the existing release and namespace with read-only commands.
-2. Decide whether Terragrunt should adopt or replace it in a reviewed change.
-3. Do not force adoption with live patches that are not represented in code.
-
-Emergency recovery:
-
-1. Inspect the failure with read-only commands.
-2. Make the smallest recovery change in repository-owned desired state and run
-   the relevant validation gates.
-3. Apply through the documented Terragrunt or GitOps path. If that path cannot
-   express the recovery, add and review the missing code path before mutation.
-
-## Storage And Backup Impact
-
-This feature introduces no workload persistent volumes. Durable state is limited
-to S3 OpenTofu state, Kubernetes objects in the `argocd` namespace, and AWS
-Parameter Store values under `/homelab/argocd/oidc`. Back up the remote state
-bucket according to the existing infrastructure policy and keep Argo CD runtime
-state recoverable from this repository plus external secret material.
-
-## Validation Log
-
-Historical initial-bootstrap results follow; these are not evidence for the
-current revision. Re-run the validation gates above before each apply.
-
-- Terragrunt HCL formatting: passed with `terragrunt hcl fmt --check`.
-- OpenTofu formatting: no repository-local module files remain; the bootstrap
-  stack uses the remote Terragrunt catalog module pinned to `0.3.0`.
-- OpenTofu validation: passed with `terragrunt --log-disable validate
-  -no-color` after `terragrunt --log-disable init -backend=false -no-color`.
-- Terragrunt remote backend init: passed after refreshing AWS SSO credentials.
-- Terragrunt plan: passed with `1 to add, 0 to change, 0 to destroy` for the
-  Argo CD Helm release.
-- Terragrunt apply: passed with `1 added, 0 changed, 0 destroyed`; the
-  `after_hook` waited for `applications.argoproj.io` and created
-  `argocd-self-management`.
-- Kustomize build: passed with
-  `kubectl kustomize clusters/homelab/argocd/self-management`.
-- Kubernetes read-only preflight: API access worked after sandbox escalation;
-  `argocd` namespace and `applications.argoproj.io` CRD were not present before
-  apply, which matched a clean bootstrap target.
-- Post-apply Kubernetes verification: `argocd` namespace is active, Argo CD pods
-  are running, `applications.argoproj.io` exists, and
-  `argocd-self-management` is healthy. The self-management Application tracks
-  remote revision `main` with automated prune and self-heal enabled; sync may
-  remain `Unknown` until `main` contains
-  `clusters/homelab/argocd/self-management`.
-- Secret/input scan: passed for raw secret patterns and forbidden desired-state
-  environment input patterns across the bootstrap stack and self-management
-  files.
-- OIDC SSO update validation: `terragrunt hcl fmt --check`, `terragrunt
-  validate -no-color`, `terragrunt plan -no-color`, `kubectl kustomize
-  clusters/homelab/argocd/self-management`, `helm template` with the evaluated
-  Terragrunt values, `nix flake check`, and `git diff --check` passed. The plan
-  updates the existing `argocd` Helm release in place with `0 to add, 1 to
-  change, 0 to destroy`.
+Recovery depends on the remote state backup, repository source, and external
+secret material. The stack provisions no workload persistent volumes.

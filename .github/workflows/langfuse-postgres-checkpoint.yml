@@ -23,8 +23,6 @@ concurrency:
   group: langfuse-postgres-checkpoint-production
   cancel-in-progress: false
 
-env:
-  KUBE_API_SERVER_URL: https://kubernetes-api-ci.stinkyboi.com
 
 jobs:
   static-policy:
@@ -103,10 +101,8 @@ jobs:
       - name: Verify Protected Inputs
         env:
           AWS_APPLY_ROLE_ARN: ${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB || secrets.AWS_ROLE_TO_ASSUME_HOMELAB }}
-          OCTELIUM_AUTH_TOKEN: ${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}
         run: |
           test -n "$AWS_APPLY_ROLE_ARN"
-          test -n "$OCTELIUM_AUTH_TOKEN"
 
       - name: Configure AWS Credentials
         uses: chainguard-actions/aws-actions-configure-aws-credentials@2ea09546a514e2cbdbe87dd880db44555f7d3508 # v6.2.0
@@ -118,20 +114,42 @@ jobs:
           role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB || secrets.AWS_ROLE_TO_ASSUME_HOMELAB }}
           unset-current-credentials: true
 
+      - name: Join Tailnet for Protected Checkpoint
+        uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
+          audience: https://github.com/Stuhlmuller/homelab/tailscale/apply
+          tags: tag:homelab-ci-apply
+          version: 1.102.3
+          sha256sum: 36ddd9b51be57ffc2990cf76323cfa13643bfbb1b8a969f6183fa164741cdef5
+          use-cache: 'false'
+          log-mode: quiet
+          args: --accept-dns=false
+
+      - name: Scope Tailnet Routing and DNS
+        run: |
+          set -euo pipefail
+          sudo tailscale lock status --json | jq -e '.Enabled == false or .NodeKeySigned == true' >/dev/null
+          # The pinned action sets --accept-routes itself during enrollment.
+          sudo tailscale set --accept-routes=false
+          sudo resolvectl dns tailscale0 100.100.100.100
+          sudo resolvectl domain tailscale0 '~tail67beb.ts.net'
+          sudo resolvectl default-route tailscale0 false
+
       - name: Capture And Verify Offline Restore
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           EXPECTED_PVC_UID: ${{ inputs.expected_pvc_uid }}
           EXPECTED_PV_UID: ${{ inputs.expected_pv_uid }}
           GH_TOKEN: ${{ github.token }}
-          OCTELIUM_AUTH_TOKEN: ${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}
         run: |
           private_log="$(mktemp)"
           trap 'rm -f "$private_log"' EXIT
           if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
           set -euo pipefail
           umask 077
-          bash scripts/ci/install-kubeconfig.sh
+          bash scripts/ci/install-kubeconfig.sh --tailscale
+          python3 -I scripts/ci/tailscale-access-check.py apply
           bash scripts/ci/langfuse-postgres-checkpoint.sh
           EOF
           then

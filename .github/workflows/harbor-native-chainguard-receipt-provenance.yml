@@ -2,6 +2,7 @@ name: Verify Native Chainguard Receipt Provenance
 
 on:
   push:
+    branches: [main]
   # A completed unprivileged PR check supplies only bounded event metadata.
   workflow_run:
     workflows: [Terragrunt Plan]
@@ -10,16 +11,14 @@ on:
 permissions: {}
 
 concurrency:
-  group: native-chainguard-receipt-provenance-${{ github.ref }}
+  group: native-chainguard-receipt-provenance
   cancel-in-progress: false
 
 jobs:
   verify:
-    name: Publish Native Chainguard Receipt Status
+    name: Native Chainguard Receipt Provenance
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    environment:
-      name: homelab-production
     permissions:
       actions: read
       contents: read

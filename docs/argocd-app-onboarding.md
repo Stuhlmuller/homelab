@@ -284,7 +284,7 @@ generated SSM owner password before Application registration.
 
 The route is `https://uptime-kuma.stinkyboi.com` on private Traefik `websecure`,
 with native Kuma authentication. The owning
-[route file](../clusters/homelab/apps/traefik/routes.yaml) and private DNS
+[route file](../clusters/homelab/apps/traefik/route-config/routes.yaml) and private DNS
 declarations govern browser access; older Octelium-default instructions do not
 add an Octelium Service requirement to these routes. This adds no public or
 Funnel endpoint. Image publication uses the fixed `uptime-kuma` Harbor scope

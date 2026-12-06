@@ -36,7 +36,15 @@
     "maintainerr.stinkyboi.com"
   ],
   "retired_private_hostnames": [
-    "kiali.stinkyboi.com"
+    "kiali.stinkyboi.com",
+    "stinkyboi.com",
+    "cordium.stinkyboi.com",
+    "*.cordium.stinkyboi.com",
+    "console.stinkyboi.com",
+    "octelium.stinkyboi.com",
+    "octelium-api.stinkyboi.com",
+    "portal.stinkyboi.com",
+    "console.oce.stinkyboi.com"
   ],
   "retired_hostnames": [
     "octelium-transport.stinkyboi.com",

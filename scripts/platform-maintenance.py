@@ -613,7 +613,6 @@ def verify_live_istio_target(config):
     expected = {
         ("Deployment", "istiod"): "pilot",
         ("Deployment", "istio-ingressgateway"): "proxyv2",
-        ("Deployment", "octelium-api-ingressgateway"): "proxyv2",
         ("DaemonSet", "istio-cni-node"): "install-cni",
         ("DaemonSet", "ztunnel"): "ztunnel",
     }
@@ -635,7 +634,7 @@ def verify_live_istio_target(config):
         image = target[expected[identity]]
         images = [container.get("image") for container in
                   item.get("spec", {}).get("template", {}).get("spec", {}).get("containers", [])]
-        if identity[1] in ("istio-ingressgateway", "octelium-api-ingressgateway"):
+        if identity[1] == "istio-ingressgateway":
             if images != ["auto"]:
                 raise ValueError("live Istio gateway template is not injected")
         elif images != [image]:
@@ -658,7 +657,7 @@ def verify_live_istio_target(config):
         if (not isinstance(desired, int) or desired < 1 or
                 any(status.get(field) != desired for field in fields)):
             raise ValueError("live Istio workload is not fully ready")
-        if identity[1] in ("istio-ingressgateway", "octelium-api-ingressgateway"):
+        if identity[1] == "istio-ingressgateway":
             selector = spec.get("selector", {}).get("matchLabels")
             if not isinstance(selector, dict) or not selector:
                 raise ValueError("live Istio gateway selector is missing")

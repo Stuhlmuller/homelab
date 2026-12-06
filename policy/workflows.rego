@@ -5,14 +5,9 @@ import rego.v1
 deny contains msg if {
 	events := workflow_events
 	has_event(events, "pull_request_target")
+	not native_receipt_provenance_workflow
 	name := object.get(input, "name", "<unnamed workflow>")
 	msg := sprintf("workflow %q must not use pull_request_target for infrastructure checks", [name])
-}
-
-deny contains msg if {
-	object.get(input, "name", "") == "Verify Native Chainguard Receipt Provenance"
-	not native_receipt_provenance_workflow
-	msg := "Native receipt provenance requires a protected environment and bounded workflow-run metadata"
 }
 
 deny contains msg if {
@@ -111,7 +106,10 @@ deny contains msg if {
 
 deny contains msg if {
 	live_homelab_workflow
+	not approved_cilium_route_preflight
 	not approved_tailnet_harbor_mirror
+	not approved_tailnet_kubernetes_workflow
+	not approved_tailnet_harbor_publishers
 	not workflow_step_env_has("OCTELIUM_AUTH_TOKEN")
 	name := object.get(input, "name", "<unnamed workflow>")
 	msg := sprintf("workflow %q touches live homelab access but does not provide an Octelium clientless access token", [name])
@@ -119,7 +117,10 @@ deny contains msg if {
 
 deny contains msg if {
 	live_homelab_workflow
+	not approved_cilium_route_preflight
 	not approved_tailnet_harbor_mirror
+	not approved_tailnet_kubernetes_workflow
+	not approved_tailnet_harbor_publishers
 	value := workflow_env_value("KUBE_API_SERVER_URL")
 	value != "https://kubernetes-api-ci.stinkyboi.com"
 	name := object.get(input, "name", "<unnamed workflow>")
@@ -382,7 +383,7 @@ if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
 set -euo pipefail
 umask 077
 talosctl version --client >/dev/null
-sha256sum --check --status <<<'fd7b2570423383b85514c997bf2e82c7b0c1bb25414d38bea869f95f5d54c745  scripts/ci/platform-maintenance-stage.sh'
+sha256sum --check --status <<<'736c7a5154846d7312755f87142e6dd8f14a690bf1cb204e5a876269a27d7586  scripts/ci/platform-maintenance-stage.sh'
 bash scripts/ci/platform-maintenance-stage.sh
 EOF
 then
@@ -677,10 +678,10 @@ protected_workflow_run_settings if {
 native_receipt_provenance_workflow if {
 	count(input) == 5
 	object.get(input, "name", "") == "Verify Native Chainguard Receipt Provenance"
-	object.get(input, "concurrency", {}) == {"group": "native-chainguard-receipt-provenance-${{ github.ref }}", "cancel-in-progress": false}
+	object.get(input, "concurrency", {}) == {"group": "native-chainguard-receipt-provenance", "cancel-in-progress": false}
 	workflow_events == {
-		"push": null,
-		"workflow_run": {"workflows": ["Terragrunt Plan"], "types": ["completed"]},
+		"push": {"branches": ["main"]},
+		"pull_request_target": {"branches": ["main"], "types": ["opened", "reopened", "synchronize", "edited"]},
 	}
 	object.get(input, "permissions", {}) == {}
 	jobs := object.get(input, "jobs", {})
@@ -688,10 +689,9 @@ native_receipt_provenance_workflow if {
 }
 
 native_receipt_provenance_job := {
-	"name": "Publish Native Chainguard Receipt Status",
+	"name": "Native Chainguard Receipt Provenance",
 	"runs-on": "ubuntu-24.04",
 	"timeout-minutes": 20,
-	"environment": {"name": "homelab-production"},
 	"permissions": {"actions": "read", "contents": "read", "pull-requests": "read", "statuses": "write"},
 	"steps": [
 		{
@@ -719,16 +719,11 @@ trap 'rm -f "$token_file" "$pulls_file" "$all_heads_file" "$heads_file"' EXIT
 printf '%s' "$GH_TOKEN" >"$token_file"
 gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls?state=open&base=main&per_page=100" >"$pulls_file"
 jq -r '.[].head.sha' "$pulls_file" >"$all_heads_file"
-if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
-  jq -e --arg repository "$GITHUB_REPOSITORY" '
-    .action == "completed" and
-    .repository.full_name == $repository and
-    .workflow_run.name == "Terragrunt Plan" and
-    .workflow_run.event == "pull_request"
-  ' "$GITHUB_EVENT_PATH" >/dev/null
-  event_head="$(jq -er '.workflow_run.head_sha' "$GITHUB_EVENT_PATH")"
+if [[ "$GITHUB_EVENT_NAME" == pull_request_target ]]; then
+  event_head="$(jq -er '.pull_request.head.sha' "$GITHUB_EVENT_PATH")"
   [[ "$event_head" =~ ^[0-9a-f]{40}$ ]] || exit 1
-  grep -Fxq -- "$event_head" "$all_heads_file" || exit 0
+  verification_base_sha="$(python3 -I scripts/ci/harbor-native-chainguard-receipt-import.py event-base \
+    --event-file "$GITHUB_EVENT_PATH" --base-sha "$base_sha" --token-file "$token_file")"
   printf '%s\n' "$event_head" >"$heads_file"
 else
   [[ "$GITHUB_EVENT_NAME" == push ]] || exit 1
@@ -935,10 +930,28 @@ quiet_deploy_runs := {
 	`umask 077
 nix develop --command bash scripts/ci/install-kubeconfig.sh >/dev/null 2>&1
 nix develop --command kubectl --request-timeout=15s version >/dev/null 2>&1`,
-	`nix develop --command bash scripts/ci/terragrunt-apply.sh >/dev/null 2>&1`,
+	`umask 077
+nix develop --command bash scripts/ci/install-kubeconfig.sh --tailscale >/dev/null 2>&1
+nix develop --command python3 -I scripts/ci/tailscale-access-check.py apply
+nix develop --command kubectl --request-timeout=15s version >/dev/null 2>&1`,
 	`umask 077
 nix develop --command bash scripts/ci/octelium-private-kubernetes-apply.sh >/dev/null 2>&1`,
 }
+
+private_live_output(run) if {
+	trim(run, "\n") == classified_terragrunt_apply_run
+}
+
+classified_terragrunt_apply_run := `umask 077
+private_log="$(mktemp)"
+trap 'rm -f "$private_log"' EXIT
+if ! nix develop --command bash scripts/ci/terragrunt-apply.sh >"$private_log" 2>&1; then
+  if [[ "$(sha256sum scripts/ci/terragrunt-plan-stage.sh 2>/dev/null | cut -d' ' -f1)" == 'a6fe47896f25001ebe6029d162e8ff4fae443d88954f061010be2eacb2d7292a' ]]; then
+    bash scripts/ci/terragrunt-plan-stage.sh apply <"$private_log"
+  fi
+  echo "::error::Terragrunt apply failed; private diagnostics withheld."
+  exit 1
+fi`
 
 # The AzureAD plan report can contain provider diagnostics, so keep it and the
 # plan log inside the same private directory and expose only the verified helper.
@@ -969,7 +982,8 @@ HOMELAB_AZUREAD_PLAN_REPORT_FILE="$azuread_report" nix develop --command bash <<
 set -euo pipefail
 umask 077
 echo "::group::Kubeconfig setup"
-bash scripts/ci/install-kubeconfig.sh
+bash scripts/ci/install-kubeconfig.sh --tailscale
+python3 -I scripts/ci/tailscale-access-check.py plan
 echo "::group::Kubernetes API check"
 kubectl --request-timeout=15s version >/dev/null
 echo "::group::Mastodon database release checks"
@@ -1043,7 +1057,7 @@ trap 'rm -f "$private_log"' EXIT
 if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
 set -euo pipefail
 umask 077
-bash scripts/ci/harbor-publish.sh publish-openclaw-enterprise
+bash scripts/ci/harbor-publish.sh publish-openclaw-enterprise --tailscale-kubernetes
 EOF
 then
   python3 -I scripts/ci/harbor-encrypt-diagnostic.py "$private_log" \
@@ -1154,7 +1168,7 @@ case "$IMAGE_SCOPE" in
 esac
 EOF
 then
-  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'8d13eecbf7d9c85ebbde5ff709cb522c2232a36dec32ff384a38a3c8b6b7616b  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'e29d6a28f2d2e8cd34d7e7e2a99fb101b83a98bc58014a3c7822c0c273e39d19  scripts/ci/harbor-publish.sh' 2>/dev/null; then
     cat "$public_status"
   fi
   echo "::error::Harbor mirror failed; private transport and registry output withheld."
@@ -1258,7 +1272,7 @@ approved_tailnet_harbor_mirror if {
 	# Normalize YAML 1.1 event-key spelling without accepting mixed aliases.
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "57fa088e785706ad3e92192a1388cc139ba56a22a5fce803c901eaf6f6941b5e"
+	crypto.sha256(json.marshal(canonical)) == "be7ec5081fe6b6c21da1d3009e39c1d5a777d0563e7e43b75dd24cf2e1f029c5"
 }
 
 tailnet_workflow_requested if {
@@ -1290,9 +1304,53 @@ approved_tailnet_octelium_catalog if {
 	crypto.sha256(json.marshal(canonical)) == "ae1b53b4e3fb488c82a4b55fedab683375617d990da04742e1e4d799d05fb999"
 }
 
-deny contains "Tailnet workflow access requires the exact reviewed production Harbor mirror contract or an exact protected Octelium contract" if {
+# Pin the live job and its isolation from the unprivileged trial jobs.
+approved_cilium_route_preflight if {
+	input.name == "Cilium migration trial"
+	count({"on", "true", true} & object.keys(input)) == 1
+	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
+	crypto.sha256(json.marshal(canonical)) == "980ce06e87e05d19a50ab1e417ba34b44e24de48680c5b528b0616db5d889b64"
+}
+
+deny contains "Cilium route preflight requires the exact reviewed read-only production dispatch contract" if {
+	workflow_run_contains("scripts/ci/platform-maintenance-stage.sh")
+	not approved_platform_maintenance
+	not approved_cilium_route_preflight
+}
+
+approved_tailnet_kubernetes_workflow if {
+	expected := {
+		"Terragrunt Plan": "b5bb8b181f45013519ff41a245d90210f4f8bf651a61c575705257d70aa10b9d",
+		"Terragrunt Apply": "4dd63a105a4f7c0966cc759e6028c2c3acd70244e36d65801ac03b106fb1f6f3",
+		"AFFiNE Paired Checkpoint": "7dce0d76b25f69600134b3a5472363641281a0d3ef4eb138cfb58a1c01b9cfaf",
+		"Langfuse PostgreSQL Checkpoint": "3eff3216f4c46383b9d136d3aedb7b23366479ee27d695a45d56bf24feb62ece",
+		"n8n Paired Checkpoint": "435fa20c908fffa0378dcedb0eb32769912b7ade1761653ee803faa9a1955e78",
+	}
+	count({"on", "true", true} & object.keys(input)) == 1
+	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
+	crypto.sha256(json.marshal(canonical)) == expected[input.name]
+}
+
+approved_tailnet_harbor_publishers if {
+	expected := {
+		"Deluge VPN Image": "1c84c229be69d69698fc57343c11d1466e61d8f85f9ab2782a766a7c3875c4f1",
+		"Harbor Core Images": "eec57fe86fb3a78e831bb0c384831e7f15c57eea01757af429b12da9a0f56d95",
+		"NOFX Images": "e5236e94d1e8e682a5b8ed97e1c347db8a293db2d8a7111421dcfb2cf342831b",
+		"OpenClaw Enterprise Images": "d4017cdad55b02383b50fb508b85e6867139f3ca386112151ba0f9dec6b8717a",
+		"Publish Reviewed Helm Charts To Harbor": "bcc5b6e9920c3518cc5ce38d238ab01faac90be5639a2c3f218a89cb07a1f7ae",
+		"Verify Native Chainguard Harbor Imports": "e73ab9aa99d140c34c6248c27fc0f1450efe95d313f884239cb0bc6a133963d7",
+	}
+	count({"on", "true", true} & object.keys(input)) == 1
+	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
+	crypto.sha256(json.marshal(canonical)) == expected[input.name]
+}
+
+deny contains "Tailnet workflow access requires an exact reviewed workflow contract" if {
 	tailnet_workflow_requested
 	not approved_tailnet_harbor_mirror
 	not approved_platform_maintenance
 	not approved_tailnet_octelium_catalog
+	not approved_cilium_route_preflight
+	not approved_tailnet_kubernetes_workflow
+	not approved_tailnet_harbor_publishers
 }

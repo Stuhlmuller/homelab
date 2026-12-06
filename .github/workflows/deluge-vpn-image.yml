@@ -113,6 +113,28 @@ jobs:
           current_main_sha="$(git ls-remote https://github.com/Stuhlmuller/homelab.git refs/heads/main | cut -f1)"
           test "${ACTUAL_SHA}" = "${current_main_sha}"
 
+      - name: Join Tailnet for Harbor Publication
+        uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
+          audience: https://github.com/Stuhlmuller/homelab/tailscale/apply
+          tags: tag:homelab-ci-apply
+          version: 1.102.3
+          sha256sum: 36ddd9b51be57ffc2990cf76323cfa13643bfbb1b8a969f6183fa164741cdef5
+          use-cache: 'false'
+          log-mode: quiet
+          args: --accept-dns=false
+
+      - name: Scope Tailnet Routing and DNS
+        run: |
+          set -euo pipefail
+          sudo tailscale lock status --json | jq -e '.Enabled == false or .NodeKeySigned == true' >/dev/null
+          # The pinned action sets --accept-routes itself during enrollment.
+          sudo tailscale set --accept-routes=false
+          sudo resolvectl dns tailscale0 100.100.100.100
+          sudo resolvectl domain tailscale0 '~tail67beb.ts.net'
+          sudo resolvectl default-route tailscale0 false
+
       - name: Configure AWS Credentials
         uses: chainguard-actions/aws-actions-configure-aws-credentials@2ea09546a514e2cbdbe87dd880db44555f7d3508 # v6.2.0
         with:
@@ -126,8 +148,6 @@ jobs:
         id: publication
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
-          OCTELIUM_AUTH_TOKEN: ${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}
-          KUBE_API_SERVER_URL: https://kubernetes-api-ci.stinkyboi.com
         run: |
           set -euo pipefail
           umask 077
@@ -136,7 +156,7 @@ jobs:
           if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
           set -euo pipefail
           umask 077
-          bash scripts/ci/harbor-publish.sh publish-deluge-vpn
+          bash scripts/ci/harbor-publish.sh publish-deluge-vpn --tailscale-kubernetes
           EOF
           then
             echo "::error::Harbor publication failed; private transport and registry output withheld."

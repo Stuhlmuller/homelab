@@ -4,10 +4,6 @@ title: "Source Map"
 description: "Maps wiki topics to canonical guides, operational runbooks, and source ownership."
 tags: [knowledge-base, source-map]
 sources:
-  - id: openwiki-source-e82cbcffb5df1a3ee146efb1
-    resource: repo://.cordium/runner-pool.json
-  - id: openwiki-source-a793a7dd08d0dc13de84207b
-    resource: repo://.github/workflows/cordium-runner-publish.yml
   - id: openwiki-source-a1af3dbae268cb4278427934
     resource: repo://.github/workflows/harbor-native-chainguard-receipt.yml
   - id: openwiki-source-23ac5bc03d1cee79a72b06af
@@ -25,7 +21,7 @@ sources:
   - id: openwiki-source-0937bc5dca6b0bf79ccdb46a
     resource: repo://clusters/homelab/apps/openclaw-enterprise-operator/rbac.yaml
   - id: openwiki-source-e26a7307e86732ce7e6a34b6
-    resource: repo://clusters/homelab/apps/traefik/routes.yaml
+    resource: repo://clusters/homelab/apps/traefik/route-config/routes.yaml
   - id: openwiki-source-4ca0ce872f200b18ae467a0e
     resource: repo://docs/arr-playback-policy.md
   - id: openwiki-source-df5b234ace5ca38a67ae3b6b
@@ -123,7 +119,7 @@ desired state.
 | `docs/image-automation.md` | [Image Automation](runbooks/image-automation.md) |
 | `docs/ci-cd.md` | [CI/CD](runbooks/ci-cd.md) |
 | `scripts/cordium-ci-retire.py` | [Native Cordium CI identity retirement](operations/validation-gates.md#cordium-remote-repository-gate) |
-| `clusters/homelab/apps/traefik/routes.yaml` | [Staged mesh ingress and callbacks](runbooks/tailnet-ingress.md) |
+| `clusters/homelab/apps/traefik/route-config/routes.yaml` | [Staged mesh ingress and callbacks](runbooks/tailnet-ingress.md) |
 | `.github/workflows/bulldozer-credential.yml`, and `IaC/homelab/us-west-2/apps/bulldozer/stack.hcl` | [Staged Bulldozer workload](workloads/inventory.md), [GitHub App secret contract](runbooks/secrets-aws-ssm.md#bulldozer-github-app), and [Funnel callback](runbooks/tailnet-ingress.md#route-boundaries) |
 | `clusters/homelab/platform/tailnet-dns/values.yaml`, and `IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl` | [Separate tailnet resolver ownership](runbooks/tailnet-ingress.md#cutover-utilities), [topology](architecture/cluster-topology.md#canonical-endpoints) |
 | `scripts/ci/tailnet-dns-test.py` | [DNS declaration checks](operations/validation-gates.md#tailnet-dns-resolver-handoff) |
@@ -134,7 +130,7 @@ desired state.
 | `.github/workflows/harbor-native-chainguard-receipt.yml` and `scripts/ci/harbor-native-chainguard-receipt.py` | [Native Chainguard receipt](operations/harbor-oci.md), [validation gates](operations/validation-gates.md#harbor-oci-rollout) |
 | `docs/networking-tailnet-ingress.md` | [Tailnet And App Ingress](runbooks/tailnet-ingress.md) |
 | `docs/octelium.md` | [Octelium](runbooks/octelium.md) |
-| `clusters/homelab/apps/octelium-enterprise/capture-stage/`, `scripts/octelium-rscstore-capture.py`, and `scripts/ci/octelium-rscstore-capture-test.py` | [Dormant resource-store capture](architecture/storage-and-state.md), [offline and activation gates](operations/validation-gates.md#dormant-octelium-resource-store-capture) |
+| `scripts/octelium-rscstore-capture.py` and `scripts/ci/octelium-rscstore-capture-test.py` | [Retained resource-store archive validation](architecture/storage-and-state.md) |
 | `docs/examples/octelium/homelab-services.yaml`, `scripts/openclaw-enterprise-access.py`, and `scripts/ci/openclaw-enterprise-access-test.py` | [Staged Enterprise console and redirect catalog](runbooks/octelium.md#openclaw-enterprise-access-staging), [private native routes](runbooks/tailnet-ingress.md#route-boundaries) |
 | `scripts/octelium-entra-oidc.sh` | [Immutable Entra identity bindings](architecture/secrets-and-identity.md) |
 | `IaC/terragrunt-catalog/modules/entra-owner-mail/` | [Retired owner-mail PATCH](architecture/secrets-and-identity.md) |

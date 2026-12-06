@@ -86,7 +86,7 @@ class HarborPublicationGates(unittest.TestCase):
         script.write_text("#!/bin/sh\n" + body)
         script.chmod(0o700)
 
-    def run_helper(self, mode="publish", *, tailnet=False):
+    def run_helper(self, mode="publish", *, tailnet=False, tailnet_kubernetes=False):
         (self.root / "scripts/config/harbor-images.json").write_text(json.dumps(self.mirror_manifest))
         fleet_manifest_path = self.root / "scripts/config/harbor-fleet-images.json"
         if self.fleet_mirror_manifest is None:
@@ -196,8 +196,13 @@ class HarborPublicationGates(unittest.TestCase):
             canary_path.unlink(missing_ok=True)
         else:
             canary_path.write_text(json.dumps(self.canary_mirror_manifest))
+        args = ["bash", str(self.root / "scripts/ci/harbor-publish.sh"), mode]
+        if tailnet:
+            args.append("--tailscale")
+        if tailnet_kubernetes:
+            args.append("--tailscale-kubernetes")
         result = subprocess.run(
-            ["bash", str(self.root / "scripts/ci/harbor-publish.sh"), mode] + (["--tailscale"] if tailnet else []),
+            args,
             cwd=self.root,
             env=self.env,
             capture_output=True,
@@ -2703,6 +2708,23 @@ PYMOCK
         self.assertNotEqual(self.run_helper("mirror", tailnet=True).returncode, 0)
         self.assertEqual(self.calls_for("aws"), [])
 
+    def test_private_publisher_requires_scoped_tailnet_kubernetes_identity(self):
+        self.transport_mocks(deluge=True)
+        del self.env["OCTELIUM_AUTH_TOKEN"]
+        del self.env["KUBE_API_SERVER_URL"]
+        verify = self.root / "scripts/ci/tailscale-access-check.py"
+        verify.write_text("import sys\nraise SystemExit(32)\n")
+        result = self.run_helper("publish-deluge-vpn", tailnet_kubernetes=True)
+        self.assertEqual(result.returncode, 32, result.stderr)
+        self.assertFalse(self.calls_for("aws"))
+        self.assert_cleaned()
+
+        verify.write_text("import sys\nassert sys.argv[1:] == ['apply']\n")
+        result = self.run_helper("publish-deluge-vpn", tailnet_kubernetes=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.calls_for("aws"))
+        self.assert_cleaned()
+
     def test_kubeconfig_failure_cleans_partial_credentials(self):
         self.transport_mocks(failure="kubeconfig")
         result = self.run_helper()
@@ -2880,6 +2902,15 @@ class MirrorProjectQueue(unittest.TestCase):
             private = [job["concurrency"]["group"] for job in jobs.values() if "concurrency" in job]
             self.assertIn("harbor-packages-production", private)
             self.assertTrue({canary_group, ordinary_group}.isdisjoint(private))
+
+    def test_core_ecr_bootstrap_does_not_require_tailnet(self):
+        workflow = json.loads(subprocess.check_output([
+            "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-core-images.yml"),
+        ], text=True))
+        steps = {step["name"]: step for step in workflow["jobs"]["publish"]["steps"]}
+        for name in ("Join Tailnet for Harbor Publication", "Scope Tailnet Routing and DNS"):
+            self.assertEqual(steps[name]["if"], "${{ !inputs.bootstrap_registry }}")
+        self.assertEqual(steps["Configure Bootstrap Registry Credentials"]["if"], "inputs.bootstrap_registry")
 
     def test_complete_matrix_is_required_for_workflow_success(self):
         workflow = json.loads(subprocess.check_output([

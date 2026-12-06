@@ -8,8 +8,6 @@ test "$#" -eq 0 || { echo 'Usage: harbor-native-chainguard-receipt.sh (no argume
 [[ "${GITHUB_SHA:-}" =~ ^[0-9a-f]{40}$ && "${EXPECTED_SHA:-}" == "$GITHUB_SHA" ]]
 [[ "${GITHUB_WORKFLOW_REF%%@*}" == Stuhlmuller/homelab/.github/workflows/harbor-native-chainguard-receipt.yml ]]
 : "${RUNNER_TEMP:?RUNNER_TEMP must be set by GitHub Actions}"
-: "${OCTELIUM_AUTH_TOKEN:?The production Octelium CI credential is required}"
-[[ "${KUBE_API_SERVER_URL:-}" == https://kubernetes-api-ci.stinkyboi.com ]]
 
 repository_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$repository_root"
@@ -55,8 +53,11 @@ trap 'exit 143' TERM
 python3 -I scripts/ci/harbor-native-chainguard-receipt.py plan >"$plan"
 
 kubeconfig_added=true
-bash scripts/ci/install-kubeconfig.sh >>"$transport_log" 2>&1
-kubectl --request-timeout=15s version >>"$transport_log" 2>&1
+{
+  bash scripts/ci/install-kubeconfig.sh --tailscale
+  python3 -I scripts/ci/tailscale-access-check.py apply
+  kubectl --request-timeout=15s version
+} >>"$transport_log" 2>&1
 cp "$(command -v kubectl)" "$scratch/kubectl"
 chmod 700 "$scratch/kubectl"
 sudo -n setcap cap_net_bind_service=+ep "$scratch/kubectl"

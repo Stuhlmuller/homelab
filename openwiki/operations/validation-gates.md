@@ -6,8 +6,6 @@ tags: [operations, validation]
 sources:
   - id: openwiki-source-3b9a4d642a8fbbac6cbed98b
     resource: repo://.checkov.baseline
-  - id: openwiki-source-e82cbcffb5df1a3ee146efb1
-    resource: repo://.cordium/runner-pool.json
   - id: openwiki-source-5639384dcb82d59768eb1132
     resource: repo://.github/workflows/harbor-core-images.yml
   - id: openwiki-source-bb8a89652a59628537fcc9b2
@@ -40,8 +38,6 @@ sources:
     resource: repo://builds/harbor-core/token-trust_test.go
   - id: openwiki-source-cd4f78e3208dc4d64a31699a
     resource: repo://builds/openclaw-enterprise/build-operator.sh
-  - id: openwiki-source-d9e93037542f56be8db8a431
-    resource: repo://clusters/homelab/apps/cordium-bootstrap/generated-networkpolicies.json
   - id: openwiki-source-58caddf8069d72479935ea1e
     resource: repo://clusters/homelab/apps/fleet/FREE-ENTRA.md
   - id: openwiki-source-0f74d31324e8c8db68700f72
@@ -50,10 +46,6 @@ sources:
     resource: repo://clusters/homelab/apps/langfuse/values.yaml
   - id: openwiki-source-4fbefc48f7f8bb8df22af69f
     resource: repo://clusters/homelab/apps/nix-builder/deployment.yaml
-  - id: openwiki-source-06c51d450592da5906a7761d
-    resource: repo://clusters/homelab/apps/octelium-enterprise/generated-networkpolicies.json
-  - id: openwiki-source-f8f5d3b6cb788d6762c27993
-    resource: repo://clusters/homelab/apps/octelium/generated-networkpolicies.json
   - id: openwiki-source-3cae87753a0e502a1e05c1f3
     resource: repo://clusters/homelab/apps/openclaw-enterprise-foundation/backup.sh
   - id: openwiki-source-0937bc5dca6b0bf79ccdb46a
@@ -368,9 +360,9 @@ results from the protected main cache and uses sandboxed builds. Live plans
 and runtime acceptance run separately.
 See [signed offline validation](../../docs/nix-cache.md).
 
-The offline Nix gate also runs the pinned XERJ release against the Octelium
-Enterprise manifest on an authenticated loopback node. It requires a committed
-catalog and a searchable result sorted by the dotted upgrade annotation.
+The offline Nix gate runs the pinned XERJ release against a Kubernetes YAML
+fixture on an authenticated loopback node. It requires a committed catalog and a
+searchable result sorted by the dotted Argo CD sync-wave annotation.
 It also checks that MCP can query the running node and leaves it stopped
 after the operator shuts it down.
 See [XERJ reference coding](../../docs/xerj-reference-coding.md) for the
@@ -388,9 +380,8 @@ and defaults to suspended. Only the Terragrunt-owned Application override
 can enable the CronJob. The rendered policy preserves PVC, replica count,
 system-critical Pod and node-fit guards, with at most one eviction per run.
 
-Before enabling the CronJob, the protected Terragrunt Apply verifies all
-three dataplane labels and runs the live-capacity check against fresh node,
-Pod, lease, Job and kubelet evidence. The check includes the rendered job
+Before enabling the CronJob, the protected Terragrunt Apply runs the
+live-capacity check against fresh node, Pod, lease, Job and kubelet evidence. The check includes the rendered job
 that activation will schedule. It rejects unsettled placements, stale
 metrics and insufficient destination headroom. Rolling back the override to
 suspended requires no capacity check. After activation, verify two scheduled
@@ -708,18 +699,18 @@ an empty `egress` field alone does not add Egress.
 Pods that request Multus secondary networks require interface-specific
 qualification even when their primary-network policy denies all egress.
 
-The read-only [Octelium Service inventory](../../scripts/network-policy-octelium-service-inventory.py)
+The read-only [Octelium Service inventory](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/scripts/network-policy-octelium-service-inventory.py)
 joins complete namespace Service, Pod, and EndpointSlice snapshots to the 25
 source-declared emergency Deployments. Offline fixtures cover stale Service
 UID ownership, false Ready endpoints, selector drift, and fallback loss. Its
 sanitized output stays `admission: unproven` without a reviewed exact
 54-Service baseline, direct-path probes, and protected CI checks.
 
-The [Cordium expected-spec fixture](../../clusters/homelab/apps/cordium-bootstrap/generated-networkpolicies.json)
+The [Cordium expected-spec fixture](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/clusters/homelab/apps/cordium-bootstrap/generated-networkpolicies.json)
 binds three complete policy shapes to pinned `v0.12.7` constructors. The
-[Octelium fixture](../../clusters/homelab/apps/octelium/generated-networkpolicies.json)
+[Octelium fixture](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/clusters/homelab/apps/octelium/generated-networkpolicies.json)
 adds four Genesis policies from pinned `v0.35.0` constructors. The
-[Octelium Enterprise fixture](../../clusters/homelab/apps/octelium-enterprise/generated-networkpolicies.json)
+[Octelium Enterprise fixture](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/clusters/homelab/apps/octelium-enterprise/generated-networkpolicies.json)
 binds the remaining ten policies. Inventory tests compare all 17 complete
 expected specs. This is source review, not a pinned generator-binary render
 or live traffic result.
@@ -901,7 +892,7 @@ This uses hardened **actions**, not replacement runner images. Super-Linter's
 still runs the upstream GHCR container, pinned by digest. Other
 actions use JavaScript or composite steps. Ubuntu hosted runners and Nix-managed
 tools remain; application images built or inspected by CI are separate workload
-contracts. `terragrunt-apply-request.yml` has no external actions to replace.
+contracts.
 
 `nix-community/cache-nix-action` remains pinned upstream: no corresponding
 Chainguard repository was available at the recorded review. Recheck the catalog
@@ -1193,249 +1184,16 @@ cluster-resource allowlist.
 
 ## Dormant Octelium resource-store capture
 
-`scripts/ci/octelium-rscstore-capture-test.py` exercises exact PVC/PV identity,
-the unpaginated namespaced PodList guard, all-node kubelet desired/CRI and
-Talos container inventories, fresh kubelet leases, stable boot IDs, zero other
-PVC mounts, the read-only inspector's exact kubelet UID/full container ID and
-single Talos sandbox/container matching its 12-hex ID prefix, three matching
-archive hashes, complete tar members, publisher
-allowlisting, and isolated extraction. Run it with the existing application
-backup fixtures and render the active app. The active render must still show
-one `octeliumee-rscstore` replica, the inspector Pod, and its exact-label
-NetworkPolicy. The fence component renders only when added to the app
-Kustomization. See the [capture runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/octelium-enterprise/README.md#dormant-resource-store-capture-stage).
-
-```sh
-python3 -I scripts/ci/octelium-rscstore-capture-test.py
-python3 -I scripts/ci/application-backup-test.py
-kubectl kustomize clusters/homelab/apps/octelium-enterprise
-python3 -I scripts/ci/openwiki-check.py
-```
-
-Before any future fence, the inspector-only GitOps stage must be Synced and
-the pinned Harbor image pulled on its scheduled node. Verify the source PVC
-ownership and modes: retain the proposed inspector UID/GID 0 only if complete
-file access requires it; otherwise revise to a proven nonroot UID. Readiness
-checks `store.db` readability, while capture must read the whole PVC. The
-later fence stage must be Synced at the exact reviewed `main` SHA, with the Deployment at zero
-and no other Pod mounting the claim. The capture guard also requires explicit
-Talos credentials and reachable `acer`/three Zimaboards. It rejects an orphan
-writer still running on a disconnected node; a missing node inventory does not
-count as zero writers. Capture then requires private off-NAS
-storage, exact PVC/PV UIDs, versioned S3 publication with exact-version
-readback, and isolated file extraction. The capture helper repeats the
-current-main and Argo fence checks before issuing its receipt; the proof
-command fetches fresh S3 versions itself and cannot accept a supplied local
-retrieval directory. Repeat the exact-main and zero-writer checks before
-publication or a recovery decision. These gates do not prove a DuckDB
-reopen or authorize WAL quarantine or writer restart.
-
-The source guard requires the future fenced Kustomization to retain the
-inspector's exact-label NetworkPolicy. The Argo guard reads the live
-Application's single `spec.sources` and `status.sync.revisions` entries;
-singular source/revision fields do not exist there. It rejects extra entries,
-source drift, and any revision other than the reviewed `main` SHA.
-
-The protected [resource-store backup workflow](../../.github/workflows/octelium-rscstore-backup.yml)
-reports a fixed category when the cluster stage fails. A revision mismatch
-means the dispatch, checkout, or current main differ. Dispatch against current
-main after the intended changes land. A missing binding points to the dedicated
-Kubernetes and Talos credentials in the backup environment. A transport or
-remote-command failure calls for checking endpoint access and client setup.
-A scratch failure points to runner storage permissions, mount type, or capacity.
-A live evidence failure calls for checking inspector, writer and volume state
-against the [capture checks](../../scripts/octelium-rscstore-capture.py).
-The workflow keeps command output private for all categories.
+The cluster capture and fencing steps retired with the Octelium Enterprise
+Application. [Archive validation](../../scripts/ci/octelium-rscstore-capture-test.py)
+still checks complete archive parts, checksums, capture receipts and isolated
+retrieval of the recorded S3 versions.
 
 ## Octelium Cutover Checks
 
-Before running `octops init`, validate the self-hosted Cluster prerequisites:
-
-```sh
-kubectl kustomize clusters/homelab/platform/multus
-kubectl kustomize clusters/homelab/apps/octelium-storage
-kubectl kustomize clusters/homelab/apps/octelium-cluster
-kubectl kustomize clusters/homelab/apps/octelium-public
-bash -n \
-  scripts/octelium-gateway-dns.sh \
-  scripts/tailscale-private-dns.sh \
-  scripts/octelium-entra-oidc.sh
-scripts/octelium-cluster-bootstrap.sh --help
-```
-
-After a Multus rollout or burst of Octelium service pod replacements, verify
-all Multus pods remain ready and below their 512Mi memory limit. A daemon at its
-limit plus `multus-shim` timeouts means the Octelium ingress can lose every
-endpoint while Argo CD still reports `platform-multus` healthy.
-
-```sh
-kubectl -n kube-system rollout status daemonset/kube-multus-ds
-kubectl -n kube-system top pod -l app=multus --containers
-kubectl -n octelium get events --field-selector reason=FailedCreatePodSandBox
-```
-
-After the prerequisite apps are applied, `scripts/octelium-cluster-bootstrap.sh`
-checks the Multus CRD, Multus DaemonSet rollout, Octelium node labels, and
-PostgreSQL/Redis readiness before it calls `octops init` in front-proxy mode.
-The `octelium-cluster` app renders the Istio front-door route, its HTTP/2
-upstream `DestinationRule`, and the scoped console login-return `EnvoyFilter`
-in `istio-system`; it must not create the
-`octelium` namespace because Octelium genesis owns that namespace during
-bootstrap. The bootstrap wrapper applies the required privileged Pod Security
-labels to the namespace after `octops` creates it.
-
-The filter rewrites only the exact unauthorized browser login redirect for
-`console.stinkyboi.com`. Validate its rendered Lua with the static gate and
-the public browser probe in `scripts/octelium-e2e-check.sh`, then verify
-authenticated page rendering and audit queries. Revalidate Envoy compatibility
-when upgrading Istio. Automated pruning is disabled for this app: rollback
-must commit an empty `spec.configPatches` list and adjust the filter test gate,
-as described in [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/octelium-cluster/README.md); deleting
-the file alone leaves the live filter installed.
-
-Before declaring Octelium-backed app UI access healthy, the replacement path
-must pass:
-
-```sh
-nix develop --command python3 scripts/octelium-tunnel-check.py
-scripts/octelium-e2e-check.sh
-```
-
-The transport probe resolves the browser API through `1.1.1.1` and validates
-its gRPC-Web status-16 trailer. A trailers-only response may carry that status
-in its headers with an empty body, as the
-[gRPC-Web protocol](https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-WEB.md)
-permits. The September 12 audit reproduced this response from the healthy
-public endpoint; requiring a body trailer incorrectly failed the transport
-gate. Nonempty responses still require their final trailer frame, and the
-probe retains its HTTP/2, content-type, status and TLS checks.
-The probe parses the final HTTP response in curl's header dump, excluding
-informational and proxy CONNECT responses. It requires one actual content-type
-field with the expected media type; optional parameters are permitted.
-Duplicate status or content-type fields cannot satisfy the gate. Native gRPC
-may return status in its actual HTTP trailers, while a nonempty gRPC-Web body
-must carry its sole status in the final body trailer frame.
-It separately starts a temporary TCP carrier
-and requires verified origin TLS, HTTP/2, and native gRPC status 16. Generic
-HTTP responses and local listener readiness do not pass. The catalog checks
-still require authenticated `octeliumctl` with a configured native transport
-or the existing private route. Also verify authenticated console rendering,
-audit queries, and real Cordium execution/reconnects before declaring recovery.
-
-The E2E checker records a catalog parse failure without aborting its final
-summary or printing YAML diagnostics. It requires exactly one private
-Kubernetes policy and one private Talos policy. The offline regression
-`python3 -I scripts/ci/octelium-catalog-test.py` exercises the actual catalog
-check and summary with valid, missing, malformed and duplicate inputs.
-Issue #848 remains open until the authenticated owner/Cordium matrix and
-trusted access-log attestation also pass.
-
-For retained native Cordium access, validate the existing human and Workspace
-paths from outside the homelab. On the operator workstation, run
-`octelium connect -d`, generate the client kubeconfig with `octelium config
-kubernetes-api.homelab`, run its printed export, set the file to mode `0600`,
-and require `kubectl --request-timeout=15s get nodes` to succeed. Repeat the
-config and file-mode steps inside a Cordium Workspace, whose client session
-is created automatically, then use `kubectl --request-timeout=15s -n ai get pods`
-for its positive probe. After protected catalog activation, nodes, cluster-wide
-lists, Secret reads and server-side dry-run creates must be denied there.
-Cordium's staged resource/API allowlist is tested against the pinned native
-request parser and CEL evaluator by
-`python3 -I scripts/ci/octelium-kubernetes-policy-check.py` in network static CI.
-The test includes missing-field cases and rejects a broadened read policy.
-It does not prove live identity enforcement or separate credential boundaries;
-Issues #846, #847, #848 and #879 retain their remaining acceptance requirements.
-Keep Tailscale for private applications and remote Talos/LAN access. These legacy
-checks do not replace the staged Traefik DNS and CI acceptance gates above.
-
-Pass `--octelium-context` and `--homelab-context` when the Octelium control
-plane and homelab connector live in different Kubernetes clusters.
-
-CI/CD Octelium changes should also pass shell syntax checks for
-`scripts/ci/install-kubeconfig.sh`, `scripts/octelium-ci-credential.sh`, and
-`scripts/octelium-ci-kubeconfig-secret.sh`. Validate that
-`docs/examples/octelium/homelab-services.yaml` parses and contains Service
-`kubernetes-api-ci` plus core `ClusterConfig` `default` with human
-`maxPerUser: 32`, and that User `homelab-ci` keeps matching 30-day clientless
-Session and access-token lifetimes before applying it with `octeliumctl`.
-Apply the `ClusterConfig` with `--include ClusterConfig` before the normal
-catalog apply because the include flag replaces the default resource-kind list.
-Grafana diagnostics use the private operator Kubernetes context and stay
-out of GitHub Actions. The static gate requires manual Terragrunt Apply
-dispatches to carry an exact expected `main` SHA and fail before work when the
-resolved workflow commit differs. Every push to `main` runs only the cancellable
-`Terragrunt Apply Request` check; it uses no protected environment, stored
-secret, or OIDC permission and prints the exact dispatch command plus active
-apply links. Production is restricted to `main`, without reviewer approval;
-Same-repository PR plans also enter their environment automatically. The apply's first live-job step requires the expected, workflow, and current `main` SHAs to
-match before credentials or live commands.
-The 90-minute apply job requests a 7,200-second AWS session.
-`scripts/ci/terragrunt-credential-duration-test.py` checks that the explicit
-request covers the job timeout without exceeding the declared IAM maximum,
-and rejects missing, shorter and dynamic durations. Confirm the live role's
-maximum before dispatch; #873 remains open until a same-session AWS read
-succeeds after the former 3,600-second expiry boundary.
-During production apply, the script rechecks current `main` immediately before
-each import, untaint, direct Kubernetes write, and apply. The root Terragrunt
-`before_hook` also checks before each unit's `apply` in a multi-unit run; the
-bootstrap `after_hook` checks before each self-management manifest write. The
-checks fail closed when `main` advances or cannot be read. These source guards
-have not been exercised by a live apply in this update.
-The live job retains only the newest pending run and never cancels an
-in-progress apply. Main-only diagnostics use the same production environment.
-
-The focused Octelium private Kubernetes workflow has the same exact-`main`,
-current-head, production-branch, serialized-run, private-log, static, and
-Conftest gates. Its fixed helper selects exactly three private Kubernetes/Talos
-Policies and three Services, and never prunes. It checks current `main` before
-each of the two catalog writes, stopping the next write if lookup fails or
-`main` advances. The second apply must report no changes; offline fixtures
-cover both stale-SHA points and lookup failure. The lifecycle helper installs
-cleanup before creating its 30-minute, one-authentication Credential, binds its
-watch to the unique run it
-dispatches, and verifies Credential, Session, and GitHub-secret revocation on
-exit. See `docs/ci-cd.md`.
-
-The gate checks the Octelium control plane, IdentityProvider `entra`, private
-`kubernetes-api.homelab` Service, synced
-workload credential, ready connector replica, and
-`ambient.istio.io/redirection=enabled` on every active connector pod. It also
-checks Cluster/API/portal TLS responses, the complete homelab WEB Service
-catalog, public DNS for each existing
-`*.stinkyboi.com` app hostname, and HTTPS access to each app hostname through
-Octelium public WEB access. Langfuse is included as a non-anonymous public WEB
-Service. It requires AFFiNE's anonymous Service mode, NOFX's
-`homelab-human-web-access` policy, and unauthenticated NOFX `/` and `/api/health`
-responses to carry Octelium's `401` denial header. It also validates AFFiNE's
-native-client CORS preflight plus public `serverConfig` GraphQL query, confirms
-AFFiNE rejects an unauthenticated workspace query, and ensures every other
-public app Service remains non-anonymous. App hostnames
-must not resolve to private
-Octelium service IPs or the old Tailscale wildcard. The same script probes the
-Cordium nested workspace wildcard for valid edge TLS and probes the reviewed
-callback hostnames for public DNS and path-limited reachability; the
-n8n expected-negative webhook probe must see an n8n webhook response body, not
-only a generic HTTP 404 from Cloudflare or the Istio gateway, while the Policy
-Bot webhook probe must use the POST shape GitHub sends and require the app-level
-HTTP 400 webhook validation response, not just any non-404 response.
-
-Rendered Kubernetes policy also enforces the access contract:
-`policy/kubernetes.rego` rejects unreviewed Tailscale Funnel and classifies every
-gateway-attached `VirtualService`, every `Gateway`, and every `Ingress` except
-the explicit `compass-discovery` class as externally reachable by default.
-Legacy resources must declare `homelab.rst.io/access-plane: octelium`; the three
-reviewed Traefik-backed Tailscale callback Ingresses are explicitly allowed. Only
-gatewayless or mesh-only `VirtualService` resources and Compass discovery
-entries are exempt. The policy also requires reviewed
-`homelab.rst.io/public-callback-*` annotations for unauthenticated callback
-hosts such as `n8n-webhook.stinkyboi.com` and
-`policy-bot-hook.stinkyboi.com`. Run `scripts/ci/conftest-policies.sh` after
-changing route manifests or the Octelium public tunnel/DNS host list.
-
-The script must report failed probes as `FAIL:` lines and finish with a nonzero
-exit code when any check fails. Keep expected-negative probes inside guarded
-conditionals and avoid empty-array expansion under `set -u`, so macOS Bash 3.2
-does not exit before the failure summary.
+The [historical cutover checks](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/openwiki/operations/validation-gates.md#octelium-cutover-checks)
+cover the retired Octelium installation. The [retirement runbook](../runbooks/octelium.md#application-retirement)
+records the named Application removals and retained storage.
 
 ## Istio Ambient Recovery
 
@@ -2228,35 +1986,8 @@ not production startup speed; see [OpenClaw bootstrap batching](openclaw-bootstr
 
 ## Octelium PostgreSQL Restore Drill
 
-`scripts/ci/octelium-restore-drill-test.py` exercises the candidate shell entry
-point against disposable PostgreSQL 14 fixtures using the pinned Nix toolchain.
-It requires actual globals/database restore, preserved backup source, private
-output, and actual globals-triggered shell and PostgreSQL `COPY TO PROGRAM`
-regressions that cannot write synthetic private markers through inherited log
-descriptors. Both programs must execute, and all normal output must stay in
-scratch. Success and failure both require empty public streams; Job exit status
-is the completion signal. The render guard rejects a console-bearing entry-point
-wrapper or a shared/host PID namespace. It also requires failure on corrupt or
-stale newest archives, invalid checksum paths,
-empty required tables, missing encrypted-resource keys, and previous-day-only
-backups. A current invalid set fails even when a valid previous-day set exists.
-The fixture and normal failure cleanup stop PostgreSQL with fast shutdown;
-candidate cleanup tries bounded immediate shutdown only if fast stop fails.
-Rendered timing guards include the backup's late-start and execution deadlines
-plus a 15-minute margin. Rendered guards
-require only the read-only backup PVC plus bounded scratch, no credentials, and
-no additive NetworkPolicy allow selecting the drill. The full static gate runs
-this check; `postgresql_14` is a validation dependency in `flake.nix`.
-
-The live application excludes the resources in
-`clusters/homelab/apps/octelium-storage/restore-drill-candidate/`. The render
-fixture asserts that exclusion and the candidate CronJob's secondary suspension.
-Only a separate reviewed activation after image/launcher and Talos runtime proof
-may add it to GitOps and lift suspension. Post-activation acceptance
-requires its scheduled Job success and `lastSuccessfulTime`, plus the shared
-30-hour staleness alert. Static fixtures alone do not prove live restoration.
-See [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/octelium-storage/README.md) for private diagnostics,
-rollback, and the limits of this PostgreSQL-only drill.
+The [historical restore drill](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/openwiki/operations/validation-gates.md#octelium-postgresql-restore-drill)
+describes the retained PostgreSQL backup format and former restore workload.
 
 ## OpenClaw container privilege gate
 

@@ -130,7 +130,7 @@ test_rejects_unreviewed_platform_stage_helper if {
 	steps := platform_maintenance_fixture.jobs.maintenance.steps
 	changed := object.union(steps[5], {"run": replace(
 		platform_maintenance_private_run,
-		"fd7b2570423383b85514c997bf2e82c7b0c1bb25414d38bea869f95f5d54c745",
+		"736c7a5154846d7312755f87142e6dd8f14a690bf1cb204e5a876269a27d7586",
 		"0000000000000000000000000000000000000000000000000000000000000000",
 	)})
 	candidate_steps := [steps[0], steps[1], steps[2], steps[3], steps[4], changed]
@@ -577,10 +577,10 @@ test_allows_exact_native_receipt_provenance_workflow if {
 }
 
 test_rejects_native_receipt_provenance_with_canceling_concurrency if {
-	workflow := object.union(native_receipt_provenance_fixture, {"concurrency": {"group": "native-chainguard-receipt-provenance-${{ github.ref }}", "cancel-in-progress": true}})
+	workflow := object.union(native_receipt_provenance_fixture, {"concurrency": {"group": "native-chainguard-receipt-provenance", "cancel-in-progress": true}})
 	violations := deny with input as workflow
 	some msg in violations
-	contains(msg, "requires a protected environment")
+	contains(msg, "must not use pull_request_target")
 }
 
 test_rejects_native_receipt_provenance_with_write_permission if {
@@ -590,7 +590,7 @@ test_rejects_native_receipt_provenance_with_write_permission if {
 	})}})
 	violations := deny with input as workflow
 	some msg in violations
-	contains(msg, "requires a protected environment")
+	contains(msg, "must not use pull_request_target")
 }
 
 test_rejects_native_receipt_provenance_with_changed_verifier_step if {
@@ -602,7 +602,7 @@ test_rejects_native_receipt_provenance_with_changed_verifier_step if {
 	workflow := object.union(base, {"jobs": {"verify": object.union(base.jobs.verify, {"steps": steps})}})
 	violations := deny with input as workflow
 	some msg in violations
-	contains(msg, "requires a protected environment")
+	contains(msg, "must not use pull_request_target")
 }
 
 test_rejects_native_receipt_provenance_with_changed_verification_base if {
@@ -616,27 +616,27 @@ test_rejects_native_receipt_provenance_with_changed_verification_base if {
 	violations := deny with input as workflow
 
 	some msg in violations
-	contains(msg, "requires a protected environment")
+	contains(msg, "must not use pull_request_target")
 }
 
-test_rejects_native_receipt_provenance_without_bound_run_metadata if {
+test_rejects_native_receipt_provenance_without_merged_event_identity_or_premerge_base if {
 	base := native_receipt_provenance_fixture
 	approved_run := base.jobs.verify.steps[1].run
-	unsafe_run := replace(approved_run, `.workflow_run.event == "pull_request"`, `true`)
-	unsafe_run != approved_run
-	steps := [base.jobs.verify.steps[0], object.union(base.jobs.verify.steps[1], {"run": unsafe_run})]
-	workflow := object.union(base, {"jobs": {"verify": object.union(base.jobs.verify, {"steps": steps})}})
-	violations := deny with input as workflow
-	some msg in violations
-	contains(msg, "requires a protected environment")
-}
-
-test_rejects_native_receipt_provenance_without_environment if {
-	base := native_receipt_provenance_fixture
-	workflow := object.union(object.remove(base, {"jobs"}), {"jobs": {"verify": object.remove(base.jobs.verify, {"environment"})}})
-	violations := deny with input as workflow
-	some msg in violations
-	contains(msg, "requires a protected environment")
+	every unsafe_run in [
+		replace(approved_run, `verification_base_sha="$(python3 -I scripts/ci/harbor-native-chainguard-receipt-import.py event-base \
+    --event-file "$GITHUB_EVENT_PATH" --base-sha "$base_sha" --token-file "$token_file")"`, `verification_base_sha="$(jq -er '.pull_request.base.sha' "$GITHUB_EVENT_PATH")"`),
+		replace(approved_run, "--base-sha \"$verification_base_sha\" --head-sha \"$head_sha\"", "--base-sha \"$base_sha\" --head-sha \"$head_sha\""),
+	] {
+		unsafe_run != approved_run
+		steps := [
+			base.jobs.verify.steps[0],
+			object.union(base.jobs.verify.steps[1], {"run": unsafe_run}),
+		]
+		workflow := object.union(base, {"jobs": {"verify": object.union(base.jobs.verify, {"steps": steps})}})
+		violations := deny with input as workflow
+		some msg in violations
+		contains(msg, "must not use pull_request_target")
+	}
 }
 
 test_rejects_native_receipt_provenance_with_extra_step if {
@@ -645,7 +645,7 @@ test_rejects_native_receipt_provenance_with_extra_step if {
 	workflow := object.union(base, {"jobs": {"verify": object.union(base.jobs.verify, {"steps": steps})}})
 	violations := deny with input as workflow
 	some msg in violations
-	contains(msg, "requires a protected environment")
+	contains(msg, "must not use pull_request_target")
 }
 
 test_rejects_native_receipt_provenance_with_head_checkout if {
@@ -660,7 +660,7 @@ test_rejects_native_receipt_provenance_with_head_checkout if {
 	)}})
 	violations := deny with input as workflow
 	some msg in violations
-	contains(msg, "requires a protected environment")
+	contains(msg, "must not use pull_request_target")
 }
 
 test_rejects_public_live_command_output if {
@@ -929,6 +929,23 @@ test_allows_visible_terragrunt_plan if {
 	count(violations) == 0
 }
 
+test_allows_classified_terragrunt_apply if {
+	violations := deny with input as workflow_with_live_run(classified_terragrunt_apply_run)
+	count(violations) == 0
+}
+
+test_rejects_unsafe_terragrunt_apply_diagnostics if {
+	every run in [
+		concat("\n", [classified_terragrunt_apply_run, `cat "$private_log"`]),
+		replace(classified_terragrunt_apply_run, `>"$private_log" 2>&1`, `>"$private_log"`),
+		replace(classified_terragrunt_apply_run, "exit 1", "exit 0"),
+	] {
+		violations := deny with input as workflow_with_live_run(run)
+		some msg in violations
+		contains(msg, "withhold sensitive command output")
+	}
+}
+
 test_rejects_changed_visible_terragrunt_plan if {
 	every changed in [
 		replace(visible_terragrunt_plan_run, `python3 -I scripts/ci/litellm-release-check.py --base-ref "origin/$BASE_REF"`, `kubectl get pods -A -o json`),
@@ -1052,7 +1069,7 @@ test_rejects_modified_harbor_mirror_status if {
 		replace(harbor_mirror_private_run, `trap 'rm -f "$private_log" "$public_status"' EXIT`, `trap 'rm -f "$private_log"' EXIT`),
 		replace(harbor_mirror_private_run, "sha256sum --check --status", "true"),
 		replace(harbor_mirror_private_run, "&& sha256sum", "|| sha256sum"),
-		replace(harbor_mirror_private_run, "8d13eecbf7d9c85ebbde5ff709cb522c2232a36dec32ff384a38a3c8b6b7616b", "0000000000000000000000000000000000000000000000000000000000000000"),
+		replace(harbor_mirror_private_run, "e29d6a28f2d2e8cd34d7e7e2a99fb101b83a98bc58014a3c7822c0c273e39d19", "0000000000000000000000000000000000000000000000000000000000000000"),
 		replace(harbor_mirror_private_run, "scripts/ci/harbor-publish.sh'", "scripts/ci/other.sh'"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror", "harbor-publish.sh publish"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-dns", "harbor-publish.sh mirror-other"),
@@ -1232,10 +1249,10 @@ workflow_with_images(docker_action, job_container, service_image) := {
 
 native_receipt_provenance_fixture := {
 	"name": "Verify Native Chainguard Receipt Provenance",
-	"concurrency": {"group": "native-chainguard-receipt-provenance-${{ github.ref }}", "cancel-in-progress": false},
+	"concurrency": {"group": "native-chainguard-receipt-provenance", "cancel-in-progress": false},
 	"true": {
-		"push": null,
-		"workflow_run": {"workflows": ["Terragrunt Plan"], "types": ["completed"]},
+		"push": {"branches": ["main"]},
+		"pull_request_target": {"branches": ["main"], "types": ["opened", "reopened", "synchronize", "edited"]},
 	},
 	"permissions": {},
 	"jobs": {"verify": native_receipt_provenance_job},
@@ -1325,7 +1342,7 @@ test_encrypted_oce_image_artifact_exception_is_exact if {
 	job := object.union(base.jobs.test, {"steps": array.concat(base.jobs.test.steps, [oce_encrypted_diagnostic_step])})
 	workflow := object.union(base, {"jobs": {"publish": job}})
 	violations := deny with input as workflow
-	count(violations) == 0
+	violations == {"Tailnet workflow access requires an exact reviewed workflow contract"}
 	every changed in [
 		object.union(oce_encrypted_diagnostic_step, {"with": object.union(oce_encrypted_diagnostic_step.with, {"path": "${{ runner.temp }}/*"})}),
 		object.union(oce_encrypted_diagnostic_step, {"with": object.union(oce_encrypted_diagnostic_step.with, {"retention-days": 2})}),
@@ -1380,4 +1397,16 @@ test_rejects_octelium_catalog_tailnet_credential_override if {
 	steps := [{}, {}, {}, object.union(octelium_tailnet_join, {"env": {"TAILSCALE_AUTH_KEY": "${{ secrets.GITHUB_TOKEN }}"}}), {"name": "Reconcile Private Kubernetes Catalog"}, octelium_tailnet_leave]
 	candidate := {"name": "Octelium Private Kubernetes Apply", "jobs": {"reconcile": {"steps": steps}}}
 	"Private Kubernetes catalog requires the exact tailnet enrollment and cleanup steps" in deny with input as candidate
+}
+
+test_rejects_tailnet_enrollment_outside_exact_kubernetes_workflow if {
+	every name in ["Terragrunt Plan", "Terragrunt Apply", "AFFiNE Paired Checkpoint", "Langfuse PostgreSQL Checkpoint", "n8n Paired Checkpoint"] {
+		candidate := {"name": name, "on": {"pull_request_target": {}}, "jobs": {"plan": {"steps": [
+			{"uses": "tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd", "with": {
+				"oauth-client-id": "${{ secrets.TS_OIDC_CLIENT_ID }}",
+				"tags": "tag:homelab-ci-apply",
+			}},
+		]}}}
+		"Tailnet workflow access requires an exact reviewed workflow contract" in deny with input as candidate
+	}
 }

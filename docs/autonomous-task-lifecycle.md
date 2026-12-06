@@ -85,8 +85,7 @@ Argo follows reviewed `main`. IaC deployments can use authorized local
 Terragrunt or the exact-main dispatch. Use the intended backend and state locks.
 Verify the plan matches configuration and state, and regenerate stale plans. The bootstrap/identity/secret lanes' saved-plan coverage
 is tracked by [#815](https://github.com/Stuhlmuller/homelab/issues/815); do not
-claim every apply already has that guarantee. The Apply Request workflow prints
-a command; it does not dispatch or resume an agent.
+claim every apply already has that guarantee.
 
 New spending, destructive data operations, wider exposure, increased privileges,
 persistent access and protected-policy changes use the existing approval path.

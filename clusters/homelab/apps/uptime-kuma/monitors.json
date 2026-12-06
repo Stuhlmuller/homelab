@@ -110,21 +110,19 @@
     },
     {
       "id": "cordium",
-      "lifecycle": "active",
-      "source": "IaC/homelab/us-west-2/apps/cordium/stack.hcl",
-      "reason": "Current source-owned running service; exact workload readiness is covered with fresh source metrics.",
+      "lifecycle": "retired",
+      "source": "docs/octelium.md",
+      "reason": "Cordium runtime registration retired. Workspace claims are retained for recovery.",
       "monitorIds": [
         "cordium-workloads"
       ]
     },
     {
       "id": "cordium-bootstrap",
-      "lifecycle": "configuration-only",
-      "source": "clusters/homelab/apps/cordium/cordium-bootstrap-application.yaml",
-      "reason": "Declarative bootstrap/configuration owner; shared monitors cover its running child services, not configuration success.",
-      "monitorIds": [
-        "cordium-workloads"
-      ]
+      "lifecycle": "retired",
+      "source": "docs/octelium.md",
+      "reason": "Retired the bootstrap Application before retiring its Cordium parent.",
+      "monitorIds": []
     },
     {
       "id": "cordium-local-path-provisioner",
@@ -158,7 +156,7 @@
       "id": "dispatcharr",
       "lifecycle": "active",
       "source": "IaC/homelab/us-west-2/apps/dispatcharr/stack.hcl",
-      "reason": "Current source-owned running service; exact workload readiness is covered with fresh source metrics.",
+      "reason": "The application Deployment is paused for capacity; PostgreSQL remains active and monitored.",
       "monitorIds": [
         "dispatcharr-workloads"
       ]
@@ -362,45 +360,45 @@
     },
     {
       "id": "octelium",
-      "lifecycle": "active",
-      "source": "IaC/homelab/us-west-2/apps/octelium/stack.hcl",
-      "reason": "Current source-owned running service; exact workload readiness is covered with fresh source metrics.",
+      "lifecycle": "retired",
+      "source": "docs/octelium.md",
+      "reason": "Legacy Octelium client bridge retired after replacement access is available.",
       "monitorIds": [
         "octelium-workloads"
       ]
     },
     {
       "id": "octelium-cluster",
-      "lifecycle": "active",
-      "source": "IaC/homelab/us-west-2/apps/octelium-cluster/stack.hcl",
-      "reason": "Current source-owned running service; exact workload readiness is covered with fresh source metrics.",
+      "lifecycle": "retired",
+      "source": "docs/octelium.md",
+      "reason": "Native Octelium cluster registration retired after legacy access paths were withdrawn.",
       "monitorIds": [
         "octelium-cluster-workloads"
       ]
     },
     {
       "id": "octelium-enterprise",
-      "lifecycle": "active",
-      "source": "IaC/homelab/us-west-2/apps/octelium-enterprise/stack.hcl",
-      "reason": "Current source-owned running service; exact workload readiness is covered with fresh source metrics.",
+      "lifecycle": "retired",
+      "source": "docs/octelium.md",
+      "reason": "Octelium Enterprise registration retired ahead of native cluster teardown.",
       "monitorIds": [
         "octelium-enterprise-workloads"
       ]
     },
     {
       "id": "octelium-public",
-      "lifecycle": "active",
-      "source": "IaC/homelab/us-west-2/apps/octelium-public/stack.hcl",
-      "reason": "Current source-owned running service; exact workload readiness is covered with fresh source metrics.",
+      "lifecycle": "retired",
+      "source": "openwiki/runbooks/tailnet-ingress.md",
+      "reason": "The incumbent connector is retired. Its workload monitor remains paused for history.",
       "monitorIds": [
         "octelium-public-workloads"
       ]
     },
     {
       "id": "octelium-storage",
-      "lifecycle": "active",
-      "source": "IaC/homelab/us-west-2/apps/octelium-storage/stack.hcl",
-      "reason": "Current source-owned running service; exact workload readiness is covered with fresh source metrics.",
+      "lifecycle": "retired",
+      "source": "docs/octelium.md",
+      "reason": "Octelium storage registration retired after native shutdown. Volume data is retained.",
       "monitorIds": [
         "octelium-storage-workloads"
       ]
@@ -556,6 +554,15 @@
       "monitorIds": [
         "prowlarr-workloads",
         "prowlarr-http"
+      ]
+    },
+    {
+      "id": "public-tunnel",
+      "lifecycle": "active",
+      "source": "clusters/homelab/apps/public-tunnel/deployment.yaml",
+      "reason": "The shared Cloudflare connector is active and monitored for workload readiness.",
+      "monitorIds": [
+        "public-tunnel-workloads"
       ]
     },
     {
@@ -1034,8 +1041,7 @@
     "key": "cordium-workloads",
     "name": "cordium \u2014 workload health",
     "ownerAppIds": [
-      "cordium",
-      "cordium-bootstrap"
+      "cordium"
     ],
     "kind": "json-query",
     "target": {
@@ -1056,7 +1062,7 @@
     "intervalSeconds": 60,
     "timeoutSeconds": 10,
     "retries": 1,
-    "enabled": true,
+    "enabled": false,
     "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
     "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
     "sourceSignals": [
@@ -1249,7 +1255,7 @@
     "target": {
       "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
       "method": "POST",
-      "body": "query=vector((scalar(count(kube_deployment_spec_replicas{deployment%3D\"dispatcharr\",namespace%3D\"media\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"dispatcharr\",namespace%3D\"media\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"dispatcharr\",namespace%3D\"media\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"dispatcharr\",namespace%3D\"media\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"dispatcharr\",namespace%3D\"media\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"dispatcharr\",namespace%3D\"media\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"dispatcharr\",namespace%3D\"media\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"dispatcharr\",namespace%3D\"media\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"dispatcharr\",namespace%3D\"media\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"dispatcharr\",namespace%3D\"media\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"dispatcharr\",namespace%3D\"media\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"dispatcharr\",namespace%3D\"media\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_statefulset_replicas{namespace%3D\"media\",statefulset%3D\"dispatcharr-postgres\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_statefulset_replicas{namespace%3D\"media\",statefulset%3D\"dispatcharr-postgres\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_statefulset_replicas{namespace%3D\"media\",statefulset%3D\"dispatcharr-postgres\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_statefulset_status_replicas_ready{namespace%3D\"media\",statefulset%3D\"dispatcharr-postgres\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_ready{namespace%3D\"media\",statefulset%3D\"dispatcharr-postgres\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_ready{namespace%3D\"media\",statefulset%3D\"dispatcharr-postgres\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_statefulset_status_replicas_updated{namespace%3D\"media\",statefulset%3D\"dispatcharr-postgres\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_updated{namespace%3D\"media\",statefulset%3D\"dispatcharr-postgres\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_updated{namespace%3D\"media\",statefulset%3D\"dispatcharr-postgres\"}))+>%3D+bool+0)+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"dispatcharr\",namespace%3D\"media\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"dispatcharr\",namespace%3D\"media\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"dispatcharr\",namespace%3D\"media\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"dispatcharr\",namespace%3D\"media\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"dispatcharr\",namespace%3D\"media\"}))+%2A+(scalar(kube_statefulset_replicas{namespace%3D\"media\",statefulset%3D\"dispatcharr-postgres\"})+>+bool+0)+%2A+(scalar(kube_statefulset_status_replicas_ready{namespace%3D\"media\",statefulset%3D\"dispatcharr-postgres\"})+>%3D+bool+scalar(kube_statefulset_replicas{namespace%3D\"media\",statefulset%3D\"dispatcharr-postgres\"}))+%2A+(scalar(kube_statefulset_status_replicas_updated{namespace%3D\"media\",statefulset%3D\"dispatcharr-postgres\"})+>%3D+bool+scalar(kube_statefulset_replicas{namespace%3D\"media\",statefulset%3D\"dispatcharr-postgres\"})))",
+      "body": "query=vector((scalar(count(kube_statefulset_replicas{namespace%3D\"media\"%2Cstatefulset%3D\"dispatcharr-postgres\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_statefulset_replicas{namespace%3D\"media\"%2Cstatefulset%3D\"dispatcharr-postgres\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_statefulset_replicas{namespace%3D\"media\"%2Cstatefulset%3D\"dispatcharr-postgres\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_statefulset_status_replicas_ready{namespace%3D\"media\"%2Cstatefulset%3D\"dispatcharr-postgres\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_ready{namespace%3D\"media\"%2Cstatefulset%3D\"dispatcharr-postgres\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_ready{namespace%3D\"media\"%2Cstatefulset%3D\"dispatcharr-postgres\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_statefulset_status_replicas_updated{namespace%3D\"media\"%2Cstatefulset%3D\"dispatcharr-postgres\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_updated{namespace%3D\"media\"%2Cstatefulset%3D\"dispatcharr-postgres\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_updated{namespace%3D\"media\"%2Cstatefulset%3D\"dispatcharr-postgres\"}))+>%3D+bool+0)+%2A+(scalar(kube_statefulset_replicas{namespace%3D\"media\"%2Cstatefulset%3D\"dispatcharr-postgres\"})+>+bool+0)+%2A+(scalar(kube_statefulset_status_replicas_ready{namespace%3D\"media\"%2Cstatefulset%3D\"dispatcharr-postgres\"})+>%3D+bool+scalar(kube_statefulset_replicas{namespace%3D\"media\"%2Cstatefulset%3D\"dispatcharr-postgres\"}))+%2A+(scalar(kube_statefulset_status_replicas_updated{namespace%3D\"media\"%2Cstatefulset%3D\"dispatcharr-postgres\"})+>%3D+bool+scalar(kube_statefulset_replicas{namespace%3D\"media\"%2Cstatefulset%3D\"dispatcharr-postgres\"})))",
       "headers": {
         "Content-Type": "application/x-www-form-urlencoded"
       }
@@ -1268,16 +1274,11 @@
     "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
     "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
     "sourceSignals": [
-      {"metric":"kube_deployment_spec_replicas","labels":{"namespace":"media","deployment":"dispatcharr"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"media","deployment":"dispatcharr"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_metadata_generation","labels":{"namespace":"media","deployment":"dispatcharr"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_status_observed_generation","labels":{"namespace":"media","deployment":"dispatcharr"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
       {"metric":"kube_statefulset_replicas","labels":{"namespace":"media","statefulset":"dispatcharr-postgres"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
       {"metric":"kube_statefulset_status_replicas_ready","labels":{"namespace":"media","statefulset":"dispatcharr-postgres"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
       {"metric":"kube_statefulset_status_replicas_updated","labels":{"namespace":"media","statefulset":"dispatcharr-postgres"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"}
     ],
     "workloads": [
-      {"kind":"deployment","namespace":"media","name":"dispatcharr"},
       {"kind":"statefulset","namespace":"media","name":"dispatcharr-postgres"}
     ]
   },
@@ -1739,7 +1740,7 @@
     "target": {
       "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
       "method": "POST",
-      "body": "query=vector((scalar(count(kube_deployment_spec_replicas{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_spec_replicas{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_spec_replicas{deployment%3D\"octelium-api-ingressgateway\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"octelium-api-ingressgateway\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"octelium-api-ingressgateway\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"octelium-api-ingressgateway\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"octelium-api-ingressgateway\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"octelium-api-ingressgateway\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"octelium-api-ingressgateway\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"octelium-api-ingressgateway\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"octelium-api-ingressgateway\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"octelium-api-ingressgateway\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"octelium-api-ingressgateway\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"octelium-api-ingressgateway\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_daemonset_status_desired_number_scheduled{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_desired_number_scheduled{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_desired_number_scheduled{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_daemonset_status_number_ready{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_number_ready{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_number_ready{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_daemonset_status_updated_number_scheduled{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_updated_number_scheduled{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_updated_number_scheduled{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_daemonset_status_desired_number_scheduled{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_desired_number_scheduled{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_desired_number_scheduled{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_daemonset_status_number_ready{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_number_ready{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_number_ready{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_daemonset_status_updated_number_scheduled{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_updated_number_scheduled{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_updated_number_scheduled{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"istiod\",namespace%3D\"istio-system\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"istiod\",namespace%3D\"istio-system\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"istiod\",namespace%3D\"istio-system\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"octelium-api-ingressgateway\",namespace%3D\"istio-system\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"octelium-api-ingressgateway\",namespace%3D\"istio-system\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"octelium-api-ingressgateway\",namespace%3D\"istio-system\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"octelium-api-ingressgateway\",namespace%3D\"istio-system\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"octelium-api-ingressgateway\",namespace%3D\"istio-system\"}))+%2A+(scalar(kube_daemonset_status_desired_number_scheduled{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"})+>+bool+0)+%2A+(scalar(kube_daemonset_status_number_ready{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"})+>%3D+bool+scalar(kube_daemonset_status_desired_number_scheduled{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"}))+%2A+(scalar(kube_daemonset_status_updated_number_scheduled{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"})+>%3D+bool+scalar(kube_daemonset_status_desired_number_scheduled{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"}))+%2A+(scalar(kube_daemonset_status_desired_number_scheduled{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"})+>+bool+0)+%2A+(scalar(kube_daemonset_status_number_ready{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"})+>%3D+bool+scalar(kube_daemonset_status_desired_number_scheduled{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"}))+%2A+(scalar(kube_daemonset_status_updated_number_scheduled{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"})+>%3D+bool+scalar(kube_daemonset_status_desired_number_scheduled{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"})))",
+      "body": "query=vector((scalar(count(kube_deployment_spec_replicas{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_spec_replicas{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_daemonset_status_desired_number_scheduled{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_desired_number_scheduled{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_desired_number_scheduled{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_daemonset_status_number_ready{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_number_ready{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_number_ready{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_daemonset_status_updated_number_scheduled{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_updated_number_scheduled{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_updated_number_scheduled{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_daemonset_status_desired_number_scheduled{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_desired_number_scheduled{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_desired_number_scheduled{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_daemonset_status_number_ready{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_number_ready{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_number_ready{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_daemonset_status_updated_number_scheduled{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_updated_number_scheduled{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_updated_number_scheduled{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"}))+>%3D+bool+0)+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"istio-ingressgateway\",namespace%3D\"istio-system\"}))+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"istiod\",namespace%3D\"istio-system\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"istiod\",namespace%3D\"istio-system\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"istiod\",namespace%3D\"istio-system\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"istiod\",namespace%3D\"istio-system\"}))+%2A+(scalar(kube_daemonset_status_desired_number_scheduled{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"})+>+bool+0)+%2A+(scalar(kube_daemonset_status_number_ready{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"})+>%3D+bool+scalar(kube_daemonset_status_desired_number_scheduled{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"}))+%2A+(scalar(kube_daemonset_status_updated_number_scheduled{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"})+>%3D+bool+scalar(kube_daemonset_status_desired_number_scheduled{daemonset%3D\"istio-cni-node\",namespace%3D\"istio-system\"}))+%2A+(scalar(kube_daemonset_status_desired_number_scheduled{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"})+>+bool+0)+%2A+(scalar(kube_daemonset_status_number_ready{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"})+>%3D+bool+scalar(kube_daemonset_status_desired_number_scheduled{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"}))+%2A+(scalar(kube_daemonset_status_updated_number_scheduled{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"})+>%3D+bool+scalar(kube_daemonset_status_desired_number_scheduled{daemonset%3D\"ztunnel\",namespace%3D\"istio-system\"})))",
       "headers": {
         "Content-Type": "application/x-www-form-urlencoded"
       }
@@ -1766,10 +1767,6 @@
       {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"istio-system","deployment":"istiod"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
       {"metric":"kube_deployment_metadata_generation","labels":{"namespace":"istio-system","deployment":"istiod"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
       {"metric":"kube_deployment_status_observed_generation","labels":{"namespace":"istio-system","deployment":"istiod"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_spec_replicas","labels":{"namespace":"istio-system","deployment":"octelium-api-ingressgateway"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"istio-system","deployment":"octelium-api-ingressgateway"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_metadata_generation","labels":{"namespace":"istio-system","deployment":"octelium-api-ingressgateway"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_status_observed_generation","labels":{"namespace":"istio-system","deployment":"octelium-api-ingressgateway"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
       {"metric":"kube_daemonset_status_desired_number_scheduled","labels":{"namespace":"istio-system","daemonset":"istio-cni-node"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
       {"metric":"kube_daemonset_status_number_ready","labels":{"namespace":"istio-system","daemonset":"istio-cni-node"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
       {"metric":"kube_daemonset_status_updated_number_scheduled","labels":{"namespace":"istio-system","daemonset":"istio-cni-node"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
@@ -1780,7 +1777,6 @@
     "workloads": [
       {"kind":"deployment","namespace":"istio-system","name":"istio-ingressgateway"},
       {"kind":"deployment","namespace":"istio-system","name":"istiod"},
-      {"kind":"deployment","namespace":"istio-system","name":"octelium-api-ingressgateway"},
       {"kind":"daemonset","namespace":"istio-system","name":"istio-cni-node"},
       {"kind":"daemonset","namespace":"istio-system","name":"ztunnel"}
     ]
@@ -2442,7 +2438,7 @@
     "intervalSeconds": 60,
     "timeoutSeconds": 10,
     "retries": 1,
-    "enabled": true,
+    "enabled": false,
     "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
     "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
     "sourceSignals": [
@@ -2485,7 +2481,7 @@
     "intervalSeconds": 60,
     "timeoutSeconds": 10,
     "retries": 1,
-    "enabled": true,
+    "enabled": false,
     "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
     "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
     "sourceSignals": [
@@ -2547,7 +2543,7 @@
     "intervalSeconds": 60,
     "timeoutSeconds": 10,
     "retries": 1,
-    "enabled": true,
+    "enabled": false,
     "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
     "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
     "sourceSignals": [
@@ -2770,7 +2766,7 @@
     "intervalSeconds": 60,
     "timeoutSeconds": 10,
     "retries": 1,
-    "enabled": true,
+    "enabled": false,
     "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
     "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
     "sourceSignals": [
@@ -2846,7 +2842,7 @@
     "intervalSeconds": 60,
     "timeoutSeconds": 10,
     "retries": 1,
-    "enabled": true,
+    "enabled": false,
     "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
     "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
     "sourceSignals": [
@@ -3138,6 +3134,44 @@
     ],
     "workloads": [
       {"kind":"deployment","namespace":"media","name":"prowlarr"}
+    ]
+  },
+  {
+    "key": "public-tunnel-workloads",
+    "name": "public-tunnel \u2014 workload health",
+    "ownerAppIds": [
+      "public-tunnel"
+    ],
+    "kind": "json-query",
+    "target": {
+      "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
+      "method": "POST",
+      "body": "query=vector((scalar(count(kube_deployment_spec_replicas{deployment%3D\"cloudflared\",namespace%3D\"public-tunnel\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"cloudflared\",namespace%3D\"public-tunnel\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"cloudflared\",namespace%3D\"public-tunnel\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"cloudflared\",namespace%3D\"public-tunnel\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"cloudflared\",namespace%3D\"public-tunnel\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"cloudflared\",namespace%3D\"public-tunnel\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"cloudflared\",namespace%3D\"public-tunnel\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"cloudflared\",namespace%3D\"public-tunnel\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"cloudflared\",namespace%3D\"public-tunnel\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"cloudflared\",namespace%3D\"public-tunnel\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"cloudflared\",namespace%3D\"public-tunnel\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"cloudflared\",namespace%3D\"public-tunnel\"}))+>%3D+bool+0)+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"cloudflared\",namespace%3D\"public-tunnel\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"cloudflared\",namespace%3D\"public-tunnel\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"cloudflared\",namespace%3D\"public-tunnel\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"cloudflared\",namespace%3D\"public-tunnel\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"cloudflared\",namespace%3D\"public-tunnel\"})))",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      }
+    },
+    "expected": {
+      "statusCodes": [
+        200
+      ],
+      "jsonPath": "(status = \"success\" and $count(data.result) = 1 and data.result[0].value[1] = \"1\") ? \"1\" : \"0\"",
+      "value": "1"
+    },
+    "intervalSeconds": 60,
+    "timeoutSeconds": 10,
+    "retries": 1,
+    "enabled": true,
+    "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
+    "limitations": "Reports Kubernetes readiness and current generation. End-to-end probes verify public routes separately.",
+    "sourceSignals": [
+      {"metric":"kube_deployment_spec_replicas","labels":{"namespace":"public-tunnel","deployment":"cloudflared"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"public-tunnel","deployment":"cloudflared"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_metadata_generation","labels":{"namespace":"public-tunnel","deployment":"cloudflared"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_status_observed_generation","labels":{"namespace":"public-tunnel","deployment":"cloudflared"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"}
+    ],
+    "workloads": [
+      {"kind":"deployment","namespace":"public-tunnel","name":"cloudflared"}
     ]
   },
   {

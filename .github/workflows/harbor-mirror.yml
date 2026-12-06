@@ -35,10 +35,12 @@ jobs:
     steps:
       - name: Verify Dispatch Commit
         env:
+          ACTUAL_REF: ${{ github.ref }}
           ACTUAL_SHA: ${{ github.sha }}
           EXPECTED_SHA: ${{ inputs.expected_sha }}
         run: |
           set -euo pipefail
+          test "${ACTUAL_REF}" = refs/heads/main
           test "${ACTUAL_SHA}" = "${EXPECTED_SHA}"
 
       - name: Check Out Repository
@@ -89,7 +91,7 @@ jobs:
       matrix:
         batch: ${{ fromJSON(needs.static-policy.outputs.batches) }}
     needs: [static-policy]
-    if: github.repository == 'Stuhlmuller/homelab'
+    if: github.repository == 'Stuhlmuller/homelab' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     environment:
@@ -263,7 +265,7 @@ jobs:
           esac
           EOF
           then
-            if [[ -f "$public_status" ]] && sha256sum --check --status <<<'8d13eecbf7d9c85ebbde5ff709cb522c2232a36dec32ff384a38a3c8b6b7616b  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+            if [[ -f "$public_status" ]] && sha256sum --check --status <<<'e29d6a28f2d2e8cd34d7e7e2a99fb101b83a98bc58014a3c7822c0c273e39d19  scripts/ci/harbor-publish.sh' 2>/dev/null; then
               cat "$public_status"
             fi
             echo "::error::Harbor mirror failed; private transport and registry output withheld."

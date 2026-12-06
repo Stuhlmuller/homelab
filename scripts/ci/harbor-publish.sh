@@ -2,15 +2,22 @@
 set -euo pipefail
 
 # Fixed production destinations; only ephemeral GitHub runner state is changed.
-[[ ( $# -eq 1 || ( $# -eq 2 && "$2" == --tailscale ) ) && ("$1" == publish-deluge-vpn || "$1" == publish || "$1" == publish-harbor-core || "$1" == publish-openclaw-enterprise || "$1" == mirror || "$1" == mirror-fleet || "$1" == mirror-bazarr || "$1" == mirror-traefik || "$1" == mirror-chainguard || "$1" == mirror-mastodon || "$1" == mirror-harbor || "$1" == mirror-renovate || "$1" == mirror-n8n || "$1" == mirror-dns || "$1" == mirror-litellm || "$1" == mirror-prometheus || "$1" == mirror-immich || "$1" == mirror-uptime-kuma || "$1" == mirror-adguard || "$1" == mirror-cilium || "$1" == mirror-kagent || "$1" == mirror-image-updater-canary || "$1" == mirror-bazel-cache || "$1" == mirror-home-assistant || "$1" == mirror-homepage || "$1" == mirror-affine || "$1" == mirror-argocd || "$1" == mirror-cleanuparr || "$1" == mirror-maintainerr) ]] || {
-  echo 'Usage: harbor-publish.sh publish|publish-deluge-vpn|publish-harbor-core|publish-openclaw-enterprise|mirror|mirror-fleet|mirror-bazarr|mirror-traefik|mirror-chainguard|mirror-mastodon|mirror-harbor|mirror-renovate|mirror-n8n|mirror-dns|mirror-litellm|mirror-prometheus|mirror-immich|mirror-uptime-kuma|mirror-adguard|mirror-cilium|mirror-kagent|mirror-image-updater-canary|mirror-bazel-cache|mirror-home-assistant|mirror-homepage|mirror-affine|mirror-argocd|mirror-cleanuparr|mirror-maintainerr [--tailscale for public mirrors only]' >&2
+[[ ( $# -eq 1 || ( $# -eq 2 && ( "$2" == --tailscale || "$2" == --tailscale-kubernetes ) ) ) && ("$1" == publish-deluge-vpn || "$1" == publish || "$1" == publish-harbor-core || "$1" == publish-openclaw-enterprise || "$1" == mirror || "$1" == mirror-fleet || "$1" == mirror-bazarr || "$1" == mirror-traefik || "$1" == mirror-chainguard || "$1" == mirror-mastodon || "$1" == mirror-harbor || "$1" == mirror-renovate || "$1" == mirror-n8n || "$1" == mirror-dns || "$1" == mirror-litellm || "$1" == mirror-prometheus || "$1" == mirror-immich || "$1" == mirror-uptime-kuma || "$1" == mirror-adguard || "$1" == mirror-cilium || "$1" == mirror-kagent || "$1" == mirror-image-updater-canary || "$1" == mirror-bazel-cache || "$1" == mirror-home-assistant || "$1" == mirror-homepage || "$1" == mirror-affine || "$1" == mirror-argocd || "$1" == mirror-cleanuparr || "$1" == mirror-maintainerr) ]] || {
+  echo 'Usage: harbor-publish.sh publish|publish-deluge-vpn|publish-harbor-core|publish-openclaw-enterprise|mirror|mirror-fleet|mirror-bazarr|mirror-traefik|mirror-chainguard|mirror-mastodon|mirror-harbor|mirror-renovate|mirror-n8n|mirror-dns|mirror-litellm|mirror-prometheus|mirror-immich|mirror-uptime-kuma|mirror-adguard|mirror-cilium|mirror-kagent|mirror-image-updater-canary|mirror-bazel-cache|mirror-home-assistant|mirror-homepage|mirror-affine|mirror-argocd|mirror-cleanuparr|mirror-maintainerr [--tailscale for public mirrors, --tailscale-kubernetes for private builds]' >&2
   exit 2
 }
 tailnet_https=false
-if [[ $# -eq 2 ]]; then
-  [[ "$1" == mirror || "$1" == mirror-* ]] || exit 2
-  tailnet_https=true
-fi
+tailnet_kubernetes=false
+case "${2:-}" in
+  --tailscale)
+    [[ "$1" == mirror || "$1" == mirror-* ]] || exit 2
+    tailnet_https=true
+    ;;
+  --tailscale-kubernetes)
+    [[ "$1" == publish || "$1" == publish-* ]] || exit 2
+    tailnet_kubernetes=true
+    ;;
+esac
 mode="$1"
 publish_outputs=(backend frontend)
 core_publication=false
@@ -26,7 +33,7 @@ if [[ "$mode" == publish-harbor-core ]]; then
   mode=publish
   publish_names=(homelab-harbor-core)
   [[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]]
-  [[ "${GITHUB_WORKFLOW_REF%%@*}" == Stuhlmuller/homelab/.github/workflows/harbor-core-images.yml ]]
+  [[ "${GITHUB_WORKFLOW_REF:-}" == Stuhlmuller/homelab/.github/workflows/harbor-core-images.yml@refs/heads/main ]]
 fi
 if [[ "$mode" == publish-deluge-vpn ]]; then
   [[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]]
@@ -38,7 +45,7 @@ fi
 if [[ "$mode" == publish-openclaw-enterprise ]]; then
   enterprise_publication=true
   [[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]]
-  [[ "${GITHUB_WORKFLOW_REF%%@*}" == Stuhlmuller/homelab/.github/workflows/openclaw-enterprise-images.yml ]]
+  [[ "${GITHUB_WORKFLOW_REF:-}" == Stuhlmuller/homelab/.github/workflows/openclaw-enterprise-images.yml@refs/heads/main ]]
   mode=publish
   publish_names=(homelab-oce-controller homelab-oce-runtime homelab-oce-cli homelab-oce-operator)
   publish_outputs=(controller runtime cli operator)
@@ -124,6 +131,7 @@ elif [[ "$mode" == mirror-image-updater-canary ]]; then
 fi
 [[ "${GITHUB_ACTIONS:-}" == true && "$(uname -s)" == Linux ]]
 [[ "${GITHUB_REPOSITORY:-}" == Stuhlmuller/homelab ]]
+[[ "${GITHUB_REF:-}" == refs/heads/main ]]
 [[ "${GITHUB_SHA:-}" =~ ^[0-9a-f]{40}$ ]]
 if [[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]]; then
   [[ "${EXPECTED_SHA:-}" == "$GITHUB_SHA" ]]
@@ -255,9 +263,19 @@ fi
 if [[ "$mode" == publish ]]; then
   : "${GITHUB_OUTPUT:?GITHUB_OUTPUT must be set by GitHub Actions}"
 fi
-if "$tailnet_https"; then
+if "$tailnet_kubernetes"; then
+  case "$1" in
+    publish) publisher_workflow=nofx-images ;;
+    publish-deluge-vpn) publisher_workflow=deluge-vpn-image ;;
+    publish-harbor-core) publisher_workflow=harbor-core-images ;;
+    publish-openclaw-enterprise) publisher_workflow=openclaw-enterprise-images ;;
+    *) exit 2 ;;
+  esac
+  [[ "${GITHUB_WORKFLOW_REF:-}" == "Stuhlmuller/homelab/.github/workflows/$publisher_workflow.yml@refs/heads/main" ]]
+  [[ ! -e "$HOME/.kube/config" ]]
+elif "$tailnet_https"; then
   [[ "$mode" == mirror && "${GITHUB_EVENT_NAME:-}" == workflow_dispatch &&
-     "${GITHUB_WORKFLOW_REF%%@*}" == Stuhlmuller/homelab/.github/workflows/harbor-mirror.yml ]] || exit 2
+     "${GITHUB_WORKFLOW_REF:-}" == Stuhlmuller/homelab/.github/workflows/harbor-mirror.yml@refs/heads/main ]] || exit 2
 else
   : "${OCTELIUM_AUTH_TOKEN:?The production Octelium CI credential is required}"
   [[ "${KUBE_API_SERVER_URL:-}" == https://kubernetes-api-ci.stinkyboi.com ]]
@@ -369,11 +387,16 @@ if [[ "$mode" == mirror ]]; then
   fi
 fi
 
-# Reuse the declared clientless Octelium Kubernetes CI lane. Kubernetes streams
+# Use the scoped Kubernetes API for private builds. Kubernetes streams
 # carry image uploads, avoiding the public HTTP Tunnel's request-size limit.
 if ! "$tailnet_https"; then
   kubeconfig_added=true
-  bash scripts/ci/install-kubeconfig.sh
+  if "$tailnet_kubernetes"; then
+    bash scripts/ci/install-kubeconfig.sh --tailscale
+    python3 -I scripts/ci/tailscale-access-check.py apply
+  else
+    bash scripts/ci/install-kubeconfig.sh
+  fi
   kubectl --request-timeout=15s version >/dev/null
   cp "$(command -v kubectl)" "$scratch/kubectl"
   chmod 700 "$scratch/kubectl"

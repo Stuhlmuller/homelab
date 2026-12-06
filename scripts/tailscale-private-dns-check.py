@@ -6,7 +6,6 @@ if __name__ == "__main__" and not sys.flags.isolated:
 
 import argparse
 import hashlib
-import importlib.util
 import ipaddress
 import json
 from pathlib import Path
@@ -58,10 +57,10 @@ def inventory():
         raise RuntimeError("The public retirement inventory must retain the fixed 27-name migration set and reviewed private-only names")
     private_retirements = value["retired_private_hostnames"]
     if (not isinstance(private_retirements, list)
-            or any(not isinstance(name, str) or name == APEX or name not in migration
+            or any(not isinstance(name, str) or name not in value["hostnames"]
                    for name in private_retirements)
             or len(private_retirements) != len(set(private_retirements))):
-        raise RuntimeError("Private retirements must be unique non-apex names from the migration inventory")
+        raise RuntimeError("Private retirements must name unique approved inventory entries")
     return value
 
 
@@ -82,13 +81,18 @@ def retirement_names(value):
 
 
 def verify_main(expected):
-    spec = importlib.util.spec_from_file_location("native", ROOT / "scripts/octelium-nofx-reconcile.py")
-    native = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(native)
-    native.verify_reviewed_main(expected)
+    if not re.fullmatch(r"[0-9a-f]{40}", expected or ""):
+        raise RuntimeError("Execution requires the full reviewed main commit")
+    if run("git", "-C", str(ROOT), "status", "--porcelain=v1",
+           "--untracked-files=all", "--ignore-submodules=none"):
+        raise RuntimeError("Execution requires a clean checkout, including untracked files")
+    head = run("git", "-C", str(ROOT), "rev-parse", "HEAD").strip()
+    remote = run("git", "ls-remote", "https://github.com/Stuhlmuller/homelab.git", "refs/heads/main").split()
+    if head != expected or remote != [expected, "refs/heads/main"]:
+        raise RuntimeError("Checkout and remote main must match the reviewed execution commit")
     for path in ("scripts/tailscale-private-dns.sh", "scripts/tailscale-private-dns-check.py",
                  "scripts/config/tailscale-private-dns.json"):
-        native.run("git", "-C", str(ROOT), "cat-file", "-e", f"HEAD:{path}")
+        run("git", "-C", str(ROOT), "cat-file", "-e", f"HEAD:{path}")
 
 
 def mesh_address(value):
