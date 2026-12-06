@@ -1,5 +1,6 @@
 """Check the staged Deluge VPN resources and the proposed Deluge chart cutover."""
 
+from hashlib import sha256
 import json
 import re
 import subprocess
@@ -88,13 +89,16 @@ def main():
         (active, base_resources, "daemon-metrics", "recovery-script", "/scripts", project),
         (active, stages, "vpn-metrics", "vpn-client-preflight", "/vpn-preflight", project / "active-active"),
     ):
-        pod = chart["Deployment", "deluge"]["spec"]["template"]["spec"]
+        template = chart["Deployment", "deluge"]["spec"]["template"]
+        pod = template["spec"]
         container = next(item for item in pod["containers"] if item["name"] == name)
         filename = f"{name}.py"
         assert container["command"] == ["python3", f"{mount}/{filename}"]
         assert {"name": volume, "mountPath": mount, "readOnly": True} in container["volumeMounts"]
         config_map = next(item["configMap"]["name"] for item in pod["volumes"] if item["name"] == volume)
-        assert config["ConfigMap", config_map]["data"][filename] == (source / filename).read_text()
+        script = (source / filename).read_bytes()
+        assert config["ConfigMap", config_map]["data"][filename].encode() == script
+        assert template["metadata"]["annotations"][f"homelab.rst.io/deluge-{name}-sha256"] == sha256(script).hexdigest()
     canary = render("kustomize", "build", OVERLAY / "canary")
     check_registration(stack, stages, canary, active)
 

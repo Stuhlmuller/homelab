@@ -3,6 +3,7 @@ controllers:
   deluge:
     pod:
       annotations:
+        homelab.rst.io/deluge-vpn-metrics-sha256: "edcf0c9d13a8983a7e41edb01c0e535ec2b2d8a7efabb0c416de1ca36b4fe4a7"
         homelab.rst.io/vpn-transit-revision: "1"
       imagePullSecrets:
         - name: deluge-vpn-harbor-pull

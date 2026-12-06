@@ -7,3 +7,5 @@ the VPN health endpoint's metrics.
 The [Deluge deployment](../../clusters/homelab/apps/deluge/) mounts both
 exporters through Kustomize components. Run the RPC fixture with
 `python3 -I projects/deluge-metrics/deluge-daemon-status-test.py`.
+
+Update the matching pod checksum in the Helm values when changing an exporter.

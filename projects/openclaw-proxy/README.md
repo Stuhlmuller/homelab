@@ -9,3 +9,5 @@ Run the repository fixture from the root in the development shell.
 ```sh
 python3 -I scripts/ci/openclaw-config-check.py
 ```
+
+Update the pod checksum in the Helm values when changing the proxy.

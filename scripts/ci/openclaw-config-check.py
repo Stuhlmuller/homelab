@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise current bootstrap configuration and backup gates with private fixtures."""
+from hashlib import sha256
 import json
 import pathlib
 import subprocess
@@ -32,7 +33,13 @@ proxy_source = subprocess.check_output(
     ["yq", "-r", 'select(.kind == "ConfigMap" and .metadata.name == "openclaw-proxy").data."proxy.py"'],
     input=rendered, text=True,
 )
-assert proxy_source.rstrip("\n") == pathlib.Path("projects/openclaw-proxy/proxy.py").read_text().rstrip("\n")
+proxy_script = pathlib.Path("projects/openclaw-proxy/proxy.py").read_bytes()
+assert proxy_source.rstrip("\n").encode() == proxy_script.rstrip(b"\n")
+checksum = subprocess.check_output(
+    ["yq", "-r", '.controllers.openclaw.pod.annotations."homelab.rst.io/openclaw-proxy-sha256"', values],
+    text=True,
+).strip()
+assert checksum == sha256(proxy_script).hexdigest()
 bootstrap = subprocess.check_output(
     ["yq", "-r", '.controllers.openclaw.initContainers."bootstrap-config".command[2]', values],
     text=True,
