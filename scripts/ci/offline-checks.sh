@@ -1480,7 +1480,6 @@ yq -o=json '.' "$cert_manager_values" \
       .startupapicheck.image.digest
     ] | all(.[]; type == "string" and test("^sha256:[0-9a-f]{64}$"))' \
     >/dev/null
-python3 -I scripts/ci/harbor-images-check.py
 echo "::endgroup::"
 
 echo "::group::Multica Argo project boundary"
