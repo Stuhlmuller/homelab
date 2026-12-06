@@ -63,6 +63,10 @@ Paths abbreviated `apps/…` above mean `clusters/homelab/apps/…`. See
 [storage coverage](storage-nfs.md), the workload READMEs and
 [knowledge-base inventory](../openwiki/workloads/inventory.md) for source
 ownership. Media PostgreSQL has scheduled capture.
+Langfuse's hosted PostgreSQL checkpoint pulls the deployment's exact pgvector
+image digest from Docker Hub before taking the dump. Its separate exact S3
+object restore uses the same digest. Both start PostgreSQL in networkless
+containers with further image pulls disabled.
 The [AFFiNE checkpoint](affine-checkpoint.md) provides a staged writer fence,
 capture and isolated restore. Other paired adapters accept completed captures
 from a reviewed capture procedure. See [retained Octelium archives](#retained-octelium-archives)

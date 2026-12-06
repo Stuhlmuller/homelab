@@ -82,6 +82,7 @@ account="${BASH_REMATCH[1]}"
 
 image="$(yq -r 'select(.kind == "Deployment" and .metadata.name == "langfuse-postgres") | .spec.template.spec.containers[] | select(.name == "postgres") | .image' clusters/homelab/apps/langfuse/datastores.yaml)"
 [[ "$image" =~ ^harbor\.stinkyboi\.com/mirror/docker\.io/pgvector/pgvector:[^@]+@sha256:[0-9a-f]{64}$ ]] || exit 1
+restore_image="docker.io/pgvector/pgvector@${image##*@}"
 [[ "$(kubectl auth can-i get deployments -n langfuse)" == yes ]] || exit 1
 [[ "$(kubectl auth can-i list pods -n langfuse)" == yes ]] || exit 1
 [[ "$(kubectl auth can-i get replicasets -n langfuse)" == yes ]] || exit 1
@@ -166,6 +167,11 @@ database_bytes="$(kubectl -n langfuse exec "$pod" -c postgres -- \
   psql -XAt -w -U langfuse -d langfuse -c 'SELECT pg_database_size(current_database())')"
 [[ "$database_bytes" =~ ^[1-9][0-9]*$ && "$database_bytes" -lt 1073741824 ]] || exit 1
 
+# Prove the hosted runner can pull the pinned image before creating a dump.
+if [[ "$mode" == ci ]]; then
+  docker pull "$restore_image" >/dev/null
+fi
+
 work="$(mktemp -d)"
 container=
 volume=
@@ -228,11 +234,11 @@ fi
 
 volume="langfuse-checkpoint-${checkpoint_run_id}-${checkpoint_attempt}"
 docker volume create "$volume" >/dev/null
-container="$(docker run --detach --rm --network none \
+container="$(docker run --detach --rm --pull never --network none \
   --mount "type=volume,src=$volume,dst=/var/lib/postgresql/data" \
   --mount "type=bind,src=$work/retrieved.dump,dst=/checkpoint.dump,readonly" \
   --env POSTGRES_DB=langfuse --env POSTGRES_USER=langfuse \
-  --env POSTGRES_HOST_AUTH_METHOD=trust "$image")"
+  --env POSTGRES_HOST_AUTH_METHOD=trust "$restore_image")"
 ready=false
 # The temporary init server accepts sockets before the final server starts.
 for _ in {1..60}; do
