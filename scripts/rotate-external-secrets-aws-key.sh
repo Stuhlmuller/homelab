@@ -283,6 +283,10 @@ json_excludes_new_credentials() {
   ' "$1" >/dev/null
 }
 
+show_rotation_recovery() {
+  echo "Resolve the existing rotation before retrying. See docs/secrets-aws-ssm.md#recover-an-interrupted-external-secrets-key-rotation" >&2
+}
+
 delete_access_key_safely() {
   local key_id="$1"
   local key_label="$2"
@@ -323,6 +327,7 @@ delete_access_key_safely() {
   else
     echo "error: $key_label IAM key could not be deleted or proven inactive; inspect the two-key IAM inventory immediately" >&2
   fi
+  show_rotation_recovery
   return 1
 }
 
@@ -430,6 +435,7 @@ cleanup() {
 
     if [[ "$apply_started" == true ]]; then
       echo "error: apply started; SSM keeps the new key and no remaining IAM key is deleted" >&2
+      show_rotation_recovery
     else
       if [[ "$ssm_updated" == true ]]; then
         safe_to_delete_new=false
@@ -444,7 +450,7 @@ cleanup() {
             put_parameter "$tmp_dir/new-secret-parameter.json" &&
             read_parameters "$tmp_dir/recovery-parameters.json" &&
             parameters_match_new "$tmp_dir/recovery-parameters.json"; then
-            echo "error: SSM was recovered to the complete new pair; retry the reviewed rotation" >&2
+            echo "error: SSM was recovered to the complete new pair; both IAM keys are retained" >&2
           else
             echo "error: SSM pair could not be verified as old or new; immediate operator recovery is required" >&2
           fi
@@ -455,6 +461,7 @@ cleanup() {
         delete_access_key_safely "$new_key_id" "replacement" || true
       elif [[ "$new_key_created" == true ]]; then
         echo "error: new IAM key retained because SSM rollback was not proven" >&2
+        show_rotation_recovery
       fi
     fi
   fi
@@ -517,6 +524,7 @@ jq -e '
 if [[ "$(jq '[.AccessKeyMetadata[] | select(.Status == "Active")] | length' "$tmp_dir/keys.json")" != 1 ]] ||
   [[ "$(jq '.AccessKeyMetadata | length' "$tmp_dir/keys.json")" != 1 ]]; then
   echo "error: expected exactly one IAM access key before rotation" >&2
+  show_rotation_recovery
   exit 1
 fi
 old_key_id="$(jq -r '.AccessKeyMetadata[0].AccessKeyId' "$tmp_dir/keys.json")"

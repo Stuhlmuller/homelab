@@ -354,6 +354,47 @@ an authenticated API version request.
 Update the expected fingerprint in the reviewed script only when the Talos
 cluster CA is intentionally rotated.
 
+### Recover an interrupted External Secrets key rotation
+
+A failed plan can leave the prior credential mounted while SSM holds the
+complete replacement pair. In this case both IAM keys remain active. A normal
+rotation requires exactly one IAM key, which must be active. An extra inactive
+key also occupies an IAM key slot.
+
+1. Coordinate recovery with the IAM, SSM, and Kubernetes operator and pause
+   concurrent rotations and Secret applies. Use the same named administrator
+   profile and verified Kubernetes endpoint as the rotation helper. Record
+   each key's initial IAM status. Compare both mounted Secret fields with the
+   corresponding SSM fields in private files. Keep credential values out of
+   command arguments, terminal output, and Git. Keep both keys until the
+   recovery selects a verified pair.
+2. If the original plan failed before any apply and the prior mounted key
+   still passes the controller identity and canary checks, restore that exact
+   pair to the two SecureStrings in `us-west-2` using `alias/aws/ssm`. Read both
+   values back and verify that they match the existing Kubernetes Secret. The
+   prior key stays mounted throughout this recovery.
+3. If apply started or the state is uncertain, verify which complete pair the
+   Kubernetes Secret uses and inspect the write-only revision. If the Secret
+   differs from the selected and verified SSM pair, use the existing
+   Terragrunt unit and [local secret plan review](ci-cd.md#local-equivalents).
+   Review a new `data_revision` bump if a previous apply used the current
+   revision. Require the same Conftest and plan checks as the rotation helper.
+   The saved plan must update only `kubernetes_secret_v1.this` at the reviewed
+   `data_wo_revision` and exclude readable `data` and both values of the
+   selected credential. Apply that plan and verify that state excludes both
+   values. Confirm both live fields match the selected SSM pair and the
+   `aws-ssm` ClusterSecretStore is Ready before retiring a key.
+4. Once both stores match and the selected credential passes the controller
+   identity and canary checks, deactivate the identified unused key if it is
+   active and record that change. Leave an already inactive key inactive.
+   Verify that IAM rejects the unused key and a fresh periodic ExternalSecret
+   reconcile succeeds with the retained credential. If identity, pair
+   readback, or reconciliation is inconclusive, preserve both keys. For
+   controlled rollback, reactivate only a key deactivated during this recovery.
+   Delete the unused key after verification succeeds and confirm exactly one
+   active key remains. A subsequent rotation can then use the normal helper
+   with a reviewed revision that still needs to be applied.
+
 | App | ExternalSecret | Target Secret | SSM parameters |
 | --- | --- | --- | --- |
 | Immich | `immich/immich-postgres-admin`, `immich/immich-postgres-app` | `admin-password`, `app-password` | `/homelab/immich/postgres-admin-password`, `/homelab/immich/postgres-app-password` (generated) |
