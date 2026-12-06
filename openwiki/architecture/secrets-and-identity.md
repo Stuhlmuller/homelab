@@ -459,19 +459,15 @@ gate remains disabled; these permissions are source intent, not live access.
   policy rejects SSM parameter deletion. It is excluded from the External
   Secrets reader IAM policy. Remove it only with a reviewed
   repository-owned state and secret-retirement workflow.
-- Bazarr reads Sonarr/Radarr API keys from their existing local `config.xml`
-  files through read-only whole config-claim mounts in the configure init
-  container. Whole mounts avoid Talos kubelet resolving file `subPath` mounts
-  against empty directories in its isolated filesystem. The init container can
-  read each source config volume, but its script reads only `config.xml`.
-  It retains credentials only in
-  its private config volume; no new SSM parameter or direct environment-variable
-  secret injection is introduced. The main container never mounts either source
-  config claim. The public `bazarr.default` Octelium WEB Service at
-  `https://bazarr.stinkyboi.com` requires `homelab-human-web-access` and disables
-  anonymous access. Cloudflare Tunnel forwards to the Octelium ingress dataplane;
-  Bazarr's internal upstream remains unchanged. Config backups contain these
-  credentials and must remain private.
+- Bazarr's configure init container reads `config.xml` from the `active`
+  directories of the `sonarr-config-qnap` and `radarr-config-qnap` claims.
+  Both mounts are read-only and confined to that init container. The directory
+  mounts preserve the earlier Talos workaround for individual file mounts.
+  Bazarr retains the keys in its private local config volume, and its config
+  backups contain the keys. Keep those backups private. The browser UI at
+  `https://bazarr.stinkyboi.com` relies on the Tailscale private Traefik listener
+  for access. See the [Bazarr mounts](../../clusters/homelab/apps/bazarr/values.yaml)
+  and [configure script](../../clusters/homelab/apps/bazarr/bootstrap.py).
 - Cleanuparr's PostSync init container uses QNAP guest UID 65534 to read the
   two active Arr config files through read-only mounts. A bounded read-only
   PostgreSQL query retrieves the single enabled Deluge client's password,
