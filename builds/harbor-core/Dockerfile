@@ -39,7 +39,9 @@ RUN mkdir /rpms \
         'a0d7575ce9ec20c12e8d607e2fd5b4150a42ff4a207f51b1f0f7cc714869a9fd  expat-libs-2.10.0-1.ph5.x86_64.rpm' \
         'd2718ed741b5d6b3ee9908572a891b5d36cc70c4d53492cef2940da57cf2d26f  zlib-1.3.2-2.ph5.x86_64.rpm' \
         '0a54158ba7962c03bfe10932b9c76bea7ecdd9f3e0f50f66ba4e8ec207884414  krb5-1.20.2-17.ph5.x86_64.rpm' \
-        '4dd98a6acdf0cce2a74814fd367881cd48c4cf6dc6e8c7607e4c7d35be6b245f  sqlite-libs-3.54.1-1.ph5.x86_64.rpm' \
+        '57b169de9e95e97ea81d228e875cdd43087226976d04528019abe60ee0c39bc6  sqlite-libs-3.54.1-2.ph5.x86_64.rpm' \
+        '7f6ffb7553f55adad2f76fb9a49afd39f9bb356d5edeff161355bce942d74a79  glibc-2.43-8.ph5.x86_64.rpm' \
+        '9ef0468871f487bfb2bbdd53283266ae37962ab4f76f0493be19470185676e8d  glibc-libs-2.43-8.ph5.x86_64.rpm' \
         > /tmp/photon-rpms.sha256 \
     && rpm_url=https://packages.broadcom.com/photon/5.0/photon_updates_5.0_x86_64/x86_64 \
     && while read -r _ rpm; do \
