@@ -11,6 +11,16 @@ Canonical runbook: [AgentBox Kata pilot](../../docs/agentbox-kata.md).
 The [foundation](../../docs/agentbox-pilot.md) owns developer namespaces, RBAC,
 admission, quotas, storage and the local CLI box workflow.
 
+The [image publication contract](../../docs/agentbox-pilot.md#private-image-and-credentials)
+pins public provider source and publishes through protected homelab CI into the
+private `agentbox` Harbor project. Separate publisher and reader robots keep the
+pilot's `harbor-pull` Secrets out of other private projects. Generated SSM
+parameters must be applied before the Harbor consumers merge. Publication
+requires a signed, completely pulled digest receipt; the pilot's `runtimeImage`
+remains unset until that evidence and worker selections are reviewed. This
+registry integration changes live Harbor desired state when merged; the
+disabled pilot Applications do not make that integration dormant.
+
 The staged [RuntimeClass](../../clusters/homelab/platform/agentbox-kata/runtimeclass.yaml)
 selects only `agentbox.dev/kata-pilot=qualified` workers and uses the official
 `kata` handler with 250m CPU / 130Mi memory overhead. Its

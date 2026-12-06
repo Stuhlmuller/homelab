@@ -26,7 +26,9 @@ PASSWORDS = {("homelab", "pull"): "TestPull1-do-not-log",
              ("homelab", "publisher"): "TestPush1-do-not-log",
              ("homelab", "scan"): "TestScan1-do-not-log",
              ("mirror", "pull"): "TestMirrorPull1-do-not-log",
-             ("mirror", "publisher"): "TestMirrorPush1-do-not-log"}
+             ("mirror", "publisher"): "TestMirrorPush1-do-not-log",
+             ("agentbox", "pull"): "TestAgentBoxPull1-do-not-log",
+             ("agentbox", "publisher"): "TestAgentBoxPush1-do-not-log"}
 
 
 class HarborAPI:
@@ -501,7 +503,7 @@ class BootstrapTest(unittest.TestCase):
         self.assertFalse(self.api.config["self_registration"]["value"])
         self.assertEqual(self.api.config["project_creation_restriction"]["value"], "adminonly")
         original = copy.deepcopy(self.api.robots)
-        self.assertEqual(len(original), 5)
+        self.assertEqual(len(original), 7)
         self.assertEqual(self.api.projects["mirror"]["metadata"], {"public": "true", "auto_scan": "true", "auto_sbom_generation": "true"})
         self.assertEqual(bootstrap.PROXY_CACHES["proxy-quay"],
                          ("https://quay.io", "docker-registry"))
@@ -527,7 +529,47 @@ class BootstrapTest(unittest.TestCase):
         self.assertEqual([(method, path) for method, path, _ in self.mutations()],
                          [("PATCH", "/robots/1"), ("PATCH", "/robots/2"),
                           ("PATCH", "/robots/3"), ("PATCH", "/robots/4"),
-                          ("PATCH", "/robots/5")])
+                          ("PATCH", "/robots/5"), ("PATCH", "/robots/6"),
+                          ("PATCH", "/robots/7")])
+
+    def test_agentbox_repairs_privacy_and_reader_permissions_without_changing_other_projects(self):
+        self.reconcile()
+        other_projects = {name: copy.deepcopy(project) for name, project in self.api.projects.items()
+                          if name != "agentbox"}
+        other_robots = {key: copy.deepcopy(robot) for key, robot in self.api.robots.items()
+                        if not robot["name"].startswith("robot$agentbox+")}
+        reader = next(robot for robot in self.api.robots.values() if robot["name"] == "robot$agentbox+pull")
+        publisher = next(robot for robot in self.api.robots.values()
+                         if robot["name"] == "robot$agentbox+publisher")
+        self.api.projects["agentbox"]["metadata"]["public"] = "true"
+        reader["disable"] = True
+        reader["permissions"][0]["access"].append(
+            {"resource": "repository", "action": "push", "effect": "allow"})
+        self.reconcile()
+        self.assertEqual(self.api.projects["agentbox"]["metadata"], {
+            "public": "false", "auto_scan": "true", "auto_sbom_generation": "true"})
+        self.assertEqual(reader["permissions"], [{"kind": "project", "namespace": "agentbox", "access": [
+            {"resource": "repository", "action": "pull", "effect": "allow"}]}])
+        self.assertEqual(publisher["permissions"], [{"kind": "project", "namespace": "agentbox", "access": [
+            {"resource": "repository", "action": "pull", "effect": "allow"},
+            {"resource": "repository", "action": "push", "effect": "allow"}]}])
+        self.assertFalse(reader["disable"])
+        self.assertEqual({name: project for name, project in self.api.projects.items()
+                          if name != "agentbox"}, other_projects)
+        self.assertEqual({key: robot for key, robot in self.api.robots.items()
+                          if not robot["name"].startswith("robot$agentbox+")}, other_robots)
+
+    def test_agentbox_cross_project_robot_identity_fails_before_any_mutation(self):
+        self.reconcile()
+        for role in ("pull", "publisher"):
+            with self.subTest(role=role):
+                robot = next(robot for robot in self.api.robots.values()
+                             if robot["name"] == f"robot$agentbox+{role}")
+                robot["permissions"][0]["namespace"] = "homelab"
+                self.api.requests.clear()
+                self.assertEqual(self.main()[0], 1)
+                self.assertEqual(self.mutations(), [])
+                robot["permissions"][0]["namespace"] = "agentbox"
 
     def test_reconciles_public_project_and_robot_drift_without_touching_other_robots(self):
         self.reconcile()
