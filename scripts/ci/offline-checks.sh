@@ -849,7 +849,7 @@ gate_body_sha256="$(
     sha256sum |
     cut -d' ' -f1
 )"
-[[ "$scope_body_sha256" == "c65c5467d238fc2a2018d675d5595b17ea2812083e6cb9062552577a3236c6b4" ]] || {
+[[ "$scope_body_sha256" == "9767cd608d55df5d33948866e082f09ae1c307e09fa12e604495b933c7464aa1" ]] || {
   echo "Live-plan scope body changed; review it and update its exact security hash." >&2
   exit 1
 }
@@ -1010,7 +1010,7 @@ done <<'EOF'
 .github/workflows/codex-review-gate.yml 1adf9da4236b2427450c6418b14f6e46e250acd738b2534893bb89984d7e8102
 .github/workflows/bulldozer-credential.yml 1787f54c991165c5fcc60f7ba1f025e5f3685b814e21c1fe0d171c90b2dd1e21
 .github/workflows/deluge-vpn-credentials.yml 781bcfdaec6eddd5cc3ae7b95a798da0668ed4153ad32a6f20767a7f26a34347
-.github/workflows/deluge-vpn-image.yml e7ef2694b19ca28be24791d95ac0fe121d7d8502af9ab1a9ef04e445c31bf1a8
+.github/workflows/deluge-vpn-image.yml ddba9dec25c695494d4ab3c663c74e4b78177fc5a0e80bb2657367f6369e9932
 .github/workflows/deployment-checks.yml 9aa2fb1335ea98a219a91afb38a831a5ea3b1efb3354ea45299d16c66854690e
 .github/workflows/entra-oidc-verify.yml bbbdb8c357cc218504342f2625d881b8a60602f0833219b00ab4d1d4e0f12df6
 .github/workflows/codeql.yml 5f8f1d38c38311c32c39b6cc54ee90b792680d9db0c846d46470177e487dd254
@@ -1031,7 +1031,7 @@ done <<'EOF'
 .github/workflows/n8n-paired-checkpoint.yml ee8f8b232f82080498ac89c5df87160520672ead63c49c217a7d8aab610cea22
 .github/workflows/release.yml a409bab29dfef722cf3bf76cb0f379f4927c3875e6923ea1c0d9b65dbb76b95a
 .github/workflows/terragrunt-apply.yml 9de981cf33e0ebaa8b5608e7de1063b85e2fc4a409e138bd2c2b1cbc081fffc7
-.github/workflows/terragrunt-plan.yml 7885d71899b5caf743c149d4f1fc12def7a339b759485b44becd484be855785b
+.github/workflows/terragrunt-plan.yml 56898989f3b249bf9a0d5ee57284ebaf1b5b4f0f9fc45976764f2ffbfd13f340
 .github/workflows/validate.yml b00c6505b8ed11f4e3140533959caf694f43ae6842ecba4858a1756d3d2d7538
 EOF
 echo "::endgroup::"
