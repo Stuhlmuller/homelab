@@ -2582,6 +2582,14 @@ evaluation tests the 15-second source boundary at ages 30 and 31 seconds.
 Native adapter tests cover ownership, duplicate preflight, uncertain adds,
 settings retention and serialized repeatability.
 
+Source discovery combines Terragrunt app stacks with the
+[checker's explicit owning-source registry](../../scripts/ci/uptime-kuma-check.py)
+for applications outside the conventional app directories. Register a child
+Application in that shared registry and the catalog before its first sync;
+omitting the staged AgentBox provisioner now fails the offline check as well
+as the live/source union check. A disabled child Application is classified
+without claiming that its workloads are running or monitored.
+
 Disposable pinned-image integrations require Docker:
 
 ```sh

@@ -32,6 +32,26 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unclassified"):
             CHECK.validate(self.catalog, live_names=["newly-added-live-app"])
 
+    def test_staged_child_is_accepted_in_live_source_union(self):
+        app = next(a for a in self.catalog["apps"] if a["id"] == "agentbox-local-path-provisioner")
+        self.assertEqual(app["lifecycle"], "staged")
+        self.assertEqual(app["monitorIds"], [])
+        live_names = ["agentbox-foundation", "agentbox-local-path-provisioner"]
+        self.assertEqual(CHECK.validate(self.catalog, live_names=live_names), self.original_counts)
+        with self.assertRaisesRegex(ValueError, "unclassified"):
+            CHECK.validate(self.catalog, live_names=live_names + ["unrelated-live-application"])
+
+    def test_missing_child_is_rejected_before_live_sync(self):
+        self.catalog["apps"] = [a for a in self.catalog["apps"] if a["id"] != "agentbox-local-path-provisioner"]
+        with self.assertRaisesRegex(ValueError, "unclassified source/live application"):
+            CHECK.validate(self.catalog)
+
+    def test_child_requires_its_owning_manifest(self):
+        app = next(a for a in self.catalog["apps"] if a["id"] == "agentbox-local-path-provisioner")
+        app["source"] = "IaC/homelab/us-west-2/apps/agentbox-foundation/stack.hcl"
+        with self.assertRaisesRegex(ValueError, "source does not own app"):
+            CHECK.validate(self.catalog)
+
     def test_enabled_image_updater_has_exact_workload_coverage(self):
         app = next(a for a in self.catalog["apps"] if a["id"] == "argocd-image-updater")
         monitor = next(m for m in self.catalog["monitors"] if m["key"] == app["monitorIds"][0])
