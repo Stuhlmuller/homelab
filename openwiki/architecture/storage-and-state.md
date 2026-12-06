@@ -190,7 +190,10 @@ indefinite unattended identity remain unresolved.
 Fleet keeps dedicated MySQL and Redis state on retained `nfs-default` claims.
 A separate retained NFS claim receives nightly transaction-consistent MySQL
 dumps with 14-day retention. A PostSync Job verifies the first backup after
-bootstrap. Both paths atomically publish a timestamped directory containing
+bootstrap. Both paths use the same authenticated database check within the
+backup Pod before the dump. Each Pod makes up to five attempts so brief
+database or routing startup delays can clear. An unsuccessful check leaves
+earlier backups intact. Both paths atomically publish a timestamped directory containing
 `fleet.sql` and its verified checksum; failed attempts never prune prior sets.
 The server and dump client both allow 512 MiB packets for MDM package data.
 Database restore also needs the stable Fleet server
@@ -1142,7 +1145,8 @@ provides a separate recovery target. Before cutover, restore a verified dump
 with the deployed PostgreSQL and VectorChord versions, check the media catalog,
 and fence database writers. After the QNAP database accepts writes, preserve
 those writes before rolling back to the original claim.
-The nightly job checks each dump for definitions and data entries for the
+Each backup Pod makes up to five authenticated database checks before starting
+the dump. The job checks each dump for definitions and data entries for the
 Immich user, asset, album and migration tables before publishing to QNAP.
 An empty initialized library can pass. A failed archive check preserves earlier
 backups. Recovery from database node loss requires a verified restore.
