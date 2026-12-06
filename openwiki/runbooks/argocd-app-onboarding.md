@@ -50,7 +50,10 @@ Register applications in `IaC/homelab/us-west-2/apps/<app>/terragrunt.stack.hcl`
 and keep runtime state under
 `clusters/homelab/apps/<app>` or `clusters/homelab/platform/<service>`. Use
 `main` for repository-backed sources and treat Terragrunt dependencies as
-ordering only; readiness still requires Argo CD `Synced` and `Healthy` status.
+ordering only. Readiness still requires Argo CD `Synced` and `Healthy` status.
+Use the [current application lookup](../../docs/argocd-app-onboarding.md#inspect-an-application)
+for the full dependency paths, destination, AppProject and desired sync policy,
+then compare the registered Application before requesting a rollout.
 
 The OpenClaw Enterprise prerequisites use dormant platform registrations.
 `platform-network-policy` has no selected node; its canary and cleanup
@@ -62,14 +65,14 @@ route are qualified. The CRD Helm source is the single shared CRD owner and
 must become ready before its controller source. Registration alone neither
 enforces policies nor serves an Enterprise route.
 
-The Enterprise AppProject is included in Argo CD self-management and can
-reconcile after merge. The separate foundation and stock-chart Applications
-are declared in the root Terragrunt stack, but require a later protected apply.
+Argo CD self-management owns the Enterprise AppProject. The root Terragrunt
+stack owns the separate foundation and stock-chart Application registrations.
 Both disable automatic sync, pruning, self-heal and retries. Run the focused
 [`openclaw-enterprise-registration-test.py`](../../scripts/ci/openclaw-enterprise-registration-test.py)
 after stack generation to inspect their rendered sources and resource allowlist.
-Registration does not prove database or secret readiness; complete sync still
-requires storage, capacity, policy and live gates.
+Release requires storage, capacity, policy, database and secret readiness as
+well as a reviewed replacement for the retired hosted `full-sync` workflow.
+See the [Enterprise rollout prerequisites](../../docs/openclaw-enterprise-rollout.md).
 The legacy `openclaw` Application remains registered with a zero-replica
 gateway, suspended backup writer, and read-only recovery reader. The separate
 Enterprise journal-operator bundle has no Argo or Terragrunt registration. Its

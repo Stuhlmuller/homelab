@@ -106,7 +106,7 @@ Traefik.
 Canonical desired state and validation:
 [Traefik README](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/traefik/README.md),
 [route inventory](../../clusters/homelab/apps/traefik/route-config/routes.yaml), and
-[Tailscale provider runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/IaC/terragrunt-catalog/modules/tailscale-access/README.md).
+[Tailscale provider foundation](../architecture/secrets-and-identity.md#tailscale-provider-foundation).
 The [ingress runbook](../../docs/networking-tailnet-ingress.md) covers
 application ingress and DNS. For direct Kubernetes and Talos access, see
 [operator access](../../ONBOARDING.md#operator-kubernetes-access).
@@ -231,9 +231,12 @@ controller-owned resource, online device identity and observed address before
 traffic acceptance. A Ready Pod alone does not prove tailnet reachability.
 Protected Terragrunt plan and apply jobs enroll using separate GitHub OIDC
 identities and verify their Kubernetes access through the Tailscale operator
-API proxy. See the [CI/CD security model](../../docs/ci-cd.md#security-model)
-and the [provider runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/IaC/terragrunt-catalog/modules/tailscale-access/README.md)
-for policy and credential ownership.
+API proxy. The [CI enrollment runbook](../../docs/ci-cd.md#kubernetes-ci-access)
+identifies the environment-scoped selectors and their verification. The
+[Tailscale provider foundation](../architecture/secrets-and-identity.md#tailscale-provider-foundation)
+owns the policy and retains the three declared auth keys. Among current hosted
+workflows, only [Harbor Mirror](../../docs/harbor-tailscale-production.md)
+consumes the static production key.
 
 ## Security and rollout gates
 

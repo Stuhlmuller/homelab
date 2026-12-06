@@ -53,9 +53,11 @@ NetworkPolicy. Any future key reader needs proven enforcement on the admitted
 canary and source-reviewed delivery through the existing serialized binding
 lane.
 
-The fixed `full-sync` lane can sync both Applications only after a reviewed
-`installationPhase` and source registration; the current `unselected` phase
-blocks it before cluster access. `reconcile`, `stop`, and `verification` have a
+The former fixed `full-sync` lane required a reviewed `installationPhase`
+and both Application registrations. Its hosted dispatcher has been retired.
+The committed `unselected` phase still blocks the retained helper before
+cluster access. A future release requires an approved replacement protected
+sync path. `reconcile`, `stop`, and `verification` have a
 source-bound [in-cluster Job dispatcher](../scripts/ci/openclaw-enterprise-journal-operator.py).
 Its retained local PVC mounts the private journal directly; the reconciler
 locks and syncs that file across attempts. The hosted runner does not hold a
@@ -191,30 +193,24 @@ original volumes read-only and retain the blocked isolated-boot gate.
 
 ## Fixed stages and stop gates
 
-The private console is `https://console.oce.stinkyboi.com` through Octelium.
-At final cutover, `https://openclaw.stinkyboi.com` must switch from the
-suspended legacy backend to the catalog's post-sign-in redirect.
-OCE returns each native Agent origin under `*.agents.oce.stinkyboi.com`;
-private Traefik accepts only its `agent-<32-hex>` hosts and sends them to the
-OCE API, which requires the shared `oce.stinkyboi.com` session and exact Agent
-`administer` permission. Apply and verify the Octelium catalog before switching
-the old Traefik route; a Git merge alone does not apply that catalog. Do not
-enable the Enterprise agent until the console, redirect, native TLS/WebSocket,
-and unauthorized-access probes pass.
+Private Traefik routes only the exact `agent-<32-hex>.agents.oce.stinkyboi.com`
+pattern to the staged Enterprise API. The API requires the shared
+`oce.stinkyboi.com` session and exact Agent `administer` permission.
+`https://openclaw.stinkyboi.com` still routes to the stopped legacy backend.
+See the [private route inventory](networking-tailnet-ingress.md#route-inventory).
 
-After the Enterprise API is ready, use an existing authenticated Octelium
-operator session from a clean `main` checkout to reconcile only the `oce`
-Namespace and two Enterprise Services:
+The configured console origin is `https://console.oce.stinkyboi.com`. Its
+private DNS publication, router and matching TLS identity require a reviewed
+replacement path. Establish private console authentication and verify the
+post-sign-in redirect before moving the legacy route. Keep activation gated
+on that evidence, native TLS and WebSocket access, and denial for
+unauthenticated or unauthorized users.
 
-```sh
-python3 -I scripts/openclaw-enterprise-access.py
-python3 -I scripts/openclaw-enterprise-access.py --execute --expected-sha "$(git rev-parse HEAD)"
-```
-
-The script rechecks remote `main` before each write, applies Namespace before
-Service, and requires a second no-change apply and identity readback. A stale
-SHA, changed auth contract, or failed readback stops the cutover. Rerun it from
-the new reviewed `main` after a concurrent merge; do not bypass its guard.
+The [former Octelium catalog](../openwiki/runbooks/octelium.md#openclaw-enterprise-access-staging)
+and its scoped reconciler document the retired transport. The retained
+offline fixture checks their historical authentication and convergence
+contract. Release requires the replacement private access and protected
+sync paths.
 
 | Stage | Action | Required exit receipt |
 | --- | --- | --- |

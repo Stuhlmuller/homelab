@@ -56,18 +56,19 @@ and re-run the protected publication workflow before asking Argo CD to sync.
 
 `scripts/config/harbor-chainguard-images.json` is the reviewed, digest-pinned
 public Chainguard source catalog. The protected `harbor-mirror.yml`
-`chainguard` scope copies its thirteen tagged sources and one retained digest to
-`mirror/cgr.dev/chainguard/<image>`. That proves source provenance and Harbor
-custody only; it does not make an artifact deployment-eligible or move a
-consumer to the public `mirror` project.
+`chainguard` scope copies every row in the catalog to
+`mirror/cgr.dev/chainguard/<image>`. It includes the reviewed upstream tags and
+retained digest-only Python and curl versions. Public publication proves source
+provenance and Harbor custody. Consumers still pass their deployment admission
+checks. Migration to the private native import requires a separate receipt.
 
-Python retains one digest-only catalog entry for the staged network-policy
-canary. Its existing Harbor reference uses the digest hex as both tag and
-pinned digest. A request for upstream `python:latest@<old-digest>` still maps
-to that immutable mirror reference. `python:latest` maps to the current
-reviewed digest. A direct Harbor `:latest@<old-digest>` reference is outside
-the admission allowlist after the alias moves. Use the retained digest-tagged
-reference for that version. Only the current tagged rows select native imports.
+A retained Harbor version uses the digest hex as both tag and pinned digest.
+An upstream `python:latest@<old-digest>` request can still map to its immutable
+mirror reference when the digest is retained. `python:latest` maps to the
+current reviewed digest. A direct Harbor `:latest@<old-digest>` reference is
+outside the admission allowlist after the alias moves. Use the retained
+digest-tagged reference for that version. Only the current tagged Python and
+curl rows select native imports.
 
 Native Harbor replication is currently limited to
 `cgr.dev/chainguard/python:latest` and `cgr.dev/chainguard/curl:latest`, which
@@ -114,12 +115,11 @@ digest-pinned private reference such as
 `harbor.stinkyboi.com/homelab/chainguard/python@sha256:<verified-index-digest>`.
 The image gate requires that reference in the declared target of a migrated
 consumer, with the exact receipt-backed digest.
-The trusted workflow checks the event PR when its head changes. On each `main`
-push, it rechecks only open PR heads whose native receipt entries differ from
-the exact `main` state; unreadable state or a missing receipt map is rechecked
-and fails closed. Unchanged heads keep their prior status. This bounds repeated
-status writes for unrelated long-lived PRs while preserving base-revision
-checks for receipt imports.
+The trusted workflow checks the exact head from a completed pull-request
+`Terragrunt Plan` run while that SHA is still the head of an open PR targeting
+`main`. On a `main` push, it compares the open heads' native receipt entries
+against current `main` and rechecks changed, unreadable or missing receipt maps.
+Unchanged heads keep their prior status on the push path.
 Before any receipt-state import or migration, the provenance context must first
 run successfully on `main` and be required by the production GitHub ruleset.
 The bootstrap workflow alone does not unlock a consumer.

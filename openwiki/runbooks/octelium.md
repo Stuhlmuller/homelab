@@ -38,21 +38,17 @@ The private Octelium and Cordium runtimes were retired. The access and
 bootstrap procedures below record their former operation. For current roles and
 retained slots, see the [SSM reference matrix](../../docs/secrets-aws-ssm.md#secret-reference-matrix).
 
-Octelium application, callback, and CI routes remain during staged Traefik
-cutover; its retained role includes Cordium control endpoints and the staged
-OpenClaw Enterprise console and authenticated legacy redirect. Preserve
-existing operator sessions and `kubernetes-api.homelab` access until replacement
-acceptance. Cordium retains its restricted native Kubernetes Service. Cluster
-bootstrap, Enterprise adoption, and Entra OIDC stay on their repository-owned
-scripts and manifests. The catalog
-also owns the core human session ceiling; apply its `ClusterConfig` include
-separately before the normal catalog apply.
+During the former Traefik migration, Octelium retained application, callback
+and CI routes, Cordium control endpoints and the planned Enterprise console
+and legacy redirect. The catalog used a separate `ClusterConfig` apply for
+the human session ceiling. It staged the `homelab-ci-plan` workload User with
+read and dry-run permissions as part of the former `kubernetes-api-ci` design.
+Its offline fixtures record those authorization boundaries.
 
-The catalog stages `homelab-ci-plan`, a separate workload User with a Policy
-allowing Kubernetes reads and dry-run writes while denying subresources and
-live writes. The policy is attached to `kubernetes-api-ci` in source only;
-merging this change does not apply the catalog or issue a plan token. Offline
-fixtures check the declared rules, not live enforcement.
+Use the [current tailnet ingress runbook](tailnet-ingress.md), the
+[direct Kubernetes operator path](../../ONBOARDING.md#operator-kubernetes-access)
+and the [Enterprise release gates](../../docs/openclaw-enterprise-rollout.md#fixed-stages-and-stop-gates)
+for current access.
 
 Bootstrap and upgrade require the dataplane label on all three ZimaBoards,
 the control-plane label on `zimaboard-1`, and no dataplane label on `acer`.
@@ -218,23 +214,20 @@ cleanup scope. [Kubernetes Retain reclaim policy](https://kubernetes.io/docs/con
 
 ## OpenClaw Enterprise access staging
 
-The [reviewed catalog](../../docs/examples/octelium/homelab-services.yaml)
-adds Namespace `oce`, authenticated Service `console.oce`, and a
-post-authentication 303 redirect in `openclaw.default`. The console proxies to
-the Enterprise API after Octelium human authorization; the old Traefik
-`openclaw.stinkyboi.com` route still points at the suspended legacy Service
-until final cutover. The scoped
+The [former Octelium catalog](../../docs/examples/octelium/homelab-services.yaml)
+declared Namespace `oce`, an authenticated `console.oce` Service and a
+post-authentication 303 redirect in `openclaw.default`. Its retained
 [`openclaw-enterprise-access.py`](../../scripts/openclaw-enterprise-access.py)
-reconciler checks clean exact current `main`, applies only those three catalog
-objects, verifies a no-change second apply, and reads back authorization and
-redirect state. This is staged source, not a live reconciliation receipt.
+reconciler documents the old exact-main, scoped apply and readback checks.
+The Octelium transport is retired. Follow the
+[current Enterprise rollout gates](../../docs/openclaw-enterprise-rollout.md#fixed-stages-and-stop-gates)
+for the replacement private console and redirect.
 
-OCE creates opaque per-Agent hosts that fixed Octelium Service names cannot
-represent. Only `agent-<32 hex>.agents.oce.stinkyboi.com` goes from the
-Tailscale-only Traefik listener directly to the OCE API. OCE enforces the
-authenticated session and exact Agent permission before reaching private
-Envoy. See [private ingress](tailnet-ingress.md) and the
-[Enterprise rollout](../../docs/openclaw-enterprise-rollout.md).
+The Tailscale-only Traefik listener routes exact
+`agent-<32-hex>.agents.oce.stinkyboi.com` hosts to the staged OCE API. The
+application checks session and Agent permission before reaching private
+Envoy. The legacy `openclaw.stinkyboi.com` route still points to its stopped
+backend. See [private ingress](tailnet-ingress.md).
 
 The temporary August 2026 recovery manifest runs the control paths, CI API,
 and 18 public WEB Service fallbacks on `acer` without Multus. Its generated Service UIDs must be

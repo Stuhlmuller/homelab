@@ -1962,31 +1962,33 @@ It checks the exact-main guard, returned Installation ID, stable Ready-Pod
 proof, UID/resource-version guarded Secret annotation patch, and idempotent
 readback. The standalone operations workflow has been retired. The committed
 `unselected` phase blocks sync before cluster access.
-`reconcile`, `stop`, and `verification` now enter the pinned dispatcher only if
-its reviewed gate is enabled; the committed disabled gate stops before a Job
-write. The dispatcher checks current `main`, source parity, retained claim and
-PV identity, and prior Job state before creating a fresh one-shot Job per
-workflow attempt. It keeps the journal and lock inside the future in-cluster
-Job, never on the hosted runner. `restore` and `acceptance` still exit before
-mutation pending separate recovery and human-session contracts.
+The retained `reconcile`, `stop` and `verification` dispatcher has a
+committed disabled gate before any Job write. Future use requires a reviewed
+replacement protected path. The source checks current `main`, source parity,
+retained claim and PV identity, and prior Job state. It keeps the private journal
+and lock in the future in-cluster Job. `restore` and `acceptance` still require
+separate recovery and human-session contracts.
 Offline dependency-order fixtures and policy checks do not prove a live sync,
 reconciliation, rollback, or runtime acceptance.
 The static gate also runs
 [`openclaw-enterprise-registration-test.py`](../../scripts/ci/openclaw-enterprise-registration-test.py).
 It renders both generated Applications, checks disabled automatic sync and the
 scoped AppProject, and compares the pinned chart's resource kinds and namespaces
-with its allowlist when that upstream source is available. This is source
-validation; the Applications have not been applied or synced.
-The staged private-access check runs
+with its allowlist when that upstream source is available. Check registered
+Application sync and health separately from the source fixture.
+
 [`openclaw-enterprise-access-test.py`](../../scripts/ci/openclaw-enterprise-access-test.py)
-in the static gate. It validates the scoped Octelium catalog and exact-main
-reconciler without applying it. The Traefik route and executable runtime checks
-cover the authenticated console host, exact 32-hex native Agent host, rejected
-lookalikes, WebSockets, and certificate SANs. The console needs the explicit
-`console.oce.stinkyboi.com` SAN: `*.stinkyboi.com` covers only one label.
-Live console authentication and native Agent access still require the inactive
-Enterprise API, policy prerequisites, and final cutover.
-See the [rollout runbook](../../docs/openclaw-enterprise-rollout.md) and
+exercises the former Octelium catalog and reconciler offline. The
+[Traefik source fixture](../../scripts/ci/traefik-routes-test.py) requires the
+exact native Agent host pattern and wildcard certificate while checking
+that the retired console has no active router or SAN. The
+[local Traefik runtime fixture](../../scripts/ci/traefik-runtime-check.py)
+expects the retired console and Agent lookalike hosts to return 404.
+Before activation, the replacement private console needs its own DNS,
+router and matching certificate identity. Verify live console authentication,
+legacy redirect and native TLS, WebSocket and Agent authorization through
+the approved release path.
+See the [rollout runbook](../../docs/openclaw-enterprise-rollout.md#fixed-stages-and-stop-gates) and
 [acceptance ledger](../../docs/evidence/openclaw-enterprise-acceptance.md).
 
 ## OpenClaw bootstrap gates
