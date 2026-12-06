@@ -91,7 +91,7 @@ class Routes(unittest.TestCase):
             "yq", "eval-all", "-o=json", ". as $doc ireduce ([]; . + [$doc])", "-",
         ], input=rendered, text=True))
         by_name = {r["metadata"]["name"]: r for r in resources}
-        backup = by_name["mastodon-initial-backup-v1"]
+        backup = by_name["mastodon-initial-backup-v2"]
         verify = by_name["mastodon-restore-verification-v2"]
         scheduled = by_name["mastodon-restore-verification"]
         self.assertEqual(verify["spec"], scheduled["spec"]["jobTemplate"]["spec"])
