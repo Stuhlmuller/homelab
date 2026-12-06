@@ -25,6 +25,15 @@ class BackupTest(unittest.TestCase):
         self.bin.mkdir()
         self.backups = self.root / "backups"
         self.backups.mkdir()
+        self.probes = self.root / "probes"
+        self.delays = self.root / "delays"
+        self.configure_database(0)
+        self.write_tool("sleep", f"""
+import sys
+from pathlib import Path
+with Path({str(self.delays)!r}).open("a") as log:
+    print(sys.argv[1], file=log)
+""")
         self.write_tool("mysqldump", f"""
 import sys
 from pathlib import Path
@@ -44,11 +53,49 @@ Path(target).write_text({DUMP!r})
         tool.write_text("#!/usr/bin/env python3\n" + body)
         tool.chmod(0o755)
 
+    def configure_database(self, failed_probes):
+        self.write_tool("mysql", f"""
+import sys
+from pathlib import Path
+assert sys.argv[1:] == [
+    "--defaults-extra-file=/run/secrets/fleet-backup/client.cnf",
+    "--connect-timeout=3", "--skip-reconnect", "--batch", "--skip-column-names",
+    "--database=fleet", "--execute=SELECT 1",
+]
+probe_log = Path({str(self.probes)!r})
+with probe_log.open("a") as log:
+    print("probe", file=log)
+if len(probe_log.read_text().splitlines()) <= {failed_probes}:
+    raise SystemExit(1)
+""")
+
     def run_backup(self):
         return subprocess.run(
             ["bash", str(APP / "backup.sh"), str(self.backups)],
             env={**os.environ, "PATH": str(self.bin) + os.pathsep + os.environ["PATH"]},
-            text=True, capture_output=True, check=False)
+            text=True, capture_output=True, check=False, timeout=10)
+
+    def test_transient_connect_failure_retries_before_the_dump(self):
+        self.configure_database(3)
+        result = self.run_backup()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.probes.read_text().splitlines(), ["probe"] * 4)
+        self.assertEqual(self.delays.read_text().splitlines(), ["1", "2", "3"])
+        self.assertEqual(len(list(self.backups.iterdir())), 1)
+        self.assertFalse(self.expired.exists())
+
+    def test_failed_database_preflight_never_dumps_or_prunes(self):
+        self.configure_database(5)
+        attempted_dump = self.root / "dump-attempted"
+        self.write_tool("mysqldump", f"from pathlib import Path\nPath({str(attempted_dump)!r}).touch()\n")
+        result = self.run_backup()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("could not establish an authenticated database connection", result.stderr)
+        self.assertEqual(self.probes.read_text().splitlines(), ["probe"] * 5)
+        self.assertEqual(self.delays.read_text().splitlines(), ["1", "2", "3", "4"])
+        self.assertFalse(attempted_dump.exists())
+        self.assertEqual(list(self.backups.iterdir()), [self.expired])
+        self.assertEqual((self.expired / "fleet.sql").read_text(), "old recovery copy")
 
     def test_complete_set_is_verified_before_atomic_publication_and_pruning(self):
         self.write_tool("mv", f"""
@@ -79,17 +126,22 @@ os.execv({shutil.which("mv")!r}, [{shutil.which("mv")!r}] + sys.argv[1:])
         self.assertEqual(list(self.backups.glob(".pending-*")), [])
 
     def test_dump_failures_never_publish_or_prune(self):
+        attempted_dump = self.root / "dump-attempted"
         for body in ("raise SystemExit(1)", "", "SELECT 1;\n"):
             with self.subTest(body=body):
+                attempted_dump.unlink(missing_ok=True)
                 self.write_tool("mysqldump", f"""
 import sys
 from pathlib import Path
+with Path({str(attempted_dump)!r}).open("a") as log:
+    print("dump", file=log)
 target = next(arg.split('=', 1)[1] for arg in sys.argv if arg.startswith('--result-file='))
 Path(target).write_text({(body if body != "raise SystemExit(1)" else DUMP)!r})
 {body if body == "raise SystemExit(1)" else ""}
 """)
                 result = self.run_backup()
                 self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(attempted_dump.read_text().splitlines(), ["dump"])
                 self.assertEqual(list(self.backups.iterdir()), [self.expired])
 
     def test_checksum_failure_never_publishes_or_prunes(self):
