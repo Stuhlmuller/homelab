@@ -76,6 +76,7 @@ jobs:
   terragrunt-plan:
     name: Terragrunt Plan
     if: >-
+      github.base_ref == 'main' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       needs.plan-scope.outputs.requires-live-plan == 'true'
     needs:
@@ -203,7 +204,7 @@ jobs:
           RUNTIME_CHECK_REQUIRED: ${{ needs.plan-scope.outputs.requires-runtime-check }}
           LIVE_PLAN_RESULT: ${{ needs.terragrunt-plan.result }}
           SCOPE_RESULT: ${{ needs.plan-scope.result }}
-          TRUSTED_HEAD: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+          TRUSTED_HEAD: ${{ github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository }}
         run: |
           set -euo pipefail
 

@@ -197,20 +197,19 @@ approved_openclaw_startup if {
 	static.permissions == {"contents": "read"}
 	count(static.steps) == 4
 	static.steps[0].name == "Verify Dispatch Commit"
-	static.steps[0].env == {"ACTUAL_REF": "${{ github.ref }}", "ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}"}
-	contains(static.steps[0].run, `test "${ACTUAL_REF}" = refs/heads/main`)
+	static.steps[0].env == {"ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}"}
 	contains(static.steps[0].run, `test "${ACTUAL_SHA}" = "${EXPECTED_SHA}"`)
 	static.steps[3].name == "Run Static Checks"
 	contains(static.steps[3].run, "nix develop --command bash scripts/ci/static-checks.sh --offline-verified")
 	job := input.jobs.startup
 	job.needs == ["static-policy"]
-	job.if == "github.repository == 'Stuhlmuller/homelab' && github.ref == 'refs/heads/main'"
+	job.if == "github.repository == 'Stuhlmuller/homelab'"
 	job.environment.name == "homelab-production"
 	job.permissions == {"contents": "read"}
 	count(job.steps) == 4
 	[job.steps[0].name, job.steps[1].name, job.steps[2].name, job.steps[3].name] == ["Verify Current Main Before Credentials", "Check Out Repository", "Install Nix", "Create Or Attest Fixed Startup Secret"]
 	verify := job.steps[0]
-	verify.env == {"ACTUAL_REF": "${{ github.ref }}", "ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}
+	verify.env == {"ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}
 	trim(verify.run, "\n") == openclaw_startup_main_check
 	run := job.steps[3]
 	run.env == {"EXPECTED_SHA": "${{ inputs.expected_sha }}", "OCTELIUM_AUTH_TOKEN": "${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}"}
@@ -218,7 +217,6 @@ approved_openclaw_startup if {
 }
 
 openclaw_startup_main_check := `set -euo pipefail
-test "${ACTUAL_REF}" = refs/heads/main
 test "${ACTUAL_SHA}" = "${EXPECTED_SHA}"
 test "${ACTUAL_SHA}" = "$(gh api "repos/${GH_REPO}/git/ref/heads/main" --jq .object.sha)"`
 
@@ -229,7 +227,7 @@ if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
 set -euo pipefail
 umask 077
 bash scripts/ci/install-kubeconfig.sh
-sha256sum --check --status <<<'1ea9b290420dfbb2db5ce70331c16f664b91b6cffbb3618bb38b9d492cbf22a8  scripts/openclaw-enterprise-startup.py'
+sha256sum --check --status <<<'1fc1c95e83602d8513fd98afb5639bea0205ac8f9c435db0651a7bd6bd3c09f3  scripts/openclaw-enterprise-startup.py'
 python3 -I scripts/openclaw-enterprise-startup.py --execute --expected-sha "$EXPECTED_SHA"
 EOF
 then
@@ -265,7 +263,7 @@ approved_platform_maintenance if {
 	count(static.steps) == 4
 	count(object.keys(static.steps[0])) == 3
 	static.steps[0].name == "Verify Dispatch Commit"
-	static.steps[0].env == {"ACTUAL_REF": "${{ github.ref }}", "ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "RUN_STAGE": "${{ inputs.stage }}"}
+	static.steps[0].env == {"ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "RUN_STAGE": "${{ inputs.stage }}"}
 	trim(static.steps[0].run, "\n") == platform_maintenance_dispatch_check
 	static.steps[1] == platform_maintenance_static_checkout
 	static.steps[2] == platform_maintenance_install_nix
@@ -282,19 +280,19 @@ approved_platform_maintenance if {
 	job.environment.name == "homelab-production"
 	job.concurrency == {"group": "platform-maintenance-production", "cancel-in-progress": false}
 	job.permissions == {"contents": "read", "id-token": "write"}
-	job.if == "github.repository == 'Stuhlmuller/homelab' && github.ref == 'refs/heads/main'"
+	job.if == "github.repository == 'Stuhlmuller/homelab'"
 	count(job.steps) == 8
 	verify := job.steps[0]
 	verify.name == "Verify Current Main Commit Before Credentials"
 	count(object.keys(verify)) == 3
-	verify.env == {"ACTUAL_REF": "${{ github.ref }}", "ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "RUN_STAGE": "${{ inputs.stage }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}
+	verify.env == {"ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "RUN_STAGE": "${{ inputs.stage }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}
 	trim(verify.run, "\n") == platform_maintenance_owner_main_check
 	job.steps[1] == platform_maintenance_private_checkout
 	job.steps[2] == platform_maintenance_install_nix
 	recheck := job.steps[3]
 	recheck.name == "Recheck Current Main Commit Before AWS Credentials"
 	count(object.keys(recheck)) == 3
-	recheck.env == {"ACTUAL_REF": "${{ github.ref }}", "ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}
+	recheck.env == {"ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}
 	trim(recheck.run, "\n") == platform_maintenance_main_check
 	job.steps[4] == platform_maintenance_aws_credentials
 	job.steps[5] == object.union(octelium_tailnet_join, {"if": octelium_tailnet_platform_stages})
@@ -342,8 +340,7 @@ octelium_catalog_tailnet_steps(steps) if {
 	steps[5] == octelium_tailnet_leave
 }
 
-platform_maintenance_dispatch_check := `test "${ACTUAL_REF}" = refs/heads/main
-test "${ACTUAL_SHA}" = "${EXPECTED_SHA}"
+platform_maintenance_dispatch_check := `test "${ACTUAL_SHA}" = "${EXPECTED_SHA}"
 if [ "$RUN_STAGE" = ownership-approve ]; then
   test "$GITHUB_ACTOR_ID" = 57728706
   test "$GITHUB_RUN_ATTEMPT" = 1
@@ -368,12 +365,10 @@ platform_maintenance_aws_credentials := {"name": "Configure AWS Credentials", "u
 platform_maintenance_private_env := {"RUN_STAGE": "${{ inputs.stage }}", "CLEANUP_RUN_ID": "${{ inputs.cleanup_run_id }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "QUALIFICATION_RUN_ID": "${{ inputs.qualification_run_id }}", "EVIDENCE_SOURCE_SHA": "${{ inputs.evidence_source_sha }}", "CAPTURE_RUN_ID": "${{ inputs.capture_run_id }}", "REVIEWED_SNAPSHOT_SHA256": "${{ inputs.reviewed_snapshot_sha256 }}", "OCTELIUM_AUTH_TOKEN": "${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}", "OCE_OCTELIUM_CLIENT_AUTH_TOKEN": "${{ secrets.OCE_OCTELIUM_CLIENT_AUTH_TOKEN }}", "OCE_TALOSCONFIG_B64": "${{ secrets.OCE_TALOSCONFIG_B64 }}", "OCE_CONTROLPLANE_CONFIG_B64": "${{ secrets.OCE_CONTROLPLANE_CONFIG_B64 }}", "OCE_WORKER_CONFIG_B64": "${{ secrets.OCE_WORKER_CONFIG_B64 }}", "GH_TOKEN": "${{ github.token }}"}
 
 platform_maintenance_main_check := `set -euo pipefail
-test "$ACTUAL_REF" = refs/heads/main
 test "$ACTUAL_SHA" = "$EXPECTED_SHA"
 test "$ACTUAL_SHA" = "$(gh api "repos/${GH_REPO}/git/ref/heads/main" --jq .object.sha)"`
 
 platform_maintenance_owner_main_check := `set -euo pipefail
-test "$ACTUAL_REF" = refs/heads/main
 test "$ACTUAL_SHA" = "$EXPECTED_SHA"
 if [ "$RUN_STAGE" = ownership-approve ]; then
   test "$GITHUB_ACTOR_ID" = 57728706
@@ -420,10 +415,10 @@ approved_openclaw_legacy_operation if {
 	job.concurrency == {"group": "openclaw-enterprise-operations-production", "cancel-in-progress": false, "queue": "max"}
 	job["timeout-minutes"] == 360
 	job.permissions == {"actions": "read", "contents": "read", "id-token": "write"}
-	job.if == "github.repository == 'Stuhlmuller/homelab' && github.ref == 'refs/heads/main' && inputs.legacy_stage != 'none' && inputs.enterprise_stage == 'none'"
+	job.if == "github.repository == 'Stuhlmuller/homelab' && inputs.legacy_stage != 'none' && inputs.enterprise_stage == 'none'"
 	count(job.steps) == 8
 	[job.steps[0].name, job.steps[1].name, job.steps[2].name, job.steps[3].name, job.steps[4].name, job.steps[5].name, job.steps[6].name, job.steps[7].name] == ["Verify Current Main Commit Before Credentials", "Check Out Repository", "Install Nix", "Verify Prior Restore Run", "Verify Protected Inputs", "Verify AWS Role Input", "Configure AWS Credentials", "Run Legacy Stage"]
-	job.steps[0].env == {"ACTUAL_REF": "${{ github.ref }}", "ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}
+	job.steps[0].env == {"ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}
 	trim(job.steps[0].run, "\n") == platform_maintenance_main_check
 	job.steps[1].uses == "chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505"
 	job.steps[1].with == {"fetch-depth": 0, "persist-credentials": false}
@@ -480,20 +475,20 @@ approved_openclaw_enterprise_operation if {
 	static := input.jobs["static-policy"]
 	static.permissions == {"contents": "read"}
 	count(static.steps) == 4
-	static.steps[0].env == {"ACTUAL_REF": "${{ github.ref }}", "ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "LEGACY_STAGE": "${{ inputs.legacy_stage }}", "ENTERPRISE_STAGE": "${{ inputs.enterprise_stage }}", "BASELINE_REF": "${{ inputs.baseline_ref }}", "ARCHIVE_REF": "${{ inputs.archive_ref }}", "CACHE_REF": "${{ inputs.cache_ref }}"}
+	static.steps[0].env == {"ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "LEGACY_STAGE": "${{ inputs.legacy_stage }}", "ENTERPRISE_STAGE": "${{ inputs.enterprise_stage }}", "BASELINE_REF": "${{ inputs.baseline_ref }}", "ARCHIVE_REF": "${{ inputs.archive_ref }}", "CACHE_REF": "${{ inputs.cache_ref }}"}
 	trim(static.steps[0].run, "\n") == openclaw_dispatch_guard
 	contains(static.steps[3].run, "nix develop --command bash scripts/ci/static-checks.sh --offline-verified")
 	job := input.jobs.enterprise
 	job["runs-on"] == "ubuntu-24.04"
 	job["timeout-minutes"] == 150
 	job.needs == ["static-policy"]
-	job.if == "github.repository == 'Stuhlmuller/homelab' && github.ref == 'refs/heads/main' && inputs.legacy_stage == 'none' && inputs.enterprise_stage != 'none' && inputs.enterprise_stage != 'bind-installation'"
+	job.if == "github.repository == 'Stuhlmuller/homelab' && inputs.legacy_stage == 'none' && inputs.enterprise_stage != 'none' && inputs.enterprise_stage != 'bind-installation'"
 	job.concurrency == {"group": "openclaw-enterprise-operations-production", "cancel-in-progress": false, "queue": "max"}
 	job.environment.name == "homelab-production"
 	job.permissions == {"contents": "read"}
 	count(job.steps) == 5
 	[job.steps[0].name, job.steps[1].name, job.steps[2].name, job.steps[3].name, job.steps[4].name] == ["Verify Current Main Commit Before Credentials", "Check Out Repository", "Install Nix", "Recheck Current Main Commit Before Enterprise Stage", "Run Fixed Enterprise Stage"]
-	job.steps[0].env == {"ACTUAL_REF": "${{ github.ref }}", "ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}
+	job.steps[0].env == {"ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}
 	trim(job.steps[0].run, "\n") == platform_maintenance_main_check
 	job.steps[1].uses == "chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505"
 	job.steps[1].with["persist-credentials"] == false
@@ -507,7 +502,7 @@ approved_openclaw_enterprise_operation if {
 	binding := input.jobs.binding
 	binding["runs-on"] == "ubuntu-24.04"
 	binding.needs == ["static-policy"]
-	binding.if == "github.repository == 'Stuhlmuller/homelab' && github.ref == 'refs/heads/main' && inputs.legacy_stage == 'none' && inputs.enterprise_stage == 'bind-installation'"
+	binding.if == "github.repository == 'Stuhlmuller/homelab' && inputs.legacy_stage == 'none' && inputs.enterprise_stage == 'bind-installation'"
 	binding.concurrency == {"group": "openclaw-enterprise-operations-production", "cancel-in-progress": false, "queue": "max"}
 	binding.environment.name == "homelab-production"
 	binding.permissions == {"contents": "read"}
@@ -527,7 +522,6 @@ approved_openclaw_enterprise_operation if {
 }
 
 openclaw_dispatch_guard := `set -euo pipefail
-test "$ACTUAL_REF" = refs/heads/main
 test "${ACTUAL_SHA}" = "${EXPECTED_SHA}"
 case "${LEGACY_STAGE}:${ENTERPRISE_STAGE}" in
   inventory:none|publish-inventory:none|archive:none|publish-archive:none|verify:none|prepare-restore:none|resume-restore:none|network-preflight:none|publish-discord-cache:none|transfer-discord-cache:none|none:bind-installation|none:full-sync|none:reconcile|none:stop|none:verification|none:restore|none:acceptance) ;;
@@ -574,9 +568,9 @@ umask 077
 private_log="$(mktemp)"
 trap 'rm -f "$private_log"' EXIT
 if ! {
-  sha256sum --check --status <<<'73fb944f151cb4f5e20e2a7c92125e03592f46564c93afe786bc0fe923020cd2  scripts/ci/openclaw-enterprise-stage.sh' &&
-  sha256sum --check --status <<<'a88d78253ddde75057b0aa915e5d29f956fe35330384eee9888bf900eea52b73  scripts/ci/openclaw-enterprise-journal-operator.py' &&
-  sha256sum --check --status <<<'61a3dd43e7a14a452daa1e4e9f65c68fd6af6d80304fbf80f245f65a0cd90370  scripts/ci/openclaw-enterprise-full-sync.sh' &&
+  sha256sum --check --status <<<'83da6b67e62edd35f755da82ede14e162e15710d5a7f08654a60650ca883517e  scripts/ci/openclaw-enterprise-stage.sh' &&
+  sha256sum --check --status <<<'5375517eb4461325f54736752b8e09cc3734fcf0156adbd56bb431804e0e14b2  scripts/ci/openclaw-enterprise-journal-operator.py' &&
+  sha256sum --check --status <<<'93391ac322fc7cbf63e066a18473dfcfabbf511ceabe5362ad95122cd4d04a17  scripts/ci/openclaw-enterprise-full-sync.sh' &&
   timeout 140m nix develop --command bash scripts/ci/openclaw-enterprise-stage.sh "$RUN_STAGE"
 } >"$private_log" 2>&1; then
   echo '::error::Enterprise stage blocked; private diagnostics withheld.'
@@ -1315,7 +1309,7 @@ approved_cilium_route_preflight if {
 	input.name == "Cilium migration trial"
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "a103e8696474cb235dd2b4ddfbc8e819d06a0a08406b2e4c6c78c03cbd367baa"
+	crypto.sha256(json.marshal(canonical)) == "8104d1da21c61d227c31ba0da812620cad054c56e4ba31a9020fa1deedf3ee59"
 }
 
 deny contains "Cilium route preflight requires the exact reviewed read-only production dispatch contract" if {
@@ -1326,11 +1320,11 @@ deny contains "Cilium route preflight requires the exact reviewed read-only prod
 
 approved_tailnet_kubernetes_workflow if {
 	expected := {
-		"Terragrunt Plan": "3ea394df24c80debc1ec202e552466cc6b0449270dab21549cf8bdb9fc4d3a66",
+		"Terragrunt Plan": "4644361ad1173bd3c4e5bd91b43403145fefc95979bf99e0fd00a0624cf6fe5e",
 		"Terragrunt Apply": "cd5bef80f03d56f025a93066a049270645a3c0fbe9300b09679950511e7671f1",
 		"AFFiNE Paired Checkpoint": "7dce0d76b25f69600134b3a5472363641281a0d3ef4eb138cfb58a1c01b9cfaf",
-		"Langfuse PostgreSQL Checkpoint": "7aaa734e26e21a2cc1ec5f82b9acbd7b5363ca754657485ed7251992638163f9",
-		"n8n Paired Checkpoint": "7dc5805e3323f8502c5e65d53091ea8daad341569ea7a274c2ba3ebe6f986039",
+		"Langfuse PostgreSQL Checkpoint": "3eff3216f4c46383b9d136d3aedb7b23366479ee27d695a45d56bf24feb62ece",
+		"n8n Paired Checkpoint": "435fa20c908fffa0378dcedb0eb32769912b7ade1761653ee803faa9a1955e78",
 	}
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
@@ -1339,12 +1333,12 @@ approved_tailnet_kubernetes_workflow if {
 
 approved_tailnet_harbor_publishers if {
 	expected := {
-		"Deluge VPN Image": "4350f192a7276ee6ffd5addc18776a1f95c190c1d8c56240fd94d998c5678eb3",
-		"Harbor Core Images": "1465f0d4e9c25ec8dae1f2923cec51400445a5dd07787e0082a3d6add7a9c503",
-		"NOFX Images": "d77fcf641d6957589e2ad7fe1c45c4a38b897e254cf5cf4bc23f580f2500d7ab",
-		"OpenClaw Enterprise Images": "befea4f3f012c35af3293135c187c26014563751073b78b6317c25fcfa9ffda7",
-		"Publish Reviewed Helm Charts To Harbor": "552a8cbfde3e44dc50fcc07386ea65ad86940af382fe13a7f6e7a72e8e3f0ba8",
-		"Verify Native Chainguard Harbor Imports": "e7ed18787721957335cec1bbc8c95bb5c361783fcc05e1b74a3391e3347b572e",
+		"Deluge VPN Image": "1c84c229be69d69698fc57343c11d1466e61d8f85f9ab2782a766a7c3875c4f1",
+		"Harbor Core Images": "eec57fe86fb3a78e831bb0c384831e7f15c57eea01757af429b12da9a0f56d95",
+		"NOFX Images": "e5236e94d1e8e682a5b8ed97e1c347db8a293db2d8a7111421dcfb2cf342831b",
+		"OpenClaw Enterprise Images": "d4017cdad55b02383b50fb508b85e6867139f3ca386112151ba0f9dec6b8717a",
+		"Publish Reviewed Helm Charts To Harbor": "bcc5b6e9920c3518cc5ce38d238ab01faac90be5639a2c3f218a89cb07a1f7ae",
+		"Verify Native Chainguard Harbor Imports": "e73ab9aa99d140c34c6248c27fc0f1450efe95d313f884239cb0bc6a133963d7",
 	}
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})

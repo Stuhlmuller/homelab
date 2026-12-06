@@ -4,7 +4,6 @@ name: Cilium migration trial
 # checkov:skip=CKV_GHA_7: the live read-only dispatch pins the exact reviewed main SHA.
 on:
   pull_request:
-    branches: [main]
     types: [opened, synchronize, reopened, ready_for_review, edited]
     paths:
       - .github/workflows/cilium-migration-check.yml
