@@ -1142,6 +1142,9 @@ provides a separate recovery target. Before cutover, restore a verified dump
 with the deployed PostgreSQL and VectorChord versions, check the media catalog,
 and fence database writers. After the QNAP database accepts writes, preserve
 those writes before rolling back to the original claim.
-Nightly logical dumps on the QNAP claim protect against database node loss.
+The nightly job checks each dump for definitions and data entries for the
+Immich user, asset, album and migration tables before publishing to QNAP.
+An empty initialized library can pass. A failed archive check preserves earlier
+backups. Recovery from database node loss requires a verified restore.
 Recovery after NAS loss requires a separately stored database dump and matching
 media copy. Valkey is ephemeral and interrupted queue work may need requeuing.
