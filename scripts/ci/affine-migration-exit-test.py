@@ -21,7 +21,7 @@ def main():
 
         def run(source, command="run"):
             cli.write_text(source)
-            return subprocess.run(["node", str(cli), command], cwd=root, env=env,
+            return subprocess.run(["node", str(cli.relative_to(root)), command], cwd=root, env=env,
                                   capture_output=True, text=True, timeout=6)
 
         failed = run("process.exitCode = 1; setInterval(() => {}, 60000)")
