@@ -7,13 +7,14 @@ unless an app-specific exception is documented here.
 on a static node-local volume on `acer`. The retained NFS claim stores verified
 nightly logical backups at 03:00 `America/Los_Angeles` with 14-day retention.
 The nominal RPO is 24 hours, but the actual RPO is the age of the newest
-verified set and can exceed that. Grafana warns when any declared media/Octelium backup or the isolated Octelium
-PostgreSQL restore drill has gone 30 hours without a verified success.
+verified set and can exceed that. The Grafana backup-age alert covers
+Deluge, Radarr and Sonarr configuration backups and media PostgreSQL dumps
+after 30 hours without a successful run.
 
-Octelium PostgreSQL remains NFS-backed, but a separate retained NFS claim now
-stores daily verified logical backups at 02:30 UTC with
-14-day retention. This creates a logical-recovery checkpoint; it
-is not an independent copy because both claims use the same QNAP export.
+The Octelium PostgreSQL backup schedule ended with the workload's retirement.
+Any retained QNAP archives still depend on the NAS. For approved recovery
+from a historical QNAP or S3 set, see
+[Retained Octelium archives](application-recovery.md#retained-octelium-archives).
 
 Langfuse chart `2.1.1` directly runs single-replica PostgreSQL (`20Gi`),
 Valkey (`8Gi`), and ClickHouse (`100Gi`) on retained `nfs-default` PVCs; no
