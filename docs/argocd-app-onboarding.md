@@ -125,7 +125,7 @@ Bazarr keeps its SQLite database and config on a retained local volume on
 `media-tv` at `/tv` and `media-movies` at `/movies`; Sonarr and Radarr retain
 ownership of those claims. Acceptance requires both library synchronizations,
 an English subtitle beside an existing media file, and a verified backup.
-See [the Bazarr runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/bazarr/README.md).
+Follow [Bazarr rollout and recovery](#bazarr-rollout-and-recovery).
 
 Sonarr, Radarr, and Prowlarr are also not considered ready until
 `media-postgres` is synced, the `media-postgres-auth` and
@@ -154,14 +154,28 @@ pgvector extension, authenticated Redis, migration init container, four
 retained NFS claims, and the current private Traefik route and private DNS
 have reconciled successfully. Verify the app's own authentication at that route.
 
-Langfuse is not ready until its ExternalSecret is Ready, its three retained
-`nfs-default` claims are Bound, PostgreSQL, Valkey, and ClickHouse are Healthy,
-the S3 credential parameters exist, and the native-authenticated UI responds
-through its current private Traefik route. LiteLLM registration follows Langfuse, but that does not gate runtime
-readiness. Existing caller runtime remains unchanged while these prerequisites
-reconcile. Activate telemetry only in a follow-up after the
-[caller readiness gates](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/langfuse/README.md#caller-activation)
-pass.
+### Langfuse readiness
+
+After the [protected Langfuse apply](ci-cd.md#langfuse-targeted-apply), verify
+that its ExternalSecret is Ready, the three retained `nfs-default` claims are
+Bound, PostgreSQL, Valkey and ClickHouse are healthy, and S3-backed ingestion is
+ready. Check Argo CD and Kubernetes through the
+[operator Kubernetes context](../ONBOARDING.md#operator-kubernetes-access).
+
+```sh
+kubectl -n argocd get application langfuse
+kubectl -n langfuse get externalsecret,pvc,deploy,statefulset
+```
+
+Verify native login through the
+[private Traefik route](networking-tailnet-ingress.md#route-inventory),
+`https://langfuse.stinkyboi.com`. The existing LiteLLM gateway
+[projects the Langfuse credential pair](../clusters/homelab/apps/litellm/externalsecret.yaml)
+and [sends traces through the in-cluster endpoint](../clusters/homelab/apps/litellm/gateway.py).
+Check current gateway readiness and verify that an approved request produces
+its expected trace. Keep credential material and trace contents private.
+Application registration order and a successful UI login cover different
+parts of the check.
 
 ## Registration Provider
 
@@ -275,6 +289,37 @@ Operator action:
 Rollback decision:
 Follow-up issue or PR:
 ```
+
+## Bazarr rollout and recovery
+
+Render the [Bazarr Kustomization](../clusters/homelab/apps/bazarr/kustomization.yaml)
+and the app-template chart pinned in the
+[registration](../IaC/homelab/us-west-2/apps/bazarr/stack.hcl). Before registering
+Bazarr, publish and verify the exact app and BusyBox init digests with the
+protected `harbor-mirror.yml` scope `bazarr`. Use exact reviewed main for the
+approved `terragrunt-apply.yml` dispatch with `argocd_app=bazarr`.
+
+Verify the synced, healthy Application, bound claims and configuration hook.
+From an allowed tailnet client, open `https://bazarr.stinkyboi.com` through
+[private Traefik](networking-tailnet-ingress.md#route-inventory). Finish subtitle
+setup after Argo CD sync and application readiness, outside the sync timeout.
+
+```sh
+kubectl -n media exec deployment/bazarr -c app -- \
+  /lsiopy/bin/python3 /bootstrap/bootstrap.py finish-setup --timeout 1800
+```
+
+Confirm both Arr library synchronizations, the English profile, and an actual
+subtitle sidecar beside an item that lacked English. Inspect the
+[initial backup Job](../clusters/homelab/apps/bazarr/backup-job.yaml)
+and the first [scheduled backup](../clusters/homelab/apps/bazarr/backup-cronjob.yaml)
+for successful verification on the separate backup claim.
+
+For recovery, fence the Bazarr writer through reviewed GitOps before restoring
+local configuration and SQLite from a verified backup. Preserve previous state
+until the restored application passes library and subtitle checks. Keep the NAS
+media backup separately because the configuration archive excludes captions
+stored beside the media.
 
 ## Uptime Kuma onboarding
 

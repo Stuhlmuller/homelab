@@ -178,13 +178,16 @@ and no isolated Talos node is admitted. Declare an adequately sized Linux
 container host with source-owned `--network none` staging and copied data
 before attempting an old-image boot. Keep original claims read-only.
 
-The reader mounts its private scratch volume at `/tmp` because SQLite may need
-writable temporary files while independently indexing the archive on a
-read-only-root container. A failed detached archive is not a receipt: retain
-its partial bundle for diagnosis, verify the reader rollout, and retry the
-protected archive stage on a fresh exact `main` SHA. Publish only the new
-verified result. The fixed inventory/archive/verify dispatches and compatible
-old-service recovery order are in the [OpenClaw runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw/README.md#enterprise-replacement-retention).
+The reader used private scratch at `/tmp` for SQLite to index the archive with a
+read-only container root. Retain partial bundles for diagnosis and preserve the
+verified archive and receipt above. The
+[historical OpenClaw runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw/README.md#enterprise-replacement-retention)
+records the former inventory, archive and verification dispatches.
+[#2298 removed their hosted workflow](https://github.com/Stuhlmuller/homelab/pull/2298).
+A new capture or protected retry requires a replacement reviewed workflow.
+The [retirement status helper](../scripts/openclaw-retirement-status.py)
+can collect authorized read-only writer and volume identity evidence. Keep
+original volumes read-only and retain the blocked isolated-boot gate.
 
 ## Fixed stages and stop gates
 

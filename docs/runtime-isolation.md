@@ -15,11 +15,11 @@ sync disabled and no admitted node; until it passes the canary gates below,
 `NetworkPolicy` objects are documentation placeholders rather than a reliable
 isolation control.
 
-Current enforced controls are therefore:
+Current entry points and controls are:
 
-- Octelium app access and reviewed public callback routes through the
-  `octelium-public` tunnel and Istio ingress gateway, as documented in
-  `docs/networking-tailnet-ingress.md`;
+- Private app access through Tailscale and Traefik. Reviewed public routes use
+  path-limited Funnel or the shared Cloudflare connector. The
+  [ingress guide](networking-tailnet-ingress.md) lists their route owners.
 - workload-scoped Istio policy only where the namespace is explicitly
   mesh-enrolled and the gateway path is proven to keep working;
 - namespace Pod Security labels that are explicit in repo-owned namespace
@@ -42,31 +42,35 @@ is known well enough to enforce with Layer 4 identity policy:
 
 - `ai` has a namespace default-deny `AuthorizationPolicy`; only the explicit
   workload allow rules below should accept inbound mesh traffic.
-- `affine` has a namespace default-deny policy, allows the Istio gateway to the
-  server, and allows only the `affine` service account to reach its PostgreSQL
-  and Redis pods.
+- `affine` has a namespace default-deny policy, allows the private Traefik
+  principal and retains an Istio gateway grant to the server. Only the `affine`
+  service account can reach its PostgreSQL and Redis pods.
 - `automation` and `monitoring` are ambient-enrolled, but enforcement starts
   with selected workload policies instead of a namespace default-deny. Policy
   Bot callback traffic, monitoring operator webhooks, and other controller
   paths need live source-identity validation before those namespaces move to
   full default-deny.
 
-The current service access contract is:
+Selected repository-declared authorization grants are below. A retained
+compatibility grant describes what a policy permits. The [route inventory](networking-tailnet-ingress.md#route-inventory)
+owns which entry points serve traffic.
 
 | Destination workload | Namespace | Allowed source principal | Reason |
 |----------------------|-----------|--------------------------|--------|
-| `affine` | `affine` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Public Octelium transport with AFFiNE-owned authentication through the Istio gateway. |
+| `affine` | `affine` | `cluster.local/ns/traefik/sa/traefik` | Private Traefik access with AFFiNE-owned authentication. |
+| `affine` | `affine` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Retained gateway grant. |
 | `affine-postgres`, `affine-redis` | `affine` | `cluster.local/ns/affine/sa/affine` | AFFiNE server and migration access to dedicated state services. |
-| `litellm` | `ai` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Octelium service-proxy app access through the Istio gateway. |
-| `litellm` | `ai` | `cluster.local/ns/ai/sa/openclaw` | OpenClaw model gateway calls. |
-| `openclaw` | `ai` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Octelium service-proxy app access through the Istio gateway. |
-| `openclaw` | `ai` | `cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-alertmanager` | Alertmanager direct `/hooks/agent` delivery. |
-| `n8n` | `automation` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Octelium service-proxy app access and reviewed n8n webhook callback traffic forwarded through the Istio gateway. |
+| `litellm` | `ai` | `cluster.local/ns/traefik/sa/traefik` | Private ingress to the model gateway. |
+| `litellm` | `ai` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Retained gateway grant. |
+| `litellm` | `ai` | `cluster.local/ns/ai/sa/openclaw` | Retained grant for the paused legacy OpenClaw workload. |
+| `n8n` | `automation` | `cluster.local/ns/traefik/sa/traefik` | Private editor access and the declared Funnel callback paths. |
+| `n8n` | `automation` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Gateway hop for reviewed shared-connector callbacks. |
 | `n8n` | `automation` | `cluster.local/ns/automation/sa/n8n` | Authenticated n8n workflows calling the same instance through its in-cluster Service. |
-| `grafana` | `monitoring` | `cluster.local/ns/ai/sa/openclaw` | Authenticated homelab monitoring through Grafana datasource queries. |
-| `grafana` | `monitoring` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Octelium service-proxy app access through the Istio gateway. |
+| `grafana` | `monitoring` | `cluster.local/ns/ai/sa/openclaw` | Retained grant for the paused legacy OpenClaw workload. |
+| `grafana` | `monitoring` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Retained gateway grant. |
+| `grafana` | `monitoring` | `cluster.local/ns/traefik/sa/traefik` | Private Traefik access. |
 | `grafana` | `monitoring` | `cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-prometheus` | Prometheus scrapes Grafana metrics. |
-| Homepage (`compass` Service) | `monitoring` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Octelium service-proxy app access through the Istio gateway. |
+| Homepage (`compass` Service) | `monitoring` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Retained gateway grant. |
 | Homepage (`compass` Service) | `monitoring` | `cluster.local/ns/traefik/sa/traefik` | Tailnet browser access through Traefik. |
 | `prometheus` | `monitoring` | `cluster.local/ns/monitoring/sa/grafana` | Grafana Prometheus datasource queries. |
 | `prometheus` | `monitoring` | `cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-prometheus` | Prometheus self-scrape and in-stack access. |
@@ -259,7 +263,7 @@ Stage it in reviewed source before cutting over:
    allowed tailnet clients and the independent registry/Funnel paths. Set a
    no-surge rollout or prove measured two-Pod capacity before the live switch.
 3. Replace the current DNS and internal-client contracts in source. The
-   [`tailnet-dns` resolver](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/tailnet-dns/README.md)
+   [`tailnet-dns` resolver](networking-tailnet-ingress.md#dns-model)
    now publishes the `traefik-private` LoadBalancer status IP; its endpoint contract assumes an operator proxy.
    A candidate is a [Tailscale Service](https://tailscale.com/docs/features/tailscale-services)
    named `svc:homelab-private-ingress` with only `tcp:443`, declared through the
@@ -283,13 +287,14 @@ Stage it in reviewed source before cutting over:
    must have no public `fallthrough` or `forward`; prove the pinned resolver
    returns no address for absent or unready endpoints after its 30-second
    cache bound. Keep its allowlist, Traefik routes, and Service annotation in
-   sync. Run the negative tailnet probe immediately after test-peer withdrawal,
+   sync. Include a concrete `*.agents.oce.stinkyboi.com` child in the positive DNS
+   tests. Run the negative tailnet probe immediately after test-peer withdrawal,
    before the old A record expires. Longer client caches make the TailVIP
    traffic test necessary even if DNS is withdrawn. The
-   [CoreDNS rewrites](../clusters/homelab/platform/dns/coredns-configmap.yaml)
-   for `harbor.stinkyboi.com` and `octelium-api.stinkyboi.com` currently target
-   that Service; preserve it until both reviewed internal replacements and
-   Harbor node pulls and native Octelium clients pass.
+   [CoreDNS rewrite](../clusters/homelab/platform/dns/coredns-configmap.yaml)
+   sends `harbor.stinkyboi.com` to the private Traefik Service for Kubernetes
+   clients. Preserve that path until a reviewed replacement passes authenticated
+   registry pulls. Talos nodes use their separate node-only registry Service.
 4. Before the Service or DNS change, resolve the credential, client, and access
    gates. Narrow the current broad tailnet grant so the canary device and
    Service are denied by default. Add a reviewed `svc:homelab-private-ingress`
@@ -305,18 +310,18 @@ Stage it in reviewed source before cutting over:
    client version that needs no `accept-routes` setting.
 5. Validate the new peer and DNS from a trusted tailnet client, then change
    the declared private DNS path while the old controller still serves. Create
-   a separate internal Service for the accepted Harbor/API callers, then
+   a separate internal Service for the accepted in-cluster Harbor callers, then
    retire the old operator LoadBalancer through GitOps after acceptance.
    [Kubernetes does not permit changing a set `loadBalancerClass`](https://kubernetes.io/docs/concepts/services-networking/service/#specifying-class-of-load-balancer-implementation),
    so do not try to convert that Service in place. Keep a reviewed rollback to
    its previous Service and DNS declarations until the new path survives
    restart and client acceptance.
-   Retire the 18 old Octelium/Istio app routes and broad app gateway only after
-   each caller passes on the new path. Preserve named native Octelium control
-   paths and separately reviewed callbacks. Require
+   Retire residual legacy app routes and the broad app gateway only after
+   their supported callers pass on the reviewed path. Preserve separately
+   reviewed public callbacks. Require
    `scripts/ci/legacy-ingress-retirement-check.py --retired` and negative
-   in-cluster bypass probes. The current [audit](../scripts/ci/legacy-ingress-retirement-check.py)
-   reports 54 legacy source entries.
+   in-cluster bypass probes. Use the checker’s default mode to inventory current
+   legacy source entries.
 
 This route addresses the private Traefik listener only. It does not enforce
 general `NetworkPolicy`, narrow the generated broad egress rules, or prove

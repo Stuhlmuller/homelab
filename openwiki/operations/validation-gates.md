@@ -1918,7 +1918,10 @@ signed and fully pulled all four images from source `fda0d68`; the selected
 operator is pinned at
 `sha256:f0a2f2757218ebd1e09323cb360f787794bcbbd204d0179ebc1ed553ce8e1e08`.
 Static PV placement, an admitted node and proved bootstrap-key ownership
-remain absent, so `journalOperator.enabled: false` blocks live dispatch.
+remain open, and `journalOperator.enabled: false` blocks the staged Job.
+[#2298 retired the hosted operations workflow](https://github.com/Stuhlmuller/homelab/pull/2298).
+Live dispatch requires a reviewed replacement entry point and the staged
+placement and identity gates.
 The source-only active path is exercised by
 [`openclaw-enterprise-active-test.py`](../../scripts/ci/openclaw-enterprise-active-test.py)
 in static and offline checks. Its fixtures cover the model-key file boundary,
