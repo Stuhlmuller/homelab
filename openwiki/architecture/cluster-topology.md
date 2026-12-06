@@ -393,7 +393,10 @@ subnet route. The live Tailnet policy lacked the four declared Talos host
 aliases and their CI grant. Whole-policy reconciliation would apply additional
 grant changes. Review the live-to-declared policy diff before reconciling the
 CI subnet access and rerunning preflight. The preceding run stopped at the
-same check. [Current run](https://github.com/Stuhlmuller/homelab/actions/runs/47077371225)
+same check. The preflight now checks the runner's allowed prefixes for the
+reviewed router and rejects competing routes before enabling subnet
+acceptance. It verifies that decision again before reading any Talos route
+inventory. [December 3 run](https://github.com/Stuhlmuller/homelab/actions/runs/47077371225)
 and [preceding run](https://github.com/Stuhlmuller/homelab/actions/runs/47049200002).
 
 ## Canonical Endpoints
