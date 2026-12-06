@@ -858,11 +858,15 @@ Radarr and Sonarr use `active/` on their ReadWriteMany QNAP config claims.
 Their init containers create that private directory for a fresh install and
 normalize the PostgreSQL settings there. The 04:00 and 04:15 Pacific CronJobs
 read the active claims and write verified archives to separate NFS claims
-with 14-day retention. The original local claims remain retained. Bazarr and
-Maintainerr reference the active QNAP subdirectories for integration setup.
+with 14-day retention. The archive Jobs can run on any eligible Talos node
+with QNAP access. The Radarr and Sonarr application writers run as single
+replicas on `zimaboard-0` with `Recreate` rollout strategy. The original local
+claims remain retained. Bazarr and Maintainerr reference the active QNAP
+subdirectories for integration setup.
 Use the [config recovery procedure](../../docs/storage-nfs.md#radarr-and-sonarr-configuration-recovery)
-for config restore and coordinate any required app and log database recovery
-through the separate media PostgreSQL service.
+to fence the affected application writer and backup schedule before restoring.
+Coordinate any required app and log database recovery through the separate
+media PostgreSQL service.
 
 Deluge keeps 30-minute startup and runtime liveness windows so guarded
 libtorrent recovery is not interrupted. The metrics sidecar refreshes cached
