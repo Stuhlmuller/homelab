@@ -47,23 +47,19 @@ clear_plan_artifacts() {
 plan_out_for_unit() {
   local unit_dir
 
-  unit_dir="$(cd "$1" && pwd -P)"
+  unit_dir="$(cd "$1" && pwd -P)" || return 1
   find "$unit_dir" -name plan.out -type f -print -quit
 }
 
-render_plan_json_if_present() {
+render_saved_plan_json() {
   local unit_dir="$1"
   local plan_file
 
-  if plan_file="$(plan_out_for_unit "$unit_dir")" && [[ -n "$plan_file" ]]; then
-    (
-      cd "$unit_dir"
-      terragrunt --log-disable show -json "$plan_file" >plan.json
-    )
-    return 0
-  fi
-
-  return 1
+  plan_file="$(plan_out_for_unit "$unit_dir")" && [[ -s "$plan_file" ]] || return 1
+  (
+    cd "$unit_dir" || exit 1
+    terragrunt --log-disable show -json "$plan_file" >plan.json && [[ -s plan.json ]]
+  )
 }
 
 validate_terraform_plan_policies() {
@@ -139,9 +135,11 @@ plan_deleted_terragrunt_units() {
     echo "::endgroup::"
 
     if [[ -s "$state_list_file" ]]; then
-      if render_plan_json_if_present "$snapshot_unit_dir"; then
-        extra_plan_json_files+=("${snapshot_unit_dir}/plan.json")
+      if ! render_saved_plan_json "$snapshot_unit_dir"; then
+        echo "Unable to render saved destroy plan for ${unit_dir}." >&2
+        return 1
       fi
+      extra_plan_json_files+=("${snapshot_unit_dir}/plan.json")
     fi
   done
 }
@@ -167,7 +165,7 @@ if terragrunt_active_unit_affected IaC/homelab/us-west-2/bootstrap/argocd "$affe
     terragrunt plan -lock=false -out plan.out -no-color
   )
   echo "::endgroup::"
-  render_plan_json_if_present "IaC/homelab/us-west-2/bootstrap/argocd"
+  render_saved_plan_json "IaC/homelab/us-west-2/bootstrap/argocd"
 fi
 
 if terragrunt_active_unit_affected IaC/homelab/us-west-2/operator/application-backup-storage "$affected_units"; then
@@ -177,7 +175,7 @@ if terragrunt_active_unit_affected IaC/homelab/us-west-2/operator/application-ba
     terragrunt plan -lock=false -out plan.out -no-color
   )
   echo "::endgroup::"
-  render_plan_json_if_present "IaC/homelab/us-west-2/operator/application-backup-storage"
+  render_saved_plan_json "IaC/homelab/us-west-2/operator/application-backup-storage"
 fi
 
 echo "IaC/homelab/us-west-2/shared/aws-ssm-parameters is intentionally excluded from PR plans because it manages KMS, IAM, and secret declarations that require the protected production apply role."
@@ -197,7 +195,7 @@ echo "::endgroup::"
 while IFS= read -r unit_file; do
   unit_dir="$(dirname "$unit_file")"
   if terragrunt_active_unit_affected "$unit_dir" "$affected_units"; then
-    render_plan_json_if_present "$unit_dir" >/dev/null
+    render_saved_plan_json "$unit_dir" >/dev/null
   fi
 done < <(find IaC/homelab/us-west-2/apps -mindepth 3 -maxdepth 3 -name terragrunt.hcl -path '*/argocd/terragrunt.hcl' -print | sort)
 
@@ -230,7 +228,7 @@ if azuread_credentials_available; then
   while IFS= read -r unit_file; do
     unit_dir="$(dirname "$unit_file")"
     if terragrunt_active_unit_affected "$unit_dir" "$affected_units"; then
-      render_plan_json_if_present "$unit_dir" >/dev/null
+      render_saved_plan_json "$unit_dir" >/dev/null
     fi
   done < <(find IaC/homelab/us-west-2/apps -mindepth 3 -maxdepth 3 -name terragrunt.hcl \( -path '*/azuread/terragrunt.hcl' -o -path '*/pilot-user/terragrunt.hcl' \) -print | sort)
 else

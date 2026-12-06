@@ -58,7 +58,8 @@ class AccessCheckTest(unittest.TestCase):
         def fake(args):
             calls.append(args)
             if args[:2] == ["config", "view"]:
-                result = {"clusters": [{"cluster": {"server": MODULE.SERVER}}], "users": [{"user": credentials or {}}]}
+                user = {"username": "tailscale"} if credentials is None else credentials
+                result = {"clusters": [{"cluster": {"server": MODULE.SERVER}}], "users": [{"user": user}]}
             elif args[:2] == ["auth", "whoami"]:
                 result = {"status": {"userInfo": {"groups": groups or [f"tag:homelab-ci-{identity}", "system:authenticated"]}}}
             elif args[:2] == ["auth", "can-i"]:

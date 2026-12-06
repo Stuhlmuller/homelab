@@ -129,7 +129,5 @@ Harness SHA256: `6f895f634d84125dabf1f1c1952da9c6e4900004d44d78e72677666b72158ce
 Pinned chart plus overlay rendered1216policy assertions with zero failures;
 rollout annotation is declarative only. Checker remains strict for Prometheus
 freshness and limits the native status exception to prowlarr-http and its exact
-owner/URL/expectation. Before replacement, all546historical row identities,
-monitor IDs, timestamps and statuses were read back at original captured cutoffs
-and saved in acceptance-before-replacement.json, spanning55monitor IDs.
-No source push or live mutation occurred. Final targeted convergence is next.
+owner/URL/expectation. See the [pre-replacement snapshot](https://github.com/Stuhlmuller/homelab/pull/1854/files)
+and [final retention verification](https://github.com/Stuhlmuller/homelab/issues/1847#issuecomment-6944944618).

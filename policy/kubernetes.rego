@@ -410,6 +410,7 @@ external_secret_allowed_prefixes := {
 	"octelium-client": {"/homelab/octelium/"},
 	"octelium-public": {"/homelab/octelium/"},
 	"octelium-storage": {"/homelab/octelium/"},
+	"public-tunnel": {"/homelab/public-tunnel/cloudflare-tunnel-credentials-json", "/homelab/public-tunnel/cloudflare-tunnel-id", "/homelab/public-tunnel/bazel-cache-writer-password"},
 	"tailscale": {"/homelab/tailscale/"},
 }
 

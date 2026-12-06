@@ -260,8 +260,7 @@
             nativeBuildInputs = [ pkgs.python3 self.packages.${system}.xerj ];
             __darwinAllowLocalNetworking = true;
           } ''
-            python3 -I ${./scripts/ci/xerj-autoindex-check.py} \
-              ${./clusters/homelab/apps/octelium-enterprise/resources.yaml}
+            python3 -I ${./scripts/ci/xerj-autoindex-check.py}
             mkdir "$out"
             printf 'passed\n' > "$out/result"
           '';

@@ -16,7 +16,7 @@ def main():
     }:
         raise ValueError("Unexpected credential target")
 
-    name = "/homelab/octelium/bazel-cache-writer-password"
+    name = "/homelab/public-tunnel/bazel-cache-writer-password"
     result = subprocess.run(
         ["aws", "ssm", "get-parameter", "--region", "us-west-2", "--name", name,
          "--with-decryption", "--output", "json", "--no-cli-pager"],

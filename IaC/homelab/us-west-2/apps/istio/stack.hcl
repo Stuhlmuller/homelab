@@ -83,7 +83,7 @@ inputs = {
             },
             {
               name  = "resources.requests.memory"
-              value = "256Mi"
+              value = "120Mi"
             },
             {
               name  = "env.IPV6_ENABLED"
@@ -113,17 +113,6 @@ inputs = {
         helm = {
           releaseName          = "istio-ingressgateway"
           valueFiles           = ["$values/clusters/homelab/apps/istio/values.yaml"]
-          skipSchemaValidation = true
-        }
-      },
-      {
-        repoURL        = "https://blob.istio.io/istio-release/charts"
-        chart          = "gateway"
-        path           = "."
-        targetRevision = "1.27.3"
-        helm = {
-          releaseName          = "octelium-api-ingressgateway"
-          valueFiles           = ["$values/clusters/homelab/apps/istio/octelium-api-gateway-values.yaml"]
           skipSchemaValidation = true
         }
       },

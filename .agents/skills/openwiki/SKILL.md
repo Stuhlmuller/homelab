@@ -23,9 +23,11 @@ Repositories connected by `openwiki link` form named wiki workspaces. When the
 current wiki belongs to no workspace, search it alone. When it belongs to one
 workspace, search that workspace automatically. When it belongs to multiple
 workspaces, use its persistent active workspace. If none is active,
-`openwiki_search` returns `status: "workspace_required"` with the choices: ask
-the user which workspace applies, then retry with its `workspace` ID. Remember
-that choice for later searches in the conversation unless the user changes it.
+`openwiki_search` returns `status: "workspace_required"`. Infer the workspace
+from the Git repository, task, and listed workspace membership. Retry with the
+matching `workspace` ID and reuse it for related searches in the conversation.
+If no workspace is a clear match, use relevant local wiki pages and repository
+source. Ask only if the ambiguity still blocks the task.
 
 Use `openwiki_list_workspaces({ root, wiki? })` to list the workspaces containing
 the current wiki, or another reachable wiki identified by `wiki`. Use

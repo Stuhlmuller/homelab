@@ -141,7 +141,7 @@ class PrivatePlanStageTest(unittest.TestCase):
         self.assertIn('--report-format json', runner)
         self.assertIn('"${azuread_report_args[@]}" -- plan -lock=false -out plan.out -no-color', runner)
 
-    def test_scope_diff_failure_cannot_skip_live_plan(self):
+    def test_scope_requires_a_valid_diff_and_checks_the_source_of_a_rename(self):
         workflow = WORKFLOW.read_text()
         scope = textwrap.dedent(workflow.split(
             "      - name: Detect Live Terragrunt Plan Scope\n", 1)[1]
@@ -150,20 +150,32 @@ class PrivatePlanStageTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             subprocess.run(["git", "init", "-q"], cwd=root, check=True)
-            (root / "README.md").write_text("fixture\n")
-            subprocess.run(["git", "add", "README.md"], cwd=root, check=True)
-            subprocess.run(["git", "-c", "user.name=Fixture",
-                            "-c", "user.email=fixture@example.invalid",
-                            "-c", "commit.gpgsign=false", "commit", "-qm", "fixture"],
-                           cwd=root, check=True)
+            (root / "policy").mkdir()
+            original = "policy/terraform.rego"
+            (root / original).write_text("package fixture\n")
+            subprocess.run(["git", "add", original], cwd=root, check=True)
+            commit = ["git", "-c", "user.name=Fixture",
+                      "-c", "user.email=fixture@example.invalid",
+                      "-c", "commit.gpgsign=false", "commit", "-qm"]
+            subprocess.run([*commit, "fixture"], cwd=root, check=True)
             output = root / "github-output"
-            result = subprocess.run(["bash", "-euo", "pipefail", "-c", scope],
-                                    cwd=root, capture_output=True, text=True,
-                                    env={**os.environ, "BASE_REF": "main",
-                                         "GITHUB_OUTPUT": str(output)}, timeout=5)
+            scope_args = ["bash", "-euo", "pipefail", "-c", scope]
+            scope_kwargs = dict(cwd=root, capture_output=True, text=True, timeout=5,
+                                env={**os.environ, "BASE_REF": "main",
+                                     "GITHUB_OUTPUT": str(output)})
+            result = subprocess.run(scope_args, **scope_kwargs)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("Unable to determine live Terragrunt plan scope", result.stderr)
             self.assertFalse(output.exists())
+
+            subprocess.run(["git", "update-ref", "refs/remotes/origin/main", "HEAD"],
+                           cwd=root, check=True)
+            subprocess.run(["git", "config", "diff.renames", "true"], cwd=root, check=True)
+            subprocess.run(["git", "mv", original, "policy/tofu.rego"], cwd=root, check=True)
+            subprocess.run([*commit, "rename"], cwd=root, check=True)
+            result = subprocess.run(scope_args, **scope_kwargs)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(output.read_text(), "requires-live-plan=true\nrequires-runtime-check=false\n")
 
     def test_workflow_contract_rejects_unsafe_cache_and_missing_static_checks(self):
         source = HELPER.with_name("offline-checks.sh").read_text()

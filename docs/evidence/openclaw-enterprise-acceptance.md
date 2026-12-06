@@ -191,7 +191,7 @@ firewall activation is blocked. Private snapshots and detailed findings were
 not committed.
 At 2026-10-20 00:38 UTC, a read-only recheck of the three Cordium Genesis
 policies matched their saved complete-spec hashes and the reviewed v0.12.7
-constructors. Their [expected-spec fixture](../../clusters/homelab/apps/cordium-bootstrap/generated-networkpolicies.json)
+constructors. Their [expected-spec fixture](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/clusters/homelab/apps/cordium-bootstrap/generated-networkpolicies.json)
 is an additional inventory render input, not a live policy owner. Kiali's
 operator policy was separately replaced by source-owned equivalent policy;
 at that checkpoint 14 Cordium/Octelium-generated policies lacked bound render
@@ -200,7 +200,7 @@ fixtures.
 canary remain unqualified; this does not pass T018 or T027.
 On October 20, the four Octelium Genesis policies also matched a read-only
 live complete-spec recheck and the reviewed v0.35.0 constructors. Their
-[expected-spec fixture](../../clusters/homelab/apps/octelium/generated-networkpolicies.json)
+[expected-spec fixture](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/clusters/homelab/apps/octelium/generated-networkpolicies.json)
 is another inventory render input, not a live owner. At that checkpoint, ten
 Octelium Enterprise Genesis policies lacked source-bound fixtures. `octelium/svc-upstream`
 public all-port egress, actual traffic, and the tainted canary remain
@@ -213,7 +213,7 @@ Octelium upstreams or Cordium Workspace outbound needs, so no narrower
 generated egress rule has been selected or deployed.
 On October 20, the ten Octelium Enterprise Genesis policies also matched a
 read-only complete-spec check against the reviewed v0.22.0 constructors. Their
-[expected-spec fixture](../../clusters/homelab/apps/octelium-enterprise/generated-networkpolicies.json)
+[expected-spec fixture](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/clusters/homelab/apps/octelium-enterprise/generated-networkpolicies.json)
 is an additional inventory input, not a deployed policy. All 17 generated
 Cordium, Octelium, and Octelium Enterprise policies now have source-bound
 fixtures. Their traffic, broad `ws-main` and `svc-upstream` egress, and the

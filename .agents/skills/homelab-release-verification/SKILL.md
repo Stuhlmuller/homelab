@@ -5,9 +5,9 @@ description: Deliver an authorized homelab rollout and verify the original live 
 
 # Homelab Release Verification
 
-CI/CD owns readiness and approval conditions. Run the applicable authorized
-workflow and use its results. Do not add document-derived approval rounds or
-manual acceptance gates. Missing executable enforcement belongs in CI/CD.
+Use the authorized operator or automated path. Executable checks and
+protections govern automated runs. See the
+[operating policy](../../../AGENTS.md#main-defines-desired-state).
 
 Read the affected runbook and [CI delivery contract](../../../docs/ci-cd.md).
 Use the user's existing authorization; this skill does not itself authorize
@@ -17,16 +17,14 @@ workflow dispatches or production changes.
 
 - Runtime manifests or values: Argo CD follows reviewed `main`; verify the
   Application's observed revision after merge.
-- Application registration, infrastructure, or secret declarations: use
+- Application registration, infrastructure, or secret declarations: use local
+  Terragrunt with current `main` and the intended backend, or dispatch
   [Terragrunt Apply](../../../.github/workflows/terragrunt-apply.yml) with exact
-  current `main` as `expected_sha`. Read the selected `argocd_app` path in
+  current `main` as `expected_sha`. For a workflow run, read the selected
+  `argocd_app` path in
   [the apply script](../../../scripts/ci/terragrunt-apply.sh) before claiming
   its scope. Some targets reconcile shared SSM/IAM and app-specific storage;
   targeted runs do not advance the full-apply checkpoint.
-- Private Octelium Kubernetes or Talos policy and Service declarations: use
-  [Octelium Private Kubernetes Apply](../../../.github/workflows/octelium-private-kubernetes-apply.yml)
-  with its own documented gates; the ordinary Terragrunt apply does not deliver
-  this lane.
 - Custom image or new mirrored digest: finish the relevant publication
   workflow before merging its consuming reference. See
   [Harbor publication](../homelab-harbor-images/SKILL.md).
@@ -52,8 +50,9 @@ workflow dispatches or production changes.
    attributed model generation, login, backtest, or persistent write works.
    Read-only probes are preferred; use mutations only within the task's scope.
 
-For failure, inspect the existing run/operation before retrying. Fix desired
-state in the repo; do not patch, restart or force-sync live resources ad hoc.
+For failure, inspect the existing run or operation before retrying. For
+authorized manual recovery, capture lasting fixes in Git and reconcile
+temporary changes after the operation.
 Use [rollback guidance](../../../docs/rollback-argocd-apps.md) and the workload's
 state/backup requirements. Report validation, merge, deployment and live
 acceptance separately; record unresolved operational findings in the relevant

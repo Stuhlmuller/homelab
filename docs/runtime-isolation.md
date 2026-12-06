@@ -50,33 +50,24 @@ is known well enough to enforce with Layer 4 identity policy:
   Bot callback traffic, monitoring operator webhooks, and other controller
   paths need live source-identity validation before those namespaces move to
   full default-deny.
-- `octelium-client` is ambient-enrolled so future connector-served upstreams
-  have a stable service-account principal. Current app Services forward through
-  generated Octelium service proxies into the Istio ingress gateway.
 
 The current service access contract is:
 
 | Destination workload | Namespace | Allowed source principal | Reason |
 |----------------------|-----------|--------------------------|--------|
 | `affine` | `affine` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Public Octelium transport with AFFiNE-owned authentication through the Istio gateway. |
-| `affine` | `affine` | `cluster.local/ns/octelium-client/sa/octelium-client` | Octelium private service bridge. |
 | `affine-postgres`, `affine-redis` | `affine` | `cluster.local/ns/affine/sa/affine` | AFFiNE server and migration access to dedicated state services. |
 | `litellm` | `ai` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Octelium service-proxy app access through the Istio gateway. |
 | `litellm` | `ai` | `cluster.local/ns/ai/sa/openclaw` | OpenClaw model gateway calls. |
-| `litellm` | `ai` | `cluster.local/ns/octelium-client/sa/octelium-client` | Octelium private service bridge. |
 | `openclaw` | `ai` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Octelium service-proxy app access through the Istio gateway. |
-| `openclaw` | `ai` | `cluster.local/ns/octelium-client/sa/octelium-client` | Octelium private service bridge. |
 | `openclaw` | `ai` | `cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-alertmanager` | Alertmanager direct `/hooks/agent` delivery. |
 | `n8n` | `automation` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Octelium service-proxy app access and reviewed n8n webhook callback traffic forwarded through the Istio gateway. |
-| `n8n` | `automation` | `cluster.local/ns/octelium-client/sa/octelium-client` | Octelium private service bridge. |
 | `n8n` | `automation` | `cluster.local/ns/automation/sa/n8n` | Authenticated n8n workflows calling the same instance through its in-cluster Service. |
 | `grafana` | `monitoring` | `cluster.local/ns/ai/sa/openclaw` | Authenticated homelab monitoring through Grafana datasource queries. |
 | `grafana` | `monitoring` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Octelium service-proxy app access through the Istio gateway. |
 | `grafana` | `monitoring` | `cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-prometheus` | Prometheus scrapes Grafana metrics. |
-| `grafana` | `monitoring` | `cluster.local/ns/octelium-client/sa/octelium-client` | Octelium private service bridge. |
 | Homepage (`compass` Service) | `monitoring` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Octelium service-proxy app access through the Istio gateway. |
 | Homepage (`compass` Service) | `monitoring` | `cluster.local/ns/traefik/sa/traefik` | Tailnet browser access through Traefik. |
-| Homepage (`compass` Service) | `monitoring` | `cluster.local/ns/octelium-client/sa/octelium-client` | Octelium private service bridge. |
 | `prometheus` | `monitoring` | `cluster.local/ns/monitoring/sa/grafana` | Grafana Prometheus datasource queries. |
 | `prometheus` | `monitoring` | `cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-prometheus` | Prometheus self-scrape and in-stack access. |
 | `alertmanager` | `monitoring` | `cluster.local/ns/monitoring/sa/grafana` | Grafana Alertmanager datasource and contact point. |
@@ -361,7 +352,7 @@ implemented, so these stages are a design, not authority to evacuate a node.
    native Pods may remain Pending. A 15:34 UTC read-only selector join found
    25 Services with Ready fallback endpoints and 29 native-only Services,
    including the operator API, Talos API, Harbor, Langfuse, and Enterprise
-   paths. The [read-only Service inventory](../scripts/network-policy-octelium-service-inventory.py)
+   paths. The [read-only Service inventory](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/scripts/network-policy-octelium-service-inventory.py)
    now joins complete Octelium namespace Service, Pod, and EndpointSlice lists
    to the 25 source-declared emergency Deployments. It checks current Service
    UID ownership, selectors, and Ready Pod targets without recording endpoint
@@ -500,7 +491,7 @@ verify native Octelium endpoints, the 29 affected Services, media local PV
 startup, monitoring, and backup schedules before ending the outage. Fixture
 success alone does not authorize broad enforcement or a Traefik move.
 
-The three Cordium Genesis policies have a [read-only expected-spec fixture](../clusters/homelab/apps/cordium-bootstrap/generated-networkpolicies.json)
+The three Cordium Genesis policies have a [read-only expected-spec fixture](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/clusters/homelab/apps/cordium-bootstrap/generated-networkpolicies.json)
 for `cordium/ws-main`, `octelium/cordium-nocturne`, and
 `octelium/cordium-rscserver`. Their complete specs match the live read-only
 recheck and the constructors in pinned [Cordium v0.12.7](https://github.com/octelium/cordium/tree/e12b0b16d5fe94716e414fca7cfdc10b21014f2c/cluster/genesis/genesis).
@@ -509,7 +500,7 @@ Octelium; it is not applied by Kustomize. `ws-main` still allows every port to
 public IPv4/IPv6 ranges after private-range exclusions, so its strict broad
 egress finding and canary traffic review remain open.
 
-Four Octelium Genesis policies have a separate [v0.35.0 expected-spec fixture](../clusters/homelab/apps/octelium/generated-networkpolicies.json)
+Four Octelium Genesis policies have a separate [v0.35.0 expected-spec fixture](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/clusters/homelab/apps/octelium/generated-networkpolicies.json)
 based on the pinned [constructors](https://github.com/octelium/octelium/tree/5e4eb3e36911ba4f66f5f43df2cc4b264211c4ce/cluster/genesis/genesis/components).
 Their complete specs matched a fresh read-only live check on October 20.
 Pass that fixture as another `--render` input; it is not a deployed owner.
@@ -527,7 +518,7 @@ destinations and private-range denial on the isolated canary before strict
 enforcement.
 
 The ten Octelium Enterprise Genesis policies have a separate [v0.22.0
-expected-spec fixture](../clusters/homelab/apps/octelium-enterprise/generated-networkpolicies.json)
+expected-spec fixture](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/clusters/homelab/apps/octelium-enterprise/generated-networkpolicies.json)
 derived from the pinned [constructors](https://github.com/octelium/octelium-ee/tree/0e9368283420e17847879a58dc7f354b656ef3c3/cluster/genesis/genesis/components).
 Their complete specs matched current live policies on October 20. Pass this
 fixture as another `--render` input; it does not deploy or qualify their

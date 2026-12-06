@@ -130,8 +130,11 @@ client DNS adoption, application authentication or service availability.
 | n8n webhooks | `n8n-webhook.tail67beb.ts.net` | Funnel to Traefik's separate callback listener |
 | Policy Bot webhook | `policy-bot-hook.tail67beb.ts.net` | Funnel to Traefik's separate callback listener |
 
-[`routes.yaml`](../clusters/homelab/apps/traefik/routes.yaml) is the explicit
-host/backend source. The file provider does not discover arbitrary Services.
+[`routes.yaml`](../clusters/homelab/apps/traefik/route-config/routes.yaml) is the
+explicit host/backend source. Both Traefik overlays generate route ConfigMaps
+from `route-config/`. The top-level `routes.yaml` and `tls.yaml` paths link to
+those files for existing checkout-based tools. The file provider does not
+discover arbitrary Services.
 Traefik's certificate covers the apex, `*.stinkyboi.com`, the Cordium
 workspace wildcard, `console.oce.stinkyboi.com`, and `*.agents.oce.stinkyboi.com`. Application authentication remains at each backend;
 Tailscale limits network access. AFFiNE native login and Harbor OCI credentials

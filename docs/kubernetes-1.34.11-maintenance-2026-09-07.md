@@ -67,7 +67,7 @@ The procedure below records the reviewed maintenance gates and command.
 
 ## Desired Versions And Offline Validation
 
-[kubernetes-1.34.11.yaml](../.talos/patches/kubernetes-1.34.11.yaml) records the
+[kubernetes-1.34.11.yaml](../clusters/homelab/talos/patches/kubernetes-1.34.11.yaml) records the
 control-plane target's five images: Sidero's kubelet plus Kubernetes API server, controller
 manager, scheduler, and kube-proxy at `v1.34.11`. Registry inspection confirmed
 `linux/amd64` manifests and image configurations for all five on 2026-09-07.
@@ -75,7 +75,7 @@ The [selected release and collector fix](../openwiki/operations/kubernetes-patch
 are compatible with the Talos 1.11 Kubernetes 1.34 support matrix.
 
 Use that patch only for the control-plane bootstrap config or offline target
-render. Workers use [worker-kubernetes-1.34.11.yaml](../.talos/patches/worker-kubernetes-1.34.11.yaml),
+render. Workers use [worker-kubernetes-1.34.11.yaml](../clusters/homelab/talos/patches/worker-kubernetes-1.34.11.yaml),
 which changes only `machine.kubelet.image`. The actual CLI changes
 `cluster.proxy.image` only on the control plane; kube-proxy Pods on workers
 receive the new image through the cluster DaemonSet. Do not add unused API,
@@ -89,12 +89,12 @@ client:
 umask 077
 /opt/homebrew/bin/talosctl machineconfig patch \
   /path/to/private/current/acer.yaml \
-  --patch @.talos/patches/kubernetes-1.34.11.yaml \
+  --patch @clusters/homelab/talos/patches/kubernetes-1.34.11.yaml \
   --output /path/to/private/rendered/acer.yaml
 for node in zimaboard-0 zimaboard-1 zimaboard-2; do
   /opt/homebrew/bin/talosctl machineconfig patch \
     "/path/to/private/current/$node.yaml" \
-    --patch @.talos/patches/worker-kubernetes-1.34.11.yaml \
+    --patch @clusters/homelab/talos/patches/worker-kubernetes-1.34.11.yaml \
     --output "/path/to/private/rendered/$node.yaml"
 done
 for node in acer zimaboard-0 zimaboard-1 zimaboard-2; do

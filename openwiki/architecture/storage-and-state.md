@@ -246,6 +246,17 @@ policy and have no replication or backup; they are development scratch space,
 not durable workload storage. The provisioner and its `hostPath` helper Pods
 run in the dedicated privileged `cordium-storage` namespace so the broader
 `storage` namespace can keep baseline Pod Security enforcement.
+
+The deployed Cordium v0.12.7 supervisor places the rootless Podman graphroot
+under `/octelium/podman`. Talos confirmed that the older QNAP-backed Workspace
+mounts `/octelium` over NFS. Starting in v0.16.0, Cordium can provision separate
+persistent Volume PVCs. A candidate layout puts durable workspace data on a
+retained QNAP Volume and keeps the container engine on disposable Workspace
+storage. Qualify the Cordium and Octelium versions together and verify an
+authenticated workspace command and restart on that layout.
+See the [v0.12.7 supervisor configuration](https://github.com/octelium/cordium/blob/v0.12.7/cluster/supervisor/supervisor/podman_conf.go)
+and the [v0.16.0 Volume controller](https://github.com/octelium/cordium/blob/v0.16.0/cluster/nocturne/nocturne/controllers/workspaces/volume.go).
+
 The helper image pins the cataloged Wolfi base with packaged BusyBox, which
 provides an APK inventory for both Linux architectures. Verify the protected
 mirror pull and fresh native scan and SBOM receipts before rollout, then
@@ -304,6 +315,10 @@ through the same write fence. Qualify Registry and Jobservice restart images on
 eligible Talos nodes before stopping both Deployments. The repository's
 [Harbor recovery helper](../../docs/harbor-image-mirroring.md#bootstrap-and-recovery)
 checks the deployed pins and prepares their CRI caches using Docker Hub.
+The [Harbor registration](../../IaC/homelab/us-west-2/apps/harbor/stack.hcl)
+selects both maintenance inputs during the transfer. Verify the reconciled
+writer fence before the database copy, then restore normal sources together
+after validating the database and registry blob pair.
 
 Before placing or expanding retained local state, check per-node `/var` free
 bytes, inodes, depletion rate and recent node I/O pressure in the
@@ -420,9 +435,7 @@ ready, but they must not be treated as production-ready until:
   supported repo-owned block or local storage. Map each retained PV before
   owner-approved cleanup. Add a declared QNAP management path before disabling
   NFSv2, and first confirm no other client needs it. The [NFS runbook](../../docs/storage-nfs.md#nas-configuration)
-  tracks this prerequisite under [#868](https://github.com/Stuhlmuller/homelab/issues/868);
-  the narrow Renovate volume/export exception does not authorize a manual
-  QTS protocol change.
+  tracks these steps under [#868](https://github.com/Stuhlmuller/homelab/issues/868).
 
 ## Stateful Apps
 
@@ -436,10 +449,13 @@ restores upstream failure handling.
 Its [paired checkpoint](../../docs/affine-checkpoint.md) stages a GitOps writer
 fence and verifies versioned database, blob and config captures before migration.
 The reader component stays outside the active application by default.
-All four existing PVCs are retained. Dispatcharr now declares one app and
-one dedicated PostgreSQL replica for IPTV-org USA setup, reusing its two retained
-PVCs. No durable data is removed. See [Monitoring Resource Requests](../operations/monitoring-resource-requests.md)
-and the app READMEs for capacity, suspension and resume checks.
+All four existing PVCs are retained. Dispatcharr is paused at zero application
+replicas to free capacity on Acer. Its dedicated PostgreSQL replica stays active,
+and both Dispatcharr PVCs are retained for resume. Kuma checks
+PostgreSQL during the pause. To resume, restore one app replica and the Deployment
+coverage in the Kuma monitor in the same PR. Verify Argo CD readiness and an IPTV
+playback request after rollout. See [Monitoring Resource Requests](../operations/monitoring-resource-requests.md)
+for capacity and resume checks.
 
 The current stateful set includes AFFiNE with PostgreSQL/pgvector, ephemeral
 Redis, blob storage, and config state; Prometheus, Grafana, Deluge, Dispatcharr
@@ -463,7 +479,11 @@ restored the versioned upload before its private final receipt. The separate
 succeeded at 2026-10-23 09:52 UTC against publication reference
 `9f64b56a15c8a1c1b81606e0fa751157b09f47fb/39501240221`. It fetched the
 exact archived versions and rechecked full local/NAS tree content, both SQLite
-databases and required historical backups. The new Enterprise recovery set and
+databases and required historical backups. Archive verification and fresh
+restore preparation compare the stored archive identity with the original
+contract. They independently verify the live stopped Deployment generation,
+its ReplicaSets, backup jobs, and source volume bindings before and after the
+restore. The new Enterprise recovery set and
 compatible legacy boot remain unverified; keep all retained claims. Later
 `publish-archive` retries `39700564687` and
 `39908653791` used the publication ID as a source worker ID and failed before
@@ -579,14 +599,7 @@ IDs across retries. Its journal claim must remain separate from the writable
 bootstrap claim. The [staged operator bundle](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw-enterprise-operator/README.md)
 declares a retained 1Gi journal PVC and local StorageClass, but no static PV,
 node placement or active GitOps registration; the claim is not live or admitted.
-The [protected operations workflow](../../.github/workflows/openclaw-enterprise-operations.yml)
-wires `full-sync` to the guarded helper, but the committed `unselected`
-installation phase blocks it before cluster access. Its `reconcile`, `stop`
-and `verification` stages have a one-shot Job dispatcher with exact-main and
-PVC/PV identity checks; `journalOperator.enabled: false` blocks all three
-before Job creation. `restore` and `acceptance` remain separately blocked.
-The hosted runner never mounts the private journal; live reconciliation needs
-the admitted local volume and in-cluster Job.
+The standalone operations workflow has been retired.
 Langfuse runs chart `2.1.1` in its own `langfuse` namespace for traces, token
 usage, and prompt logs. The overlay directly runs single-replica PostgreSQL
 (`20Gi`), Valkey (`8Gi`), and ClickHouse (`100Gi`) on retained `nfs-default`
@@ -669,52 +682,19 @@ candidate validation first; do not edit the live PVC manually. See the
 [Enterprise README](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/octelium-enterprise/README.md)
 and the prior [WAL quarantine change](https://github.com/Stuhlmuller/homelab/commit/28b6d7cf8).
 
-The Enterprise Application uses selective sync so an inspector-only change
-can leave the in-sync store Deployment untouched.
+Octelium retirement removed the stopped-writer capture tooling and its cluster
+inspector. The archived [capture design](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/openwiki/architecture/storage-and-state.md)
+describes the former writer fence. The shared backup tooling and its
+[archive verifier](../../scripts/octelium-rscstore-capture.py) can still
+validate retained receipts and prove isolated extraction of exact S3 versions.
+The retired PostgreSQL backup and its NFS data remain available for recovery.
 
-The resource-store capture inspector is declared from
-`clusters/homelab/apps/octelium-enterprise/capture-stage/`. Observe it Ready
-before a separate GitOps fence reduces only
-`octeliumee-rscstore` to zero replicas. The source-owned capture helper requires
-Argo CD Synced at the exact main revision, bound PVC/PV UIDs, a complete
-namespaced PodList without another claim mount, and stable whole-PVC tar hashes
-before and after transfer. It includes any current WAL, dated quarantines and
-recovery markers. `scripts/application-backup.py` then publishes both archive
-parts and the private capture receipt to the existing versioned application
-backup bucket; exact-version readback and isolated file extraction are required
-before recovery review. The proof command itself fetches fresh S3 versions;
-local receipt files alone do not qualify. This is a prepared path, not a
-deployed backup or a DuckDB reopen proof. No WAL file is changed or store
-writer resumed by this stage. See the [workload runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/octelium-enterprise/README.md#dormant-resource-store-capture-stage).
-
-The separate operator `octelium-rscstore-backup` unit declares a dedicated
-`homelab-octelium-rscstore-backup` GitHub OIDC role. Configure the
-`octelium-rscstore-backup` GitHub environment to allow deployments only from
-`main` before enabling credentialed publication. The role can check bucket
-versioning and encryption, read explicit object versions, and conditionally
-create SSE-KMS objects under `applications/octelium-rscstore/`. Retrieval can
-discover the current version of a `complete.json` marker or a preflight
-receipt and uses explicit version IDs for downloads. Publication records the version ID returned by
-each successful conditional creation before verifying that version.
-
-The [Octelium Resource Store Backup workflow](../../.github/workflows/octelium-rscstore-backup.yml)
-uses a clean exact-`main` checkout. Its dedicated environment supplies
-`OCTELIUM_RSCSTORE_BACKUP_ROLE_ARN` and scoped Kubernetes, native Talos relay,
-and Talos mTLS credentials. `preflight` runs with one desired writer replica
-and a ready read-only inspector. Its API, kubelet, and Talos checks must agree
-on the writer identity and report either a ready container or a verified
-crash loop. It discovers and verifies the bound storage UIDs inside
-the protected job, then retains them in its versioned private S3 receipt. It
-also checks live transport, private runner disk, and encrypted readback.
-Preserve a working rollback route and verify successful preflight with current
-storage before merging the fence. After the fence reconciles to exact `main`,
-dispatch `backup` with the successful preflight run ID. It checks unchanged
-backup code and the receipt's source SHA, run ID, and four-hour age limit.
-The backup then verifies live PVC and PV UIDs against the receipt before
-reading the volume. It stores the
-verified archive and fresh extraction proof in S3. GitHub logs report the
-source revision and result. Archive contents, storage UIDs, and object versions
-remain in private receipts.
+The separate operator `octelium-rscstore-backup` unit retires the dedicated
+GitHub OIDC publisher after capture work ends. The saved plan revokes its trust
+and removes its inline policy. The role and its boundary stay in state for a
+separate retirement review. The shared S3 bucket and KMS key remain available
+to authorized operators for versioned recovery. Keep the Octelium prefix and
+any archived versions through this IAM change.
 
 AFFiNE Redis deliberately disables AOF and RDB persistence and uses node-local
 `emptyDir` storage, matching the upstream deployment's ephemeral Redis model.
@@ -960,9 +940,9 @@ failures so stale catalog state cannot trigger a silent redownload.
 - `clusters/homelab/platform/storage`
 - `clusters/homelab/apps/cordium-bootstrap/cluster-config.yaml`
 - `clusters/homelab/apps/multica`
-- `.talos/patches/worker-zimaboard-1.yaml`
-- `.talos/patches/worker-cordium-user-namespaces.yaml`
-- `.talos/patches/worker-cordium-user-namespaces-rollback.yaml`
+- `clusters/homelab/talos/patches/worker-zimaboard-1.yaml`
+- `clusters/homelab/talos/patches/worker-cordium-user-namespaces.yaml`
+- `clusters/homelab/talos/patches/worker-cordium-user-namespaces-rollback.yaml`
 - `clusters/homelab/apps/deluge/media-storage.yaml`
 - `clusters/homelab/apps/deluge/local-storage.yaml`
 - `clusters/homelab/apps/radarr/local-storage.yaml`
@@ -1000,18 +980,19 @@ use Acer's unverified storage or reduce retention to bypass those requirements.
 
 ## Harbor registry state
 
-[Harbor](../operations/harbor-oci.md) uses a retained local PostgreSQL volume on
-`acer`, retained NFS registry blobs and retained NFS logical database backups.
-Recover the database and corresponding blobs together, retaining the SSM
-encryption key and signing certificate. NFS copies share the QNAP failure
-domain. The database-only rehearsal restored all 49 public tables with the
-deployed PostgreSQL image. An off-NAS backup and coordinated database and blob
-restore remain open.
+[Harbor](../operations/harbor-oci.md) declares its PostgreSQL writer on the
+retained [QNAP claim](../../clusters/homelab/apps/harbor/pvc.yaml), with the
+QNAP guest identity and worker-only placement. The original local claim is
+retained for recovery. Registry blobs and logical backups use separate
+retained NFS claims. These claims share the QNAP failure domain.
 
-The retained [`harbor-postgres-qnap` claim](../../clusters/homelab/apps/harbor/pvc.yaml)
-stages an empty restore target. Harbor still uses the local writer and the
-separate existing backup claim. Qualify PostgreSQL under the QNAP guest
-identity and fence all registry writers before the coordinated cutover.
+Before switching an existing installation, fence registry writers and drain
+their jobs. Verify a fresh logical backup, stop the source writer cleanly,
+and checksum the physical copy before publishing it to the destination claim.
+Verify PostgreSQL identity, Harbor registry authentication and a cold image
+pull after the switch. Keep the original claim until a fresh recovery backup
+from the destination passes. If the new database has accepted writes, recover
+those writes before restoring service on the old claim.
 
 The staged [Harbor maintenance fence](../../docs/harbor-image-mirroring.md#bootstrap-and-recovery)
 keeps PostgreSQL running while it pauses Registry, Core, Jobservice, the database
@@ -1162,7 +1143,12 @@ It never mounts production claims. Preserve independent AWS/encrypted-state
 recovery access; a retained PVC alone is not proof of recoverable credentials.
 Live private routing and normal-client acceptance are separate checks.
 
-The [Octelium storage policy](../../clusters/homelab/apps/octelium-storage/networkpolicy.yaml)
+Octelium storage retirement removes the namespace and its claims after the
+native cluster shuts down. The existing Retain reclaim policy preserves
+backing volumes, including the PostgreSQL backup claim's former volume.
+Application retirement has no S3 backup-payload deletion step.
+
+The [Octelium storage policy](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/clusters/homelab/apps/octelium-storage/networkpolicy.yaml)
 limits PostgreSQL backup egress to CoreDNS and the PostgreSQL pod.
 PostgreSQL and Redis serve inbound clients without initiating egress.
 

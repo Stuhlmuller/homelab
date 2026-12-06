@@ -92,9 +92,7 @@ class RouteTests(unittest.TestCase):
             {"podSelector": {"matchLabels": {"app.kubernetes.io/name": "maintainerr-reconcile"}}}])
 
     def test_complete_private_inventory_and_direct_backends(self):
-        controls = {"cordium", "octelium-cluster", "octelium-alias",
-                    "octelium-api", "octelium-console", "oce-console",
-                    "oce-native-admin", "mastodon"}
+        controls = {"oce-native-admin", "mastodon"}
         self.assertEqual(set(ROUTERS), set(APPS) | controls |
                          {"n8n-webhook", "policy-bot-hook", "bulldozer-hook", "codex-signer", "harbor-registry"})
         for app, backend in APPS.items():
@@ -200,42 +198,21 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(legacy["spec"]["http"][0]["match"],
                          [{"uri": {"exact": "/api/github/hook"}}])
 
-    def test_cordium_and_control_plane_preserve_hosts_and_protocols(self):
-        self.assertEqual(ROUTERS["cordium"]["rule"],
-                         r"Host(`cordium.stinkyboi.com`) || HostRegexp(`^[^.]+\.cordium\.stinkyboi\.com$`)")
-        self.assertEqual(ROUTERS["octelium-cluster"]["rule"],
-                         "Host(`stinkyboi.com`) || Host(`portal.stinkyboi.com`)")
-        self.assertEqual(ROUTERS["oce-console"]["rule"], "Host(`console.oce.stinkyboi.com`)")
+    def test_retired_control_plane_has_no_router_or_backend(self):
+        retired = {"cordium", "octelium-cluster", "octelium-alias",
+                   "octelium-api", "octelium-console", "oce-console"}
+        self.assertFalse(retired.intersection(ROUTERS))
+        self.assertFalse(retired.intersection(HTTP["services"]))
+        self.assertNotIn("octelium-canonical-host", HTTP["middlewares"])
+        self.assertEqual(HTTP["serversTransports"], {"mastodon": {"serverName": "mastodon.stinkyboi.com"}})
         cert_names = set(read_yaml("clusters/homelab/apps/traefik/certificate.yaml")["spec"]["dnsNames"])
-        self.assertTrue({"console.oce.stinkyboi.com", "*.agents.oce.stinkyboi.com"} <= cert_names)
-        self.assertEqual(ROUTERS["oce-console"]["service"], "octelium-cluster")
+        self.assertTrue({"console.oce.stinkyboi.com", "*.cordium.stinkyboi.com"}.isdisjoint(cert_names))
+        self.assertIn("*.agents.oce.stinkyboi.com", cert_names)
         self.assertEqual(ROUTERS["oce-native-admin"]["rule"],
                          r"HostRegexp(`^agent-[0-9a-f]{32}\.agents\.oce\.stinkyboi\.com$`)")
         self.assertEqual(ROUTERS["oce-native-admin"]["service"], "oce-api")
         self.assertEqual(HTTP["services"]["oce-api"]["loadBalancer"], {
             "servers": [{"url": "http://openclaw-enterprise-api.openclaw-system.svc.cluster.local:8080"}]})
-        self.assertEqual(ROUTERS["octelium-api"]["rule"], "Host(`octelium-api.stinkyboi.com`)")
-        self.assertEqual(HTTP["services"]["octelium-api"]["loadBalancer"]["servers"],
-                         [{"url": "h2c://octelium-ingress-dataplane.octelium.svc.cluster.local:8080"}])
-        for name, backend in {
-            "cordium": "svc-default-cordium",
-            "octelium-cluster": "octelium-ingress-dataplane",
-        }.items():
-            self.assertEqual(HTTP["services"][name]["loadBalancer"]["servers"],
-                             [{"url": f"http://{backend}.octelium.svc.cluster.local:8080"}])
-        self.assertEqual(ROUTERS["octelium-console"]["rule"], "Host(`console.stinkyboi.com`)")
-        self.assertEqual(HTTP["services"]["octelium-console"]["loadBalancer"], {
-            "serversTransport": "octelium-console",
-            "servers": [{"url": "https://istio-ingressgateway.istio-system.svc.cluster.local:443"}],
-        })
-        self.assertEqual(HTTP["serversTransports"], {
-            "mastodon": {"serverName": "mastodon.stinkyboi.com"},
-            "octelium-console": {"serverName": "console.stinkyboi.com"},
-        })
-        self.assertEqual(ROUTERS["octelium-alias"]["rule"], "Host(`octelium.stinkyboi.com`)")
-        self.assertEqual(ROUTERS["octelium-alias"]["middlewares"], ["octelium-canonical-host"])
-        self.assertEqual(HTTP["middlewares"]["octelium-canonical-host"]["headers"],
-                         {"customRequestHeaders": {"Host": "stinkyboi.com"}})
         self.assertEqual({route["service"] for route in ROUTERS.values()},
                          set(HTTP["services"]))
 
@@ -245,9 +222,6 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(policy["rules"], [
             {"from": [{"source": {"notPrincipals": ["*"]}}],
              "to": [{"operation": {"ports": ["8000", "8080", "8443"]}}]},
-            {"from": [{"source": {"principals": [
-                "cluster.local/ns/octelium-client/sa/octelium-client"]}}],
-             "to": [{"operation": {"ports": ["8443"]}}]},
             {"from": [{"source": {"notPrincipals": ["*"],
                                     "ipBlocks": NODE_REGISTRY_SOURCES}}],
              "to": [{"operation": {"ports": ["9443"]}}]},
@@ -269,31 +243,22 @@ class RouteTests(unittest.TestCase):
         }
         connector = "cluster.local/ns/octelium-client/sa/octelium-client"
         renovate = "cluster.local/ns/automation/sa/renovate"
-        self.assertEqual(authenticated, {(connector, "8443"), (renovate, "9443")})
+        self.assertEqual(authenticated, {(renovate, "9443")})
         for identity, port in (
             ("cluster.local/ns/octelium-client/sa/default", "8443"),
             ("cluster.local/ns/default/sa/octelium-client", "8443"),
-            (connector, "8000"), (connector, "8080"), (connector, "9443"),
+            (connector, "8000"), (connector, "8080"), (connector, "8443"), (connector, "9443"),
             ("cluster.local/ns/automation/sa/default", "9443"),
             ("cluster.local/ns/default/sa/renovate", "9443"),
             (renovate, "8000"), (renovate, "8080"), (renovate, "8443"),
         ):
             self.assertNotIn((identity, port), authenticated)
         network = read_yaml("clusters/homelab/apps/traefik/networkpolicy.yaml")["spec"]
-        connector, = [rule for rule in network["ingress"] if any(
-            peer.get("namespaceSelector", {}).get("matchLabels", {}).get(
-                "kubernetes.io/metadata.name") == "octelium-client"
-            for peer in rule.get("from", []))]
-        self.assertEqual(connector, {
-            "from": [{
-                "namespaceSelector": {"matchLabels": {
-                    "kubernetes.io/metadata.name": "octelium-client"}},
-                "podSelector": {"matchLabels": {
-                    "app.kubernetes.io/name": "octelium",
-                    "app.kubernetes.io/instance": "octelium-client"}},
-            }],
-            "ports": [{"protocol": "TCP", "port": 8443}],
-        })
+        ingress_namespaces = {
+            peer.get("namespaceSelector", {}).get("matchLabels", {}).get("kubernetes.io/metadata.name")
+            for rule in network["ingress"] for peer in rule.get("from", [])
+        }
+        self.assertTrue({"octelium", "octelium-client"}.isdisjoint(ingress_namespaces))
 
     def test_ambient_app_policies_separate_hbone_from_cleartext_sources(self):
         for app, name, port in (("affine", "affine-server", 3010),

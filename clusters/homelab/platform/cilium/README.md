@@ -21,6 +21,28 @@ The Homelab values keep operator replicas off the smallest worker,
 load before advancing node cutover.
 
 
+## Protected route preflight
+
+Before the live rollout, dispatch the [Cilium migration workflow](../../../../.github/workflows/cilium-migration-check.yml)
+against the current reviewed commit.
+
+```sh
+sha="$(gh api repos/Stuhlmuller/homelab/git/ref/heads/main --jq .object.sha)"
+gh workflow run cilium-migration-check.yml --repo Stuhlmuller/homelab --ref main -f "expected_sha=$sha"
+```
+
+Deployment Checks run before the protected job. The job rechecks `main`
+after preparing its tools, uses the scoped production Tailscale CI identity
+for Kubernetes, and reads Talos route inventories with mTLS through the
+verified Tailscale subnet route to the control plane. It checks that the trial
+CIDR does not overlap any of the observed networks. Expect a successful
+**Protected Cilium Route Preflight** job and a matching versioned private
+receipt with a verified SHA-256 checksum before continuing the rollout.
+The receipt is under
+`openclaw-enterprise/platform/<sha>/<run-id>/cilium-route-preflight-<attempt>.json`
+in the application backup bucket. Inspect failed receipts privately.
+
+
 ## Rollout checkpoints
 
 1. Exercise a trial with Flannel, thick Multus, and Istio ambient. Verify
@@ -53,7 +75,7 @@ and the [Talos Cilium guide](https://docs.siderolabs.com/kubernetes-guides/cni/d
 
 ## Retire Talos-managed Flannel
 
-The [cutover patch](../../../../.talos/patches/cilium-cni.yaml) disables the
+The [cutover patch](../../../../clusters/homelab/talos/patches/cilium-cni.yaml) disables the
 Talos-managed CNI configuration. Apply it through the protected Talos
 delivery path only after Cilium has taken over primary CNI setup on all nodes
 and every non-host-network Pod has been recreated on the Cilium overlay.
@@ -68,7 +90,7 @@ ownership, unready endpoints and legacy primary IP addresses. Repeat it
 around the cutover and verify host-network and Multus traffic separately.
 
 
-The [rollback patch](../../../../.talos/patches/cilium-cni-rollback.yaml)
+The [rollback patch](../../../../clusters/homelab/talos/patches/cilium-cni-rollback.yaml)
 restores the Flannel selection. Use it as part of a coordinated rollback
 that restores Flannel routing and Multus delegation before recreating
 affected workloads. Preserve kube-proxy throughout both changes.
