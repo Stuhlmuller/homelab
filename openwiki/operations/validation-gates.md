@@ -2671,3 +2671,22 @@ intermittently failed Kubernetes OpenAPI discovery through the CI API proxy
 (connection resets and deadlines across different units). This reduces discovery
 pressure while preserving every selected unit, plan policy, and failure status.
 AzureAD planning retains its separate concurrency limit.
+
+### AgentBox Kata pilot
+
+The [Kata runbook](../../docs/agentbox-kata.md) separates dormant declarations
+from node preparation and live acceptance. The
+[read-only checker](../../scripts/agentbox-kata-check.py) refuses the unselected
+configuration before API access. Host inspection covers the selected Talos
+worker, version/extension inventory and virtualization prerequisites. Existing
+box inspection checks actual placement, guest kernel, immutable image, provider
+identity and current PVC/subPath ownership. Neither action enables the pilot.
+
+The [offline fixtures](../../scripts/ci/agentbox-kata-check-test.py) exercise real
+response formats, explicit target arguments, identity guards, command failure
+handling and stale Pod/worker observations. They do not demonstrate Kata
+execution. The actual private Talos candidate, available worker capacity,
+provider restart persistence, network-denial matrix, developer RBAC, native
+Claude/Codex connectors and normal token renewal remain unpassed live gates.
+Keep developer access and automated Argo synchronization disabled until the
+owner reviews that evidence; retain node-local PVCs when a check fails.

@@ -35,6 +35,8 @@ what to read, what facts matter, and what must be updated with future changes.
 - [CI/CD](ci-cd.md) records the GitHub Actions plan/apply model.
 - [Runtime Isolation](runtime-isolation.md) records current Pod Security and network isolation
   assumptions.
+- [AgentBox Kata Pilot](agentbox-kata.md) records the dormant runtime, Talos
+  extension preservation and unpassed guest/storage/network/account gates.
 - [Octelium](octelium.md) records the Octelium client bridge and private service catalog.
 - [Argo CD App Rollback](rollback.md) records dependency-aware app rollback order.
 - [Talos Control-Plane Maintenance](talos-control-plane-maintenance.md) records issuer drift repair and upgrade
