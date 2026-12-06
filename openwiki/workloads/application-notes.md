@@ -332,14 +332,13 @@ the cluster's remaining failover-capacity deficit remains open.
 
 ## Sonarr
 
-Sonarr runs behind Octelium with `AuthenticationMethod=External` and
-`AuthenticationRequired=DisabledForLocalAddresses`. Its startup path mirrors the
-Radarr auth recovery pattern: active config is on `sonarr-config-local` on
-`zimaboard-0`; init containers normalize the local `config.xml`, remove legacy
-auth tags, and pass matching `SONARR__AUTH__*` environment settings while the
-linuxserver default config init script stays disabled. The validated one-time
-NFS migration resources are removed. Keep the legacy NFS claim as the nightly
-archive and rollback target; only the backup CronJob mounts it.
+Sonarr uses `AuthenticationMethod=External` and
+`AuthenticationRequired=DisabledForLocalAddresses`. Like Radarr, its init
+containers normalize `config.xml` under the private QNAP `active/` directory,
+which the app mounts at `/config`. The Sonarr backup CronJob writes archives
+to the separate `sonarr-config` claim. The previous local claim is retained.
+Follow the [config recovery procedure](../../docs/storage-nfs.md#radarr-and-sonarr-configuration-recovery)
+to restore the active configuration and verify integrations.
 
 Sonarr requests `192Mi` and permits `512Mi` of memory. Two October 29 OOM
 restarts at the former `256Mi` limit interrupted compatibility repairs; one

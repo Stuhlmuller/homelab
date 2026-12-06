@@ -158,9 +158,12 @@ media claims remain Bound.
 
 Sonarr, Radarr, and Prowlarr require healthy `media-postgres` and Ready
 ExternalSecrets. Verify their private `config.xml` uses the declared Servarr
-PostgreSQL connection fields without printing credentials. Radarr also requires
-its local config claim and retained NFS backup claim Bound, a Ready Pod on
-`zimaboard-0`, and a successful verified config archive.
+PostgreSQL connection fields without printing credentials. For Radarr and
+Sonarr, verify the active QNAP config claim and the separate archive claim
+are Bound, the Pod is Ready with `/config` mounted from `active/`, and the
+latest config archive completed successfully. Use the [config recovery
+procedure](storage-nfs.md#radarr-and-sonarr-configuration-recovery) for the claim
+names and restore checks.
 
 Check the active database and scheduled backup:
 
