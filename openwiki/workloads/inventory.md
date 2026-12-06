@@ -471,7 +471,7 @@ and offline fixture are staged; protected
 [run `40056484158`](https://github.com/Stuhlmuller/homelab/actions/runs/40056484158)
 signed and fully pulled all four images from source `fda0d68`. The selected
 operator digest and source SHA are pinned in the disabled declaration.
-The source-only [reconciler](../../scripts/openclaw-enterprise.py) journals
+The source-only [reconciler](../../projects/openclaw-enterprise/openclaw-enterprise.py) journals
 one logical Namespace, native Configuration and stopped unauthenticated
 Embedded Agent; no live Agent or operator Job exists. Its staged dispatcher
 still needs a bound journal PV, placed node and private bootstrap file proof

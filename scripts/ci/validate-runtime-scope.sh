@@ -24,7 +24,7 @@ while IFS= read -r -d '' path; do
       network_policy=true
       harbor_core=true
       ;;
-    clusters/homelab/platform/image-policy/*|scripts/ci/image-policy-check.py)
+    clusters/homelab/platform/image-policy/*|projects/image-rewrite/*|scripts/ci/image-policy-check.py)
       image_policy=true
       ;;
     clusters/homelab/platform/network-policy*|clusters/homelab/platform/cilium/*|scripts/ci/network-policy-*|scripts/ci/fixtures/network-policy-*)

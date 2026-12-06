@@ -7,7 +7,7 @@ on:
     paths:
       - .github/workflows/openclaw-enterprise-operator-smoke.yml
       - builds/openclaw-enterprise/**
-      - scripts/openclaw-enterprise.py
+      - projects/openclaw-enterprise/openclaw-enterprise.py
       - scripts/ci/openclaw-enterprise-operator-image-test.py
       - clusters/homelab/apps/openclaw-enterprise/installation.yaml
       - clusters/homelab/apps/openclaw-enterprise/values.yaml

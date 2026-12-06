@@ -22,7 +22,7 @@ peers may discover only one exit through a particular tracker.
 
 1. Run the Deluge VPN image workflow. Use the signed, verified Harbor image
    reference from that run for the staged overlays. Run
-   `bash builds/deluge-vpn/test-network.sh` against the built
+   `bash projects/deluge-vpn/test-network.sh` against the built
    `homelab-deluge-vpn:build` image on a Linux Docker host with kernel WireGuard
    and nftables support. The fixture uses only simulated exits and runs with no
    external network.

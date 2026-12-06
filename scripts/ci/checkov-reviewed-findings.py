@@ -138,7 +138,9 @@ def assess(raw, returncode, mode, root, selected, reviews):
             # Checkov emits slash-prefixed repository paths, plus their absolute path.
             value = finding.get("file_path")
             require(isinstance(value, str), "Missing finding path")
-            path = relative_path(value[1:] if value.startswith("/") else value)
+            root_prefix = f"{root}/"
+            path = relative_path(value.removeprefix(root_prefix) if value.startswith(root_prefix)
+                                 else value.removeprefix("/"))
             require(path in selected and finding.get("file_abs_path") == str(root / path),
                     "Finding is outside the selected repository files")
             lines = finding.get("file_line_range")
@@ -167,7 +169,9 @@ def main(arguments):
     command = ["checkov", "--enable-secret-scan-all-files", "--output", "json"]
     if arguments[0] == "secrets":
         command += ["--framework", "secrets"]
-    command += ["-f", *sorted(selected)]
+    # Checkov's Kustomize runner needs absolute paths for shallow standalone generators.
+    inputs = (str(root / path) for path in sorted(selected)) if arguments[0] == "diff" else sorted(selected)
+    command += ["-f", *inputs]
     environment = os.environ.copy()
     environment.pop("CHECKOV_MAX_FILE_SIZE", None)
     result = subprocess.run(command, cwd=root, capture_output=True, text=True, timeout=600, env=environment)

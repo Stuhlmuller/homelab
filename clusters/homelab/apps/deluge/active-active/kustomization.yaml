@@ -1,6 +1,8 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: media
+components:
+  - ../../../../../projects/deluge-metrics/active-active
 resources:
   - gateways.yaml
   - externalsecrets.yaml

@@ -15,8 +15,7 @@ import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
 
-ROOT = Path(__file__).resolve().parents[2]
-SPEC = importlib.util.spec_from_file_location('signer', ROOT / 'clusters/homelab/apps/codex-cloud-signer/server.py')
+SPEC = importlib.util.spec_from_file_location('signer', Path(__file__).with_name('server.py'))
 S = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(S)
 NOW = 1793600000

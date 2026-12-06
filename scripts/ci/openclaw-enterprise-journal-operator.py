@@ -64,7 +64,7 @@ def exact_main(expected, environ):
 
 def prove_committed_inputs(expected):
     for name in ("scripts/config/openclaw-enterprise.json",
-                 "scripts/openclaw-enterprise.py",
+                 "projects/openclaw-enterprise/openclaw-enterprise.py",
                  "clusters/homelab/apps/openclaw-enterprise/installation.yaml",
                  "clusters/homelab/apps/openclaw-enterprise/values.yaml"):
         require(command(["git", "show", expected + ":" + name]) ==
@@ -116,7 +116,7 @@ def prove_image_source(operator, expected):
     source = operator["imageSourceSha"]
     command(["git", "merge-base", "--is-ancestor", source, expected])
     # These are the only repository files the embedded reconciler reads.
-    for name in ("scripts/openclaw-enterprise.py",
+    for name in ("projects/openclaw-enterprise/openclaw-enterprise.py",
                  "clusters/homelab/apps/openclaw-enterprise/installation.yaml",
                  "clusters/homelab/apps/openclaw-enterprise/values.yaml"):
         require(command(["git", "show", source + ":" + name]) ==

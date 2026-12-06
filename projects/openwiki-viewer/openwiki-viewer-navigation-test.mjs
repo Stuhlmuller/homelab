@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { findHeading, readerLink } from "../../clusters/homelab/apps/openwiki/site/client-lib.js";
+import { findHeading, readerLink } from "./site/client-lib.js";
 
 const source = "https://github.com/Stuhlmuller/homelab/blob/main/";
 
@@ -21,7 +21,7 @@ test("internal and same-page links preserve the section fragment", () => {
     id: "operations/validation-gates",
     fragment: "istio-ambient-recovery",
   });
-  assert.equal(readerLink("operations/validation-gates", "#caf%C3%A9").fragment, "café");
+  assert.equal(readerLink("operations/validation-gates", "#caf%C3%A9").fragment, "café"); // codespell:ignore caf
 
   const headings = ["Overview", "Istio Ambient Recovery", "Istio Ambient Recovery"]
     .map((textContent) => ({ textContent }));
