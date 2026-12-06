@@ -1,0 +1,9 @@
+# Deluge metrics
+
+Exports Deluge daemon and VPN health metrics. The daemon exporter uses
+`daemon-status.py` for Deluge RPC. The active-active VPN proxy forwards
+the VPN health endpoint's metrics.
+
+The [Deluge deployment](../../clusters/homelab/apps/deluge/) mounts both
+exporters through Kustomize components. Run the RPC fixture with
+`python3 -I projects/deluge-metrics/deluge-daemon-status-test.py`.

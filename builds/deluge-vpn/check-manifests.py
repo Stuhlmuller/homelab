@@ -80,12 +80,26 @@ def main():
     version = re.search(r'targetRevision\s*=\s*"([0-9.]+)"', stack)[1]
     baseline = helm(version, [APP / "values.yaml"])
     active = helm(version, [APP / "values.yaml", OVERLAY / "values.yaml"])
+    base_resources = render("kustomize", "build", APP)
     stages = render("kustomize", "build", OVERLAY)
+    project = ROOT / "projects/deluge-metrics"
+    for chart, config, name, volume, mount, source in (
+        (baseline, base_resources, "daemon-metrics", "recovery-script", "/scripts", project),
+        (active, base_resources, "daemon-metrics", "recovery-script", "/scripts", project),
+        (active, stages, "vpn-metrics", "vpn-client-preflight", "/vpn-preflight", project / "active-active"),
+    ):
+        pod = chart["Deployment", "deluge"]["spec"]["template"]["spec"]
+        container = next(item for item in pod["containers"] if item["name"] == name)
+        filename = f"{name}.py"
+        assert container["command"] == ["python3", f"{mount}/{filename}"]
+        assert {"name": volume, "mountPath": mount, "readOnly": True} in container["volumeMounts"]
+        config_map = next(item["configMap"]["name"] for item in pod["volumes"] if item["name"] == volume)
+        assert config["ConfigMap", config_map]["data"][filename] == (source / filename).read_text()
     canary = render("kustomize", "build", OVERLAY / "canary")
     check_registration(stack, stages, canary, active)
 
     if "active-active/" not in stack:
-        assert not stages.keys() & render("kustomize", "build", APP).keys()
+        assert not stages.keys() & base_resources.keys()
         assert any(container["name"] == "gluetun" for container in
                    baseline["Deployment", "deluge"]["spec"]["template"]["spec"]["initContainers"])
 

@@ -14,6 +14,25 @@ assert probes["startup"]["spec"] == {
     "httpGet": {"path": "/", "port": 8080},
     "failureThreshold": 180, "periodSeconds": 5, "timeoutSeconds": 3,
 }
+proxy = json.loads(subprocess.check_output(
+    ["yq", "-o=json", '.controllers.openclaw.containers.proxy.command', values], text=True,
+))
+assert proxy == ["python3", "-u", "/proxy/proxy.py"]
+mount = json.loads(subprocess.check_output(
+    ["yq", "-o=json", '.persistence."proxy-source"', values], text=True,
+))
+assert mount == {
+    "type": "configMap", "name": "openclaw-proxy",
+    "advancedMounts": {"openclaw": {"proxy": [{"path": "/proxy", "readOnly": True}]}},
+}
+rendered = subprocess.check_output(
+    ["kustomize", "build", "clusters/homelab/apps/openclaw"], text=True,
+)
+proxy_source = subprocess.check_output(
+    ["yq", "-r", 'select(.kind == "ConfigMap" and .metadata.name == "openclaw-proxy").data."proxy.py"'],
+    input=rendered, text=True,
+)
+assert proxy_source.rstrip("\n") == pathlib.Path("projects/openclaw-proxy/proxy.py").read_text().rstrip("\n")
 bootstrap = subprocess.check_output(
     ["yq", "-r", '.controllers.openclaw.initContainers."bootstrap-config".command[2]', values],
     text=True,

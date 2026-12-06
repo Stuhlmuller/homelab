@@ -573,7 +573,7 @@ The raw Grafana query preserves healthy zero-valued project series while missing
 Harbor scan that omits its zero-valued `Critical` severity bucket contributes
 zero. Triage in
 Harbor, then rebuild and roll out a
-remediated image through GitOps. Source: `clusters/homelab/apps/harbor/vulnerability-exporter.py`,
+remediated image through GitOps. Source: `projects/harbor-vulnerability-exporter/vulnerability-exporter.py`,
 `clusters/homelab/apps/harbor/vulnerability-exporter.yaml`, and
 `clusters/homelab/apps/grafana/values.yaml`.
 

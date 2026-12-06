@@ -47,7 +47,8 @@ from opentelemetry.sdk.trace import TracerProvider
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE_PROVIDER = "sk" + "-or-" + "p" * 48
 fixture_key_directory = None
-sys.path.insert(0, str(ROOT / "clusters/homelab/apps/litellm"))
+PROJECT = ROOT / "projects/litellm-gateway"
+sys.path.insert(0, str(PROJECT))
 gateway_launcher = importlib.import_module("gateway")
 native_keys = importlib.import_module("native_keys")
 values = yaml.safe_load((ROOT / "clusters/homelab/apps/litellm/values.yaml").read_text())
@@ -60,11 +61,11 @@ assert values["command"] == ["python", "/etc/litellm-hooks/gateway.py"], "Native
 assert values["numWorkers"] == 1, "Guarded gateway scales Pods, not worker processes"
 assert values["proxy_config"]["general_settings"]["store_model_in_db"] is True, "UI provider credentials require the native database cache"
 assert values["proxy_config"]["general_settings"]["supported_db_objects"] == [], "Keep model and non-LLM routing in Git"
-kustomization = yaml.safe_load((ROOT / "clusters/homelab/apps/litellm/kustomization.yaml").read_text())
+kustomization = yaml.safe_load((PROJECT / "kustomization.yaml").read_text())
 hook_map = next(item for item in kustomization["configMapGenerator"] if item["name"] == "litellm-app-identity")
 assert {"gateway.py", "app_identity.py"} <= set(hook_map["files"]), "Mount launcher and callback together"
 spec = importlib.util.spec_from_file_location(
-    "app_identity", ROOT / "clusters/homelab/apps/litellm/app_identity.py"
+    "app_identity", PROJECT / "app_identity.py"
 )
 identity = importlib.util.module_from_spec(spec)
 # Import-time exporter setup needs runtime credentials; no collector in this check.

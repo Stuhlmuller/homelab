@@ -22,14 +22,14 @@ INSTALLATION_ID = re.compile(r"ins_[A-Za-z0-9_-]+\Z")
 
 
 def load(name, file):
-    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / file)
+    spec = importlib.util.spec_from_file_location(name, ROOT / file)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-startup = load("openclaw_enterprise_startup", "openclaw-enterprise-startup.py")
-oce = load("openclaw_enterprise_reconciler", "openclaw-enterprise.py")
+startup = load("openclaw_enterprise_startup", "scripts/openclaw-enterprise-startup.py")
+oce = load("openclaw_enterprise_reconciler", "projects/openclaw-enterprise/openclaw-enterprise.py")
 
 
 def _identity(installation):

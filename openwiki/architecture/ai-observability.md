@@ -176,8 +176,8 @@ successful firing or resolution receipt.
 
 Both ExternalSecrets reported Ready and referenced the same dedicated SSM
 parameter. Kagent reads `kagent-litellm/token`. The
-[gateway startup hook](../../clusters/homelab/apps/litellm/gateway.py) invokes
-the [native key importer](../../clusters/homelab/apps/litellm/native_keys.py)
+[gateway startup hook](../../projects/litellm-gateway/gateway.py) invokes
+the [native key importer](../../projects/litellm-gateway/native_keys.py)
 during application startup. The serving gateway still ran identity revision
 12. Kubernetes reported insufficient memory for revision 13 on its only
 eligible node, `acer`.

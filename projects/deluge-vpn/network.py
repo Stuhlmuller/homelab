@@ -315,7 +315,7 @@ table inet {FIREWALL} {{
             "persistent-keepalive", "15",
         )
     run("ip", "link", "set", "dev", "airvpn", "up")
-    add_policy_route("airvpn", path.route_mark, ("iif", "transit"))
+    add_policy_route("airvpn", path.route_mark, ("iif", "transit"))  # codespell:ignore iif
     run("ip", "link", "set", "dev", "transit", "up")
     ready.touch()
 

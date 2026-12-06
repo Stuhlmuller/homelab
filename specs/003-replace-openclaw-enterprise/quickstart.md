@@ -65,7 +65,7 @@ python3 -I scripts/ci/openclaw-enterprise-recovery-test.py
 python3 -I scripts/ci/openclaw-retirement-test.py
 python3 scripts/platform-maintenance.py validate \
   --config scripts/config/platform-maintenance.json
-python3 scripts/openclaw-enterprise.py check \
+python3 projects/openclaw-enterprise/openclaw-enterprise.py check \
   --config scripts/config/openclaw-enterprise.json
 ```
 
@@ -183,7 +183,7 @@ handling on the installed Argo version. No selective/skip-hook sync is allowed.
 **Implementation required:**
 
 ```sh
-python3 scripts/openclaw-enterprise.py verify \
+python3 projects/openclaw-enterprise/openclaw-enterprise.py verify \
   --config scripts/config/openclaw-enterprise.json
 kubectl --request-timeout=15s -n openclaw-system get deployments,jobs,pvc
 kubectl --request-timeout=15s -n argocd get applications \

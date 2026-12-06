@@ -90,6 +90,9 @@ class Boundaries(unittest.TestCase):
         docker["check_type"] = "dockerfile"
         docker["results"]["failed_checks"][0]["check_id"] = "CKV_DOCKER_2"
         self.assertEqual(len(self.assess([self.report, docker], mode="diff")[1]), 1)
+        docker["results"]["failed_checks"][0]["file_path"] = str(self.root / self.path)
+        self.assertEqual(self.assess([self.report, docker], mode="diff"),
+                         (1, [("CKV_DOCKER_2", self.path, 1)]))
 
     def test_occurrence_limit(self):
         self.report["results"]["failed_checks"] *= 2

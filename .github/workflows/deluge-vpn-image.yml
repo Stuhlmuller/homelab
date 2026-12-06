@@ -7,6 +7,8 @@ on:
     types: [opened, reopened, synchronize, edited]
     paths:
       - 'builds/deluge-vpn/**'
+      - 'projects/deluge-vpn/**'
+      - 'projects/deluge-metrics/**'
       - 'clusters/homelab/apps/deluge/**'
       - 'clusters/homelab/apps/prometheus/deluge-*.yaml'
       - 'IaC/homelab/us-west-2/apps/deluge/**'
@@ -38,7 +40,7 @@ jobs:
           persist-credentials: false
 
       - name: Run VPN Health Tests
-        run: python3 -B -m unittest discover -s builds/deluge-vpn -p 'test_*.py'
+        run: python3 -B -m unittest discover -s projects/deluge-vpn -p 'test_*.py'
 
       - name: Install Nix
         uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
@@ -53,7 +55,7 @@ jobs:
           set -euo pipefail
           bash builds/deluge-vpn/build.sh
           sudo modprobe wireguard
-          bash builds/deluge-vpn/test-network.sh
+          bash projects/deluge-vpn/test-network.sh
 
   publish:
     name: Publish Reviewed Deluge VPN Image
@@ -92,10 +94,10 @@ jobs:
       - name: Build And Test Deluge VPN Before Registry Credentials
         run: |
           set -euo pipefail
-          python3 -B -m unittest discover -s builds/deluge-vpn -p 'test_*.py'
+          python3 -B -m unittest discover -s projects/deluge-vpn -p 'test_*.py'
           bash builds/deluge-vpn/build.sh
           sudo modprobe wireguard
-          bash builds/deluge-vpn/test-network.sh
+          bash projects/deluge-vpn/test-network.sh
 
       - name: Install Nix
         uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
