@@ -206,3 +206,17 @@ evaluates once per minute with a three-minute hold. The retired Octelium
 database is outside the target list. The
 [Promtool fixture](../../scripts/ci/grafana-postgres-alert-check.py) uses the
 Grafana query and threshold to check normal, stalled and missing probes.
+
+### Scrape target and hardware node alerts
+
+Grafana counts registered Prometheus scrape targets reporting `up=0`. A
+positive count must persist for ten minutes. The node readiness rule reports a
+positive value for each expected node whose observed `Ready=true` condition
+has value `0`, with a five-minute hold.
+
+The hardware inventory rule counts distinct expected nodes and alerts below
+four after five minutes, including when the count falls to zero. It evaluates
+only while Prometheus can scrape kube-state-metrics. The existing
+kube-state-metrics availability rule covers a failed or missing scrape. The
+[Promtool fixture](../../scripts/ci/grafana-target-node-alert-check.py) tests
+these conditions against the provisioned Grafana queries and thresholds.

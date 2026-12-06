@@ -48,7 +48,7 @@ grafana.ini:
     skip_org_role_sync: false
     use_pkce: true
 podAnnotations:
-  homelab.rst.io/alerting-provisioning-version: "24"
+  homelab.rst.io/alerting-provisioning-version: "25"
 plugins:
   - yesoreyeram-infinity-datasource@4.0.0
 defaultCurlOptions: "-sSfL"
@@ -348,7 +348,7 @@ alerting:
                     type: prometheus
                     uid: prometheus
                   editorMode: code
-                  expr: sum(up == 0)
+                  expr: count(up == 0)
                   instant: true
                   intervalMs: 1000
                   legendFormat: Down targets
@@ -1399,10 +1399,13 @@ alerting:
                     uid: prometheus
                   editorMode: code
                   expr: |
-                    count(
-                      count by (node) (
-                        kube_node_info{node=~"acer|zimaboard-0|zimaboard-1|zimaboard-2"}
+                    (
+                      count(
+                        count by (node) (
+                          kube_node_info{node=~"acer|zimaboard-0|zimaboard-1|zimaboard-2"}
+                        )
                       )
+                      or vector(0)
                     )
                     and on()
                     (
@@ -1482,7 +1485,7 @@ alerting:
                     type: prometheus
                     uid: prometheus
                   editorMode: code
-                  expr: kube_node_status_condition{node=~"acer|zimaboard-0|zimaboard-1|zimaboard-2",condition="Ready",status="true"} == 0
+                  expr: kube_node_status_condition{node=~"acer|zimaboard-0|zimaboard-1|zimaboard-2",condition="Ready",status="true"} == bool 0
                   instant: true
                   intervalMs: 1000
                   legendFormat: '{{ "{{" }} node {{ "}}" }} Ready=false'
