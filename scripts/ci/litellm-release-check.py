@@ -111,7 +111,7 @@ def recurring_reservation(crons, jobs, bound, node):
     return reserve
 
 
-def check(node, lease, pods, crons, jobs, deployment, sets, summary, values, now):
+def check(node, lease, pods, crons, jobs, deployment, sets, metrics, values, now):
     require(values.get("nodeSelector") == {"kubernetes.io/hostname": "acer"}
             and values.get("resources") == {"requests": {"memory": "1Gi"}}
             and not values.get("affinity") and not values.get("tolerations")
@@ -163,22 +163,36 @@ def check(node, lease, pods, crons, jobs, deployment, sets, summary, values, now
     available = CAPACITY["memory_bytes"](node["status"]["allocatable"]["memory"])
     available -= sum(pod_request(pod) for pod in other) + recurring
     require(available >= GIB + pod_request(gateway[0]), "two_pod_reservation_insufficient")
-    require(summary["node"]["nodeName"] == "acer", "metrics_identity_changed")
-    memory = summary["node"]["memory"]
-    fresh(memory["time"], now, 120)
-    measured = [item for item in summary["pods"] if item.get("podRef") == {
-        "uid": gateway[0]["metadata"]["uid"], "namespace": "ai", "name": gateway[0]["metadata"]["name"]}]
+    node_metrics = metrics["node"]
+    require(node_metrics["kind"] == "NodeMetrics" and node_metrics["metadata"]["name"] == "acer",
+            "metrics_identity_changed")
+    node_time = metric_time(node_metrics["timestamp"], now)
+    gateway_meta = gateway[0]["metadata"]
+    pod_metrics = metrics["pods"]
+    require(pod_metrics["kind"] == "PodMetricsList", "gateway_metrics_identity_unverified")
+    measured = [item for item in pod_metrics["items"] if
+                item["metadata"]["namespace"] == gateway_meta["namespace"] and
+                item["metadata"]["name"] == gateway_meta["name"]]
     require(len(measured) == 1, "gateway_metrics_identity_unverified")
-    gateway_memory = measured[0]["memory"]
-    fresh(gateway_memory["time"], now, 120)
-    node_time = datetime.fromisoformat(memory["time"].replace("Z", "+00:00"))
-    pod_time = datetime.fromisoformat(gateway_memory["time"].replace("Z", "+00:00"))
+    pod_time = metric_time(measured[0]["timestamp"], now)
+    created = datetime.fromisoformat(gateway_meta["creationTimestamp"].replace("Z", "+00:00"))
+    require(pod_time > created, "gateway_metrics_identity_unverified")
     require(abs((node_time - pod_time).total_seconds()) <= 30, "metrics_collection_skew")
-    working = gateway_memory.get("workingSetBytes")
-    require(type(working) is int and 0 <= working <= GIB, "gateway_usage_exceeds_reservation")
-    # The serving gateway already consumes node memory; credit only its exact fresh Pod measurement.
-    require(type(memory.get("availableBytes")) is int and memory["availableBytes"] >= 2 * GIB - working + recurring,
-            "actual_memory_margin_insufficient")
+    containers = measured[0]["containers"]
+    expected = sorted(item["name"] for item in gateway[0]["spec"]["containers"])
+    require(sorted(item["name"] for item in containers) == expected, "gateway_metrics_identity_unverified")
+    memory_bytes = CAPACITY["memory_bytes"]
+    require(sum(memory_bytes(item["usage"]["memory"]) for item in containers) <= GIB,
+            "gateway_usage_exceeds_reservation")
+
+    # Keep kube/system reservations and pay for both Pods without crediting a sample.
+    actual = memory_bytes(node["status"]["allocatable"]["memory"]) - memory_bytes(node_metrics["usage"]["memory"])
+    require(actual >= 2 * GIB + recurring, "actual_memory_margin_insufficient")
+
+
+def metric_time(value, now):
+    fresh(value, now, 120)
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
 def read_json(*args):
@@ -207,11 +221,14 @@ def main():
         jobs = items(read_json("get", "--raw", "/apis/batch/v1/jobs?limit=0"), "Job")
         deployment = read_json("-n", "ai", "get", "deployment", "litellm", "-o", "json")
         sets = items(read_json("get", "--raw", "/apis/apps/v1/namespaces/ai/replicasets?limit=0"), "ReplicaSet")
-        summary = read_json("get", "--raw", "/api/v1/nodes/acer/proxy/stats/summary")
+        metrics = {
+            "node": read_json("get", "--raw", "/apis/metrics.k8s.io/v1beta1/nodes/acer"),
+            "pods": read_json("get", "--raw", "/apis/metrics.k8s.io/v1beta1/namespaces/ai/pods"),
+        }
         values = json.loads(subprocess.run(["yq", "-o=json", ".", str(ROOT / "clusters/homelab/apps/litellm/values.yaml")],
                                           capture_output=True, text=True, timeout=15, check=True).stdout)
         require(time.monotonic() - started <= 120, "collection_stale")
-        check(node, lease, pods, crons, jobs, deployment, sets, summary, values, datetime.now(timezone.utc))
+        check(node, lease, pods, crons, jobs, deployment, sets, metrics, values, datetime.now(timezone.utc))
         print("LiteLLM two-Pod rollout capacity check passed; failure-domain capacity remains unproven.")
         return 0
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, IndexError, AttributeError, ArithmeticError):

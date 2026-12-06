@@ -138,7 +138,7 @@ The upgrade processes both objects rather than merging their desired content.
    public names and the Octelium gateway address correctly through cluster DNS.
 3. Only after these gates pass, render the current private control-plane config
    with the repository patch
-   [controlplane-coredns-gitops-ownership.yaml](../../.talos/patches/controlplane-coredns-gitops-ownership.yaml).
+   [controlplane-coredns-gitops-ownership.yaml](../../clusters/homelab/talos/patches/controlplane-coredns-gitops-ownership.yaml).
    Strictly validate the complete rendered config and review that the only
    semantic change is `cluster.coreDNS.disabled`; serialization can omit empty
    maps and lists. Preserve credentials, issuer, SANs, node configuration, and
@@ -169,6 +169,17 @@ Talos 1.11.3's upgrade dry-run is not a read-only acceptance gate: it can pre-pu
 images and reapply the unchanged control-plane configuration during the proxy
 step. Use targeted read-only state checks for this handoff; upgrade planning
 must account for the documented CLI side effects.
+
+## Returning To Talos CoreDNS
+
+Stage and verify the private Harbor and Octelium answers in DNS reachable from
+the Talos nodes before enabling the stock Corefile. Verify Harbor resolution
+from both Pod and node contexts. The current Pod rewrites and node host
+mapping serve different paths.
+
+Keep the six DNS objects in place during the ownership handoff. Verify the
+stock bootstrap manifests, the existing Service IP, the CoreDNS rollout, and
+both private lookups before retiring the Argo CD DNS source.
 
 ## Bootstrap And Rollback
 

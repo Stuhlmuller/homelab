@@ -207,8 +207,9 @@ reads have at most three attempts. Before each retry, the
 publisher requires a fresh strict-TLS/401 registry challenge. The protected
 public mirror uses direct Tailscale HTTPS and retries a failed connection
 up to twice after one- and two-second delays. TLS errors and unexpected HTTP
-responses still stop immediately. Legacy private-publication callers retain
-their Kubernetes port-forward lifecycle until their separate cutover.
+responses still stop immediately. Private image publishers reach Kubernetes through the scoped Tailscale
+apply identity. They keep the Kubernetes port-forward and the existing
+signing Job.
 The publisher retains completed content in one temporary OCI directory and
 forces a recursive check of nested manifests and blobs on each attempt.
 HTTP 4xx, auth, missing-content, and digest failures still stop immediately;
@@ -581,7 +582,7 @@ publication bundle. Rollout still requires a clean checkout of exact current `ma
 
 Talos nodes do not join the tailnet. Before moving Harbor's public DNS to the
 mesh, apply the separate
-[`harbor-registry-host.yaml`](../.talos/patches/harbor-registry-host.yaml) through
+[`harbor-registry-host.yaml`](../clusters/homelab/talos/patches/harbor-registry-host.yaml) through
 the existing helper's `--registry-host-only` mode. This maps only
 `harbor.stinkyboi.com` to the dedicated `traefik/traefik-registry` ClusterIP
 `10.96.0.50:443`. That address is explicitly reserved in the `10.96.0.0/12`

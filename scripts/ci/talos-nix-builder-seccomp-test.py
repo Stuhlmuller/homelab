@@ -24,7 +24,7 @@ class ProfileTests(unittest.TestCase):
             "sysctls": {"user.max_user_namespaces": "0"}}, "cluster": {"name": "fixture"}}]
 
     def test_profile_changes_only_pivot_root_from_captured_runtime(self):
-        declaration = json.loads((ROOT / ".talos/patches/nix-builder-seccomp.yaml").read_text())
+        declaration = json.loads((ROOT / "clusters/homelab/talos/patches/nix-builder-seccomp.yaml").read_text())
         entries = declaration["machine"]["seccompProfiles"]
         self.assertEqual(len(entries), 1)
         self.assertEqual(entries[0]["name"], module.NAME)
@@ -96,7 +96,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_media_profile_tampering_fails_before_live_config_reads(self):
         args = argparse.Namespace(execute=False, rollback=False, profile="media-postgres", node="10.1.0.201")
-        declaration = json.loads((ROOT / ".talos/patches/media-postgres-seccomp.yaml").read_text())
+        declaration = json.loads((ROOT / "clusters/homelab/talos/patches/media-postgres-seccomp.yaml").read_text())
         value = declaration["machine"]["seccompProfiles"][0]["value"]
         canonical = json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
         self.assertEqual(hashlib.sha256(canonical).hexdigest(), module.MEDIA_PROFILE_SHA256)

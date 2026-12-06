@@ -7,11 +7,16 @@ resources:
   - headless-service.yaml
   - authorizationpolicy.yaml
   - statefulset.yaml
+  - ../route-config
+patches:
+  - target:
+      kind: ConfigMap
+      name: traefik-routes
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: traefik-sidecar-canary-routes
 configMapGenerator:
-  - name: traefik-sidecar-canary-routes
-    files:
-      - routes.yaml
-      - tls.yaml
   - name: traefik-sidecar-canary-start
     files:
       - activate.sh

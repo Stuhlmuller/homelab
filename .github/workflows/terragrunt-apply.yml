@@ -38,7 +38,6 @@ permissions: {}
 
 env:
   AWS_REGION: us-east-1
-  KUBE_API_SERVER_URL: https://kubernetes-api-ci.stinkyboi.com
 
 jobs:
   static-policy:
@@ -101,12 +100,33 @@ jobs:
           enable_kvm: false
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Join Tailnet as Terragrunt Apply
+        uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
+          audience: https://github.com/Stuhlmuller/homelab/tailscale/apply
+          tags: tag:homelab-ci-apply
+          version: 1.102.3
+          sha256sum: 36ddd9b51be57ffc2990cf76323cfa13643bfbb1b8a969f6183fa164741cdef5
+          use-cache: 'false'
+          log-mode: quiet
+          args: --accept-dns=false
+
+      - name: Scope Tailnet Routing and DNS
+        run: |
+          set -euo pipefail
+          sudo tailscale lock status --json | jq -e '.Enabled == false or .NodeKeySigned == true' >/dev/null
+          # The pinned action sets --accept-routes itself during enrollment.
+          sudo tailscale set --accept-routes=false
+          sudo resolvectl dns tailscale0 100.100.100.100
+          sudo resolvectl domain tailscale0 '~tail67beb.ts.net'
+          sudo resolvectl default-route tailscale0 false
+
       - name: Configure Kubernetes Credentials
-        env:
-          OCTELIUM_AUTH_TOKEN: ${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}
         run: |
           umask 077
-          nix develop --command bash scripts/ci/install-kubeconfig.sh >/dev/null 2>&1
+          nix develop --command bash scripts/ci/install-kubeconfig.sh --tailscale >/dev/null 2>&1
+          nix develop --command python3 -I scripts/ci/tailscale-access-check.py apply
           nix develop --command kubectl --request-timeout=15s version >/dev/null 2>&1
 
       - name: Configure AWS Credentials
@@ -126,4 +146,14 @@ jobs:
           ARM_USE_CLI: "false"
           ARM_USE_MSI: "false"
           ARM_TENANT_ID: ${{ secrets.AZUREAD_TENANT_ID }}
-        run: nix develop --command bash scripts/ci/terragrunt-apply.sh >/dev/null 2>&1
+        run: |
+          umask 077
+          private_log="$(mktemp)"
+          trap 'rm -f "$private_log"' EXIT
+          if ! nix develop --command bash scripts/ci/terragrunt-apply.sh >"$private_log" 2>&1; then
+            if [[ "$(sha256sum scripts/ci/terragrunt-plan-stage.sh 2>/dev/null | cut -d' ' -f1)" == 'a6fe47896f25001ebe6029d162e8ff4fae443d88954f061010be2eacb2d7292a' ]]; then
+              bash scripts/ci/terragrunt-plan-stage.sh apply <"$private_log"
+            fi
+            echo "::error::Terragrunt apply failed; private diagnostics withheld."
+            exit 1
+          fi

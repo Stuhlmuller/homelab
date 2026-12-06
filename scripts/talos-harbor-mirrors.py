@@ -600,9 +600,9 @@ def reconcile(node, execute, expected, rollback, talosconfig=None, registry_host
         return talos_boot(client) if rollback else ready(node)
 
     boot = check_boot()
-    patch = ROOT / (".talos/patches/harbor-registry-host.yaml" if registry_host_only else
-                    ".talos/patches/harbor-mirrors-rollback.yaml" if rollback else
-                    ".talos/patches/harbor-mirrors.yaml")
+    patch = ROOT / ("clusters/homelab/talos/patches/harbor-registry-host.yaml" if registry_host_only else
+                    "clusters/homelab/talos/patches/harbor-mirrors-rollback.yaml" if rollback else
+                    "clusters/homelab/talos/patches/harbor-mirrors.yaml")
     declaration = documents(patch)[0]["machine"]
     wanted = declaration["network"]["extraHostEntries"] if registry_host_only else declaration["registries"]["mirrors"]
     with tempfile.TemporaryDirectory(prefix="talos-harbor-") as temporary:

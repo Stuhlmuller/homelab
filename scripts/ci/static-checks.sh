@@ -69,6 +69,7 @@ python3 -I scripts/ci/codex-cloud-signer-test.py
 python3 -I scripts/ci/codex-cloud-signer-manifest-test.py
 python3 -I scripts/ci/tailnet-dns-chart-test.py
 python3 -I scripts/ci/tailnet-dns-test.py
+python3 -I scripts/ci/public-tunnel-connector-test.py
 python3 -I scripts/ci/platform-maintenance-test.py
 python3 -I scripts/ci/platform-maintenance-stage-test.py
 python3 -I scripts/ci/platform-maintenance-credentials-test.py
@@ -90,8 +91,10 @@ if [[ "${GITHUB_EVENT_NAME:-}" == pull_request ]]; then
   argocd_changes="$(git diff --name-only origin/main...HEAD -- \
     IaC/terragrunt-catalog/units/bootstrap/argocd \
     clusters/homelab/argocd/self-management \
-    scripts/ci/argocd-root-registration-test.py)"
+    scripts/ci/argocd-root-registration-test.py \
+    scripts/ci/argocd-root-registration-readiness-test.py)"
   if [[ -n "$argocd_changes" ]]; then
+    python3 -I scripts/ci/argocd-root-registration-readiness-test.py
     python3 -I scripts/ci/argocd-root-registration-test.py
   fi
 fi
@@ -124,6 +127,10 @@ for parameter in \
   '/homelab/deluge/vpn/wireguard-private-key' \
   '/homelab/deluge/vpn/wireguard-public-key' \
   '/homelab/octelium/cloudflare-zone-settings-token' \
+  '/homelab/octelium/client-auth-token' \
+  '/homelab/octelium/postgres-password' \
+  '/homelab/octelium/redis-password' \
+  '/homelab/cordium/agent-auth-token' \
   '/homelab/argocd-image-updater/github-app/id' \
   '/homelab/argocd-image-updater/github-app/installation-id' \
   '/homelab/argocd-image-updater/github-app/private-key' \
@@ -136,7 +143,7 @@ for parameter in \
       found && /^    }$/ { exit }
     ' IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
   )"
-  rg -Fq 'reader_access = false' <<<"$parameter_block"
+  rg -q '^[[:space:]]*reader_access[[:space:]]*=[[:space:]]*false$' <<<"$parameter_block"
 done
 (
   cd IaC/homelab/us-west-2/operator/github-actions-role-policy
@@ -374,14 +381,6 @@ elif [[ "${CI:-}" == "true" ]]; then
 else
   echo "::warning::checkov is not available in this local shell; GitHub Actions still enforces Checkov on Linux."
 fi
-echo "::endgroup::"
-
-echo "::group::Octelium resource-store backup helper checksums"
-(
-  backup_helper_checks="$(yq -er '.jobs.backup.steps[] | select(.name == "Verify Reviewed Backup Helpers") | .run' \
-    .github/workflows/octelium-rscstore-backup.yml)"
-  bash -e -o pipefail <<<"$backup_helper_checks"
-)
 echo "::endgroup::"
 
 if [[ "${GITHUB_ACTIONS:-}" != true ]]; then

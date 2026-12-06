@@ -27,8 +27,6 @@ class HarborPublicationGates(unittest.TestCase):
         shutil.copyfile(ROOT / "scripts/ci/harbor-publish.sh", self.root / "scripts/ci/harbor-publish.sh")
         shutil.copyfile(ROOT / "scripts/ci/harbor-publication-source.sh",
                         self.root / "scripts/ci/harbor-publication-source.sh")
-        shutil.copyfile(ROOT / "scripts/ci/cordium-publication-source.sh",
-                        self.root / "scripts/ci/cordium-publication-source.sh")
         shutil.copyfile(ROOT / "clusters/homelab/apps/harbor/signing-job.yaml",
                         self.root / "clusters/homelab/apps/harbor/signing-job.yaml")
         (self.root / "scripts/config/harbor-signing.json").write_text(json.dumps({
@@ -88,7 +86,7 @@ class HarborPublicationGates(unittest.TestCase):
         script.write_text("#!/bin/sh\n" + body)
         script.chmod(0o700)
 
-    def run_helper(self, mode="publish", *, tailnet=False):
+    def run_helper(self, mode="publish", *, tailnet=False, tailnet_kubernetes=False):
         (self.root / "scripts/config/harbor-images.json").write_text(json.dumps(self.mirror_manifest))
         fleet_manifest_path = self.root / "scripts/config/harbor-fleet-images.json"
         if self.fleet_mirror_manifest is None:
@@ -198,8 +196,13 @@ class HarborPublicationGates(unittest.TestCase):
             canary_path.unlink(missing_ok=True)
         else:
             canary_path.write_text(json.dumps(self.canary_mirror_manifest))
+        args = ["bash", str(self.root / "scripts/ci/harbor-publish.sh"), mode]
+        if tailnet:
+            args.append("--tailscale")
+        if tailnet_kubernetes:
+            args.append("--tailscale-kubernetes")
         result = subprocess.run(
-            ["bash", str(self.root / "scripts/ci/harbor-publish.sh"), mode] + (["--tailscale"] if tailnet else []),
+            args,
             cwd=self.root,
             env=self.env,
             capture_output=True,
@@ -224,7 +227,7 @@ class HarborPublicationGates(unittest.TestCase):
     def transport_mocks(self, failure=None, mirror=False, resume=False, oci_index=False,
                         missing_error="manifest unknown", registries=("docker.io", "quay.io"),
                         source_error="toomanyrequests", destination_error="502 Bad Gateway",
-                        core=False, cordium=False, enterprise=False,
+                        core=False, enterprise=False,
                         forward_start_delay=0, canary=False, home_assistant=False, mirror_names=None, deluge=False):
         """Replace service clients and runner sudo; never modify real host routing."""
         manifests = {}
@@ -233,11 +236,6 @@ class HarborPublicationGates(unittest.TestCase):
             names = mirror_names
         if canary:
             names = ["busybox"]
-        if cordium:
-            names = ["homelab-cordium-runner", "homelab-cordium-controller"]
-            self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/cordium-runner-publish.yml@refs/heads/main"
-            self.executable("git", f'if [ "$1" = ls-remote ]; then printf "%s\\trefs/heads/main\\n" {SHA}; '
-                            f'else printf "%s\\n" {SHA}; fi\n')
         if deluge:
             names = ["homelab-deluge-vpn"]
             self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/deluge-vpn-image.yml@refs/heads/main"
@@ -2603,17 +2601,6 @@ fi
                     self.assertEqual(self.calls_for("cosign"), [])
                 self.assert_cleaned()
 
-    def test_cordium_publication_uses_only_fixed_pair_and_signed_outputs(self):
-        self.transport_mocks(cordium=True)
-        result = self.run_helper(mode="publish-cordium")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        output = (self.root / "outputs").read_text()
-        self.assertIn("runner=harbor.stinkyboi.com/homelab/homelab-cordium-runner:", output)
-        self.assertIn("controller=harbor.stinkyboi.com/homelab/homelab-cordium-controller:", output)
-        self.assertNotIn("homelab-nofx", output)
-        self.assertEqual(len(self.calls_for("cosign")), 2)
-        self.assert_cleaned()
-
     def test_deluge_publication_uses_only_the_signed_runtime_digest(self):
         self.transport_mocks(deluge=True)
         result = self.run_helper(mode="publish-deluge-vpn")
@@ -2630,25 +2617,6 @@ fi
         self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/deluge-vpn-image.yml@refs/heads/main"
         self.env["GITHUB_EVENT_NAME"] = "push"
         self.rejected(mode="publish-deluge-vpn")
-
-    def test_cordium_push_cannot_reach_credentials_or_publication(self):
-        self.env["GITHUB_EVENT_NAME"] = "push"
-        self.rejected(mode="publish-cordium")
-
-    def test_cordium_publication_rejects_a_different_workflow(self):
-        self.transport_mocks(cordium=True)
-        self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/harbor-mirror.yml@refs/heads/main"
-        result = self.rejected(mode="publish-cordium")
-        self.assertIn("Invalid Cordium publication dispatch context", result.stderr)
-
-    def test_cordium_digest_or_signing_failure_withholds_success(self):
-        for failure in ("digest", "pull", "pull-digest", "sign", "verify"):
-            self.transport_mocks(cordium=True, failure=failure)
-            result = self.run_helper(mode="publish-cordium")
-            self.assertNotEqual(result.returncode, 0)
-            self.assertFalse((self.root / "outputs").exists())
-            self.assert_cleaned()
-            (self.root / "published-images.json").unlink(missing_ok=True)
 
     def test_signing_failure_withholds_success_and_cleans(self):
         for failure in ("sign", "verify", "signer-owner"):
@@ -2739,6 +2707,23 @@ PYMOCK
         self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/unrelated.yml@refs/heads/main"
         self.assertNotEqual(self.run_helper("mirror", tailnet=True).returncode, 0)
         self.assertEqual(self.calls_for("aws"), [])
+
+    def test_private_publisher_requires_scoped_tailnet_kubernetes_identity(self):
+        self.transport_mocks(deluge=True)
+        del self.env["OCTELIUM_AUTH_TOKEN"]
+        del self.env["KUBE_API_SERVER_URL"]
+        verify = self.root / "scripts/ci/tailscale-access-check.py"
+        verify.write_text("import sys\nraise SystemExit(32)\n")
+        result = self.run_helper("publish-deluge-vpn", tailnet_kubernetes=True)
+        self.assertEqual(result.returncode, 32, result.stderr)
+        self.assertFalse(self.calls_for("aws"))
+        self.assert_cleaned()
+
+        verify.write_text("import sys\nassert sys.argv[1:] == ['apply']\n")
+        result = self.run_helper("publish-deluge-vpn", tailnet_kubernetes=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.calls_for("aws"))
+        self.assert_cleaned()
 
     def test_kubeconfig_failure_cleans_partial_credentials(self):
         self.transport_mocks(failure="kubeconfig")
@@ -2917,6 +2902,15 @@ class MirrorProjectQueue(unittest.TestCase):
             private = [job["concurrency"]["group"] for job in jobs.values() if "concurrency" in job]
             self.assertIn("harbor-packages-production", private)
             self.assertTrue({canary_group, ordinary_group}.isdisjoint(private))
+
+    def test_core_ecr_bootstrap_does_not_require_tailnet(self):
+        workflow = json.loads(subprocess.check_output([
+            "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-core-images.yml"),
+        ], text=True))
+        steps = {step["name"]: step for step in workflow["jobs"]["publish"]["steps"]}
+        for name in ("Join Tailnet for Harbor Publication", "Scope Tailnet Routing and DNS"):
+            self.assertEqual(steps[name]["if"], "${{ !inputs.bootstrap_registry }}")
+        self.assertEqual(steps["Configure Bootstrap Registry Credentials"]["if"], "inputs.bootstrap_registry")
 
     def test_complete_matrix_is_required_for_workflow_success(self):
         workflow = json.loads(subprocess.check_output([
@@ -3110,47 +3104,6 @@ class PublicationSourceFixture(unittest.TestCase):
         target.write_text(contents)
         self.git(self.main, "add", "--", path)
         self.git(self.main, "commit", "-m", "update " + path)
-
-class CordiumPublicationSource(PublicationSourceFixture):
-    def setUp(self):
-        super().setUp()
-        self.commit("flake.lock", "pinned source")
-        self.check_out("cordium-runner-publish.yml")
-
-    def verify(self):
-        return subprocess.run(["bash", str(ROOT / "scripts/ci/cordium-publication-source.sh")],
-                              cwd=self.checkout, env=self.env, capture_output=True, text=True, timeout=10)
-
-    def test_same_commit_and_prose_only_descendant_keep_original_checkout(self):
-        result = self.verify()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.commit("docs/guide.md", "updated prose")
-        self.commit("openwiki/runbooks/guide.md", "updated runbook")
-        result = self.verify()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.git(self.checkout, "rev-parse", "HEAD").strip(), self.sha)
-
-    def test_publication_inputs_and_non_prose_docs_fail_closed(self):
-        self.commit("docs/example.yaml", "modified configuration")
-        result = self.verify()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("publication inputs changed", result.stderr)
-        self.git(self.main, "reset", "--hard", self.sha)
-        self.commit("flake.lock", "different inputs")
-        result = self.verify()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("publication inputs changed", result.stderr)
-
-    def test_rewritten_main_and_wrong_dispatch_are_rejected(self):
-        self.git(self.main, "checkout", "--orphan", "rewritten")
-        self.commit("README.md", "new branch")
-        self.git(self.main, "branch", "-M", "main")
-        result = self.verify()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("no longer an ancestor", result.stderr)
-        self.env["EXPECTED_SHA"] = "0" * 40
-        self.assertIn("Invalid Cordium publication dispatch context", self.verify().stderr)
-
 
 class HarborPublicationSource(PublicationSourceFixture):
     def setUp(self):

@@ -5,7 +5,29 @@ utilities were established. Keep Octelium routes, Cloudflare Tunnel, callback
 URLs, native catalog, and macOS carrier until their separate replacement gates
 pass. Fleet has no Funnel route; its application hostname uses private mesh DNS.
 
-## Current tailnet DNS cutover
+## Octelium native ingress retirement
+
+The [protected Terragrunt reconciliation](https://github.com/Stuhlmuller/homelab/actions/runs/47082061715)
+removed the dedicated Istio API gateway after its consumers moved to the
+Tailnet. Traefik and the private resolvers withdrew the Octelium and Cordium
+control names. The OpenClaw Enterprise Agent wildcard and Harbor registry kept
+their existing backends.
+
+The DNS reconciliation in [#2350](https://github.com/Stuhlmuller/homelab/pull/2350)
+removed the apex A record for private Traefik and four legacy CNAMEs. These
+were `octelium-transport.stinkyboi.com`, `kubernetes-api-ci.stinkyboi.com`,
+`octelium-api.octelium.stinkyboi.com`, and `portal.octelium.stinkyboi.com`.
+Both authoritative nameservers and two public recursive resolvers confirmed
+the five address records were gone after the 300-second TTL. Apex MX and TXT
+and the shared public records were preserved.
+
+The [shared public connector](../public-tunnel/README.md) serves the retained
+routes. The legacy `octelium-public` Application keeps only its namespace
+while its registration dependencies are removed. The fixed native-record
+write mode is retired. The 26-name private-app retirement scope remains
+available for its existing reconciliation procedure.
+
+## Initial tailnet DNS cutover
 
 The separate [tailnet resolver](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/tailnet-dns/README.md) serves all
 30 current approved names, including `stinkyboi.com`; Traefik retains HTTPS and host

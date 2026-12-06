@@ -20,7 +20,7 @@ def documents(name):
 
 class Routes(unittest.TestCase):
     def test_tunnel_exposes_only_federation(self):
-        configmap = ROOT / "clusters/homelab/apps/octelium-public/configmap.yaml"
+        configmap = ROOT / "clusters/homelab/apps/public-tunnel/configmap.yaml"
         config = subprocess.check_output(["yq", "-r", '.data["config.yaml"]', str(configmap)], text=True)
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "config.yaml"

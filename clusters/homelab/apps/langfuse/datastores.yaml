@@ -180,6 +180,8 @@ spec:
         app.kubernetes.io/instance: langfuse
         app.kubernetes.io/component: valkey
     spec:
+      nodeSelector:
+        kubernetes.io/hostname: acer
       automountServiceAccountToken: false
       securityContext:
         fsGroup: 65534
@@ -217,7 +219,7 @@ spec:
           resources:
             requests:
               cpu: 100m
-              memory: 256Mi
+              memory: 80Mi
             limits:
               cpu: 500m
               memory: 512Mi

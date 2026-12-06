@@ -6,7 +6,6 @@ import hashlib
 import ipaddress
 import json
 import os
-import re
 import runpy
 import shutil
 import subprocess
@@ -23,12 +22,6 @@ SHA = "a" * 40
 
 
 class PlatformStageTests(unittest.TestCase):
-    def test_workflow_pins_current_stage_script(self):
-        workflow = (ROOT / ".github/workflows/platform-maintenance.yml").read_text()
-        script = re.escape(STAGE.relative_to(ROOT).as_posix())
-        pins = re.findall(rf"sha256sum --check --status <<<'([0-9a-f]{{64}})  {script}'", workflow)
-        self.assertEqual(pins, [hashlib.sha256(STAGE.read_bytes()).hexdigest()])
-
     def test_offline_validation_reuse_is_bound_to_main_push_job_and_attempt(self):
         verifier = ROOT / "scripts/ci/reuse-main-offline-validation.sh"
         dispatch_checks = subprocess.check_output([
@@ -149,6 +142,30 @@ class PlatformStageTests(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertTrue(external)
 
+    def test_protected_cilium_workflow_enforces_the_reviewed_dispatch(self):
+        workflow = ROOT / ".github/workflows/cilium-migration-check.yml"
+        command = ["conftest", "test", "--policy", "policy", "--no-color"]
+        subprocess.run([*command, workflow], cwd=ROOT, check=True, capture_output=True, text=True)
+
+        source = workflow.read_text()
+        cases = (
+            ("unprotected event", "github.event_name == 'workflow_dispatch'", "github.event_name == 'pull_request'"),
+            ("missing source checks", "needs: preflight-checks", "needs: []"),
+            ("mutable stage", "RUN_STAGE: cilium-route-preflight", "RUN_STAGE: cilium-evacuate-worker"),
+            ("wrong Tailnet identity", "tags: tag:homelab-ci-apply", "tags: tag:homelab-ci-plan"),
+            ("unscoped subnet routes", "sudo tailscale set --accept-routes=false",
+             "sudo tailscale set --accept-routes=true"),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            candidate = Path(directory) / workflow.name
+            for label, before, after in cases:
+                with self.subTest(case=label):
+                    self.assertIn(before, source)
+                    candidate.write_text(source.replace(before, after))
+                    result = subprocess.run([*command, candidate], cwd=ROOT, capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                    self.assertIn("Cilium route preflight requires the exact reviewed", result.stdout)
+
     def test_cilium_route_preflight_reaches_read_only_entry_before_activation(self):
         result, external = self.run_stage("cilium-route-preflight")
         self.assertNotEqual(result.returncode, 0)
@@ -158,6 +175,8 @@ class PlatformStageTests(unittest.TestCase):
         self.assertIn('read_talos_routes "$node" "$address"', body)
         self.assertIn("get routes -o json", helper)
         self.assertIn("cilium-route-preflight.py", body)
+        self.assertIn('endpoint="$(jq -er .expectedStart.nodes.acer.address "$config")"', body)
+        self.assertNotIn("protectedTalosEndpoint", body)
         self.assertNotRegex(body + helper, r"kubectl\s+(apply|patch|delete|drain)|talosctl.*(reboot|apply-config)")
 
     def test_cilium_route_preflight_rejects_overlap_and_missing_nodes(self):
@@ -256,7 +275,7 @@ cleanup() { touch "$work/cleaned"; }
     def test_cilium_route_preflight_identifies_inventory_failure_without_recording_stderr(self):
         source = STAGE.read_text()
         functions = []
-        for start in ("connect_talos() {", "finish_cilium_preflight() {"):
+        for start in ("connect_cilium_preflight() {", "finish_cilium_preflight() {"):
             functions.append(start + source.split(start, 1)[1].split("\n}\n", 1)[0] + "\n}")
         body = source.split("  cilium-route-preflight)\n", 1)[1].split("    ;;", 1)[0]
         fixture = """
@@ -268,11 +287,11 @@ fixture_phase="$3"
 stage=cilium-route-preflight
 GITHUB_RUN_ATTEMPT=1
 GITHUB_RUN_ID=123
-unset OCTELIUM_AUTH_TOKEN OCE_OCTELIUM_CLIENT_AUTH_TOKEN OCE_TALOSCONFIG_B64
+unset OCE_TALOSCONFIG_B64
 retain_result() { cat "$1"; }
 cleanup() { :; }
 if [[ "$fixture_phase" != transport-inputs ]]; then
-  connect_talos() { :; }
+  connect_cilium_preflight() { :; }
 fi
 kubectl() {
   case "$*" in
@@ -296,6 +315,33 @@ kubectl() {
                 self.assertEqual((receipt["phase"], receipt["exitCode"], receipt["detail"]),
                                  (phase, status, ""))
 
+    def test_cilium_preflight_verifies_kubernetes_before_accepting_subnet_route(self):
+        start = "connect_cilium_preflight() {"
+        helper = start + STAGE.read_text().split(start, 1)[1].split("\n}\n", 1)[0] + "\n}"
+        fixture = """
+set -euo pipefail
+work="$1"
+identity_status="$2"
+OCE_TALOSCONFIG_B64=Zml4dHVyZQ==
+bash() { [[ "$*" == "scripts/ci/install-kubeconfig.sh --tailscale" ]]; }
+python3() {
+  [[ "$*" == "-I scripts/ci/tailscale-access-check.py apply" ]]
+  printf '%s\\n' identity
+  return "$identity_status"
+}
+enable_cilium_gateway_route() { printf '%s\\n' route; }
+connect_cilium_preflight
+"""
+        for status, trace in ((0, ["identity", "route"]), (27, ["identity"])):
+            with self.subTest(status=status), tempfile.TemporaryDirectory() as directory:
+                result = subprocess.run(
+                    ["bash", "-c", helper + "\n" + fixture, "test", directory, str(status)],
+                    capture_output=True, text=True, check=False, timeout=10,
+                )
+                self.assertEqual(result.returncode, status, result.stderr)
+                self.assertEqual(result.stdout.splitlines(), trace)
+                self.assertEqual((Path(directory) / "talosconfig").exists(), status == 0)
+
     def test_native_gateway_subnet_is_limited_to_reviewed_router_and_routes(self):
         source = STAGE.read_text()
         helper = "enable_cilium_gateway_route() {" + source.split("enable_cilium_gateway_route() {", 1)[1].split("\n}\n", 1)[0] + "\n}"
@@ -305,7 +351,8 @@ RUNNER_TEMP="$1"
 work="$1"
 config="$2"
 sudo() {
-  shift 2
+  [[ "$1" == tailscale ]]
+  shift
   echo "$1" >>"$RUNNER_TEMP/trace"
   case "$1" in
     status) cat "$RUNNER_TEMP/status.json";;
@@ -346,7 +393,8 @@ enable_cilium_gateway_route
                 self.assertEqual(result.returncode == 0, expected, result.stderr)
                 trace = (Path(tmp) / "trace").read_text().splitlines()
                 if expected:
-                    self.assertEqual(trace, ["status", "ping", "set", "route 10.1.0.200", "route 10.1.0.201"])
+                    self.assertEqual(trace, ["status", "ping", "set", "route 10.1.0.199", "route 10.1.0.200",
+                                             "route 10.1.0.201", "route 10.1.0.202"])
                 elif name != "wrong device":
                     self.assertNotIn("set", trace)
                 diagnostic = Path(tmp) / "cilium-route-check.log"
@@ -366,7 +414,6 @@ enable_cilium_gateway_route
                     })
                 else:
                     self.assertFalse(diagnostic.exists())
-        self.assertIn('if [[ "$stage" == cilium-route-preflight ]]; then\n      enable_cilium_gateway_route', source)
 
     def test_talos_route_read_preserves_exit_code_and_redacts_transport_errors(self):
         source = STAGE.read_text()
@@ -572,22 +619,10 @@ aws() {
 
     def test_ownership_stages_only_dispatch_protected_source(self):
         source = STAGE.read_text()
-        workflow = (ROOT / ".github/workflows/platform-maintenance.yml").read_text()
         self.assertIn('python3 -I scripts/network-policy-ownership.py capture', source)
         self.assertIn('python3 -I scripts/network-policy-ownership.py approve', source)
-        for value in ("qualification_run_id", "evidence_source_sha", "capture_run_id",
-                      "reviewed_snapshot_sha256"):
-            self.assertIn(value + ":", workflow)
         self.assertIn('--evidence-source-sha "${EVIDENCE_SOURCE_SHA:-}"', source)
-        self.assertIn("environment:\n      name: homelab-production", workflow)
         self.assertIn("--reviewed-snapshot-sha256", source)
-        self.assertEqual(workflow.count('test "$GITHUB_ACTOR_ID" = 57728706'), 2)
-        self.assertEqual(workflow.count('test "$GITHUB_RUN_ATTEMPT" = 1'), 2)
-        self.assertLess(workflow.index('test "$GITHUB_ACTOR_ID" = 57728706'),
-                        workflow.index("Configure AWS Credentials"))
-        maintenance_checkout = workflow.split("  maintenance:\n", 1)[1].split(
-            "      - name: Check Out Repository\n", 1)[1].split("      - name: Install Nix\n", 1)[0]
-        self.assertIn("fetch-depth: 0", maintenance_checkout)
 
 
 if __name__ == "__main__":

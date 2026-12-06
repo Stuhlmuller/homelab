@@ -33,7 +33,7 @@ run "scopes_octelium_rscstore_publisher" {
       aws_iam_role.publisher.name == "homelab-octelium-rscstore-backup" &&
       aws_iam_role.publisher.max_session_duration == 3600 &&
       jsondecode(aws_iam_role.publisher.assume_role_policy).Statement == [{
-        Effect    = "Allow"
+        Effect    = "Deny"
         Action    = "sts:AssumeRoleWithWebIdentity"
         Principal = { Federated = "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com" }
         Condition = { StringEquals = {
@@ -42,12 +42,11 @@ run "scopes_octelium_rscstore_publisher" {
         } }
       }]
     )
-    error_message = "Only the dedicated homelab Octelium environment may assume the publisher."
+    error_message = "The retired publisher must deny the former GitHub OIDC environment subject."
   }
 
   assert {
     condition = (
-      jsondecode(aws_iam_role_policy.publisher.policy) == jsondecode(aws_iam_policy.publisher_boundary.policy) &&
       jsondecode(aws_iam_policy.publisher_boundary.policy).Statement == [
         {
           Sid      = "InspectBackupBucket"

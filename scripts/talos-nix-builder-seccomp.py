@@ -144,7 +144,7 @@ def reconcile(args):
             if any(context.get("seccompProfile", {}).get("localhostProfile") == "profiles/" + name
                    for context in contexts):
                 raise RuntimeError("Revert workload selection before removing the profile")
-    wanted = operator.documents(ROOT / f".talos/patches/{args.profile}-seccomp.yaml")[0]["machine"]["seccompProfiles"]
+    wanted = operator.documents(ROOT / f"clusters/homelab/talos/patches/{args.profile}-seccomp.yaml")[0]["machine"]["seccompProfiles"]
     if len(wanted) != 1 or wanted[0]["name"] != name or wanted[0]["value"]["defaultAction"] != "SCMP_ACT_ERRNO":
         raise RuntimeError("Unexpected profile declaration")
     wanted = wanted[0]

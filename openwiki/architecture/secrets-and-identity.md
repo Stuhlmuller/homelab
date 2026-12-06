@@ -10,12 +10,6 @@ sources:
     resource: repo://.github/workflows/mastodon-smtp-credential.yml
   - id: openwiki-source-664c834cf8c51093d63fbef4
     resource: repo://.github/workflows/openclaw-enterprise-model-credential.yml
-  - id: openwiki-source-02c6601e3ee1ac6a7a26e042
-    resource: repo://.github/workflows/openclaw-enterprise-operations.yml
-  - id: openwiki-source-f85a2f83ac2451fd051bfc74
-    resource: repo://.github/workflows/platform-maintenance.yml
-  - id: openwiki-source-3065a4fecdc69ba955866da5
-    resource: repo://clusters/homelab/apps/cordium/runner-credentials.yaml
   - id: openwiki-source-62b4804f94bc9a36375f5db0
     resource: repo://clusters/homelab/apps/external-secrets/cluster-secret-store.yaml
   - id: openwiki-source-58caddf8069d72479935ea1e
@@ -136,6 +130,18 @@ The ordinary GitHub deployment role retains no authority to create these IAM
 identities; an existing federated administrator applies the operator unit.
 
 ## Boundary
+
+After foreground deletion of the Octelium client, native, and storage
+Applications, their three namespaces lose Argo CD destination access and use
+of the shared SSM ClusterSecretStore. The legacy public registration keeps
+its existing project destination while Mastodon still declares it as a
+dependency. The public connector and Cordium runner retain their namespace
+access. The SSM parameters and backup objects stay in their existing stores.
+
+The SSM reader module reserves the previous policy positions of the four
+retired Octelium and Cordium grants. Revocation removes their ARNs while
+keeping active readers assigned to the same policies during apply. See the
+[SSM reader policy notes](../../docs/secrets-aws-ssm.md).
 
 This public repo may commit secret references, ExternalSecret names, SSM
 parameter paths, non-secret defaults, encrypted material, and templates. It must
@@ -302,10 +308,7 @@ Secret has no installation ID. The source-only
 [`bind-installation.py`](../../scripts/openclaw-enterprise-bind-installation.py)
 attests both Ready controller Pods and the returned `GET /installation` ID,
 then patches only the Secret annotation with UID/resource-version guards and
-readback. A fixed [protected binding lane](../../.github/workflows/openclaw-enterprise-operations.yml)
-rechecks exact current `main` and pins the reviewed binder, but the hosted runner
-has no declared delivery for the owner-controlled 0600 bootstrap service-key file.
-No binding run or live readback has occurred; activation remains blocked.
+readback. The standalone binding workflow has been retired.
 SSM-backed model, database, auth, and gateway credentials remain separate from
 these startup bytes.
 
@@ -545,12 +548,15 @@ homelab-octelium-public`. This retained tunnel supports legacy callers only
   through their fixed helpers, preserving credentials and requiring fresh signed
   delivery receipts. Native carrier and CI secrets remain until separate
   acceptance. Token values never enter git or workflow output.
-  Octelium portal login uses Microsoft Entra OIDC. The Entra application is
-  managed by `IaC/homelab/us-west-2/apps/octelium/azuread` and writes generated
-  client material to `/homelab/octelium/entra/*`; these values are copied into
-  the Octelium native Secret `entra-oidc-client-secret` and IdentityProvider
-  `entra` by `scripts/octelium-entra-oidc.sh`. HUMAN user Entra identifiers are
-  runtime mappings and must not be committed to the public repo.
+  The [shared public connector](../../clusters/homelab/apps/public-tunnel/README.md)
+  stages its own SSM credential pair under `/homelab/public-tunnel/`. The
+  protected targeted Terragrunt apply copies the existing tunnel identity
+  through ephemeral reads and write-only SecureStrings. Its ExternalSecret
+  reads the new paths while the legacy connector continues using the originals.
+  Octelium portal login previously used Microsoft Entra OIDC. Its existing
+  `IaC/homelab/us-west-2/apps/octelium/azuread` unit retires the dedicated
+  application and password after native retirement. Four SecureString
+  parameters keep their state addresses and values for retention.
   GitHub Actions uses a separate Octelium workload credential for User
   `homelab-ci`, Policy `homelab-ci-kubernetes-api-access`, and Service
   `kubernetes-api-ci`. Store the credential only as GitHub environment
@@ -634,6 +640,10 @@ homelab-octelium-public`. This retained tunnel supports legacy callers only
   `octelium-storage-auth`; `scripts/octelium-cluster-bootstrap.sh` reads those
   Kubernetes Secret values into a temporary `octops init` bootstrap file that is
   never committed.
+  After Cordium and Octelium runtime retirement, the existing parameter-reader
+  policy drops the Cordium agent token, Octelium connector token and both
+  datastore passwords. The parameters remain in encrypted state for authorized
+  recovery. Cloudflare Tunnel and Bazel cache keep separate active grants.
   Octelium Enterprise license material, if required for commercial or
   production use, also stays outside git; add only a safe SSM or
   ExternalSecret contract in a future change if the package needs one.
@@ -782,29 +792,11 @@ homelab-octelium-public`. This retained tunnel supports legacy callers only
 
 ## Dedicated Cordium CI assertion
 
-The staged runner controller uses a separate `cordium-runners` namespace and
-ExternalSecret for its GitHub App private key and Cordium auth token. Protected
-exact-main intake writes only the two fixed SSM references. The controller
-copies projected values into private files before each queue cycle; the App
-key never enters a runner Workspace. Namespace RBAC can manage per-runner
-NetworkPolicies and inspect named enforcer and workload state, but cannot read
-Kubernetes Secrets or mutate workloads. Registration and the controller
-Deployment remain disabled pending identity, isolation, publication, and
-cold-pull acceptance. See the [runner contract](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/builds/cordium-runner/README.md).
-
-`homelab-cordium-ci-oidc` accepts GitHub assertions only for the exact repository,
-owner, main workflow, audience, and dispatch event. `homelab-cordium-ci` is a
-separate workload identity with bounded sessions and workspace lifecycle/exec
-permissions; bootstrap management credentials are not shared. A catch-all
-post-authentication denial and priority -4 method denial close upstream
-default allowances. The fixed `scripts/cordium-ci-reconcile.py` path previews
-only these three resources by default. Execution requires clean, exact reviewed
-main, applies Policy before IdentityProvider and User, proves repeated-apply
-convergence, and verifies the declared specifications. It never applies the
-full catalog or creates credentials. A 2026-09-12 authenticated read-only
-preview found all three resources absent; native installation and live OIDC
-acceptance remain pending. See
-[the contract and pending live gates](../../docs/cordium-ci.md).
+The Cordium CI workflows and their dedicated provider, workload user, and
+execution policy declarations were removed. Native Octelium catalog apply
+does not prune these three live objects. The
+[Cordium CI retirement procedure](../../docs/cordium-ci.md#rollback) verifies
+absence through the existing TLS carrier.
 
 ## NOFX native reconciliation boundary
 

@@ -12,14 +12,6 @@ regexTarget = "line"
 regexes = ['''(?m)^ golang\.org/x/oauth2 v0\.27\.0 h1:da9Vo7/tDv5RH/7nZDz1eMGS/q1Vv1N/7FCrBhI9I3M=$''']
 
 [[allowlists]]
-description = "Octelium Enterprise package hash annotation"
-targetRules = ["generic-api-key"]
-condition = "AND"
-paths = ['''clusters/homelab/apps/octelium-enterprise/resources\.yaml''']
-regexTarget = "line"
-regexes = ['''octelium\.com/secret-manager-config:\s+[0-9a-f]{64}''']
-
-[[allowlists]]
 description = "Verified public Go module checksum lines in the Harbor dependency patch"
 targetRules = ["generic-api-key"]
 condition = "AND"

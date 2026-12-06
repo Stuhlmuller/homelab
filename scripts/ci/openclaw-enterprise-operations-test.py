@@ -5,14 +5,12 @@ import os
 import json
 import hashlib
 import importlib.util
-import re
 import runpy
 import subprocess
 import sys
 import tempfile
 import unittest
 import stat
-import textwrap
 from pathlib import Path
 from unittest import mock
 
@@ -24,12 +22,7 @@ DOWNLOAD = ROOT / 'scripts/ci/openclaw-enterprise-download.py'
 DISCORD_BUILDER = ROOT / 'scripts/openclaw-discord-offline-cache.py'
 DISCORD_PUBLICATION = ROOT / 'scripts/ci/openclaw-discord-cache-publication.py'
 ENTERPRISE_SCRIPT = ROOT / 'scripts/ci/openclaw-enterprise-stage.sh'
-JOURNAL_OPERATOR = ROOT / 'scripts/ci/openclaw-enterprise-journal-operator.py'
-BINDER = ROOT / 'scripts/openclaw-enterprise-bind-installation.py'
-BINDER_SHA256 = 'fedf388eaee3a30d53858e2e5141b6ed737307c7e9f8e7a0008588056a136996'
-WORKFLOW = ROOT / '.github/workflows/openclaw-enterprise-operations.yml'
 WORKER = ROOT / 'clusters/homelab/apps/openclaw/retirement/inventory-worker.sh'
-ROLE = ROOT / 'IaC/terragrunt-catalog/modules/aws-github-actions-role-policy/main.tf'
 
 
 class Operations(unittest.TestCase):
@@ -186,113 +179,12 @@ sys.stdout.buffer.write(chunk)
             self.assertEqual(operations[-1], 'abort-multipart-upload' if truncated else
                              'complete-multipart-upload')
 
-    def test_legacy_session_outlives_the_bounded_job(self):
-        workflow = WORKFLOW.read_text().split('\n  legacy:\n', 1)[1].split('\n  enterprise:\n', 1)[0]
-        role = ROLE.read_text()
-        requested = re.findall(r'^\s+role-duration-seconds: (\d+)$', workflow, re.M)
-        maximum = re.findall(r'^\s+max_session_duration = (\d+)\b', role, re.M)
-        limit = re.findall(r'^    timeout-minutes: (\d+)$', workflow, re.M)
-        self.assertEqual(requested, ['25200'])
-        self.assertEqual(maximum, requested)
-        self.assertEqual(limit, ['360'])
-        self.assertGreaterEqual(int(requested[0]) - 60 * int(limit[0]), 3600)
     def test_enterprise_stages_are_pinned_serialized_and_fail_closed(self):
-        workflow = WORKFLOW.read_text()
         script = ENTERPRISE_SCRIPT.read_text()
-        digest = hashlib.sha256(ENTERPRISE_SCRIPT.read_bytes()).hexdigest()
-        self.assertIn(f"{digest}  scripts/ci/openclaw-enterprise-stage.sh", workflow)
-        operator_digest = hashlib.sha256(JOURNAL_OPERATOR.read_bytes()).hexdigest()
-        self.assertIn(f"{operator_digest}  scripts/ci/openclaw-enterprise-journal-operator.py", workflow)
-        sync_digest = hashlib.sha256((ROOT / 'scripts/ci/openclaw-enterprise-full-sync.sh').read_bytes()).hexdigest()
-        self.assertIn(f"{sync_digest}  scripts/ci/openclaw-enterprise-full-sync.sh", workflow)
-        self.assertIn('options: [none, bind-installation, full-sync, reconcile, stop, verification, '
-                      'restore, acceptance]', workflow)
-        self.assertIn('Choose exactly one fixed operation stage.', workflow)
-        self.assertEqual(workflow.count('group: openclaw-enterprise-operations-production'), 3)
-        self.assertEqual(workflow.count('queue: max'), 3)
-        self.assertIn("inputs.legacy_stage != 'none' && inputs.enterprise_stage == 'none'",
-                      workflow)
-        self.assertIn("inputs.legacy_stage == 'none' && inputs.enterprise_stage != 'none' && "
-                      "inputs.enterprise_stage != 'bind-installation'",
-                      workflow)
-        self.assertIn('private diagnostics withheld', workflow)
-        enterprise_checkout = workflow.split('\n  enterprise:\n', 1)[1].split('\n  binding:\n', 1)[0]
-        self.assertIn('fetch-depth: 0', enterprise_checkout)
         self.assertIn('journalOperator.enabled == true', script)
         self.assertIn('openclaw-enterprise-journal-operator.py "$stage"', script)
         self.assertIn('durable private journal runner is not declared', script)
         self.assertIn('bash scripts/ci/openclaw-enterprise-full-sync.sh', script)
-
-        stage_run = textwrap.dedent(workflow.split('\n  enterprise:\n', 1)[1]
-                                    .split('\n  binding:\n', 1)[0]
-                                    .split('        run: |\n')[-1])
-        with tempfile.TemporaryDirectory() as directory:
-            fake = Path(directory)
-            marker = fake / 'ran-stage'
-            (fake / 'sha256sum').write_text('#!/bin/sh\nexit 1\n')
-            (fake / 'bash').write_text('#!/bin/sh\n: > "$STAGE_MARKER"\n')
-            (fake / 'sha256sum').chmod(0o755)
-            (fake / 'bash').chmod(0o755)
-            result = subprocess.run(['/bin/bash', '-c', stage_run], cwd=ROOT,
-                                    env={**os.environ,
-                                         'PATH': f'{fake}:{os.environ["PATH"]}',
-                                         'RUN_STAGE': 'verification',
-                                         'EXPECTED_SHA': 'a' * 40,
-                                         'STAGE_MARKER': str(marker)},
-                                    capture_output=True, text=True, timeout=5)
-            self.assertEqual(result.returncode, 1, result.stderr)
-            self.assertFalse(marker.exists(), 'a failed checksum ran the stage')
-            self.assertIn('Enterprise stage blocked', result.stdout)
-
-        enterprise_job = workflow.split('\n  enterprise:\n', 1)[1]
-        self.assertLess(enterprise_job.index('name: Check Out Repository'),
-                        enterprise_job.index('name: Recheck Current Main Commit Before Enterprise Stage'))
-        self.assertLess(enterprise_job.index('name: Recheck Current Main Commit Before Enterprise Stage'),
-                        enterprise_job.index('name: Run Fixed Enterprise Stage'))
-        recheck = re.search(r'      - name: Recheck Current Main Commit Before Enterprise Stage\n'
-                            r'.*?        run: \|\n'
-                            r'(.*?)(?=\n      - name: Run Fixed Enterprise Stage)',
-                            enterprise_job, re.S)
-        self.assertIsNotNone(recheck)
-        with tempfile.TemporaryDirectory() as directory:
-            fake_gh = Path(directory) / 'gh'
-            fake_gh.write_text('#!/bin/sh\nprintf "%s\\n" "$FAKE_MAIN_SHA"\n')
-            fake_gh.chmod(0o755)
-            for current_main, expected in (('a' * 40, True), ('b' * 40, False)):
-                result = subprocess.run(['bash', '-c', textwrap.dedent(recheck.group(1))],
-                                        cwd=ROOT, env={**os.environ,
-                                                       'PATH': f'{directory}:{os.environ["PATH"]}',
-                                                       'ACTUAL_REF': 'refs/heads/main',
-                                                       'ACTUAL_SHA': 'a' * 40,
-                                                       'EXPECTED_SHA': 'a' * 40,
-                                                       'FAKE_MAIN_SHA': current_main,
-                                                       'GH_REPO': 'Stuhlmuller/homelab',
-                                                       'GH_TOKEN': 'test'},
-                                        capture_output=True, text=True, timeout=5)
-                self.assertEqual(result.returncode == 0, expected,
-                                 (current_main, result.stderr))
-
-        dispatch = re.search(r'      - name: Verify Dispatch Commit\n.*?        run: \|\n'
-                             r'(.*?)(?=\n      - name: Check Out Repository)',
-                             workflow, re.S)
-        self.assertIsNotNone(dispatch)
-        guard = textwrap.dedent(dispatch.group(1))
-        base = {**os.environ, 'ACTUAL_REF': 'refs/heads/main',
-                'ACTUAL_SHA': 'a' * 40, 'EXPECTED_SHA': 'a' * 40,
-                'BASELINE_REF': '', 'ARCHIVE_REF': '', 'CACHE_REF': '', 'PRIOR_RUN_ID': ''}
-        for legacy, enterprise, baseline, expected in (
-            ('inventory', 'none', '', True), ('none', 'verification', '', True),
-            ('none', 'bind-installation', '', True),
-            ('none', 'none', '', False), ('inventory', 'stop', '', False),
-            ('none', 'reconcile', 'unexpected', False),
-        ):
-            result = subprocess.run(['bash', '-c', guard], cwd=ROOT,
-                                    env={**base, 'LEGACY_STAGE': legacy,
-                                         'ENTERPRISE_STAGE': enterprise,
-                                         'BASELINE_REF': baseline},
-                                    capture_output=True, text=True, timeout=5)
-            self.assertEqual(result.returncode == 0, expected,
-                             (legacy, enterprise, result.stderr))
 
         sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT,
                                       text=True).strip()
@@ -367,90 +259,6 @@ sys.stdout.buffer.write(chunk)
                                             capture_output=True, text=True, timeout=5)
                     self.assertEqual(result.returncode, 2, result.stderr)
                     self.assertFalse(marker.exists())
-
-    def test_installation_binding_is_pinned_protected_and_requires_private_file(self):
-        workflow = WORKFLOW.read_text()
-        binding = workflow.split('\n  binding:\n', 1)[1]
-        self.assertIn("inputs.enterprise_stage == 'bind-installation'", binding)
-        self.assertIn('name: homelab-production', binding)
-        self.assertIn('group: openclaw-enterprise-operations-production', binding)
-        self.assertIn('queue: max', binding)
-        self.assertIn('OCTELIUM_AUTH_TOKEN: ${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}', binding)
-        self.assertNotIn('id-token: write', binding)
-        self.assertLess(binding.index('name: Recheck Current Main Commit Before Binding'),
-                        binding.index('name: Bind Reviewed Installation'))
-        self.assertIn('test "$ACTUAL_SHA" = "$(gh api', binding)
-        self.assertIn(f'{BINDER_SHA256}  scripts/openclaw-enterprise-bind-installation.py',
-                      binding)
-        if BINDER.exists():
-            self.assertEqual(hashlib.sha256(BINDER.read_bytes()).hexdigest(), BINDER_SHA256)
-        self.assertIn('test "$(jq -r \'.bootstrap.serviceKeyFile // empty\' '
-                      'scripts/config/openclaw-enterprise.json)" = '
-                      '/private/openclaw-enterprise/bootstrap/initial-admin-service-key.json',
-                      binding)
-        self.assertIn('test -f /private/openclaw-enterprise/bootstrap/'
-                      'initial-admin-service-key.json', binding)
-        self.assertIn("stat -c '%u:%a' /private/openclaw-enterprise/bootstrap/"
-                      'initial-admin-service-key.json', binding)
-        self.assertIn("timeout 10m nix develop --command bash <<'EOF'", binding)
-        self.assertIn('ulimit -f 1024', binding)
-        self.assertIn('private diagnostics withheld', binding)
-        self.assertNotIn('cat "$private_log"', binding)
-
-        run = textwrap.dedent(binding.split('        run: |\n')[-1])
-        with tempfile.TemporaryDirectory() as directory:
-            fake = Path(directory)
-            (fake / 'sha256sum').write_text('#!/bin/sh\nexit 0\n')
-            (fake / 'jq').write_text(
-                '#!/bin/sh\nprintf "%s\\n" '
-                '"/private/openclaw-enterprise/bootstrap/initial-admin-service-key.json"\n')
-            marker = fake / 'ran-binder'
-            (fake / 'timeout').write_text(
-                '#!/bin/sh\ntouch "$BINDER_MARKER"\nexit 0\n')
-            (fake / 'stat').write_text('#!/bin/sh\nprintf "0:644\\n"\n')
-            (fake / 'id').write_text('#!/bin/sh\nprintf "0\\n"\n')
-            for name in ('sha256sum', 'jq', 'timeout', 'stat', 'id'):
-                (fake / name).chmod(0o755)
-            # Reject a missing key and an existing key with weak file mode.
-            for gate, file_tests in (
-                    ('missing', 'return 1'),
-                    ('weak_mode', 'return 0')):
-                with self.subTest(gate=gate):
-                    private_file = ('test() { if [[ "$1" == -f || "$1" == -s ]]; '
-                                    f'then {file_tests}; else builtin test "$@"; fi; }}\n')
-                    result = subprocess.run(['bash', '-c', private_file + run], cwd=ROOT,
-                                            env={**os.environ,
-                                                 'PATH': f'{fake}:{os.environ["PATH"]}',
-                                                 'OCTELIUM_AUTH_TOKEN': 'test',
-                                                 'EXPECTED_SHA': 'a' * 40,
-                                                 'BINDER_MARKER': str(marker)},
-                                            capture_output=True, text=True, timeout=5)
-                    self.assertEqual(result.returncode, 1, result.stderr)
-                    self.assertEqual(result.stdout.strip(),
-                                     '::error::Enterprise Installation binding blocked; '
-                                     'private diagnostics withheld.')
-                    self.assertFalse(marker.exists())
-
-    def test_workflow_pins_current_operations_script(self):
-        pins = re.findall(
-            r"sha256sum --check --status <<<'([0-9a-f]{64})  scripts/ci/openclaw-enterprise-operations\.sh'",
-            WORKFLOW.read_text(),
-        )
-        self.assertEqual(pins, [hashlib.sha256(SCRIPT.read_bytes()).hexdigest()])
-        upload_pins = re.findall(
-            r"sha256sum --check --status <<<'([0-9a-f]{64})  scripts/ci/openclaw-enterprise-upload\.py'",
-            WORKFLOW.read_text(),
-        )
-        self.assertEqual(upload_pins, [hashlib.sha256(UPLOAD.read_bytes()).hexdigest()])
-        download_pins = re.findall(
-            r"sha256sum --check --status <<<'([0-9a-f]{64})  scripts/ci/openclaw-enterprise-download\.py'",
-            WORKFLOW.read_text(),
-        )
-        self.assertEqual(download_pins, [hashlib.sha256(DOWNLOAD.read_bytes()).hexdigest()])
-        for path in (DISCORD_BUILDER, DISCORD_PUBLICATION):
-            pattern = rf"sha256sum --check --status <<<'([0-9a-f]{{64}})  {re.escape(path.relative_to(ROOT).as_posix())}'"
-            pins = re.findall(pattern, WORKFLOW.read_text())
-            self.assertEqual(pins, [hashlib.sha256(path.read_bytes()).hexdigest()])
 
     def test_inventory_worker_finishes_without_exec_stream_and_records_failure_privately(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -772,27 +580,6 @@ os.execv(sys.executable, [sys.executable, '-c', command[2], operation, *mapped])
                                     capture_output=True, text=True, timeout=5)
             self.assertEqual(result.returncode, 2)
             self.assertFalse(phase.exists())
-            workflow = WORKFLOW.read_text()
-            self.assertIn('preflight|network-nix-entry|network-kubeconfig|'
-                          'network-kubectl-version|network-source|network-current-main|'
-                          'network-stopped-reader|network-namespace|network-postcheck|'
-                          'baseline|baseline-s3-read|baseline-mounted-compare|'
-                          'baseline-source-status|publication|publication-lookup|'
-                          'publication-lookup-denied|publication-lookup-failed|'
-                          'publication-lookup-response|publication-archive-result|'
-                          'publication-source-validation|publication-destination-absence|'
-                          'publication-source-size|publication-upload|'
-                          'publication-source-read|publication-s3-create|publication-s3-part|'
-                          'publication-s3-complete|publication-digest|'
-                          'publication-version|publication-archive-head|'
-                          'publication-archive-metadata|publication-receipt-upload|'
-                          'publication-receipt-head|publication-restore-prepare|'
-                          'publication-restore-archive|', workflow)
-            for base in ('publication-restore-archive', 'publication-restore-receipt',
-                         'verification-archive-download', 'verification-receipt-download'):
-                for category in ('source-range', 'reader-transfer', 'finalize'):
-                    self.assertIn(f'|{base}-{category}|', workflow)
-            self.assertIn('|verification-restore|cache-build|cache-publication|cache-transfer)', workflow)
             script = SCRIPT.read_text()
             self.assertIn('phase=publication-lookup\n    lookup_baseline_versions', script)
             self.assertIn('list-object-versions --no-paginate --bucket "$bucket" --prefix "$baseline_key"', script)
@@ -805,7 +592,6 @@ os.execv(sys.executable, [sys.executable, '-c', command[2], operation, *mapped])
             self.assertIn('phase=verification-archive-download\n      restore_version', script)
             self.assertIn('phase=verification-receipt-download\n      restore_version', script)
             self.assertIn('phase=verification-restore\n      if [[ "$stage" == prepare-restore ]]', script)
-            self.assertIn('private cluster and archive diagnostics withheld', workflow)
             shell = '''set -euo pipefail
 source <(sed -n '/^on_exit() {/,/^}/p' "$1")
 work="$2/work"
@@ -850,87 +636,6 @@ false
         self.assertLess(block.index('phase=network-namespace'),
                         block.index('phase=network-postcheck'))
 
-        workflow = WORKFLOW.read_text()
-        run = textwrap.dedent(workflow.split('      - name: Run Legacy Stage\n', 1)[1]
-                              .split('\n  enterprise:\n', 1)[0]
-                              .split('        run: |\n', 1)[1])
-        self.assertLess(run.index("printf '%s\\n' network-nix-entry"),
-                        run.index('if ! nix develop --command bash'))
-        self.assertLess(run.index("printf '%s\\n' network-kubeconfig"),
-                        run.index('bash scripts/ci/install-kubeconfig.sh'))
-        self.assertLess(run.index("printf '%s\\n' network-kubectl-version"),
-                        run.index('kubectl --request-timeout=15s version'))
-        self.assertLess(run.index("printf '%s\\n' network-source"),
-                        run.index("sha256sum --check --status"))
-
-        with tempfile.TemporaryDirectory() as directory:
-            fake_nix = Path(directory) / 'nix'
-            fake_nix.write_text('''#!/bin/sh
-cat >/dev/null
-printf '%s\\n' PRIVATE_CLUSTER_DETAIL >&2
-if [ -n "$TEST_PHASE" ]; then
-  printf '%s\\n' "$TEST_PHASE" >"$OPENCLAW_PHASE_FILE"
-fi
-exit 1
-''')
-            fake_nix.chmod(0o755)
-            for phase in ('', 'network-nix-entry', 'network-kubeconfig',
-                          'network-kubectl-version', 'network-source', 'network-current-main',
-                          'network-stopped-reader', 'network-namespace', 'network-postcheck',
-                          'network-namespace\nPRIVATE_CLUSTER_DETAIL'):
-                with self.subTest(phase=phase):
-                    result = subprocess.run(['bash', '-c', run], cwd=ROOT,
-                                            env={**os.environ, 'PATH': directory + os.pathsep +
-                                                 os.environ['PATH'], 'TMPDIR': directory,
-                                                 'RUNNER_TEMP': directory,
-                                                 'RUN_STAGE': 'network-preflight',
-                                                 'TEST_PHASE': phase,
-                                                 'OPENCLAW_RESUME_PROVENANCE': directory +
-                                                 '/absent'},
-                                            capture_output=True, text=True, timeout=5,
-                                            check=False)
-                    self.assertEqual(result.returncode, 1)
-                    self.assertNotIn('PRIVATE_CLUSTER_DETAIL', result.stdout + result.stderr)
-                    expected = (phase or 'network-nix-entry') if '\n' not in phase else None
-                    message = (f'Legacy operation failed in {expected}; '
-                               if expected else 'Legacy operation failed; ')
-                    self.assertIn(message + 'private cluster and archive diagnostics withheld.',
-                                  result.stdout)
-                    self.assertEqual(list(Path(directory).glob('tmp.*')), [])
-
-            fake_nix.write_text('#!/bin/sh\nexec /bin/bash\n')
-            fake_bash = Path(directory) / 'bash'
-            fake_bash.write_text('''#!/bin/sh
-if [ "$1" = scripts/ci/install-kubeconfig.sh ]; then
-  printf '%s\\n' PRIVATE_CLUSTER_DETAIL >&2
-  exit "$TEST_INSTALL_EXIT"
-fi
-exec /bin/bash "$@"
-''')
-            fake_bash.chmod(0o755)
-            fake_kubectl = Path(directory) / 'kubectl'
-            fake_kubectl.write_text('#!/bin/sh\nprintf "%s\\n" PRIVATE_CLUSTER_DETAIL >&2\nexit 1\n')
-            fake_kubectl.chmod(0o755)
-            for install_exit, expected in (('1', 'network-kubeconfig'),
-                                           ('0', 'network-kubectl-version')):
-                with self.subTest(expected=expected):
-                    (Path(directory) / 'openclaw-phase').unlink(missing_ok=True)
-                    result = subprocess.run(['/bin/bash', '-c', run], cwd=ROOT,
-                                            env={**os.environ, 'PATH': directory + os.pathsep +
-                                                 os.environ['PATH'], 'TMPDIR': directory,
-                                                 'RUNNER_TEMP': directory,
-                                                 'RUN_STAGE': 'network-preflight',
-                                                 'TEST_INSTALL_EXIT': install_exit,
-                                                 'OPENCLAW_RESUME_PROVENANCE': directory +
-                                                 '/absent'},
-                                            capture_output=True, text=True, timeout=5,
-                                            check=False)
-                    self.assertEqual(result.returncode, 1)
-                    self.assertNotIn('PRIVATE_CLUSTER_DETAIL', result.stdout + result.stderr)
-                    self.assertIn(f'Legacy operation failed in {expected}; private cluster '
-                                  'and archive diagnostics withheld.', result.stdout)
-                    self.assertEqual(list(Path(directory).glob('tmp.*')), [])
-
     def test_versioned_restore_maps_only_fixed_public_failure_categories(self):
         source = SCRIPT.read_text()
         function = 'restore_version() {\n' + source.split('restore_version() {\n', 1)[1].split('\n}\n', 1)[0] + '\n}\n'
@@ -972,9 +677,6 @@ exit "$result"
             'publication-source-validation', 'publication-destination-absence',
             'publication-source-size',
         )
-        workflow = WORKFLOW.read_text()
-        for category in categories:
-            self.assertIn('|' + category + '|', workflow)
         shell = '''set -euo pipefail
 work="$TEST_WORK"
 bucket=test-bucket
@@ -1043,9 +745,6 @@ require_absent_object() { [[ "$TEST_FAIL" != publication-destination-absence ]];
             'publication-restore-prepare', 'publication-restore-archive',
             'publication-restore-receipt',
         )
-        workflow = WORKFLOW.read_text()
-        for category in categories:
-            self.assertIn('|' + category + '|', workflow)
         shell = '''set -euo pipefail
 work="$TEST_WORK"
 bucket=test-bucket
@@ -1129,20 +828,6 @@ printf '%s\\n' "$phase"
                 self.assertEqual(result.stderr, '')
 
     def test_private_workflow_runs_only_fixed_stages_from_current_main(self):
-        workflow = WORKFLOW.read_text()
-        for required in (
-            'options: [none, inventory, publish-inventory, archive, publish-archive, verify, prepare-restore, resume-restore, network-preflight, publish-discord-cache, transfer-discord-cache]',
-            'group: openclaw-enterprise-operations-production',
-            'name: homelab-production',
-            'test "$ACTUAL_SHA" = "$(gh api',
-            'bash scripts/ci/install-kubeconfig.sh',
-            'bash scripts/ci/openclaw-enterprise-operations.sh "$RUN_STAGE"',
-            'private cluster and archive diagnostics withheld',
-        ):
-            self.assertIn(required, workflow)
-        self.assertNotIn('actions/upload-artifact@', workflow)
-        self.assertIn("if: inputs.legacy_stage != 'network-preflight'", workflow)
-        self.assertIn(hashlib.sha256((ROOT / 'scripts/ci/openclaw-legacy-netns-preflight.py').read_bytes()).hexdigest(), workflow)
         script = SCRIPT.read_text()
         preflight = script.split('if [[ "$stage" == network-preflight ]]; then\n', 1)[1].split('\nfi\n\nbucket=', 1)[0]
         self.assertIn('exec unshare --user --map-current-user --net -- python3 -', preflight)

@@ -11,7 +11,7 @@ sources:
   - id: openwiki-source-ac4e5166b14da067a9c57d03
     resource: repo://clusters/homelab/apps/traefik/networkpolicy.yaml
   - id: openwiki-source-e26a7307e86732ce7e6a34b6
-    resource: repo://clusters/homelab/apps/traefik/routes.yaml
+    resource: repo://clusters/homelab/apps/traefik/route-config/routes.yaml
   - id: openwiki-source-b3b14c71f8a81de8a3b71c02
     resource: repo://docs/examples/octelium/homelab-services.yaml
   - id: openwiki-source-785c903805cb6f5a9ea9ae91
@@ -64,8 +64,8 @@ node-label apply must still pass the gateway memory check. Verify the
 DaemonSet has a ready gateway on both labeled nodes and check where the
 generated service pods actually run. The third worker remains outside the
 dataplane until it can pass the same memory check. The Descheduler Application
-keeps its CronJob suspended during this stage. A later activation still
-requires all three worker labels and live capacity evidence.
+keeps its CronJob suspended during this stage. After Octelium retirement,
+Descheduler activation checks live capacity independently of gateway labels.
 
 The retained Cloudflare Tunnel provides old browser and native carrier routes
 until mesh acceptance. Its DNS-restoration workflow and old DNS writer are
@@ -85,6 +85,132 @@ retained `cluster.local/ns/octelium-client/sa/octelium-client` principal only on
 and matching intended NetworkPolicy selector retire with the connector, not
 before it. New application routes belong in Traefik; the retained Octelium
 catalog is not a recipe to restore public app DNS or delete Cordium resources.
+
+## Application retirement
+
+Terragrunt declares foreground cascading deletion for the five Octelium
+Applications and the Cordium parent. The protected `retire_argocd_app` dispatch
+checks that the live Application has this finalizer before deleting its
+registration. Argo CD then deletes its tracked resources. The Octelium runtime
+namespace and five cluster-role and binding pairs are tracked by the front-door
+Application for retirement. Genesis retains ownership of the live RBAC rules
+and binding subjects until teardown.
+The Cordium parent removes the bootstrap child first. Its existing finalizer
+cascades the child's tracked resources.
+Terragrunt no longer registers the Cordium parent. The named retirement
+dispatch removes its live registration.
+The Cordium workspace namespace is retained during parent retirement so its
+existing claims remain bound, including local volumes with Delete reclaim
+policy. The parent also tracks the generated workspace ConfigMap without
+claiming its data. Its Deployment and Service reference that ConfigMap as
+their owner. Before deleting the Application, Terragrunt checks that the
+namespace is retained and its claims have no owner references or Cordium
+tracking. Enterprise, front-door, and storage deletion checks that the
+affected claim volumes have the `Retain` reclaim policy. Verify the namespace
+and claims after retirement.
+
+Full apply stops before writing while a retired Cordium or Octelium
+registration has an outstanding destroy plan or live Application. Run
+`retire_argocd_app` for each unit. A full apply can advance its deployment
+baseline once those units have no changes and no live Application. The named
+Cordium retirement waits for its bootstrap child. Enterprise retirement waits
+for Cordium. Native Octelium retirement waits for Cordium, the client bridge,
+and Enterprise. Storage retirement waits for the native and Enterprise
+Applications and the Octelium namespace.
+
+Mastodon retains its dependency on the legacy `octelium-public` connector.
+The legacy Application remains registered, while `public-tunnel` serves the
+shared public origins. Keep the five private workload monitors active through
+foreground deletion. The catalog then marks their owners retired and disables
+the existing monitor keys so Kuma pauses them in place and keeps their history.
+See the [Terragrunt Apply workflow](../../.github/workflows/terragrunt-apply.yml).
+
+### Default-namespace Genesis cleanup
+
+The Octelium bootstrap left a completed Job and ServiceAccount in
+`default`, outside the native Argo CD Application. After foreground
+retirement, confirm the native namespace and similarly named cluster grants
+are absent. This command should print no names.
+
+```sh
+kubectl get namespace/octelium clusterrole/octelium-genesis \
+  clusterrolebinding/octelium-genesis --ignore-not-found -o name
+```
+
+In the homelab context, record the cluster UID and the two object UIDs while
+the objects still exist. Keep the values with the teardown evidence for
+retries after partial completion.
+
+```sh
+cluster_uid=$(kubectl get namespace kube-system -o jsonpath='{.metadata.uid}')
+job_uid=$(kubectl -n default get job octelium-genesis -o jsonpath='{.metadata.uid}')
+account_uid=$(kubectl -n default get serviceaccount octelium-genesis -o jsonpath='{.metadata.uid}')
+```
+
+From clean, reviewed current `main`, run a dry run with those identities.
+The helper reports the number of matched artifacts and checks that the Job
+has completed, that no other Jobs or Pods use the ServiceAccount, and that
+the ServiceAccount lists no Secrets. [Genesis recovery helper](../../scripts/cordium-genesis-recovery.py)
+
+```sh
+revision=$(git rev-parse HEAD)
+python3 -I scripts/cordium-genesis-recovery.py retire-octelium-default \
+  "$revision" "$cluster_uid" "$job_uid" "$account_uid"
+```
+
+Expect two matches on the first pass. After confirming the identities and
+the native teardown, add `--execute`. The helper deletes the Job and its
+owned Pods in foreground before deleting the ServiceAccount.
+
+```sh
+python3 -I scripts/cordium-genesis-recovery.py retire-octelium-default \
+  "$revision" "$cluster_uid" "$job_uid" "$account_uid" --execute
+kubectl -n default get job/octelium-genesis serviceaccount/octelium-genesis \
+  --ignore-not-found -o name
+kubectl -n default get pods -o json | \
+  jq -e 'all(.items[]; .spec.serviceAccountName != "octelium-genesis")'
+```
+
+Expect no Job or ServiceAccount names and `true` from the Pod check.
+
+### Released Octelium NFS volume records
+
+Before retiring Octelium storage, save a private recovery receipt for the six
+NFS volumes. Capture their Kubernetes volume and claim UIDs, NFS server and
+path, StorageClass, and reclaim policy. Keep this file outside the checkout and
+retain it after the Kubernetes records are gone.
+
+```sh
+umask 077
+receipt=$(mktemp "${TMPDIR:-/tmp}/octelium-volumes.XXXXXX")
+kubectl get pv -o json | jq -e '
+  [.items[] | select(.spec.claimRef.namespace == "octelium" or
+    .spec.claimRef.namespace == "octelium-storage") |
+   {pv: .metadata.name, pv_uid: .metadata.uid, claim: .spec.claimRef,
+    nfs: .spec.nfs, storage_class: .spec.storageClassName,
+    reclaim: .spec.persistentVolumeReclaimPolicy}]
+  | if length == 6 then . else error("Expected six Octelium volumes") end
+' >"$receipt"
+```
+
+After the native and storage Applications and namespaces are absent, run
+the existing recovery helper from clean, reviewed current `main`. The dry run
+accepts only the six reviewed Retain volumes in the Released phase and checks
+for other claims or PV records referencing them.
+
+```sh
+revision=$(git rev-parse HEAD)
+cluster_uid=$(kubectl get namespace kube-system -o jsonpath='{.metadata.uid}')
+python3 -I scripts/cordium-genesis-recovery.py retire-octelium-pvs \
+  "$revision" "$cluster_uid" "$receipt"
+```
+
+Expect six matches on the first pass. With the same receipt, add `--execute`
+to remove just the PV records. The helper rechecks each object and submits its
+UID and resource version as delete preconditions. Repeat the dry run and
+expect zero matches. Use the receipt to reconstruct PVs if recovery is needed.
+The NFS payloads stay on the export, and the Cordium storage is outside this
+cleanup scope. [Kubernetes Retain reclaim policy](https://kubernetes.io/docs/concepts/storage/persistent-volumes/#retain)
 
 ## OpenClaw Enterprise access staging
 
@@ -166,37 +292,10 @@ supervisor reaped it, launchd restarted the connection, HTTP returned 200, and
 the same desktop Autopilot page recovered to show 13 entries without an app
 restart. The offline regression exercises a running but unresponsive child.
 
-## Generated proxy alerts
+## Archived monitoring
 
-Prometheus monitors the generated `svc-*` and `upstream-svc-*` resources
-in the `octelium` namespace. Argo reports on resources in its application
-tree, which omits these controller-generated Deployments.
-
-- `OcteliumGeneratedProxyUnavailable` fires after five minutes when a
-  generated Service exists and its same-name Deployment has no available
-  replica. Inspect the Service, Deployment, and related Pod scheduling
-  events in the authenticated operator context. The check matches the native
-  Deployment name. Emergency fallback Deployments use separate names.
-- `OcteliumGeneratedProxyStaleTerminating` fires when a generated
-  ReplicaSet-owned Pod has been terminating for more than 15 minutes and
-  the condition persists for another five minutes. Match the Pod UID
-  before investigating its deletion, finalizers, and node health.
-
-For an Octelium Deployment with fewer available replicas than requested,
-check `KubeDeploymentReplicasMismatch` in Prometheus Alerts. Filter by
-namespace and Deployment. This alert can fire while Argo reports Healthy.
-Alertmanager routes it to `homelab-notifications`. Use the
-[read-only Prometheus verification path](../operations/monitoring-resource-requests.md)
-to inspect its firing state.
-
-The Service supplies the expected inventory for each generated proxy.
-Detecting simultaneous loss of a Service and its Deployment requires a
-separate desired-Service inventory. Detecting an entirely absent control-plane
-or dataplane role requires an explicit role inventory. Use separate probes for
-endpoint reachability, public gRPC, and authorization.
-
-Run `bash scripts/ci/octelium-proxy-alert-check.sh` in the repository's Nix
-devShell to exercise generated-proxy failure and recovery.
+The Octelium-generated proxy alerts were retired with the native workload.
+Shared Kubernetes availability rules still monitor active homelab Deployments.
 
 The [app Service retirement procedure](../../docs/octelium.md#retire-an-app-service)
 identifies the archived ownership evidence for the Kiali legacy Service.

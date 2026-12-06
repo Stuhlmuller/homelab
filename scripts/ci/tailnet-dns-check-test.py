@@ -14,6 +14,8 @@ CHECK = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(CHECK)
 INVENTORY = json.loads((ROOT / "scripts/config/tailscale-private-dns.json").read_text())
 NAMES = [name for name in INVENTORY["hostnames"] if name not in INVENTORY["retired_private_hostnames"]]
+PRIVATE_PROBE = next(name for name in NAMES if not name.startswith("*."))
+AGENT_WILDCARD = "*.agents.oce.stinkyboi.com"
 SERVER = "100.99.16.75"
 TRAEFIK = "100.99.16.74"
 
@@ -64,16 +66,15 @@ class DirectDnsCheck(unittest.TestCase):
         self.assertIn(f"{len(NAMES)} approved names", output.getvalue())
         self.assertEqual(CHECK.SIGNER.inspect_target.call_args.args[0],
                          ("tailnet-dns", "svc", "tailnet-dns", "homelab-dns", "tag:homelab-ingress"))
-        calls = CHECK.dns_answer.call_args_list
-        for kind in ("A", "AAAA"):
-            self.assertTrue(any(call.args[1:] == ("dns-preflight.cordium.stinkyboi.com", kind, True)
-                                for call in calls))
-            self.assertTrue(any(call.args[1:] == ("dns-preflight.agents.oce.stinkyboi.com", kind, True)
-                                for call in calls))
+        for name in NAMES:
+            query = name.replace("*.", "dns-preflight.", 1)
+            for kind in ("A", "AAAA"):
+                for tcp in (False, True):
+                    CHECK.dns_answer.assert_any_call(SERVER, query, kind, tcp)
 
     def test_routine_check_follows_later_approved_names(self):
         self.services["traefik-private"]["metadata"]["annotations"]["coredns.io/hostname"] = (
-            "stinkyboi.com,new-app.foo.stinkyboi.com")
+            f"{PRIVATE_PROBE},new-app.foo.stinkyboi.com")
         CHECK.verify(SERVER)
         self.assertTrue(any(call.args[1] == "new-app.foo.stinkyboi.com"
                             for call in CHECK.dns_answer.call_args_list))
@@ -102,7 +103,7 @@ class DirectDnsCheck(unittest.TestCase):
         for cached in (False, True):
             def leaked(server, hostname, kind, tcp=False):
                 status, flags, records = answer(server, hostname, kind, tcp)
-                if hostname == "stinkyboi.com" and kind == "A" and server == SERVER:
+                if hostname == PRIVATE_PROBE and kind == "A" and server == SERVER:
                     return status, {"qr", "ra"} | ({"aa"} if cached else set()), records
                 return status, flags, records
             CHECK.dns_answer.side_effect = leaked
@@ -112,7 +113,7 @@ class DirectDnsCheck(unittest.TestCase):
     def test_recursive_empty_aaaa_cannot_pass_private_answer(self):
         def leaked(server, hostname, kind, tcp=False):
             status, flags, records = answer(server, hostname, kind, tcp)
-            if hostname == "stinkyboi.com" and kind == "AAAA" and server == SERVER:
+            if hostname == PRIVATE_PROBE and kind == "AAAA" and server == SERVER:
                 return status, {"qr", "aa", "ra"}, records
             return status, flags, records
         CHECK.dns_answer.side_effect = leaked
@@ -120,18 +121,21 @@ class DirectDnsCheck(unittest.TestCase):
             CHECK.verify(SERVER)
 
     def test_missing_wildcard_answer_fails(self):
+        self.services["traefik-private"]["metadata"]["annotations"]["coredns.io/hostname"] = AGENT_WILDCARD
+        query = AGENT_WILDCARD.replace("*.", "dns-preflight.", 1)
+
         def missing(server, hostname, kind, tcp=False):
-            if hostname == "dns-preflight.cordium.stinkyboi.com" and kind == "A":
+            if hostname == query and kind == "A":
                 return "NXDOMAIN", {"qr", "aa"}, set()
             return answer(server, hostname, kind, tcp)
         CHECK.dns_answer.side_effect = missing
-        with self.assertRaisesRegex(RuntimeError, "dns-preflight.cordium"):
+        with self.assertRaisesRegex(RuntimeError, "dns-preflight.agents"):
             CHECK.verify(SERVER)
 
     def test_tcp_or_udp_failure_fails(self):
         for failed_tcp in (False, True):
             def unavailable(server, hostname, kind, tcp=False):
-                if server == SERVER and hostname == "stinkyboi.com" and kind == "A" and tcp == failed_tcp:
+                if server == SERVER and hostname == PRIVATE_PROBE and kind == "A" and tcp == failed_tcp:
                     raise RuntimeError("DNS transport unavailable")
                 return answer(server, hostname, kind, tcp)
             CHECK.dns_answer.side_effect = unavailable

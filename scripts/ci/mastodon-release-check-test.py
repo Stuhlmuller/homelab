@@ -7,6 +7,7 @@ import importlib.util
 import io
 import json
 import os
+import runpy
 from pathlib import Path
 import subprocess
 import textwrap
@@ -127,9 +128,9 @@ class ReleaseCheckTest(unittest.TestCase):
         for path in ("IaC/root.hcl", "IaC/stack-defaults.hcl", "IaC/kubernetes-provider.hcl",
                      "IaC/terragrunt-catalog/units/live/argocd-app/terragrunt.hcl",
                      "IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf"):
-            result = subprocess.run(["bash", "-c", 'changed_paths="$1"\n' + classify +
-                                     '\nprintf "%s %s" "$requires_live_plan" "$requires_runtime_check"', "fixture", path],
-                                    capture_output=True, text=True, check=True)
+            result = subprocess.run(["bash", "-e", "-c", 'changed_paths=/dev/stdin\n' + classify +
+                                     '\nprintf "%s %s" "$requires_live_plan" "$requires_runtime_check"'],
+                                    input=path + "\0", capture_output=True, text=True, check=True)
             self.assertEqual(result.stdout, "true true", path)
             changed = subprocess.CompletedProcess([], 0, path + "\0")
             with (patch("sys.argv", ["check", "--base-ref", "origin/main"]),
@@ -141,6 +142,22 @@ class ReleaseCheckTest(unittest.TestCase):
 
     def test_fresh_ordered_evidence_passes(self):
         self.assertEqual(release.failures(APP, CRON, [BACKUP, RESTORE], NOW), [])
+
+    def test_paused_rehearsal_requires_fresh_isolated_restore(self):
+        self.assertTrue(release.recovery_failures(CRON, [BACKUP], NOW))
+        self.assertEqual(release.recovery_failures(CRON, [BACKUP, RESTORE], NOW), [])
+        self.assertEqual(release.failures({}, CRON, [BACKUP, RESTORE], NOW), [release.BASELINE_UNHEALTHY])
+
+    def test_rehearsal_rejects_running_client(self):
+        helper = runpy.run_path(str(Path(__file__).parents[1] / "mastodon-paused-restore.py"))
+        application = {"spec": {"syncPolicy": {"automated": {"enabled": False}}}}
+        clients = [{"metadata": {"name": name, "generation": 1}, "spec": {"replicas": 0},
+                    "status": {"observedGeneration": 1}} for name in helper["CLIENTS"]]
+        clients[0]["spec"]["replicas"] = 1
+        with patch.dict(helper["RELEASE"], read_json=unittest.mock.Mock(
+                side_effect=[application, {"items": clients}])):
+            with self.assertRaisesRegex(SystemExit, "stopped"):
+                helper["snapshot"]()
 
     def test_old_restore_does_not_accept_fresh_backup(self):
         restore = copy.deepcopy(RESTORE)
