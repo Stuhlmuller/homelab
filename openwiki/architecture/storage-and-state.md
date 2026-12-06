@@ -288,6 +288,12 @@ The backup CronJob connects to the `media-postgres` Service over authenticated
 TCP. It writes to `data-media-postgres-0` from any eligible node. The separate
 `media-postgres-qnap` claim stages a fresh 20 GiB restore target.
 
+The backup verifies each dump and its checksum in a hidden staging directory
+before renaming the set to its final timestamp. A failed check leaves earlier
+archive sets intact. A later successful backup prunes dated staging directories
+at least two full days old. The restore job verifies the selected archive again
+before loading it.
+
 The `media-postgres-restore-verification` CronJob restores today's six
 logical dumps from the read-only backup claim into a private directory on
 `media-postgres-qnap` at 04:45 America/Los_Angeles. It tests bounded
