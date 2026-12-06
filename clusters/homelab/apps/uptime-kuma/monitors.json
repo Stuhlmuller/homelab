@@ -450,6 +450,13 @@
       "monitorIds": []
     },
     {
+      "id": "platform-agentbox-kata",
+      "lifecycle": "staged",
+      "source": "IaC/homelab/us-west-2/apps/platform-agentbox-kata/stack.hcl",
+      "reason": "Automatic sync disabled until the worker, Talos Kata extension, storage and network are qualified.",
+      "monitorIds": []
+    },
+    {
       "id": "platform-crossplane",
       "lifecycle": "suspended",
       "source": "IaC/homelab/us-west-2/apps/platform-crossplane/stack.hcl",
