@@ -382,11 +382,12 @@ gate remains disabled; these permissions are source intent, not live access.
   [Image Automation](../runbooks/image-automation.md) and
   [AWS SSM Secret References](../runbooks/secrets-aws-ssm.md).
 - Grafana Microsoft Entra SSO is managed through
-  `IaC/homelab/us-west-2/apps/grafana/azuread`. Grafana and Octelium passwords expire
-  one year after creation, but their current resources have no rotation trigger;
-  an unchanged apply does not rotate them. Coordinate a reviewed
-  `rotate_when_changed` revision with the Grafana `OnChange` ExternalSecret and
-  the Octelium native-secret sync before either expiry.
+  `IaC/homelab/us-west-2/apps/grafana/azuread`. Before its one-year credential
+  expires, follow the [Grafana rotation runbook](../../docs/secrets-aws-ssm.md#rotate-the-grafana-entra-client-secret).
+  Keep both Entra credentials valid while a reviewed ExternalSecret metadata
+  change refreshes the `OnChange` Secret and a subsequent chart Pod annotation
+  change restarts Grafana. Verify a fresh Entra sign-in before credential
+  retirement.
 - Entra provider identities are operator-owned Terraform resources under
   `IaC/homelab/us-west-2/operator/azuread-ci-identities`. Separate plan/apply applications trust
   only their exact protected GitHub environments; no client secret, paid license
