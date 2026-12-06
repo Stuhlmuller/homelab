@@ -123,14 +123,13 @@ jobs:
           sha256sum: 36ddd9b51be57ffc2990cf76323cfa13643bfbb1b8a969f6183fa164741cdef5
           use-cache: 'false'
           log-mode: quiet
-          args: --accept-dns=false
+          args: --accept-dns=false --accept-routes=false
 
       - name: Scope Tailnet Routing and DNS
         run: |
           set -euo pipefail
           sudo tailscale lock status --json | jq -e '.Enabled == false or .NodeKeySigned == true' >/dev/null
-          # The pinned action sets --accept-routes itself during enrollment.
-          sudo tailscale set --accept-routes=false
+          sudo tailscale debug prefs | jq -e '.RouteAll == false and (.ExitNodeID // "") == "" and (.ExitNodeIP // "") == ""' >/dev/null
           sudo resolvectl dns tailscale0 100.100.100.100
           sudo resolvectl domain tailscale0 '~tail67beb.ts.net'
           sudo resolvectl default-route tailscale0 false
@@ -150,7 +149,7 @@ jobs:
           set -euo pipefail
           umask 077
           talosctl version --client >/dev/null
-          sha256sum --check --status <<<'736c7a5154846d7312755f87142e6dd8f14a690bf1cb204e5a876269a27d7586  scripts/ci/platform-maintenance-stage.sh'
+          sha256sum --check --status <<<'468df9b77286fa524c11cc589354db8758cfe8c847b848cf6ce7a438ce38f81c  scripts/ci/platform-maintenance-stage.sh'
           bash scripts/ci/platform-maintenance-stage.sh
           EOF
           then
