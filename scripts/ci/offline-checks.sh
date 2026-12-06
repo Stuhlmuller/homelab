@@ -129,6 +129,7 @@ python3 -I scripts/ci/harbor-encrypt-diagnostic-test.py
 python3 -I scripts/ci/static-checks-timeout-test.py
 python3 -I scripts/ci/harbor-native-chainguard-receipt-test.py
 python3 -I scripts/ci/harbor-native-chainguard-receipt-import-test.py
+python3 -I scripts/ci/harbor-proxy-pilot-test.py
 python3 -I scripts/ci/harbor-core-source-test.py
 python3 -I scripts/ci/harbor-core-scan-check-test.py
 python3 -I scripts/ci/validate-runtime-scope-test.py
@@ -938,6 +939,7 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/harbor-mirror.yml:static-policy' \
     '.github/workflows/harbor-native-chainguard-receipt-provenance.yml:verify' \
     '.github/workflows/harbor-native-chainguard-receipt.yml:receipt' \
+    '.github/workflows/harbor-proxy-pilot.yml:receipt' \
     '.github/workflows/harbor-native-chainguard-receipt.yml:static-policy' \
     '.github/workflows/langfuse-postgres-checkpoint.yml:checkpoint' \
     '.github/workflows/langfuse-postgres-checkpoint.yml:static-policy' \
@@ -1025,9 +1027,10 @@ done <<'EOF'
 .github/workflows/harbor-mirror.yml 99f1c0da1726e31fcd19297209523d068b43f8563271d731a60388ec8bb18f13
 .github/workflows/harbor-native-chainguard-receipt-provenance.yml 1fd8b998454b8a2dc438c98bf521eda7deed6039e1706206f040bdf79c6ebd2d
 .github/workflows/harbor-native-chainguard-receipt.yml a54acf8ff1f8c12e703f94c88dce58affa05eb645d26c79cd25167af91634701
+.github/workflows/harbor-proxy-pilot.yml 2d01f95f693008dbe4ab1dab9c13db91dd5d28bd00d1f975849b090725c477c7
 .github/workflows/langfuse-postgres-checkpoint.yml 4a13e12458da0e2bde59c9c17b89d61c165b9f93e13e65074651f6bf640a49de
 .github/workflows/langfuse-postgres-object-restore.yml 82c087cdd4030a8444f78374cf6e27f0aa22c91ddb691aabb44ddb1e7a862aec
-.github/workflows/lint.yml a0348d00b52e0e8d7269fa1ba98ed45615bee45c5ce94cef3d8e300e06b76819
+.github/workflows/lint.yml cb70d0848ea6142e3c2ca2db713e3478edc661e3dcc62c053641e37c770a515b
 .github/workflows/nofx-images.yml f19164cdf12d3a2876af44729c2ce13e26917ece052d5e322ae45307866fc335
 .github/workflows/openclaw-enterprise-images.yml 6b0e3d5a5f80491f2b545decc29ca58d5e5effdfddba7137ac0e3e2d4e44a486
 .github/workflows/openclaw-enterprise-model-credential.yml df104c8914cdc9985652389046c788a09395ba650be0f181dfd2bebb4e21ed9f
@@ -1194,7 +1197,7 @@ while read -r source expected_hash; do
     exit 1
   }
 done <<'EOF'
-scripts/ci/harbor-native-chainguard-receipt-import.py 3bb5541f181af9d8945ea5be68ecccaf9d7a1a1dc9b432d45a0f52e241af4c3e
+scripts/ci/harbor-native-chainguard-receipt-import.py a0fc0805847dee409a14a37f8ee4ce9b5c78316bce1445d2d147bde1e9522b3a
 scripts/ci/harbor-native-chainguard-receipt.py aa0f770ca2d3ca4184d609581f11fb828d28a1c0e219cedbf744cbb5caad5380
 EOF
 yq -o=json '.' .github/workflows/terragrunt-apply.yml |

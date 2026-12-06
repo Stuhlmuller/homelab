@@ -64,7 +64,7 @@ BOOTSTRAP_SPEC.loader.exec_module(BOOTSTRAP)
 REPOSITORY_COMPONENT = r"[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*"
 PROXY_IMAGE = re.compile(
     rf"harbor\.stinkyboi\.com/(?P<project>[^/]+)/"
-    rf"{REPOSITORY_COMPONENT}(?:/{REPOSITORY_COMPONENT})+"
+    rf"(?P<repository>{REPOSITORY_COMPONENT}(?:/{REPOSITORY_COMPONENT})+)"
     r"(?::[\w][\w.-]{0,127})?@(?P<digest>sha256:[0-9a-f]{64})", re.ASCII
 )
 
@@ -103,6 +103,38 @@ def proxy_digest(image):
     if match and match["project"] in BOOTSTRAP.PROXY_CACHES:
         return match["digest"]
     return None
+
+
+PROXY_PILOT = "clusters/homelab/apps/homepage/deployment.yaml"
+PILOT_EVIDENCE = Path("scripts/config/harbor-proxy-pilot.json")
+FLEET_ROUTES = Path("scripts/config/harbor-proxy-fleet-paths.json")
+PROXY_REGISTRIES = {"proxy-dockerhub": "docker.io", "proxy-ghcr": "ghcr.io", "proxy-quay": "quay.io"}
+
+
+def approved_proxy_reference(path, image, known, fleet_paths=()):
+    match = PROXY_IMAGE.fullmatch(image)
+    if not match or match["project"] not in PROXY_REGISTRIES:
+        return False
+    pilot = (path == PROXY_PILOT and match["project"] == "proxy-ghcr"
+             and match["repository"] == "gethomepage/homepage")
+    if not pilot and path not in fleet_paths:
+        return False
+    return f'{PROXY_REGISTRIES[match["project"]]}/{match["repository"]}@{match["digest"]}' in known
+
+
+def enrolled_fleet_paths(root=None):
+    root = (ROOT if root is None else root).resolve()
+    config = root / FLEET_ROUTES
+    if not config.is_file():
+        return frozenset()
+    paths = json.loads(config.read_text())
+    if (not (root / PILOT_EVIDENCE).is_file() or (root / PILOT_EVIDENCE).is_symlink() or not isinstance(paths, list)
+            or any(not isinstance(path, str) or Path(path).as_posix() != path
+                   or ".." in Path(path).parts or not path.startswith("clusters/homelab/apps/")
+                   or path == PROXY_PILOT or Path(path).suffix not in {".yaml", ".yml", ".json"}
+                   or not (root / path).is_file() or (root / path).resolve() != root / path for path in paths)):
+        raise SystemExit("Fleet proxy paths require protected pilot evidence and exact workload manifest paths")
+    return frozenset(paths)
 
 
 def declared_images(value):
@@ -172,12 +204,32 @@ def runtime_tags(path, known_tags, known):
     return known_tags
 
 
-def runtime_unmirrored(paths, known_mirrors, known, known_tags, allowed):
-    """Retain source identity so one enrollment cannot exempt another file."""
-    entries = json.loads(subprocess.check_output(
+def runtime_entries(paths):
+    return json.loads(subprocess.check_output(
         ["yq", "ea", "-o=json", "-I=0",
          '[{"path": filename, "document": .}, (.. | select(tag == "!!map" and has("helm")) | .helm.values | select(tag == "!!str") | {"path": filename, "document": from_yaml})]',
          *map(str, paths)], text=True))
+
+
+def proxy_fleet_gate(root):
+    known = {normalize(item["source"]) for item in json.loads(
+        (root / CATALOG.relative_to(ROOT)).read_text()
+    )["images"]}
+    fleet_paths = enrolled_fleet_paths(root)
+    for entry in runtime_entries(manifest_paths(root)):
+        path = str(Path(entry["path"]).relative_to(root))
+        for image in declared_images(entry["document"])[0]:
+            if image.startswith("harbor.stinkyboi.com/proxy-") and not approved_proxy_reference(
+                path, image, known, fleet_paths
+            ):
+                raise SystemExit(f"Unapproved Harbor proxy route in {path}")
+    print("Harbor proxy pilot and enrolled workload routes passed")
+
+
+def runtime_unmirrored(paths, known_mirrors, known, known_tags, allowed):
+    """Retain source identity so one enrollment cannot exempt another file."""
+    entries = runtime_entries(paths)
+    fleet_paths = enrolled_fleet_paths()
     missing = set()
     for entry in entries:
         path = str(Path(entry["path"]).relative_to(ROOT))
@@ -191,7 +243,7 @@ def runtime_unmirrored(paths, known_mirrors, known, known_tags, allowed):
         for image in declared_images(document)[0]:
             if image.startswith("harbor.stinkyboi.com/homelab/"):
                 continue  # Native receipt validation remains unchanged below.
-            if proxy_digest(image):
+            if approved_proxy_reference(path, image, known, fleet_paths):
                 continue
             if image.startswith("harbor.stinkyboi.com/mirror/"):
                 if mirror_reference(image) in known_mirrors or RUNTIME_POLICY.permits(
@@ -204,9 +256,10 @@ def runtime_unmirrored(paths, known_mirrors, known, known_tags, allowed):
     return sorted(missing)
 
 
-def manifest_paths():
-    return sorted(path for directory in (ROOT / "clusters", ROOT / "clusters/homelab/talos/patches")
-                  for path in directory.rglob("*") if path.suffix in {".yaml", ".yml", ".json"})
+def manifest_paths(root=None):
+    root = ROOT if root is None else root
+    return sorted(path for path in (root / "clusters").rglob("*")
+                  if path.suffix in {".yaml", ".yml", ".json"})
 
 
 def rendered_fleet_images():
@@ -500,7 +553,7 @@ def check():
     declared_native = native_references_by_path(paths)
     # Direct Harbor mirror references must retain the reviewed digest. Upstream
     # provenance refs may use a reviewed tag because Talos resolves them through
-    # the strict Harbor mirror path. Proxy cache pulls need no prior publication.
+    # the strict Harbor mirror path. Proxy routes are checked per source path below.
     missing = sorted(normalize(image) for image in images
                      if not image.startswith("harbor.stinkyboi.com/homelab/")
                      and not proxy_digest(image)
@@ -511,7 +564,7 @@ def check():
         runtime_owned = RUNTIME_POLICY.load(ROOT)
     except (ValueError, subprocess.SubprocessError) as error:
         raise SystemExit(f"Invalid Image Updater ownership: {error}") from error
-    if runtime_owned or core_ecr_digests:
+    if runtime_owned or core_ecr_digests or any(image.startswith("harbor.stinkyboi.com/proxy-") for image in images):
         missing = runtime_unmirrored(paths, known_mirrors, known, known_tags, runtime_owned)
     cache_digests = {digest for image in images if (digest := proxy_digest(image))}
     missing_digests = sorted(digests - known_digests - cache_digests - core_ecr_digests - {
@@ -574,5 +627,7 @@ def check():
 if __name__ == "__main__":
     if sys.argv[1:] == ["--chart-sources"]:
         print(json.dumps(chart_sources(), indent=2))
+    elif sys.argv[1:2] == ["--proxy-fleet-gate"] and len(sys.argv) <= 3:
+        proxy_fleet_gate(Path(sys.argv[2]).resolve() if len(sys.argv) == 3 else ROOT)
     else:
         check()

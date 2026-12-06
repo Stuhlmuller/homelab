@@ -14,12 +14,43 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read
     steps:
       - name: Checkout code
         uses: chainguard-actions/actions-checkout@37298d8de412b35988dd165ffae45f45b329d365 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Install Nix for Harbor Proxy Gate
+        uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
+        with:
+          enable_kvm: false
+      - name: Enforce Harbor Proxy Pilot Before Fleet Routes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          state=scripts/config/harbor-proxy-pilot.json
+          candidate="$PWD"
+          if ! git cat-file -e "$BASE_SHA:scripts/ci/harbor-proxy-pilot.py"; then
+            # The gate's bootstrap PR may introduce the fixed pilot only.
+            test ! -e "$state" && test ! -L "$state"
+            test ! -e scripts/config/harbor-proxy-fleet-paths.json
+            env -u GH_TOKEN nix develop --command python3 -I scripts/ci/harbor-images-check.py --proxy-fleet-gate
+            exit 0
+          fi
+          gate_dir="$(mktemp -d)"
+          trap 'git -C "$candidate" worktree remove "$gate_dir" >/dev/null 2>&1 || true' EXIT
+          git worktree add --detach "$gate_dir" "$BASE_SHA"
+          if ! git diff --quiet "$BASE_SHA" HEAD -- "$state"; then
+            test -f "$state" && test ! -L "$state"
+            (cd "$gate_dir" && nix develop --command python3 -I scripts/ci/harbor-proxy-pilot.py \
+              promotion --state "$candidate/$state")
+          fi
+          cd "$gate_dir"
+          env -u GH_TOKEN nix develop --command python3 -I scripts/ci/harbor-images-check.py --proxy-fleet-gate "$candidate"
       - name: Super-Linter
         uses: chainguard-actions/super-linter-super-linter@bf49e660c836f9c76777ae48293f937565e314d7 # v8.7.0
         env:

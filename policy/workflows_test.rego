@@ -1400,7 +1400,7 @@ test_rejects_octelium_catalog_tailnet_credential_override if {
 }
 
 test_rejects_tailnet_enrollment_outside_exact_kubernetes_workflow if {
-	every name in ["Terragrunt Plan", "Terragrunt Apply", "AFFiNE Paired Checkpoint", "Langfuse PostgreSQL Checkpoint", "n8n Paired Checkpoint"] {
+	every name in ["Terragrunt Plan", "Terragrunt Apply", "AFFiNE Paired Checkpoint", "Langfuse PostgreSQL Checkpoint", "n8n Paired Checkpoint", "Harbor Proxy Pilot Evidence"] {
 		candidate := {"name": name, "on": {"pull_request_target": {}}, "jobs": {"plan": {"steps": [
 			{"uses": "tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd", "with": {
 				"oauth-client-id": "${{ secrets.TS_OIDC_CLIENT_ID }}",

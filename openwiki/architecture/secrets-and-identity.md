@@ -953,6 +953,14 @@ registry-auth candidate; workloads do not receive either credential. Bootstrap
 and Harbor recovery use the reviewed upstream transport rollback; see [the image
 mirror runbook](../../docs/harbor-image-mirroring.md).
 
+The Harbor bootstrap takes distinct generated passwords for the Docker Hub,
+GHCR and Quay proxy reader robots. The Homepage pilot's ExternalSecret uses
+only the GHCR project's password. Kubernetes matches the registry and project
+path when selecting the credential for the Pod image. The protected pilot workflow
+uses a separate project robot for artifact, repository and audit reads, with
+an AWS session limited to its generated password. See
+[Harbor generated credentials](../../docs/secrets-aws-ssm.md).
+
 The reviewed Stage A saved plan created and metadata-verified the generated
 `/homelab/harbor/mirror-robot-pull-password` without reading its value. The
 Stage B desired-state consumer advances `harbor-secrets`' `OnChange` annotation
