@@ -47,10 +47,11 @@ in the application backup bucket. Inspect failed receipts privately.
 
 ## Rollout checkpoints
 
-1. Exercise a trial with Flannel, thick Multus, and Istio ambient. Verify
-   cross-overlay Pod and Service connectivity, DNS, and the Octelium secondary
-   attachment as nodes switch over. Confirm Multus delegates primary network
-   setup to the correct plugin, and rehearse restoring its Flannel delegation.
+1. Run the disposable [Cilium coexistence trial](../../../../scripts/ci/cilium-migration-check.py)
+   for Flannel, thick Multus, and Cilium. It verifies cross-overlay Pod and
+   Service connectivity, DNS, and the interface and IP of a synthetic Multus
+   secondary attachment. It repeats the attachment and connectivity checks
+   after restoring Flannel as the primary network.
 2. Publish and admit the exact chart images through the Harbor image pipeline.
    Register the suspended Application through GitOps, then implement the protected
    node-by-node cutover and rollback. Include eviction feasibility and retain
@@ -59,8 +60,12 @@ in the application backup bucket. Inspect failed receipts privately.
    after the chart installs its CRD. It allows Cilium to write its primary
    CNI configuration on a selected node while retaining the Multus and
    Flannel configuration files. The staged Helm Application does not include
-   this manifest. Validate Multus delegation and rollback on the trial node
-   before introducing the first selector label in the live cluster.
+   this manifest. Before introducing the first selector label in the live
+   cluster, qualify Multus primary delegation, Istio ambient enrollment, and
+   any approved secondary attachments in a trial that reflects production.
+   Rehearse rollback and verify Pod, Service, and DNS connectivity on the
+   restored network. The disposable coexistence trial covers the Flannel and
+   Multus portion of this qualification.
 
 3. Inventory effective egress and install explicit workload grants for DNS,
    API access, internal peers and approved external destinations. Verify
