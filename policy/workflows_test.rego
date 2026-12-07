@@ -1069,7 +1069,7 @@ test_rejects_modified_harbor_mirror_status if {
 		replace(harbor_mirror_private_run, `trap 'rm -f "$private_log" "$public_status"' EXIT`, `trap 'rm -f "$private_log"' EXIT`),
 		replace(harbor_mirror_private_run, "sha256sum --check --status", "true"),
 		replace(harbor_mirror_private_run, "&& sha256sum", "|| sha256sum"),
-		replace(harbor_mirror_private_run, "e29d6a28f2d2e8cd34d7e7e2a99fb101b83a98bc58014a3c7822c0c273e39d19", "0000000000000000000000000000000000000000000000000000000000000000"),
+		replace(harbor_mirror_private_run, "484dcc72e1b8f3cd1e0fd512aad0d818b0a6d874a6045bba07bcfdb8dc51613a", "0000000000000000000000000000000000000000000000000000000000000000"),
 		replace(harbor_mirror_private_run, "scripts/ci/harbor-publish.sh'", "scripts/ci/other.sh'"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror", "harbor-publish.sh publish"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-dns", "harbor-publish.sh mirror-other"),
@@ -1399,8 +1399,8 @@ test_rejects_octelium_catalog_tailnet_credential_override if {
 	"Private Kubernetes catalog requires the exact tailnet enrollment and cleanup steps" in deny with input as candidate
 }
 
-test_rejects_tailnet_enrollment_outside_exact_kubernetes_workflow if {
-	every name in ["Terragrunt Plan", "Terragrunt Apply", "AFFiNE Paired Checkpoint", "Langfuse PostgreSQL Checkpoint", "n8n Paired Checkpoint"] {
+test_rejects_tailnet_enrollment_outside_exact_reviewed_workflow if {
+	every name in ["Terragrunt Plan", "Terragrunt Apply", "AFFiNE Paired Checkpoint", "Langfuse PostgreSQL Checkpoint", "n8n Paired Checkpoint", "AgentBox Runtime Image"] {
 		candidate := {"name": name, "on": {"pull_request_target": {}}, "jobs": {"plan": {"steps": [
 			{"uses": "tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd", "with": {
 				"oauth-client-id": "${{ secrets.TS_OIDC_CLIENT_ID }}",

@@ -14,9 +14,10 @@ image, or grant a person access. Live acceptance is still required.
 | [Registration](../IaC/homelab/us-west-2/apps/agentbox-foundation/stack.hcl) | Foundation Application with automatic sync, pruning, self-healing and retries disabled |
 
 The companion Kata change supplies `platform-agentbox-kata`, RuntimeClass
-`agentbox-kata`, and worker qualification. The runtime image, provider package
-and their build remain in the separate AgentBox Kubernetes provider repository.
-There is no image consumer or fabricated digest in this foundation.
+`agentbox-kata`, and worker qualification. The runtime Dockerfile and provider
+package remain in the public AgentBox Kubernetes provider repository.
+[The image build](../builds/agentbox/source.json) pins that source by commit and
+archive hash. The pilot still has no selected image digest or running box.
 
 The foundation and provisioner require separate manual syncs. The provisioner
 is a child Application, so registering or syncing the foundation does not start
@@ -119,37 +120,82 @@ destination-identity boundary.
 
 ## Private image and credentials
 
-Harbor is this homelab's existing registry. The proposed runtime belongs in its
-private `homelab` project, with an immutable digest from a successful protected
-publication. Publication requires authenticated push access; anonymous pull
-must fail. The existing
-[NOFX private-image contract](nofx-private-images.md) and
-[protected publisher](../.github/workflows/nofx-images.yml) illustrate the
-reviewed-main, protected `homelab-production`, SSM and separate pull-verification
-flow. They do not authorize reuse of the NOFX credential or publication target.
+Harbor is this homelab's existing registry. The runtime belongs in the dedicated
+private `agentbox/agentbox-runtime` repository. Its pull robot cannot read the
+unrelated private `homelab` project. Public source access removes the need for a
+cross-repository GitHub token; Harbor push and pull still require authentication.
 
-The provider repository must build from a clean, allowlisted context before
-registry login. Its Docker layers, build arguments, caches and uploaded
-artifacts must contain no account auth, `.env` files, keys, kubeconfig or user
-workspace. Review the complete image, including deleted files in older layers.
-Account credentials arrive only after startup through the developer's normal
-AgentBox login and remain runtime data on that developer's PVC.
+[The fixed build](../builds/agentbox/build.sh) downloads the reviewed provider
+commit anonymously and verifies its archive SHA-256. It runs the provider's
+actual Docker context check and builds before registry credentials are acquired.
+Only ten approved runtime/license files reach the Docker context. The provider
+pins its Node base and AgentBox runtime archive; Debian package installation
+still resolves packages during the build. The resulting image is therefore
+selected by its verified registry digest, not an assumption of identical bytes
+across rebuilds. The source is GPL-3.0-only with retained upstream notices.
 
-Use a dedicated project-scoped publisher robot only in protected CI, and a
-different pull-only robot for the pilot. Follow the homelab's SSM/ExternalSecret
-pattern to deliver a namespace `harbor-pull` image-pull Secret after the real
-credential and reader permissions exist. Do not give boxes the publisher
-credential. No new credential, SSM slot, ExternalSecret or image reference is
-provisioned by this PR.
+Account auth, `.env` files, private keys, kubeconfig and developer workspaces
+are excluded from the build. Account credentials arrive after startup through
+the developer's normal AgentBox login and remain runtime data on that
+developer's PVC. The image build does not log in to Claude or Codex.
 
-A Harbor project-scoped reader can read every image in that project. Before
-issuing it into developer namespaces, the owner must either approve access to
-all private `homelab` artifacts or choose a dedicated private AgentBox project.
-Developer workload-creation privileges can reference namespace Secrets in
-container environment variables; treat even
-pull-only credentials as accessible to that developer. The provider's
+The [shared SSM declarations](../IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl)
+generate independent `agentbox-robot-push-password` and
+`agentbox-robot-pull-password` parameters under `/homelab/harbor/`. Land and apply
+that prerequisite through the existing reviewed private-plan path before
+merging the Harbor consumers. Ordinary PR plans omit this secret-bearing unit
+and cannot prove the parameters exist.
+
+The [Harbor bootstrap](../clusters/homelab/apps/harbor/bootstrap.py) reconciles
+the private project and its `robot$agentbox+publisher` and `robot$agentbox+pull`
+identities. The existing Harbor ExternalSecret refreshes on source changes;
+password rotation needs a new generated-secret revision followed by bootstrap
+reconciliation. Both pilot namespaces receive a five-minute-refresh
+[`harbor-pull` ExternalSecret](../clusters/homelab/apps/agentbox-foundation/harbor-pull.yaml)
+containing only the AgentBox reader. Neither namespace receives publisher or
+Harbor administration credentials. The policy permits only the exact pull
+parameter for these namespaces.
+
+Developer workload-creation privileges can expose namespace Secrets through a
+container's environment, so treat this reader as accessible to that developer.
+Its authority is limited to the AgentBox project. The provider's
 `imagePullSecrets` field normally supplies the kubelet without mounting the
-credential into a box, but it is not a secrecy boundary against that developer.
+credential into a box; it does not conceal the reader from a namespace owner.
+
+### Publish and hand off the image
+
+The [AgentBox image workflow](../.github/workflows/agentbox-images.yml) runs the
+build on pull requests without production credentials. Publication is a manual
+dispatch on reviewed current `main`, in `homelab-production`, after the SSM and
+Harbor prerequisites reconcile. Merging the publisher changes the existing
+Harbor bootstrap and secret desired state; those changes are live even though
+the pilot Applications and publication workflow remain manually activated.
+
+From an authenticated operator checkout, after those prerequisites pass:
+
+```sh
+reviewed_sha="$(gh api repos/Stuhlmuller/homelab/git/ref/heads/main --jq .object.sha)"
+gh workflow run agentbox-images.yml --repo Stuhlmuller/homelab \
+  --ref main -f expected_sha="$reviewed_sha"
+gh run list --repo Stuhlmuller/homelab --workflow agentbox-images.yml --limit 1
+```
+
+The publisher uses the existing private Tailnet/Kubernetes route and AWS OIDC.
+Its AWS session can read only the two AgentBox robot parameters. It pushes the
+fixed image, verifies a complete pull with the separate reader, signs in the
+cluster with the enrolled Harbor key and AgentBox registry credential, and
+verifies the signature with the reader. It emits no successful receipt if any
+step fails. Private transport and registry output are withheld.
+
+The separate report job uploads only `agentbox-published-image.txt`, in artifact
+`agentbox-published-image-<reviewed-main-sha>`. After the entire run succeeds,
+review that exact `harbor.stinkyboi.com/agentbox/agentbox-runtime:homelab-…@sha256:…`
+reference. Commit the returned digest to `scripts/config/agentbox-kata.json`
+alongside the actual worker selections, and use the same reference with the
+provider's `--image` and `--image-pull-secret harbor-pull` options. Do not fill
+`runtimeImage` from a build log, a tag alone or a failed run. No image digest is
+fabricated or deployed by this source change. Check Harbor's scan/SBOM results
+separately; pull and signature verification are not a vulnerability scan.
 
 ## Activation order
 
@@ -169,8 +215,9 @@ credential into a box, but it is not a secrecy boundary against that developer.
    until admission, storage and network tests below pass. The operator performs
    qualification with temporary scoped test credentials through the private
    access process.
-4. Publish and completely pull the private runtime image at its real digest;
-   finish the project-reader decision and namespace pull-secret delivery.
+4. Complete the image-publication prerequisites above, publish and completely
+   pull the private runtime at its real digest, and verify both namespace
+   pull-secret targets are Ready. Use the dedicated AgentBox reader only.
 5. Perform actual `agentbox-kata` execution and overhead checks with the
    published image. Repeat provider lifecycle and both-direction namespace
    isolation checks using the two test accounts. Test omission/change of RuntimeClass,
@@ -290,6 +337,11 @@ normal toolchain:
 
 ```sh
 nix develop --command python3 -I scripts/ci/agentbox-foundation-test.py
+nix develop --command python3 -I scripts/ci/agentbox-image-test.py
+nix develop --command python3 -I scripts/ci/agentbox-workflow-test.py
+nix develop --command python3 -I scripts/ci/harbor-bootstrap-test.py
+nix develop --command python3 -I scripts/ci/harbor-publish-test.py
+nix develop --command bash builds/agentbox/build.sh
 nix develop --command bash scripts/ci/conftest-policies.sh
 nix run .#validate
 git diff --check
@@ -297,8 +349,12 @@ git diff --check
 
 Offline checks do not establish Talos/Kata support, Kubernetes admission
 execution, private publication, CNI enforcement or account/connector behavior.
-All remain explicit activation gates. With no activation, reverting the source
-removes only the staged registration/authorization proposal. After activation,
+All remain explicit activation gates. Before image publication, revert its
+workflow and consuming manifests through review if required; do not delete SSM
+parameters, project robots or the Harbor project as incidental rollback. Once
+boxes consume a published digest, retain the image and pull credentials until
+those boxes have stopped using them. With no pilot activation, reverting the
+foundation removes only its staged registration/authorization proposal. After activation,
 first stop owned boxes, protect any data to retain, and follow a reviewed
 decommission plan; the local-path `Delete` policy makes PVC destruction
 irreversible without a separate backup.

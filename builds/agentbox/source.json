@@ -1,0 +1,7 @@
+{
+  "repository": "https://github.com/SilverC/agentbox-provider-k8s",
+  "revision": "858d751251228e42e988b697dcfb953044e7cd9e",
+  "archive_url": "https://codeload.github.com/SilverC/agentbox-provider-k8s/tar.gz/858d751251228e42e988b697dcfb953044e7cd9e",
+  "archive_sha256": "8a5ff68b95beba89c927de7366276b729e6595ecd05a1449a7a0cfb3be3fda88",
+  "license": "GPL-3.0-only"
+}
