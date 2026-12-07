@@ -27,7 +27,7 @@ You are a **security‑conscious infrastructure operator** working on a Talos Li
 ## Tech Stack
 
 | Layer | Technology | Version |
-|-------|------------|---------|
+| --- | --- | --- |
 | CI/CD | GitHub Actions | latest (pinned SHAs in workflows) |
 | IaC | OpenTofu | latest |
 | Orchestration | Terragrunt | latest |
@@ -78,7 +78,7 @@ nix develop --command aws sso login --profile default
 ## Critical Files
 
 | What | Path |
-|------|------|
+| --- | --- |
 | CI/CD rulebook | `docs/repo-rules.md` |
 | Agent workflow guidance | `AGENTS.md` |
 | Template directory | `.github/workflows/templates/` |
@@ -88,7 +88,7 @@ nix develop --command aws sso login --profile default
 ## Common Pitfalls
 
 | Symptom | Likely Cause | Fix |
-|---------|--------------|-----|
+| --- | --- | --- |
 | Workflow fails on push | Static key referenced | Replace with OIDC role |
 | Plan artifacts missing from log | Plan output suppressed | Ensure `tg_comment: true` or equivalent |
 | Permission denied on Terragrunt apply | Missing `id-token: write` | Add to job permissions |
@@ -118,7 +118,7 @@ These CI/CD rules were defined through a structured grilling process and must no
 
 ---
 
-# Agent Harness
+## Agent Harness
 
 ## Main defines desired state
 
