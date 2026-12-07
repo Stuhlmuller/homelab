@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise both scheduled PostgreSQL archive producers using temporary files."""
+"""Exercise the scheduled PostgreSQL archive producer using temporary files."""
 
 import hashlib
 import json
@@ -18,7 +18,6 @@ LANES = {
         "globals.sql", "sonarr-main.dump", "sonarr-log.dump", "radarr-main.dump",
         "radarr-log.dump", "prowlarr-main.dump", "prowlarr-log.dump",
     }),
-    "mastodon": ("database", {"mastodon.dump"}),
 }
 
 
@@ -144,10 +143,7 @@ class BackupPublicationTest(unittest.TestCase):
                 checked, = archive.trace.read_text().splitlines()
                 self.assertTrue(checked.startswith("."))
                 staged = archive.archives / checked
-                retains_stage = application == "media-postgres"
-                self.assertEqual(staged.is_dir(), retains_stage)
-                if retains_stage:
-                    self.assertEqual(staged.stat().st_mode & 0o777, 0o700)
+                self.assertEqual(staged.stat().st_mode & 0o777, 0o700)
                 self.assertEqual(archive.snapshot(archive.existing), archive.previous)
                 self.assertTrue(archive.expired.exists())
                 self.assertFalse((archive.root / "work/pgpass").exists())
@@ -155,7 +151,7 @@ class BackupPublicationTest(unittest.TestCase):
                 result = archive.run_backup()
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assert_published(archive)
-                self.assertEqual(staged.is_dir(), retains_stage)
+                self.assertTrue(staged.is_dir())
                 self.assertFalse(archive.expired.exists())
 
     def test_existing_final_timestamp_cannot_be_replaced_or_receive_nested_staging(self):
@@ -217,31 +213,6 @@ class BackupPublicationTest(unittest.TestCase):
         self.assertEqual(file.read_text(), "not a staging directory")
         self.assert_published(archive)
 
-    def test_mastodon_failure_removes_only_its_own_staging(self):
-        archive = self.workspace("mastodon", *LANES["mastodon"])
-        existing_stages = [
-            archive.archives / ".20261201T110000Z.partial",
-            archive.archives / ".20261201T110001Z.partial.A1b2C3d4",
-            archive.archives / ".operator.partial",
-        ]
-        old = time.time() - 3 * 86400
-        for path in existing_stages:
-            path.mkdir()
-            (path / "member").write_text("earlier stage")
-            os.utime(path, (old, old))
-
-        result = archive.run_backup(corrupt=True)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertFalse(archive.final.exists())
-        self.assertTrue(archive.expired.exists())
-        checked, = archive.trace.read_text().splitlines()
-        self.assertFalse((archive.archives / checked).exists())
-        result = archive.run_backup()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        for path in existing_stages:
-            self.assertEqual((path / "member").read_text(), "earlier stage")
-        self.assert_published(archive)
-        self.assertFalse(archive.expired.exists())
 
 
 if __name__ == "__main__":

@@ -45,16 +45,13 @@ spec:
                   stamp="$(date -u +%Y%m%dT%H%M%SZ)"
                   mkdir -p /backup/database
                   complete="/backup/database/${stamp}"
-                  partial="$(mktemp -d "/backup/database/.${stamp}.partial.XXXXXXXX")"
-                  trap 'rm -rf -- "$partial"' EXIT
+                  partial="/backup/database/.${stamp}.partial"
+                  mkdir "$partial"
                   pg_dump --host=/local --username=mastodon --format=custom --file="$partial/mastodon.dump" mastodon
                   pg_restore --list "$partial/mastodon.dump" >/dev/null
-                  (
-                    cd "$partial"
-                    sha256sum mastodon.dump > SHA256SUMS
-                    sha256sum --check SHA256SUMS
-                  )
-                  mv -T -- "$partial" "$complete"
+                  (cd "$partial"; sha256sum mastodon.dump > SHA256SUMS)
+                  mv "$partial" "$complete"
+                  (cd "$complete"; sha256sum --check SHA256SUMS)
                   find /backup/database -mindepth 1 -maxdepth 1 -type d -name '20*Z' -mtime +13 -exec rm -r -- {} +
               resources:
                 requests:

@@ -29,7 +29,7 @@ replacements:
     targets:
       - select:
           kind: Job
-          name: mastodon-initial-backup-v2
+          name: mastodon-initial-backup-v1
         fieldPaths: [spec]
   - source:
       kind: CronJob
