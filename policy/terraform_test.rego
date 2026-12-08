@@ -145,3 +145,21 @@ secret_expressions(true, true) := {
 	"data_wo_revision": {"references": ["var.data_revision"]},
 	"metadata": {"references": ["var.name", "var.namespace"]},
 }
+
+test_only_exact_retired_media_parameters_allowed if {
+	before := {
+		"name": "/homelab/media-backup/ca-private-key",
+		"arn": "arn:aws:ssm:us-west-2:716182248480:parameter/homelab/media-backup/ca-private-key",
+		"type": "SecureString", "tags": {"Purpose": "media-offsite-backup"},
+	}
+	resource := {
+		"address": "aws_ssm_parameter.runtime[\"ca_private_key\"]", "type": "aws_ssm_parameter",
+		"change": {"actions": ["delete"], "before": before},
+	}
+	retired_media_parameter(resource)
+	every override in [{"name": "/homelab/other"}, {"arn": "arn:aws:ssm:us-west-2:123456789012:parameter/homelab/media-backup/ca-private-key"}, {"tags": {"Purpose": "shared"}}] {
+		other := object.union(resource, {"change": {"before": object.union(before, override)}})
+		not retired_media_parameter(other)
+	}
+	not retired_media_parameter(object.union(resource, {"change": {"actions": ["delete", "create"]}}))
+}

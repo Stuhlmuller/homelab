@@ -118,6 +118,8 @@ verified:
 
 # Secrets And Identity
 
+The [operator unit](../../IaC/terragrunt-catalog/units/operator/media-backup-storage/terragrunt.hcl) removes this identity after the dedicated S3 bucket and Argo Application are gone.
+
 [Media backups](../../docs/media-cloud-backup.md) use a dedicated IAM Roles
 Anywhere trust anchor and exact certificate subject/issuer conditions. A
 24-hour cert-manager leaf certificate obtains at most one-hour AWS sessions;

@@ -37,6 +37,14 @@ class RetirementTests(unittest.TestCase):
             MODULE["validate_plan"](plan)
         MODULE["validate_plan"](plan, bucket_absent=True)
 
+    def test_identity_cleanup_rejects_shared_keys_and_unrelated_roles(self):
+        for kind, name in (("aws_kms_key", "shared"), ("aws_iam_role", "backup")):
+            with self.subTest(kind=kind), self.assertRaises(ValueError):
+                MODULE["validate_identity_plan"]({"resource_changes": [{
+                    "address": kind + "." + name, "type": kind,
+                    "change": {"actions": ["delete"], "before": {"arn": "unrelated"}},
+                }]})
+
     def test_all_pages_and_markers_are_drained(self):
         s3 = Mock(side_effect=[
             {"Uploads": [{"Key": "a%2Bb", "UploadId": "u"}]}, {}, {},
