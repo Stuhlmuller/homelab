@@ -997,3 +997,11 @@ parameters. External Secrets projects separate files for the PostgreSQL
 administrator and the database owner. The web server mounts only the database
 owner credential. The administrator credential is scoped to PostgreSQL
 initialization and the logical backup job.
+
+## Sure
+
+[Sure](../../clusters/homelab/apps/sure/README.md) uses generated SSM credentials
+for the Rails encryption key and for dedicated database owner and administrator
+roles. External Secrets can read only the declared names for the Sure namespace.
+The database administrator credential is mounted for PostgreSQL initialization
+and logical backups. Rails and Sidekiq read their mounted credentials at startup.

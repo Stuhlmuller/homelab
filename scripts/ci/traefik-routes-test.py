@@ -25,6 +25,7 @@ APPS = {
     "grafana": "grafana.monitoring:80",
     "harbor": "harbor.harbor:80",
     "immich": "immich.immich:2283",
+    "sure": "sure.sure:3000",
     "langfuse": "langfuse-web.langfuse:3000",
     "litellm": "litellm.ai:4000",
     "multica": "multica-frontend.ai:3000",
@@ -102,7 +103,7 @@ class RouteTests(unittest.TestCase):
                 self.assertEqual(router["tls"], {})
                 self.assertEqual(router["service"], app)
                 host = f"Host(`{app}.stinkyboi.com`)"
-                if app not in {"fleet", "immich", "cleanuparr"}:
+                if app not in {"fleet", "immich", "cleanuparr", "sure"}:
                     self.assertEqual(router["rule"], host)
                 service, port = backend.split(":")
                 self.assertEqual(HTTP["services"][app]["loadBalancer"], {
@@ -138,6 +139,21 @@ class RouteTests(unittest.TestCase):
         # An alternate Fleet router would bypass the setup exclusions.
         self.assertEqual([name for name, route in ROUTERS.items()
                           if "fleet.stinkyboi.com" in route["rule"]], ["fleet"])
+
+    def test_sure_signup_routes_are_only_available_to_cluster_operators(self):
+        rule = re.fullmatch(r"Host\(`sure\.stinkyboi\.com`\) && !PathRegexp\(`([^`]+)`\)",
+                            ROUTERS["sure"]["rule"])
+        self.assertIsNotNone(rule)
+        excluded = re.compile(rule.group(1))
+        for path in ("/registration", "/registration/new", "/registration.json",
+                     "/api/v1/auth/signup", "/api/v1/auth/signup.json"):
+            with self.subTest(path=path):
+                self.assertRegex(path, excluded)
+        for path in ("/up", "/api/v1/auth/login.json", "/registration-status"):
+            with self.subTest(path=path):
+                self.assertNotRegex(path, excluded)
+        self.assertEqual([name for name, route in ROUTERS.items()
+                          if route.get("service") == "sure"], ["sure"])
 
     def test_immich_setup_routes_are_only_available_to_cluster_operators(self):
         router = ROUTERS["immich"]
