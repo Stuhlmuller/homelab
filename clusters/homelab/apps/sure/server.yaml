@@ -32,17 +32,20 @@ spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
       securityContext:
-        runAsUser: 1000
-        runAsGroup: 1000
+        runAsUser: 10001
+        runAsGroup: 10001
         runAsNonRoot: true
-        fsGroup: 1000
+        fsGroup: 10001
         seccompProfile:
           type: RuntimeDefault
       containers:
         - name: web
           image: harbor.stinkyboi.com/mirror/ghcr.io/we-promise/sure:2026.12.9@sha256:e0b7770bfcbeb6ea02a9508bd53b12ee20822c1c43111c7e73a204210ab99d67
           imagePullPolicy: Always
+          command: &railsCommand [/bin/sh, /run/sure-config/rails-start.sh]
+          args: [./bin/rails, server]
           env: &railsEnv
+            - {name: HOME, value: /tmp}
             - {name: SELF_HOSTED, value: "true"}
             - {name: RAILS_FORCE_SSL, value: "false"}
             - {name: RAILS_ASSUME_SSL, value: "false"}
@@ -54,12 +57,6 @@ spec:
             - {name: POSTGRES_USER, value: sure}
             - {name: POSTGRES_DB, value: sure}
             - {name: REDIS_URL, value: "redis://sure-redis:6379/1"}
-            - name: SECRET_KEY_BASE
-              valueFrom:
-                secretKeyRef: {name: sure-rails, key: SECRET_KEY_BASE}
-            - name: POSTGRES_PASSWORD
-              valueFrom:
-                secretKeyRef: {name: sure-rails, key: POSTGRES_PASSWORD}
           ports:
             - name: http
               containerPort: 3000
@@ -86,11 +83,35 @@ spec:
             - {name: storage, mountPath: /rails/storage}
             - {name: rails-tmp, mountPath: /rails/tmp}
             - {name: tmp, mountPath: /tmp}
+            - {name: credentials, mountPath: /run/sure-secrets, readOnly: true}
+            - {name: rails-config, mountPath: /run/sure-config, readOnly: true}
         - name: worker
           image: harbor.stinkyboi.com/mirror/ghcr.io/we-promise/sure:2026.12.9@sha256:e0b7770bfcbeb6ea02a9508bd53b12ee20822c1c43111c7e73a204210ab99d67
           imagePullPolicy: Always
+          command: *railsCommand
           args: [bundle, exec, sidekiq, -C, config/sidekiq.yml]
           env: *railsEnv
+          readinessProbe:
+            exec:
+              command:
+                - bundle
+                - exec
+                - ruby
+                - -rsidekiq/api
+                - -rsocket
+                - -e
+                - 'exit(Sidekiq::ProcessSet.new.any? { |process| process["hostname"] == Socket.gethostname } ? 0 : 1)'
+            periodSeconds: 15
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command:
+                - ruby
+                - -e
+                - 'exit(File.binread("/proc/1/cmdline").include?("sidekiq") ? 0 : 1)'
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
           resources:
             requests: {cpu: 100m, memory: 256Mi}
             limits: {cpu: "1", memory: 768Mi}
@@ -104,3 +125,10 @@ spec:
           emptyDir: {sizeLimit: 256Mi}
         - name: tmp
           emptyDir: {sizeLimit: 256Mi}
+        - name: credentials
+          secret:
+            secretName: sure-rails
+            defaultMode: 0440
+        - name: rails-config
+          configMap:
+            name: sure-rails-config

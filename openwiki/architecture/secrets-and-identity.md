@@ -1004,4 +1004,4 @@ initialization and the logical backup job.
 for the Rails encryption key and for dedicated database owner and administrator
 roles. External Secrets can read only the declared names for the Sure namespace.
 The database administrator credential is mounted for PostgreSQL initialization
-and logical backups. Rails and Sidekiq use the database owner credential.
+and logical backups. Rails and Sidekiq read their mounted credentials at startup.
