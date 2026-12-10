@@ -312,6 +312,12 @@ archive sets intact. A later successful backup prunes dated staging directories
 at least two full days old. The restore job verifies the selected archive again
 before loading it.
 
+[Mastodon's database backup](../../clusters/homelab/apps/mastodon/backup-cronjob.yaml)
+uses the same publication order and removes only its own staging directory when
+the script exits. Its existing completed-backup retention still applies. The next
+approved Application sync creates a new one-time initial backup Job from that
+template.
+
 The `media-postgres-restore-verification` CronJob restores today's six
 logical dumps from the read-only backup claim into a private directory on
 `media-postgres-qnap` at 04:45 America/Los_Angeles. It tests bounded

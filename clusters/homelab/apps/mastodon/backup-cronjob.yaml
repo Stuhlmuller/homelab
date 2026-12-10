@@ -44,8 +44,8 @@ spec:
                   umask 0077
                   stamp="$(date -u +%Y%m%dT%H%M%SZ)"
                   mkdir -p /backup/database
-                  partial="/backup/database/.${stamp}.partial"
                   complete="/backup/database/${stamp}"
+                  partial="/backup/database/.${stamp}.partial"
                   mkdir "$partial"
                   pg_dump --host=/local --username=mastodon --format=custom --file="$partial/mastodon.dump" mastodon
                   pg_restore --list "$partial/mastodon.dump" >/dev/null
