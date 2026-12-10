@@ -1171,7 +1171,7 @@ case "$IMAGE_SCOPE" in
 esac
 EOF
 then
-  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'484dcc72e1b8f3cd1e0fd512aad0d818b0a6d874a6045bba07bcfdb8dc51613a  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'0e2cdaf66f92ffe3a5fa3f15467d19287f42631ace755324d2dfdea6a30ad633  scripts/ci/harbor-publish.sh' 2>/dev/null; then
     cat "$public_status"
   fi
   echo "::error::Harbor mirror failed; private transport and registry output withheld."
