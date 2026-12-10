@@ -53,7 +53,7 @@ spec:
             - name: POSTGRES_DB
               value: sure
             - name: POSTGRES_PASSWORD_FILE
-              value: /run/sure-secrets/admin-password
+              value: /run/sure-secrets/password
             - name: POSTGRES_INITDB_ARGS
               value: --data-checksums
             - name: PGDATA
