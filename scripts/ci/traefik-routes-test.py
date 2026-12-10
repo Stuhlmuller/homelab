@@ -141,8 +141,17 @@ class RouteTests(unittest.TestCase):
                           if "fleet.stinkyboi.com" in route["rule"]], ["fleet"])
 
     def test_sure_signup_routes_are_only_available_to_cluster_operators(self):
-        self.assertEqual(ROUTERS["sure"]["rule"], "Host(`sure.stinkyboi.com`) && "
-                         "!PathRegexp(`(?i)^/+(registration|api/+v1/+auth/+signup)(/|$)`)")
+        rule = re.fullmatch(r"Host\(`sure\.stinkyboi\.com`\) && !PathRegexp\(`([^`]+)`\)",
+                            ROUTERS["sure"]["rule"])
+        self.assertIsNotNone(rule)
+        excluded = re.compile(rule.group(1))
+        for path in ("/registration", "/registration/new", "/registration.json",
+                     "/api/v1/auth/signup", "/api/v1/auth/signup.json"):
+            with self.subTest(path=path):
+                self.assertRegex(path, excluded)
+        for path in ("/up", "/api/v1/auth/login.json", "/registration-status"):
+            with self.subTest(path=path):
+                self.assertNotRegex(path, excluded)
         self.assertEqual([name for name, route in ROUTERS.items()
                           if route.get("service") == "sure"], ["sure"])
 

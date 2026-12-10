@@ -4,7 +4,7 @@ http:
     sure:
       entryPoints:
         - websecure
-      rule: Host(`sure.stinkyboi.com`) && !PathRegexp(`(?i)^/+(registration|api/+v1/+auth/+signup)(/|$)`)
+      rule: Host(`sure.stinkyboi.com`) && !PathRegexp(`(?i)^/+(registration|api/+v1/+auth/+signup)([/.]|$)`)
       tls: {}
       service: sure
     immich:
