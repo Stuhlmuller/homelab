@@ -1169,3 +1169,10 @@ An empty initialized library can pass. A failed archive check preserves earlier
 backups. Recovery from database node loss requires a verified restore.
 Recovery after NAS loss requires a separately stored database dump and matching
 media copy. Valkey is ephemeral and interrupted queue work may need requeuing.
+
+## Sure
+
+[Sure](../../clusters/homelab/apps/sure/README.md) retains dedicated NFS claims
+for PostgreSQL, Redis, uploads, and backups. Its nightly backup saves a
+PostgreSQL logical dump and uploads. Preserve the Rails encryption key with
+the recovery material and copy backups off the NAS for NAS failure recovery.

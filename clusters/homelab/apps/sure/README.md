@@ -1,0 +1,62 @@
+# Sure
+
+[Sure](https://github.com/we-promise/sure) is a self-hosted personal finance app.
+The web and Sidekiq containers share upload storage. The web entrypoint prepares
+the database before serving traffic. Dedicated PostgreSQL 18 and Redis
+instances serve this workload in the `sure` namespace.
+
+## Access and first account
+
+Open <https://sure.stinkyboi.com> from the homelab tailnet. The canonical TLS
+route excludes native web signup and mobile API signup. To create the first
+account, use an authenticated Kubernetes context and forward the Service to
+loopback.
+
+```sh
+kubectl -n sure port-forward svc/sure 3000:3000
+```
+
+Open <http://localhost:3000/registration/new>. The first account becomes a
+super-admin. After signing in, set registration to Closed under the
+self-hosting settings and sign in again using the canonical tailnet URL.
+Email confirmation is disabled for this local bootstrap. AI and financial
+provider integrations require their own configuration.
+
+## Delivery and verification
+
+Publish the reviewed `sure` Harbor scope and confirm complete authenticated
+pulls before merging the workload. Argo CD uses the `homelab` AppProject.
+Apply registration with `argocd_app=sure` in the Terragrunt Apply workflow.
+The targeted apply checks the AppProject, secret store, NFS class, and the
+external-secrets, cert-manager, Istio, storage, Traefik, and tailnet DNS
+Applications before applying generated SSM values and registering Sure.
+
+```sh
+kubectl -n argocd get application sure
+kubectl -n sure get externalsecret,pvc,pod
+kubectl -n sure rollout status deployment/sure
+curl -fsS https://sure.stinkyboi.com/up
+curl -sS -o /dev/null -w '%{http_code}\n' https://sure.stinkyboi.com/registration/new
+```
+
+Check for Synced and Healthy at the reviewed Argo CD revision, Ready external
+secrets, bound claims, two Ready Rails containers, HTTP 200 on `/up`, and HTTP
+404 on the blocked signup route. After owner bootstrap, use the canonical URL
+to confirm sign-in and queue a job from the UI.
+
+## Storage and recovery
+
+The retained PVCs store PostgreSQL, Redis AOF, uploads, and backups separately.
+The nightly CronJob saves a PostgreSQL custom-format logical dump and the
+upload archive, then rotates backups older than 14 days. The backups share the
+NAS with the primary volumes. Copy them to a protected off-NAS destination for
+NAS failure recovery. Keep the original Rails `SECRET_KEY_BASE` in the secret
+store, since it supplies the derived Active Record encryption keys.
+
+Before an upgrade that changes the database schema, verify a current dump and
+upload archive in the retained backup claim. To roll back state, stop Rails
+and Sidekiq through reviewed GitOps, restore the database dump and matching
+upload archive to isolated claims, and validate the restored version before
+switching storage. Start with an empty Redis queue after a data restore
+so jobs from the later database state are not replayed. Preserve the original
+credentials and claims until verification is complete.

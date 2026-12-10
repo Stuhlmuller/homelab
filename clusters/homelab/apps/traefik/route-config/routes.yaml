@@ -1,6 +1,12 @@
 # Private application routes and the two reviewed public callback surfaces.
 http:
   routers:
+    sure:
+      entryPoints:
+        - websecure
+      rule: Host(`sure.stinkyboi.com`) && !PathRegexp(`(?i)^/+(registration|api/+v1/+auth/+signup)(/|$)`)
+      tls: {}
+      service: sure
     immich:
       entryPoints: [websecure]
       # First administrator setup and pre-admin restore require an operator port-forward.
@@ -179,6 +185,10 @@ http:
     mastodon:
       serverName: mastodon.stinkyboi.com
   services:
+    sure:
+      loadBalancer:
+        servers:
+          - url: http://sure.sure.svc.cluster.local:3000
     immich:
       loadBalancer:
         servers:

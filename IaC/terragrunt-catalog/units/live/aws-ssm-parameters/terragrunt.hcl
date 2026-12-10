@@ -860,6 +860,27 @@ inputs = {
       }
       initial_value = local.placeholder
     }
+    "/homelab/sure/postgres-admin-password" = {
+      description = "Sure PostgreSQL administrator password for initialization and logical backup."
+      generated = {
+        length  = 40
+        special = false
+      }
+    }
+    "/homelab/sure/postgres-app-password" = {
+      description = "Sure dedicated PostgreSQL database owner password."
+      generated = {
+        length  = 40
+        special = false
+      }
+    }
+    "/homelab/sure/secret-key-base" = {
+      description = "Sure Rails session and derived Active Record encryption key."
+      generated = {
+        length  = 128
+        special = false
+      }
+    }
     "/homelab/immich/postgres-admin-password" = {
       description = "Immich dedicated PostgreSQL administrator password for initialization and logical backup."
       generated = {

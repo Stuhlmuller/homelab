@@ -1,0 +1,78 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  namespace: sure
+  name: sure-postgres-backup
+spec:
+  schedule: '20 10 * * *'
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 3600
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: sure-backup
+        spec:
+          serviceAccountName: sure-backup
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            runAsUser: 65534
+            runAsGroup: 65534
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: harbor.stinkyboi.com/mirror/docker.io/library/postgres:18.6-bookworm@sha256:afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c
+              imagePullPolicy: Always
+              command:
+                - /bin/sh
+                - -ec
+                - |
+                  umask 077
+                  export PGPASSWORD="$(cat /run/sure-secrets/admin-password)"
+                  test -n "$PGPASSWORD"
+                  export PGCONNECT_TIMEOUT=5
+                  timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+                  backup="/backups/sure-${timestamp}"
+                  temporary="$(mktemp -d /backups/.sure-XXXXXX)"
+                  trap 'rm -rf "$temporary"' EXIT
+                  pg_dump --host=sure-postgres --username=postgres --no-password \
+                    --format=custom --file="$temporary/database.dump" sure
+                  pg_restore --list "$temporary/database.dump" >/dev/null
+                  tar -C /storage -czf "$temporary/storage.tar.gz" .
+                  mv "$temporary" "$backup"
+                  find /backups -mindepth 1 -maxdepth 1 -type d -name 'sure-*' -mtime +14 -exec rm -rf -- {} +
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests: {cpu: 50m, memory: 32Mi}
+                limits: {cpu: "1", memory: 512Mi}
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+                - name: storage
+                  mountPath: /storage
+                  readOnly: true
+                - name: credentials
+                  mountPath: /run/sure-secrets
+                  readOnly: true
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: sure-backup
+            - name: storage
+              persistentVolumeClaim:
+                claimName: sure-storage
+            - name: credentials
+              secret:
+                secretName: sure-postgres-admin
