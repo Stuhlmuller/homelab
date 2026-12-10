@@ -1088,3 +1088,9 @@ inventory and verifies each image with an authenticated pull from Harbor.
 gh workflow run harbor-mirror.yml --ref main \
   -f expected_sha="<reviewed-current-main-sha>" -f image_scope=maintainerr
 ```
+
+## Sure
+
+Use `image_scope=sure` to publish the pinned Sure, PostgreSQL, and Redis
+images. The publisher compares the three entries against the full catalog
+before copying and verifies fresh authenticated pulls.
