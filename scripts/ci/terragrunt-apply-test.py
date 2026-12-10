@@ -273,7 +273,15 @@ elif tool == "terragrunt":
         event("ssm.import")
     elif command == ["run", "--", "untaint", "-no-color", "kubernetes_manifest.this"]:
         event("repair.untaint")
-    elif command[:2] == ["plan", "-out"] and command[3:] == ["-no-color"]:
+    elif command[:2] == ["plan", "-out"] and command[3] == "-no-color":
+        if unit == "ssm" and config["target"] == "sure":
+            assert command[4:] == [
+                '-target=aws_ssm_parameter.generated["/homelab/sure/postgres-admin-password"]',
+                '-target=aws_ssm_parameter.generated["/homelab/sure/postgres-app-password"]',
+                '-target=aws_ssm_parameter.generated["/homelab/sure/secret-key-base"]',
+            ]
+        else:
+            assert command[4:] == []
         event(unit + ".plan")
         plan(Path(command[2]))
     elif command[:2] == ["show", "-json"] and len(command) == 3:
@@ -1010,6 +1018,7 @@ class TerragruntApplyTest(unittest.TestCase):
         result, events = self.run_apply(target="sure")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertLess(events.index("preflight.store_scope"), events.index("ssm.plan"))
+        self.assertNotIn("ssm.lookup", events)
         self.assertLess(events.index("ssm.policy"), events.index("ssm.apply"))
         self.assertLess(events.index("ssm.apply"), events.index("apps.plan"))
         result, events = self.run_apply(target="sure", fail="preflight.store_scope")
