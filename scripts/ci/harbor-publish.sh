@@ -2,8 +2,8 @@
 set -euo pipefail
 
 # Fixed production destinations; only ephemeral GitHub runner state is changed.
-[[ ( $# -eq 1 || ( $# -eq 2 && ( "$2" == --tailscale || "$2" == --tailscale-kubernetes ) ) ) && ("$1" == publish-agentbox || "$1" == publish-deluge-vpn || "$1" == publish || "$1" == publish-harbor-core || "$1" == publish-openclaw-enterprise || "$1" == mirror || "$1" == mirror-fleet || "$1" == mirror-bazarr || "$1" == mirror-traefik || "$1" == mirror-chainguard || "$1" == mirror-mastodon || "$1" == mirror-harbor || "$1" == mirror-renovate || "$1" == mirror-n8n || "$1" == mirror-dns || "$1" == mirror-litellm || "$1" == mirror-prometheus || "$1" == mirror-immich || "$1" == mirror-uptime-kuma || "$1" == mirror-adguard || "$1" == mirror-cilium || "$1" == mirror-kagent || "$1" == mirror-image-updater-canary || "$1" == mirror-bazel-cache || "$1" == mirror-home-assistant || "$1" == mirror-homepage || "$1" == mirror-affine || "$1" == mirror-argocd || "$1" == mirror-cleanuparr || "$1" == mirror-maintainerr) ]] || {
-  echo 'Usage: harbor-publish.sh publish|publish-agentbox|publish-deluge-vpn|publish-harbor-core|publish-openclaw-enterprise|mirror|mirror-fleet|mirror-bazarr|mirror-traefik|mirror-chainguard|mirror-mastodon|mirror-harbor|mirror-renovate|mirror-n8n|mirror-dns|mirror-litellm|mirror-prometheus|mirror-immich|mirror-uptime-kuma|mirror-adguard|mirror-cilium|mirror-kagent|mirror-image-updater-canary|mirror-bazel-cache|mirror-home-assistant|mirror-homepage|mirror-affine|mirror-argocd|mirror-cleanuparr|mirror-maintainerr [--tailscale for public mirrors, --tailscale-kubernetes for private builds]' >&2
+[[ ( $# -eq 1 || ( $# -eq 2 && ( "$2" == --tailscale || "$2" == --tailscale-kubernetes ) ) ) && ("$1" == publish-agentbox || "$1" == publish-deluge-vpn || "$1" == publish || "$1" == publish-harbor-core || "$1" == publish-openclaw-enterprise || "$1" == mirror || "$1" == mirror-fleet || "$1" == mirror-bazarr || "$1" == mirror-traefik || "$1" == mirror-chainguard || "$1" == mirror-mastodon || "$1" == mirror-harbor || "$1" == mirror-renovate || "$1" == mirror-n8n || "$1" == mirror-dns || "$1" == mirror-litellm || "$1" == mirror-prometheus || "$1" == mirror-immich || "$1" == mirror-uptime-kuma || "$1" == mirror-adguard || "$1" == mirror-cilium || "$1" == mirror-kagent || "$1" == mirror-image-updater-canary || "$1" == mirror-bazel-cache || "$1" == mirror-home-assistant || "$1" == mirror-homepage || "$1" == mirror-affine || "$1" == mirror-argocd || "$1" == mirror-cleanuparr || "$1" == mirror-maintainerr || "$1" == mirror-sure) ]] || {
+  echo 'Usage: harbor-publish.sh publish|publish-agentbox|publish-deluge-vpn|publish-harbor-core|publish-openclaw-enterprise|mirror|mirror-fleet|mirror-bazarr|mirror-traefik|mirror-chainguard|mirror-mastodon|mirror-harbor|mirror-renovate|mirror-n8n|mirror-dns|mirror-litellm|mirror-prometheus|mirror-immich|mirror-uptime-kuma|mirror-adguard|mirror-cilium|mirror-kagent|mirror-image-updater-canary|mirror-bazel-cache|mirror-home-assistant|mirror-homepage|mirror-affine|mirror-argocd|mirror-cleanuparr|mirror-maintainerr|mirror-sure [--tailscale for public mirrors, --tailscale-kubernetes for private builds]' >&2
   exit 2
 }
 tailnet_https=false
@@ -135,6 +135,9 @@ elif [[ "$mode" == mirror-affine ]]; then
 elif [[ "$mode" == mirror-maintainerr ]]; then
   mode=mirror
   mirror_manifest=scripts/config/harbor-maintainerr-images.json
+elif [[ "$mode" == mirror-sure ]]; then
+  mode=mirror
+  mirror_manifest=scripts/config/harbor-sure-images.json
 elif [[ "$mode" == mirror-cleanuparr ]]; then
   mode=mirror
   mirror_manifest=scripts/config/harbor-cleanuparr-images.json
@@ -225,6 +228,13 @@ if [[ "$mode" == mirror ]]; then
   fi
   if [[ "$manifest" == scripts/config/harbor-affine-images.json ]]; then
     jq --exit-status '.images == [{"source":"ghcr.io/toeverything/affine@sha256:b649f5ce2384ffdf13c23bccf81d759e15973d59d0b0058af65d895a84373099"}]' "$manifest" >/dev/null
+  fi
+  if [[ "$manifest" == scripts/config/harbor-sure-images.json ]]; then
+    jq --exit-status --slurpfile inventory scripts/config/harbor-images.json '
+      (.images | length == 3) and
+      ((.images | sort_by(.source)) == ($inventory[0].images | map(select(.source |
+        test("^docker[.]io/library/postgres:18[.]6-bookworm@|^docker[.]io/library/redis:8[.]10[.]3-alpine@|^ghcr[.]io/we-promise/sure:2026[.]12[.]9@"))) | sort_by(.source)))
+    ' "$manifest" >/dev/null
   fi
   if [[ "$manifest" == scripts/config/harbor-maintainerr-images.json ]]; then
     jq --exit-status '.images == [{"source":"docker.io/library/busybox:1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e"},{"source":"ghcr.io/maintainerr/maintainerr:3.33.0@sha256:124b53cfec9c17dae03a69243b0a2e7b6de740150112b5210b784ce8fa0a2852"}]' "$manifest" >/dev/null

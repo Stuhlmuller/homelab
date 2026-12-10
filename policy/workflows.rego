@@ -1155,6 +1155,9 @@ case "$IMAGE_SCOPE" in
   maintainerr)
     bash scripts/ci/harbor-publish.sh mirror-maintainerr --tailscale
     ;;
+  sure)
+    bash scripts/ci/harbor-publish.sh mirror-sure --tailscale
+    ;;
   cleanuparr)
     bash scripts/ci/harbor-publish.sh mirror-cleanuparr --tailscale
     ;;
