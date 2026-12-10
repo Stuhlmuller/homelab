@@ -29,7 +29,8 @@ pulls before merging the workload. Argo CD uses the `homelab` AppProject.
 Apply registration with `argocd_app=sure` in the Terragrunt Apply workflow.
 The targeted apply checks the AppProject, secret store, NFS class, and the
 external-secrets, cert-manager, Istio, storage, Traefik, and tailnet DNS
-Applications before applying generated SSM values and registering Sure.
+Applications before applying the three Sure SSM parameters and their IAM
+reader dependencies, then registering Sure.
 
 ```sh
 kubectl -n argocd get application sure
