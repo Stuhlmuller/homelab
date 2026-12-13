@@ -27,15 +27,18 @@ spec:
           command: ["/bin/sleep", "2147483647"]
           resources:
             requests:
-              cpu: 5m
+              cpu: 10m
               memory: 8Mi
             limits:
-              cpu: 25m
+              cpu: 100m
               memory: 32Mi
           livenessProbe:
+            periodSeconds: 30
+            timeoutSeconds: 5
             exec:
               command: ["/bin/sh", "-ec", "kill -0 1"]
           readinessProbe:
+            timeoutSeconds: 5
             exec:
               command: ["curl", "-q", "--version"]
           securityContext:

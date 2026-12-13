@@ -135,6 +135,12 @@ boundary. Terraform preserves those fields with lifecycle and computed-field
 handling. Source edits use the paused `image_update_handoff` procedure without
 copying a hash into code; see the [operator guide](../../docs/argocd-image-updater.md).
 
+The [curl canary](../../clusters/homelab/apps/argocd-image-updater/canary/deployment.yaml)
+checks the resolved binary separately from controller reconciliation. Check
+both before scheduling maintenance. CPU throttling can prevent exec probes
+from finishing even after the controller successfully updates the digest.
+See the [rolling migration gates](../../docs/exec-plans/active/workload-isolation.md).
+
 Cordium's parent Application owns normal network, secret, and host
 prerequisites. At Sync wave 1 it creates the `cordium-bootstrap` child
 Application only after those resources are healthy. The child source is
