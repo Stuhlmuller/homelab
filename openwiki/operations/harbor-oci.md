@@ -195,6 +195,13 @@ Harbor. The repository credential is owned by Argo CD self-management and
 reads only the mirror pull robot password. Terraform's Argo CD bootstrap chart
 remains upstream for a cold-cluster restore.
 
+The main-only pilot workflow issues evidence for an authorized cache miss,
+an authenticated pull and a completed scan for the running platform. The
+required Lint check verifies the promotion against protected Actions
+artifacts before enabling explicitly enrolled fleet proxies.
+[Pull-through cache runbook](../../docs/harbor-image-mirroring.md#pull-through-cache-projects)
+
+
 ## Ownership And Access
 
 The Harbor bootstrap declares private pull-through projects for Docker Hub,
@@ -559,6 +566,11 @@ finish before starting the next. Serial retries recovered all four reports on
 December 6, and the [protected receipt](https://github.com/Stuhlmuller/homelab/actions/runs/47626390537)
 verified the complete authenticated pulls, vulnerability reports, and SBOMs.
 Keep the scan policy and receipt credential permissions in place.
+The bootstrap also reconciles a midnight UTC native scan-all schedule for
+retained artifacts. The vulnerability exporter includes the three proxy
+projects alongside `homelab` and `mirror`. Its per-project coverage gauge
+counts scannable platform manifests without a successful report, including
+pending and failed scans. [Pull-through cache runbook](../../docs/harbor-image-mirroring.md#pull-through-cache-projects)
 
 Backfill traverses the complete repository/artifact inventory, including histories
 over 1,000 artifacts, bounded at 1,000 repositories and 10,000 total artifacts

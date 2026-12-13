@@ -905,9 +905,10 @@ namespace-local image pull Secret. Core only uses that Secret for kubelet
 pulls. See the [independent publication path](harbor-image-mirroring.md#independent-private-core-publication).
 
 `/homelab/harbor/proxy-dockerhub-pull-password` declares a dedicated generated
-password for the Docker Hub proxy cache's pull-only robot. Apply the shared SSM
-plan before adding its ExternalSecret and Harbor project-scoped robot. The
-parameter is independent of the mirror and private-image credentials.
+password for the Docker Hub proxy cache's pull-only robot. GHCR and Quay use
+separate generated parameters added in the SSM prerequisite PR. These keys are
+required by Harbor's ExternalSecret and bootstrap Job. Apply the SSM plan and
+verify the parameters exist before merging the dependent Harbor change.
 
 The GHCR and Quay proxy reader credentials are generated at
 `/homelab/harbor/proxy-ghcr-pull-password` and
@@ -932,6 +933,17 @@ Harbor robot, grant a workload registry access, or change a node; wait for the
 Harbor PostSync bootstrap and the separately reviewed Talos path. See the
 [reader prerequisite](harbor-image-mirroring.md#mirror-reader-prerequisite) and
 [Harbor contract](../openwiki/operations/harbor-oci.md).
+
+The three private proxy projects have distinct generated
+`/homelab/harbor/proxy-dockerhub-pull-password`,
+`/homelab/harbor/proxy-ghcr-pull-password`, and
+`/homelab/harbor/proxy-quay-pull-password` parameters. Apply and verify all
+three parameters before merging the Harbor ExternalSecret and bootstrap changes.
+After External Secrets refreshes `harbor-secrets`, the Harbor PostSync bootstrap
+reconciles the project-scoped pull robots.
+The Homepage pilot reads only the GHCR parameter through the
+`monitoring/homepage-harbor-pull` ExternalSecret. Its Docker configuration
+uses the Harbor GHCR project path as the auth key.
 
 The protected native Chainguard receipt workflow has an inline AWS session
 policy for only `/homelab/harbor/robot-pull-password` and
