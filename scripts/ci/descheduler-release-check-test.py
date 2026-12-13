@@ -6,7 +6,6 @@ from datetime import datetime, timedelta, timezone
 import importlib.util
 import io
 import os
-import re
 import runpy
 from pathlib import Path
 import subprocess
@@ -60,23 +59,37 @@ def cron_fixture():
 
 class Activation(unittest.TestCase):
     def test_activation_requires_safe_values_and_explicit_override(self):
-        source = (Path(__file__).parents[2] / "IaC/homelab/us-west-2/apps/descheduler/stack.hcl").read_text()
-        source = re.sub(r'(name\s*=\s*"suspend"\s+value\s*=\s*")[^"]+', r'\g<1>false', source)
         values = {"kind": "CronJob", "suspend": True, "schedule": "*/30 * * * *", "startingDeadlineSeconds": 120}
-        self.assertTrue(release.activation_requested(values, source))
-        self.assertFalse(release.activation_requested(values, source.replace('value = "false"', 'value = "true"')))
+        release.validate_values(values)
         for unsafe in ({"kind": "Deployment"}, {"suspend": False}, {"suspend": "true"},
                        {"schedule": "*/2 * * * *"}, {"startingDeadlineSeconds": 0}):
             with self.subTest(values=unsafe), self.assertRaises(ValueError):
-                release.activation_requested({**values, **unsafe}, source)
-        for old, new in (
-            ('targetRevision = "main"', 'targetRevision = "feature"'),
-            ('value = "CronJob"', 'value = "Deployment"'),
-            ('value = "false"', 'value = "enabled"'),
-            ('name  = "suspend"', 'name  = "schedule"'),
+                release.validate_values({**values, **unsafe})
+
+        manifest = {"metadata": {"name": "descheduler"}, "spec": {
+            "destination": {"namespace": "kube-system"},
+            "sources": [
+                {"chart": "descheduler", "repoURL": "https://example.com", "targetRevision": "1.2.3",
+                 "helm": {"valueFiles": ["$values/clusters/homelab/apps/descheduler/values.yaml"],
+                          "parameters": [{"name": "suspend", "value": "false"},
+                                         {"name": "kind", "value": "CronJob"}]}},
+                {"ref": "values", "targetRevision": "main"},
+            ],
+        }}
+        command, _, overrides = release.chart_inputs(manifest)
+        self.assertEqual(command[command.index("--version") + 1], "1.2.3")
+        self.assertEqual(overrides["suspend"], "false")
+        for index, change in (
+            (1, {"targetRevision": "feature"}),
+            (0, {"parameters": [{"name": "kind", "value": "Deployment"}, {"name": "suspend", "value": "false"}]}),
+            (0, {"parameters": [{"name": "kind", "value": "CronJob"}, {"name": "suspend", "value": "enabled"}]}),
+            (0, {"parameters": [{"name": "kind", "value": "CronJob"}, {"name": "schedule", "value": "true"}]}),
         ):
-            with self.subTest(replacement=new), self.assertRaises(ValueError):
-                release.activation_requested(values, source.replace(old, new))
+            invalid = copy.deepcopy(manifest)
+            source = invalid["spec"]["sources"][index]
+            source.get("helm", source).update(change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                release.chart_inputs(invalid)
 
     def test_dataplane_saved_plan_requires_headroom_for_new_workers(self):
         gate = runpy.run_path(str(Path(__file__).with_name("octelium-dataplane-plan-check.py")))
@@ -120,9 +133,13 @@ class Activation(unittest.TestCase):
             patch("sys.argv", ["check", "--activation-preflight"]),
             patch.object(release.subprocess, "run", return_value=values),
             patch.dict(release.POLICY, {"check": lambda _: None}),
-            patch.object(release, "activation_requested", return_value=True),
+            patch.object(release, "application"),
+            patch.object(release, "chart_inputs", return_value=([], "values.yaml", {"suspend": "false"})),
+            patch.object(release, "validate_values"),
             patch.object(release, "read_json", return_value=cron) as read,
-            patch.object(release, "render_activation", return_value=cron),
+            patch.object(release, "render", return_value=[cron]),
+            patch.object(release, "check_cron", return_value=cron),
+            patch.dict(release.POLICY, {"check_rendered": lambda _: None}),
             patch.object(release, "collect_live_capacity_evidence", side_effect=lambda _: self.check(fixture())) as capacity,
         ):
             self.assertEqual(release.main(), 0)
