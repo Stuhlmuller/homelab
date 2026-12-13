@@ -41,16 +41,21 @@ Security Overview dashboard also shows scannable platform images without a
 successful report. A stale or failed scrape is visible separately from an
 empty project. [Harbor Configure Proxy Cache](https://goharbor.io/docs/main/administration/configure-proxy-cache/)
 
-For the Homepage pilot, apply the generated SSM credentials and verify Harbor
-bootstrap before applying the workload route. Verify the exact digest is
-absent using the artifact metadata API before the rollout. A previously
-cached image requires a different approved pilot reference. Use the
-[pilot quickstart](../specs/20261202-192813-scan-workload-caches/quickstart.md)
-to correlate the authenticated pull with Trivy. To roll back, restore the
-reviewed prepublished Homepage image reference through GitOps, then remove its
-proxy pull Secret once its Pods no longer use it.
-Pilot acceptance is a manual, read-only operator procedure documented in the [pilot quickstart](../specs/20261202-192813-scan-workload-caches/quickstart.md). It records cache absence, the authenticated Harbor pull, runtime platform digest and Trivy report. Vulnerability findings remain monitoring data and never block a merge or rollout.
+Homepage uses the GHCR proxy with the same approved digest. The kubelet
+checks Harbor on each Pod start with `imagePullPolicy: Always`. The monitoring
+namespace can reference only the exact GHCR reader parameter among proxy
+credentials. Tests reject similar keys, sibling projects and unrelated namespaces.
 
+Before merging the route, verify the reader and Harbor configuration. Use the
+[pilot quickstart](../specs/20261202-192813-scan-workload-caches/quickstart.md)
+to confirm the tag and digest are absent from the cache. If already cached,
+select another approved candidate. After rollout, match the authenticated pull
+and running platform digest to the Trivy report. Findings feed monitoring.
+
+To roll back, restore the mirror path at the same digest and remove the
+Deployment’s pull Secret reference through GitOps. Once all old Pods are gone,
+remove the ExternalSecret from Kustomize and verify its owned Secret is gone.
+Retire the exact parameter allowance when no remaining consumer needs it.
 
 ## Helm charts
 

@@ -404,7 +404,7 @@ external_secret_allowed_prefixes := {
 	"kagent": {"/homelab/kagent/litellm-token", "/homelab/kagent/postgres-password"},
 	"langfuse": {"/homelab/langfuse/"},
 	"media": {"/homelab/deluge/", "/homelab/media-postgres/"},
-	"monitoring": {"/homelab/grafana/", "/homelab/uptime-kuma/admin-password"},
+	"monitoring": {"/homelab/grafana/", "/homelab/uptime-kuma/admin-password", "/homelab/harbor/proxy-ghcr-pull-password"},
 	"nofx": {"/homelab/nofx/"},
 	"octelium": {"/homelab/cordium/"},
 	"openclaw-agents": {"/homelab/openclaw-enterprise/model-api-key"},

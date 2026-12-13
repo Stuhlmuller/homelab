@@ -578,6 +578,26 @@ test_uptime_kuma_secret_is_exact_and_monitoring_only if {
 	contains(namespace_msg, "outside its allowed application prefixes")
 }
 
+test_homepage_can_read_only_its_exact_harbor_ghcr_pull_password if {
+	allowed := deny with input as oce_secret("monitoring", "/homelab/harbor/proxy-ghcr-pull-password")
+	count(allowed) == 0
+	every key in {
+		"/homelab/harbor/proxy-ghcr-pull-password-extra",
+		"/homelab/harbor/proxy-ghcr-pull-password/other",
+		"/homelab/harbor/proxy-dockerhub-pull-password",
+		"/homelab/harbor/proxy-quay-pull-password",
+	} {
+		denied := deny with input as oce_secret("monitoring", key)
+		some msg in denied
+		contains(msg, "outside its allowed application prefixes")
+	}
+	every namespace in {"ai", "argocd"} {
+		denied := deny with input as oce_secret(namespace, "/homelab/harbor/proxy-ghcr-pull-password")
+		some msg in denied
+		contains(msg, "outside its allowed application prefixes")
+	}
+}
+
 test_retired_media_backup_secrets_are_denied if {
 	every key in {"/homelab/media-backup/ca-certificate", "/homelab/media-backup/ca-private-key", "/homelab/media-backup/repository-password"} {
 		denied := deny with input as oce_secret("media", key)
