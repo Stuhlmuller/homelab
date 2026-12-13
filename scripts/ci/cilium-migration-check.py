@@ -373,7 +373,7 @@ def check_primary_chain(expected):
     raise RuntimeError(f"containerd did not load {expected}")
 
 
-def start_pilot_probe(kubectl, name, service_account="agentbox-client", namespace=PILOT,
+def start_pilot_probe(kubectl, name, service_account="agentbox-runtime", namespace=PILOT,
                       require_ambient=True):
     apply(kubectl, {
         "apiVersion": "v1", "kind": "Pod",
@@ -468,7 +468,7 @@ def qualify_agentbox(kubectl, chart, flannel):
     run(*kubectl, "apply", "-f", str(CILIUM_DIR / "agentbox-primary.yaml"))
     run(*kubectl, "create", "namespace", PILOT)
     run(*kubectl, "label", "namespace", PILOT, "istio.io/dataplane-mode=ambient")
-    run(*kubectl, "-n", PILOT, "create", "serviceaccount", "agentbox-client")
+    run(*kubectl, "-n", PILOT, "create", "serviceaccount", "agentbox-runtime")
     run(*kubectl, "apply", "-f", str(CILIUM_DIR / "agentbox-isolation.yaml"))
     run(*kubectl, "expose", "pod/remote-control", "--port=443", "--target-port=8080")
     run(*kubectl, "wait", "endpoints/remote-control", "--for=jsonpath={.subsets[0].addresses[0].ip}",
