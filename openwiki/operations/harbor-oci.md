@@ -1332,12 +1332,24 @@ The pinned Cordium `ws-main` and Octelium `svc-upstream` generators still allow
 public IPv4/IPv6 traffic on every port; another NetworkPolicy cannot narrow
 those rules. Generator corrections and isolated-canary traffic remain open.
 
-The staged `harbor-only-images` ValidatingAdmissionPolicy audits Pod create and
-update, including init and ephemeral containers, across namespaces. Its binding
-uses `Warn, Audit`, so public image references remain admitted while inventory
-and mirror coverage are measured. A later `Deny` promotion requires clean
-static and live inventory, protected Harbor publication, and authenticated
-node-pull acceptance. See the [policy source](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/image-policy/README.md).
+The native [Harbor policy](../../clusters/homelab/platform/image-policy/policy.yaml)
+checks Pod create and update, including init and ephemeral containers.
+Keep the cluster-wide [warning binding](../../clusters/homelab/platform/image-policy/binding.yaml).
+The [enforcement binding](../../clusters/homelab/platform/image-policy/enforced-namespaces.yaml)
+adds Deny and Audit for `nofx` using the immutable namespace name. This checks
+the registry in each Pod reference. Check node pulls and network egress separately.
+
+Before adding a namespace, inventory rendered and live Pod templates, including
+Jobs, hooks, injected containers and rollback images. Require protected
+publication or verified proxy coverage and a successful node pull with the
+workload's credentials. Exercise both bindings with
+`python3 -I scripts/ci/image-policy-check.py` in the development shell with Docker.
+After sync, server dry-run the current Pod template and an external image in
+the selected namespace. Require admission and policy denial respectively.
+Verify a namespace outside the list still receives a warning and exercise
+the service. To roll back, revert the namespace addition through a protected PR.
+Remove the enforcement binding if the last namespace leaves. An empty selector
+matches every namespace.
 
 The Cordium runner publisher was retired with the optional CI workflows.
 
