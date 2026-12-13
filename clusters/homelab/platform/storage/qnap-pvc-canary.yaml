@@ -41,6 +41,35 @@ data:
         if writer == reader or sha256(content).digest() != sha256(expected).digest():
             raise RuntimeError("Cross-worker payload verification failed")
 
+    def validate_mount_options(filesystem, options, expected_version="4.1"):
+        keyed = [option.split("=", 1) for option in options if "=" in option]
+        if len({key for key, _ in keyed}) != len(keyed):
+            raise RuntimeError("NFS canary mount has ambiguous options")
+        values = dict(keyed)
+        flags = set(options) - set(values)
+        version = values.get("vers", values.get("nfsvers"))
+        if filesystem not in {"nfs", "nfs4"} or version != expected_version:
+            raise RuntimeError("NFS canary mount has the wrong filesystem or protocol version")
+        if "hard" not in flags or "soft" in flags or "nolock" in flags:
+            raise RuntimeError("NFS canary mount is not hard with remote locking enabled")
+        if values.get("local_lock") != "none":
+            raise RuntimeError("NFS canary mount requests local-only locking")
+
+    def verify_mount_contract(path, expected_version="4.1", mounts_file=Path("/proc/mounts")):
+        target = str(path.absolute())
+        matches = []
+        for line in mounts_file.read_text().splitlines():
+            fields = line.split()
+            if len(fields) < 4:
+                continue
+            mountpoint = fields[1].replace("\\040", " ")
+            if target == mountpoint:
+                matches.append((len(mountpoint), fields[2], fields[3].split(",")))
+        if len(matches) != 1:
+            raise RuntimeError("NFS canary claim must have exactly one /probe mount record")
+        _, filesystem, options = max(matches)
+        validate_mount_options(filesystem, options, expected_version)
+
     def wait_for_file(path, timeout=180):
         until = monotonic() + timeout
         while not path.exists():
@@ -123,17 +152,28 @@ data:
 
     if __name__ == "__main__":
         os.umask(0o077)
+        from argparse import ArgumentParser
+        parser = ArgumentParser()
+        parser.add_argument("mode", choices=("write", "read"))
+        parser.add_argument("writer", nargs="?")
+        parser.add_argument("--expected-nfs-version")
+        args = parser.parse_args()
         node = os.environ["NODE_NAME"]
         # Both jobs are scheduled at minute 17 and have bounded start and run times.
         hour = datetime.now(timezone.utc).strftime("%Y%m%d%H")
         path = Path("/probe") / hour
-        if argv[1] == "write":
+        if args.expected_nfs_version:
+            verify_mount_contract(Path("/probe"), args.expected_nfs_version)
+            print(f"Verified effective NFS {args.expected_nfs_version} hard mount with remote locking")
+        if args.mode == "write":
             verify_private_directory(path.parent)
             print(f"Verified private QNAP directory creation, ownership, sync and rename on {node}")
             write_probe(path, f"{node}\n{hour}\n".encode())
         else:
+            if not args.writer:
+                parser.error("read mode requires the writer node name")
             wait_for_file(path)
-            writer = argv[2]
+            writer = args.writer
             verify_payload(path.read_bytes(), path.stat(), writer, node, hour)
             verify_lock_probe(path)
             path.unlink()
@@ -165,6 +205,7 @@ spec:
             descheduler.alpha.kubernetes.io/prefer-no-eviction: "true"
         spec:
           automountServiceAccountToken: false
+          serviceAccountName: qnap-pvc-canary
           restartPolicy: Never
           securityContext:
             runAsNonRoot: true
@@ -178,7 +219,7 @@ spec:
             - name: probe
               image: harbor.stinkyboi.com/mirror/docker.io/library/python:3.14.7-alpine3.23@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d
               imagePullPolicy: IfNotPresent
-              command: [python3, /opt/canary/probe.py, write]
+              command: [python3, /opt/canary/probe.py, write, --expected-nfs-version, "4.1"]
               env:
                 - name: NODE_NAME
                   valueFrom:
@@ -208,7 +249,7 @@ spec:
                 name: qnap-pvc-canary
             - name: probe
               persistentVolumeClaim:
-                claimName: qnap-pvc-canary
+                claimName: qnap-pvc-canary-nfs41
 ---
 apiVersion: batch/v1
 kind: CronJob
@@ -235,6 +276,7 @@ spec:
             descheduler.alpha.kubernetes.io/prefer-no-eviction: "true"
         spec:
           automountServiceAccountToken: false
+          serviceAccountName: qnap-pvc-canary
           restartPolicy: Never
           securityContext:
             runAsNonRoot: true
@@ -248,7 +290,7 @@ spec:
             - name: probe
               image: harbor.stinkyboi.com/mirror/docker.io/library/python:3.14.7-alpine3.23@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d
               imagePullPolicy: IfNotPresent
-              command: [python3, /opt/canary/probe.py, read, zimaboard-0]
+              command: [python3, /opt/canary/probe.py, read, zimaboard-0, --expected-nfs-version, "4.1"]
               env:
                 - name: NODE_NAME
                   valueFrom:
@@ -278,4 +320,4 @@ spec:
                 name: qnap-pvc-canary
             - name: probe
               persistentVolumeClaim:
-                claimName: qnap-pvc-canary
+                claimName: qnap-pvc-canary-nfs41

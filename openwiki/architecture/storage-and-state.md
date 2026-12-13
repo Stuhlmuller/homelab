@@ -221,10 +221,22 @@ AirVPN key; protect those backups as credential-bearing data.
 
 Kubernetes persistent storage is backed by a QNAP NFS export.
 
+### QNAP PVC canary
+
 The [QNAP PVC canary](../../clusters/homelab/platform/storage/qnap-pvc-canary.yaml)
-runs hourly in `storage` with its own `nfs-default` claim. The writer runs on
-`zimaboard-0` and the reader runs on `zimaboard-2`. The previous reader
-verified the claim on `zimaboard-1`, which also mounts live QNAP claims.
+runs hourly in `storage` with the nondefault retained
+`qnap-nfs41-qualification` claim. The original `qnap-pvc-canary` claim remains
+bound to `nfs-default` and retained for rollback. Both workers require exactly
+one `/probe` mount record showing NFSv4.1, `hard`, and `local_lock=none` before
+file or SQLite writes. The writer runs on `zimaboard-0` and the reader runs on
+`zimaboard-2`. The previous reader verified the claim on `zimaboard-1`, which
+also mounts live QNAP claims. On 2026-12-13, the isolated qualification passed
+with the effective mount options on both nodes; cross-worker lock exclusion,
+interrupted-write rollback, integrity, and persistence also passed. A second
+pair using `acer` and `zimaboard-1` passed with no Pod restarts. This qualifies
+the disposable NFSv4.1 test claim only.
+Both Pods use a dedicated ServiceAccount with token automount disabled and a
+namespace-scoped deny-all ingress/egress NetworkPolicy.
 The writer creates a disposable directory, sets the NAS guest owner, syncs
 and renames it, verifies mode `0700`, then removes it. This checks the
 directory operations used to publish private application config.
@@ -236,22 +248,24 @@ open. The reader verifies rollback of the interrupted write, commits a new
 value, reopens the database to confirm it, then removes the test files.
 Each CronJob has one pod so Descheduler can reserve both memory budgets.
 
-Use `kubectl -n storage get pvc qnap-pvc-canary` and inspect the bound PV's NFS
-server and path. Find the latest `qnap-pvc-canary-reader` Job with
+Use `kubectl -n storage get pvc qnap-pvc-canary-nfs41` and inspect its bound
+PV's NFS server, path, reclaim policy, and mount options. Find the latest
+`qnap-pvc-canary-reader` Job with
 `kubectl -n storage get jobs` and read its Pod log for both worker names.
 A pass records cross-worker visibility, file permissions, SQLite lock
 exclusion, and recovery after a writer process exits on this claim. NAS power
-loss, application recovery, and other journaling modes need separate evidence. Suspend both CronJobs through GitOps to
-stop new probes while investigating a failure.
+loss, application recovery, and other journaling modes need separate evidence.
+Suspend both CronJobs through GitOps to stop new probes while investigating a
+failure.
 
-| Setting        | Value                  |
-| -------------- | ---------------------- |
-| NAS address    | `10.1.0.2`             |
-| Export         | `/homelab`             |
-| StorageClass   | `nfs-default`          |
-| Provisioner    | `k8s-sigs.io/qnap-nfs` |
-| Reclaim policy | `Retain`               |
-| Mount option   | `nfsvers=3`            |
+| Setting        | Value                       |
+| -------------- | --------------------------- |
+| NAS address    | `10.1.0.2`                  |
+| Export         | `/homelab`                  |
+| StorageClass   | `qnap-nfs41-qualification`  |
+| Provisioner    | `k8s-sigs.io/qnap-nfs`      |
+| Reclaim policy | `Retain`                    |
+| Mount options  | `nfsvers=4.1`, `hard`       |
 
 `platform-storage` owns the parent Argo CD Application, and the child
 `nfs-subdir-external-provisioner` Application owns the StorageClass.

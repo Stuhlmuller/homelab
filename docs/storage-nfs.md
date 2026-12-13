@@ -1,7 +1,9 @@
 # NFS Storage
 
-Stateful apps use a default QNAP-backed NFS StorageClass named `nfs-default`
-unless an app-specific exception is documented here.
+Stateful apps use the default QNAP-backed NFS StorageClass named `nfs-default`
+unless an app-specific exception is documented here. The default class stays
+on NFSv3. The isolated cross-worker storage canary uses the nondefault,
+retained `qnap-nfs41-qualification` class with `nfsvers=4.1,hard`.
 
 `media-postgres` is the first database exception: its active PostgreSQL data is
 on a static node-local volume on `acer`. The retained NFS claim stores verified
@@ -44,11 +46,14 @@ provides neither recurring backups nor an independent failure domain.
 | Media NFS export path | `/media` |
 
 NFS is enabled from QTS at Control Panel > Network & File Services >
-Win/Mac/NFS/WebDAV > NFS Service. Kubernetes mounts the export with
-`nfsvers=3`.
+Win/Mac/NFS/WebDAV > NFS Service. Kubernetes' default class mounts the export
+with `nfsvers=3`. A read-only QNAP check on 2026-12-13 verified the NAS
+advertises NFSv3, NFSv4.0, and NFSv4.1. This canary change does not modify the
+existing NFSv3 StorageClass or PVs.
 
 Security audit note from 2026-05-25: read-only `rpcinfo -p 10.1.0.2` showed
-the NAS advertising both NFSv2 and NFSv3. Kubernetes does not need NFSv2.
+the NAS advertising both NFSv2 and NFSv3. The newer QNAP check also found
+NFSv4.0 and NFSv4.1. Kubernetes does not need NFSv2.
 NFSv2 retirement remains open in [#868](https://github.com/Stuhlmuller/homelab/issues/868).
 First inventory all clients and establish a reviewed, repository-owned QNAP
 management path through Octelium or a documented emergency recovery route.
@@ -56,9 +61,10 @@ Include verification and rollback before any authorized protocol change.
 Renovate's separate [NAS setup](../AGENTS.md#safety-rules) covers its dedicated
 volume and export.
 
-Retain before/after `rpcinfo -p 10.1.0.2` evidence privately. Completion requires
-only the needed NFS versions advertised and all Kubernetes NFS workloads
-verified to mount, read and write through NFSv3 after the reviewed change.
+Retain before/after `rpcinfo -p 10.1.0.2` evidence privately. Protocol
+retirement requires a complete client inventory and a reviewed management
+path. Existing workloads stay on NFSv3 unless separately migrated through
+reviewed changes.
 
 The `homelab` shared folder grants NFS read/write access only to the Talos node
 addresses. The `Media` shared folder uses the same node allow-list:
@@ -122,6 +128,21 @@ Important settings:
 | `accessModes` | `ReadWriteMany` | NFS can support multi-node mounts |
 | `reclaimPolicy` | `Retain` | Protects workload data from accidental PVC deletion |
 | `allowVolumeExpansion` | `false` | The provisioner cannot resize PVCs |
+
+The [pinned 4.0.18 provisioner](https://github.com/kubernetes-sigs/nfs-subdir-external-provisioner/blob/nfs-subdir-external-provisioner-4.0.18/cmd/nfs-subdir-external-provisioner/provisioner.go)
+copies each StorageClass's mount options to generated PVs; the
+[chart documentation](https://github.com/kubernetes-sigs/nfs-subdir-external-provisioner/blob/nfs-subdir-external-provisioner-4.0.18/charts/nfs-subdir-external-provisioner/README.md)
+documents NFS mount options. The nondefault
+`qnap-nfs41-qualification` class applies `nfsvers=4.1` and `hard` only to the
+disposable canary claim. The probe first
+checks the effective mounted filesystem and rejects wrong versions, soft
+mounts, `nolock`, missing `local_lock=none`, or local-only locking. It requires
+exactly one mount record for `/probe`. It then runs the existing cross-worker
+SQLite lock, interrupted-transaction recovery, integrity, and persistence
+checks. The default `nfs-default` class and retained v3 canary claim remain
+unchanged. Both probe Pods use a dedicated tokenless ServiceAccount and a
+deny-all NetworkPolicy. See the [canary record](../openwiki/architecture/storage-and-state.md#qnap-pvc-canary)
+for current worker and claim details.
 
 The pinned [NFS subdir provisioner](https://github.com/kubernetes-sigs/nfs-subdir-external-provisioner/blob/nfs-subdir-external-provisioner-4.0.18/README.md#nfs-provisioner-limitationspitfalls)
 does not enforce requested PVC sizes or support resize. A claim's requested
