@@ -54,5 +54,31 @@
 - All changes to workflows, templates, or policy files must be reviewed by at least one other authorized operator before merging.
 - The `Terragrunt Gate` (ruleset `14700233`) must pass before any `Terragrunt Apply` job can succeed.
 
+### Cilium route preflight
+
+The network rollout operator requests a preflight on a reviewed Cilium
+merge as described in the [migration runbook](../clusters/homelab/platform/cilium/README.md#protected-route-preflight).
+After merging, from the clean merged revision on the trusted LAN, issue the
+one-hour `os:reader` certificate before the production job starts. The
+helper verifies route access and publishes only the new client. Keep one
+operator responsible for the secret throughout the run.
+
+```bash
+nix develop --command bash scripts/platform-maintenance-credentials.sh \
+  cilium-route-reader --operator-talosconfig "$HOME/.talos/config"
+```
+
+After success, failure or cancellation, remove the temporary environment
+secret and confirm its name is absent. For a retry, verify the run still
+targets current `main`. Publish the fresh reader before retrying the failed
+jobs. Once `main` advances, request a new checked revision through another
+reviewed Cilium merge with the marker in its squash commit.
+
+```bash
+gh secret delete CILIUM_TALOSCONFIG_B64 --repo Stuhlmuller/homelab --env homelab-production
+gh secret list --repo Stuhlmuller/homelab --env homelab-production --json name |
+  jq -e 'all(.[]; .name != "CILIUM_TALOSCONFIG_B64")'
+```
+
 ---
 *Last updated: 2026‑12‑06*

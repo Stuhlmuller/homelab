@@ -192,15 +192,27 @@ enable_cilium_gateway_route() {
 }
 
 connect_cilium_preflight() {
-    [[ -n "${OCE_TALOSCONFIG_B64:-}" ]] || exit 1
+    [[ -n "${CILIUM_TALOSCONFIG_B64:-}" ]] || exit 1
     preflight_phase=kubeconfig-install
     bash scripts/ci/install-kubeconfig.sh --tailscale
     preflight_phase=kubernetes-identity
     python3 -I scripts/ci/tailscale-access-check.py apply
     enable_cilium_gateway_route
     preflight_phase=talosconfig-decode
-    printf %s "$OCE_TALOSCONFIG_B64" | base64 --decode >"$work/talosconfig"
+    printf %s "$CILIUM_TALOSCONFIG_B64" | base64 --decode >"$work/talosconfig"
     chmod 600 "$work/talosconfig"
+    preflight_phase=talos-reader-identity
+    talosctl --talosconfig "$work/talosconfig" config info -o json |
+      jq -e '.roles == ["os:reader"]' >/dev/null
+    yq -er '.contexts[.context].crt' "$work/talosconfig" |
+      base64 --decode >"$work/reader.crt"
+    openssl x509 -in "$work/reader.crt" -noout -dates | python3 -I -c '
+import ssl, sys, time
+dates = dict(line.strip().split("=", 1) for line in sys.stdin)
+start = ssl.cert_time_to_seconds(dates["notBefore"])
+end = ssl.cert_time_to_seconds(dates["notAfter"])
+sys.exit(0 if start <= time.time() < end and end - start <= 3600 else 1)
+'
 }
 
 connect_talos() {

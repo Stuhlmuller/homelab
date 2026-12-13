@@ -216,16 +216,11 @@ the bootstrap files, CA Secret, auth key, gateway key, database roles and new
 agent state as one recovery set.
 
 The fixed model-credential writer consumes `OCE_MODEL_API_KEY` as a one-time
-`homelab-production` input. The protected Cilium route preflight uses a
-distinct credential, `OCE_TALOSCONFIG_B64`. The job verifies the Tailscale
-Kubernetes proxy and reviewed subnet route before decoding the Talos client
-to a private file and querying the inventoried node addresses with mTLS.
-
-Use the `talos-client` mode of
-[the credential helper](../scripts/platform-maintenance-credentials.sh)
-from a clean, current `main` checkout to renew this CI client. It issues a
-separate 30-day credential from a valid operator identity, tests direct
-Talos access and publishes only the new client to `homelab-production`.
+`homelab-production` input. For the protected Cilium route preflight, the operator
+issues a one-hour `os:reader` client to `CILIUM_TALOSCONFIG_B64` in
+`homelab-production` and removes it after the job. The runner checks its
+role and expiration before reading Talos routes over the verified subnet.
+See the [operator procedure](repo-rules.md#cilium-route-preflight).
 Human operators use their private client through the
 [LAN or approved subnet route](talos-control-plane-maintenance.md#operator-talos-access).
 

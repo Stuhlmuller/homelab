@@ -398,10 +398,12 @@ It keeps revision-bound route evidence in a private receipt.
 The protected Cilium run on December 3 stopped at `tailnet-subnet-peer`.
 The approved subnet router was online, but the CI runner received no primary
 subnet route. The live Tailnet policy lacked the four declared Talos host
-aliases and their CI grant. Whole-policy reconciliation would apply additional
-grant changes. Review the live-to-declared policy diff before reconciling the
-CI subnet access and rerunning preflight. The preceding run stopped at the
-same check. The preflight now checks the runner's allowed prefixes for the
+aliases and their CI grant. On December 13 the operator applied the four aliases and a
+single `tag:homelab-ci-apply` grant for TCP 50000 on those nodes. Tailscale
+validated the retrieved policy, including denial of SSH, direct Kubernetes
+API access and access from the plan identity. The rest of the declared
+policy drift is outside the Cilium change. A passing protected receipt is
+still required before overlay activation. The preflight now checks the runner's allowed prefixes for the
 reviewed router and rejects competing routes before enabling subnet
 acceptance. It verifies that decision again before reading any Talos route
 inventory. [December 3 run](https://github.com/Stuhlmuller/homelab/actions/runs/47077371225)

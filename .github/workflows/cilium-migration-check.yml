@@ -1,7 +1,7 @@
 ---
 name: Cilium migration trial
 
-# checkov:skip=CKV_GHA_7: the live read-only dispatch pins the exact reviewed main SHA.
+# description: Test Cilium coexistence and qualify routes on a reviewed main merge.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, edited]
@@ -10,6 +10,9 @@ on:
       - clusters/homelab/platform/cilium/**
       - clusters/homelab/platform/multus/multus.yaml
       - scripts/ci/cilium-migration-check.py
+      - scripts/cilium-route-preflight.py
+      - scripts/ci/platform-maintenance-stage.sh
+      - scripts/config/tailscale-policy.json
   push:
     branches: [main]
     paths:
@@ -17,20 +20,16 @@ on:
       - clusters/homelab/platform/cilium/**
       - clusters/homelab/platform/multus/multus.yaml
       - scripts/ci/cilium-migration-check.py
-
-  workflow_dispatch:
-    inputs:
-      expected_sha:
-        description: Exact current main commit to check
-        required: true
-        type: string
+      - scripts/cilium-route-preflight.py
+      - scripts/ci/platform-maintenance-stage.sh
+      - scripts/config/tailscale-policy.json
 
 permissions:
   contents: read
 
 jobs:
   coexistence:
-    if: github.event_name != 'workflow_dispatch'
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
     name: Cilium ${{ matrix.trial }}
     strategy:
       fail-fast: false
@@ -56,18 +55,22 @@ jobs:
         run: nix develop --command python3 -I scripts/ci/cilium-migration-check.py --egress
 
   preflight-checks:
-    if: github.event_name == 'workflow_dispatch' && github.repository == 'Stuhlmuller/homelab' && github.ref == 'refs/heads/main'
+    if: >-
+      github.event_name == 'push' && github.repository == 'Stuhlmuller/homelab' &&
+      github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[cilium-preflight]')
     uses: ./.github/workflows/deployment-checks.yml
     permissions:
       actions: read
       contents: read
     with:
-      expected_sha: ${{ inputs.expected_sha }}
+      expected_sha: ${{ github.sha }}
       reuse_main_offline: true
 
   route-preflight:
     name: Protected Cilium Route Preflight
-    if: github.event_name == 'workflow_dispatch' && github.repository == 'Stuhlmuller/homelab' && github.ref == 'refs/heads/main'
+    if: >-
+      github.event_name == 'push' && github.repository == 'Stuhlmuller/homelab' &&
+      github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[cilium-preflight]')
     needs: preflight-checks
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -87,7 +90,7 @@ jobs:
 
       - name: Verify Current Main Commit
         env:
-          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          EXPECTED_SHA: ${{ github.sha }}
         run: |
           test "$GITHUB_SHA" = "$EXPECTED_SHA"
           bash scripts/ci/terragrunt-current-main.sh
@@ -136,8 +139,8 @@ jobs:
       - name: Run Reviewed Route Preflight
         env:
           RUN_STAGE: cilium-route-preflight
-          EXPECTED_SHA: ${{ inputs.expected_sha }}
-          OCE_TALOSCONFIG_B64: ${{ secrets.OCE_TALOSCONFIG_B64 }}
+          EXPECTED_SHA: ${{ github.sha }}
+          CILIUM_TALOSCONFIG_B64: ${{ secrets.CILIUM_TALOSCONFIG_B64 }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
@@ -148,7 +151,7 @@ jobs:
           set -euo pipefail
           umask 077
           talosctl version --client >/dev/null
-          sha256sum --check --status <<<'468df9b77286fa524c11cc589354db8758cfe8c847b848cf6ce7a438ce38f81c  scripts/ci/platform-maintenance-stage.sh'
+          sha256sum --check --status <<<'2fcad1bdc9c4c7a6497ccb819f69f5374c5a9b025cb6c48fab34f80adb69ddaa  scripts/ci/platform-maintenance-stage.sh'
           bash scripts/ci/platform-maintenance-stage.sh
           EOF
           then
