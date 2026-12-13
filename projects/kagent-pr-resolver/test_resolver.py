@@ -135,6 +135,15 @@ class MergeTests(unittest.TestCase):
                 patch.object(publisher.uuid, "uuid4", return_value=req_id):
             response.read.return_value = json.dumps(reply).encode()
             self.assertEqual(publisher.ask_agent({"file": "fixture"}), ["H1", "B1"])
+            message = json.loads(conn.request.call_args.args[2])["params"]["message"]["parts"][0]["text"]
+            instruction, payload = message.split("\n", 1)
+            self.assertIn("unattended", instruction)
+            self.assertEqual(json.loads(payload), {"file": "fixture"})
+            reply["result"]["status"]["state"] = "input-required"
+            response.read.return_value = json.dumps(reply).encode()
+            with self.assertRaisesRegex(Unresolved, "agent requested human input"):
+                publisher.ask_agent({"file": "fixture"})
+            reply["result"]["status"]["state"] = "completed"
             reply["id"] = "other"
             response.read.return_value = json.dumps(reply).encode()
             with self.assertRaises(Unresolved):
