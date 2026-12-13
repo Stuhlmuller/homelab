@@ -110,7 +110,7 @@ class MergeTests(unittest.TestCase):
                         patch.object(publisher, "resolve_tree", return_value=tree), \
                         patch.object(publisher, "tree_entries", return_value=[]), \
                         patch.object(publisher, "snapshot", side_effect=[snapshot, pre_push]), \
-                        patch.object(publisher, "github", side_effect=[{}, commit, {}, {"head": {"sha": oid}}]):
+                        patch.object(publisher, "github", side_effect=[{}, commit, {}]):
                     if scenario == "success":
                         publisher.repair(42, snapshot, "fixture", "fixture")
                     else:

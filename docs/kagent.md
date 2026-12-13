@@ -61,7 +61,8 @@ publisher. A partial first transfer can use `resume --app-id <public-id>`.
 
 Check `kubectl -n kagent get agent pr-conflict-resolver` and
 `kubectl -n automation logs deploy/kagent-pr-publisher`. A successful
-repair logs the PR number and verified commit. Check the PR head on GitHub,
+repair logs the PR number and verified commit when Git accepts the push.
+GitHub can take a few seconds to show the new head on the PR. Check the PR head,
 its signature, mergeability and the checks on that head. Use `delivery/hold`
 to pause an individual PR. Set publisher replicas to zero through GitOps to
 pause all publication. Revoke the App installation to withdraw write access.

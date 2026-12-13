@@ -197,8 +197,8 @@ def repair(number, initial, token, title):
         git(repo, "push", "--quiet", "--force-with-lease=" + ref + ":" + head, URL, sha + ":" + ref,
             env={"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "http.https://github.com/.extraHeader",
                  "GIT_CONFIG_VALUE_0": "Authorization: Basic " + auth})
-        if github("GET", pr_path, token)["head"]["sha"] != sha:
-            raise RuntimeError("published head changed; recheck next cycle")
+        # receive-pack has accepted the leased update. The PR API can still show
+        # the old head while GitHub recomputes mergeability and starts checks.
         print(f"PR #{number}: published verified repair {sha}", flush=True)
 
 
