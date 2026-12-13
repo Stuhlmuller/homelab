@@ -44,6 +44,97 @@ def peer(namespace, labels=None, expression=None):
 
 
 class PeerTests(unittest.TestCase):
+    def test_homepage_has_exact_mesh_ingress_dns_and_api_egress(self):
+        rendered = subprocess.check_output(
+            ["kubectl", "kustomize", str(APPS / "homepage")], text=True)
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = Path(directory) / "homepage.yaml"
+            manifest.write_text(rendered)
+            resources = documents(manifest)
+        network = next(item for item in resources
+                       if item["kind"] == "NetworkPolicy"
+                       and item["metadata"]["name"] == "homepage-ingress")
+        self.assertEqual(network["spec"]["podSelector"]["matchLabels"], {
+            "app.kubernetes.io/name": "homepage",
+            "app.kubernetes.io/instance": "compass",
+        })
+        self.assertEqual(network["spec"]["policyTypes"], ["Ingress", "Egress"])
+        self.assertEqual(network["spec"]["ingress"], [
+            {"from": [
+                peer("istio-system", {"istio": "ingressgateway"}),
+                peer("traefik", {"app.kubernetes.io/name": "traefik"}),
+            ],
+             "ports": [{"protocol": "TCP", "port": 15008}]},
+            {"from": [{"ipBlock": {"cidr": "169.254.7.127/32"}}],
+             "ports": [{"protocol": "TCP", "port": 3000}]},
+        ])
+        self.assertEqual(network["spec"]["egress"], [
+            {"to": [peer("kube-system", {"k8s-app": "kube-dns"})],
+             "ports": [{"protocol": "UDP", "port": 53},
+                       {"protocol": "TCP", "port": 53}]},
+            {"to": [{"ipBlock": {"cidr": "10.96.0.1/32"}}],
+             "ports": [{"protocol": "TCP", "port": 443}]},
+        ])
+
+        auth = next(item for item in resources
+                    if item["kind"] == "AuthorizationPolicy"
+                    and item["metadata"]["name"] == "homepage-allow-required-clients")
+        self.assertEqual(auth["spec"]["selector"]["matchLabels"], {
+            "app.kubernetes.io/name": "homepage",
+            "app.kubernetes.io/instance": "compass",
+        })
+        self.assertEqual(auth["spec"]["rules"], [{
+            "from": [{"source": {"principals": [
+                "cluster.local/ns/istio-system/sa/istio-ingressgateway",
+                "cluster.local/ns/traefik/sa/traefik",
+            ]}}],
+            "to": [{"operation": {"ports": ["3000"]}}],
+        }])
+        peer_auth = next(item for item in resources
+                         if item["kind"] == "PeerAuthentication"
+                         and item["metadata"]["name"] == "homepage-strict-mtls")
+        self.assertEqual(peer_auth["spec"]["selector"]["matchLabels"],
+                         auth["spec"]["selector"]["matchLabels"])
+        self.assertEqual(peer_auth["spec"]["mtls"]["mode"], "STRICT")
+
+    def test_homepage_cilium_policy_is_staged_not_in_active_app(self):
+        cilium = documents(ROOT / "clusters/homelab/platform/cilium/homepage-policy.yaml")[0]
+        self.assertEqual(cilium["kind"], "CiliumNetworkPolicy")
+        self.assertEqual(cilium["metadata"]["namespace"], "monitoring")
+        self.assertEqual(cilium["spec"]["endpointSelector"]["matchLabels"], {
+            "io.cilium.k8s.policy.serviceaccount": "homepage",
+            "k8s:io.kubernetes.pod.namespace": "monitoring",
+        })
+        self.assertEqual(cilium["spec"]["enableDefaultDeny"],
+                         {"ingress": True, "egress": True})
+        self.assertEqual(len(cilium["spec"]["ingress"]), 2)
+        self.assertEqual(cilium["spec"]["ingress"][0]["fromEndpoints"], [
+            {"matchLabels": {
+                "k8s:io.kubernetes.pod.namespace": "istio-system",
+                "io.cilium.k8s.policy.serviceaccount": "istio-ingressgateway",
+            }},
+            {"matchLabels": {
+                "k8s:io.kubernetes.pod.namespace": "traefik",
+                "io.cilium.k8s.policy.serviceaccount": "traefik",
+            }},
+        ])
+        self.assertEqual(cilium["spec"]["ingress"][1]["fromCIDR"], ["169.254.7.127/32"])
+        self.assertEqual(cilium["spec"]["egress"], [
+            {"toEndpoints": [{"matchLabels": {
+                "k8s:io.kubernetes.pod.namespace": "kube-system",
+                "io.cilium.k8s.policy.serviceaccount": "coredns",
+                "k8s:k8s-app": "kube-dns",
+            }}], "toPorts": [{"ports": [
+                {"port": "53", "protocol": "UDP"},
+                {"port": "53", "protocol": "TCP"},
+            ]}]},
+            {"toEntities": ["kube-apiserver"], "toPorts": [{"ports": [
+                {"port": "6443", "protocol": "TCP"},
+            ]}]},
+        ])
+        kustomization = (APPS / "homepage/kustomization.yaml").read_text()
+        self.assertNotIn("homepage-policy.yaml", kustomization)
+
     def test_kagent_allows_traefik_only_on_ui(self):
         policies = {item["kind"]: item["spec"]
                     for item in documents(APPS / "kagent" / "network-policy.yaml")

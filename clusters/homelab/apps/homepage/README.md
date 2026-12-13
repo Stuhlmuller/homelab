@@ -19,6 +19,31 @@ The Compass Application tracks this directory. After editing the catalog,
 render the Kustomize root and check that the Deployment references the generated
 ConfigMap. Revert the reviewed Git change to restore the previous catalog.
 
+The `homepage` service account is the workload identity. Its selected Istio
+policies require strict mTLS and allow only the Traefik and Istio ingress
+gateway principals on application port 3000. The native `NetworkPolicy`
+allows only the Traefik and Istio ingress gateway pods on ambient HBONE TCP
+15008, the ambient kubelet probe source on TCP 3000, CoreDNS on TCP/UDP 53,
+and the Kubernetes Service on TCP 443. Flannel does not enforce this
+NetworkPolicy; it becomes an L3/L4 control
+only after a policy-enforcing CNI is installed and qualified.
+
+`clusters/homelab/platform/cilium/homepage-policy.yaml` is the matching
+Cilium-specific policy, kept outside active Kustomize and Helm sources because
+the live cluster does not yet have the Cilium CRD. It selects the Homepage
+service account, permits only the Traefik and ingressgateway service accounts
+on TCP 15008 and the probe source, and allows CoreDNS by namespace, service
+account, and pod label plus `kube-apiserver` TCP 6443 after Service translation. Do
+not apply it until Cilium CRDs are installed and the reviewed Cilium policy
+source is reconciled. Cilium cannot see the original caller inside encrypted
+HBONE; the Istio AuthorizationPolicy remains the workload-identity gate.
+
 After sync, verify that the Ready Homepage Pod mounts the new ConfigMap and the
 Service has a ready endpoint. Open the dashboard through the existing hostname
 and confirm the changed cards and the established Argo CD and Grafana links.
+For policy acceptance, request the existing Compass route and expect HTTP 200.
+From an unauthorized ambient workload identity, request
+`http://compass.monitoring.svc.cluster.local:8080/` and expect HTTP 403 from
+Istio; a non-mesh direct request to the Pod on TCP 3000 should be denied by the
+enforcing CNI. Repeat the authorized route check after Cilium policy activation
+to verify HBONE transport and the kubelet probe remain healthy.
