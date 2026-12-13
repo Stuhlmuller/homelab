@@ -78,9 +78,22 @@ Images from the Docker Hub, GHCR, and Quay Harbor proxy projects may set
 OCI repositories in those three exact projects. It derives the local Secret
 name as `harbor-<project>-pull` in the controller's `argocd` namespace. Image
 Updater cannot reference a workload namespace pull Secret. This flag selects
-the project-matched Secret; a separate reviewed ExternalSecret and
-project-scoped pull-only Harbor robot must create it before enrollment. The
-module emits the upstream v1.3.0 `commonUpdateSettings.pullSecret` field.
+the project-matched Secret. The corresponding ExternalSecret and
+project-scoped pull-only Harbor robot must be Ready before enrollment. The
+Image Updater Application provisions all three controller Secrets; this does
+not enroll a workload. The module emits the upstream v1.3.0
+`commonUpdateSettings.pullSecret` field.
+
+The updater Application owns three ExternalSecrets in `argocd`, each reading
+one approved SSM parameter and creating the matching
+`harbor-<project>-pull` Docker config Secret. The pinned chart's namespaced
+Role grants its controller service account `get`, `list`, and `watch` on
+Secrets in `argocd`; it does not need access to workload-namespace Secrets.
+These controller credentials are separate from `monitoring/homepage-harbor-pull`,
+which kubelet uses for Homepage's GHCR image pull. Neither ExternalSecret
+enrolls a workload. Advance its `homelab.stuhlmuller.dev/generated-secret-revision`
+annotation after changing the corresponding SSM value so `OnChange` refreshes
+the target Secret.
 
 For a chart with one combined image field use `helm = { spec = "image" }`.
 For Kustomize use `kustomize = { name = "ORIGINAL_IMAGE_NAME" }` instead.

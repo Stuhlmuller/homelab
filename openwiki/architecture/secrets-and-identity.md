@@ -352,8 +352,11 @@ gate remains disabled; these permissions are source intent, not live access.
   reviewed production workflow. Existing tombstone SSM paths remain separate
   until the fresh identities and reader grants are reviewed. Private Harbor
   proxy lookup derives the project-matched Secret name in `argocd` for the
-  three exact proxy projects; provisioning each project robot and ExternalSecret
-  remains a distinct prerequisite. See
+  three exact proxy projects. The Image Updater Application owns three
+  SSM-backed ExternalSecrets there; its pinned chart grants the controller
+  service account Secret reads through a namespace-scoped Role. These
+  controller credentials do not enroll workloads or replace a workload's own
+  pull Secret. See
   [Image Automation](../runbooks/image-automation.md) and
   [AWS SSM Secret References](../runbooks/secrets-aws-ssm.md).
 - Grafana Microsoft Entra SSO is managed through
@@ -856,11 +859,11 @@ and Harbor recovery use the reviewed upstream transport rollback; see [the image
 mirror runbook](../../docs/harbor-image-mirroring.md).
 
 The Harbor bootstrap takes distinct generated passwords for the Docker Hub,
-GHCR and Quay proxy reader robots. The Homepage pilot's ExternalSecret uses
-only the GHCR project's password. Kubernetes matches the registry and project
-path when selecting the credential for the Pod image. The protected pilot workflow
-uses a separate project robot for artifact, repository and audit reads, with
-an AWS session limited to its generated password. See
+GHCR and Quay proxy reader robots. The Image Updater has a Docker config Secret
+in `argocd` for each project and uses its namespaced Role to read those
+credentials. Homepage separately uses only the GHCR project's password through
+its `monitoring/homepage-harbor-pull` ExternalSecret; Kubernetes uses that
+namespace-local Secret for the Pod image pull. See
 [Harbor generated credentials](../../docs/secrets-aws-ssm.md).
 
 The reviewed Stage A saved plan created and metadata-verified the generated

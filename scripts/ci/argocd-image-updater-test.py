@@ -160,6 +160,60 @@ def hcl_cases():
         return outputs
 
 
+def proxy_reader_secret_cases():
+    path = ROOT / "clusters/homelab/apps/argocd-image-updater"
+    rendered = subprocess.run(["kubectl", "kustomize", str(path)], text=True,
+                              capture_output=True, check=True, timeout=30).stdout
+    objects = json.loads(subprocess.run(
+        ["yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=rendered,
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout)
+    secrets = [item for item in objects if item["kind"] == "ExternalSecret"]
+    projects = ("proxy-dockerhub", "proxy-ghcr", "proxy-quay")
+    assert len(secrets) == len(projects)
+    for project in projects:
+        name = f"harbor-{project}-pull"
+        resource = next(item for item in secrets if item["metadata"]["name"] == name)
+        assert resource["metadata"]["namespace"] == "argocd"
+        assert resource["metadata"]["annotations"][
+            "homelab.stuhlmuller.dev/generated-secret-revision"] == "v1"
+        spec = resource["spec"]
+        assert spec["refreshPolicy"] == "OnChange"
+        assert spec["secretStoreRef"] == {"kind": "ClusterSecretStore", "name": "aws-ssm"}
+        assert "dataFrom" not in spec
+        assert spec["data"] == [{"secretKey": "password", "remoteRef": {
+            "key": f"/homelab/harbor/{project}-pull-password",
+            "conversionStrategy": "Default", "decodingStrategy": "None", "metadataPolicy": "None",
+        }}]
+        target = spec["target"]
+        assert target["name"] == name
+        assert target["creationPolicy"] == "Owner"
+        assert target["deletionPolicy"] == "Retain"
+        assert target["template"] == {
+            "engineVersion": "v2", "type": "kubernetes.io/dockerconfigjson",
+            "data": {".dockerconfigjson": (
+                '{"auths":{"harbor.stinkyboi.com/' + project + '":{"username":"robot$' + project
+                + '+pull","password":{{ .password | toJson }},"auth":"{{ printf "robot$' + project
+                + '+pull:%s" .password | b64enc }}"}}}')},
+        }
+    store = json.loads(subprocess.run(
+        ["yq", "-o=json", ".", str(ROOT / "clusters/homelab/apps/external-secrets/cluster-secret-store.yaml")],
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout)
+    assert "argocd" in store["spec"]["conditions"][0]["namespaces"]
+    assert "monitoring" in store["spec"]["conditions"][0]["namespaces"]
+    homepage = json.loads(subprocess.run(
+        ["yq", "-o=json", ".", str(ROOT / "clusters/homelab/apps/homepage/harbor-pull-secret.yaml")],
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout)
+    assert homepage["metadata"]["namespace"] == "monitoring"
+    assert homepage["spec"]["data"] == [{"secretKey": "password", "remoteRef": {
+        "key": "/homelab/harbor/proxy-ghcr-pull-password",
+        "conversionStrategy": "Default", "decodingStrategy": "None", "metadataPolicy": "None",
+    }}]
+    print("Proxy reader ExternalSecrets: three namespace-local dockerconfigjson Secrets and the Homepage GHCR contract passed")
+
+
 def validate_schema(value, schema, path="root"):
     """Validate our small native CR payload against the chart's OpenAPI shape."""
     kind = schema.get("type")
@@ -194,6 +248,17 @@ def chart_cases(rendered, outputs):
     assert config["data"]["log.level"] == "info"
     assert not set(config["data"]) & {"applicationsAPI", "gitWriteBackMethod", "gitBranch", "updateStrategy", "logLevel", "interval"}
     deployment = next(d for d in documents if d["kind"] == "Deployment")
+    service_account = deployment["spec"]["template"]["spec"]["serviceAccountName"]
+    roles = [d for d in documents if d["kind"] == "Role" and d["metadata"].get("namespace") == "argocd"]
+    role = next(role for role in roles if any(
+        "secrets" in rule.get("resources", []) and {"get", "list", "watch"} <= set(rule.get("verbs", []))
+        for rule in role.get("rules", [])))
+    binding = next(d for d in documents if d["kind"] == "RoleBinding"
+                   and d["metadata"].get("namespace") == "argocd"
+                   and d["roleRef"].get("kind") == "Role"
+                   and d["roleRef"].get("name") == role["metadata"]["name"])
+    assert binding["subjects"] == [{"kind": "ServiceAccount", "name": service_account,
+                                    "namespace": "argocd"}]
     catalog = json.loads((ROOT / "clusters/homelab/apps/uptime-kuma/monitors.json").read_text())
     monitor = next(m for m in catalog["monitors"] if m["key"] == "argocd-image-updater-workloads")
     assert monitor["workloads"] == [{
@@ -295,6 +360,7 @@ def main():
     parser.add_argument("--unit", action="store_true")
     args = parser.parse_args()
     outputs = hcl_cases()
+    proxy_reader_secret_cases()
     if args.unit:
         unit_cases()
         handoff_cases()
