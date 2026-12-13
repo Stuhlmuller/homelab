@@ -5,12 +5,15 @@ Argo CD renders the pinned kagent CRD and runtime Helm charts into the
 `homelab-assistant` uses Go ADK and LiteLLM's `openrouter/free` route. Bundled
 agents, cluster tools, and MCP servers are disabled.
 
-Access the UI through Kubernetes RBAC with
-`kubectl -n kagent port-forward svc/kagent-ui 8080:8080`, then open
-`http://localhost:8080`. Istio ambient authorization restricts ingress to authenticated
-workloads in the namespace. A matching NetworkPolicy covers packet filtering
-when the cluster policy engine is enabled. The UI and controller use the upstream unauthenticated mode, so
-keep the forwarded listener on loopback and restrict namespace membership.
+Connect to Tailscale and open [the kagent UI](https://kagent.stinkyboi.com).
+The UI has no separate login. Tailnet members and tagged clients granted access
+to the shared HTTPS ingress can administer agents and view sessions. Traefik
+routes only to `kagent-ui:8080`. The UI proxies API requests to the controller
+inside the namespace. Istio authorizes the Traefik service account on the UI
+port, and the NetworkPolicy selects the same source and destination workloads.
+
+For local troubleshooting, run `kubectl -n kagent port-forward svc/kagent-ui 8080:8080`
+and open `http://localhost:8080`.
 
 External Secrets creates the dedicated inference key and PostgreSQL
 credentials from generated SSM parameters. The database uses an
@@ -21,7 +24,7 @@ controller’s database migration revision in Git so that the controller
 initializes the new database on startup.
 
 After Argo CD syncs, verify both ExternalSecrets and the controller, UI,
-database, and generated agent deployments are Ready. Forward the UI, select
+database, and generated agent deployments are Ready. Open the tailnet URL, select
 `homelab-assistant`, and ask it to explain a Kubernetes readiness probe.
 Confirm the reply and the corresponding LiteLLM generation attributed to
 `kagent`. LiteLLM imports the dedicated caller key on gateway startup. The

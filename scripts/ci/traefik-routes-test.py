@@ -26,6 +26,7 @@ APPS = {
     "harbor": "harbor.harbor:80",
     "immich": "immich.immich:2283",
     "sure": "sure.sure:3000",
+    "kagent": "kagent-ui.kagent:8080",
     "langfuse": "langfuse-web.langfuse:3000",
     "litellm": "litellm.ai:4000",
     "multica": "multica-frontend.ai:3000",

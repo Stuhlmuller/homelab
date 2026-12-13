@@ -47,7 +47,7 @@ dig @"<DNS_TAILNET_IP>" harbor.stinkyboi.com A +tcp +time=3 +tries=1 +noall +com
 The owner then adds `<DNS_TAILNET_IP>` as one **restricted nameserver for
 `stinkyboi.com`** in Tailscale DNS. Enable **Use with exit node** for clients
 using an exit node. Keep this a restricted nameserver. Current desired state
-lists 25 exact hostnames and the Enterprise agent wildcard on
+lists the approved hostnames and the Enterprise agent wildcard on
 [`traefik-private`](../clusters/homelab/apps/traefik/values.yaml). The origin
 annotation controls current private answers. The apex uses public DNS.
 The [public app DNS cutover](../specs/005-retire-public-app-dns/quickstart.md)
@@ -145,7 +145,7 @@ The [private certificate](../clusters/homelab/apps/traefik/certificate.yaml)
 covers the apex, `*.stinkyboi.com` and `*.agents.oce.stinkyboi.com`.
 Certificate coverage and routing are separate declarations. AFFiNE, Langfuse,
 Multica and NOFX keep their own application authentication. Bazarr uses the
-private route as its network boundary. Prometheus has no ingress.
+private route as its network boundary, as does the [kagent UI](kagent.md). Prometheus has no ingress.
 
 The shared Istio gateway and legacy application VirtualServices remain for
 their declared paths. Private Traefik routes directly to application Services

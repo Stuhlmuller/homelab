@@ -305,7 +305,7 @@ for approved names, peer/Service identity and expected private/public answers.
 
 The owner sets that IP as a restricted `stinkyboi.com` nameserver in
 Tailscale DNS. Use the current Service annotation for routine checks. The
-annotation declares 25 exact hosts and the private Enterprise Agent wildcard.
+annotation declares the approved exact hosts and the private Enterprise Agent wildcard.
 The apex, unmatched addresses and all non-address records use public DNS.
 
 The [historical public DNS cutover](../../specs/005-retire-public-app-dns/contracts/cutover.md)

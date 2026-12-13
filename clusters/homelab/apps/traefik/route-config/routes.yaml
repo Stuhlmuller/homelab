@@ -82,6 +82,11 @@ http:
       rule: Host(`harbor.stinkyboi.com`)
       service: harbor
       tls: {}
+    kagent:
+      entryPoints: [websecure]
+      rule: Host(`kagent.stinkyboi.com`)
+      service: kagent
+      tls: {}
     langfuse:
       entryPoints: [websecure]
       rule: Host(`langfuse.stinkyboi.com`)
@@ -249,6 +254,10 @@ http:
       loadBalancer:
         servers:
           - url: http://harbor.harbor.svc.cluster.local:80
+    kagent:
+      loadBalancer:
+        servers:
+          - url: http://kagent-ui.kagent.svc.cluster.local:8080
     langfuse:
       loadBalancer:
         servers:
