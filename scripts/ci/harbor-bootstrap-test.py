@@ -476,7 +476,7 @@ class BootstrapTest(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             bootstrap.reconcile(self.client, PASSWORDS)
 
-    def main(self, *args, omit_proxy=False):
+    def main(self, *args, omit_proxy=False, empty_proxy=False):
         output = io.StringIO()
         client_class = bootstrap.Client
         with tempfile.TemporaryDirectory() as directory:
@@ -486,7 +486,10 @@ class BootstrapTest(unittest.TestCase):
             if not args:
                 for name, filename in bootstrap.SECRET_FILES.items():
                     (directory / filename).write_text(PASSWORDS[name])
-                if not omit_proxy:
+                if empty_proxy:
+                    for project in bootstrap.PROXY_CACHES:
+                        (directory / f"{project}-pull-password").write_text("")
+                elif not omit_proxy:
                     for project in bootstrap.PROXY_CACHES:
                         (directory / f"{project}-pull-password").write_text(PASSWORDS[(project, "pull")])
 
@@ -951,6 +954,12 @@ class BootstrapTest(unittest.TestCase):
         self.assertFalse(any(robot["name"].startswith("robot$proxy-")
                              for robot in self.api.robots.values()))
         self.assertIn("deferred proxy-dockerhub pull robot", output)
+
+    def test_empty_optional_proxy_parameters_do_not_block_existing_bootstrap(self):
+        result, output = self.main(empty_proxy=True)
+        self.assertEqual(result, 0, output)
+        self.assertFalse(any(robot["name"].startswith("robot$proxy-")
+                             for robot in self.api.robots.values()))
 
     def test_shared_robot_secret_fails_before_network(self):
         for first, second in combinations(PASSWORDS, 2):

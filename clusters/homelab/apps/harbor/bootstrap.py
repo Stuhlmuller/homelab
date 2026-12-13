@@ -739,7 +739,8 @@ def reconcile(client, robot_passwords, replication_policy=None):
 
 
 def read_optional_secret(name):
-    if not (SECRET_DIRECTORY / name).is_file():
+    path = SECRET_DIRECTORY / name
+    if not path.is_file() or path.stat().st_size == 0:
         return None
     return read_secret(name)
 
