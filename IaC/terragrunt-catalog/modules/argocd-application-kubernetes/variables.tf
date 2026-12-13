@@ -21,9 +21,10 @@ variable "image_update" {
   type = object({
     paused = optional(bool, false)
     images = list(object({
-      alias        = string
-      image_name   = string
-      source_paths = set(string)
+      alias            = string
+      image_name       = string
+      source_paths     = set(string)
+      use_proxy_reader = optional(bool, false)
       helm = optional(object({
         name = optional(string)
         tag  = optional(string)
@@ -72,6 +73,16 @@ variable "image_update" {
       (image.kustomize == null ? true : can(regex("^[^@[:space:]=]+$", image.kustomize.name)))
     ])
     error_message = "Each image needs exactly one explicit Helm spec or name/tag mapping, or a Kustomize image name."
+  }
+
+  validation {
+    condition = var.image_update == null ? true : alltrue([for image in var.image_update.images :
+      !image.use_proxy_reader || can(regex(
+        "^harbor\\.stinkyboi\\.com/(proxy-ghcr|proxy-quay|proxy-dockerhub)/[a-z0-9]+(([._]|__|-+)[a-z0-9]+)*(/[a-z0-9]+(([._]|__|-+)[a-z0-9]+)*)*:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$",
+        image.image_name
+      ))
+    ])
+    error_message = "use_proxy_reader requires a valid repository and tag in one of the three Harbor proxy projects."
   }
 
 }

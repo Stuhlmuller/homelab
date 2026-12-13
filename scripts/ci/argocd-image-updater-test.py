@@ -62,6 +62,7 @@ def hcl_cases():
                 assert ref["namePattern"] == "fixture" and ref["useAnnotations"] is False
                 assert ref["images"][0]["imageName"] == "registry.example/app:stable"
                 assert ref["images"][0]["manifestTargets"] == {kind: values["image_update"]["images"][0][kind]}
+                assert "commonUpdateSettings" not in ref["images"][0]
                 outputs.append(actual)
                 same, error = evaluate(scratch, values)
                 assert not error and same == actual
@@ -85,6 +86,21 @@ def hcl_cases():
         assert not error, error
         assert actual["spec"]["applicationRefs"][0]["images"][0]["manifestTargets"] == {"helm": {"spec": "container.image"}}
         outputs.append(actual)
+        for project in ("proxy-ghcr", "proxy-quay", "proxy-dockerhub"):
+            values = fixture("kustomize")
+            image = values["image_update"]["images"][0]
+            image["image_name"] = f"harbor.stinkyboi.com/{project}/org/image:latest"
+            image["use_proxy_reader"] = True
+            if project == "proxy-ghcr":
+                image["pull_secret_name"] = "untrusted-reader-name"
+            actual, error = evaluate(scratch, values)
+            assert not error, error
+            image_config = actual["spec"]["applicationRefs"][0]["images"][0]
+            access, separator, target = image_config["commonUpdateSettings"]["pullSecret"].partition(":")
+            namespace = values["manifest"]["metadata"]["namespace"]
+            secret_name = f"harbor-{project}-pull"
+            assert access == "pullsecret" and separator and target == f"{namespace}/{secret_name}"
+            outputs.append(actual)
         negatives = []
         def bad(label, mutate):
             values = fixture()
@@ -109,6 +125,30 @@ def hcl_cases():
         bad("empty Helm overrides", lambda x: x["manifest"]["spec"]["source"]["helm"].update(parameters=[]))
         bad("seeded Helm overrides", lambda x: x["manifest"]["spec"]["source"]["helm"].update(parameters=[{"name": "image.tag", "value": "stable"}]))
         bad("active and handoff", lambda x: x.update(image_update_handoff={**x["image_update"], "paused": True}))
+        bad("non-proxy Harbor reader", lambda x: x["image_update"]["images"][0].update(
+            image_name="harbor.stinkyboi.com/mirror/gethomepage/homepage:latest",
+            use_proxy_reader=True))
+        bad("adjacent Harbor project name", lambda x: x["image_update"]["images"][0].update(
+            image_name="harbor.stinkyboi.com/proxy-ghcrish/gethomepage/homepage:latest",
+            use_proxy_reader=True))
+        bad("non-Harbor reader", lambda x: x["image_update"]["images"][0].update(
+            image_name="registry.example/app:stable",
+            use_proxy_reader=True))
+        bad("spoofed Harbor host", lambda x: x["image_update"]["images"][0].update(
+            image_name="harbor.stinkyboi.com.evil/proxy-ghcr/org/image:latest",
+            use_proxy_reader=True))
+        bad("repository traversal", lambda x: x["image_update"]["images"][0].update(
+            image_name="harbor.stinkyboi.com/proxy-ghcr/org/../image:latest",
+            use_proxy_reader=True))
+        bad("dot path component", lambda x: x["image_update"]["images"][0].update(
+            image_name="harbor.stinkyboi.com/proxy-quay/org/./image:latest",
+            use_proxy_reader=True))
+        bad("empty repository component", lambda x: x["image_update"]["images"][0].update(
+            image_name="harbor.stinkyboi.com/proxy-dockerhub/org//image:latest",
+            use_proxy_reader=True))
+        bad("uppercase repository component", lambda x: x["image_update"]["images"][0].update(
+            image_name="harbor.stinkyboi.com/proxy-ghcr/Org/image:latest",
+            use_proxy_reader=True))
         for seeded in ([], ["registry.example/app:stable"]):
             values = fixture("kustomize")
             values["manifest"]["spec"]["source"]["kustomize"]["images"] = seeded
@@ -212,7 +252,18 @@ def unit_cases():
         assert rendered["terraform"]["source"].endswith("/argocd-application-kubernetes")
         assert rendered["inputs"]["image_update_handoff"]["paused"] is True
         assert "image_update" not in rendered["inputs"]
-    print("Shared unit: 7 actual renders preserve default/single/multi forms and paused handoff metadata")
+        values = {"defaults": defaults, "spec": fixture()["manifest"]["spec"],
+                  "image_update": fixture()["image_update"]}
+        values["image_update"]["images"][0].update(
+            image_name="harbor.stinkyboi.com/proxy-ghcr/gethomepage/homepage:latest",
+            use_proxy_reader=True)
+        (scratch / "terragrunt.values.hcl").write_text("\n".join(f"{key} = {json.dumps(value)}" for key, value in values.items()) + "\n")
+        result = subprocess.run(["terragrunt", "render", "--json", "--write=false", "--no-color"],
+                                cwd=scratch, capture_output=True, text=True, timeout=60, check=True)
+        rendered = json.loads(result.stdout)
+        image = rendered["inputs"]["image_update"]["images"][0]
+        assert image["use_proxy_reader"] is True
+    print("Shared unit: 8 actual renders preserve default/single/multi forms, paused handoff, and proxy reader metadata")
 
 
 def handoff_cases():

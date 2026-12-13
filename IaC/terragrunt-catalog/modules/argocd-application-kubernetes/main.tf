@@ -87,14 +87,26 @@ locals {
       applicationRefs = [{
         namePattern    = var.manifest.metadata.name
         useAnnotations = false
-        images = [for image in local.images : {
-          alias     = image.alias
-          imageName = image.image_name
-          manifestTargets = merge(
-            image.helm == null ? {} : { helm = { for key, value in image.helm : key => value if value != null } },
-            image.kustomize == null ? {} : { kustomize = image.kustomize }
-          )
-        }]
+        images = [for image in local.images : merge(
+          {
+            alias     = image.alias
+            imageName = image.image_name
+            manifestTargets = merge(
+              image.helm == null ? {} : { helm = { for key, value in image.helm : key => value if value != null } },
+              image.kustomize == null ? {} : { kustomize = image.kustomize }
+            )
+          },
+          image.use_proxy_reader ? {
+            commonUpdateSettings = {
+              pullSecret = format(
+                "%s:%s/%s",
+                "pullsecret",
+                var.manifest.metadata.namespace,
+                "harbor-${regex("^harbor\\.stinkyboi\\.com/(proxy-ghcr|proxy-quay|proxy-dockerhub)/", image.image_name)[0]}-pull"
+              )
+            }
+          } : {}
+        )]
       }]
     }
   } : null

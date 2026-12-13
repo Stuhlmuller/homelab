@@ -73,6 +73,15 @@ image_update = {
 }
 ```
 
+Images from the Docker Hub, GHCR, and Quay Harbor proxy projects may set
+`use_proxy_reader = true`. The shared module accepts it only for valid tagged
+OCI repositories in those three exact projects. It derives the local Secret
+name as `harbor-<project>-pull` in the controller's `argocd` namespace. Image
+Updater cannot reference a workload namespace pull Secret. This flag selects
+the project-matched Secret; a separate reviewed ExternalSecret and
+project-scoped pull-only Harbor robot must create it before enrollment. The
+module emits the upstream v1.3.0 `commonUpdateSettings.pullSecret` field.
+
 For a chart with one combined image field use `helm = { spec = "image" }`.
 For Kustomize use `kustomize = { name = "ORIGINAL_IMAGE_NAME" }` instead.
 Set the same mutable tag in the referenced workload file. Each source path must
