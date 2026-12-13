@@ -476,7 +476,7 @@ class BootstrapTest(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             bootstrap.reconcile(self.client, PASSWORDS)
 
-    def main(self, *args, omit_proxy=False, empty_proxy=False):
+    def main(self, *args, omit_proxy=False):
         output = io.StringIO()
         client_class = bootstrap.Client
         with tempfile.TemporaryDirectory() as directory:
@@ -485,13 +485,9 @@ class BootstrapTest(unittest.TestCase):
             replication = directory / "chainguard-replication.json"
             if not args:
                 for name, filename in bootstrap.SECRET_FILES.items():
+                    if omit_proxy and name[0] in bootstrap.PROXY_CACHES:
+                        continue
                     (directory / filename).write_text(PASSWORDS[name])
-                if empty_proxy:
-                    for project in bootstrap.PROXY_CACHES:
-                        (directory / f"{project}-pull-password").write_text("")
-                elif not omit_proxy:
-                    for project in bootstrap.PROXY_CACHES:
-                        (directory / f"{project}-pull-password").write_text(PASSWORDS[(project, "pull")])
 
                 replication.write_text(json.dumps(bootstrap.CHAINGUARD_REPLICATION))
             with patch.object(bootstrap, "SECRET_DIRECTORY", directory), \
@@ -948,18 +944,11 @@ class BootstrapTest(unittest.TestCase):
         self.assertEqual(self.main()[0], 1)
         self.assertEqual(self.api.robots, {})
 
-    def test_missing_proxy_parameters_do_not_block_existing_bootstrap(self):
+    def test_missing_proxy_parameters_fail_before_network(self):
         result, output = self.main(omit_proxy=True)
-        self.assertEqual(result, 0, output)
-        self.assertFalse(any(robot["name"].startswith("robot$proxy-")
-                             for robot in self.api.robots.values()))
-        self.assertIn("deferred proxy-dockerhub pull robot", output)
-
-    def test_empty_optional_proxy_parameters_do_not_block_existing_bootstrap(self):
-        result, output = self.main(empty_proxy=True)
-        self.assertEqual(result, 0, output)
-        self.assertFalse(any(robot["name"].startswith("robot$proxy-")
-                             for robot in self.api.robots.values()))
+        self.assertEqual(result, 1)
+        self.assertIn("credential file is unavailable", output)
+        self.assertEqual(self.api.requests, [])
 
     def test_shared_robot_secret_fails_before_network(self):
         for first, second in combinations(PASSWORDS, 2):

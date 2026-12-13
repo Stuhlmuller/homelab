@@ -905,10 +905,10 @@ namespace-local image pull Secret. Core only uses that Secret for kubelet
 pulls. See the [independent publication path](harbor-image-mirroring.md#independent-private-core-publication).
 
 `/homelab/harbor/proxy-dockerhub-pull-password` declares a dedicated generated
-password for the Docker Hub proxy cache's pull-only robot. Proxy reader credentials are project-scoped. Missing proxy parameters are
-optional during initial reconciliation so Harbor bootstrap can continue with
-existing credentials. Apply the shared SSM plan before rerunning the bootstrap
-Job to create each proxy reader.
+password for the Docker Hub proxy cache's pull-only robot. GHCR and Quay use
+separate generated parameters added in the SSM prerequisite PR. These keys are
+required by Harbor's ExternalSecret and bootstrap Job. Apply the SSM plan and
+verify the parameters exist before merging the dependent Harbor change.
 
 The generated `/homelab/harbor/` contract owns administrator, encryption,
 internal-service, PostgreSQL and project-robot passwords. External Secrets
@@ -929,11 +929,10 @@ Harbor PostSync bootstrap and the separately reviewed Talos path. See the
 The three private proxy projects have distinct generated
 `/homelab/harbor/proxy-dockerhub-pull-password`,
 `/homelab/harbor/proxy-ghcr-pull-password`, and
-`/homelab/harbor/proxy-quay-pull-password` parameters. Missing parameters are
-optional during initial Harbor reconciliation; bootstrap defers only the proxy
-robot and keeps existing Harbor credentials operational. After the shared SSM
-plan has created the parameters and External Secrets has refreshed `harbor-secrets`,
-rerun the Harbor bootstrap Job to reconcile the project-scoped pull robots.
+`/homelab/harbor/proxy-quay-pull-password` parameters. Apply and verify all
+three parameters before merging the Harbor ExternalSecret and bootstrap changes.
+After External Secrets refreshes `harbor-secrets`, the Harbor PostSync bootstrap
+reconciles the project-scoped pull robots.
 The Homepage pilot reads only the GHCR parameter through the
 `monitoring/homepage-harbor-pull` ExternalSecret. Its Docker configuration
 uses the Harbor GHCR project path as the auth key.
