@@ -18,6 +18,8 @@ spec:
       labels:
         app.kubernetes.io/name: fleet-backup
     spec:
+      nodeSelector:
+        homelab.stuhlmuller.dev/batch-memory: 6gi-plus
       serviceAccountName: fleet-backup
       automountServiceAccountToken: false
       restartPolicy: Never

@@ -21,6 +21,45 @@
 - Operators perform bootstrap, local Terragrunt runs, and manual apply steps on a trusted LAN machine or via approved manual `terraform apply` commands.
 - All operational dispatches must be documented in `docs/repo-rules.md` with owner, purpose, and authorization requirements.
 
+### Fleet first administrator
+
+Only the authorized Fleet operator runs this on a new, empty installation
+from a trusted workstation at reviewed `main`. Confirm the Kubernetes context
+and database identity first. Restore the original database and server key
+during recovery. Never initialize a replacement database to work around a
+failed restore. The public setup routes stay blocked.
+
+From the repository root, run these commands in order and stop on any error.
+The Job uses the private Fleet Service and a mounted generated credential.
+Do not replace a pre-existing Job or ConfigMap. Inspect it first.
+
+```sh
+kubectl config current-context
+kubectl -n fleet rollout status deployment/fleet --timeout=180s
+kubectl -n fleet wait --for=condition=Ready externalsecret/fleet-admin --timeout=120s
+kubectl -n fleet create configmap fleet-bootstrap \
+  --from-file=clusters/homelab/apps/fleet/bootstrap.py --dry-run=client -o json |
+  jq '.immutable = true' | kubectl -n fleet create -f -
+kubectl -n fleet create -f clusters/homelab/apps/fleet/bootstrap-job.yaml
+kubectl -n fleet wait --for=condition=complete job/fleet-bootstrap --timeout=660s
+kubectl -n fleet logs job/fleet-bootstrap
+```
+
+Require successful administrator authentication and session revocation or
+confirmation Fleet was already initialized. On failure, check the Job events,
+service readiness and Secret synchronization before retrying. Preserve
+accounts. After verification remove only the resources created above.
+
+```sh
+kubectl -n fleet delete job fleet-bootstrap --ignore-not-found --wait
+kubectl -n fleet delete configmap fleet-bootstrap --ignore-not-found
+```
+
+Both the normal PostSync backup and nightly Fleet backup require the
+[batch memory label](../openwiki/architecture/cluster-topology.md#workload-scheduling).
+Verify eligible nodes before sync. If scheduling fails, restore the verified
+label or revert both selectors together. Keep account setup manual.
+
 ## 5. Plan artifacts
 - **Encrypted plan.out** files are stored as **private GitHub Actions artifacts** (not in PRs) using `opentofu` encryption with the custom AWS KMS key.
 - Artifacts are **never** committed to the repository; they exist only for the lifetime of the workflow run.

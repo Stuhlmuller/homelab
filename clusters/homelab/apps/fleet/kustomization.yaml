@@ -14,13 +14,8 @@ resources:
   - backup-cronjob.yaml
   - backup-job.yaml
   - virtualservice.yaml
-  - bootstrap-job.yaml
 configMapGenerator:
   - name: fleet-backup
     namespace: fleet
     files:
       - backup.sh
-  - name: fleet-bootstrap
-    namespace: fleet
-    files:
-      - bootstrap.py

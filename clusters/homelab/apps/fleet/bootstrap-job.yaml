@@ -4,8 +4,6 @@ metadata:
   name: fleet-bootstrap
   namespace: fleet
   annotations:
-    argocd.argoproj.io/hook: PostSync
-    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
     checkov.io/skip1: CKV_K8S_43=The image has an immutable digest pin.
 spec:
   backoffLimit: 2

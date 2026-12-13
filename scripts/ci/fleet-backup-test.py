@@ -168,6 +168,8 @@ os.execv({shutil.which("sha256sum")!r}, [{shutil.which("sha256sum")!r}] + sys.ar
             ["yq", "-o=json", ".", str(APP / "backup-cronjob.yaml")], text=True))
         self.assertEqual(job["metadata"]["annotations"]["argocd.argoproj.io/hook"], "PostSync")
         self.assertEqual(job["spec"]["template"], cron["spec"]["jobTemplate"]["spec"]["template"])
+        self.assertEqual(job["spec"]["template"]["spec"]["nodeSelector"],
+                         {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"})
 
 
 if __name__ == "__main__":
