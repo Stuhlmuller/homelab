@@ -383,6 +383,13 @@ gates for an operator-controlled worker canary.
 
 ## Staged Cilium Migration
 
+The [AgentBox qualification](../../clusters/homelab/platform/cilium/README.md#agentbox-network-qualification)
+exercises a separate container-only path on a disposable control-plane node.
+It tests a Multus primary delegate with Flannel address allocation, Cilium
+policy and Istio ambient enrollment. The registered migration stack does
+not consume these trial files. Track live acceptance in
+[#2451](https://github.com/Stuhlmuller/homelab/issues/2451).
+
 The [platform-cilium Terragrunt stack](../../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)
 declares the Cilium 1.20.5 Argo CD Application in `kube-system`, after
 `platform-dns`. Automatic sync is disabled. The coexistence values

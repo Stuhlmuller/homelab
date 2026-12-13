@@ -1,5 +1,29 @@
 # Cilium migration trial
 
+## AgentBox network qualification
+
+The [container trial](../../../../scripts/ci/cilium-migration-check.py) uses a
+dedicated disposable Kind cluster. Run it with
+`nix develop --command python3 -I scripts/ci/cilium-migration-check.py` on
+a Linux host with Docker. The AgentBox overlay, primary network and policy
+in this directory are isolated test inputs. The live Application references
+only the migration and homelab values.
+
+Multus can regenerate `00-multus.conf` ahead of the Istio chain. The
+[pilot delegate](agentbox-primary.yaml) runs Istio directly after Cilium,
+preserves Flannel's `cbr0` leases and attaches Cilium to the primary veth.
+The trial checks containerd's loaded plugins before and after Multus
+restarts. It requires both blocked HTTP exchanges and Cilium policy drops. [Cilium](values-agentbox.yaml)
+uses a separate pool for its host address and leaves Service translation to
+kube-proxy. Only [pilot policy](agentbox-isolation.yaml) controls these endpoints.
+
+Before activation, verify enrollment across both installers' restarts,
+mesh identity from the first connection, and Cilium policy verdicts.
+Check ordinary traffic on both nodes and exercise rollback on an isolated
+cluster. A dummy client in Kind cannot establish acceptance of the live runtime.
+
+## Overlay migration
+
 `values-migration.yaml` renders the initial overlay for chart 1.20.5.
 The `platform-cilium` registration has automatic sync disabled. The trial values keep kube-proxy,
 disable Cilium policy enforcement during coexistence, and let Flannel and
