@@ -529,6 +529,14 @@ inputs = {
       description   = "LiteLLM OpenAI provider API key."
       initial_value = local.placeholder
     }
+    "/homelab/kagent-pr-resolver/github-app/issuer-id" = {
+      description   = "GitHub App issuer for the homelab PR conflict publisher."
+      initial_value = local.placeholder
+    }
+    "/homelab/kagent-pr-resolver/github-app/private-key" = {
+      description   = "GitHub App signing key for the homelab PR conflict publisher."
+      initial_value = local.placeholder
+    }
     "/homelab/kagent/litellm-token" = {
       description = "kagent inference-only LiteLLM key with app attribution."
       generated = {
