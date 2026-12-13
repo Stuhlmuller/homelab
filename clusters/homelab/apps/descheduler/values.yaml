@@ -8,13 +8,16 @@ image:
 deschedulerPolicy:
   maxNoOfPodsToEvictTotal: 1
   profiles:
-    - name: conservative
+    - name: portable
       pluginConfig:
         - name: DefaultEvictor
           args:
             evictSystemCriticalPods: false
-            ignorePvcPods: true
-            minReplicas: 2
+            ignorePvcPods: false
+            minReplicas: 1
+            labelSelector:
+              matchLabels:
+                homelab.stuhlmuller.dev/descheduler: portable
             nodeFit: true
         - name: RemovePodsViolatingInterPodAntiAffinity
         - name: LowNodeUtilization
