@@ -29,8 +29,7 @@ PASSWORDS = {("homelab", "pull"): "TestPull1-do-not-log",
              ("mirror", "publisher"): "TestMirrorPush1-do-not-log",
              ("agentbox", "pull"): "TestAgentBoxPull1-do-not-log",
              ("agentbox", "publisher"): "TestAgentBoxPush1-do-not-log",
-             **{(project, "pull"): f"TestProxyPull1-{project}" for project in bootstrap.PROXY_CACHES},
-             ("proxy-ghcr", "pilot-evidence"): "TestPilotEvidence1-do-not-log"}
+             **{(project, "pull"): f"TestProxyPull1-{project}" for project in bootstrap.PROXY_CACHES}}
 
 
 class HarborAPI:
@@ -477,7 +476,7 @@ class BootstrapTest(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             bootstrap.reconcile(self.client, PASSWORDS)
 
-    def main(self, *args):
+    def main(self, *args, omit_proxy=False):
         output = io.StringIO()
         client_class = bootstrap.Client
         with tempfile.TemporaryDirectory() as directory:
@@ -487,6 +486,10 @@ class BootstrapTest(unittest.TestCase):
             if not args:
                 for name, filename in bootstrap.SECRET_FILES.items():
                     (directory / filename).write_text(PASSWORDS[name])
+                if not omit_proxy:
+                    for project in bootstrap.PROXY_CACHES:
+                        (directory / f"{project}-pull-password").write_text(PASSWORDS[(project, "pull")])
+
                 replication.write_text(json.dumps(bootstrap.CHAINGUARD_REPLICATION))
             with patch.object(bootstrap, "SECRET_DIRECTORY", directory), \
                     patch.object(bootstrap, "REPLICATION_FILE", replication), \
@@ -511,7 +514,7 @@ class BootstrapTest(unittest.TestCase):
         self.assertFalse(self.api.config["self_registration"]["value"])
         self.assertEqual(self.api.config["project_creation_restriction"]["value"], "adminonly")
         original = copy.deepcopy(self.api.robots)
-        self.assertEqual(len(original), 11)
+        self.assertEqual(len(original), 10)
         self.assertEqual(self.api.projects["mirror"]["metadata"], {"public": "true", "auto_scan": "true", "auto_sbom_generation": "true"})
         self.assertEqual(bootstrap.PROXY_CACHES["proxy-quay"],
                          ("https://quay.io", "docker-registry"))
@@ -531,11 +534,6 @@ class BootstrapTest(unittest.TestCase):
                              if robot["name"] == bootstrap.robot_name(name, project_name))
                 self.assertEqual(robot["permissions"], bootstrap.permissions(name, project_name))
                 self.assertEqual(self.api.passwords[robot["id"]], PASSWORDS[(project_name, name)])
-        evidence = next(robot for robot in original.values() if robot["name"] == "robot$proxy-ghcr+pilot-evidence")
-        self.assertEqual(evidence["permissions"], [{"kind": "project", "namespace": "proxy-ghcr", "access": [
-            {"resource": "artifact", "action": "read", "effect": "allow"},
-            {"resource": "repository", "action": "list", "effect": "allow"},
-            {"resource": "log", "action": "list", "effect": "allow"}]}])
         scan = next(robot for robot in original.values() if robot["name"] == "robot$homelab+scan")
         self.assertEqual(scan["permissions"], [{"kind": "project", "namespace": "homelab", "access": [
             {"resource": "artifact", "action": "read", "effect": "allow"}]}])
@@ -544,7 +542,7 @@ class BootstrapTest(unittest.TestCase):
         self.reconcile()
         self.assertEqual(self.api.robots, original)
         self.assertEqual([(method, path) for method, path, _ in self.mutations()],
-                         [("PATCH", f"/robots/{identifier}") for identifier in range(1, 12)]
+                         [("PATCH", f"/robots/{identifier}") for identifier in range(1, 11)]
                          + [("PUT", "/system/scanAll/schedule")])
 
     def test_agentbox_repairs_privacy_and_reader_permissions_without_changing_other_projects(self):
@@ -946,6 +944,13 @@ class BootstrapTest(unittest.TestCase):
             (200, b"", {}) if method == "PUT" and path == "/projects/homelab" else None)
         self.assertEqual(self.main()[0], 1)
         self.assertEqual(self.api.robots, {})
+
+    def test_missing_proxy_parameters_do_not_block_existing_bootstrap(self):
+        result, output = self.main(omit_proxy=True)
+        self.assertEqual(result, 0, output)
+        self.assertFalse(any(robot["name"].startswith("robot$proxy-")
+                             for robot in self.api.robots.values()))
+        self.assertIn("deferred proxy-dockerhub pull robot", output)
 
     def test_shared_robot_secret_fails_before_network(self):
         for first, second in combinations(PASSWORDS, 2):

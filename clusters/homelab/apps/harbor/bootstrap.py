@@ -39,7 +39,6 @@ PROXY_CACHES = {
 }
 DAILY_SCAN = {"type": "Daily", "cron": "0 0 0 * * *"}
 PROXY_ROBOTS = {project: ("pull",) for project in PROXY_CACHES}
-PROXY_ROBOTS["proxy-ghcr"] = ("pull", "pilot-evidence")
 PROXY_METADATA = {"public": "false", "auto_scan": "true", "auto_sbom_generation": "true"}
 CHAINGUARD_REPLICATION = {
     "schedule": "0 0 * * * *",
@@ -65,7 +64,6 @@ ROBOTS = {
     "pull": (("repository", "pull"),),
     "publisher": (("repository", "pull"), ("repository", "push")),
     "scan": (("artifact", "read"),),
-    "pilot-evidence": (("artifact", "read"), ("repository", "list"), ("log", "list")),
 }
 SECRET_FILES = {
     ("homelab", "pull"): "robot-pull-password",
@@ -75,8 +73,6 @@ SECRET_FILES = {
     ("mirror", "publisher"): "mirror-robot-push-password",
     ("agentbox", "pull"): "agentbox-robot-pull-password",
     ("agentbox", "publisher"): "agentbox-robot-push-password",
-    **{(project, "pull"): f"{project}-pull-password" for project in PROXY_CACHES},
-    ("proxy-ghcr", "pilot-evidence"): "proxy-ghcr-pilot-evidence-password",
 }
 MAX_RESPONSE_BYTES = 1024 * 1024
 MAX_SCAN_REPOSITORIES = 1000
@@ -733,9 +729,19 @@ def reconcile(client, robot_passwords, replication_policy=None):
                 validate_robot(robot, name, project_name)
             proxy_robots[(project_name, name)] = robot
     for (project_name, name), robot in proxy_robots.items():
-        reconcile_robot(client, project_name, name, robot, robot_passwords[(project_name, name)])
+        password = robot_passwords.get((project_name, name))
+        if password is None:
+            print(f"Harbor deferred {project_name} pull robot until its SSM parameter is available.", flush=True)
+            continue
+        reconcile_robot(client, project_name, name, robot, password)
     reconcile_daily_scan(client)
     print("Harbor reconciled project credentials and verified the daily scan schedule.", flush=True)
+
+
+def read_optional_secret(name):
+    if not (SECRET_DIRECTORY / name).is_file():
+        return None
+    return read_secret(name)
 
 
 def read_secret(name):
@@ -768,6 +774,8 @@ def main(args=()):
         read_replication_policy()
         admin_password = read_secret("admin-password")
         passwords = {name: read_secret(filename) for name, filename in SECRET_FILES.items()}
+        passwords.update({(project, "pull"): password for project in PROXY_CACHES
+                          if (password := read_optional_secret(f"{project}-pull-password")) is not None})
         if len(set(passwords.values())) != len(passwords):
             raise BootstrapError("Harbor robots require separate credentials")
         client = Client(admin_password)
