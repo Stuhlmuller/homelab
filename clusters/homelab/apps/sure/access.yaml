@@ -117,3 +117,35 @@ spec:
     # Ambient ztunnel enforces the authenticated, per-workload policies above.
     - ports:
         - {protocol: TCP, port: 15008}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  namespace: sure
+  name: sure-backup
+  annotations:
+    argocd.argoproj.io/sync-wave: '-4'
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: sure-backup
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: sure-postgres
+      # Application port and ambient transport. Istio checks the caller on 5432.
+      ports:
+        - {protocol: TCP, port: 5432}
+        - {protocol: TCP, port: 15008}
