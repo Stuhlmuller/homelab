@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise current bootstrap configuration and backup gates with private fixtures."""
+from hashlib import sha256
 import json
 import pathlib
 import subprocess
@@ -14,6 +15,31 @@ assert probes["startup"]["spec"] == {
     "httpGet": {"path": "/", "port": 8080},
     "failureThreshold": 180, "periodSeconds": 5, "timeoutSeconds": 3,
 }
+proxy = json.loads(subprocess.check_output(
+    ["yq", "-o=json", '.controllers.openclaw.containers.proxy.command', values], text=True,
+))
+assert proxy == ["python3", "-u", "/proxy/proxy.py"]
+mount = json.loads(subprocess.check_output(
+    ["yq", "-o=json", '.persistence."proxy-source"', values], text=True,
+))
+assert mount == {
+    "type": "configMap", "name": "openclaw-proxy",
+    "advancedMounts": {"openclaw": {"proxy": [{"path": "/proxy", "readOnly": True}]}},
+}
+rendered = subprocess.check_output(
+    ["kustomize", "build", "clusters/homelab/apps/openclaw"], text=True,
+)
+proxy_source = subprocess.check_output(
+    ["yq", "-r", 'select(.kind == "ConfigMap" and .metadata.name == "openclaw-proxy").data."proxy.py"'],
+    input=rendered, text=True,
+)
+proxy_script = pathlib.Path("projects/openclaw-proxy/proxy.py").read_bytes()
+assert proxy_source.rstrip("\n").encode() == proxy_script.rstrip(b"\n")
+checksum = subprocess.check_output(
+    ["yq", "-r", '.controllers.openclaw.pod.annotations."homelab.rst.io/openclaw-proxy-sha256"', values],
+    text=True,
+).strip()
+assert checksum == sha256(proxy_script).hexdigest()
 bootstrap = subprocess.check_output(
     ["yq", "-r", '.controllers.openclaw.initContainers."bootstrap-config".command[2]', values],
     text=True,

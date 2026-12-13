@@ -47,7 +47,7 @@ python3 -I scripts/ci/argocd-image-updater-policy.py
 node --test scripts/ci/renovate-repository-test.js
 python3 -I scripts/ci/renovate-registry-relay-test.py
 python3 -I scripts/ci/verify-gitops-test.py
-python3 -I scripts/ci/kagent-alert-adapter-test.py
+python3 -I projects/kagent-alert-adapter/kagent-alert-adapter-test.py
 ruby scripts/ci/mastodon-launch-test.rb
 ruby scripts/ci/mastodon-bootstrap-test.rb
 python3 -I scripts/ci/mastodon-database-role-test.py
@@ -60,7 +60,7 @@ python3 -I scripts/ci/qnap-pvc-canary-test.py
 python3 -I scripts/ci/mastodon-smtp-credential-test.py
 python3 -I scripts/ci/mastodon-public-dns-test.py
 python3 -I scripts/ci/openwiki-check.py
-node --test scripts/ci/openwiki-viewer-navigation-test.mjs
+node --test projects/openwiki-viewer/openwiki-viewer-navigation-test.mjs
 python3 -I scripts/ci/pr-delivery-test.py
 python3 -I scripts/ci/multica-runtime-check.py
 python3 -I scripts/ci/traefik-routes-test.py
@@ -188,7 +188,7 @@ python3 scripts/ci/etcd-offsite-backup-check.py
 python3 scripts/ci/etcd-offsite-schedule-check.py
 python3 -I scripts/ci/n8n-runtime-check.py
 python3 -I scripts/ci/clickhouse-log-quarantine-test.py
-python3 scripts/ci/deluge-daemon-status-test.py
+python3 projects/deluge-metrics/deluge-daemon-status-test.py
 python3 -I scripts/ci/deluge-catalog-recovery-test.py
 python3 -I scripts/ci/deluge-restore-verification-test.py
 kubectl kustomize clusters/homelab/apps/deluge |
@@ -869,7 +869,7 @@ gate_body_sha256="$(
     sha256sum |
     cut -d' ' -f1
 )"
-[[ "$scope_body_sha256" == "c65c5467d238fc2a2018d675d5595b17ea2812083e6cb9062552577a3236c6b4" ]] || {
+[[ "$scope_body_sha256" == "9767cd608d55df5d33948866e082f09ae1c307e09fa12e604495b933c7464aa1" ]] || {
   echo "Live-plan scope body changed; review it and update its exact security hash." >&2
   exit 1
 }
@@ -1046,7 +1046,7 @@ done <<'EOF'
 .github/workflows/codex-review-gate.yml 8169b12c7d6ea1a3ecfcefff9c32cbbb50d1f123cde2af6afc949f685defece1
 .github/workflows/bulldozer-credential.yml 438d91af9ba8e9153d01e41db8d514260dc1ad3cd785a9428a9ff72c01d3ceae
 .github/workflows/deluge-vpn-credentials.yml 781bcfdaec6eddd5cc3ae7b95a798da0668ed4153ad32a6f20767a7f26a34347
-.github/workflows/deluge-vpn-image.yml 1d9ffa8c6643a1c805b34be8476d07ff28db7940fc736cb1047914b65e0d8700
+.github/workflows/deluge-vpn-image.yml f74213d60d375ac30e72796743024ae9f7cf33b0a5098d74a804934f782ec964
 .github/workflows/deployment-checks.yml 9aa2fb1335ea98a219a91afb38a831a5ea3b1efb3354ea45299d16c66854690e
 .github/workflows/entra-oidc-verify.yml 9e88a954b35170d65ee55ebec2abf383a3cdb9f30509b06fd7d9cac490423685
 .github/workflows/codeql.yml 5f8f1d38c38311c32c39b6cc54ee90b792680d9db0c846d46470177e487dd254
@@ -1067,7 +1067,7 @@ done <<'EOF'
 .github/workflows/n8n-paired-checkpoint.yml c7af3cdeffb92286ca943d63b756bba733e1372581ba798d6516f5b7804ab1f3
 .github/workflows/release.yml ee7b4d6d8702c5180de9d7c34119f95fa0756f7379b37ce77c16100321812f7b
 .github/workflows/terragrunt-apply.yml 957db85b9d4fcb3a2467992e89467e15a451362cb9d2754be88b3c3ff8fbaa9c
-.github/workflows/terragrunt-plan.yml 82485643349946d1e1a07576fa85a476c898ccd34412b9efbc4f63764a8dbd2c
+.github/workflows/terragrunt-plan.yml 957f97a87ed286fb4b94adaf94c2aefb3cf5d4f8a421ad122ac778765f42322b
 .github/workflows/validate.yml fa626191becceb408700e8ef03a16abdb585b501598f4ba98e9b20c44038e41b
 EOF
 echo "::endgroup::"

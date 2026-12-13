@@ -569,7 +569,7 @@ private_log="$(mktemp)"
 trap 'rm -f "$private_log"' EXIT
 if ! {
   sha256sum --check --status <<<'83da6b67e62edd35f755da82ede14e162e15710d5a7f08654a60650ca883517e  scripts/ci/openclaw-enterprise-stage.sh' &&
-  sha256sum --check --status <<<'5375517eb4461325f54736752b8e09cc3734fcf0156adbd56bb431804e0e14b2  scripts/ci/openclaw-enterprise-journal-operator.py' &&
+  sha256sum --check --status <<<'47624c882acab3cd45b05fee4de6790f9e8781edce0676c717c0023f62f1f29a  scripts/ci/openclaw-enterprise-journal-operator.py' &&
   sha256sum --check --status <<<'93391ac322fc7cbf63e066a18473dfcfabbf511ceabe5362ad95122cd4d04a17  scripts/ci/openclaw-enterprise-full-sync.sh' &&
   timeout 140m nix develop --command bash scripts/ci/openclaw-enterprise-stage.sh "$RUN_STAGE"
 } >"$private_log" 2>&1; then
@@ -585,7 +585,7 @@ chmod 600 "$private_log"
 trap 'rm -f "$private_log"' EXIT
 if ! {
   ulimit -f 1024 &&
-  sha256sum --check --status <<<'fedf388eaee3a30d53858e2e5141b6ed737307c7e9f8e7a0008588056a136996  scripts/openclaw-enterprise-bind-installation.py' &&
+  sha256sum --check --status <<<'f436d9c2e28e57071ed0613e47941aa17ac721c804362adc6f68e8f80eab4240  scripts/openclaw-enterprise-bind-installation.py' &&
   test "$(jq -r '.bootstrap.serviceKeyFile // empty' scripts/config/openclaw-enterprise.json)" = /private/openclaw-enterprise/bootstrap/initial-admin-service-key.json &&
   test -f /private/openclaw-enterprise/bootstrap/initial-admin-service-key.json &&
   test -s /private/openclaw-enterprise/bootstrap/initial-admin-service-key.json &&
@@ -1323,7 +1323,7 @@ deny contains "Cilium route preflight requires the exact reviewed read-only prod
 
 approved_tailnet_kubernetes_workflow if {
 	expected := {
-		"Terragrunt Plan": "4644361ad1173bd3c4e5bd91b43403145fefc95979bf99e0fd00a0624cf6fe5e",
+		"Terragrunt Plan": "c5e4517b5d0faf803ea0cdd6f75311c9d8a7dbf7ab97debf4d659c911e7f35b1",
 		"Terragrunt Apply": "cd5bef80f03d56f025a93066a049270645a3c0fbe9300b09679950511e7671f1",
 		"AFFiNE Paired Checkpoint": "7dce0d76b25f69600134b3a5472363641281a0d3ef4eb138cfb58a1c01b9cfaf",
 		"Langfuse PostgreSQL Checkpoint": "3eff3216f4c46383b9d136d3aedb7b23366479ee27d695a45d56bf24feb62ece",
@@ -1337,7 +1337,7 @@ approved_tailnet_kubernetes_workflow if {
 approved_tailnet_harbor_publishers if {
 	expected := {
 		"AgentBox Runtime Image": "f255bd248c2e467408cc4abbdb4eebaaf7eadd94ca4931d231f33a93e98a79d4",
-		"Deluge VPN Image": "1c84c229be69d69698fc57343c11d1466e61d8f85f9ab2782a766a7c3875c4f1",
+		"Deluge VPN Image": "ca3fd419a43c0477705382fc65acd28ae440d5c6ca717b8916ceeec113ae91bc",
 		"Harbor Core Images": "eec57fe86fb3a78e831bb0c384831e7f15c57eea01757af429b12da9a0f56d95",
 		"NOFX Images": "e5236e94d1e8e682a5b8ed97e1c347db8a293db2d8a7111421dcfb2cf342831b",
 		"OpenClaw Enterprise Images": "d4017cdad55b02383b50fb508b85e6867139f3ca386112151ba0f9dec6b8717a",

@@ -42,7 +42,7 @@ OpenRouter uses the `openai` transport, `openrouter/free` wire model,
 tools are denied. Native `controlUi` starts disabled, with no localhost browser
 origins. The origin is `null` in committed desired state until T048 returns it.
 
-Planned `scripts/openclaw-enterprise.py` commands are `check`, `reconcile`, and
+Planned `projects/openclaw-enterprise/openclaw-enterprise.py` commands are `check`, `reconcile`, and
 `verify`, each accepting `--config PATH`. `reconcile` also requires the protected
 workflow's `--expected-sha SHA` and a mounted credential-file path. Read-only
 commands never create an agent, deploy a revision, or send a model request.
@@ -75,7 +75,7 @@ any changed UID, resource version or Pod identity blocks. Do not log the Secret
 or candidate bytes. An immutable Secret must use a new name on rotation so an
 old Pod cannot silently retain a deleted Secret mount.
 
-`scripts/openclaw-enterprise.py check` gathers scoped Kubernetes snapshots
+`projects/openclaw-enterprise/openclaw-enterprise.py check` gathers scoped Kubernetes snapshots
 around `GET /installation` and applies the attestation. With a protected
 credential file, exact main SHA and durable journal, `reconcile` can POST the
 logical `claw` Namespace with `existingNamespace: openclaw-agents` after exact

@@ -47,7 +47,7 @@ Each task uses a sequential ID. `[P]` marks work that can run alongside the othe
 **Independent test** Prometheus scrapes all three proxy labels. Compare counts with Harbor reports, distinguish missing reports from clean scans, and verify expired collection remains visible as a scrape failure.
 
 - [ ] T011 [P] [US3] Add all three proxy projects, empty inventories, missing and failed reports, non-image artifacts, malformed pagination and stale data cases to `scripts/ci/harbor-vulnerability-exporter-test.py`.
-- [ ] T012 [US3] Include the proxy projects and per-project unscanned gauge in `clusters/homelab/apps/harbor/vulnerability-exporter.py`. Preserve the critical metric and atomic publication of fresh inventory. Bump the script revision in `clusters/homelab/apps/harbor/vulnerability-exporter.yaml`. Depends on T011.
+- [ ] T012 [US3] Include the proxy projects and per-project unscanned gauge in `projects/harbor-vulnerability-exporter/vulnerability-exporter.py`. Preserve the critical metric and atomic publication of fresh inventory. Bump the script revision in `clusters/homelab/apps/harbor/vulnerability-exporter.yaml`. Depends on T011.
 - [ ] T013 [P] [US3] Add the agreed coverage gauge to `clusters/homelab/apps/grafana/dashboards/security-overview.json` alongside the existing critical findings and collector freshness. Use the project labels from [contracts/harbor.md](contracts/harbor.md).
 
 ## Phase 6 · Integration, rollout and acceptance

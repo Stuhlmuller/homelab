@@ -11,8 +11,7 @@ import unittest
 from unittest.mock import Mock, mock_open, patch
 
 
-ROOT = Path(__file__).resolve().parents[2]
-SCRIPT = ROOT / "clusters/homelab/apps/deluge/daemon-status.py"
+SCRIPT = Path(__file__).with_name("daemon-status.py")
 PRIVATE = "PRIVATE_DETAIL_DO_NOT_PRINT"
 
 

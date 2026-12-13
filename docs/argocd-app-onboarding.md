@@ -153,7 +153,7 @@ Verify native login through the
 [private Traefik route](networking-tailnet-ingress.md#route-inventory),
 `https://langfuse.stinkyboi.com`. The existing LiteLLM gateway
 [projects the Langfuse credential pair](../clusters/homelab/apps/litellm/externalsecret.yaml)
-and [sends traces through the in-cluster endpoint](../clusters/homelab/apps/litellm/gateway.py).
+and [sends traces through the in-cluster endpoint](../projects/litellm-gateway/gateway.py).
 Check current gateway readiness and verify that an approved request produces
 its expected trace. Keep credential material and trace contents private.
 Application registration order and a successful UI login cover different

@@ -1631,7 +1631,7 @@ with the risk. Desired state must be represented in the repo before applying it.
 
 ## Deluge daemon health
 
-Run `nix develop --command python3 -I scripts/ci/deluge-daemon-status-test.py`
+Run `nix develop --command python3 -I projects/deluge-metrics/deluge-daemon-status-test.py`
 for aggregate counts, missing/malformed credentials, RPC failure and timeout,
 malformed replies, and disconnect failures. These offline coroutine tests mock
 Deluge/Twisted; they do not prove reactor behavior in the deployed image.

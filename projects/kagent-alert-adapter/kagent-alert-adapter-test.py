@@ -10,8 +10,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-ADAPTER = runpy.run_path(str(Path(__file__).resolve().parents[2] /
-    "clusters/homelab/apps/kagent/alert-adapter.py"))
+ADAPTER = runpy.run_path(str(Path(__file__).with_name("alert-adapter.py")))
 
 
 @contextlib.contextmanager

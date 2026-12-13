@@ -26,6 +26,8 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
 ROOT = Path(__file__).resolve().parents[1]
+if ROOT.name == "projects":
+    ROOT = ROOT.parent
 CONSOLE_ORIGIN = "https://console.oce.stinkyboi.com"
 KUBE_SERVER = "https://kubernetes-api-ci.stinkyboi.com"
 IN_CLUSTER_KUBE_SERVER = "https://10.1.0.199:6443"

@@ -276,9 +276,11 @@ def validate(catalog, root=ROOT, live_names=()):
                     and s["maxAgeSeconds"] == 2 * s["periodSeconds"],
                     "freshness must equal two source periods",
                 )
-                cadence_path = root / s["cadenceSource"]
+                cadence_source = Path(s["cadenceSource"])
+                require(not cadence_source.is_absolute(), "unsafe cadence evidence")
+                cadence_path = (root / cadence_source).resolve()
                 require(
-                    cadence_path.is_file() and cadence_path.resolve().is_relative_to(root.resolve()),
+                    cadence_path.is_relative_to(root.resolve()) and cadence_path.is_file(),
                     "missing/unsafe cadence evidence",
                 )
                 if not m.get("workloads"):

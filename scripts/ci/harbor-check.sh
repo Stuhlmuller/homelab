@@ -35,10 +35,13 @@ yq ea -o=json -I=0 '[.]' "$rendered_dir/first.yaml" "$rendered_dir/resources.yam
 helm template harbor "$rendered_dir/harbor-1.19.2.tgz" --namespace harbor \
   --values clusters/homelab/apps/harbor/values.yaml \
   --values clusters/homelab/apps/harbor/maintenance-fence.values.yaml >"$rendered_dir/fenced-chart.yaml"
-cp -R clusters/homelab/apps/harbor "$rendered_dir/fenced"
-yq -i '.components = ["maintenance-fence"]' "$rendered_dir/fenced/kustomization.yaml"
+fenced_app="$rendered_dir/clusters/homelab/apps/harbor"
+mkdir -p "$(dirname "$fenced_app")" "$rendered_dir/projects"
+cp -R clusters/homelab/apps/harbor "$fenced_app"
+cp -R projects/harbor-vulnerability-exporter "$rendered_dir/projects/"
+yq -i '.components += ["maintenance-fence"]' "$fenced_app/kustomization.yaml"
 {
-  kubectl kustomize "$rendered_dir/fenced"
+  kubectl kustomize "$fenced_app"
   printf '\n---\n'
   cat clusters/homelab/apps/harbor/signing-job.yaml
 } >"$rendered_dir/fenced-resources.yaml"

@@ -125,7 +125,7 @@ IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl
 clusters/homelab/apps/openclaw-enterprise/ # local values and lifecycle hooks
 IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl
 scripts/config/openclaw-enterprise.json
-scripts/openclaw-enterprise.py           # serialized API reconciliation/verification
+projects/openclaw-enterprise/openclaw-enterprise.py           # serialized API reconciliation/verification
 clusters/homelab/apps/openclaw/retirement/retirement.py          # inventory/archive verification and handoff
 scripts/ci/*-test.py                    # focused boundary/failure tests
 ```
