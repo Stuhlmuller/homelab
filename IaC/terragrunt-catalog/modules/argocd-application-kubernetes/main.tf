@@ -71,7 +71,7 @@ locals {
     local.default_computed_fields, local.multi_source_computed_fields, local.enrolled ? [local.image_override_path] : []
   )
 
-  image_updater_manifest = {
+  image_updater_manifest = local.enrolled ? {
     apiVersion = "argocd-image-updater.argoproj.io/v1alpha1"
     kind       = "ImageUpdater"
     metadata = {
@@ -82,7 +82,7 @@ locals {
       writeBackConfig = { method = "argocd" }
       commonUpdateSettings = {
         updateStrategy = "digest"
-        ignoreTags     = try(var.image_update.paused, false) ? ["*"] : []
+        ignoreTags     = var.image_update.paused ? ["*"] : []
       }
       applicationRefs = [{
         namePattern    = var.manifest.metadata.name
@@ -97,7 +97,7 @@ locals {
         }]
       }]
     }
-  }
+  } : null
 }
 
 moved {
