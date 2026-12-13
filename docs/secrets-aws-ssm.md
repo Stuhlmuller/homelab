@@ -909,6 +909,14 @@ password for the Docker Hub proxy cache's pull-only robot. Apply the shared SSM
 plan before adding its ExternalSecret and Harbor project-scoped robot. The
 parameter is independent of the mirror and private-image credentials.
 
+The GHCR and Quay proxy reader credentials are generated at
+`/homelab/harbor/proxy-ghcr-pull-password` and
+`/homelab/harbor/proxy-quay-pull-password`. Docker Hub already has its generated
+`/homelab/harbor/proxy-dockerhub-pull-password`. A later reviewed Harbor PR
+adds the required ExternalSecret keys and project-scoped robots; do not merge
+that dependent change until the protected Terragrunt Apply has created and
+metadata-verified these parameters.
+
 The generated `/homelab/harbor/` contract owns administrator, encryption,
 internal-service, PostgreSQL and project-robot passwords. External Secrets
 materializes `harbor-secrets`; repository-owned bootstrap uses mounted files.
