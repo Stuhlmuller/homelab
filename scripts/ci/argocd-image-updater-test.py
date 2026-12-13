@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-MODULE = ROOT / "IaC/terragrunt-catalog/modules/argocd-application-image-updater"
+MODULE = ROOT / "IaC/terragrunt-catalog/modules/argocd-application-kubernetes"
 
 
 def fixture(kind="helm", multi=False):
@@ -43,9 +43,6 @@ def evaluate(scratch, values):
 
 def hcl_cases():
     source = (MODULE / "main.tf").read_text()
-    default_module = ROOT / "IaC/terragrunt-catalog/modules/argocd-application-kubernetes"
-    assert source.split("\nlocals {", 1)[0].strip() == (default_module / "versions.tf").read_text().strip(), "provider/encryption settings diverged"
-    assert (MODULE / "variables.tf").read_text().split('variable "manifest"', 1)[0].strip() == (default_module / "variables.tf").read_text().split('variable "manifest"', 1)[0].strip(), "KMS contract diverged"
     blocks = re.findall(r"(?ms)^locals \{.*?^\}", source)
     assert blocks, "module must expose its actual native CR locals"
     with tempfile.TemporaryDirectory(prefix="image-updater-hcl-") as directory:
@@ -203,8 +200,7 @@ def unit_cases():
                 assert ("sources" in actual) == (form != "single"), actual
                 if form == "default":
                     assert actual["sources"] == [{"repoURL": defaults["repo_url"], "targetRevision": "main", "path": "clusters/homelab/apps/fixture"}]
-                expected_module = "argocd-application-image-updater" if enrolled else "argocd-application-kubernetes"
-                assert rendered["terraform"]["source"].endswith("/" + expected_module)
+                assert Path(rendered["terraform"]["source"]).resolve() == MODULE
                 assert ("image_update" in rendered["inputs"]) == enrolled
         # Handoff stays visible to policy, while ordinary registration owns the resource.
         values = {"defaults": defaults, "spec": fixture()["manifest"]["spec"],
@@ -220,8 +216,7 @@ def unit_cases():
 
 
 def handoff_cases():
-    default_module = ROOT / "IaC/terragrunt-catalog/modules/argocd-application-kubernetes"
-    variables = 'variable "manifest"' + (default_module / "variables.tf").read_text().split('variable "manifest"', 1)[1]
+    variables = (MODULE / "variables.tf").read_text()
     with tempfile.TemporaryDirectory(prefix="image-handoff-") as directory:
         scratch = Path(directory)
         (scratch / "main.tf").write_text(variables + '\noutput "manifest" { value = var.manifest }\n')
