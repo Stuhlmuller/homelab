@@ -1,16 +1,27 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: agentbox-isolation
+  name: agentbox-default-deny
   namespace: agentbox-pilot-a
 spec:
-  # The isolated AgentBox qualification policy selects a single workload identity.
-  endpointSelector:
-    matchLabels:
-      io.cilium.k8s.policy.serviceaccount: agentbox-client
+  endpointSelector: {}
   enableDefaultDeny:
     ingress: true
     egress: true
+  ingress:
+    - fromEntities: [none]
+  egress:
+    - toEntities: [none]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: agentbox-client-dns
+  namespace: agentbox-pilot-a
+spec:
+  endpointSelector:
+    matchLabels:
+      io.cilium.k8s.policy.serviceaccount: agentbox-client
   egress:
     # The existing CoreDNS pods are managed by Flannel. Match the Service
     # address before kube-proxy performs destination NAT.

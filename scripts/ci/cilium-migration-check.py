@@ -372,13 +372,13 @@ def check_primary_chain(expected):
     raise RuntimeError(f"containerd did not load {expected}")
 
 
-def start_pilot_probe(kubectl, name):
+def start_pilot_probe(kubectl, name, service_account="agentbox-client"):
     apply(kubectl, {
         "apiVersion": "v1", "kind": "Pod",
         "metadata": {"namespace": PILOT, "name": name,
                      "annotations": {"v1.multus-cni.io/default-network": "agentbox-primary"}},
         "spec": {
-            "nodeName": CONTROL, "serviceAccountName": "agentbox-client",
+            "nodeName": CONTROL, "serviceAccountName": service_account,
             "automountServiceAccountToken": False,
             "containers": [{
                 "name": "client", "image": PYTHON,
@@ -399,6 +399,10 @@ def start_pilot_probe(kubectl, name):
             raise AssertionError("Cilium attached to a non-pilot pod")
         if len(endpoints) == 1 and endpoints[0].get("status", {}).get("state") == "ready" and any(
                 o["uid"] == pod["metadata"]["uid"] for o in endpoints[0]["metadata"].get("ownerReferences", [])):
+            identity_labels = endpoints[0].get("status", {}).get("identity", {}).get("labels", [])
+            expected_identity = f"k8s:io.cilium.k8s.policy.serviceaccount={service_account}"
+            if expected_identity not in identity_labels:
+                raise AssertionError(f"Cilium endpoint identity lacks {expected_identity}: {identity_labels}")
             break
         time.sleep(1)
     else:
@@ -423,6 +427,15 @@ def require_blocked(kubectl, pod, address, port):
         "  conn.sendall(b'GET / HTTP/1.0\\r\\nHost: fixture\\r\\n\\r\\n')\n"
         "  if conn.recv(1): sys.exit('unexpected response from blocked destination')\n"
         "except (TimeoutError, ConnectionResetError, BrokenPipeError): pass", str(address), str(port), timeout=20)
+
+
+def require_dns_blocked(kubectl, pod):
+    run(*kubectl, "exec", pod, "--", "/usr/bin/python3", "-c",
+        "import socket,sys\n"
+        "try:\n"
+        " socket.gethostbyname('kubernetes.default.svc.cluster.local')\n"
+        " sys.exit('unexpected DNS response for the default ServiceAccount')\n"
+        "except (socket.gaierror, TimeoutError): pass", timeout=20)
 
 
 def qualify_agentbox(kubectl, chart, flannel):
@@ -454,6 +467,14 @@ def qualify_agentbox(kubectl, chart, flannel):
         "--timeout=30s")
     service = run(*kubectl, "get", "svc/remote-control", "-o", "jsonpath={.spec.clusterIP}")
     pilot = (*kubectl, "-n", PILOT)
+    # The namespace-wide policy denies every identity; only agentbox-client has
+    # the separate DNS exception. Verify the default identity is denied first.
+    start_pilot_probe(kubectl, "default-identity", "default")
+    before = denied_packets(kubectl, "egress")
+    require_dns_blocked(pilot, "default-identity")
+    if denied_packets(kubectl, "egress") <= before:
+        raise AssertionError("default ServiceAccount DNS did not produce a Cilium policy drop")
+    run(*pilot, "delete", "pod/default-identity", "--wait=true", "--timeout=90s")
     for name in ("pilot", "replacement", "after-istio"):
         address = start_pilot_probe(kubectl, name)
         run(*pilot, "exec", name, "--", "/usr/bin/python3", "-c",
