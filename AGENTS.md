@@ -316,6 +316,11 @@ workflow as unverified until it runs.
 
 ## Review guidelines
 
+- Validate behavior through the normal entry point. Read versions and other
+  changeable inputs from their owning declaration. Routine version bumps
+  should run the existing tests without requiring test edits.
+- Fix a shared cause and its affected callers together. Put cleanup of
+  independent copies in a separate PR.
 - When acting as the Codex review bot on a pull request, add a top-level PR
   comment containing exactly `👍` only after the pull request is approved and
   no P0 or P1 review alerts exist.
@@ -341,6 +346,8 @@ workflow as unverified until it runs.
 
 ## Documentation standards
 
+- Keep skills that teach a repeatable procedure or a decision agents
+  routinely get wrong. Link to repo-wide rules from skills and runbooks.
 - Routine changes need no permanent plan. After a complex migration, update
   the runbook for whoever operates the system today, and keep one completed
   plan for whoever needs to understand the migration later.
