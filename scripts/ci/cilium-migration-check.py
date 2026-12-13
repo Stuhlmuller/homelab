@@ -404,9 +404,10 @@ def start_pilot_probe(kubectl, name, service_account="agentbox-client", namespac
         endpoints = json.loads(run(*kubectl, "get", "ciliumendpoints", "-A", "-o", "json"))["items"]
         if any(item["metadata"]["namespace"] not in {PILOT, POLICY_TRIAL} for item in endpoints):
             raise AssertionError("Cilium attached to a non-pilot pod")
-        if len(endpoints) == 1 and endpoints[0].get("status", {}).get("state") == "ready" and any(
-                o["uid"] == pod["metadata"]["uid"] for o in endpoints[0]["metadata"].get("ownerReferences", [])):
-            identity_labels = endpoints[0].get("status", {}).get("identity", {}).get("labels", [])
+        matching = [item for item in endpoints if item["metadata"]["namespace"] == namespace and any(
+            owner["uid"] == pod["metadata"]["uid"] for owner in item["metadata"].get("ownerReferences", []))]
+        if len(matching) == 1 and matching[0].get("status", {}).get("state") == "ready":
+            identity_labels = matching[0].get("status", {}).get("identity", {}).get("labels", [])
             expected_identity = f"k8s:io.cilium.k8s.policy.serviceaccount={service_account}"
             if expected_identity not in identity_labels:
                 raise AssertionError(f"Cilium endpoint identity lacks {expected_identity}: {identity_labels}")
@@ -467,6 +468,7 @@ def qualify_agentbox(kubectl, chart, flannel):
     run(*kubectl, "apply", "-f", str(CILIUM_DIR / "agentbox-primary.yaml"))
     run(*kubectl, "create", "namespace", PILOT)
     run(*kubectl, "label", "namespace", PILOT, "istio.io/dataplane-mode=ambient")
+    run(*kubectl, "-n", PILOT, "create", "serviceaccount", "agentbox-client")
     run(*kubectl, "apply", "-f", str(CILIUM_DIR / "agentbox-isolation.yaml"))
     run(*kubectl, "expose", "pod/remote-control", "--port=443", "--target-port=8080")
     run(*kubectl, "wait", "endpoints/remote-control", "--for=jsonpath={.subsets[0].addresses[0].ip}",

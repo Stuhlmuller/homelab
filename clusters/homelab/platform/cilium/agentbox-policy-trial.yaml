@@ -1,3 +1,20 @@
+apiVersion: k8s.cni.cncf.io/v1
+kind: NetworkAttachmentDefinition
+metadata:
+  name: agentbox-primary
+  namespace: agentbox-policy-trial
+spec:
+  config: |
+    {
+      "name": "cbr0",
+      "cniVersion": "1.0.0",
+      "plugins": [
+        {"type": "flannel", "delegate": {"hairpinMode": true, "isDefaultGateway": true}},
+        {"type": "portmap", "capabilities": {"portMappings": true}},
+        {"type": "cilium-cni", "chaining-mode": "generic-veth"}
+      ]
+    }
+---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
