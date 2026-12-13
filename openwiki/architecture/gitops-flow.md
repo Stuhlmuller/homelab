@@ -136,8 +136,10 @@ with provider computed fields. Source edits use the paused `image_update_handoff
 copying a hash into code; see the [operator guide](../../docs/argocd-image-updater.md).
 
 The [curl canary](../../clusters/homelab/apps/argocd-image-updater/canary/deployment.yaml)
-checks the resolved binary separately from controller reconciliation. Check
-both before scheduling maintenance. CPU throttling can prevent exec probes
+checks the resolved binary separately from controller reconciliation. It uses
+a dedicated service account and [strict ambient policy](../../clusters/homelab/apps/argocd-image-updater/canary/networkpolicy.yaml).
+Check both the binary and mesh enrollment before scheduling maintenance.
+CPU throttling can prevent exec probes
 from finishing even after the controller successfully updates the digest.
 See the [rolling migration gates](../../docs/exec-plans/active/workload-isolation.md).
 
