@@ -98,8 +98,9 @@ def validate(plan, existing_only=False):
         if not deleting and not creating:
             continue
         name = None
-        exact = (resource.get("mode") == "managed"
-                 and resource.get("address") == "kubernetes_manifest.image_updater")
+        exact = (resource.get("mode") == "managed" and resource.get("address") in {
+            "kubernetes_manifest.image_updater", "kubernetes_manifest.image_updater[0]",
+        })
         if exact and actions == ["delete"]:
             before = change.get("before") or {}
             name = native(before.get("manifest"), paused=True)

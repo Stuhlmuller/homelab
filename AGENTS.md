@@ -373,6 +373,9 @@ workflow as unverified until it runs.
 ## Infrastructure-as-code conventions
 
 - Use OpenTofu for infrastructure modules and Terragrunt for stack orchestration.
+- Register Applications managed by Terragrunt through the shared Argo CD
+  Application module. Keep each app's chart, revision, and app-specific
+  overrides visible from its stack inputs.
 - Keep module inputs small, typed, and readable. If adding another similar
   resource requires copying a large block, introduce or extend a module first.
 - Keep module and stack inputs explicit in repository-owned code or data. Do

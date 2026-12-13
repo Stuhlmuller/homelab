@@ -198,6 +198,6 @@ diagnosis, size and codec limits, and playback acceptance.
 
 ## Runtime image ownership
 
-The opt-in module `IaC/terragrunt-catalog/modules/argocd-application-image-updater`,
-`scripts/ci/argocd-image-updater-*.py` and the matching CI workflow implement
+The shared Application module accepts an optional `image_update` input.
+`scripts/ci/argocd-image-updater-*.py` and the matching CI workflow validate
 [runtime digest ownership and validation](../docs/argocd-image-updater.md).

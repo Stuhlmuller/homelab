@@ -69,8 +69,8 @@ The Application must have one Helm or Kustomize renderer at `spec.source` or
 hydrators, other renderer positions, and mixed owners are rejected. Keep the
 Application's `helm.parameters` or `kustomize.images` collection **absent** from
 Git, including empty arrays. Put ordinary chart settings in values files. Existing
-configured override arrays must first be removed through the default module's
-normal reviewed reconciliation before enrollment; this is not automatic migration.
+configured override arrays must be removed through reviewed reconciliation
+before enrollment.
 
 Add one exact Renovate rule for each owned repository/file pair:
 
@@ -95,19 +95,18 @@ together. Do not commit the resolved digest. Set `paused = true` and let that
 change reconcile to pause the native CR. Metadata and destination edits retain
 ordinary Terraform ownership.
 
-The opt-in module retains the same `kubernetes_manifest.this` address. Literal
-`ignore_changes` paths and provider `computed_fields` preserve runtime overrides;
-other Application fields remain managed. Kubernetes treats multi-source arrays
-atomically, so concurrent source edits may fail with a field ownership conflict.
-The enrolled module uses `force_conflicts = false`: resolve the conflict through
-the following declared handoff, never by forcing an apply or patching the cluster.
+The shared module retains the `kubernetes_manifest.this` address. During
+enrollment, provider `computed_fields` preserve runtime overrides and
+`force_conflicts = false` protects the updater's field ownership. Other
+Application fields remain managed. Kubernetes treats multi-source arrays
+atomically, so concurrent source edits can require the declared handoff below.
 
 1. Reconcile `image_update.paused = true` before editing the source.
 2. Move the same mapping to `image_update_handoff` with `paused = true`, removing
    `image_update`. Keep override collections absent and make the intended source
-   edit. The default module retains the current runtime digest while removing the
-   updater CR. The default module uses its existing forced ownership only after
-   this declared pause and ownership transfer. Keep the exact Renovate rules and workload tag unchanged unless
+   edit. Removing enrollment restores forced ownership for source edits and
+   deletes the updater CR. The Application retains the current runtime digest.
+   Keep the exact Renovate rules and workload tag unchanged unless
    intentionally changing that selector. Handoff metadata keeps policy ownership.
 3. Restore `image_update`, remove `image_update_handoff`, and reconcile before
    resuming. Reenrollment preserves the current digest. No hash is copied to code.
@@ -127,7 +126,7 @@ runtime collections were absent throughout enrolled desired configuration.
 
 Permanent removal is different from temporary handoff: pause and reconcile,
 remove both ownership inputs, explicitly clear or replace the override collection
-through the default module, and restore the ordinary workload/Renovate policy
+through the shared module, and restore the ordinary workload/Renovate policy
 (including removing its marked exception). Omission alone preserves runtime data
 and therefore is not permanent removal. Review the resulting plan for no
 Application replacement. Recreation uses the declared bootstrap selector until
