@@ -131,8 +131,8 @@ Renovate owns unenrolled workload image updates through reviewed pull requests.
 Explicit `image_update` enrollment instead keeps an operator-selected mutable tag
 in Git and lets native ImageUpdater own only runtime image overrides. Exact
 package/file Renovate exceptions and Harbor provenance checks enforce that
-boundary. Terraform preserves those fields with lifecycle and computed-field
-handling. Source edits use the paused `image_update_handoff` procedure without
+boundary. The shared Application module preserves enrolled runtime overrides
+with provider computed fields. Source edits use the paused `image_update_handoff` procedure without
 copying a hash into code; see the [operator guide](../../docs/argocd-image-updater.md).
 
 Cordium's parent Application owns normal network, secret, and host
