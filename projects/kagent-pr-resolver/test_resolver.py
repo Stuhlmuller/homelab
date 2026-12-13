@@ -95,6 +95,35 @@ class MergeTests(unittest.TestCase):
         self.assertEqual(api.call_count, 1)
         self.assertEqual(entries[0]["sha"], git("rev-parse", tree + ":list.txt"))
 
+    def test_verified_fast_forward_or_no_publication(self):
+        head, base, tree, oid = [digit * 40 for digit in "abcd"]
+        snapshot = ("topic", head, "parent", base)
+        for scenario in ("success", "unsigned", "wrong-parent", "moved"):
+            with self.subTest(scenario=scenario):
+                commit = {"sha": oid, "tree": {"sha": tree},
+                          "parents": [{"sha": head}, {"sha": base}],
+                          "verification": {"verified": scenario != "unsigned"}}
+                if scenario == "wrong-parent":
+                    commit["parents"].reverse()
+                pre_push = None if scenario == "moved" else snapshot
+                with patch.object(publisher, "git", return_value=tree.encode()) as git_call, \
+                        patch.object(publisher, "resolve_tree", return_value=tree), \
+                        patch.object(publisher, "tree_entries", return_value=[]), \
+                        patch.object(publisher, "snapshot", side_effect=[snapshot, pre_push]), \
+                        patch.object(publisher, "github", side_effect=[{}, commit, {}, {"head": {"sha": oid}}]):
+                    if scenario == "success":
+                        publisher.repair(42, snapshot, "fixture", "fixture")
+                    else:
+                        with self.assertRaises((RuntimeError, Unresolved)):
+                            publisher.repair(42, snapshot, "fixture", "fixture")
+                pushes = [call for call in git_call.call_args_list if call.args[1] == "push"]
+                if scenario == "success":
+                    self.assertEqual(len(pushes), 1)
+                    self.assertIn("--force-with-lease=refs/heads/topic:" + head, pushes[0].args)
+                    self.assertIn(oid + ":refs/heads/topic", pushes[0].args)
+                else:
+                    self.assertEqual(pushes, [])
+
     def test_a2a_completed_artifact_and_request_id(self):
         req_id = "resolver-fixture"
         reply = {"id": req_id, "result": {"kind": "task", "status": {"state": "completed"},
