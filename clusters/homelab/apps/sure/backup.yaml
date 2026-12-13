@@ -36,8 +36,24 @@ spec:
                 - -ec
                 - |
                   umask 077
-                  export PGPASSWORD="$(cat /run/sure-secrets/password)"
-                  test -n "$PGPASSWORD"
+                  if ! PGPASSWORD="$(cat /run/sure-secrets/password 2>/dev/null)" ||
+                    [ -z "$PGPASSWORD" ]; then
+                    echo 'Sure backup database credential is unavailable.' >&2
+                    exit 1
+                  fi
+                  export PGPASSWORD
+                  attempt=1
+                  until PGCONNECT_TIMEOUT=3 timeout -k 1s 4s psql \
+                    -XAtqw --host=sure-postgres --username=postgres --dbname=sure \
+                    -v ON_ERROR_STOP=1 --command='SELECT 1' </dev/null >/dev/null 2>&1; do
+                    if [ "$attempt" -eq 5 ]; then
+                      echo 'Sure backup could not establish an authenticated database connection.' >&2
+                      exit 1
+                    fi
+                    sleep "$attempt"
+                    attempt=$((attempt + 1))
+                  done
+
                   export PGCONNECT_TIMEOUT=5
                   timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
                   backup="/backups/sure-${timestamp}"
@@ -45,9 +61,27 @@ spec:
                   trap 'rm -rf "$temporary"' EXIT
                   pg_dump --host=sure-postgres --username=postgres --no-password \
                     --format=custom --file="$temporary/database.dump" sure
-                  pg_restore --list "$temporary/database.dump" >/dev/null
+                  contents="$(LC_ALL=C pg_restore --list --schema=public \
+                    --table=accounts --table=families --table=users --table=schema_migrations "$temporary/database.dump")"
+                  if ! printf '%s\n' "$contents" | awk '
+                    $1 ~ /^[0-9]+;$/ && $4 == "TABLE" {
+                      if ($5 == "public") tables[$6]++
+                      if ($5 == "DATA" && $6 == "public") data[$7]++
+                    }
+                    END {
+                      count = split("accounts families users schema_migrations", expected)
+                      for (i = 1; i <= count; i++) {
+                        name = expected[i]
+                        if (tables[name] != 1 || data[name] != 1) exit 1
+                      }
+                    }
+                  '; then
+                    echo 'Sure backup lacks expected application table definitions or data entries.' >&2
+                    exit 1
+                  fi
                   tar -C /storage -czf "$temporary/storage.tar.gz" .
-                  mv "$temporary" "$backup"
+                  tar -tzf "$temporary/storage.tar.gz" >/dev/null
+                  mv -T "$temporary" "$backup"
                   find /backups -mindepth 1 -maxdepth 1 -type d -name 'sure-*' -mtime +14 -exec rm -rf -- {} +
               securityContext:
                 allowPrivilegeEscalation: false

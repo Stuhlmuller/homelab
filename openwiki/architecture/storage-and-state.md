@@ -1140,6 +1140,8 @@ media copy. Valkey is ephemeral and interrupted queue work may need requeuing.
 ## Sure
 
 [Sure](../../clusters/homelab/apps/sure/README.md) retains dedicated NFS claims
-for PostgreSQL, Redis, uploads, and backups. Its nightly backup saves a
-PostgreSQL logical dump and uploads. Preserve the Rails encryption key with
+for PostgreSQL, Redis, uploads, and backups. Its [nightly backup](../../clusters/homelab/apps/sure/backup.yaml)
+checks authenticated database readiness and validates both the schema
+inventory and upload archive before publication. Verify the scheduled Job
+separately from Argo health. Preserve the Rails encryption key with
 the recovery material and copy backups off the NAS for NAS failure recovery.
