@@ -12,6 +12,20 @@ spec:
       "plugins": [
         {"type": "flannel", "delegate": {"hairpinMode": true, "isDefaultGateway": true}},
         {"type": "portmap", "capabilities": {"portMappings": true}},
-        {"type": "cilium-cni", "chaining-mode": "generic-veth"}
+        {"type": "cilium-cni", "chaining-mode": "generic-veth"},
+        {
+          "type": "istio-cni",
+          "name": "istio-cni",
+          "ambient_enabled": true,
+          "cni_agent_run_dir": "/var/run/istio-cni",
+          "pod_namespace": "istio-system",
+          "enablement_selectors": [{
+            "namespaceSelector": {"matchLabels": {
+              "kubernetes.io/metadata.name": "agentbox-pilot-a",
+              "istio.io/dataplane-mode": "ambient"
+            }},
+            "podSelector": {}
+          }]
+        }
       ]
     }

@@ -358,17 +358,18 @@ def install_ambient(kubectl, directory):
             run(*kubectl, "-n", "istio-system", "rollout", "status", resource, "--timeout=180s")
 
 
-def check_primary_chain():
+def check_primary_chain(expected):
     deadline = time.monotonic() + 45
     while time.monotonic() < deadline:
         runtime = json.loads(run("docker", "exec", CONTROL, "crictl", "info", timeout=10))
         for network in runtime.get("cniconfig", {}).get("Networks") or []:
             if network["IFName"] == "eth0":
                 types = [plugin["Network"]["type"] for plugin in network["Config"]["Plugins"]]
-                if types == ["multus-shim", "istio-cni"]:
+                if types == expected:
+                    print(f"Loaded primary CNI plugins: {types}", flush=True)
                     return
         time.sleep(1)
-    raise RuntimeError("containerd did not load Multus followed by Istio")
+    raise RuntimeError(f"containerd did not load {expected}")
 
 
 def start_pilot_probe(kubectl, name):
@@ -390,19 +391,37 @@ def start_pilot_probe(kubectl, name):
     pod = json.loads(run(*pilot, "get", f"pod/{name}", "-o", "json"))
     if pod["metadata"]["annotations"].get("ambient.istio.io/redirection") != "enabled":
         raise AssertionError("pilot lacks ambient redirection")
-    cep = json.loads(run(*pilot, "get", f"ciliumendpoint/{name}", "-o", "json"))
-    if (cep["status"]["state"] != "ready" or
-            not any(o["uid"] == pod["metadata"]["uid"] for o in cep["metadata"]["ownerReferences"])):
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
+        endpoints = json.loads(run(*kubectl, "get", "ciliumendpoints", "-A", "-o", "json"))["items"]
+        if any(item["metadata"]["namespace"] != PILOT for item in endpoints):
+            raise AssertionError("Cilium attached to a non-pilot pod")
+        if len(endpoints) == 1 and endpoints[0].get("status", {}).get("state") == "ready" and any(
+                o["uid"] == pod["metadata"]["uid"] for o in endpoints[0]["metadata"].get("ownerReferences", [])):
+            break
+        time.sleep(1)
+    else:
         raise AssertionError("missing Ready Cilium endpoint for the pilot Pod UID")
     return pod["status"]["podIP"]
+
+
+def denied_packets(kubectl, direction):
+    # This trial has exactly one managed workload. Require an actual datapath
+    # drop in addition to a failed exchange through the ambient proxy.
+    metrics = run(*kubectl, "-n", "kube-system", "exec", "ds/cilium", "-c", "cilium-agent", "--",
+                  "cilium-dbg", "bpf", "metrics", "list", "-o", "json")
+    return sum(row["packets"] for row in json.loads(metrics)
+               if row["direction"] == direction and row["reason"] == "Policy denied")
 
 
 def require_blocked(kubectl, pod, address, port):
     run(*kubectl, "exec", pod, "--", "/usr/bin/python3", "-c",
         "import socket,sys\n"
-        "try: socket.create_connection((sys.argv[1],int(sys.argv[2])),timeout=3).close()\n"
-        "except (TimeoutError, ConnectionResetError): sys.exit(0)\n"
-        "sys.exit('unexpectedly reached a blocked destination')", str(address), str(port), timeout=20)
+        "try:\n"
+        " with socket.create_connection((sys.argv[1],int(sys.argv[2])),timeout=3) as conn:\n"
+        "  conn.sendall(b'GET / HTTP/1.0\\r\\nHost: fixture\\r\\n\\r\\n')\n"
+        "  if conn.recv(1): sys.exit('unexpected response from blocked destination')\n"
+        "except (TimeoutError, ConnectionResetError, BrokenPipeError): pass", str(address), str(port), timeout=20)
 
 
 def qualify_agentbox(kubectl, chart, flannel):
@@ -417,15 +436,9 @@ def qualify_agentbox(kubectl, chart, flannel):
     probe(kubectl, "local-control", remote, 8080)
     probe(kubectl, "remote-control", same_node, 8080)
     install_ambient(kubectl, chart.parent)
-    # Test the priority handoff using the actual installed ambient plugin configuration.
-    chain = "/etc/cni/net.d/00-multus.conflist"
-    preferred = "/etc/cni/net.d/00-multus-ambient.conflist"
-    config = json.loads(run("docker", "exec", CONTROL, "cat", chain))
-    if [item["type"] for item in config["plugins"]] != ["multus-shim", "istio-cni"]:
-        raise AssertionError("unexpected installer-generated CNI chain")
-    run("docker", "exec", CONTROL, "cp", chain, preferred + ".tmp")
-    run("docker", "exec", CONTROL, "mv", preferred + ".tmp", preferred)
-    check_primary_chain()
+    # Exercise both primary configurations observed on Talos, without relying on
+    # an admin copying or renaming host CNI files to enroll a pilot.
+    check_primary_chain(["multus-shim", "istio-cni"])
     install_cilium(kubectl, chart, "-f", str(CILIUM_DIR / "values-agentbox.yaml"),
                    "--set-string", f"nodeSelector.kubernetes\\.io/hostname={CONTROL}",
                    "--set-string", f"operator.nodeSelector.kubernetes\\.io/hostname={CONTROL}")
@@ -435,6 +448,8 @@ def qualify_agentbox(kubectl, chart, flannel):
     run(*kubectl, "label", "namespace", PILOT, "istio.io/dataplane-mode=ambient")
     run(*kubectl, "apply", "-f", str(CILIUM_DIR / "agentbox-isolation.yaml"))
     run(*kubectl, "expose", "pod/remote-control", "--port=443", "--target-port=8080")
+    run(*kubectl, "wait", "endpoints/remote-control", "--for=jsonpath={.subsets[0].addresses[0].ip}",
+        "--timeout=30s")
     service = run(*kubectl, "get", "svc/remote-control", "-o", "jsonpath={.spec.clusterIP}")
     pilot = (*kubectl, "-n", PILOT)
     for name in ("pilot", "replacement"):
@@ -443,17 +458,22 @@ def qualify_agentbox(kubectl, chart, flannel):
             "import socket; assert socket.gethostbyname('kubernetes.default.svc.cluster.local') == '10.96.0.1'")
         probe(kubectl, "local-control", service, 443)
         probe(kubectl, "remote-control", same_node, 8080)
-        require_blocked(pilot, name, same_node, 8080)
-        require_blocked(pilot, name, remote, 8080)
-        require_blocked(pilot, name, service, 443)
+        for target, port in ((same_node, 8080), (remote, 8080), (service, 443)):
+            before = denied_packets(kubectl, "egress")
+            require_blocked(pilot, name, target, port)
+            if denied_packets(kubectl, "egress") <= before:
+                raise AssertionError(f"no Cilium egress policy drop for {target}:{port}")
+        before = denied_packets(kubectl, "ingress")
         require_blocked(kubectl, "remote-control", address, 8080)
-        run(*kubectl, "-n", "kube-system", "exec", "ds/cilium", "-c", "cilium-agent", "--",
-            "cilium-dbg", "endpoint", "list")
+        if denied_packets(kubectl, "ingress") <= before:
+            raise AssertionError("no Cilium ingress policy drop for pilot")
+        print(f"{name}: verified DNS, allowed controls and Cilium ingress and egress drops", flush=True)
         run(*pilot, "delete", f"pod/{name}", "--wait=true", "--timeout=90s")
         if name == "pilot":
             run(*kubectl, "-n", "kube-system", "rollout", "restart", "ds/kube-multus-ds")
             run(*kubectl, "-n", "kube-system", "rollout", "status", "ds/kube-multus-ds", "--timeout=180s")
-            check_primary_chain()
+            check_primary_chain(["multus-shim"])
+    run(*kubectl, "delete", "-f", str(CILIUM_DIR / "agentbox-primary.yaml"))
     endpoint(kubectl, "fresh-control", CONTROL, attachment=True)
     probe(kubectl, "fresh-control", remote, 8080)
     print("AgentBox trial passed scoped attachment, ambient enrollment, DNS and traffic controls", flush=True)
@@ -518,8 +538,8 @@ def main():
     if args.egress:
         run_trial("egress")
     else:
-        run_trial("coexistence")
         run_trial("agentbox")
+        run_trial("coexistence")
 
 
 if __name__ == "__main__":
