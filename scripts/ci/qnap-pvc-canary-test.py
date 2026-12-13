@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "clusters/homelab/platform/storage/qnap-pvc-canary.yaml"
+NFS41 = ROOT / "clusters/homelab/platform/storage/qnap-nfs41-qualification.yaml"
 
 
 class QnapProbe(unittest.TestCase):
@@ -22,11 +23,34 @@ class QnapProbe(unittest.TestCase):
         )
         resources = [json.loads(line) for line in documents.splitlines() if line and line != "---"]
         config = next(resource for resource in resources if resource["kind"] == "ConfigMap")
+        nfs41_documents = subprocess.check_output(
+            ["yq", "-o=json", "-I=0", ".", str(NFS41)], text=True, timeout=10
+        )
+        nfs41_resources = [json.loads(line) for line in nfs41_documents.splitlines()
+                           if line and line != "---"]
+        cls.storage_class = next(resource for resource in nfs41_resources
+                                 if resource["kind"] == "StorageClass")
+        cls.nfs41_claim = next(resource for resource in nfs41_resources
+                               if resource["kind"] == "PersistentVolumeClaim")
+        cls.service_account = next(resource for resource in nfs41_resources
+                                   if resource["kind"] == "ServiceAccount")
+        cls.network_policy = next(resource for resource in nfs41_resources
+                                  if resource["kind"] == "NetworkPolicy")
         jobs = {resource["metadata"]["name"]: resource["spec"]["jobTemplate"]["spec"]["template"]["spec"]
                 for resource in resources if resource["kind"] == "CronJob"}
+        cls.jobs = jobs
+        writer_job = jobs["qnap-pvc-canary-writer"]
+        reader_job = jobs["qnap-pvc-canary-reader"]
+        cls.writer_command = writer_job["containers"][0]["command"]
+        cls.reader_command = reader_job["containers"][0]["command"]
         cls.writer = jobs["qnap-pvc-canary-writer"]["nodeSelector"]["kubernetes.io/hostname"]
         cls.reader = jobs["qnap-pvc-canary-reader"]["nodeSelector"]["kubernetes.io/hostname"]
-        cls.expected_writer = jobs["qnap-pvc-canary-reader"]["containers"][0]["command"][-1]
+        cls.expected_writer = cls.reader_command[3]
+        cls.claims = {
+            name: next(volume["persistentVolumeClaim"]["claimName"]
+                       for volume in job["volumes"] if "persistentVolumeClaim" in volume)
+            for name, job in jobs.items()
+        }
         cls.hour = "2026120208"
         cls.payload = f"{cls.writer}\n{cls.hour}\n".encode()
         probe = {"__name__": "probe"}
@@ -37,11 +61,66 @@ class QnapProbe(unittest.TestCase):
         cls.verify = staticmethod(probe["verify_payload"])
         cls.probe = probe
         cls.verify_directory = staticmethod(probe["verify_private_directory"])
+        cls.verify_mount_options = staticmethod(probe["validate_mount_options"])
+        cls.verify_mount_contract = staticmethod(probe["verify_mount_contract"])
 
     def test_verified_writer_and_guest_mode(self):
         self.assertEqual(self.expected_writer, self.writer)
         self.assertEqual(self.reader, "zimaboard-2")
+        self.assertEqual(self.claims, {
+            "qnap-pvc-canary-writer": "qnap-pvc-canary-nfs41",
+            "qnap-pvc-canary-reader": "qnap-pvc-canary-nfs41",
+        })
+        for command in (self.writer_command, self.reader_command):
+            self.assertEqual(command[-2:], ["--expected-nfs-version", "4.1"])
+        for pod in self.jobs.values():
+            self.assertEqual(pod["serviceAccountName"], "qnap-pvc-canary")
+            self.assertFalse(pod["automountServiceAccountToken"])
+        self.assertEqual(self.storage_class["metadata"]["name"], "qnap-nfs41-qualification")
+        self.assertEqual(self.storage_class["provisioner"], "k8s-sigs.io/qnap-nfs")
+        self.assertEqual(self.storage_class["mountOptions"], ["nfsvers=4.1", "hard"])
+        self.assertEqual(self.storage_class["reclaimPolicy"], "Retain")
+        self.assertFalse(self.storage_class["allowVolumeExpansion"])
+        self.assertEqual(self.nfs41_claim["metadata"]["name"], "qnap-pvc-canary-nfs41")
+        self.assertEqual(self.nfs41_claim["spec"]["storageClassName"], "qnap-nfs41-qualification")
+        self.assertEqual(self.nfs41_claim["spec"]["accessModes"], ["ReadWriteMany"])
+        self.assertEqual(self.service_account["metadata"]["name"], "qnap-pvc-canary")
+        self.assertFalse(self.service_account["automountServiceAccountToken"])
+        self.assertEqual(self.network_policy["spec"]["policyTypes"], ["Ingress", "Egress"])
+        self.assertEqual(self.network_policy["spec"]["podSelector"]["matchLabels"],
+                         {"app.kubernetes.io/name": "qnap-pvc-canary"})
+        self.assertNotIn("ingress", self.network_policy["spec"])
+        self.assertNotIn("egress", self.network_policy["spec"])
         self.verify(self.payload, self.metadata(), self.expected_writer, self.reader, self.hour)
+
+    def test_effective_mount_requires_hard_nfs41_and_remote_locks(self):
+        self.verify_mount_options("nfs4", ["rw", "vers=4.1", "hard", "local_lock=none"])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            mountpoint = root / "probe"
+            mountpoint.mkdir()
+            record = root / "mounts"
+            record.write_text(f"10.1.0.2:/homelab {mountpoint} nfs4 rw,vers=4.1,hard,local_lock=none 0 0\n")
+            self.verify_mount_contract(mountpoint, "4.1", record)
+            record.write_text(f"10.1.0.2:/homelab {root} nfs4 rw,vers=4.1,hard,local_lock=none 0 0\n")
+            with self.assertRaisesRegex(RuntimeError, "exactly one /probe"):
+                self.verify_mount_contract(mountpoint, "4.1", record)
+            exact = f"10.1.0.2:/homelab {mountpoint} nfs4 rw,vers=4.1,hard,local_lock=none 0 0\n"
+            record.write_text(exact + exact)
+            with self.assertRaisesRegex(RuntimeError, "exactly one /probe"):
+                self.verify_mount_contract(mountpoint, "4.1", record)
+            for filesystem, options in (
+                ("nfs", ["rw", "vers=3", "hard"]),
+                ("nfs4", ["rw", "vers=4.0", "hard"]),
+                ("nfs4", ["rw", "vers=4.1", "soft"]),
+                ("nfs4", ["rw", "vers=4.1", "hard", "nolock"]),
+                ("nfs4", ["rw", "vers=4.1", "hard", "local_lock=flock"]),
+                ("nfs4", ["rw", "vers=4.1", "hard", "local_lock=all"]),
+                ("nfs4", ["rw", "vers=4.1", "hard"]),
+            ):
+                with self.subTest(filesystem=filesystem, options=options):
+                    with self.assertRaisesRegex(RuntimeError, "NFS canary mount"):
+                        self.verify_mount_options(filesystem, options)
 
     def test_invalid_payloads(self):
         for payload, who_reads in (
