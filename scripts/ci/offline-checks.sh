@@ -508,6 +508,7 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
   yq ea -o=json -I=0 '[.]' - |
   jq -e '
     [.[] | select(.kind == "PersistentVolumeClaim" and .metadata.name == "data-media-postgres-0")] as $claims |
+    [.[] | select(.kind == "PersistentVolumeClaim" and .metadata.name == "media-postgres-restore-nfs41")] as $targets |
     [.[] | select(.kind == "CronJob" and .metadata.name == "media-postgres-backup")] as $backups |
     [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "media-postgres-backup")] as $backup_policies |
     [.[] | select(.kind == "CronJob" and .metadata.name == "media-postgres-restore-verification")] as $restores |
@@ -520,6 +521,10 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
     ($backup_policies | length) == 1 and
     $claims[0].metadata.annotations["argocd.argoproj.io/sync-options"] == "Prune=false,Delete=false" and
     $claims[0].spec.storageClassName == "nfs-default" and
+    ($targets | length) == 1 and
+    $targets[0].metadata.annotations["argocd.argoproj.io/sync-options"] == "Prune=false,Delete=false" and
+    $targets[0].spec.storageClassName == "qnap-nfs41-retain" and
+    $targets[0].spec.accessModes == ["ReadWriteOnce"] and
     $claims[0].spec.resources.requests.storage == "20Gi" and
     [$backup.volumes[].persistentVolumeClaim.claimName | select(. != null)] == ["data-media-postgres-0"] and
     $backup.nodeSelector == null and
@@ -556,7 +561,7 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
     ($restore.spec.volumes | all(has("secret") | not)) and
     ([$restore.spec.volumes[] | .persistentVolumeClaim // empty] | sort_by(.claimName)) == [
       {"claimName": "data-media-postgres-0", "readOnly": true},
-      {"claimName": "media-postgres-qnap"}
+      {"claimName": "media-postgres-restore-nfs41"}
     ] and
     $policies[0].spec.podSelector.matchLabels["app.kubernetes.io/name"] ==
       $restore.metadata.labels["app.kubernetes.io/name"] and
