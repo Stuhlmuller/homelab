@@ -6,13 +6,14 @@ from collections import Counter
 from datetime import datetime, timezone
 import json
 from pathlib import Path
-import re
 import runpy
 import subprocess
 import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
+STACK = ROOT / "IaC/homelab/us-west-2/apps/descheduler"
+APP_VALUES = Path("clusters/homelab/apps/descheduler")
 CAPACITY = runpy.run_path(str(ROOT / "scripts/network-policy-candidate-report.py"))
 POLICY = runpy.run_path(str(Path(__file__).with_name("descheduler-policy-check.py")))
 NODES = {"acer", "zimaboard-0", "zimaboard-1", "zimaboard-2"}
@@ -33,18 +34,54 @@ def runtime_changed(paths):
         }) for path in paths)
 
 
-def activation_requested(values, stack_source):
+def application():
+    subprocess.run(["terragrunt", "--log-disable", "--working-dir", str(ROOT / "IaC"),
+                    "stack", "generate"], check=True, timeout=60)
+    config = subprocess.run([
+        "terragrunt", "--log-disable", "--working-dir", str(STACK / "argocd"),
+        "render", "--json", "--write=false", "--no-color",
+    ], capture_output=True, text=True, timeout=60, check=True)
+    rendered = json.loads(config.stdout)
+    manifest = rendered["inputs"]["manifest"]
+    _, values_ref = manifest["spec"]["sources"]
+    require(values_ref["repoURL"] == rendered["locals"]["defaults"]["repo_url"],
+            "values_must_track_homelab")
+    return manifest
+
+
+def chart_inputs(manifest):
+    spec = manifest["spec"]
+    chart, values_ref = spec["sources"]
+    require(not spec.get("source") and spec["destination"]["namespace"] == "kube-system",
+            "unexpected_application_destination_or_sources")
+    helm = chart["helm"]
+    require(set(helm) <= {"releaseName", "valueFiles", "parameters"}, "unsupported_helm_options")
+    reference, = helm["valueFiles"]
+    prefix = f"${values_ref['ref']}/"
+    require(reference.startswith(prefix) and values_ref["targetRevision"] == "main",
+            "values_must_track_main")
+    path = (ROOT / reference.removeprefix(prefix)).resolve()
+    require(path.is_relative_to(ROOT / APP_VALUES), "values_outside_descheduler")
+    parameters = helm["parameters"]
+    require(len(parameters) == 2 and all(set(parameter) == {"name", "value"} for parameter in parameters),
+            "invalid_cron_override")
+    overrides = {parameter["name"]: parameter["value"] for parameter in parameters}
+    require(overrides.get("kind") == "CronJob" and overrides.get("suspend") in {"true", "false"},
+            "invalid_cron_override")
+    command = [
+        "helm", "template", helm.get("releaseName", manifest["metadata"]["name"]), chart["chart"],
+        "--repo", chart["repoURL"], "--version", chart["targetRevision"],
+        "--namespace", spec["destination"]["namespace"],
+    ]
+    return command, path, overrides
+
+
+def validate_values(values):
     # Keep the values source fail-safe. Activation requires a protected registration apply.
     require(values.get("kind") == "CronJob" and values.get("suspend") is True,
             "unsafe_values_default")
     require(values.get("schedule") == "*/30 * * * *" and values.get("startingDeadlineSeconds") == 120,
             "unsafe_cron_schedule")
-    revisions = re.findall(r'^\s*targetRevision\s*=\s*"([^"]+)"', stack_source, re.MULTILINE)
-    require(revisions == ["0.33.0", "main"], "values_must_track_main")
-    parameters = re.findall(r'\bname\s*=\s*"([^"]+)"\s+value\s*=\s*"([^"]+)"', stack_source)
-    require(parameters in ([("kind", "CronJob"), ("suspend", "true")],
-                           [("kind", "CronJob"), ("suspend", "false")]), "invalid_cron_override")
-    return parameters[1][1] == "false"
 
 
 def fresh(value, now, seconds):
@@ -257,15 +294,38 @@ def prospective_crons(crons, desired):
     ]
 
 
-def render_activation(values_path):
-    chart = subprocess.run([
-        "helm", "template", "descheduler", "descheduler", "--repo", "https://kubernetes-sigs.github.io/descheduler",
-        "--version", "0.33.0", "--namespace", "kube-system", "--values", str(values_path),
-        "--set", "kind=CronJob", "--set", "suspend=false", "--show-only", "templates/cronjob.yaml",
-    ], capture_output=True, text=True, timeout=45, check=True)
-    rendered = subprocess.run(["yq", "-o=json", ".", "-"], input=chart.stdout, capture_output=True,
-                              text=True, timeout=15, check=True)
+def render(command, values, overrides, legacy_values=None):
+    args = [*command, "--values", str(values)]
+    for name, value in overrides.items():
+        args.extend(("--set", f"{name}={value}"))
+    chart = subprocess.run(args, input=legacy_values, capture_output=True, text=True, timeout=45, check=True)
+    rendered = subprocess.run(["yq", "eval-all", "-o=json", "-I=0", "[.]", "-"], input=chart.stdout,
+                              capture_output=True, text=True, timeout=15, check=True)
     return json.loads(rendered.stdout)
+
+
+def check_cron(objects, suspended, *, check_schedule=True):
+    workloads = [item for item in objects if item and
+                 item["kind"] in {"CronJob", "Job", "Deployment", "DaemonSet", "StatefulSet"}]
+    cron, = workloads
+    spec = cron["spec"]
+    require(cron["kind"] == "CronJob" and cron["metadata"]["name"] == "descheduler"
+            and spec["concurrencyPolicy"] == "Forbid" and spec.get("suspend", False) is suspended,
+            "unexpected_rendered_cronjob")
+    if check_schedule:
+        require(spec["schedule"] == "*/30 * * * *" and spec["startingDeadlineSeconds"] == 120,
+                "unexpected_rendered_schedule")
+    return cron
+
+
+def check_cadence(command, values_path, overrides, legacy_values):
+    fallback = {**overrides, "suspend": "true"}
+    check_cron(render(command, values_path, fallback), True)
+    rendered = render(command, values_path, overrides)
+    check_cron(rendered, overrides["suspend"] == "true")
+    POLICY["check_rendered"](rendered)
+    check_cron(render(command, "-", fallback, legacy_values), True, check_schedule=False)
+    print("Descheduler chart and suspended fallback render the expected CronJobs.")
 
 
 def collect_live_capacity_evidence(desired_cron=None):
@@ -293,6 +353,7 @@ def main():
     modes = parser.add_mutually_exclusive_group(required=True)
     modes.add_argument("--base-ref")
     modes.add_argument("--activation-preflight", action="store_true")
+    modes.add_argument("--cadence", action="store_true")
     args = parser.parse_args()
     try:
         if args.base_ref is not None:
@@ -301,24 +362,34 @@ def main():
             if not runtime_changed(paths):
                 print("Descheduler runtime unchanged; activation check not applicable.")
                 return 0
-        values_path = ROOT / "clusters/homelab/apps/descheduler/values.yaml"
+        command, values_path, overrides = chart_inputs(application())
         values = json.loads(subprocess.run(["yq", "-o=json", ".", str(values_path)],
                             capture_output=True, text=True, timeout=15, check=True).stdout)
+        validate_values(values)
+        if args.cadence:
+            check_cadence(command, values_path, overrides, sys.stdin.read())
+            return 0
         POLICY["check"]({"apiVersion": "descheduler/v1alpha2", "kind": "DeschedulerPolicy",
                          **values["deschedulerPolicy"]})
-        enabled = activation_requested(values, (ROOT / "IaC/homelab/us-west-2/apps/descheduler/stack.hcl").read_text())
-        if args.activation_preflight and enabled:
+        if args.activation_preflight and overrides["suspend"] == "false":
             cron = read_json("-n", "kube-system", "get", "cronjob", "descheduler", "--ignore-not-found", "-o", "json")
             if cron and cron["spec"].get("suspend", False) is False:
                 print("Descheduler is already active.")
                 return 0
-            collect_live_capacity_evidence(render_activation(values_path))
+            rendered = render(command, values_path, overrides)
+            POLICY["check_rendered"](rendered)
+            collect_live_capacity_evidence(check_cron(rendered, False))
         else:
             print("Descheduler configuration validated.")
         return 0
     except (AssertionError, OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError,
-            AttributeError, IndexError, ArithmeticError):
-        print("::error::Descheduler readiness or bounded capacity is unverified; private diagnostics withheld.", file=sys.stderr)
+            AttributeError, IndexError, ArithmeticError) as error:
+        if args.cadence:
+            detail = error.stderr if isinstance(error, subprocess.CalledProcessError) else str(error)
+            print(f"::error::Descheduler cadence check failed: {detail}", file=sys.stderr)
+        else:
+            print("::error::Descheduler readiness or bounded capacity is unverified; private diagnostics withheld.",
+                  file=sys.stderr)
         return 1
 
 

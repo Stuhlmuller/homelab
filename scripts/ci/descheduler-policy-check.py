@@ -46,8 +46,7 @@ def check(policy):
         "Keep utilization within the reviewed 70/85 percent thresholds"
 
 
-def main():
-    objects = json.loads(Path(sys.argv[1]).read_text())
+def check_rendered(objects):
     configs = [item for item in objects if item and item["kind"] == "ConfigMap"
                and item["metadata"]["name"] == "descheduler"]
     assert len(configs) == 1
@@ -105,4 +104,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    check_rendered(json.loads(Path(sys.argv[1]).read_text()))
