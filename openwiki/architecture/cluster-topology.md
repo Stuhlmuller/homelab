@@ -161,10 +161,19 @@ removes, or renames a node.
 ## Workload Scheduling
 
 The [node-label unit](../../IaC/terragrunt-catalog/units/live/kubernetes-node-labels/terragrunt.hcl)
-retired the Cordium Workspace selector. The earlier placement assessment had
-favored `zimaboard-1` for memory capacity and its lower reserved load than
-`zimaboard-0`. `zimaboard-2` lacked capacity for the former Workspace's default
-memory limit.
+marks `acer`, `zimaboard-0` and `zimaboard-1` with
+`homelab.stuhlmuller.dev/batch-memory=6gi-plus`. Use this selector for portable
+batch jobs that could exhaust the smallest worker. Its 1.28 GiB allocatable
+memory cannot cover even a single Fleet backup at its 2 GiB limit. The label
+does not reserve free memory. Keep the live Descheduler headroom check.
+
+Before applying the unit or replacing a node, run
+`kubectl get nodes -L homelab.stuhlmuller.dev/batch-memory -o wide` and
+`kubectl get nodes -o custom-columns=NODE:.metadata.name,MEMORY:.status.allocatable.memory`.
+Require at least 6 GiB (6291456 KiB) allocatable on every selected node,
+Ready and no memory pressure. Review the plan and apply serially. Verify
+the labels before enrolling a job. Revert dependent selectors before
+removing the labels to avoid stranding scheduled backups.
 
 The Argo CD bootstrap Helm values exclude `zimaboard-2` for all Argo CD
 components, and the Langfuse worker chart values exclude it as well. Both use

@@ -8,10 +8,19 @@ include "kubernetes_provider" {
 
 terraform {
   source = "${dirname(find_in_parent_folders("root.hcl"))}/terragrunt-catalog/modules/kubernetes-node-labels"
+
+  extra_arguments "one_node_at_a_time" {
+    commands  = ["apply"]
+    arguments = ["-parallelism=1"]
+  }
 }
 
 inputs = {
   node_taints      = {}
   node_annotations = {}
-  node_labels      = {}
+  node_labels = {
+    for node in ["acer", "zimaboard-0", "zimaboard-1"] : node => {
+      "homelab.stuhlmuller.dev/batch-memory" = "6gi-plus"
+    }
+  }
 }
