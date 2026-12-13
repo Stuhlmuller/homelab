@@ -73,8 +73,11 @@ preflight's initial routing requirement. See the
 [action's enrollment arguments](https://github.com/tailscale/github-action/blob/d1b6cd204f8dceda5b3eaad7f1f767be390056cd/src/main.ts#L870-L879).
 It verifies that the scoped CI identity sees only the approved router offering
 the exact subnet, using the prefixes Tailscale uses for routing. It checks the
-same router and the host routes after enabling subnet acceptance, then reads
-Talos route inventories with mTLS. The trial CIDR must avoid all observed
+same router and the host routes after enabling subnet acceptance. Tailscale
+[reapplies DNS on a route change](https://github.com/tailscale/tailscale/blob/v1.102.3/wgengine/userspace.go#L904-L926),
+so the runner restores its per-link MagicDNS settings and verifies that the
+Kubernetes API name resolves before reading the inventories. Talos route
+reads use mTLS. The trial CIDR must avoid all observed
 networks. Expect a successful
 **Protected Cilium Route Preflight** job and a matching versioned private
 receipt with a verified SHA-256 checksum before continuing the rollout.

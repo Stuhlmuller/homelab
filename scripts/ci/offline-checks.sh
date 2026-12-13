@@ -1043,7 +1043,7 @@ while read -r workflow expected_hash; do
 done <<'EOF'
 .github/workflows/agentbox-images.yml ee0e40dd4576b8ada10a7ea89e751b9d6d5b54c3ff0f5f6286e9d0d787e438e5
 .github/workflows/affine-paired-checkpoint.yml 664a3c5b9fa3413bb534e5b8c83e1cd6c81f8323a6e817953b3ee8145ffc1d13
-.github/workflows/cilium-migration-check.yml 080ca6c6fc9ffb57f22d5ae921d68ef808eb818459d0f22d3897f9621ad0de62
+.github/workflows/cilium-migration-check.yml 2504b1fcda4cf3ee895d845cb1ecff88a731e04ad625b07470656e047e61dc3b
 .github/workflows/codex-review-gate.yml 8169b12c7d6ea1a3ecfcefff9c32cbbb50d1f123cde2af6afc949f685defece1
 .github/workflows/bulldozer-credential.yml 438d91af9ba8e9153d01e41db8d514260dc1ad3cd785a9428a9ff72c01d3ceae
 .github/workflows/deluge-vpn-credentials.yml 781bcfdaec6eddd5cc3ae7b95a798da0668ed4153ad32a6f20767a7f26a34347

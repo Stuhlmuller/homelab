@@ -147,14 +147,11 @@ jobs:
             --advertise-tags=tag:homelab-ci-apply --hostname="cilium-ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
             --accept-dns=false --accept-routes=false --timeout=2m >/dev/null 2>&1
 
-      - name: Scope Tailnet Routing and DNS
+      - name: Verify Initial Tailnet Routing
         run: |
           set -euo pipefail
           sudo tailscale lock status --json | jq -e '.Enabled == false or .NodeKeySigned == true' >/dev/null
           sudo tailscale debug prefs | jq -e '.RouteAll == false and (.ExitNodeID // "") == "" and (.ExitNodeIP // "") == ""' >/dev/null
-          sudo resolvectl dns tailscale0 100.100.100.100
-          sudo resolvectl domain tailscale0 '~tail67beb.ts.net'
-          sudo resolvectl default-route tailscale0 false
 
       - name: Run Reviewed Route Preflight
         env:
@@ -171,7 +168,7 @@ jobs:
           set -euo pipefail
           umask 077
           talosctl version --client >/dev/null
-          sha256sum --check --status <<<'2fcad1bdc9c4c7a6497ccb819f69f5374c5a9b025cb6c48fab34f80adb69ddaa  scripts/ci/platform-maintenance-stage.sh'
+          sha256sum --check --status <<<'67c57cae86131075e0d978cad791129bfad1790642cd62955bd622ce3ea89b07  scripts/ci/platform-maintenance-stage.sh'
           bash scripts/ci/platform-maintenance-stage.sh
           EOF
           then
