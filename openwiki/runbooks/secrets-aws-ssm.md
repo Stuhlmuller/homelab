@@ -70,7 +70,7 @@ after the repository-managed bootstrap secret is available.
 
 ## Renovate App transfer and role retirement
 
-The [Renovate runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/renovate/README.md) declares
+The [Renovate runbook](../../docs/renovate.md) declares
 two fixed SSM parameters for the existing GitHub App issuer and private key.
 The [2026-10-19 operator receipt](../../docs/operator-infrastructure.md#renovate-app-credential-transfer-and-role-retirement)
 records a successful companion transfer: both parameters reached version 2,
