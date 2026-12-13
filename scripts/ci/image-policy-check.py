@@ -195,6 +195,40 @@ def main():
                     expect_clean(debug)
                 cases += 1
 
+            # Exercise the actual scoped binding alongside the global warning.
+            enforced = POLICY + "-enforced"
+            run(*kubectl, "apply", "-f", str(policy_dir / "enforced-namespaces.yaml"))
+            scoped = json.loads(run(*kubectl, "get", "validatingadmissionpolicybinding", enforced, "-o", "json"))
+            assert scoped["spec"] == {
+                "policyName": POLICY,
+                "validationActions": ["Deny", "Audit"],
+                "matchResources": {
+                    "matchPolicy": "Equivalent",
+                    "objectSelector": {},
+                    "namespaceSelector": {"matchExpressions": [{
+                        "key": "kubernetes.io/metadata.name", "operator": "In", "values": ["nofx"],
+                    }]},
+                },
+            }, scoped["spec"]
+            run(*kubectl, "create", "namespace", "nofx")
+
+            def scoped_create(candidate):
+                target = copy.deepcopy(candidate)
+                target["metadata"]["namespace"] = "nofx"
+                return create(target)
+
+            def scoped_denial():
+                result = scoped_create(public)
+                return result if result.returncode != 0 and enforced in output(result) else None
+
+            expect_denied(wait_for("scoped Harbor denial", scoped_denial))
+            expect_denied(scoped_create(public_init))
+            expect_clean(scoped_create(internal_init))
+            expect_warning(create(public))
+            expect_warning(create(kube_system))
+            cases += 5
+
+            # Retain the full-cluster simulation separately from the staged rollout.
             deny_binding = {
                 "apiVersion": "admissionregistration.k8s.io/v1",
                 "kind": "ValidatingAdmissionPolicyBinding",
