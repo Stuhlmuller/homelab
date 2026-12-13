@@ -793,6 +793,10 @@ registers namespace `mastodon` from `clusters/homelab/apps/mastodon`, following
 `mastodon.stinkyboi.com`. The owner bootstrap preserves an existing matching
 account and the current instance domain.
 
+The [client Deployments](../../clusters/homelab/apps/mastodon/workloads.yaml)
+declare zero replicas for web, Sidekiq, and streaming. Keep the database
+backup and isolated restore schedules active while the clients are paused.
+
 ```mermaid
 flowchart TD
   Client[Tailnet Mastodon client] --> Traefik[Private Traefik]

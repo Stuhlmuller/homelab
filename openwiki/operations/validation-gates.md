@@ -2496,12 +2496,16 @@ production database or credential mounts. The verifier checks the dump checksum,
 restored schema, owner and media catalog; failures cannot report success.
 
 The protected Terragrunt live plan runs the [database release
-check](../../scripts/ci/mastodon-release-check.py). It requires a Synced/Healthy
-Mastodon Application, an unsuspended backup schedule, a successful latest
-scheduled backup within 24 hours and a successful isolated restore started
-after that backup. The required gate fails when the baseline is OutOfSync,
-even if the database evidence passes. Preserve an intentional client pause
-while its owner reconciles the reviewed desired state.
+check](../../scripts/ci/mastodon-release-check.py). It requires an unsuspended
+backup schedule, a successful latest scheduled backup within 24 hours and a
+successful isolated restore started after that backup. Runtime changes require
+a Synced/Healthy Mastodon Application.
+
+The check also supports recording an existing pause in Git. The only manifest
+changes may set the web, Sidekiq, and streaming replicas to zero. Each live
+Deployment must already be stopped at its observed generation. The Application
+must be healthy with manual sync idle, with drift limited to those Deployments.
+Both database recovery checks and the live Terragrunt plan still run.
 
 A completed restore Job records a database rehearsal. Verify media files and
 stable application keys independently. Verify login and streaming through the

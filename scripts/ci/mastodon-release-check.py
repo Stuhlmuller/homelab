@@ -134,7 +134,8 @@ def live_clients_stopped(clients):
 def replica_reconciliation(paths, base_ref, application):
     # Permit Git to catch up to the stopped clients without activating them.
     allowed = {WORKLOADS, "scripts/ci/mastodon-release-check.py",
-               "scripts/ci/mastodon-release-check-test.py", "scripts/mastodon-paused-restore.py"}
+               "scripts/ci/mastodon-release-check-test.py", "scripts/mastodon-paused-restore.py",
+               "openwiki/operations/validation-gates.md", "openwiki/workloads/inventory.md"}
     if WORKLOADS not in paths or set(paths) - allowed:
         return False
     status = application["status"]
