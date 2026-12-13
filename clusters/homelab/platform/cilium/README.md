@@ -10,6 +10,13 @@ AgentBox overlay last. The [operator runbook](../../../../docs/agentbox-pilot.md
 owns attachment, admission and verification. Keep the primary network
 and policy outside automatic sync.
 
+The policy pilot selects the `agentbox-client` ServiceAccount, denies ingress
+and egress by default, and allows only cluster DNS on UDP/TCP 53. It does not
+authorize same-namespace traffic or general Internet egress. Namespace-wide
+STRICT ambient mTLS and an Istio inbound DENY policy remain part of the
+isolated qualification. This source is not registered for live sync and must
+not activate on merge.
+
 Multus can regenerate `00-multus.conf` ahead of the Istio chain. The
 [pilot delegate](agentbox-primary.yaml) runs Istio directly after Cilium,
 preserves Flannel's `cbr0` leases and attaches Cilium to the primary veth.

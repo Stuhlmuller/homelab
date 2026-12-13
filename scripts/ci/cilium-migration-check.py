@@ -378,7 +378,8 @@ def start_pilot_probe(kubectl, name):
         "metadata": {"namespace": PILOT, "name": name,
                      "annotations": {"v1.multus-cni.io/default-network": "agentbox-primary"}},
         "spec": {
-            "nodeName": CONTROL, "automountServiceAccountToken": False,
+            "nodeName": CONTROL, "serviceAccountName": "agentbox-client",
+            "automountServiceAccountToken": False,
             "containers": [{
                 "name": "client", "image": PYTHON,
                 "command": ["/usr/bin/python3", "-m", "http.server", "8080"],
@@ -446,6 +447,7 @@ def qualify_agentbox(kubectl, chart, flannel):
     run(*kubectl, "apply", "-f", str(CILIUM_DIR / "agentbox-primary.yaml"))
     run(*kubectl, "create", "namespace", PILOT)
     run(*kubectl, "label", "namespace", PILOT, "istio.io/dataplane-mode=ambient")
+    run(*kubectl, "-n", PILOT, "create", "serviceaccount", "agentbox-client")
     run(*kubectl, "apply", "-f", str(CILIUM_DIR / "agentbox-isolation.yaml"))
     run(*kubectl, "expose", "pod/remote-control", "--port=443", "--target-port=8080")
     run(*kubectl, "wait", "endpoints/remote-control", "--for=jsonpath={.subsets[0].addresses[0].ip}",
