@@ -68,7 +68,7 @@ class Readiness(unittest.TestCase):
                 with patch.object(check, 'INVENTORY', changed), self.assertRaisesRegex(RuntimeError, 'fixed 27-name'):
                     check.inventory()
 
-    def exercise(self, failure=None, dualstack_peer=False):
+    def exercise(self, failure=None, dualstack_peer=False, *, app_installed=False):
         service = {'metadata': {'annotations': {'tailscale.com/hostname': 'homelab-ingress'}},
                    'spec': {'type': 'LoadBalancer', 'loadBalancerClass': 'tailscale',
                             'ports': [{'port': 443, 'targetPort': 8443}]},
@@ -118,13 +118,25 @@ class Readiness(unittest.TestCase):
             return 'HTTP/2 503\n\n503' if failure == 'backend' else 'HTTP/2 200\n\n200'
 
         with patch.object(check, 'run', side_effect=run), contextlib.redirect_stderr(io.StringIO()):
-            addresses = check.mesh_addresses()
+            # Keep binary discovery inside the offline sandbox, including on macOS.
+            with tempfile.TemporaryDirectory() as directory:
+                binary = Path(directory) / 'Tailscale'
+                if app_installed:
+                    binary.touch()
+                with patch.object(check, 'Path', return_value=binary) as lookup:
+                    addresses = check.mesh_addresses()
+                app = '/Applications/Tailscale.app/Contents/MacOS/Tailscale'
+                lookup.assert_called_once_with(app)
+                self.assertIn((app if app_installed else 'tailscale', 'status', '--json'), commands)
             if dualstack_peer:
                 self.assertEqual(addresses, {'A':['100.100.100.1'], 'AAAA':[]})
             check.declared_routes()
             for address in addresses['A'] + addresses['AAAA']:
                 check.routes(check.inventory(), address)
         return commands
+
+    def test_installed_macos_client_is_preferred(self):
+        self.exercise(app_installed=True)
 
     def test_readiness_uses_real_host_tls_and_rejects_wrong_mesh_or_upstreams(self):
         commands = self.exercise()
