@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -29,7 +30,10 @@ class QnapProbe(unittest.TestCase):
         cls.hour = "2026120208"
         cls.payload = f"{cls.writer}\n{cls.hour}\n".encode()
         probe = {"__name__": "probe"}
-        exec(compile(config["data"]["probe.py"], str(MANIFEST), "exec"), probe)
+        cls.script = config["data"]["probe.py"]
+        exec(compile(cls.script, str(MANIFEST), "exec"), probe)
+        cls.wait_for = staticmethod(probe["wait_for_file"])
+        cls.verify_lock = staticmethod(probe["verify_lock_probe"])
         cls.verify = staticmethod(probe["verify_payload"])
         cls.probe = probe
         cls.verify_directory = staticmethod(probe["verify_private_directory"])
@@ -54,6 +58,29 @@ class QnapProbe(unittest.TestCase):
             with self.subTest(attributes=attributes):
                 with self.assertRaisesRegex(RuntimeError, "owner or permissions"):
                     self.verify(self.payload, attributes, self.expected_writer, self.reader, self.hour)
+
+    def test_interrupted_transaction_recovers_after_peer_lock(self):
+        with tempfile.TemporaryDirectory() as directory:
+            receipt = Path(directory) / self.hour
+            code = self.script + "\nwrite_probe(Path(argv[1]), b'fixture')"
+            with subprocess.Popen([sys.executable, "-I", "-c",
+                                   "__name__ = 'fixture'\n" + code, str(receipt)]) as writer:
+                try:
+                    self.wait_for(receipt, timeout=5)
+                    self.verify_lock(receipt, timeout=5)
+                    self.assertEqual(writer.wait(timeout=5), 0)
+                    self.assertEqual(list(Path(directory).iterdir()), [receipt])
+                finally:
+                    if writer.poll() is None:
+                        writer.kill()
+
+    def test_peer_must_hold_write_lock(self):
+        with tempfile.TemporaryDirectory() as directory:
+            receipt = Path(directory) / self.hour
+            receipt.with_suffix(".sqlite").touch()
+            with self.assertRaisesRegex(RuntimeError, "second SQLite write lock"):
+                self.verify_lock(receipt, timeout=1)
+            self.assertFalse(receipt.with_suffix(".lock-ok").exists())
 
     def test_private_directory_probe_cleans_up(self):
         with tempfile.TemporaryDirectory() as directory:
