@@ -1,0 +1,48 @@
+apiVersion: k8s.cni.cncf.io/v1
+kind: NetworkAttachmentDefinition
+metadata:
+  name: agentbox-primary
+  namespace: agentbox-policy-trial
+spec:
+  config: |
+    {
+      "name": "cbr0",
+      "cniVersion": "1.0.0",
+      "plugins": [
+        {"type": "flannel", "delegate": {"hairpinMode": true, "isDefaultGateway": true}},
+        {"type": "portmap", "capabilities": {"portMappings": true}},
+        {"type": "cilium-cni", "chaining-mode": "generic-veth"}
+      ]
+    }
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: agentbox-policy-trial-default-deny
+  namespace: agentbox-policy-trial
+spec:
+  endpointSelector: {}
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  ingress:
+    - fromEntities: [none]
+  egress:
+    - toEntities: [none]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: agentbox-policy-trial-client-dns
+  namespace: agentbox-policy-trial
+spec:
+  endpointSelector:
+    matchLabels:
+      io.cilium.k8s.policy.serviceaccount: agentbox-client
+  egress:
+    # CoreDNS remains on Flannel; match its Service address before kube-proxy NAT.
+    - toCIDR: [10.96.0.10/32]
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}

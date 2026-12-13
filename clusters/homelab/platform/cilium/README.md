@@ -10,6 +10,15 @@ AgentBox overlay last. The [operator runbook](../../../../docs/agentbox-pilot.md
 owns attachment, admission and verification. Keep the primary network
 and policy outside automatic sync.
 
+The manual operator applies [runtime policy](agentbox-isolation.yaml), which
+retains DNS and public TLS egress for the staged `agentbox-runtime` identity.
+The disposable trial separately applies
+[identity-policy fixture](agentbox-policy-trial.yaml) in a second namespace:
+namespace-wide ingress/egress default deny and cluster DNS on UDP/TCP 53 only
+for `agentbox-client`. It proves denied DNS for the default ServiceAccount
+without changing the operator's policy. Neither fixture is part of automatic
+Argo sync; the runtime policy is applied only through the operator runbook.
+
 Multus can regenerate `00-multus.conf` ahead of the Istio chain. The
 [pilot delegate](agentbox-primary.yaml) runs Istio directly after Cilium,
 preserves Flannel's `cbr0` leases and attaches Cilium to the primary veth.
