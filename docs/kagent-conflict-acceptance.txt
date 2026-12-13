@@ -1,4 +1,5 @@
 Resolver acceptance fixture
 Expected topics:
+- Backups
 - Scheduling
 End of topics.
