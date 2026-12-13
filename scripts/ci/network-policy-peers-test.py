@@ -44,6 +44,27 @@ def peer(namespace, labels=None, expression=None):
 
 
 class PeerTests(unittest.TestCase):
+    def test_kagent_allows_traefik_only_on_ui(self):
+        policies = {item["kind"]: item["spec"]
+                    for item in documents(APPS / "kagent" / "network-policy.yaml")
+                    if item["metadata"]["name"] == "kagent-ui-traefik"}
+        ui = {"matchLabels": {"app.kubernetes.io/name": "kagent",
+                              "app.kubernetes.io/instance": "kagent",
+                              "app.kubernetes.io/component": "ui"}}
+        auth = policies["AuthorizationPolicy"]
+        self.assertEqual(auth["selector"], ui)
+        self.assertEqual(auth["action"], "ALLOW")
+        self.assertEqual(auth["rules"], [{
+            "from": [{"source": {"principals": ["cluster.local/ns/traefik/sa/traefik"]}}],
+            "to": [{"operation": {"ports": ["8080"]}}],
+        }])
+        network = policies["NetworkPolicy"]
+        self.assertEqual(network["podSelector"], ui)
+        self.assertEqual(network["ingress"], [{
+            "from": [peer("traefik", {"app.kubernetes.io/name": "traefik"})],
+            "ports": [{"protocol": "TCP", "port": 8080}, {"protocol": "TCP", "port": 15008}],
+        }])
+
     def test_workload_egress_component_has_namespace_deny_and_narrow_dns(self):
         source = APPS.parent / "components" / "workload-egress"
         with tempfile.TemporaryDirectory() as directory:

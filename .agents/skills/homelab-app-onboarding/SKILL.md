@@ -63,8 +63,9 @@ must remain explicit. See [Terragrunt merge semantics](../terragrunt-workflows/S
   namespace/source allowlists; add required permissions through reviewed code
   before registration, rather than assuming a new namespace is already allowed.
 - Add only the required [secret contract](../homelab-secret-contracts/SKILL.md),
-  storage/backup/restore and access rules. Octelium is the normal UI entrypoint;
-  public callbacks need the documented exception in the onboarding runbook.
+  storage/backup/restore and access rules. Default new user-facing apps to
+  private HTTPS over Tailscale using the [shared Traefik and split DNS
+  pattern](../../../openwiki/patterns/new-application.md#ingress-rule).
 - Inventory and [publish required images](../homelab-harbor-images/SKILL.md)
   before a consuming reference reaches `main`.
 - Keep Terragrunt registration dependencies separate from the app's runtime

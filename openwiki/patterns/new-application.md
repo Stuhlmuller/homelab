@@ -45,11 +45,12 @@ focused agent workflow, use `.agents/skills/homelab-app-onboarding/SKILL.md`.
 
 ## Ingress Rule
 
-Octelium-backed ingress is the default for app UIs. Public callbacks that cannot
-complete an Octelium browser login must use reviewed first-level callback
-hostnames through `octelium-public`, carry `homelab.rst.io/public-callback`
-annotations, and document authentication or signature checks, data exposure,
-and rollback steps. Do not add Tailscale Funnel for app or callback access.
+Default user-facing HTTP endpoints to private HTTPS over Tailscale. Add an
+explicit `websecure` router for the app Service, publish the hostname through
+tailnet split DNS, and allow Traefik to reach the selected workload and port.
+Document who can use the app and verify its URL from a connected client.
+Keep internal services cluster-only. Review public callbacks separately under
+the [tailnet ingress runbook](../../docs/networking-tailnet-ingress.md).
 
 ## Knowledge-Base Update
 

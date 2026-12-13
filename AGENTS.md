@@ -256,9 +256,11 @@ base intentionally adopts them again and the documentation explains why.
   maintenance mode before machine config has been applied.
 - After Talos machine config is applied, use authenticated Talos access through
   the configured Talos client config.
-- Keep Kubernetes ingress explicit and documented. Public HTTP entry points
-  should be intentional, reviewed, and routed through the chosen ingress
-  controller.
+- Default new apps with a user-facing HTTP endpoint to private HTTPS over
+  Tailscale. Use the shared Traefik `websecure` listener and tailnet split DNS.
+  Keep internal services cluster-only. Document the access boundary and verify
+  the app from a connected client. Public endpoints require separate review
+  and an explicit route through the chosen ingress controller.
 - Keep persistent storage, backup, and restore implications documented for any
   stateful workload.
 - Prefer file-backed or controller-managed runtime secrets over direct
