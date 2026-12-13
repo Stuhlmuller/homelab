@@ -771,7 +771,7 @@ is now declared unsuspended in [full dry-run mode](../clusters/homelab/apps/reno
 the legacy Action remains the only writer until cutover. Rotation requires a
 reviewed reintroduction of the same limited role, a later ExternalSecret
 refresh, and a Job using the same App identity before retiring the grant again.
-See the [Renovate runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/renovate/README.md).
+See the [Renovate runbook](renovate.md).
 
 The temporary acceptance observer uses a separate, read-only GitHub App. Its
 two Standard SecureString placeholders must first be created by a reviewed

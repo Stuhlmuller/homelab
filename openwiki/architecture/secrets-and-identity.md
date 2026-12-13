@@ -107,7 +107,7 @@ sources:
   - id: openwiki-source-b4d9581a96236cc288a1836f
     resource: repo://scripts/talos-harbor-mirrors.py
   - id: openwiki-source-a44b67b396abfe9ddff04314
-    resource: repo://specs/004-run-renovate-in-cluster/tasks.md
+    resource: repo://docs/exec-plans/active/renovate-in-cluster.md
   - id: openwiki-source-111e7fc5206f50a28e4daf9c
     resource: repo://specs/005-retire-public-app-dns/contracts/cutover.md
 generated: { by: "codex", at: "2026-10-30T00:29:31.345Z" }
@@ -216,37 +216,13 @@ records that procedure and its preservation of public apex, mail and DNS-01.
   retains only exact KMS-key permissions and is updated after the managed
   policies are attached.
 
-The [Renovate runner](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/renovate/README.md)
-reuses its existing GitHub App. IaC declared two SecureString placeholders for
-the App issuer and private key. The [2026-10-19 transfer receipt](../../docs/operator-infrastructure.md#renovate-app-credential-transfer-and-role-retirement)
-records both parameters at version 2 and a later `Ready=True` refresh of the
-`automation/renovate` ExternalSecret. It projects both credentials as files
-every five minutes. Current IAM source removes the temporary exact-scope
-companion writer role. After [#1390](https://github.com/Stuhlmuller/homelab/pull/1390)
-merged, the operator applied the private, un-targeted saved plan with only the
-role and inline-policy deletions. A read-only IAM lookup returned
-`NoSuchEntity`, and a fresh full-unit plan had no changes. The CronJob is now
-scheduled hourly in UTC and remains in full dry-run mode. Its earlier
-19:00 and 20:00 UTC Jobs each finished all eight eligible repositories and
-logged the same public release cache-key hit on separate Pods. After the
-protected companion canary published `v0.0.2` at 20:20 UTC, the 21:00 scheduled
-dry run hit that key and selected the new public canary branch proposal. The
-durable aggregate receipt closes T022. Cache-fault recovery, full parity, and
-writer cutover remain open. The legacy GitHub Action remains the only writer. The App
-lacks repository Administration read, a recorded migration exception whose
-first write-enabled outcome still needs policy review.
-The local-cache initializer runs as root only to set mount-root ownership and
-mode. It mounts the cache and its non-secret script, never the App Secret or a
-Kubernetes token; the Renovate process remains UID 12021. Both containers share
-Pod networking. See the [cache contract](storage-and-state.md#renovate-cache).
-After dry-run parity and removal of the entire legacy workflow, a guarded
-companion script retires the repository Actions private key only after checking
-the SSM versions, later ExternalSecret projection, absence of same-name
-organization or environment secrets, and drained old runs. Cluster writes then
-require a separate reviewed GitOps change. Rollback first suspends and drains
-cluster Jobs; the guarded companion restore script can restore the repository
-Actions key from SSM before a reviewed PR restores the old workflow. This
-writer cutover has not occurred.
+Renovate reuses its existing GitHub App. External Secrets projects the two
+SSM SecureStrings as files every five minutes. The initial transfer's temporary
+exact-scope OIDC role was retired after verification. Use the [credential
+procedure](../../docs/operator-infrastructure.md#renovate-app-credential-transfer-and-role-retirement)
+for rotation and the [Renovate runbook](../../docs/renovate.md) for current
+recovery steps. The [migration plan](../../docs/exec-plans/active/renovate-in-cluster.md)
+records the App permission exception, transfer evidence and writer cutover.
 
 The dormant [hosted Renovate relay](../../clusters/homelab/apps/traefik/renovate-registry-candidate/README.md)
 proposes separate Tailnet Lock-signed enrollment for an ephemeral hosted

@@ -55,11 +55,7 @@ sources:
   - id: openwiki-source-4f1f492ff2ee386585deee86
     resource: repo://specs/003-replace-openclaw-enterprise/tasks.md
   - id: openwiki-source-2031a4cf1c03de6b7fcceacb
-    resource: repo://specs/004-run-renovate-in-cluster/dry-run-parity-receipt.md
-  - id: openwiki-source-ec40e0ee801281b6064f8319
-    resource: repo://specs/004-run-renovate-in-cluster/reliability-receipt.md
-  - id: openwiki-source-a44b67b396abfe9ddff04314
-    resource: repo://specs/004-run-renovate-in-cluster/tasks.md
+    resource: repo://docs/exec-plans/active/renovate-in-cluster.md
 generated: { by: "codex", at: "2026-10-30T03:10:21.033Z" }
 verified:
   - by: openwiki/0.7.0
@@ -1021,46 +1017,12 @@ PVC use, but cannot prove recovery from a full NAS export. T024/T042 and
 writer cutover remain blocked on a declared capacity path and direct recovery
 evidence. For corruption, suspend the CronJob, clear only cache contents with
 a reviewed temporary GitOps Job, then let the next run rebuild them. See [the workload
-runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/renovate/README.md).
-The pinned Renovate recovery fixture confirms missing or malformed package and
-repository cache entries can be rebuilt; the config test confirms a full-claim
-probe stops GitHub access. These are local checks. Restricted logs from the
-19:00 and 20:00 UTC scheduled Pods showed one exact public canary
-datasource-key hit each, on distinct Pod UIDs using the same PVC. These
-observations are recorded in the durable
-[T022 receipt](../../specs/004-run-renovate-in-cluster/dry-run-parity-receipt.md).
-After the protected `v0.0.2` release at 20:20 UTC, the 21:00 scheduled dry run
-hit the same key, refreshed its record, and selected the new public canary
-branch proposal. T022 is complete. A live cache-failure cycle and next-slot
-recovery remain open.
+runbook](../../docs/renovate.md).
+The [migration plan](../../docs/exec-plans/active/renovate-in-cluster.md#recorded-verification)
+records the release canary proof, distinct scheduled local-cache runs, and
+measured runtime and cleanup changes. Use the [operator runbook](../../docs/renovate.md#cache-failure-and-recovery)
+for recovery and interpreting new scheduled evidence.
 
-The full dry-run config now uses default log levels. The completed timing
-investigation temporarily promoted package get/set statistics and file-cache
-cleanup start/GC/end messages. They separate completed backend timings from
-cleanup but do not identify a mutex holder or time an upstream request. Raw
-records may carry repository context, so publish only numeric aggregates and
-keep Pod logs restricted. The
-[pinned fixture](../../scripts/ci/renovate-cache-stats-log-test.mjs) retains its
-own remaps for historical reproduction; runtime config contains none. Their
-removal changes neither cache freshness nor storage.
-
-The [reliability receipt](../../specs/004-run-renovate-in-cluster/reliability-receipt.md)
-records signed local-cache delivery and distinct October 30 02:00/03:00 UTC
-scheduled Pods using the same retained PV/PVC. Both initializers and main
-containers exited zero; each discovered repository started and finished once,
-covering all nine with no error or mutex markers. Runtime fell from the
-00:00/01:00 NFS baselines' 1,679/1,566 seconds to 304/267 seconds, and cleanup
-from 518.455/415.454 seconds to 13.299/13.720 seconds. The repeat removed
-607 orphaned contents, so the improvement also held on the populated cache.
-Observed node conditions stayed Ready without pressure; sampled working-set
-peaks were about 1.61 GiB under the unchanged 4 GiB limit.
-
-Storage and node placement changed together, and contents and operation counts
-differed. These results establish scoped runtime improvement, not isolated NFS
-causality or the historical mutex holder. The image, resources, default TTLs,
-schedule, deadline, and full dry-run mode stayed unchanged. Speed or retained
-binding alone cannot prove same-key reuse; capacity recovery, writer cutover,
-and seven-day migration acceptance remain separate.
 ## Staged independent application recovery (HOME-2)
 
 [Application recovery](../../docs/application-recovery.md) owns the source inventory,

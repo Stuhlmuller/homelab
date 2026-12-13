@@ -147,7 +147,7 @@ sources:
   - id: openwiki-source-b4d9581a96236cc288a1836f
     resource: repo://scripts/talos-harbor-mirrors.py
   - id: openwiki-source-a44b67b396abfe9ddff04314
-    resource: repo://specs/004-run-renovate-in-cluster/tasks.md
+    resource: repo://docs/exec-plans/active/renovate-in-cluster.md
 generated: { by: "codex", at: "2026-10-31T22:40:48.699Z" }
 verified:
   - by: openwiki/0.7.0
@@ -393,7 +393,7 @@ identity and resolved Harbor through the shared private Traefik listener on
 8443. Destination ztunnel rejected its HBONE connections under the existing
 [authorization policy](../../clusters/homelab/apps/traefik/authorizationpolicy.yaml)
 before they reached Traefik; Renovate reported TLS `ECANCELED`. The
-[repository-owned repair](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/renovate/README.md)
+[repository-owned repair](../../docs/renovate.md)
 gives the unsuspended full dry-run CronJob a dedicated no-token ServiceAccount
 and a Pod-local alias for `harbor.stinkyboi.com` to the registry-only
 `10.96.0.50:443` Service.

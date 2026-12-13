@@ -128,7 +128,7 @@ Readiness requires its App ExternalSecret, retained cache claim, and a successfu
 dry-run parity check. The separate GitHub Actions runner remains the only writer
 until its complete workflow is removed, every unfinished run drains, and its
 repository Actions private key is retired through the guarded receipt. See the
-[Renovate runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/renovate/README.md) for cutover and
+[Renovate runbook](renovate.md) for cutover and
 rollback.
 
 AFFiNE is not considered ready until its ExternalSecret, PostgreSQL 16 with the

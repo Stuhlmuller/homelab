@@ -309,13 +309,7 @@ sources:
   - id: openwiki-source-4f1f492ff2ee386585deee86
     resource: repo://specs/003-replace-openclaw-enterprise/tasks.md
   - id: openwiki-source-2031a4cf1c03de6b7fcceacb
-    resource: repo://specs/004-run-renovate-in-cluster/dry-run-parity-receipt.md
-  - id: openwiki-source-7bc39840de078c7eb3baf2e5
-    resource: repo://specs/004-run-renovate-in-cluster/quickstart.md
-  - id: openwiki-source-ec40e0ee801281b6064f8319
-    resource: repo://specs/004-run-renovate-in-cluster/reliability-receipt.md
-  - id: openwiki-source-a44b67b396abfe9ddff04314
-    resource: repo://specs/004-run-renovate-in-cluster/tasks.md
+    resource: repo://docs/exec-plans/active/renovate-in-cluster.md
   - id: openwiki-source-111e7fc5206f50a28e4daf9c
     resource: repo://specs/005-retire-public-app-dns/contracts/cutover.md
 generated: { by: "codex", at: "2026-10-30T03:10:21.033Z" }
@@ -2324,77 +2318,24 @@ copy and authenticated-pull path. The workflow's exact security hash
 locks the reviewed fixed-scope choices; a passing fixture does not publish the images or
 validate consuming workloads.
 
-The staged hourly Renovate runner has a credential-free config and discovery
-test in `static-checks.sh`. The config test injects a cache write failure and
-checks that no GitHub API request follows; live PVC-failure behavior remains
-unverified. `offline-checks.sh` runs its Prometheus rule
-fixture, which checks missed starts, incomplete cycles, a missing CronJob,
-late prior-Job completion, and schedules before and after suspension. These
-fixtures also enforce that the 15-minute allowed late start plus the 40-minute
-Job runtime ends before the completion alert's 56-minute threshold and the next
-hourly slot. These checks verify declared behavior. The unsuspended full
-dry-run runner passed T017's 18:00 UTC scheduled discovery cycle after the
-17:00 datasource mutex timeout. The 19:00 and 20:00 scheduled Jobs each
-finished all eight eligible repositories with no reported errors and one
-exact public canary datasource-key cache hit on distinct Pods using the same
-bound PVC. After the protected `v0.0.2` release, the 21:00 scheduled dry run
-hit that key, refreshed its record, and selected the new public canary branch
-proposal. The [aggregate receipt](../../specs/004-run-renovate-in-cluster/dry-run-parity-receipt.md)
-closes [T022](../../specs/004-run-renovate-in-cluster/tasks.md). This does not
-prove general cache freshness, eligible Harbor discovery, full owner/App
-policy parity, or write safety.
-The alert fixture also checks a resume just before an hour boundary: it stays
-quiet during the first slot's grace period and alerts if that slot is missed.
-The historical cache-timing diagnostic has a separate pinned
-[`renovate-cache-stats-log-test.mjs`](../../scripts/ci/renovate-cache-stats-log-test.mjs)
-fixture. Run it with the installed Renovate 44.167.4 package path using the
-[quickstart command](../../specs/004-run-renovate-in-cluster/quickstart.md).
-It verifies the actual logger, package statistics, and cleanup messages with
-cleared and stale repository context, while rejecting cache-key, URL, and
-package fields in promoted records. That fixture supplies its own remaps;
-the config fixture now requires runtime remaps to be absent while retaining
-the pinned image, full dry-run mode, hourly schedule, and `Forbid`. Local
-success proves diagnostic behavior, not live cache latency or the mutex
-failure's cause. Publish only numeric aggregates from restricted logs.
+The declared static suite runs the credential-free Renovate config and
+cache-failure fixtures. Its offline Prometheus rule fixture covers missed
+starts, incomplete cycles, a missing CronJob, late prior-Job completion,
+and grace periods after a resume. The allowed 15-minute late start plus the
+40-minute Job budget ends before the 56-minute completion alert and the
+next hourly slot.
 
-The same config suite validates the retained local-cache SC/PV/PVC binding,
-`acer` placement, unchanged schedule/deadline/image, initializer privilege and
-credential boundaries, and preservation of the old NFS claim and staged NAS
-resources. Its initializer fixture checks real warm file bytes and metadata,
-symlink preservation, repeat execution, and failure on ownership/mode errors;
-the root ownership syscall is simulated locally. Render both Renovate and
-platform-storage and run policy checks. After protected merge, verify both
-Argo Applications, exact binding and successful real initialization, then
-observe distinct scheduled runs through all repositories and cleanup. See
-the [reliability receipt](../../specs/004-run-renovate-in-cluster/reliability-receipt.md).
-Local tests do not prove deployment, same-key reuse, or capacity recovery.
-
-The recorded October 30 local-cache verification passed both Argo Applications,
-exact storage identities, and real initialization on distinct 02:00/03:00
-scheduled Pods. Each completed all nine discovered repositories exactly once
-with zero exits and no error or mutex markers; both Jobs completed within the
-unchanged deadline. Runtime was 304/267 seconds and cleanup 13.299/13.720
-seconds, versus NFS baselines of 1,679/1,566 and 518.455/415.454 seconds.
-Node observations showed Ready without pressure. This proves scoped runtime
-improvement, not isolated NFS causality, same-key reuse or the separate
-migration gates. Ordinary protected static and policy checks remain required.
-
-The pinned Renovate 44.167.4 cache fixture checks local recovery from missing
-and malformed package and repository cache entries. Neither fixture proves
-live PVC-failure recovery. Credential transfer and temporary writer-grant
-retirement are complete. Retained 17:00 logs attribute three Docker lookup
-errors to one repository; that Job exited 1, its failed-Job and incomplete-cycle
-alerts fired, and the 18:00 Job recovered. The protected missed-slot drill
-created no 03:00 Job; `RenovateHourlyCycleMissing` fired at 03:20:47 UTC.
-Recovery restored the hourly schedule at 03:35:11 UTC. The rule was inactive
-by 04:00:38 UTC, and the 04:00 Job succeeded at 04:20:23 UTC with eight
-repository starts and finishes, one exact public canary cache hit, and zero
-errors. Correlate restricted `ERROR`/`FATAL` repository tags with final
-summaries; a `done`/`exitCode 0` processing summary alone does not prove
-lookup success. These results close [T045](../../specs/004-run-renovate-in-cluster/tasks.md)
-without claiming a separate per-repository Prometheus alert. Live cache-fault
-recovery, a declared QNAP capacity-restoration path, full parity, writer
-cutover, and seven-day acceptance remain open.
+For discovery, cache recovery, or timing diagnostic changes, install Renovate
+44.167.4 into a temporary npm prefix and pass its package directory to the
+[discovery](../../scripts/ci/renovate-discovery-path-test.mjs),
+[recovery](../../scripts/ci/renovate-cache-recovery-test.mjs), and
+[timing](../../scripts/ci/renovate-cache-stats-log-test.mjs) fixtures as applicable.
+The timing fixture supplies its own log remaps and checks that promoted records
+contain no datasource keys, URLs or package fields. The config and initializer
+fixtures exercise the declared storage and credential boundary. Consult the
+[operator runbook](../../docs/renovate.md) for scheduled verification and the
+[migration plan](../../docs/exec-plans/active/renovate-in-cluster.md#recorded-verification)
+for live evidence and its limits.
 
 Run `nix develop --command python3 -I scripts/ci/harbor-publish-test.py` for
 publication gates. Its native staging test uses generated local OCI fixtures

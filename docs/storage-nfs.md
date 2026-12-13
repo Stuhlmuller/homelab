@@ -143,7 +143,7 @@ exceptions are:
   `/var/lib/renovate-cache`. This retained, rebuildable cache uses Talos
   `EPHEMERAL`; its advertised 20 GiB is not a quota or reservation. Keep the
   original NFS claim for rollback and never run a capacity-fill drill on the
-  local filesystem. See [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/renovate/README.md).
+  local filesystem. See [Renovate runbook](renovate.md).
 - Renovate's proposed `renovate-cache-dedicated` static claim on a separate
   20 GiB QTS thick volume and `/renovate-cache` NFS export. The PV, PVC, and
   read-only claim probe remain outside their live Kustomizations. The owner
@@ -151,7 +151,7 @@ exceptions are:
   volume and exact export before activating the PV, then the PVC and probe,
   through separate reviewed GitOps changes. The retained `renovate-cache`
   continues to use `nfs-default` but is no longer the active runner cache. See
-  [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/renovate/README.md).
+  [Renovate runbook](renovate.md).
 - `media-postgres-local`, a retained static `hostPath` PV pinned to `acer` and
   backed by `/var/lib/media-postgres` on the Talos `EPHEMERAL` filesystem.
   `media-postgres-qnap` stages a separate retained restore target for a
