@@ -14,6 +14,7 @@ spec:
       labels:
         app.kubernetes.io/name: image-updater-canary
         istio.io/dataplane-mode: none
+        homelab.stuhlmuller.dev/descheduler: portable
     spec:
       automountServiceAccountToken: false
       securityContext:

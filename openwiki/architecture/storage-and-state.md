@@ -434,7 +434,10 @@ Before adding Octelium dataplane eligibility to more workers, validate
 destination headroom and proxy placement. Descheduler activation is separate.
 Its live preflight returned `unsettled_placement` while the image-updater
 canary, Harbor vulnerability exporter and Octelium Enterprise resource store
-were unready. Keep the PVC and node-fit eviction protections during activation.
+were unready. The [portable profile](../../clusters/homelab/apps/descheduler/README.md)
+requires explicit enrollment and verifies the live claim UID, QNAP NFS
+server, shared access mode and absence of volume node affinity at activation.
+Keep active database writers and node-bound consumers unenrolled.
 
 Stateful workloads can be registered before they are considered operationally
 ready, but they must not be treated as production-ready until:

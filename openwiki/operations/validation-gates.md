@@ -371,8 +371,11 @@ For Descheduler changes, run `bash scripts/ci/descheduler-cadence-check.sh`.
 The pinned chart must render a 30-minute CronJob with no overlap and a
 two-minute deadline to start missed runs. The values source tracks `main`
 and defaults to suspended. Only the Terragrunt-owned Application override
-can enable the CronJob. The rendered policy preserves PVC, replica count,
-system-critical Pod and node-fit guards, with at most one eviction per run.
+can enable the CronJob. The rendered policy permits at most one eviction per run, uses native
+node-fit checks and excludes system-critical Pods. Only a Pod template
+labeled `homelab.stuhlmuller.dev/descheduler: portable` opts in. Use the
+[enrollment checks](../../clusters/homelab/apps/descheduler/README.md)
+before adding the label. Recheck the live policy and capacity before activation.
 
 Before enabling the CronJob, the protected Terragrunt Apply runs the
 live-capacity check against fresh node, Pod, lease, Job and kubelet evidence. The check includes the rendered job

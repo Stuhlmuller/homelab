@@ -31,6 +31,8 @@ def pod(name, node="acer", owner="replicas", kind="ReplicaSet"):
 def fixture():
     nodes, leases, summaries = [], [], {}
     pods = [pod("one"), pod("two")]
+    for item in pods:
+        item["metadata"]["labels"] = {release.POLICY["PORTABLE_LABEL"]: "portable"}
     for name in sorted(release.NODES):
         nodes.append({"metadata": {"name": name, "uid": name, "labels": {"kubernetes.io/hostname": name}},
                       "spec": {}, "status": {"nodeInfo": {"bootID": name}, "allocatable": {"memory": "2Gi"},
@@ -206,23 +208,52 @@ class Activation(unittest.TestCase):
         data[5]["zimaboard-0"]["node"]["memory"]["availableBytes"] = 768 * MIB
         self.check(data)
 
-    def test_native_protected_pods_not_moving_candidates(self):
-        for protection in ("bare", "daemon", "critical", "pvc", "local", "single"):
-            with self.subTest(protection=protection):
-                data = fixture()
-                p = data[2][0]
-                if protection == "bare":
-                    p["metadata"]["ownerReferences"] = []
-                elif protection == "daemon":
-                    p["metadata"]["ownerReferences"][0]["kind"] = "DaemonSet"
-                elif protection == "critical":
-                    p["spec"]["priority"] = 2000000000
-                elif protection in ("pvc", "local"):
-                    p["spec"]["volumes"] = [{"persistentVolumeClaim" if protection == "pvc" else "emptyDir": {}}]
-                else:
-                    p["metadata"]["ownerReferences"][0]["uid"] = "single"
-                p["spec"]["containers"][0]["resources"].pop("limits")
-                self.check(data)
+    def test_only_qualified_pods_can_move(self):
+        p = fixture()[2][0]
+        p["metadata"]["ownerReferences"][0]["uid"] = "single"
+        self.assertTrue(release.candidate(p, set()))
+        for change in (
+            lambda p: p["metadata"].update(ownerReferences=[]),
+            lambda p: p["metadata"]["ownerReferences"][0].update(kind="DaemonSet"),
+            lambda p: p["metadata"]["ownerReferences"][0].update(kind="StatefulSet"),
+            lambda p: p["metadata"].update(namespace="kube-system"),
+            lambda p: p["spec"].update(priority=2000000000),
+            lambda p: p["spec"].update(nodeSelector={"device": "gpu"}),
+            lambda p: p["spec"].update(volumes=[{"emptyDir": {}}]),
+            lambda p: p["spec"].update(volumes=[{"hostPath": {"path": "/data"}}]),
+        ):
+            unsafe = copy.deepcopy(p)
+            change(unsafe)
+            with self.assertRaisesRegex(ValueError, "portable"):
+                release.candidate(unsafe, set())
+            unsafe["metadata"].pop("labels")
+            self.assertFalse(release.candidate(unsafe, set()))
+        p["metadata"].pop("labels")
+        self.assertFalse(release.candidate(p, set()))
+        p["metadata"]["annotations"] = {"descheduler.alpha.kubernetes.io/evict": "true"}
+        with self.assertRaisesRegex(ValueError, "forced_eviction"):
+            release.candidate(p, set())
+
+    def test_portable_claim_requires_current_qnap_binding(self):
+        p = fixture()[2][0]
+        p["spec"]["volumes"] = [{"persistentVolumeClaim": {"claimName": "data"}}]
+        claim = {"metadata": {"namespace": "fixture", "name": "data", "uid": "current"},
+                 "spec": {"volumeName": "pv", "accessModes": ["ReadWriteMany"]}, "status": {"phase": "Bound"}}
+        pv = {"metadata": {"name": "pv"}, "status": {"phase": "Bound"},
+              "spec": {"nfs": {"server": "10.1.0.2"}, "claimRef": dict(claim["metadata"])}}
+        self.assertTrue(release.candidate(p, release.portable_claims([pv], [claim])))
+        for change in (
+            lambda v, c: v["spec"].update(nfs={"server": "other"}),
+            lambda v, c: v["spec"].update(nodeAffinity={"required": {}}),
+            lambda v, c: v["spec"]["claimRef"].update(uid="old"),
+            lambda v, c: c["spec"].update(accessModes=["ReadWriteOnce"]),
+            lambda v, c: c["metadata"].update(deletionTimestamp=STAMP),
+            lambda v, c: v["status"].update(phase="Released"),
+        ):
+            volume, pvc = copy.deepcopy((pv, claim))
+            change(volume, pvc)
+            with self.assertRaisesRegex(ValueError, "unverified_portable_claim"):
+                release.candidate(p, release.portable_claims([volume], [pvc]))
 
     def test_request_and_physical_headroom_are_independent(self):
         for field in ("request", "physical"):

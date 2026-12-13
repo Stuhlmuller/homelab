@@ -2,7 +2,6 @@
 """Validate Descheduler configuration and gate activation on live capacity."""
 
 import argparse
-from collections import Counter
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -160,20 +159,44 @@ def demand(pod):
     return request, limit
 
 
-def candidate(pod, owner_counts):
+def portable_claims(volumes, claims):
+    """Match both sides of a live binding, including the UID after claim recreation."""
+    by_name = {pv["metadata"]["name"]: pv for pv in volumes}
+    result = set()
+    for claim in claims:
+        meta = claim["metadata"]
+        pv = by_name.get(claim["spec"].get("volumeName"))
+        if not pv or any(obj["metadata"].get("deletionTimestamp") or obj["status"]["phase"] != "Bound"
+                         for obj in (pv, claim)):
+            continue
+        spec = pv["spec"]
+        if (spec.get("nfs", {}).get("server") == "10.1.0.2" and not spec.get("nodeAffinity")
+                and "ReadWriteMany" in claim["spec"].get("accessModes", [])
+                and all(spec.get("claimRef", {}).get(key) == meta[key] for key in ("namespace", "name", "uid"))):
+            result.add((meta["namespace"], meta["name"]))
+    return result
+
+
+def candidate(pod, portable):
     meta, spec = pod["metadata"], pod["spec"]
     annotations = meta.get("annotations", {})
     if "descheduler.alpha.kubernetes.io/evict" in annotations:
         raise ValueError("forced_eviction_bypasses_guards")
-    owners = meta.get("ownerReferences", [])
-    if ("kubernetes.io/config.mirror" in annotations or not owners
-            or any(ref.get("kind") == "DaemonSet" for ref in owners)
-            or spec.get("priority", 0) >= 2000000000
-            or any(any(key in volume for key in ("persistentVolumeClaim", "hostPath", "emptyDir"))
-                   for volume in spec.get("volumes", []))):
+    if meta.get("labels", {}).get(POLICY["PORTABLE_LABEL"]) != "portable":
         return False
-    # Native minReplicas counts cached Pods by owner UID, including terminal Pods.
-    return len(owners) != 1 or owner_counts[owners[0]["uid"]] >= 2
+    owners = meta.get("ownerReferences", [])
+    require(len(owners) == 1 and owners[0].get("controller") is True and owners[0]["kind"] == "ReplicaSet"
+            and "kubernetes.io/config.mirror" not in annotations and spec.get("priority", 0) < 2000000000
+            and meta["namespace"] != "kube-system" and not spec.get("nodeSelector"),
+            "unsafe_portable_workload")
+    for volume in spec.get("volumes", []):
+        if "persistentVolumeClaim" in volume:
+            require((meta["namespace"], volume["persistentVolumeClaim"]["claimName"]) in portable,
+                    "unverified_portable_claim")
+        else:
+            require(set(volume) - {"name"} <= {"configMap", "secret", "projected", "downwardAPI"},
+                    "unsupported_portable_volume")
+    return True
 
 
 def check_nodes(nodes, leases, now):
@@ -195,15 +218,14 @@ def check_nodes(nodes, leases, now):
         fresh(lease[0]["spec"]["renewTime"], now, 90)
 
 
-def check(nodes, leases, pods, crons, jobs, summaries, now):
+def check(nodes, leases, pods, crons, jobs, summaries, now, portable=frozenset()):
     check_nodes(nodes, leases, now)
     live = [pod for pod in pods if pod["status"]["phase"] not in {"Succeeded", "Failed"}]
     require(all(pod["status"]["phase"] == "Running" and pod["spec"].get("nodeName") in NODES
                 and not pod["metadata"].get("deletionTimestamp")
                 and any(row.get("type") == "Ready" and row.get("status") == "True"
                         for row in pod["status"].get("conditions", [])) for pod in live), "unsettled_placement")
-    owners = Counter(ref["uid"] for pod in pods for ref in pod["metadata"].get("ownerReferences", []))
-    candidates = [(pod, demand(pod)) for pod in live if candidate(pod, owners)]
+    candidates = [(pod, demand(pod)) for pod in live if candidate(pod, portable)]
     classified = set()
     for node in nodes:
         name = node["metadata"]["name"]
@@ -339,12 +361,14 @@ def collect_live_capacity_evidence(desired_cron=None):
         crons = prospective_crons(crons, desired_cron)
     jobs = items(read_json("get", "--raw", "/apis/batch/v1/jobs?limit=0"), "Job")
     summaries = {name: read_json("get", "--raw", f"/api/v1/nodes/{name}/proxy/stats/summary") for name in sorted(NODES)}
+    volumes = items(read_json("get", "--raw", "/api/v1/persistentvolumes?limit=0"), "PersistentVolume")
+    claims = items(read_json("get", "--raw", "/api/v1/persistentvolumeclaims?limit=0"), "PersistentVolumeClaim")
     after = items(read_json("get", "--raw", "/api/v1/nodes?limit=0"), "Node")
     def identities(rows):
         return sorted((row["metadata"]["name"], row["metadata"]["uid"],
                        row["status"]["nodeInfo"]["bootID"]) for row in rows)
     require(identities(nodes) == identities(after) and time.monotonic() - started <= 60, "inventory_changed")
-    check(after, leases, pods, crons, jobs, summaries, datetime.now(timezone.utc))
+    check(after, leases, pods, crons, jobs, summaries, datetime.now(timezone.utc), portable_claims(volumes, claims))
     print("Descheduler one-eviction activation evidence passed; N-1 capacity remains unproven.")
 
 
