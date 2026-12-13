@@ -68,6 +68,20 @@ The receipt is under
 `openclaw-enterprise/platform/<sha>/<run-id>/cilium-route-preflight-<attempt>.json`
 in the application backup bucket. Inspect failed receipts privately.
 
+### First sync on acer
+
+The [AgentBox pilot](https://github.com/Stuhlmuller/homelab/issues/2451)
+owns the first manual sync of `platform-cilium`. Hold the four-node
+coexistence sync and all node migration labels. Before the pilot sync,
+verify that the Application selects the reviewed acer-only values and
+that automatic sync is disabled.
+
+Give the pilot operator the protected job URL, merged SHA and run attempt.
+Match them to the checksum-verified private receipt. A successful route
+check has `stage=cilium-route-preflight`, `phase=route-check`,
+`exitCode=0` and `verified=true`. Keep node route inventories private.
+Track the actual first sync and its live acceptance in the pilot issue.
+
 
 ## Rollout checkpoints
 
