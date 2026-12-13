@@ -9,7 +9,7 @@ Give each project a README that explains what it does and how to run and test it
 - [Deluge metrics](deluge-metrics/README.md) and [Deluge VPN](deluge-vpn/README.md)
 - [Harbor vulnerability exporter](harbor-vulnerability-exporter/README.md)
 - [Image rewrite webhook](image-rewrite/README.md)
-- [Kagent alert adapter](kagent-alert-adapter/README.md)
+- [Kagent alert adapter](kagent-alert-adapter/README.md) and [PR conflict resolver](kagent-pr-resolver/README.md)
 - [LiteLLM gateway](litellm-gateway/README.md)
 - [OpenClaw Enterprise reconciler](openclaw-enterprise/README.md)
 - [OpenClaw gateway proxy](openclaw-proxy/README.md)
