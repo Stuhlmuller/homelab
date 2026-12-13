@@ -6,6 +6,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "-10"
   labels:
     agentbox.dev/developer-boundary: pilot
+    istio.io/dataplane-mode: ambient
     pod-security.kubernetes.io/enforce: baseline
     pod-security.kubernetes.io/enforce-version: latest
     pod-security.kubernetes.io/audit: restricted
