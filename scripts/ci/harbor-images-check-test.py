@@ -11,6 +11,11 @@ from pathlib import Path
 spec = importlib.util.spec_from_file_location("check", Path(__file__).with_name("harbor-images-check.py"))
 check = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(check)
+# Manual first-account setup must still be covered by the Fleet publication scope.
+bootstrap = check.ROOT / "clusters/homelab/apps/fleet/bootstrap-job.yaml"
+manual, _ = check.declared_images(check.yaml_documents([bootstrap]))
+assert len(manual) == 1 and manual < check.rendered_fleet_images()
+
 # Private AgentBox builds are bound to one receipt and one operator manifest.
 with tempfile.TemporaryDirectory() as directory:
     real_root = check.ROOT
