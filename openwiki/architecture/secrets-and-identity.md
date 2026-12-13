@@ -633,6 +633,10 @@ gate remains disabled; these permissions are source intent, not live access.
   key, preshared key, and first IPv4 interface address, while Gluetun's native
   AirVPN provider selects the server. The profile's endpoint and server key are
   not used, avoiding custom-provider DNS resolution during sidecar recovery.
+- The kagent PR publisher uses a separate GitHub App installed only on homelab.
+  Its two SSM slots belong to the publisher in `automation`. Register and
+  verify the App with the [operator helper](../../scripts/github-app-bootstrap.py)
+  using `--app kagent-pr-resolver`. The App requests Contents write and Pull requests read.
 - kagent reads a dedicated LiteLLM caller key and PostgreSQL password from
   ExternalSecrets in `kagent`. The controller reads its database URL from a
   mounted Secret file. See the [kagent runbook](../../docs/kagent.md).
