@@ -133,7 +133,7 @@ class SourceTests(unittest.TestCase):
         shutil.copyfile(ROOT / "builds/harbor-core/prepare-source.py", recipe / "prepare-source.py")
         (recipe / "Dockerfile").write_text("fixture only\n")
         (recipe / "patches").mkdir()
-        for name in ("0001.patch", "0002.patch", "0003.patch", "0004.patch"):
+        for name in ("0001.patch", "0002.patch", "0003.patch", "0004.patch", "0005.patch"):
             (recipe / "patches" / name).write_text("fixture only\n")
         spec = importlib.util.spec_from_file_location("source", recipe / "prepare-source.py")
         self.source = importlib.util.module_from_spec(spec)
@@ -164,7 +164,7 @@ class SourceTests(unittest.TestCase):
             self.source.prepare(self.destination)
         self.assertEqual([call.args[0][:2] + [Path(call.args[0][2]).name]
                           for call in commands.call_args_list],
-                         [["git", "apply", f"{index:04}.patch"] for index in range(1, 5)])
+                         [["git", "apply", f"{index:04}.patch"] for index in range(1, 6)])
         self.assertTrue(all(call.kwargs["check"] for call in commands.call_args_list))
         self.assertEqual((self.destination / "homelab-build/original-manager.go").read_bytes(), b"original source\n")
 
