@@ -1,5 +1,6 @@
 Resolver acceptance fixture
 Expected topics:
 - Ingress
+- Backups
 - Scheduling
 End of topics.
