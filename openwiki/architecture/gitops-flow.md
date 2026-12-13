@@ -134,6 +134,11 @@ package/file Renovate exceptions and Harbor provenance checks enforce that
 boundary. The shared Application module preserves enrolled runtime overrides
 with provider computed fields. Source edits use the paused `image_update_handoff` procedure without
 copying a hash into code; see the [operator guide](../../docs/argocd-image-updater.md).
+For private Harbor proxy images, its optional reader flag is restricted to
+valid OCI paths in the `proxy-ghcr`, `proxy-quay`, or `proxy-dockerhub` project.
+It derives the matching local Secret name in the controller's `argocd`
+namespace. The secret must be delivered separately; module enrollment creates
+no credential or ExternalSecret.
 
 The [curl canary](../../clusters/homelab/apps/argocd-image-updater/canary/deployment.yaml)
 checks the resolved binary separately from controller reconciliation. It uses

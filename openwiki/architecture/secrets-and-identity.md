@@ -350,7 +350,10 @@ gate remains disabled; these permissions are source intent, not live access.
   key is committed and no runtime Secret is enabled. When provisioned, proposer
   access is limited to the proposal branch and promoter access is limited to the
   reviewed production workflow. Existing tombstone SSM paths remain separate
-  until the fresh identities and reader grants are reviewed. See
+  until the fresh identities and reader grants are reviewed. Private Harbor
+  proxy lookup derives the project-matched Secret name in `argocd` for the
+  three exact proxy projects; provisioning each project robot and ExternalSecret
+  remains a distinct prerequisite. See
   [Image Automation](../runbooks/image-automation.md) and
   [AWS SSM Secret References](../runbooks/secrets-aws-ssm.md).
 - Grafana Microsoft Entra SSO is managed through

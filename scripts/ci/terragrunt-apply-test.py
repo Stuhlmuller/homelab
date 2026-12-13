@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the actual apply shell offline; no cloud CLI is on the fixture PATH."""
 import copy
+import importlib.util
 import json
 import os
 import shutil
@@ -13,6 +14,10 @@ from pathlib import Path
 
 SOURCE = Path(__file__).parent
 FIXTURE_SHA = "f" * 40
+REGISTRATION_PLAN_SPEC = importlib.util.spec_from_file_location(
+    "argocd_registration_plan_check", SOURCE / "argocd-registration-plan-check.py")
+REGISTRATION_PLAN_CHECK = importlib.util.module_from_spec(REGISTRATION_PLAN_SPEC)
+REGISTRATION_PLAN_SPEC.loader.exec_module(REGISTRATION_PLAN_CHECK)
 OIDC_ENVIRONMENT = {
     "ARM_CLIENT_ID": "fixture", "ARM_TENANT_ID": "fixture", "ARM_USE_OIDC": "true",
     "ARM_USE_CLI": "false", "ARM_USE_MSI": "false",
@@ -739,22 +744,30 @@ class TerragruntApplyTest(unittest.TestCase):
                     self.assertNotIn(stage + ".apply", events)
 
     @staticmethod
-    def registration_transition(action="delete", app_action="update", clear=False):
+    def proxy_reader_reference(project, namespace="argocd"):
+        return ":".join(("pullsecret", f"{namespace}/harbor-{project}-pull"))
+
+    @classmethod
+    def registration_transition(cls, action="delete", app_action="update", clear=False, proxy_project=None):
         app = {"apiVersion": "argoproj.io/v1alpha1", "kind": "Application",
                "metadata": {"name": "fixture", "namespace": "argocd"},
                "spec": {"source": {"helm": {}}}}
         after = copy.deepcopy(app)
         if clear:
             after["spec"]["source"]["helm"]["parameters"] = []
+        image = {"alias": "app", "imageName": "example/app:mutable",
+                 "manifestTargets": {"helm": {"spec": "image", "name": None, "tag": None},
+                                     "kustomize": {"name": None}}}
+        if proxy_project:
+            image["imageName"] = f"harbor.stinkyboi.com/{proxy_project}/org/image:mutable"
+            image["commonUpdateSettings"] = {"pullSecret": cls.proxy_reader_reference(proxy_project)}
         updater = {"apiVersion": "argocd-image-updater.argoproj.io/v1alpha1",
                    "kind": "ImageUpdater", "metadata": app["metadata"], "spec": {
                        "writeBackConfig": {"method": "argocd"},
                        "commonUpdateSettings": {"updateStrategy": "digest", "ignoreTags": ["*"]},
                        "applicationRefs": [{"namePattern": "fixture", "useAnnotations": False,
                                             "commonUpdateSettings": None,
-                                            "images": [{"alias": "app", "imageName": "example/app:mutable",
-                                                        "manifestTargets": {"helm": {"spec": "image", "name": None, "tag": None},
-                                                                            "kustomize": {"name": None}}}]}]}}
+                                            "images": [image]}]}}
         return [{"address": "kubernetes_manifest.this", "type": "kubernetes_manifest", "mode": "managed",
                  "change": {"actions": [app_action], "before": {"manifest": app},
                             "after": {"manifest": after}}},
@@ -778,6 +791,15 @@ class TerragruntApplyTest(unittest.TestCase):
             result, events = self.run_apply(target="", existing_argocd_only="true", registration_changes=changes)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("apps.apply", events)
+        changes = self.registration_transition("create", proxy_project="proxy-ghcr")
+        changes[1]["change"]["before"] = None
+        result, events = self.run_apply(target="", existing_argocd_only="true", registration_changes=changes)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("apps.apply", events)
+        changes = self.registration_transition("delete", proxy_project="proxy-ghcr")
+        result, events = self.run_apply(target="nofx", registration_changes=changes)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("apps.apply", events)
 
     def test_native_registration_invalid_transitions_stop_before_apply(self):
         mutations = {
@@ -824,6 +846,54 @@ class TerragruntApplyTest(unittest.TestCase):
             result, events = self.run_apply(target="", existing_argocd_only="true", registration_changes=changes)
             self.assertNotEqual(result.returncode, 0)
             self.assertNotIn("apps.apply", events)
+
+    def test_proxy_reader_registration_rejects_unmatched_settings(self):
+        for project in ("proxy-dockerhub", "proxy-ghcr", "proxy-quay"):
+            other_project = next(item for item in ("proxy-dockerhub", "proxy-ghcr", "proxy-quay") if item != project)
+            mutations = {
+                "mismatched project": lambda image, other=other_project: image.update(
+                    imageName=f"harbor.stinkyboi.com/{other}/org/image:mutable"),
+                "non-proxy image": lambda image: image.update(imageName="example/app:mutable"),
+                "lookalike project": lambda image: image.update(
+                    imageName="harbor.stinkyboi.com/proxy-ghcrish/org/image:mutable"),
+                "lookalike host": lambda image: image.update(
+                    imageName="harbor.stinkyboi.com.evil/proxy-ghcr/org/image:mutable"),
+                "traversal": lambda image: image.update(
+                    imageName="harbor.stinkyboi.com/proxy-ghcr/org/../image:mutable"),
+                "dot component": lambda image: image.update(
+                    imageName="harbor.stinkyboi.com/proxy-quay/org/./image:mutable"),
+                "empty component": lambda image: image.update(
+                    imageName="harbor.stinkyboi.com/proxy-dockerhub/org//image:mutable"),
+                "wrong namespace": lambda image: image["commonUpdateSettings"].update(
+                    pullSecret=self.proxy_reader_reference(project, "monitoring")),
+                "wrong project secret": lambda image, other=other_project: image["commonUpdateSettings"].update(
+                    pullSecret=self.proxy_reader_reference(other)),
+                "wrong access type": lambda image: image["commonUpdateSettings"].update(
+                    pullSecret=self.proxy_reader_reference(project).replace("pullsecret:", "secret:")),
+                "trailing path": lambda image: image["commonUpdateSettings"].update(
+                    pullSecret=self.proxy_reader_reference(project) + "/other"),
+                "extra per-image setting": lambda image: image["commonUpdateSettings"].update(ignoreTags=[]),
+            }
+            for action in ("create", "delete"):
+                with self.subTest(project=project, action=action, name="valid"):
+                    changes = self.registration_transition(action, proxy_project=project)
+                    if action == "create":
+                        changes[1]["change"]["before"] = None
+                    REGISTRATION_PLAN_CHECK.validate(
+                        {"resource_changes": changes}, existing_only=action == "create")
+                for name, mutate in mutations.items():
+                    with self.subTest(project=project, action=action, name=name):
+                        changes = self.registration_transition(action, proxy_project=project)
+                        image_paths = ([changes[1]["change"]["before"][side]["spec"]["applicationRefs"][0]["images"][0]
+                                        for side in ("manifest", "object")] if action == "delete" else [
+                                            changes[1]["change"]["after"]["manifest"]["spec"]["applicationRefs"][0]["images"][0]])
+                        for image in image_paths:
+                            mutate(image)
+                        if action == "create":
+                            changes[1]["change"]["before"] = None
+                        with self.assertRaises(ValueError):
+                            REGISTRATION_PLAN_CHECK.validate(
+                                {"resource_changes": changes}, existing_only=action == "create")
 
     def test_application_replacement_is_rejected(self):
         result, events = self.run_apply(replacement=True)
