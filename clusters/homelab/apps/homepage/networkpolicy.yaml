@@ -8,9 +8,49 @@ spec:
     matchLabels:
       app.kubernetes.io/name: homepage
       app.kubernetes.io/instance: compass
-  policyTypes: [Ingress]
+  policyTypes: [Ingress, Egress]
   ingress:
-    # Istio AuthorizationPolicy restricts the mesh callers by service account.
-    - ports:
+    # Ambient callers preserve their pod identity on the HBONE hop.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: istio-system
+          podSelector:
+            matchLabels:
+              istio: ingressgateway
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - protocol: TCP
+          port: 15008
+    # Ambient redirects kubelet HTTP probes through this source address.
+    - from:
+        - ipBlock:
+            cidr: 169.254.7.127/32
+      ports:
         - protocol: TCP
           port: 3000
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Homepage's Kubernetes Ingress discovery uses its projected token.
+    - to:
+        - ipBlock:
+            cidr: 10.96.0.1/32
+      ports:
+        - protocol: TCP
+          port: 443
