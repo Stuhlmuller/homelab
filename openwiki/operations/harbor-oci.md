@@ -1299,8 +1299,8 @@ See the [acceptance ledger](../../docs/evidence/openclaw-enterprise-acceptance.m
 
 The [full catalog](../../scripts/config/harbor-images.json) contains digest-pinned
 Image Updater v1.3.0 and the older Kubernetes SIG Network
-`kube-network-policies` v1.1.2 source. Image Updater stays paused at zero
-replicas. The [staged enforcer](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/network-policy/README.md)
+`kube-network-policies` v1.1.2 source. The [Image Updater canary](../../docs/argocd-image-updater.md)
+uses direct Argo CD write-back. The [staged enforcer](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/network-policy/README.md)
 instead uses pinned firewall-only kube-router; its Argo Application is dormant
 and selects no node. Flannel remains the CNI and kube-proxy the service proxy.
 Cataloging an image does not activate enforcement. Activation needs published

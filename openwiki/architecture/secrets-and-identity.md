@@ -344,7 +344,8 @@ gate remains disabled; these permissions are source intent, not live access.
   `/homelab/harbor/mirror-robot-pull-password` to authenticate OCI Helm pulls
   from `harbor.stinkyboi.com/mirror/helm`. Keep it Ready before switching chart
   sources; `OnChange` rotation requires a reviewed manifest change.
-- Argo CD Image Updater is restored as a paused, zero-replica chart. The
+- [Argo CD Image Updater](../../docs/argocd-image-updater.md) runs one replica
+  with native Argo CD write-back. The
   proposer/promoter GitHub App credential lane remains unprovisioned; no private
   key is committed and no runtime Secret is enabled. When provisioned, proposer
   access is limited to the proposal branch and promoter access is limited to the

@@ -15,7 +15,16 @@ The canary tracks the Harbor mirror's curl `8.22.0` tag with the native `digest`
 strategy. Its Deployment starts from a reviewed curl `8.21.0` digest. The
 ApplicationSet ignores the generated Application's Kustomize image override so
 the controller can write the resolved digest through Argo CD. The canary runs
-one sleeping container in `automation` with inbound and outbound traffic denied.
+one sleeping container in `automation` with a deny-all NetworkPolicy. Verify
+enforcement separately from the presence of the policy.
+
+The exec probes share the container CPU quota. At 25m the canary hit its
+quota in 663 of 698 measured periods and both probes exceeded their one-second
+deadline. Allow 100m for bursts and five seconds per probe. Check the curl
+binary every ten seconds and the sleeping process every thirty seconds.
+After rollout, require a Ready Pod with an unchanged restart count for at
+least three liveness periods. Check Pod events and CPU throttling if the
+controller reports success while the Deployment stays unready.
 
 Verify the controller result, generated Application override and live image:
 
