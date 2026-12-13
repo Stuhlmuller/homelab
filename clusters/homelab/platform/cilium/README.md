@@ -66,7 +66,11 @@ the [operator procedure](../../../../docs/repo-rules.md#cilium-route-preflight)
 to provision the one-hour reader certificate. Remove it when the job finishes.
 
 Deployment Checks run before the protected job. The job rechecks `main`
-after preparing its tools and joins Tailscale with subnet route acceptance off.
+after preparing its tools. The pinned Tailscale CLI uses GitHub OIDC to join
+as an ephemeral apply runner with subnet routes and DNS disabled. The GitHub
+action adds `--accept-routes` during enrollment, which conflicts with this
+preflight's initial routing requirement. See the
+[action's enrollment arguments](https://github.com/tailscale/github-action/blob/d1b6cd204f8dceda5b3eaad7f1f767be390056cd/src/main.ts#L870-L879).
 It verifies that the scoped CI identity sees only the approved router offering
 the exact subnet, using the prefixes Tailscale uses for routing. It checks the
 same router and the host routes after enabling subnet acceptance, then reads

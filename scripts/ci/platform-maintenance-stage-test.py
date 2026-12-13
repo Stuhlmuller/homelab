@@ -155,7 +155,7 @@ class PlatformStageTests(unittest.TestCase):
             ("shared Talos credential", "secrets.CILIUM_TALOSCONFIG_B64", "secrets.OCE_TALOSCONFIG_B64"),
             ("missing source checks", "needs: preflight-checks", "needs: []"),
             ("mutable stage", "RUN_STAGE: cilium-route-preflight", "RUN_STAGE: cilium-evacuate-worker"),
-            ("wrong Tailnet identity", "tags: tag:homelab-ci-apply", "tags: tag:homelab-ci-plan"),
+            ("wrong Tailnet identity", "--advertise-tags=tag:homelab-ci-apply", "--advertise-tags=tag:homelab-ci-plan"),
             ("unscoped subnet routes", "--accept-dns=false --accept-routes=false",
              "--accept-dns=false --accept-routes=true"),
         )
@@ -168,6 +168,28 @@ class PlatformStageTests(unittest.TestCase):
                     result = subprocess.run([*command, candidate], cwd=ROOT, capture_output=True, text=True)
                     self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                     self.assertIn("Cilium route preflight requires the exact reviewed", result.stdout)
+
+    def test_cilium_join_passes_one_route_setting_to_the_client(self):
+        workflow = ROOT / ".github/workflows/cilium-migration-check.yml"
+        join = subprocess.check_output([
+            "yq", "-er", '.jobs.route-preflight.steps[] | select(.name == "Join Tailnet for Protected Route Preflight") | .run',
+            workflow,
+        ], text=True)
+        with tempfile.TemporaryDirectory() as directory:
+            trace = Path(directory) / "args"
+            env = dict(os.environ, TRACE=str(trace), TS_OIDC_CLIENT_ID="test-client",
+                       ACTIONS_ID_TOKEN_REQUEST_URL="test-url", ACTIONS_ID_TOKEN_REQUEST_TOKEN="test-token",
+                       GITHUB_RUN_ID="123", GITHUB_RUN_ATTEMPT="2")
+            subprocess.run(["bash", "-c", 'sudo() { printf "%s\\n" "$@" >"$TRACE"; }\n' + join],
+                           env=env, check=True)
+            args = trace.read_text().splitlines()
+        self.assertEqual(args[:3], ["--preserve-env=ACTIONS_ID_TOKEN_REQUEST_URL,ACTIONS_ID_TOKEN_REQUEST_TOKEN",
+                                    "/usr/local/bin/tailscale", "up"])
+        self.assertEqual([arg for arg in args if arg.startswith("--accept-routes")], ["--accept-routes=false"])
+        self.assertIn("--accept-dns=false", args)
+        self.assertIn("--client-id=test-client?preauthorized=true&ephemeral=true", args)
+        self.assertIn("--audience=https://github.com/Stuhlmuller/homelab/tailscale/apply", args)
+        self.assertNotIn("test-token", " ".join(args))
 
     def test_cilium_route_preflight_reaches_read_only_entry_before_activation(self):
         result, external = self.run_stage("cilium-route-preflight")

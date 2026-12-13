@@ -63,6 +63,10 @@ one-hour `os:reader` certificate before the production job starts. The
 helper verifies route access and publishes only the new client. Keep one
 operator responsible for the secret throughout the run.
 
+Only the Tailscale join step receives the existing `TS_OIDC_CLIENT_ID`
+as a step-local variable. The CLI uses GitHub OIDC for the apply audience
+and requests an ephemeral node with subnet routes disabled.
+
 ```bash
 nix develop --command bash scripts/platform-maintenance-credentials.sh \
   cilium-route-reader --operator-talosconfig "$HOME/.talos/config"

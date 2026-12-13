@@ -101,7 +101,27 @@ jobs:
           enable_kvm: false
 
       - name: Prepare Preflight Tools
-        run: nix develop --command true
+        run: |
+          set -euo pipefail
+          nix develop --command true
+          release=tailscale_1.102.3_amd64
+          dist="$(mktemp -d)"
+          trap 'rm -rf -- "$dist"' EXIT
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            --retry 3 --max-time 120 "https://pkgs.tailscale.com/stable/$release.tgz" -o "$dist/release.tgz"
+          printf '%s  %s\n' 36ddd9b51be57ffc2990cf76323cfa13643bfbb1b8a969f6183fa164741cdef5 "$dist/release.tgz" |
+            sha256sum --check --status
+          tar -xzf "$dist/release.tgz" -C "$dist" "$release/tailscale" "$release/tailscaled"
+          sudo install -m 0755 "$dist/$release/tailscale" "$dist/$release/tailscaled" /usr/local/bin/
+          test ! -S /run/tailscale/tailscaled.sock
+          sudo systemd-run --quiet --collect --unit=cilium-preflight-tailscaled --property=Type=exec \
+            --property=RuntimeDirectory=tailscale --property=RuntimeMaxSec=35min \
+            --property=StandardOutput=null --property=StandardError=null /usr/local/bin/tailscaled --state=mem:
+          for _ in {1..30}; do
+            [[ -S /run/tailscale/tailscaled.sock ]] && break
+            sleep 0.5
+          done
+          test -S /run/tailscale/tailscaled.sock
 
       - name: Verify Current Main Before Credentials
         run: bash scripts/ci/terragrunt-current-main.sh
@@ -116,16 +136,16 @@ jobs:
           unset-current-credentials: true
 
       - name: Join Tailnet for Protected Route Preflight
-        uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4.2.0
-        with:
-          oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
-          audience: https://github.com/Stuhlmuller/homelab/tailscale/apply
-          tags: tag:homelab-ci-apply
-          version: 1.102.3
-          sha256sum: 36ddd9b51be57ffc2990cf76323cfa13643bfbb1b8a969f6183fa164741cdef5
-          use-cache: 'false'
-          log-mode: quiet
-          args: --accept-dns=false --accept-routes=false
+        env:
+          TS_OIDC_CLIENT_ID: ${{ secrets.TS_OIDC_CLIENT_ID }}
+        run: |
+          set -euo pipefail
+          : "${ACTIONS_ID_TOKEN_REQUEST_URL:?}" "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:?}"
+          sudo --preserve-env=ACTIONS_ID_TOKEN_REQUEST_URL,ACTIONS_ID_TOKEN_REQUEST_TOKEN /usr/local/bin/tailscale up \
+            --client-id="${TS_OIDC_CLIENT_ID:?}?preauthorized=true&ephemeral=true" \
+            --audience=https://github.com/Stuhlmuller/homelab/tailscale/apply \
+            --advertise-tags=tag:homelab-ci-apply --hostname="cilium-ci-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --accept-dns=false --accept-routes=false --timeout=2m >/dev/null 2>&1
 
       - name: Scope Tailnet Routing and DNS
         run: |
@@ -159,3 +179,14 @@ jobs:
             exit 1
           fi
           echo "Protected route preflight passed; private receipt withheld."
+
+      - name: Leave Protected Preflight Tailnet
+        if: always()
+        run: |
+          set -euo pipefail
+          if sudo systemctl is-active --quiet cilium-preflight-tailscaled; then
+            result=0
+            sudo timeout 20 /usr/local/bin/tailscale logout >/dev/null 2>&1 || result=$?
+            sudo systemctl stop cilium-preflight-tailscaled
+            exit "$result"
+          fi
