@@ -19,6 +19,7 @@ inputs = {
           valueFiles = [
             "$values/clusters/homelab/platform/cilium/values-migration.yaml",
             "$values/clusters/homelab/platform/cilium/values-homelab.yaml",
+            "$values/clusters/homelab/platform/cilium/values-agentbox.yaml",
           ]
         }
       },
@@ -38,7 +39,7 @@ inputs = {
     info = [
       {
         name  = "activation"
-        value = "automatic sync disabled for staged coexistence rollout"
+        value = "manual sync only for the acer AgentBox primary network"
       }
     ]
   }

@@ -1,6 +1,93 @@
 # AgentBox Kubernetes pilot
 
-This is a staged, CLI-only pilot. Merging its foundation registers disabled Argo
+## Container-only pilot on acer
+
+The current pilot is one operator-managed AgentBox in `agentbox-pilot-a`.
+Keep `agentbox-pilot-b` closed and leave the Kata Application disabled.
+The earlier worker qualification and developer onboarding plan below is
+historical. It does not authorize another box or a VM.
+
+The [box](../clusters/homelab/apps/agentbox-foundation/acer/box.yaml) uses
+the [published build](../scripts/config/agentbox-acer.json), one CPU,
+2 GiB of memory and a 5 GiB local claim. Run the packaged supervisor
+directly with `agentbox-ctl daemon`. The provider's default bootstrap needs
+root and sudo. This operator pilot uses authenticated Kubernetes exec,
+a read-only root filesystem, no added capabilities and no service-account
+token. It has no developer credentials, external listener or relay.
+
+The initializer creates private workspace directories and maps the image's
+`vscode` account to UID and GID 10001. Only the initializer mounts the
+volume root. The supervisor sees its writable subdirectories and read-only
+account files. On each Pod sandbox creation the initializer waits for an
+operator signal. No approval file survives replacement. Keep access to
+exec, the workspace and the developer service accounts restricted to the
+operator. Re-evaluate these assumptions before granting developer access.
+
+### Bring up the operator pilot
+
+1. Verify the [scoped chain](../clusters/homelab/platform/cilium/README.md#agentbox-network-qualification),
+   route receipt, agent images, node headroom, existing Multus delegation,
+   ambient node-agent health and ordinary workload traffic. Require no
+   other Cilium rollout, no existing unrelated endpoints and no drain.
+   Use the reviewed `platform-cilium` Terragrunt unit. Check the manual
+   Application uses the pilot overlay last before syncing. One agent and
+   one operator must run on acer. Retain kube-proxy and Flannel everywhere.
+2. Verify the foundation revision, including admission, namespace enrollment,
+   quotas and both synced Harbor targets. Manually sync the dedicated
+   local-path Application. Only acer can provision a directory under
+   `/var/lib/agentbox-workspaces`. Retain the claim on shutdown.
+3. Apply the operator resources from reviewed main in the order below.
+   Use server-side dry runs first and inspect the admission policy status
+   for errors before making the attachment selectable.
+
+```sh
+net=clusters/homelab/platform/cilium
+pilot=clusters/homelab/apps/agentbox-foundation/acer
+kubectl apply --server-side -f "$net/agentbox-network-owner.yaml"
+kubectl apply --server-side -f "$net/agentbox-isolation.yaml"
+kubectl apply --server-side -f "$net/agentbox-primary.yaml"
+kubectl apply --server-side -f "$pilot/runtime.yaml"
+kubectl apply --server-side -f "$pilot/box.yaml"
+```
+
+4. Require exactly one managed endpoint. Match its owner UID, IP and Ready
+   state to the initializing Pod. Require ambient redirection, a ztunnel
+   registration for that UID, and both directions of Cilium enforcement.
+   Exercise DNS and public TLS from the initializer. Confirm private and
+   host requests cannot return data, including the API by service and node
+   address. Compare Cilium policy drop counters around the requests and
+   verify ingress denial with a controlled client. A TCP connection to the
+   local proxy alone cannot prove upstream reachability. Fail closed on
+   missing evidence. Repeat after every replacement.
+
+```sh
+ns=agentbox-pilot-a
+pod=abx-acer-653a2b45-0
+kubectl -n "$ns" get pod,cep -o wide
+kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg endpoint list
+kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg bpf metrics list
+```
+
+5. Once the checks pass for this Pod, signal its waiting initializer.
+   Check the process identity, supervisor status, workspace persistence
+   across replacement and ordinary same-node and cross-node connectivity.
+
+```sh
+kubectl -n "$ns" exec "$pod" -c initialize-data -- bash -c 'kill -USR1 1'
+kubectl -n "$ns" wait --for=condition=Ready "pod/$pod" --timeout=120s
+kubectl -n "$ns" exec "$pod" -c agent -- id
+kubectl -n "$ns" exec "$pod" -c agent -- agentbox-ctl status --json
+```
+
+Stop on failed checks. Scale the named StatefulSet to zero, check endpoint
+removal and retain the PVC. Withdraw the operator RuntimeClass and pilot
+attachment before removing policy. Keep unrelated networks intact. Do not
+remove shared CRDs, restart other workloads or modify node CNI files. Check
+normal traffic again before any further change.
+
+## Earlier developer pilot design
+
+This was a staged, CLI-only pilot. Merging its foundation registers disabled Argo
 applications; it does not install Kata, label a worker, start a box, publish an
 image, or grant a person access. Live acceptance is still required.
 

@@ -5,9 +5,10 @@
 The [container trial](../../../../scripts/ci/cilium-migration-check.py) uses a
 dedicated disposable Kind cluster. Run it with
 `nix develop --command python3 -I scripts/ci/cilium-migration-check.py` on
-a Linux host with Docker. The AgentBox overlay, primary network and policy
-in this directory are isolated test inputs. The live Application references
-only the migration and homelab values.
+a Linux host with Docker. The manual Application adds the
+AgentBox overlay last. The [operator runbook](../../../../docs/agentbox-pilot.md#container-only-pilot-on-acer)
+owns attachment, admission and verification. Keep the primary network
+and policy outside automatic sync.
 
 Multus can regenerate `00-multus.conf` ahead of the Istio chain. The
 [pilot delegate](agentbox-primary.yaml) runs Istio directly after Cilium,

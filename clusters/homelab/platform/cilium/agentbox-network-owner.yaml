@@ -1,0 +1,35 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: agentbox-network-owner
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  matchConditions:
+    - name: pilot-network-requested
+      expression: >-
+        has(object.metadata.annotations) &&
+        ['v1.multus-cni.io/default-network', 'k8s.v1.cni.cncf.io/networks'].exists(k,
+          k in object.metadata.annotations &&
+          object.metadata.annotations[k].contains('agentbox-primary'))
+  validations:
+    - expression: >-
+        request.namespace == 'agentbox-pilot-a' &&
+        object.spec.serviceAccountName == 'agentbox-runtime' &&
+        object.spec.runtimeClassName == 'agentbox-runc' &&
+        object.metadata.annotations['v1.multus-cni.io/default-network'] == 'agentbox-primary' &&
+        !('k8s.v1.cni.cncf.io/networks' in object.metadata.annotations)
+      message: Only the AgentBox pilot can select its primary network.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: agentbox-network-owner
+spec:
+  policyName: agentbox-network-owner
+  validationActions: [Deny]

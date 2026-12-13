@@ -452,7 +452,7 @@ def qualify_agentbox(kubectl, chart, flannel):
         "--timeout=30s")
     service = run(*kubectl, "get", "svc/remote-control", "-o", "jsonpath={.spec.clusterIP}")
     pilot = (*kubectl, "-n", PILOT)
-    for name in ("pilot", "replacement"):
+    for name in ("pilot", "replacement", "after-istio"):
         address = start_pilot_probe(kubectl, name)
         run(*pilot, "exec", name, "--", "/usr/bin/python3", "-c",
             "import socket; assert socket.gethostbyname('kubernetes.default.svc.cluster.local') == '10.96.0.1'")
@@ -473,6 +473,11 @@ def qualify_agentbox(kubectl, chart, flannel):
             run(*kubectl, "-n", "kube-system", "rollout", "restart", "ds/kube-multus-ds")
             run(*kubectl, "-n", "kube-system", "rollout", "status", "ds/kube-multus-ds", "--timeout=180s")
             check_primary_chain(["multus-shim"])
+        elif name == "replacement":
+            for resource in ("ds/istio-cni-node", "ds/ztunnel"):
+                run(*kubectl, "-n", "istio-system", "rollout", "restart", resource)
+                run(*kubectl, "-n", "istio-system", "rollout", "status", resource, "--timeout=180s")
+            wait_for_multus_default(CONTROL)
     run(*kubectl, "delete", "-f", str(CILIUM_DIR / "agentbox-primary.yaml"))
     endpoint(kubectl, "fresh-control", CONTROL, attachment=True)
     probe(kubectl, "fresh-control", remote, 8080)
