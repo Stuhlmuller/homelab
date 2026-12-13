@@ -717,6 +717,23 @@ inputs = {
                 self.assertEqual(destination["initial_value"], "REPLACE_ME")
                 self.assertIn(f"/homelab/octelium/{suffix}", parameters)
 
+    def test_harbor_proxy_reader_parameters_are_declared_for_external_secrets(self):
+        target = self.root / "homelab/us-west-2/shared/aws-ssm-parameters"
+        target.mkdir(parents=True, exist_ok=True)
+        source = ROOT / "IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl"
+        shutil.copyfile(source, target / "terragrunt.hcl")
+        rendered = json.loads(run("terragrunt", "--log-disable", "render", "--json",
+                                  "--write=false", "--no-color", cwd=target))
+        parameters = rendered["inputs"]["parameters"]
+        for project in ("proxy-dockerhub", "proxy-ghcr", "proxy-quay"):
+            name = f"/homelab/harbor/{project}-pull-password"
+            with self.subTest(parameter=name):
+                parameter = parameters[name]
+                self.assertTrue(parameter.get("reader_access", True))
+                self.assertEqual(parameter["generated"], {
+                    "length": 32, "special": False, "prefix": "Aa1",
+                })
+
     def test_scope_settings_follow_unit_ancestors(self):
         scope = self.root / "other"
         target = scope / "eu-west-1"

@@ -394,7 +394,7 @@ external_secret_allowed_prefixes := {
 	"agentbox-pilot-a": {"/homelab/harbor/agentbox-robot-pull-password"},
 	"agentbox-pilot-b": {"/homelab/harbor/agentbox-robot-pull-password"},
 	"mastodon": {"/homelab/mastodon/"},
-	"argocd": {"/homelab/argocd/", "/homelab/harbor/mirror-robot-pull-password"},
+	"argocd": {"/homelab/argocd/", "/homelab/harbor/mirror-robot-pull-password", "/homelab/harbor/proxy-dockerhub-pull-password", "/homelab/harbor/proxy-ghcr-pull-password", "/homelab/harbor/proxy-quay-pull-password"},
 	"automation": {"/homelab/kagent-pr-resolver/github-app/issuer-id", "/homelab/kagent-pr-resolver/github-app/private-key", "/homelab/n8n/", "/homelab/policy-bot/", "/homelab/bulldozer/github-app/", "/homelab/renovate/github-app/issuer-id", "/homelab/renovate/github-app/private-key"},
 	"cert-manager": {"/homelab/cert-manager/"},
 	"fleet": {"/homelab/fleet/"},

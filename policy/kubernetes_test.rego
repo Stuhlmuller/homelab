@@ -591,10 +591,39 @@ test_homepage_can_read_only_its_exact_harbor_ghcr_pull_password if {
 		some msg in denied
 		contains(msg, "outside its allowed application prefixes")
 	}
-	every namespace in {"ai", "argocd"} {
-		denied := deny with input as oce_secret(namespace, "/homelab/harbor/proxy-ghcr-pull-password")
+	denied := deny with input as oce_secret("ai", "/homelab/harbor/proxy-ghcr-pull-password")
+	some msg in denied
+	contains(msg, "outside its allowed application prefixes")
+}
+
+test_image_updater_can_read_only_its_exact_proxy_reader_parameters if {
+	every key in {
+		"/homelab/harbor/proxy-dockerhub-pull-password",
+		"/homelab/harbor/proxy-ghcr-pull-password",
+		"/homelab/harbor/proxy-quay-pull-password",
+	} {
+		allowed := deny with input as oce_secret("argocd", key)
+		count(allowed) == 0
+	}
+	every key in {
+		"/homelab/harbor/proxy-dockerhub-pull-password-extra",
+		"/homelab/harbor/proxy-dockerhub-pull-password/other",
+		"/homelab/harbor/robot-pull-password",
+		"/homelab/harbor/proxy-unknown-pull-password",
+	} {
+		denied := deny with input as oce_secret("argocd", key)
 		some msg in denied
 		contains(msg, "outside its allowed application prefixes")
+	}
+	every key in {
+		"/homelab/harbor/proxy-dockerhub-pull-password",
+		"/homelab/harbor/proxy-quay-pull-password",
+	} {
+		every namespace in {"monitoring", "ai", "automation"} {
+			denied := deny with input as oce_secret(namespace, key)
+			some msg in denied
+			contains(msg, "outside its allowed application prefixes")
+		}
 	}
 }
 
