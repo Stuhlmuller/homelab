@@ -471,8 +471,8 @@ def qualify_agentbox(kubectl, chart, flannel):
     run(*kubectl, "-n", PILOT, "create", "serviceaccount", "agentbox-runtime")
     run(*kubectl, "apply", "-f", str(CILIUM_DIR / "agentbox-isolation.yaml"))
     run(*kubectl, "expose", "pod/remote-control", "--port=443", "--target-port=8080")
-    run(*kubectl, "wait", "endpoints/remote-control", "--for=jsonpath={.subsets[0].addresses[0].ip}",
-        "--timeout=30s")
+    run(*kubectl, "wait", "endpoints/remote-control", "--for=create",
+        "--for=jsonpath={.subsets[0].addresses[0].ip}", "--timeout=30s")
     service = run(*kubectl, "get", "svc/remote-control", "-o", "jsonpath={.spec.clusterIP}")
     pilot = (*kubectl, "-n", PILOT)
     # Exercise the strict identity policy in its own namespace so it cannot
