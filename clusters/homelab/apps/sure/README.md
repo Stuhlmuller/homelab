@@ -4,6 +4,8 @@
 The web and Sidekiq containers share upload storage. The web entrypoint prepares
 the database before serving traffic. Dedicated PostgreSQL 18 and Redis
 instances serve this workload in the `sure` namespace.
+The startup script gives Ruby a private directory on the temporary volume for
+multipart form processing and other temporary files.
 
 ## Access and first account
 
