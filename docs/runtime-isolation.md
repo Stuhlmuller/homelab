@@ -83,11 +83,11 @@ These policies are inbound controls on selected destination workloads. They do
 not replace egress controls, and they do not make Kubernetes `NetworkPolicy`
 effective on flannel. Homepage now declares both native ingress and egress
 policy; its Cilium-specific counterpart remains outside active sources until
-the Cilium CRDs and policy reconciliation path are installed. The verified
-ambient path reaches the pod from the Traefik or Istio ingress gateway pod on
-TCP 15008. Both native policies select those exact source workloads, while
+the Cilium CRDs and policy reconciliation path are installed. The observed
+Traefik connection reaches the pod on TCP 15008. The Istio ingress gateway
+uses the same allowlisted transport. Both native policies select those exact source workloads, while
 Istio AuthorizationPolicy also enforces their service account principals.
-Homepage egress is limited to CoreDNS and Kubernetes API access. Keep new
+The egress rules allow only CoreDNS and Kubernetes API access. Keep new
 service-to-service paths out of the mesh until
 the source service account, destination selector, and rollback path are
 documented in the same change.

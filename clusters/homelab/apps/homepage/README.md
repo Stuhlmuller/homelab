@@ -41,9 +41,12 @@ HBONE; the Istio AuthorizationPolicy remains the workload-identity gate.
 After sync, verify that the Ready Homepage Pod mounts the new ConfigMap and the
 Service has a ready endpoint. Open the dashboard through the existing hostname
 and confirm the changed cards and the established Argo CD and Grafana links.
-For policy acceptance, request the existing Compass route and expect HTTP 200.
-From an unauthorized ambient workload identity, request
-`http://compass.monitoring.svc.cluster.local:8080/` and expect HTTP 403 from
-Istio; a non-mesh direct request to the Pod on TCP 3000 should be denied by the
-enforcing CNI. Repeat the authorized route check after Cilium policy activation
-to verify HBONE transport and the kubelet probe remain healthy.
+
+Verify HTTP 200 on the private Compass health route. From an unauthorized
+ambient workload, request `http://compass.monitoring.svc.cluster.local:8080/`
+with the normal Compass Host header. Require a matching rejection in the
+destination ztunnel access log. A TCP reset can occur before HTTP. A client
+timeout or an application error alone cannot prove policy enforcement.
+After Cilium activation, also match a denied direct connection on TCP 3000
+to a Cilium drop and repeat the authorized route, probe, DNS and discovery
+checks. Revert the policy change through Git if required traffic fails.
