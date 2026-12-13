@@ -50,8 +50,7 @@ Harbor and Homepage focused checks passed.
 - [ ] T006 [P] [US1] Select the pilot using `scripts/config/harbor-homepage-images.json` and [quickstart.md](quickstart.md). Prefer the current approved Homepage digest if eligible and uncached. For a cached digest, select another approved stateless workload with an authorized metadata 404. Record the pilot owner and rollback digest.
 - [ ] T007 [US1] Prepare a separate pilot PR using `clusters/homelab/apps/homepage/deployment.yaml` and `clusters/homelab/apps/homepage/kustomization.yaml`, or the selected workload's equivalents. Keep the approved digest, point to the matching project, and declare its namespace-scoped ExternalSecret and Pod pull-secret reference. Verify rendered init and
   main container routes and credential selection. Prepare a separate GitOps-managed negative pull fixture using a valid robot against a different private proxy project and an already cached reference.
-- [X] T008 [P] [US1] Add the main-only protected producer in `.github/workflows/harbor-proxy-pilot.yml` and enforce provenance on the exact PR evaluated by the required `Lint` check in `.github/workflows/lint.yml`. Validate both producing runs and artifact checksums against GitHub Actions. Bind the receipt to the
-  designated workload, route, requested and running digests, authenticated pull and Trivy report. Cover missing, forged and mismatched evidence in offline tests. Live acceptance is tracked by T016.
+- [X] T008 [P] [US1] Document manual read-only pilot acceptance, Harbor cache absence, authenticated pull evidence, platform digest correlation, and Trivy report verification in `specs/20261202-192813-scan-workload-caches/quickstart.md`. Do not add a workflow dispatch or make findings a deployment gate.
 
 ## Phase 4 · US2 · Reassess retained images (P1)
 
