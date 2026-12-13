@@ -975,6 +975,11 @@ found newer SQLite and glibc fixes. Core installs the signed Photon
 `krb5-1.20.2-17.ph5`, `sqlite-libs-3.54.1-2.ph5`, `glibc-2.43-8.ph5`, and
 `glibc-libs-2.43-8.ph5` RPMs through the same offline transaction.
 
+The [December 13 audit](https://github.com/Stuhlmuller/homelab/actions/runs/48638039182/job/151189488208)
+found newer fixes in the Go toolchain and `golang.org/x/net`. The Core
+builder uses the updated Chainguard Go image and the Distribution patch
+selects `golang.org/x/net v0.64.0` with its required module updates.
+
 Photon's rolling package index dropped OpenSSL 3.5.9-3 while its RPMs
 remained available. [PR #2265](https://github.com/Stuhlmuller/homelab/pull/2265)
 upgraded `openssl` and `openssl-libs` to signed 3.5.10-1.ph5 packages.
