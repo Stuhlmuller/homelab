@@ -1,7 +1,9 @@
 # Homelab PR conflict resolver
 
 The `pr-conflict-resolver` kagent agent proposes resolutions for textual Git
-conflicts. A single publisher in `automation` checks open
+conflicts. Each request tells the agent to return a line selection or defer.
+For independent additions at the same location, it keeps the PR lines first
+and the base lines second. A single publisher in `automation` checks open
 `Stuhlmuller/homelab` PRs on startup and every 15 minutes. It fetches the
 actual PR head and base, including a feature branch used as a stack parent.
 It reads Git objects in a temporary bare repository. PR source never runs in

@@ -34,8 +34,10 @@ CRDs until their custom resources have been removed through GitOps.
 
 ## Automatic PR conflict repair
 
-The `pr-conflict-resolver` agent uses the existing model configuration. It has
-no tools or GitHub credentials. A publisher in `automation` polls GitHub every
+The `pr-conflict-resolver` agent uses the existing model configuration.
+Its Go runtime includes a built-in question tool. The publisher requests an
+unattended answer and defers the repair if the agent asks for human input.
+Only the publisher holds GitHub credentials. It runs in `automation`, polls GitHub every
 15 minutes and sends individual public conflict hunks to the agent. The shared
 UI can query the agent. Publication is initiated by the publisher's own scan
 of open homelab PRs. See the [resolver contract and supported
