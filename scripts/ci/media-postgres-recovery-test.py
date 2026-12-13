@@ -86,7 +86,7 @@ class MediaRestoreTests(unittest.TestCase):
             'claimName': 'data-media-postgres-0', 'readOnly': True,
         })
         self.assertEqual(claims['target']['claimName'], 'media-postgres-restore-nfs41')
-        self.assertTrue(pod['automountServiceAccountToken'] is False)
+        self.assertIs(pod['automountServiceAccountToken'], False)
         restore_claim = resources[('PersistentVolumeClaim', 'media-postgres-restore-nfs41')]
         self.assertEqual(restore_claim['spec']['storageClassName'], 'qnap-nfs41-retain')
         self.assertEqual(restore_claim['spec']['resources']['requests']['storage'], '20Gi')
