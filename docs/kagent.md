@@ -32,6 +32,38 @@ LiteLLM app-identity rollout revision causes a fresh startup when that import
 changes. Roll back the workload through a reviewed Git revert. Keep shared
 CRDs until their custom resources have been removed through GitOps.
 
+## Automatic PR conflict repair
+
+The `pr-conflict-resolver` agent uses the existing model configuration. It has
+no tools or GitHub credentials. A publisher in `automation` polls GitHub every
+15 minutes and sends individual public conflict hunks to the agent. The shared
+UI can query the agent. Publication is initiated by the publisher's own scan
+of open homelab PRs. See the [resolver contract and supported
+conflicts](../projects/kagent-pr-resolver/README.md).
+
+Before enabling the publisher, apply the reviewed shared SSM parameters using
+the [private saved-plan procedure](ci-cd.md). From a clean checkout at the
+reviewed `main` revision, run the operator helper with an existing SSO profile:
+
+```sh
+revision="$(git rev-parse HEAD)"
+python3 -I scripts/github-app-bootstrap.py --app kagent-pr-resolver \
+  --profile default --expected-sha "$revision" create
+```
+
+Open the loopback registration page. Install the private App on **only
+Stuhlmuller/homelab**. It needs Contents write and Pull requests read.
+Repeat the command with `verify` in place of `create`. The helper writes
+the private key directly to SSM. External Secrets mounts it only in the
+publisher. A partial first transfer can use `resume --app-id <public-id>`.
+
+Check `kubectl -n kagent get agent pr-conflict-resolver` and
+`kubectl -n automation logs deploy/kagent-pr-publisher`. A successful
+repair logs the PR number and verified commit. Check the PR head on GitHub,
+its signature, mergeability and the checks on that head. Use `delivery/hold`
+to pause an individual PR. Set publisher replicas to zero through GitOps to
+pause all publication. Revoke the App installation to withdraw write access.
+
 ## Argo CD health alert triage
 
 The private alert adapter accepts the Alertmanager ServiceAccount's ambient
