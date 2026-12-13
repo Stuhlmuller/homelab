@@ -1054,6 +1054,12 @@ short-lived pull credential refreshed by External Secrets. Kubernetes can
 schedule Core on an amd64 worker when a worker is unavailable.
 [Signed Core publication](https://github.com/Stuhlmuller/homelab/actions/runs/46864007892).
 
+The December 13 Core image carries the Photon fixes from #2405 and the Go
+fixes from #2398. The protected ECR publication passed the zero-match audit,
+full image download, and signature verification. A cold pull on
+`zimaboard-1` verified the published digest before the GitOps cutover.
+[December 13 publication](https://github.com/Stuhlmuller/homelab/actions/runs/49155421579).
+
 The [ECR reader](../../clusters/homelab/apps/harbor/core-bootstrap-pull.yaml)
 declares the API's `Retain` deletion policy and its default conversion,
 decoding, and metadata behavior on both SSM references. The Harbor render
