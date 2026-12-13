@@ -1,6 +1,7 @@
 """Exercise the probe shipped in the QNAP canary ConfigMap."""
 
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -141,14 +142,34 @@ class QnapProbe(unittest.TestCase):
     def test_interrupted_transaction_recovers_after_peer_lock(self):
         with tempfile.TemporaryDirectory() as directory:
             receipt = Path(directory) / self.hour
-            code = self.script + "\nwrite_probe(Path(argv[1]), b'fixture')"
-            with subprocess.Popen([sys.executable, "-I", "-c",
-                                   "__name__ = 'fixture'\n" + code, str(receipt)]) as writer:
+            code = self.script.replace(
+                'path = Path("/probe") / hour', f"path = Path({directory!r}) / hour"
+            ).replace(
+                'hour = datetime.now(timezone.utc).strftime("%Y%m%d%H")',
+                f"hour = {self.hour!r}",
+            ).replace(
+                'verify_mount_contract(Path("/probe"), args.expected_nfs_version)', "pass"
+            ).replace(
+                "verify_private_directory(path.parent)", "pass"
+            )
+            with subprocess.Popen(
+                [sys.executable, "-I", "-c", "__name__ = '__main__'\n" + code,
+                 "write", "--expected-nfs-version", "4.1"],
+                env={**os.environ, "NODE_NAME": self.writer},
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            ) as writer:
                 try:
                     self.wait_for(receipt, timeout=5)
                     self.verify_lock(receipt, timeout=5)
                     self.assertEqual(writer.wait(timeout=5), 0)
                     self.assertEqual(list(Path(directory).iterdir()), [receipt])
+                    stdout, stderr = writer.communicate(timeout=5)
+                    self.assertEqual(stderr, "")
+                    self.assertIn("Verified effective NFS 4.1 hard mount with remote locking", stdout)
+                    self.assertIn(
+                        f"Verified private QNAP directory creation, ownership, sync and rename on {self.writer}",
+                        stdout,
+                    )
                 finally:
                     if writer.poll() is None:
                         writer.kill()
