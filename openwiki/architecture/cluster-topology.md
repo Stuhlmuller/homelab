@@ -407,6 +407,8 @@ assigns the initial manual Cilium sync to the acer AgentBox pilot after the
 protected route check. The four-node rollout stays on hold. The protected
 runner uses native Tailscale OIDC enrollment so subnet routes stay disabled
 until the preflight verifies the publishing peer.
+The runner reapplies the tailnet-only DNS suffix after it accepts the subnet
+and checks the Kubernetes API name through the link and the host resolver.
 
 The protected Cilium run on December 3 stopped at `tailnet-subnet-peer`.
 The approved subnet router was online, but the CI runner received no primary
