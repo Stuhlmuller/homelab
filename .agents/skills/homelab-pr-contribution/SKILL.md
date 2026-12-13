@@ -13,8 +13,7 @@ in the repository: `clusters/homelab/` for runtime resources, `IaC/` and
 `IaC/homelab/us-west-2/apps/<app>/terragrunt.stack.hcl` for registration, `IaC/terragrunt-catalog/modules/` for typed
 infrastructure, and `clusters/homelab/talos/` for published Talos patches.
 Edit the source templates for generated `IaC/homelab/us-west-2/shared/` units.
-Put new custom application and service source and tests under
-[`projects/<project-name>/`](../../../projects/README.md).
+For custom source and tests, follow the [repository ownership rules](../../../AGENTS.md#expected-ownership).
 For authorized live work, follow the
 [operating policy](../../../AGENTS.md#main-defines-desired-state).
 
