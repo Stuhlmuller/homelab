@@ -9,3 +9,28 @@ spec:
     matchLabels:
       app.kubernetes.io/name: image-updater-canary
   policyTypes: [Ingress, Egress]
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: image-updater-canary
+  namespace: automation
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: image-updater-canary
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: image-updater-canary
+  namespace: automation
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: image-updater-canary
+  # The canary has no network clients. Its probes run inside the container.
+  action: ALLOW
+  rules: []

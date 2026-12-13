@@ -15,8 +15,25 @@ The canary tracks the Harbor mirror's curl `8.22.0` tag with the native `digest`
 strategy. Its Deployment starts from a reviewed curl `8.21.0` digest. The
 ApplicationSet ignores the generated Application's Kustomize image override so
 the controller can write the resolved digest through Argo CD. The canary runs
-one sleeping container in `automation` with a deny-all NetworkPolicy. Verify
-enforcement separately from the presence of the policy.
+one sleeping container in `automation` with a dedicated service account and
+no mounted API token. Only the controller and kubelet need registry access.
+There are no allowed application connections, including DNS. The
+[workload policies](../clusters/homelab/apps/argocd-image-updater/canary/networkpolicy.yaml)
+require strict ambient mTLS, allow no inbound callers and select both
+directions for Kubernetes network isolation. Istio alone cannot establish
+egress isolation. Require Cilium policy verdicts before claiming enforcement.
+
+Check the Pod annotation for `enabled`, the service account and the policy
+status. A failed connection to a sleeping container proves nothing about
+ingress. Check a listening target in the disposable network trial. If mesh
+enrollment fails, revert this workload change and verify the prior Pod and
+image override. Leave the namespace and other workloads unchanged.
+
+```sh
+kubectl -n automation get pods -l app.kubernetes.io/name=image-updater-canary \
+  -o jsonpath='{range .items[*]}{.metadata.annotations.ambient\.istio\.io/redirection}{" "}{.spec.serviceAccountName}{"\n"}{end}'
+kubectl -n automation get authorizationpolicy image-updater-canary -o yaml
+```
 
 The exec probes share the container CPU quota. At 25m the canary hit its
 quota in 663 of 698 measured periods and both probes exceeded their one-second
