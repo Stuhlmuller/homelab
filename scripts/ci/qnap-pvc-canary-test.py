@@ -141,20 +141,26 @@ class QnapProbe(unittest.TestCase):
 
     def test_interrupted_transaction_recovers_after_peer_lock(self):
         with tempfile.TemporaryDirectory() as directory:
-            receipt = Path(directory) / self.hour
+            # Model the mounted share and guest mapping while executing both
+            # production preflights and the abrupt exit in a separate process.
+            volume = Path(directory) / "volume"
+            volume.mkdir()
+            mounts = Path(directory) / "mounts"
+            target = str(volume.absolute()).replace(" ", "\\040")
+            mounts.write_text(f"nas:/test {target} nfs4 rw,vers=4.1,hard,local_lock=none 0 0\n")
+            receipt = volume / self.hour
             code = self.script.replace(
-                'path = Path("/probe") / hour', f"path = Path({directory!r}) / hour"
+                'Path("/probe")', f"Path({str(volume)!r})"
+            ).replace(
+                'Path("/proc/mounts")', f"Path({str(mounts)!r})"
+            ).replace(
+                'GUEST = (65534, 65534)', 'GUEST = (os.getuid(), os.getgid())'
             ).replace(
                 'hour = datetime.now(timezone.utc).strftime("%Y%m%d%H")',
                 f"hour = {self.hour!r}",
-            ).replace(
-                'verify_mount_contract(Path("/probe"), args.expected_nfs_version)', "pass"
-            ).replace(
-                "verify_private_directory(path.parent)", "pass"
             )
             with subprocess.Popen(
-                [sys.executable, "-I", "-c", "__name__ = '__main__'\n" + code,
-                 "write", "--expected-nfs-version", "4.1"],
+                [sys.executable, "-I", "-c", code, *self.writer_command[2:]],
                 env={**os.environ, "NODE_NAME": self.writer},
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
             ) as writer:
@@ -162,7 +168,7 @@ class QnapProbe(unittest.TestCase):
                     self.wait_for(receipt, timeout=5)
                     self.verify_lock(receipt, timeout=5)
                     self.assertEqual(writer.wait(timeout=5), 0)
-                    self.assertEqual(list(Path(directory).iterdir()), [receipt])
+                    self.assertEqual(list(volume.iterdir()), [receipt])
                     stdout, stderr = writer.communicate(timeout=5)
                     self.assertEqual(stderr, "")
                     self.assertIn("Verified effective NFS 4.1 hard mount with remote locking", stdout)
