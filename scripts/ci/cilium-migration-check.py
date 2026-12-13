@@ -316,17 +316,157 @@ def report_cilium_working_set():
     for node, name in sorted(required - recorded):
         print(f"{node} {name}: working-set sample unavailable", flush=True)
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--egress", action="store_true", help="test native Cilium default-deny policy")
-    args = parser.parse_args()
+
+PILOT = "agentbox-pilot-a"
+CILIUM_DIR = ROOT / "clusters/homelab/platform/cilium"
+ISTIO_CHARTS = {
+    "base": "4b3069a8f68224a385725fb9c64b47282ff62eefdd306229258000f6f04fceb6",
+    "istiod": "560adf601edaf0682a8126a6c54eafc2636878bf452a113d83f50b78230a1174",
+    "cni": "fa60f8b5e80ee72c48ea72f2a0b63f9ed1b82fdffc57d1c59241bbbcba2b9f0a",
+    "ztunnel": "6573f2645e87d5161ea5bc143c3ff9782dd392fd74b5f5e39326a05d81f174d1",
+}
+
+
+def install_ambient(kubectl, directory):
+    run(*kubectl, "create", "namespace", "istio-system")
+    stack = (ROOT / "IaC/homelab/us-west-2/apps/istio/stack.hcl").read_text()
+    for name, digest in ISTIO_CHARTS.items():
+        archive = directory / f"{name}.tgz"
+        url = f"https://blob.istio.io/istio-release/charts/{name}-1.27.3.tgz"
+        run("curl", "-fsSL", "--retry", "2", url, "-o", str(archive))
+        if hashlib.sha256(archive.read_bytes()).hexdigest() != digest:
+            raise ValueError(f"Unexpected {name} chart hash")
+        settings = []
+        if name != "base":
+            component = {"istiod": "pilot", "cni": "install-cni", "ztunnel": "ztunnel"}[name]
+            image = re.search(rf'docker.io/istio/{component}:1\.27\.3-distroless@sha256:[0-9a-f]{{64}}', stack)
+            if not image:
+                raise ValueError(f"Missing reviewed {component} image")
+            key = "pilot.image" if name == "istiod" else "image"
+            settings.extend(["--set-string", f"{key}={image.group()}"])
+        if name == "ztunnel":
+            settings.extend(["--set-string", "env.IPV6_ENABLED=false"])
+        render = run("helm", "template", name, str(archive), "-n", "istio-system",
+                     "--skip-schema-validation", "-f", str(ROOT / "clusters/homelab/apps/istio/values.yaml"),
+                     *settings)
+        run(*kubectl, "-n", "istio-system", "apply", "--server-side", "-f", "-", input=render)
+        if name == "base":
+            run(*kubectl, "wait", "crd/authorizationpolicies.security.istio.io",
+                "--for=condition=Established", "--timeout=60s")
+        else:
+            resource = {"istiod": "deploy/istiod", "cni": "ds/istio-cni-node", "ztunnel": "ds/ztunnel"}[name]
+            run(*kubectl, "-n", "istio-system", "rollout", "status", resource, "--timeout=180s")
+
+
+def check_primary_chain():
+    deadline = time.monotonic() + 45
+    while time.monotonic() < deadline:
+        runtime = json.loads(run("docker", "exec", CONTROL, "crictl", "info", timeout=10))
+        for network in runtime.get("cniconfig", {}).get("Networks") or []:
+            if network["IFName"] == "eth0":
+                types = [plugin["Network"]["type"] for plugin in network["Config"]["Plugins"]]
+                if types == ["multus-shim", "istio-cni"]:
+                    return
+        time.sleep(1)
+    raise RuntimeError("containerd did not load Multus followed by Istio")
+
+
+def start_pilot_probe(kubectl, name):
+    apply(kubectl, {
+        "apiVersion": "v1", "kind": "Pod",
+        "metadata": {"namespace": PILOT, "name": name,
+                     "annotations": {"v1.multus-cni.io/default-network": "agentbox-primary"}},
+        "spec": {
+            "nodeName": CONTROL, "automountServiceAccountToken": False,
+            "containers": [{
+                "name": "client", "image": PYTHON,
+                "command": ["/usr/bin/python3", "-m", "http.server", "8080"],
+                "securityContext": {"allowPrivilegeEscalation": False, "capabilities": {"drop": ["ALL"]}},
+            }],
+        },
+    })
+    pilot = (*kubectl, "-n", PILOT)
+    run(*pilot, "wait", f"pod/{name}", "--for=condition=Ready", "--timeout=150s")
+    pod = json.loads(run(*pilot, "get", f"pod/{name}", "-o", "json"))
+    if pod["metadata"]["annotations"].get("ambient.istio.io/redirection") != "enabled":
+        raise AssertionError("pilot lacks ambient redirection")
+    cep = json.loads(run(*pilot, "get", f"ciliumendpoint/{name}", "-o", "json"))
+    if (cep["status"]["state"] != "ready" or
+            not any(o["uid"] == pod["metadata"]["uid"] for o in cep["metadata"]["ownerReferences"])):
+        raise AssertionError("missing Ready Cilium endpoint for the pilot Pod UID")
+    return pod["status"]["podIP"]
+
+
+def require_blocked(kubectl, pod, address, port):
+    run(*kubectl, "exec", pod, "--", "/usr/bin/python3", "-c",
+        "import socket,sys\n"
+        "try: socket.create_connection((sys.argv[1],int(sys.argv[2])),timeout=3).close()\n"
+        "except (TimeoutError, ConnectionResetError): sys.exit(0)\n"
+        "sys.exit('unexpectedly reached a blocked destination')", str(address), str(port), timeout=20)
+
+
+def qualify_agentbox(kubectl, chart, flannel):
+    run(*kubectl, "apply", "-f", str(flannel))
+    run(*kubectl, "-n", "kube-flannel", "rollout", "status", "ds/kube-flannel-ds", "--timeout=180s")
+    run(*kubectl, "wait", "--for=condition=Ready", "nodes", "--all", "--timeout=180s")
+    install_multus(kubectl)
+    wait_for_multus_default(CONTROL)
+    wait_for_multus_default(WORKER)
+    same_node = endpoint(kubectl, "local-control", CONTROL)
+    remote = endpoint(kubectl, "remote-control", WORKER, attachment=True)
+    probe(kubectl, "local-control", remote, 8080)
+    probe(kubectl, "remote-control", same_node, 8080)
+    install_ambient(kubectl, chart.parent)
+    # Test the priority handoff using the actual installed ambient plugin configuration.
+    chain = "/etc/cni/net.d/00-multus.conflist"
+    preferred = "/etc/cni/net.d/00-multus-ambient.conflist"
+    config = json.loads(run("docker", "exec", CONTROL, "cat", chain))
+    if [item["type"] for item in config["plugins"]] != ["multus-shim", "istio-cni"]:
+        raise AssertionError("unexpected installer-generated CNI chain")
+    run("docker", "exec", CONTROL, "cp", chain, preferred + ".tmp")
+    run("docker", "exec", CONTROL, "mv", preferred + ".tmp", preferred)
+    check_primary_chain()
+    install_cilium(kubectl, chart, "-f", str(CILIUM_DIR / "values-agentbox.yaml"),
+                   "--set-string", f"nodeSelector.kubernetes\\.io/hostname={CONTROL}",
+                   "--set-string", f"operator.nodeSelector.kubernetes\\.io/hostname={CONTROL}")
+    run(*kubectl, "wait", "crd/ciliumnetworkpolicies.cilium.io", "--for=condition=Established", "--timeout=60s")
+    run(*kubectl, "apply", "-f", str(CILIUM_DIR / "agentbox-primary.yaml"))
+    run(*kubectl, "create", "namespace", PILOT)
+    run(*kubectl, "label", "namespace", PILOT, "istio.io/dataplane-mode=ambient")
+    run(*kubectl, "apply", "-f", str(CILIUM_DIR / "agentbox-isolation.yaml"))
+    run(*kubectl, "expose", "pod/remote-control", "--port=443", "--target-port=8080")
+    service = run(*kubectl, "get", "svc/remote-control", "-o", "jsonpath={.spec.clusterIP}")
+    pilot = (*kubectl, "-n", PILOT)
+    for name in ("pilot", "replacement"):
+        address = start_pilot_probe(kubectl, name)
+        run(*pilot, "exec", name, "--", "/usr/bin/python3", "-c",
+            "import socket; assert socket.gethostbyname('kubernetes.default.svc.cluster.local') == '10.96.0.1'")
+        probe(kubectl, "local-control", service, 443)
+        probe(kubectl, "remote-control", same_node, 8080)
+        require_blocked(pilot, name, same_node, 8080)
+        require_blocked(pilot, name, remote, 8080)
+        require_blocked(pilot, name, service, 443)
+        require_blocked(kubectl, "remote-control", address, 8080)
+        run(*kubectl, "-n", "kube-system", "exec", "ds/cilium", "-c", "cilium-agent", "--",
+            "cilium-dbg", "endpoint", "list")
+        run(*pilot, "delete", f"pod/{name}", "--wait=true", "--timeout=90s")
+        if name == "pilot":
+            run(*kubectl, "-n", "kube-system", "rollout", "restart", "ds/kube-multus-ds")
+            run(*kubectl, "-n", "kube-system", "rollout", "status", "ds/kube-multus-ds", "--timeout=180s")
+            check_primary_chain()
+    endpoint(kubectl, "fresh-control", CONTROL, attachment=True)
+    probe(kubectl, "fresh-control", remote, 8080)
+    print("AgentBox trial passed scoped attachment, ambient enrollment, DNS and traffic controls", flush=True)
+
+
+def run_trial(trial):
     if CLUSTER in run("kind", "get", "clusters").splitlines():
         raise RuntimeError("Refusing to reuse an existing Kind cluster")
     with tempfile.TemporaryDirectory(prefix=CLUSTER + "-") as directory:
         path = Path(directory)
         config, kubeconfig = path / "kind.json", path / "kubeconfig"
         flannel, chart = path / "flannel.yaml", path / "cilium.tgz"
-        if not args.egress:
+        if trial != "egress":
             download(FLANNEL, flannel, "2242ee218f3c3e724e4efe5f31826a3e38cfdabf334de41aee2b12b48fd4818d")
         download(CHART, chart, "0c7592eb75179ecf46dd3ec22145916f0164c4401214ea15afb5b230b1d11a21")
         config.write_text(json.dumps({
@@ -340,12 +480,16 @@ def main():
         try:
             run("kind", "create", "cluster", "--name", CLUSTER, "--config", str(config),
                 "--image", NODE, "--kubeconfig", str(kubeconfig), timeout=420)
-            if args.egress:
+            if trial == "egress":
                 qualify_egress(kubectl, chart)
             else:
                 install_flannel_plugins(path)
-                qualify(kubectl, chart, flannel)
-            report_cilium_working_set()
+                if trial == "agentbox":
+                    qualify_agentbox(kubectl, chart, flannel)
+                else:
+                    qualify(kubectl, chart, flannel)
+            if trial != "agentbox":
+                report_cilium_working_set()
         except Exception:
             if kubeconfig.exists():
                 for args in (
@@ -355,6 +499,8 @@ def main():
                      "-c", "kube-flannel", "--prefix", "--tail=80"),
                     ("-n", "kube-system", "logs", "-l", "name=multus",
                      "-c", "kube-multus", "--prefix", "--tail=80"),
+                    ("-n", "istio-system", "logs", "-l", "k8s-app=istio-cni-node",
+                     "--prefix", "--tail=20"),
                     ("-n", "kube-system", "logs", "-l", "k8s-app=cilium",
                      "-c", "cilium-agent", "--prefix", "--tail=80"),
                 ):
@@ -363,6 +509,17 @@ def main():
             raise
         finally:
             run("kind", "delete", "cluster", "--name", CLUSTER, "--kubeconfig", str(kubeconfig))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--egress", action="store_true", help="test native Cilium default-deny policy")
+    args = parser.parse_args()
+    if args.egress:
+        run_trial("egress")
+    else:
+        run_trial("coexistence")
+        run_trial("agentbox")
 
 
 if __name__ == "__main__":

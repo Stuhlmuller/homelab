@@ -1,0 +1,17 @@
+apiVersion: k8s.cni.cncf.io/v1
+kind: NetworkAttachmentDefinition
+metadata:
+  name: agentbox-primary
+  namespace: kube-system
+spec:
+  # Preserve the Flannel network name so host-local shares its address leases.
+  config: |
+    {
+      "name": "cbr0",
+      "cniVersion": "1.0.0",
+      "plugins": [
+        {"type": "flannel", "delegate": {"hairpinMode": true, "isDefaultGateway": true}},
+        {"type": "portmap", "capabilities": {"portMappings": true}},
+        {"type": "cilium-cni", "chaining-mode": "generic-veth"}
+      ]
+    }
