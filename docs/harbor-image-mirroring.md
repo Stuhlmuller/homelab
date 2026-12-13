@@ -41,14 +41,22 @@ Security Overview dashboard also shows scannable platform images without a
 successful report. A stale or failed scrape is visible separately from an
 empty project. [Harbor Configure Proxy Cache](https://goharbor.io/docs/main/administration/configure-proxy-cache/)
 
-For the Homepage pilot, apply the generated SSM credentials and verify Harbor
-bootstrap before applying the workload route. Verify the exact digest is
-absent using the artifact metadata API before the rollout. A previously
-cached image requires a different approved pilot reference. Use the
+The Homepage Deployment uses the GHCR proxy project path and the existing
+approved v2.8.0 digest, with `imagePullPolicy: Always` so each Pod start
+requests the digest through Harbor using the project pull credential. Before
+accepting the pilot, verify the generated SSM credential and Harbor bootstrap,
+then verify the exact digest is absent using the artifact metadata API. A
+previously cached image requires a different approved pilot reference. Use the
 [pilot quickstart](../specs/20261202-192813-scan-workload-caches/quickstart.md)
-to correlate the authenticated pull with Trivy. To roll back, restore the
-reviewed prepublished Homepage image reference through GitOps, then remove its
-proxy pull Secret once its Pods no longer use it.
+to correlate the authenticated pull with Trivy. To roll back, point the
+Deployment to `harbor.stinkyboi.com/mirror/ghcr.io/gethomepage/homepage` at the
+same digest. Once the old Pods no longer use the proxy credential, remove the
+`homepage-harbor-pull` imagePullSecret and ExternalSecret from the Kustomize
+resources. Since the ExternalSecret uses `deletionPolicy: Retain`, remove the
+retained target Secret through the authorized cleanup path after its consumers
+are gone. The monitoring policy allows only the exact GHCR parameter for this
+Secret and tests that suffixes, sibling proxy credentials, and other
+namespaces remain denied.
 Pilot acceptance is a manual, read-only operator procedure documented in the [pilot quickstart](../specs/20261202-192813-scan-workload-caches/quickstart.md). It records cache absence, the authenticated Harbor pull, runtime platform digest and Trivy report. Vulnerability findings remain monitoring data and never block a merge or rollout.
 
 
