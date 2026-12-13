@@ -435,6 +435,18 @@ test_argocd_can_read_only_harbor_pull_robot_password if {
 	contains(msg, "outside its allowed application prefixes")
 }
 
+test_agentbox_pilots_can_read_only_their_exact_project_pull_password if {
+	every namespace in {"agentbox-pilot-a", "agentbox-pilot-b"} {
+		allowed := deny with input as oce_secret(namespace, "/homelab/harbor/agentbox-robot-pull-password")
+		count(allowed) == 0
+		every key in {"/homelab/harbor/agentbox-robot-push-password", "/homelab/harbor/robot-pull-password", "/homelab/harbor/robot-push-password", "/homelab/harbor/agentbox-robot-pull-password/other", "/homelab/harbor/agentbox-robot-pull-password-extra"} {
+			denied := deny with input as oce_secret(namespace, key)
+			some msg in denied
+			contains(msg, "outside its allowed application prefixes")
+		}
+	}
+}
+
 test_rejects_mastodon_reading_another_workload_secret if {
 	violations := deny with input as mastodon_secret("/homelab/fleet/mysql-root-password")
 	some msg in violations
@@ -538,6 +550,19 @@ test_immich_database_secrets_are_exact_and_namespace_scoped if {
 		contains(namespace_msg, "outside its allowed application prefixes")
 	}
 	wrong_key := deny with input as oce_secret("immich", "/homelab/immich/postgres-app-password-extra")
+	some key_msg in wrong_key
+	contains(key_msg, "outside its allowed application prefixes")
+}
+
+test_sure_secrets_are_exact_and_namespace_scoped if {
+	every key in {"/homelab/sure/postgres-admin-password", "/homelab/sure/postgres-app-password", "/homelab/sure/secret-key-base"} {
+		allowed := deny with input as oce_secret("sure", key)
+		count(allowed) == 0
+		wrong_namespace := deny with input as oce_secret("ai", key)
+		some namespace_msg in wrong_namespace
+		contains(namespace_msg, "outside its allowed application prefixes")
+	}
+	wrong_key := deny with input as oce_secret("sure", "/homelab/sure/postgres-app-password-extra")
 	some key_msg in wrong_key
 	contains(key_msg, "outside its allowed application prefixes")
 }

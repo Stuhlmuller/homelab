@@ -153,8 +153,8 @@ class PlatformStageTests(unittest.TestCase):
             ("missing source checks", "needs: preflight-checks", "needs: []"),
             ("mutable stage", "RUN_STAGE: cilium-route-preflight", "RUN_STAGE: cilium-evacuate-worker"),
             ("wrong Tailnet identity", "tags: tag:homelab-ci-apply", "tags: tag:homelab-ci-plan"),
-            ("unscoped subnet routes", "sudo tailscale set --accept-routes=false",
-             "sudo tailscale set --accept-routes=true"),
+            ("unscoped subnet routes", "--accept-dns=false --accept-routes=false",
+             "--accept-dns=false --accept-routes=true"),
         )
         with tempfile.TemporaryDirectory() as directory:
             candidate = Path(directory) / workflow.name
@@ -357,7 +357,12 @@ sudo() {
   case "$1" in
     status) cat "$RUNNER_TEMP/status.json";;
     ping) [[ "$3" == --c=1 && "$5" == 100.64.0.44 && "$PING_RESULT" == success ]];;
-    set) [[ "$2" == --accept-routes=true ]];;
+    set)
+      echo "$2" >>"$RUNNER_TEMP/trace"
+      if [[ "$2" == --accept-routes=true && -f "$RUNNER_TEMP/updated.json" ]]; then
+        cp "$RUNNER_TEMP/updated.json" "$RUNNER_TEMP/status.json"
+      fi
+      ;;
     *) return 93;;
   esac
 }
@@ -369,9 +374,22 @@ ip() {
 enable_cilium_gateway_route
 """
         expected_peer = {"Online": True, "DNSName": "homelab-exit-node.tail67beb.ts.net.",
-                         "Tags": ["tag:k8s"], "PrimaryRoutes": ["10.1.0.0/24"], "TailscaleIPs": ["100.64.0.44"]}
+                         "Tags": ["tag:k8s"], "PrimaryRoutes": ["10.1.0.0/24"],
+                         "AllowedIPs": ["100.64.0.44/32", "10.1.0.0/24", "0.0.0.0/0", "::/0"],
+                         "TailscaleIPs": ["100.64.0.44"]}
+        competing_peer = {"Online": True, "DNSName": "other", "Tags": ["tag:k8s"],
+                          "PrimaryRoutes": [], "AllowedIPs": ["100.64.0.45/32", "10.1.0.199/32"],
+                          "TailscaleIPs": ["100.64.0.45"]}
         for name, peers, tag, ping, device, expected in (
                 ("valid", [expected_peer], "tag:homelab-ci-apply", "success", "tailscale0", True),
+                ("no primary metadata", [dict(expected_peer, PrimaryRoutes=[])],
+                 "tag:homelab-ci-apply", "success", "tailscale0", True),
+                ("missing allowed route", [dict(expected_peer, PrimaryRoutes=[], AllowedIPs=["100.64.0.44/32"])],
+                 "tag:homelab-ci-apply", "success", "tailscale0", False),
+                ("competing host route", [expected_peer, competing_peer], "tag:homelab-ci-apply",
+                 "success", "tailscale0", False),
+                ("competing route after enable", [expected_peer], "tag:homelab-ci-apply",
+                 "success", "tailscale0", False),
                 ("missing router", [], "tag:homelab-ci-apply", "success", "tailscale0", False),
                 ("two routers", [expected_peer, expected_peer], "tag:homelab-ci-apply", "success", "tailscale0", False),
                 ("wider route", [dict(expected_peer, PrimaryRoutes=["10.0.0.0/8"])], "tag:homelab-ci-apply", "success", "tailscale0", False),
@@ -387,20 +405,34 @@ enable_cilium_gateway_route
                 status = {"BackendState": "Running", "Self": {"Tags": [tag]},
                           "Peer": {str(i): peer for i, peer in enumerate(peers)}}
                 (Path(tmp) / "status.json").write_text(json.dumps(status))
+                if name == "competing route after enable":
+                    status["Peer"]["1"] = competing_peer
+                    (Path(tmp) / "updated.json").write_text(json.dumps(status))
                 result = subprocess.run(["bash", "-c", helper + "\n" + fixture, "test", tmp, str(CONFIG)],
                                         env=dict(os.environ, PING_RESULT=ping, DEVICE=device),
                                         capture_output=True, text=True, timeout=15, check=False)
                 self.assertEqual(result.returncode == 0, expected, result.stderr)
                 trace = (Path(tmp) / "trace").read_text().splitlines()
                 if expected:
-                    self.assertEqual(trace, ["status", "ping", "set", "route 10.1.0.199", "route 10.1.0.200",
+                    self.assertEqual(trace, ["status", "ping", "set", "--accept-routes=true", "status",
+                                             "route 10.1.0.199", "route 10.1.0.200",
                                              "route 10.1.0.201", "route 10.1.0.202"])
-                elif name != "wrong device":
+                elif name in {"wrong device", "competing route after enable"}:
+                    self.assertEqual(trace[-2:], ["set", "--accept-routes=false"])
+                    if name == "competing route after enable":
+                        self.assertNotIn("route 10.1.0.199", trace)
+                else:
                     self.assertNotIn("set", trace)
                 diagnostic = Path(tmp) / "cilium-route-check.log"
                 if trace == ["status"]:
                     expected_routers = [peer for peer in peers if peer["DNSName"] == expected_peer["DNSName"]]
-                    self.assertEqual(json.loads(diagnostic.read_text()), {
+                    details = json.loads(diagnostic.read_text())
+                    self.assertEqual(details.pop("routeOwnerCount"), {
+                        "missing allowed route": 0, "competing host route": 2,
+                    }.get(name, sum(bool(peer["PrimaryRoutes"]) for peer in peers)))
+                    self.assertEqual(details.pop("expectedRouterAllowedRouteMatches"),
+                                     bool(expected_routers) and name != "missing allowed route")
+                    self.assertEqual(details, {
                         "runnerReady": True,
                         "runnerTagMatches": tag == "tag:homelab-ci-apply",
                         "primaryOwnerCount": sum(bool(peer["PrimaryRoutes"]) for peer in peers),

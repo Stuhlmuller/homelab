@@ -22,7 +22,7 @@ inputs = {
     info = [
       {
         name  = "platform"
-        value = "Talos-compatible Multus thick CNI for Octelium data-plane workloads"
+        value = "Talos-compatible thick Multus delegates the primary network to Flannel and supports optional secondary attachments"
       }
     ]
   }

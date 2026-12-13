@@ -12,6 +12,7 @@ async def pipe(reader, writer):
             writer.write(data)
             await writer.drain()
     except (BrokenPipeError, ConnectionError):
+        # A peer can disconnect while the proxy is draining buffered data.
         pass
     finally:
         with contextlib.suppress(Exception):

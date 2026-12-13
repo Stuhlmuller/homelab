@@ -5,7 +5,6 @@ metadata:
   namespace: media
   annotations:
     argocd.argoproj.io/sync-wave: "1"
-    checkov.io/skip1: CKV_K8S_40=The backup must run as Sonarr UID 1000 to read private config without weakening its permissions.
   labels:
     app.kubernetes.io/name: sonarr-config-backup
     app.kubernetes.io/part-of: homelab-media
@@ -27,8 +26,6 @@ spec:
             app.kubernetes.io/part-of: homelab-media
         spec:
           automountServiceAccountToken: false
-          nodeSelector:
-            kubernetes.io/hostname: zimaboard-0
           restartPolicy: Never
           securityContext:
             runAsGroup: 65534

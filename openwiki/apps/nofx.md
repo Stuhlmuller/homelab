@@ -180,12 +180,11 @@ contract from AWS SSM:
   The separate `nofx-registry-auth` ExternalSecret refreshes every five minutes
   into a retained recovery Docker config Secret, without mounting it in NOFX.
 
-The retained Cloudflare/Octelium resources remain staged migration state; the
-canonical NOFX name no longer has a public address answer. The separate
-tailnet DNS resolver, private Tailscale, and Traefik carry its current HTTPS
-path. NOFX has no public Funnel route. The old Istio `VirtualService` remains
-until separately reviewed retirement; see the
-[ingress cutover](../../clusters/homelab/apps/traefik/CUTOVER.md).
+The canonical NOFX hostname uses the tailnet resolver and private Traefik.
+NOFX keeps its app login and has no Funnel route. Its old Istio
+`VirtualService` remains declared. Use the
+[private route definition](../../clusters/homelab/apps/traefik/route-config/routes.yaml)
+and GitOps when reconciling current access.
 
 Live validation on 2026-08-22 found the Argo CD Application synced and healthy,
 both deployments ready with zero restarts, the 10 GiB claim bound, and the
@@ -199,33 +198,11 @@ On 2026-09-04, the public root and `/api/health` returned HTTP 200 without
 Octelium denial headers. A read-only projection from `octelium_resources`
 confirmed `Service/nofx.default` had `isAnonymous: true`, no authorization
 policy, and no authorization-header mode. Kubernetes and tunnel routes matched
-git. Desired state now explicitly declares `isAnonymous: false`; the existing
-policy and `authorizationMode: PASS` remain required.
-
-Use the [fixed NOFX operator path](../../docs/octelium-nofx-reconciliation.md) after
-its review and merge. It verifies the pinned native client, starts the scoped
-Tunnel transport, and defaults to read-only inspection:
-
-```sh
-nix develop --command python3 -I scripts/octelium-nofx-reconcile.py
-```
-
-The runbook checks the clean, exact reviewed commit before entering Nix.
-Execution uses the same helper with `--execute --expected-sha` and the full
-reviewed main commit, as documented in that runbook. It requires matching local
-and remote main, a clean checkout including untracked files, and passing
-validation; it applies only NOFX twice and verifies convergence and its access
-policy. Do not substitute a raw catalog pipe or edit the resource database.
-Then require unauthenticated `/` and `/api/health` to receive an Octelium denial
-or login redirect, verify authorized NOFX login, and correlate the audit event.
-Argo CD syncing the Kubernetes app does not reconcile the native Octelium
-catalog. Rollback must retain the authentication policy and header passthrough;
-do not restore anonymous access.
-
-The native helper requires isolated Python before importing modules, restores
-an authenticated missing `nofx.default` during guarded execution, and verifies
-both human policy enforcement and `Authorization` passthrough after applying.
-Use the [fixed reconciliation runbook](../../docs/octelium-nofx-reconciliation.md).
+git. The subsequent Octelium catalog correction disabled anonymous access,
+required the human-access policy, and kept authorization passthrough for the
+NOFX session. The [historical reconciliation runbook](../../docs/octelium-nofx-reconciliation.md)
+records that former native operation. Current application access uses the
+private Traefik route and NOFX authentication.
 
 ## Inspection and configuration findings: 2026-09-14
 

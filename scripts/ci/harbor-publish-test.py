@@ -227,7 +227,7 @@ class HarborPublicationGates(unittest.TestCase):
     def transport_mocks(self, failure=None, mirror=False, resume=False, oci_index=False,
                         missing_error="manifest unknown", registries=("docker.io", "quay.io"),
                         source_error="toomanyrequests", destination_error="502 Bad Gateway",
-                        core=False, enterprise=False,
+                        core=False, enterprise=False, agentbox=False,
                         forward_start_delay=0, canary=False, home_assistant=False, mirror_names=None, deluge=False):
         """Replace service clients and runner sudo; never modify real host routing."""
         manifests = {}
@@ -245,6 +245,11 @@ class HarborPublicationGates(unittest.TestCase):
             self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/openclaw-enterprise-images.yml@refs/heads/main"
         if core:
             self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/harbor-core-images.yml@refs/heads/main"
+        if agentbox:
+            names = ["agentbox-runtime"]
+            self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/agentbox-images.yml@refs/heads/main"
+            (self.root / "scripts/ci/tailscale-access-check.py").write_text(
+                "import sys\nassert sys.argv[1:] == ['apply']\n")
         published_manifests = {name: json.dumps({"schemaVersion": 2, "current_build": name,
             **({"canary_variant": canary} if canary else {}),
             **({"mediaType": "application/vnd.oci.image.index.v1+json"} if oci_index else {})}) for name in names}
@@ -273,6 +278,7 @@ class HarborPublicationGates(unittest.TestCase):
             "published_manifests": published_manifests,
             "published_digests": self.published_digests,
             "mirror": mirror,
+            "agentbox": agentbox,
             "resume": resume,
             "missing_error": missing_error,
             "source_error": source_error,
@@ -335,7 +341,8 @@ class HarborPublicationGates(unittest.TestCase):
                     for flag in ("--tlog-upload=false", "--use-signing-config=false",
                                  "--new-bundle-format=false", "--oidc-disable-ambient-providers"):
                         assert flag in sign["args"]
-                    expected = ["harbor.stinkyboi.com/homelab/" + name + "@" + digest
+                    project = "agentbox" if FIXTURE["agentbox"] else "homelab"
+                    expected = [f"harbor.stinkyboi.com/{project}/" + name + "@" + digest
                                 for name, digest in FIXTURE["published_digests"].items()]
                     assert sign["args"][-len(expected):] == expected
                     assert not pod["automountServiceAccountToken"]
@@ -403,9 +410,13 @@ class HarborPublicationGates(unittest.TestCase):
                 print("private-test-credential-must-never-appear")
             elif command == "cosign":
                 assert args[0] == "verify", "Signing must happen inside the cluster"
-                assert args[-1].startswith("harbor.stinkyboi.com/homelab/")
+                project = "agentbox" if FIXTURE["agentbox"] else "homelab"
+                assert args[-1].startswith(f"harbor.stinkyboi.com/{project}/")
                 assert "@sha256:" in args[-1]
                 assert os.environ["DOCKER_CONFIG"]
+                if FIXTURE["agentbox"]:
+                    config = Path(os.environ["DOCKER_CONFIG"]) / "config.json"
+                    assert json.loads(config.read_text()) == {"username": "robot$agentbox+pull"}
                 assert "--new-bundle-format=false" in args
                 assert "--insecure-ignore-tlog" in args
                 assert Path(args[args.index("--key") + 1]).read_text().strip() == "test public key"
@@ -416,7 +427,8 @@ class HarborPublicationGates(unittest.TestCase):
                     assert sys.stdin.read().strip() == "private-test-credential-must-never-appear"
                     authfile = Path(args[args.index("--authfile") + 1])
                     username = args[args.index("--username") + 1]
-                    assert username in {"robot$homelab+publisher", "robot$mirror+publisher", "robot$mirror+pull"}
+                    assert username in {"robot$homelab+publisher", "robot$mirror+publisher", "robot$mirror+pull",
+                                        "robot$agentbox+publisher", "robot$agentbox+pull"}
                     authfile.write_text(json.dumps({"username": username}))
                     assert authfile.stat().st_mode & 0o077 == 0
                 elif args[0] == "inspect":
@@ -431,6 +443,9 @@ class HarborPublicationGates(unittest.TestCase):
                         assert "--no-creds" not in args
                         authfile = Path(args[args.index("--authfile") + 1])
                         assert json.loads(authfile.read_text()) == {"username": "robot$mirror+pull"}
+                    if FIXTURE["agentbox"]:
+                        authfile = Path(args[args.index("--authfile") + 1])
+                        assert json.loads(authfile.read_text()) == {"username": "robot$agentbox+pull"}
                     if FIXTURE["mirror"] and ":" in reference and not reference.endswith(":stable"):
                         fail_read("digest-lookup", {
                             "mirror-digest-503-once": "HTTP status code: 503",
@@ -471,7 +486,7 @@ class HarborPublicationGates(unittest.TestCase):
                     if "--no-creds" in args:
                         authfile = Path(args[args.index("--authfile") + 1])
                         assert json.loads(authfile.read_text()) == {"auths": {}}
-                    if FIXTURE["failure"] in ("digest", "mirror-existing-digest") and name.endswith(("frontend", "controller")):
+                    if FIXTURE["failure"] in ("digest", "mirror-existing-digest") and name.endswith(("frontend", "controller", "agentbox-runtime")):
                         raw += "corruption"
                     if FIXTURE["failure"] == "mirror-tag" and reference.endswith(":stable"):
                         raw += "tag corruption"
@@ -485,6 +500,7 @@ class HarborPublicationGates(unittest.TestCase):
                     expected_auth = (
                         {"auths": {}} if FIXTURE["mirror"] and upstream
                         else {"username": "robot$mirror+pull"} if FIXTURE["mirror"]
+                        else {"username": "robot$agentbox+pull"} if FIXTURE["agentbox"]
                         else {"username": "robot$homelab+publisher"}
                     )
                     assert json.loads(authfile.read_text()) == expected_auth
@@ -503,9 +519,9 @@ class HarborPublicationGates(unittest.TestCase):
                     raw = FIXTURE["manifests"][reference] if FIXTURE["mirror"] else FIXTURE["published_manifests"][name]
                     if upstream and FIXTURE["failure"] == "upstream-digest":
                         raw += "corrupted upstream index"
-                    if FIXTURE["failure"] == "pull-digest" and not upstream and name.endswith(("frontend", "core", "controller")):
+                    if FIXTURE["failure"] == "pull-digest" and not upstream and name.endswith(("frontend", "core", "controller", "agentbox-runtime")):
                         raw += "corrupted download"
-                    if FIXTURE["failure"] == "pull" and not upstream and name.endswith(("frontend", "core", "controller")):
+                    if FIXTURE["failure"] == "pull" and not upstream and name.endswith(("frontend", "core", "controller", "agentbox-runtime")):
                         raise SystemExit(15)
                     directory = Path(args[-1][4:])
                     assert list(directory.iterdir()) == []
@@ -639,6 +655,11 @@ class HarborPublicationGates(unittest.TestCase):
             elif command == "docker":
                 if "login" in args:
                     assert sys.stdin.read().strip() == "private-test-credential-must-never-appear"
+                    if FIXTURE["agentbox"]:
+                        username = args[args.index("--username") + 1]
+                        assert username in {"robot$agentbox+publisher", "robot$agentbox+pull"}
+                        config = Path(args[args.index("--config") + 1]) / "config.json"
+                        config.write_text(json.dumps({"username": username}))
                 elif "push" in args:
                     reference = args[-1]
                     name = reference.rsplit("/", 1)[1].split(":", 1)[0]
@@ -2442,6 +2463,70 @@ fi
         for container in pod["initContainers"] + pod["containers"]:
             self.assertEqual(container["image"], "harbor.stinkyboi.com/mirror/cgr.dev/chainguard/cosign:latest@sha256:3fad8be83b93869051c08bb98f36612afe81dabe06c288e70e41ce09a037ba18")
         self.assert_cleaned()
+
+    def test_agentbox_uses_only_its_project_and_proves_developer_pull_access(self):
+        self.transport_mocks(agentbox=True)
+        del self.env["OCTELIUM_AUTH_TOKEN"]
+        del self.env["KUBE_API_SERVER_URL"]
+        result = self.run_helper("publish-agentbox", tailnet_kubernetes=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        digest = self.published_digests["agentbox-runtime"]
+        tagged = f"harbor.stinkyboi.com/agentbox/agentbox-runtime:homelab-{SHA}"
+        reference = f"{tagged}@{digest}"
+        self.assertEqual((self.root / "outputs").read_text().splitlines(), ["image=" + reference])
+        self.assertEqual((self.root / "summary").read_text().splitlines(), [reference])
+        parameters = [args[args.index("--name") + 1] for args in self.calls_for("aws")]
+        self.assertEqual(parameters, ["/homelab/harbor/agentbox-robot-push-password",
+                                      "/homelab/harbor/agentbox-robot-pull-password"])
+        tags = [args for args in self.calls_for("docker") if args[0] == "tag"]
+        self.assertEqual(tags, [["tag", "homelab-agentbox-runtime:build", tagged]])
+        pushes = [args[-1] for args in self.calls_for("docker") if "push" in args]
+        self.assertEqual(pushes, [tagged])
+        pulls = [args for args in self.calls_for("skopeo") if args[0] == "copy"]
+        self.assertEqual(len(pulls), 1)
+        self.assertIn("--all", pulls[0])
+        self.assertIn("--preserve-digests", pulls[0])
+        self.assertEqual(pulls[0][-2], f"docker://harbor.stinkyboi.com/agentbox/agentbox-runtime@{digest}")
+        self.assertTrue(pulls[0][pulls[0].index("--src-authfile") + 1].endswith("/agentbox-pull-auth.json"))
+        pod = json.loads((self.root / "signing-job.json").read_text())["spec"]["template"]["spec"]
+        registry = next(volume for volume in pod["volumes"] if volume["name"] == "registry")
+        self.assertEqual(registry["secret"]["items"], [{"key": "agentbox-dockerconfigjson", "path": "config.json"}])
+        for container in pod["initContainers"] + pod["containers"]:
+            password = next(item for item in container["env"] if item["name"] == "COSIGN_PASSWORD")
+            self.assertEqual(password["valueFrom"]["secretKeyRef"],
+                             {"name": "harbor-secrets", "key": "agentbox-robot-push-password"})
+        subjects = [arg for arg in pod["initContainers"][1]["args"] if "@sha256:" in arg]
+        self.assertEqual(subjects, [f"harbor.stinkyboi.com/agentbox/agentbox-runtime@{digest}"])
+        self.assert_cleaned()
+
+    def test_agentbox_refuses_unapproved_context_before_credentials(self):
+        self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/agentbox-images.yml@refs/heads/main"
+        for key, bad_value in (("GITHUB_REPOSITORY", "SilverC/homelab"),
+                               ("GITHUB_REF", "refs/heads/other"),
+                               ("EXPECTED_SHA", "0" * 40),
+                               ("GITHUB_EVENT_NAME", "push"),
+                               ("GITHUB_EVENT_NAME", "pull_request"),
+                               ("GITHUB_WORKFLOW_REF", "Stuhlmuller/homelab/.github/workflows/nofx-images.yml@refs/heads/main")):
+            with self.subTest(key=key, value=bad_value):
+                previous = self.env[key]
+                self.env[key] = bad_value
+                result = self.run_helper("publish-agentbox", tailnet_kubernetes=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(self.calls.exists())
+                self.env[key] = previous
+        self.assertNotEqual(self.run_helper("publish-agentbox").returncode, 0)
+        self.assertFalse(self.calls.exists())
+
+    def test_agentbox_failed_pull_or_signature_withholds_receipt(self):
+        for failure in ("digest", "pull", "pull-digest", "sign", "verify"):
+            with self.subTest(failure=failure):
+                self.transport_mocks(agentbox=True, failure=failure)
+                (self.root / "published-images.json").unlink(missing_ok=True)
+                result = self.run_helper("publish-agentbox", tailnet_kubernetes=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse((self.root / "outputs").exists())
+                self.assertFalse((self.root / "summary").exists())
+                self.assert_cleaned()
 
     def test_enterprise_images_and_cli_publish_only_from_its_workflow(self):
         self.transport_mocks(enterprise=True)

@@ -131,30 +131,43 @@ read_talos_routes() {
 }
 
 enable_cilium_gateway_route() {
-    local node address peer snapshot status
+    local node address peer snapshot status updated_peer
+    local subnet_routes='
+      def subnets:
+        (.AllowedIPs // []) -
+        [.TailscaleIPs[]? | . + (if contains(":") then "/128" else "/32" end)] -
+        ["0.0.0.0/0", "::/0"];
+      def route_owners:
+        [.[] | select((subnets | length) > 0 or ((.PrimaryRoutes // []) | length) > 0)];
+    '
+    local select_peer="$subnet_routes"'
+      select(.BackendState == "Running" and .Self.Tags == ["tag:homelab-ci-apply"]) |
+      [.Peer[]] | route_owners | select(length == 1) | .[0] |
+      select(.Online == true and .Expired != true and
+             .DNSName == "homelab-exit-node.tail67beb.ts.net." and .Tags == ["tag:k8s"] and
+             subnets == ["10.1.0.0/24"] and all(.PrimaryRoutes[]?; . == "10.1.0.0/24")) |
+      .TailscaleIPs[] | select(test("^100[.]"))
+    '
     preflight_phase=tailnet-subnet-peer
     snapshot="$(sudo tailscale status --json)"
-    # Check the control plane's active subnet owners before accepting any route.
-    peer="$(jq -er '
-      select(.BackendState == "Running" and .Self.Tags == ["tag:homelab-ci-apply"]) |
-      [.Peer[] | select((.PrimaryRoutes // []) | length > 0)] |
-      select(length == 1) | .[0] |
-      select(.Online == true and .DNSName == "homelab-exit-node.tail67beb.ts.net." and
-             .Tags == ["tag:k8s"] and .PrimaryRoutes == ["10.1.0.0/24"]) |
-      .TailscaleIPs[] | select(test("^100[.]"))' <<<"$snapshot")" &&
+    # Tailscale installs subnet routes from AllowedIPs. Check every candidate
+    # even when the control plane provides no primary-route metadata.
+    peer="$(jq -er "$select_peer" <<<"$snapshot")" &&
       [[ -n "$peer" && "$peer" != *$'\n'* ]] || {
       status=$?
-      jq -c '
+      jq -c "$subnet_routes"'
         [(.Peer // {})[]] as $peers |
         [$peers[] | select(.DNSName == "homelab-exit-node.tail67beb.ts.net.")] as $expected |
         {
           runnerReady: (.BackendState == "Running"),
           runnerTagMatches: (.Self.Tags == ["tag:homelab-ci-apply"]),
           primaryOwnerCount: ([$peers[] | select((.PrimaryRoutes // []) | length > 0)] | length),
+          routeOwnerCount: ($peers | route_owners | length),
           expectedRouterCount: ($expected | length),
           expectedRouterOnline: any($expected[]; .Online == true),
           expectedRouterTagMatches: any($expected[]; .Tags == ["tag:k8s"]),
           expectedRouterRouteMatches: any($expected[]; .PrimaryRoutes == ["10.1.0.0/24"]),
+          expectedRouterAllowedRouteMatches: any($expected[]; subnets == ["10.1.0.0/24"]),
           expectedRouterIPv4Count: ([$expected[] | .TailscaleIPs[]? | select(test("^100[.]"))] | length)
         }' <<<"$snapshot" >"$work/cilium-route-check.log"
       return "$status"
@@ -162,11 +175,19 @@ enable_cilium_gateway_route() {
     preflight_phase=tailnet-subnet-reachability
     sudo tailscale ping --tsmp --c=1 --timeout=10s "$peer" >/dev/null
     sudo tailscale set --accept-routes=true
+    if ! updated_peer="$(sudo tailscale status --json | jq -er "$select_peer")" ||
+      [[ "$updated_peer" != "$peer" ]]; then
+      sudo tailscale set --accept-routes=false
+      return 1
+    fi
     # Confirm the route to every inventoried Talos node, including the API endpoint.
     for node in acer zimaboard-0 zimaboard-1 zimaboard-2; do
       address="$(jq -er --arg node "$node" '.expectedStart.nodes[$node].address' "$config")"
-      ip -j route get "$address" | jq -e --arg dst "$address" '
-        length == 1 and .[0].dst == $dst and .[0].dev == "tailscale0"' >/dev/null
+      if ! ip -j route get "$address" | jq -e --arg dst "$address" '
+        length == 1 and .[0].dst == $dst and .[0].dev == "tailscale0"' >/dev/null; then
+        sudo tailscale set --accept-routes=false
+        return 1
+      fi
     done
 }
 

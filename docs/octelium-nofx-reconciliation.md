@@ -1,11 +1,14 @@
-# NOFX catalog reconciliation
+# Former NOFX catalog reconciliation
 
-NOFX's repository Service disables anonymous access and attaches
-`homelab-human-web-access`. The native Octelium catalog is a separate declared
-apply boundary from Kubernetes Argo CD. Merging the manifest alone does not
-reconcile that native Service.
+Current NOFX access uses the [private Traefik route](../clusters/homelab/apps/traefik/route-config/routes.yaml)
+and the application's own login. Reconcile Kubernetes with GitOps. The
+commands below record the retired Octelium procedure.
 
-`scripts/octelium-nofx-reconcile.py` is the fixed operator path for this change.
+## Historical preview and transport
+
+The former NOFX Service disabled anonymous access and attached
+`homelab-human-web-access`. Its native catalog was reconciled outside Argo CD
+with `scripts/octelium-nofx-reconcile.py`.
 It reads only NOFX by default, using an existing operator Octelium session.
 The Nix shell supplies the pinned Cloudflare client. Install Octelium CLI 0.35.0
 from the fixed release archives with committed SHA-256 checksums. The installer
@@ -51,11 +54,11 @@ verified TLS carrier; bounded transport diagnostics confirmed the expected
 API CONNECT requests. No transport or authentication changes were required.
 The read-only result still reported `NOFX anonymous access: True`.
 
-This confirms native catalog drift remains. Merging the manifest or applying
-Kubernetes does not satisfy catalog acceptance: run the guarded reconciliation
-below, then verify convergence, human authorization, and audit evidence.
+This confirmed native catalog drift in September 2026. The former remediation
+required a guarded reconciliation and independent checks of convergence,
+human authorization, and audit evidence.
 
-## Apply and verify
+## Historical apply and verification
 
 After this path is reviewed and merged, check out the exact reviewed main
 commit, pass the repository validation gate, and execute:
@@ -103,7 +106,7 @@ read-only default, commit mismatch, dirty dependency files and untracked
 modules, reported apply errors, convergence, and
 post-apply anonymous-access verification.
 
-## Rollback
+## Historical rollback
 
 Keep anonymous access disabled. Repair the declared human policy or upstream
 routing through a reviewed catalog change and rerun the same path. This helper

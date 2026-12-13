@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "node": null,
+  "talosNode": null,
+  "talosEndpoint": null,
+  "talosVersion": null,
+  "expectedExtensions": null,
+  "runtimeImage": null
+}

@@ -7,6 +7,7 @@ written to stdout. This command does not refresh the Kubernetes Secret.
 
 import argparse
 import base64
+import hashlib
 import hmac
 import json
 import os
@@ -23,11 +24,32 @@ from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
 REGION = 'us-west-2'
+AWS_ACCOUNT = '716182248480'
 API = 'https://api.tailscale.com/api/v2'
 PARAMETERS = {
     'client_id': '/homelab/tailscale/oauth-client-id',
     'client_secret': '/homelab/tailscale/oauth-client-secret',
 }
+OPERATOR_SECRET = 'clusters/homelab/apps/tailscale/externalsecret.yaml'
+TAILNET_POLICY = 'scripts/config/tailscale-policy.json'
+ROTATION_HELPER = 'scripts/tailscale-operator-oauth-rotate.py'
+ROTATION_CONTRACT_PATHS = (
+    'clusters/homelab/apps/tailscale/',
+    'clusters/homelab/apps/external-secrets/',
+    TAILNET_POLICY,
+    'IaC/homelab/us-west-2/apps/tailscale/',
+    'IaC/homelab/us-west-2/apps/external-secrets/',
+    'IaC/homelab/us-west-2/shared/terragrunt.stack.hcl',
+    'IaC/homelab/us-west-2/region.hcl',
+    'IaC/homelab/account.hcl',
+    'IaC/root.hcl',
+    'IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl',
+    'IaC/terragrunt-catalog/modules/aws-ssm-parameters/',
+)
+# The original schema-1 writer shipped in #1777. Its receipts lack an operation
+# snapshot. Only its exact helper and unchanged operation can cross this upgrade.
+ORIGINAL_HELPER_BLOB = 'cedb00f3a818794685d086ce3b4fdbf418e845ee'
+ORIGINAL_OPERATION_SHA256 = 'c6df2b7f2c0c416c27b8aef9bfb7478e8e015811751ffa71e7dea5702e50f6aa'
 SCOPES = ('devices:core', 'auth_keys', 'services')
 TAG = 'tag:k8s-operator'
 DESCRIPTION_PREFIX = 'homelab-k8s-operator-'
@@ -81,6 +103,14 @@ def read_receipt(path):
     return data
 
 
+def sync_receipt_directory(path):
+    directory_fd = os.open(path.parent, os.O_RDONLY)
+    try:
+        os.fsync(directory_fd)
+    finally:
+        os.close(directory_fd)
+
+
 def save_receipt(path, data, *, first=False):
     payload = json.dumps(data, sort_keys=True).encode() + b'\n'
     if first:
@@ -101,11 +131,7 @@ def save_receipt(path, data, *, first=False):
             os.replace(temporary, path)
         finally:
             temporary.unlink(missing_ok=True)
-    directory_fd = os.open(path.parent, os.O_RDONLY)
-    try:
-        os.fsync(directory_fd)
-    finally:
-        os.close(directory_fd)
+    sync_receipt_directory(path)
 
 
 def command(args):
@@ -131,20 +157,48 @@ def current_main():
 
 
 def validate_contract():
-    source = (ROOT / 'clusters/homelab/apps/tailscale/externalsecret.yaml').read_text()
+    source = (ROOT / OPERATOR_SECRET).read_text()
     if ('refreshPolicy: OnChange' not in source
             or any(value not in source for value in PARAMETERS.values())
             or 'name: operator-oauth' not in source):
         raise RuntimeError('Operator ExternalSecret contract changed')
-    policy = json.loads((ROOT / 'scripts/config/tailscale-policy.json').read_text())
+    policy = json.loads((ROOT / TAILNET_POLICY).read_text())
     owners = policy.get('tagOwners', {})
     if owners.get(TAG) != [] or 'tag:k8s-operator' not in owners.get('tag:k8s', []):
         raise RuntimeError('Operator tag ownership changed')
 
 
+def check_receipt_revision(record, revision):
+    origin = record.get('revision')
+    if not isinstance(origin, str) or not re.fullmatch('[0-9a-f]{40}', origin):
+        raise RuntimeError('Invalid receipt revision')
+    if origin == revision:
+        return
+    try:
+        command(['git', 'merge-base', '--is-ancestor', origin, revision])
+    except RuntimeError:
+        raise RuntimeError('Receipt revision is not an ancestor of current main') from None
+    try:
+        command(['git', 'diff', '--quiet', '--no-ext-diff', '--no-textconv', '--no-renames',
+                 origin, revision, '--', *ROTATION_CONTRACT_PATHS])
+    except RuntimeError:
+        raise RuntimeError('Operator credential contract changed since the receipt was created') from None
+    source = command(['git', 'rev-parse', '--verify', f'{origin}:{ROTATION_HELPER}']).strip()
+    current = command(['git', 'rev-parse', '--verify', f'{revision}:{ROTATION_HELPER}']).strip()
+    if source == current:
+        return
+    operation = json.dumps([AWS_ACCOUNT, REGION, API, PARAMETERS, SCOPES, TAG], sort_keys=True, separators=(',', ':'))
+    if source != ORIGINAL_HELPER_BLOB or hashlib.sha256(operation.encode()).hexdigest() != ORIGINAL_OPERATION_SHA256:
+        raise RuntimeError('Operator credential helper changed since the receipt was created')
+
+
 def aws(profile, *args):
     return json.loads(command(['aws', '--profile', profile, 'ssm', *args,
                                '--region', REGION, '--output', 'json']))
+
+
+def parameter_identity(item, name):
+    return item.get('Name') == name and item.get('ARN') == f'arn:aws:ssm:{REGION}:{AWS_ACCOUNT}:parameter{name}'
 
 
 def ssm_state(profile):
@@ -158,7 +212,7 @@ def ssm_state(profile):
             raise RuntimeError('Declared SecureString required')
         item = aws(profile, 'get-parameter', '--name', parameter,
                    '--with-decryption').get('Parameter', {})
-        if (item.get('Name') != parameter or item.get('Type') != 'SecureString'
+        if (not parameter_identity(item, parameter) or item.get('Type') != 'SecureString'
                 or type(item.get('Version')) is not int or item['Version'] < 1
                 or not isinstance(item.get('Value'), str)):
             raise RuntimeError('SSM readback failed')
@@ -199,13 +253,13 @@ def api_request(path, *, method='GET', bearer=None, body=None, basic=None):
 def preflight(api_key, profile, path):
     revision = current_main()
     validate_contract()
+    existing = read_receipt(path)
+    if existing:
+        check_receipt_revision(existing, revision)
     state = ssm_state(profile)
     listing = api_request('/tailnet/-/keys', bearer=api_key)
     if not isinstance(listing.get('keys'), list):
         raise RuntimeError('Tailscale API key read check failed')
-    existing = read_receipt(path)
-    if existing and existing.get('revision') != revision:
-        raise RuntimeError('Receipt belongs to a different main revision')
     return revision, state, existing
 
 
@@ -216,6 +270,15 @@ def create_client(api_key, revision, state, path):
               'request_id': uuid4().hex,
               'old_versions': {name: item['Version'] for name, item in state.items()}}
     save_receipt(path, record, first=True)
+    try:
+        if current_main() != revision:
+            raise RuntimeError('Main moved before OAuth client creation')
+    except Exception:
+        # No POST has started. Remove this attempt's receipt so it can be retried.
+        if read_receipt(path) == record:
+            path.unlink(missing_ok=True)
+            sync_receipt_directory(path)
+        raise
     result = api_request('/tailnet/-/keys', method='POST', bearer=api_key,
                          body={'keyType': 'client', 'description':
                                DESCRIPTION_PREFIX + record['request_id'][:16],
@@ -253,22 +316,24 @@ def put_parameter(profile, parameter, value):
         raise RuntimeError('Uncertain SSM write result')
 
 
-def transfer(profile, record, path):
+def transfer(profile, record, path, revision):
     # Secret first, ID second. Do not trigger the OnChange consumer until both verify.
     for name in ('client_secret', 'client_id'):
         parameter = PARAMETERS[name]
         expected = record[name]
         current = aws(profile, 'get-parameter', '--name', parameter,
                       '--with-decryption').get('Parameter', {})
-        if current.get('Name') != parameter or type(current.get('Version')) is not int:
+        if not parameter_identity(current, parameter) or type(current.get('Version')) is not int:
             raise RuntimeError('SSM readback failed')
         if not hmac.compare_digest(current.get('Value', ''), expected):
             if current['Version'] != record['old_versions'][name]:
                 raise RuntimeError('SSM version changed since preflight')
+            if current_main() != revision:
+                raise RuntimeError('Main moved before the SSM write')
             put_parameter(profile, parameter, expected)
         verify = aws(profile, 'get-parameter', '--name', parameter,
                      '--with-decryption').get('Parameter', {})
-        if verify.get('Name') != parameter or not hmac.compare_digest(verify.get('Value', ''), expected):
+        if not parameter_identity(verify, parameter) or not hmac.compare_digest(verify.get('Value', ''), expected):
             raise RuntimeError('SSM write verification failed')
     record['phase'] = 'stored'
     save_receipt(path, record)
@@ -298,7 +363,7 @@ def main(argv=None):
         if record['phase'] not in ('created', 'stored'):
             raise RuntimeError('Invalid receipt phase')
         verify_new_client(record)
-        transfer(args.aws_profile, record, path)
+        transfer(args.aws_profile, record, path, revision)
         print('Operator OAuth pair verified in SSM. Advance ExternalSecret and operator revisions by reviewed GitOps change.')
         return 0
     except Exception:

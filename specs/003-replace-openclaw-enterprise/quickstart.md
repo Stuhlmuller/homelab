@@ -86,11 +86,10 @@ verify zero writers, create the final multi-root archive and perform an isolated
 restore. Keep both local authoritative databases, NAS files, old full archives
 and historical runtime checkpoint in the protected inventory.
 
-The read-only status helper and protected stages are implemented. The offsite
-bucket is applied, the reader is Ready, and the legacy writer is stopped. If the
-reader is not Ready or its retained mount identities differ, return it to zero
-replicas through GitOps before another archive attempt. Validate the offline
-contracts first:
+The historical protected runs used the applied offsite bucket, a Ready reader,
+and the stopped legacy writer. Check current writer and volume identity through
+the [read-only status helper](../../scripts/openclaw-retirement-status.py).
+Validate the retained offline contracts.
 
 ```sh
 python3 scripts/ci/openclaw-retirement-test.py
@@ -99,10 +98,12 @@ python3 scripts/ci/openclaw-enterprise-operations-test.py
 kubectl kustomize clusters/homelab/apps/openclaw >/dev/null
 ```
 
-Follow the fixed `inventory`, `archive`, and `verify` dispatches in the
-[OpenClaw runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw/README.md#enterprise-replacement-retention).
-The protected workflow produces the fresh private Kubernetes status and checks
-PVC/PV UIDs against the pre-shutdown inventory. Private files stay outside Git.
+Use the [retained archive and restore evidence](../../docs/openclaw-enterprise-rollout.md)
+to review the completed protected inventory, archive and verification.
+The [historical runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw/README.md#enterprise-replacement-retention)
+records how the former workflow checked PVC/PV UIDs against the pre-shutdown
+inventory. [#2298 retired the workflow](https://github.com/Stuhlmuller/homelab/pull/2298).
+A new dispatch needs a reviewed replacement workflow. Keep private files outside Git.
 Expected: all state roots verified, old gateway stopped, no messages/jobs/writes,
 retained volumes intact. Do not proceed on a partial archive or uncertain writer.
 Remeasure capacity after shutdown; do not assume it resolves all node deficits.
@@ -115,10 +116,10 @@ secret-bearing units use their separate protected plan path. Apply registration
 through `terragrunt-apply.yml` with the exact current `main` SHA, following
 [CI/CD](../../docs/ci-cd.md); do not replace it with blanket stack apply.
 
-Execute the new platform-maintenance workflow's declared stages, one at a time,
-after its source and policy tests pass. Use [the platform contract](contracts/platform.md)
-for the exact input/receipt semantics. No raw `talosctl upgrade`, `kubectl patch`,
-or `kubectl delete` commands are prescribed as operator shortcuts here.
+Platform maintenance requires a reviewed replacement for the
+[retired standalone workflow](../../docs/ci-cd.md#retired-standalone-deployments).
+Use [the platform contract](contracts/platform.md) to review its staged input
+and receipt requirements before any authorized maintenance.
 
 Expected after version stages: Talos 1.14.4, Istio 1.30.6, Kubernetes 1.35.9 on
 all relevant nodes/components; preserved API, etcd, DNS, mesh, access, storage,
@@ -222,8 +223,10 @@ are not proof of agent inference, authorization, or data recovery.
 
 ## 8. Retire or Recover
 
-After acceptance, retire only old active resources and obsolete grants through
-the protected workflow; retain old data and shared dependencies. Confirm Argo
+Use the [read-only retirement status helper](../../scripts/openclaw-retirement-status.py)
+to verify writer and volume identities. After acceptance, a reviewed
+replacement for the retired operations workflow is required before removing
+old resources or grants. Retain old data and shared dependencies. Confirm Argo
 finalizers cannot prune the retained claims.
 
 On failure, stop the new agent through OCE while the control plane is available.

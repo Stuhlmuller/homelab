@@ -207,8 +207,12 @@ plan_and_apply_ssm_prerequisites() {
   (
     cd IaC/homelab/us-west-2/shared/aws-ssm-parameters
     rm -f plan.out plan.json
-    adopt_existing_ssm_parameters
-    terragrunt plan -out plan.out -no-color
+    if (( $# > 0 )); then
+      terragrunt init -no-color
+    else
+      adopt_existing_ssm_parameters
+    fi
+    terragrunt plan -out plan.out -no-color "$@"
     terragrunt --log-disable show -json plan.out >plan.json
     conftest test --policy "${repo_root}/policy" --output github plan.json
     verify_current_main_commit
@@ -375,7 +379,7 @@ repair_argocd_app_state_unit="$(
   cd IaC/homelab/us-west-2/apps
   terragrunt_argocd_app_state_repair_unit
 )"
-if [[ "${TERRAGRUNT_ARGOCD_APP:-}" == "langfuse" || "${TERRAGRUNT_ARGOCD_APP:-}" == "litellm" || "${TERRAGRUNT_ARGOCD_APP:-}" == "fleet" || "${TERRAGRUNT_ARGOCD_APP:-}" == "mastodon" || "${TERRAGRUNT_ARGOCD_APP:-}" == "traefik" || "${TERRAGRUNT_ARGOCD_APP:-}" == "codex-cloud-signer" || "${TERRAGRUNT_ARGOCD_APP:-}" == "uptime-kuma" || "${TERRAGRUNT_ARGOCD_APP:-}" == "immich" || "${TERRAGRUNT_ARGOCD_APP:-}" == "adguard" ||
+if [[ "${TERRAGRUNT_ARGOCD_APP:-}" == "langfuse" || "${TERRAGRUNT_ARGOCD_APP:-}" == "litellm" || "${TERRAGRUNT_ARGOCD_APP:-}" == "fleet" || "${TERRAGRUNT_ARGOCD_APP:-}" == "mastodon" || "${TERRAGRUNT_ARGOCD_APP:-}" == "traefik" || "${TERRAGRUNT_ARGOCD_APP:-}" == "codex-cloud-signer" || "${TERRAGRUNT_ARGOCD_APP:-}" == "uptime-kuma" || "${TERRAGRUNT_ARGOCD_APP:-}" == "immich" || "${TERRAGRUNT_ARGOCD_APP:-}" == "sure" || "${TERRAGRUNT_ARGOCD_APP:-}" == "adguard" ||
       "${TERRAGRUNT_ARGOCD_APP:-}" == "public-tunnel" ]]; then
   # This path skips bootstrap/platform reconciliation. Fail before any state
   # repair, import or apply if those existing prerequisites are not ready.
@@ -428,7 +432,7 @@ if [[ "${TERRAGRUNT_ARGOCD_APP:-}" == "langfuse" || "${TERRAGRUNT_ARGOCD_APP:-}"
     prerequisite_apps+=(octelium-public)
   elif [[ "$TERRAGRUNT_ARGOCD_APP" == "uptime-kuma" ]]; then
     prerequisite_apps+=(prometheus traefik)
-  elif [[ "$TERRAGRUNT_ARGOCD_APP" == "immich" ]]; then
+  elif [[ "$TERRAGRUNT_ARGOCD_APP" == "immich" || "$TERRAGRUNT_ARGOCD_APP" == "sure" ]]; then
     prerequisite_apps+=(traefik tailnet-dns)
   elif [[ "$TERRAGRUNT_ARGOCD_APP" == "fleet" ]]; then
     prerequisite_apps+=(traefik)
@@ -478,7 +482,7 @@ if [[ "${TERRAGRUNT_ARGOCD_APP:-}" == "langfuse" || "${TERRAGRUNT_ARGOCD_APP:-}"
     kubectl wait --for=condition=Ready --timeout=0s clusterissuer/letsencrypt-cloudflare
   else
     kubectl wait --for=condition=Ready --timeout=0s clustersecretstore/aws-ssm
-    if [[ "$TERRAGRUNT_ARGOCD_APP" == "immich" || "$TERRAGRUNT_ARGOCD_APP" == "litellm" || "$TERRAGRUNT_ARGOCD_APP" == "fleet" || "$TERRAGRUNT_ARGOCD_APP" == "mastodon" || "$TERRAGRUNT_ARGOCD_APP" == "codex-cloud-signer" || "$TERRAGRUNT_ARGOCD_APP" == "uptime-kuma" || "${TERRAGRUNT_ARGOCD_APP:-}" == "adguard" ||
+    if [[ "$TERRAGRUNT_ARGOCD_APP" == "immich" || "$TERRAGRUNT_ARGOCD_APP" == "sure" || "$TERRAGRUNT_ARGOCD_APP" == "litellm" || "$TERRAGRUNT_ARGOCD_APP" == "fleet" || "$TERRAGRUNT_ARGOCD_APP" == "mastodon" || "$TERRAGRUNT_ARGOCD_APP" == "codex-cloud-signer" || "$TERRAGRUNT_ARGOCD_APP" == "uptime-kuma" || "${TERRAGRUNT_ARGOCD_APP:-}" == "adguard" ||
       "$TERRAGRUNT_ARGOCD_APP" == "public-tunnel" ]]; then
       kubectl get clustersecretstore aws-ssm -o json | jq -e --arg app "$target_namespace" '
         any(.spec.conditions[]?.namespaces[]?; . == $app)
@@ -517,6 +521,13 @@ fi
 if [[ -n "${TERRAGRUNT_ARGOCD_APP:-}" ]]; then
   if [[ "$TERRAGRUNT_ARGOCD_APP" == "langfuse" ]]; then
     plan_and_apply_langfuse_prerequisites
+  elif [[ "$TERRAGRUNT_ARGOCD_APP" == "sure" ]]; then
+    # Reconcile Sure's credentials and their IAM reader dependencies without
+    # applying unrelated parameter changes in the shared state.
+    plan_and_apply_ssm_prerequisites \
+      '-target=aws_ssm_parameter.generated["/homelab/sure/postgres-admin-password"]' \
+      '-target=aws_ssm_parameter.generated["/homelab/sure/postgres-app-password"]' \
+      '-target=aws_ssm_parameter.generated["/homelab/sure/secret-key-base"]'
   elif [[ "$TERRAGRUNT_ARGOCD_APP" == "immich" || "$TERRAGRUNT_ARGOCD_APP" == "litellm" || "$TERRAGRUNT_ARGOCD_APP" == "fleet" || "$TERRAGRUNT_ARGOCD_APP" == "mastodon" || "$TERRAGRUNT_ARGOCD_APP" == "codex-cloud-signer" || "$TERRAGRUNT_ARGOCD_APP" == "uptime-kuma" || "${TERRAGRUNT_ARGOCD_APP:-}" == "adguard" || "$TERRAGRUNT_ARGOCD_APP" == "kagent" || "$TERRAGRUNT_ARGOCD_APP" == "octelium-public" ||
       "$TERRAGRUNT_ARGOCD_APP" == "public-tunnel" ]]; then
     plan_and_apply_ssm_prerequisites

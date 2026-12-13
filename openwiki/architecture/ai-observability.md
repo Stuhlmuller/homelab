@@ -23,8 +23,9 @@ LiteLLM is the in-cluster inference gateway. It authenticates named callers
 with dedicated keys scoped to `openrouter/free` and emits trusted application
 attribution to Langfuse. Gateway administrators can also use the Bedrock
 chat routes below. LiteLLM signs those requests with a mounted AWS
-credentials profile. Its OpenRouter
-credential originates from the legacy `/homelab/litellm/openai-api-key`.
+credentials profile. The initial OpenRouter credential came from
+`/homelab/litellm/openai-api-key`. The active credential is now held in the
+native database.
 
 The gateway rejects request-supplied callback, tracing and credential overrides
 before LiteLLM parses them. Langfuse credentials are file-mounted, never passed
@@ -75,17 +76,15 @@ candidates unverified; do not change reservations from an instantaneous sample.
 
 ## Caller inventory
 
-### UI-visible key migration (native cutover awaiting deployment)
+### Native key ownership and October 2026 rollout
 
-The operator requested database-backed keys visible in LiteLLM's UI. The first
-prerequisite added dedicated PostgreSQL storage and separate generated admin/app
-SSM credentials, reusing existing NFS and PostgreSQL patterns. The native cutover
-imports existing caller values in one transaction with a durable import marker,
-so restarts do not undo UI revocations. It uses database authentication, preserves
-inference-only/free-model restrictions and Langfuse attribution. Still prove UI
-listing plus revocation enforcement. Copying rows into the UI while retaining
-file-based authentication is not completion. See the
-[gateway runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/litellm/README.md).
+LiteLLM uses dedicated PostgreSQL for native caller authorization and encrypted
+provider credentials. Separate durable import markers preserve UI revocations
+across restarts. Model routing stays in
+Git. Preserve the entire database and matching secrets during
+[recovery](../../docs/secrets-aws-ssm.md#litellm-native-key-and-provider-recovery).
+The [native-key rollout record](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/litellm/README.md#october-10-2026-native-key-rollout)
+records the original inference restrictions, UI visibility and revocation checks.
 
 October 10 security gate: the pinned LiteLLM 1.80.8 is within the affected
 range (`<1.84.0`) of
@@ -142,12 +141,12 @@ tracking annotation. PostgreSQL's current/update revisions match, its replica
 is Ready, and both database ExternalSecrets are Ready. Argo's OutOfSync status
 remains unexplained; no ignore rule, force-sync or live repair was introduced.
 
-The `litellm-app-keys` revision `v2` refreshes the file-mounted OpenRouter
-credential after protected SSM injection. Merge this refresh only after the
-provider credential workflow succeeds. The gateway rereads the mounted key for
-each request; no manual restart is required. Verify a real gateway generation
-and its Langfuse trace before claiming recovery. Explicit remote-reference
-defaults match the External Secrets API to prevent persistent Argo drift.
+Before native credential import, the `litellm-app-keys` revision `v2`
+refreshed the mounted OpenRouter credential after protected SSM injection. In
+the current gateway, SSM refreshes the bootstrap slot. After the provider
+import marker exists, rotate the active credential in LiteLLM and verify a
+gateway generation and its Langfuse trace. Follow the
+[OpenRouter credential procedure](../../docs/secrets-aws-ssm.md#ai-gateway-contract).
 
 | Caller | Gateway identity | State |
 | --- | --- | --- |

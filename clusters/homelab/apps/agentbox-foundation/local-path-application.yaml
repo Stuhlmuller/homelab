@@ -1,0 +1,73 @@
+# Separate manual sync after qualification; creating the foundation does not
+# start the provisioner or allocate any volume.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: agentbox-local-path-provisioner
+  namespace: argocd
+spec:
+  project: agentbox-pilot
+  source:
+    repoURL: https://github.com/rancher/local-path-provisioner.git
+    path: deploy/chart/local-path-provisioner
+    targetRevision: 5d4bfc84b32cd9c5f56ed3aba921b1a3924ea2f0
+    helm:
+      valuesObject:
+        fullnameOverride: agentbox-local-path-provisioner
+        image:
+          tag: v0.0.36@sha256:1eba82e9c386038b4af6d69cca7519fac738c28c42735ed48ce70c882ad0d80f
+        helperImage:
+          repository: cgr.dev/chainguard/wolfi-base
+          tag: latest@sha256:88a20e2d017bd20cdc0cb3910de603e7bea9512a6c351a8dd3c9df212ab03d73
+        storageClass:
+          name: agentbox-local
+          provisionerName: homelab.stuhlmuller.dev/agentbox-local
+          defaultClass: false
+          defaultVolumeType: hostPath
+          reclaimPolicy: Delete
+          volumeBindingMode: WaitForFirstConsumer
+          allowedTopologies:
+            - matchLabelExpressions:
+                - key: agentbox.dev/kata-pilot
+                  values: [qualified]
+        nodeSelector:
+          agentbox.dev/kata-pilot: qualified
+        nodePathMap:
+          # The owner must add the qualified worker and its dedicated path.
+          # PVC selected-node annotations must not bypass the node allowlist.
+          - node: DEFAULT_PATH_FOR_NON_LISTED_NODES
+            paths: []
+        configmap:
+          name: agentbox-local-path-config
+          helperPod:
+            # Pilot helpers must not preempt production workloads.
+            priorityClassName: ""
+        podSecurityContext:
+          runAsNonRoot: true
+          seccompProfile:
+            type: RuntimeDefault
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
+          readOnlyRootFilesystem: true
+          runAsUser: 65534
+          runAsGroup: 65534
+        resources:
+          requests: {cpu: 10m, memory: 32Mi}
+          limits: {cpu: 100m, memory: 128Mi}
+        helperPod:
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {cpu: 100m, memory: 64Mi}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: agentbox-storage
+  syncPolicy:
+    automated:
+      enabled: false
+      prune: false
+      selfHeal: false
+    syncOptions: [CreateNamespace=false, ServerSideApply=true]
+    retry:
+      limit: 0

@@ -21,7 +21,7 @@ The following checks and GitHub protections govern automated runs and merges.
 | PR approval | `.policy.yml` and GitHub rulesets |
 | Static, security, and manifest validation | `scripts/ci/offline-checks.sh`, `scripts/ci/static-checks.sh`, `scripts/ci/conftest-policies.sh` |
 | Current-main and environment restrictions | Production workflows and `scripts/ci/terragrunt-current-main.sh` |
-| Tailnet enrollment and scoped credentials | `harbor-mirror.yml` credential check and Tailscale enrollment |
+| Tailnet enrollment and scoped credentials | [Kubernetes CI access](#kubernetes-ci-access) for hosted OIDC; [Harbor Mirror](harbor-tailscale-production.md) for the production static key |
 | Image publication and complete pulls | `scripts/ci/harbor-publish.sh` |
 | Mastodon database release readiness | `scripts/ci/mastodon-release-check.py` in the protected live-plan job |
 
@@ -78,8 +78,8 @@ prose does not change pipeline behavior.
   Production jobs enter the environment automatically without reviewer approval;
   `github-iac` manages its exact `main` branch allowlist, excluding tags.
 
-Forked pull requests never receive AWS, Octelium, or Kubernetes secrets. They
-run the static checks and Conftest only.
+Forked pull requests run repository validation and Conftest without gaining
+the protected AWS, Entra, or Kubernetes identities.
 
 ## Superseded pull request runs
 
@@ -90,9 +90,10 @@ their own conditions.
 
 PR checks use a concurrency group for each pull request. When an update
 triggers the same check workflow, GitHub cancels its older queued or running
-run because the results apply to an earlier revision. Branch and path filters
-still decide which workflows start. Push, scheduled and manually dispatched
-runs use separate groups where they share a workflow with these PR checks.
+run because the results apply to an earlier revision. Most PR checks run
+across base branches. CodeQL and the protected Terragrunt Plan check PRs
+targeting `main`. Push, scheduled and manually dispatched runs use separate
+groups where they share a workflow with these PR checks.
 
 Terragrunt and Release runs are exempt from supersession. Terragrunt static
 checks can start for each PR revision while the preceding live plan runs.
@@ -103,11 +104,10 @@ GitHub manages scheduling for Code Quality scans.
 
 ## Release publication
 
-The release publisher takes one non-canceling `semantic-release-main` lock,
-then checks out current `main`. Each publisher analyzes every commit since the
+Only pushes to `main` start Release. The release environment also restricts deployments to `main`. The publisher
+takes a non-canceling lock for its ref, then checks out current `main`. Each publisher analyzes every commit since the
 last tag, including intervening pushes. Repeated runs with no new releasable
-commits create no tag. The publisher runs on pushes to `main` and times out
-after 15 minutes.
+commits create no tag. The publisher job times out after 15 minutes.
 
 The flake pins Node/npm; `package-lock.json` pins semantic-release and plugins
 with package integrity hashes. `npm ci --ignore-scripts` installs without a
@@ -158,9 +158,11 @@ Offline fixtures and manifest policy checks use the [signed Nix cache](nix-cache
 Static jobs verify cache signatures or build on a miss; live plans and cluster
 checks remain fresh.
 
-- Workflows use `pull_request` and `push`, except the exact trusted-base native
-  Chainguard receipt provenance workflow. Its pinned `pull_request_target`
-  path reads PR state as bounded API data and owns only its receipt status.
+- Pull-request validation runs without commit-status write permission. The
+  [native Chainguard receipt verifier](../.github/workflows/harbor-native-chainguard-receipt-provenance.yml)
+  runs trusted `main` code on `main` pushes and on completed `Terragrunt Plan`
+  runs triggered by pull requests. It reads proposed receipt state as API data
+  and publishes only its provenance status for the exact eligible PR head.
 - The lint workflow is a lightweight changed-file gate that preserves the
   required `Lint` status context without replacing the repository's stricter
   static and Terragrunt gates. It runs the upstream Super-Linter action with
@@ -228,25 +230,9 @@ checks remain fresh.
   resolver for public endpoints.
   Trusted pull requests only open this live access path when the diff includes
   the plan workflow, IaC, flake, OpenTofu/Terragrunt policy, or live-plan helper
-  inputs. Workflows still using Octelium authenticate to the clientless
-  `kubernetes-api-ci` Service with a separate access token.
-- The private cluster-access catalog lane uses a different, one-authentication
-  `AUTH_TOKEN` Credential. Octelium auto-deletes it when the job logs in; the
-  unused Credential expires after 30 minutes, the resulting client Session
-  lasts at most 15 minutes, and the job logs it out. Its highest-priority inline
-  policy explicitly denies everything except List/Create/Update for Policy and
-  Service.
-  Octelium v0.35 cannot restrict those methods by object name, so the fixed
-  extraction script, reviewed workflow hash, exact `main` SHA, and production
-  approval are the object-level boundary.
-- The upstream kubeconfig for both `kubernetes-api-ci` and the private
-  `kubernetes-api.homelab` Service is stored only as the Octelium Secret
-  `homelab-ci-kubeconfig`, materialized with
-  `scripts/octelium-ci-kubeconfig-secret.sh`; it is never committed or injected
-  into GitHub. CI writes a token-only kubeconfig with mode `0600`, then verifies
-  the Kubernetes API with authenticated `kubectl`. Recreating the shared Secret
-  briefly affects CI, operator, and Cordium access, so validate both Services
-  after rotation.
+  inputs. The protected AFFiNE, Langfuse PostgreSQL, and n8n checkpoint
+  workflows also use the apply identity and verify its Kubernetes binding.
+  See [Kubernetes CI access](#kubernetes-ci-access) for enrollment and recovery.
 - Saved plans and JSON exports are not uploaded or copied into pull requests.
   Trusted same-repository jobs evaluate them with Conftest and delete them on
   exit. The PR plan streams Terraform's human-readable output, including
@@ -288,8 +274,8 @@ checks remain fresh.
   reconciles the entire shared SSM unit and Langfuse S3 through their existing
   policy-checked saved-plan path. It requires the existing platform to be ready
   before any state repair/import/apply; review the shared SSM plan for unrelated
-  updates before production approval. See the
-  [Langfuse dispatch contract](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/langfuse/README.md#validation).
+  updates before production approval. Follow the
+  [Langfuse targeted apply procedure](#langfuse-targeted-apply).
   When that exact unit is
   confirmed tainted, the same
   protected dispatch may set `repair_argocd_app_state=true`; the workflow
@@ -326,6 +312,55 @@ checks remain fresh.
   prerequisite first. Explicit manual dispatches can still reconcile their
   requested unit when the comparison range is empty.
 
+### Langfuse targeted apply
+
+Check that the `homelab` AppProject admits Langfuse’s sources and namespace,
+workload CRDs are established, the `aws-ssm` ClusterSecretStore is Ready, and
+the `nfs-default` StorageClass exists. Require `external-secrets`, `cert-manager`,
+`istio`, and `platform-storage` to be Synced and Healthy before production
+approval. The [protected runner](../scripts/ci/terragrunt-apply.sh)
+reconciles the full shared SSM unit and Langfuse blob storage before the named
+Application. Both AWS units are excluded from automatic PR plans.
+
+From the root of a clean checkout in the Nix development shell, use an
+authorized operator AWS session to review both generated units. Substitute the
+full reviewed main SHA.
+
+```bash
+(
+  set -euo pipefail
+  umask 077
+  reviewed_sha='<full-reviewed-main-sha>'
+  git fetch origin main
+  test "$(git status --porcelain)" = ""
+  test "$(git rev-parse HEAD)" = "$reviewed_sha"
+  test "$(git rev-parse origin/main)" = "$reviewed_sha"
+
+  plan_dir="$(mktemp -d /tmp/homelab-langfuse-review.XXXXXXXX)"
+  printf 'Private plan directory %s\n' "$plan_dir"
+  (cd IaC && terragrunt stack generate)
+  for unit in IaC/homelab/us-west-2/shared/aws-ssm-parameters \
+    IaC/homelab/us-west-2/apps/langfuse/blob-storage; do
+    name="${unit##*/}"
+    (
+      cd "$unit"
+      terragrunt run --download-dir "$plan_dir/cache/$name" -- init -no-color >"$plan_dir/$name.log" 2>&1
+      terragrunt run --download-dir "$plan_dir/cache/$name" -- plan -out "$plan_dir/$name.plan" -no-color >>"$plan_dir/$name.log" 2>&1
+      terragrunt --log-disable run --download-dir "$plan_dir/cache/$name" -- show -json "$plan_dir/$name.plan" >"$plan_dir/$name.json" 2>>"$plan_dir/$name.log"
+    )
+    conftest test --policy policy "$plan_dir/$name.json" >"$plan_dir/$name.policy.log" 2>&1
+  done
+)
+```
+
+Keep the plans, logs and cache private. Review shared SSM changes, including
+reader IAM, generated parameters and any existing parameters requiring adoption.
+After review and normal production authorization, dispatch `terragrunt-apply.yml`
+from exact current `main` with that `expected_sha` and `argocd_app=langfuse`. CI
+replans and checks its own saved plans before applying. Recheck the private
+review if source or live state changes. After the protected run succeeds, use the
+[Langfuse readiness checks](argocd-app-onboarding.md#langfuse-readiness).
+
 ## Terragrunt Gate Verification
 
 Ruleset `14700233` requires both `repo` and `Terragrunt Gate`. A PR without
@@ -345,13 +380,17 @@ References:
 
 ## GitHub Configuration
 
-Create two GitHub environments:
+GitHub Actions uses these environments.
 
-- `homelab-plan`: used by same-repository pull request plans. No required
+- `homelab-plan`: used by same-repository pull request plans targeting `main`. No required
   reviewers. PR code executes automatically with live write-capable identities;
-  the same-repository workflow trust check remains required.
-- `homelab-production`: used by post-merge applies and main-only diagnostics.
-  No required reviewers; allow only the exact `main` branch (no tags).
+  the job checks the base and head repository before credentials are issued.
+- `homelab-production` protects post-merge applies, operational dispatches,
+  and trusted status publishers. GitHub allows only the exact `main` branch,
+  with no tag rules or required reviewers. Commit checks still reject stale
+  deployments when a workflow requires the current reviewed commit.
+- `release` allows the release publisher to run from the exact `main` branch.
+  Provision its branch policy before enabling the publisher workflow.
 
 The environment source of truth is `Stuhlmuller/repositories/terragrunt.hcl`
 in [github-iac](https://github.com/Stuhlmuller/github-iac). Apply its documented
@@ -359,18 +398,13 @@ environment-only saved plan; the ruleset-only deployment workflow does not
 reconcile environments. Restore reviewers through HCL and a saved plan to
 roll back approval behavior, retaining the exact `main` production allowlist.
 
-Add `OCTELIUM_CI_AUTH_TOKEN` to both environments. Entra uses separate
-operator-managed GitHub OIDC identities, with no `AZUREAD_CLIENT_SECRET`.
+Entra uses separate operator-managed GitHub OIDC identities.
 Bootstrap and verify them through the [Entra provider runbook](entra-terraform-provider.md).
 Keep live credentials environment-scoped so GitHub releases PR-plan credentials
 automatically for same-repository PRs and production credentials only to
-`main`; do not keep
-duplicate repository-scoped copies:
-
-| Secret | Environment | Purpose |
-| --- | --- | --- |
-| `OCTELIUM_CI_AUTH_TOKEN` | both | Octelium clientless access token for User `homelab-ci`, scoped to the public `kubernetes-api-ci` Service. |
-| `OCTELIUM_CATALOG_AUTH_TOKEN` | `homelab-production`, temporary | One-authentication token created immediately before the private Kubernetes catalog dispatch and removed immediately afterward. |
+`main`. Store `TS_OIDC_CLIENT_ID` as an environment secret with a different
+Tailscale federated identity selector in each environment. The workflows read
+it from `secrets.TS_OIDC_CLIENT_ID`.
 
 The retired `/homelab/github-actions-runner/registration-token` SSM parameter
 has no runtime consumer. Its declaration and preexisting-parameter adoption
@@ -378,277 +412,99 @@ guard remain temporarily because the production policy rejects SSM parameter
 deletion; remove both only with a reviewed repository-owned state and
 secret-retirement workflow.
 
-Add these environment variables. The workflows read each non-sensitive value
-from a GitHub variable first and fall back to a secret with the same name, so
-storing them as environment secrets also works when that is how the repository
-has been configured:
+Set the remaining AWS and Entra selectors where their workflows read them.
 
 | Variable | Environment | Purpose |
 | --- | --- | --- |
-| `AWS_ROLE_TO_ASSUME_HOMELAB` | repository, `homelab-plan`, or `homelab-production` | AWS role used by trusted PR plans and protected post-merge applies. |
+| `AWS_ROLE_TO_ASSUME_HOMELAB` | repository, `homelab-plan`, or `homelab-production` | AWS role used by trusted PR plans and protected post-merge applies. The workflows prefer a GitHub variable and fall back to a secret. |
 | `AZUREAD_CLIENT_ID` | both environments, distinct per environment | Entra OIDC application selector; published from Terraform outputs as an environment secret to mask its value. |
 | `AZUREAD_TENANT_ID` | both environments | Existing Entra tenant selector, published with the client ID. |
-| `TS_OIDC_CLIENT_ID` | both environments, distinct per environment | Tailscale federated identity selector for the Terragrunt workflow. |
 
-## Octelium CI Access Setup
+## Kubernetes CI access
 
-Legacy callers use `OCTELIUM_CI_AUTH_TOKEN` and the clientless
-`kubernetes-api-ci` Service. Terragrunt plan and apply use the tailnet path
-described above.
+The [Tailscale operator unit](../IaC/terragrunt-catalog/units/operator/tailscale-access/terragrunt.hcl)
+and its [federated identity definitions](../IaC/terragrunt-catalog/modules/tailscale-access/main.tf)
+own the CI enrollment contract. The trusted Terragrunt Plan job uses the
+`homelab-plan` identity with `tag:homelab-ci-plan`. Terragrunt Apply and the
+protected AFFiNE, Langfuse PostgreSQL, and n8n checkpoints use the
+`homelab-production` identity with `tag:homelab-ci-apply`. The plan and apply
+identities use separate OIDC audiences. The protected Cilium route preflight
+also enrolls with the production identity and uses separate Talos credentials.
+
+For the Kubernetes jobs, [the runner helper](../scripts/ci/install-kubeconfig.sh)
+writes a temporary runner kubeconfig for the Tailscale operator API proxy. The
+proxy authenticates the runner's tailnet identity, and
+[the access check](../scripts/ci/tailscale-access-check.py) verifies its
+Kubernetes group and authorization. Inspect the enrollment and identity
+checks in the failing job before retrying an authorized workflow. Human
+operators use the direct LAN kubeconfig from the
+[control-plane onboarding guide](../ONBOARDING.md#control-plane-onboarding).
+
+Before the December 2026 cutover, the clientless Octelium `kubernetes-api-ci`
+Service used `OCTELIUM_CI_AUTH_TOKEN`. The private catalog dispatch had a
+separate one-authentication `OCTELIUM_CATALOG_AUTH_TOKEN`. The
+[Octelium retirement record](https://github.com/Stuhlmuller/homelab/issues/2307)
+tracks that old transport and its credential cleanup. The current workflow
+inputs are listed under [GitHub configuration](#github-configuration).
+
+<a id="octelium-ci-access-setup"></a>
+
+### Recover node labels from the LAN
 
 Node label and annotation resources must use distinct server-side apply field
 managers. Full apply
 [37412936155](https://github.com/Stuhlmuller/homelab/actions/runs/37412936155)
 removed `zimaboard-0`'s dataplane label when its annotation resource reused the
-label manager; the gateway Pod was deleted at 2026-10-06 04:29:32 UTC. The
-module now establishes annotation ownership before reconciling labels. For
-recovery, verify the saved plan preserves the gateway address and restores the
-dataplane label without replacing node metadata resources.
+label manager. The gateway Pod was deleted at 2026-10-06 04:29:32 UTC. The
+module now establishes annotation ownership before reconciling labels.
 
-When recovery requires the committed `kubernetes-node-labels` state while
-Octelium is unavailable, use a reviewed `main` checkout on a trusted LAN
-machine whose operator kubeconfig points directly at the canonical API
-endpoint. Apply only that unit through its normal Terragrunt state and provider
-path:
+If the CI API proxy is unavailable and node labels need recovery, use a
+reviewed `main` checkout on a trusted LAN machine. Confirm the default context
+in `~/.kube/config` reaches the direct Kubernetes API. Apply only the
+`kubernetes-node-labels` unit through its normal state and provider path.
+Review the saved plan for the intended labels and annotation ownership before
+applying it.
 
 ```sh
 nix develop --command aws sso login --profile default
 
 nix develop --command bash <<'EOF'
 set -euo pipefail
+repo_root="$(git rev-parse --show-toplevel)"
 
+export KUBECONFIG="$HOME/.kube/config"
 test "$(kubectl config view --minify \
   -o jsonpath='{.clusters[0].cluster.server}')" = \
   "https://10.1.0.199:6443"
 kubectl --request-timeout=15s version
 
-(cd IaC && terragrunt stack generate)
-cd IaC/homelab/us-west-2/shared/kubernetes-node-labels
+(cd "$repo_root/IaC" && terragrunt stack generate)
+cd "$repo_root/IaC/homelab/us-west-2/shared/kubernetes-node-labels"
 umask 077
 plan_dir="$(mktemp -d "${TMPDIR:-/tmp}/homelab-node-labels.XXXXXX")"
 trap 'rm -rf -- "$plan_dir"' EXIT
 terragrunt --log-disable init -reconfigure -no-color
 terragrunt plan -out="$plan_dir/plan.out" -no-color
 terragrunt --log-disable show -json "$plan_dir/plan.out" >"$plan_dir/plan.json"
-conftest test --policy ../../../policy --output github "$plan_dir/plan.json"
+conftest test --policy "$repo_root/policy" --output github "$plan_dir/plan.json"
+python3 -I "$repo_root/scripts/ci/octelium-dataplane-plan-check.py" "$plan_dir/plan.json"
 terragrunt apply -no-color "$plan_dir/plan.out"
 EOF
 ```
 
 The AWS CLI `default` profile needs access to the shared S3/KMS state backend.
-The kubeconfig must remain only on the trusted LAN machine. After Octelium is
-healthy, rerun the normal protected `Terragrunt Apply` workflow to reconcile
-the complete affected range. For an exact NOFX reconciliation, dispatch that
-same workflow with `expected_sha` set to the current `main` SHA and
-`argocd_app` set to `nofx`; this avoids applying unrelated shared SSM state.
-
-The Octelium service catalog at `docs/examples/octelium/homelab-services.yaml`
-defines:
-
-- workload User `homelab-ci` with matching 30-day clientless-session and
-  access-token lifetimes;
-- Policy `homelab-ci-kubernetes-api-access`, which allows only the public
-  clientless Kubernetes Service;
-- public `KUBERNETES` Service `kubernetes-api-ci -> https://10.1.0.199:6443`.
-
-For initial bootstrap, apply that catalog after creating the upstream kubeconfig
-Secret, then create the GitHub environment secret in both CI environments:
-
-```sh
-scripts/octelium-ci-kubeconfig-secret.sh --kubeconfig ~/.kube/config
-scripts/octelium-ci-credential.sh --apply-catalog
-```
-
-The kubeconfig helper validates the selected context and authenticated TLS/API
-access, then creates only a new Secret; it never overwrites the active one.
-Upstream kubeconfig rotation requires a staged timestamped name and a separate
-reviewed catalog/consumer cutover, preserving the previous Secret for rollback.
-See [the rotation contract](octelium.md#private-kubernetes-access). This differs
-from routine rotation of the downstream Octelium access token below.
-
-The helper requires an authenticated Octelium admin session for `octeliumctl`
-and GitHub CLI access to `Stuhlmuller/homelab`. The bootstrap command applies
-the full catalog before creating the credential. Routine rotations omit
-`--apply-catalog` and verify the existing dedicated User, Policy, Service, and
-credential binding without changing the catalog. The helper pipes the token
-directly into the `OCTELIUM_CI_AUTH_TOKEN` secret for `homelab-plan` and
-`homelab-production`, and removes the temporary token file before exit.
-For existing credentials, the helper verifies GitHub environment secret write
-access by writing and deleting a temporary preflight secret. Routine rotation
-fails if the credential binding differs from User `homelab-ci` and Policy
-`homelab-ci-kubernetes-api-access`; explicit catalog application may reconcile
-that binding. The helper deletes every Session for the dedicated User so
-Octelium cannot reuse its old expiry, then rotates the token. It reads every
-listing page first and stops before deletion if that inventory is incomplete.
-It refuses to rotate an existing credential when GitHub secret updates are
-disabled, because that would invalidate the old CI token without storing the
-replacement.
-Run rotation in a quiet window: deleting the old Session invalidates the
-current bearer before the two GitHub environment secrets are updated. After
-token generation, the helper retries each secret write five times. If either
-environment still fails, or rotation is interrupted, rerun the helper to put a
-fresh replacement in both environments.
-When recovering through a temporary Octelium CLI session, pass the unique home
-created by the recovery block below. If the public Octelium API path is not
-carrying authenticated admin CLI calls reliably, point `--octelium-proxy` at a
-local CONNECT proxy that forwards `octelium-api.stinkyboi.com:443` to the
-in-cluster Istio gateway.
-
-Avoid running raw `octeliumctl create cred` in shared terminals or CI logs
-because it can print the generated token. If the helper cannot reach GitHub,
-fix `gh auth status` or the target environment permissions, then rerun the
-helper so the token is captured and stored without being displayed.
-
-Rotate `OCTELIUM_CI_AUTH_TOKEN` every 21 days, on suspicious runs, after catalog
-policy changes, and after runner image changes. Reconcile the
-Octelium kubeconfig Secret when the upstream Kubernetes credential changes. If
-CI receives Octelium `401` from authenticated `kubectl` against
-`kubernetes-api-ci`, first try routine rotation with
-`scripts/octelium-ci-credential.sh`. Apply the full catalog with
-`--apply-catalog` only after reviewing a relevant catalog change or drift.
-Treat `403` as a policy or User-state failure before rotating. Reconcile the
-upstream kubeconfig Secret when its Kubernetes credential changes.
-Recover the primary credential directly with the checked helper. Run this block
-from the repository root; it uses a private, unique admin home and removes it
-only after Octelium confirms logout:
-
-```sh
-(
-  set -euo pipefail
-  domain=stinkyboi.com
-  octelium_tmp_root="${TMPDIR:-/tmp}"
-  octelium_tmp_root="${octelium_tmp_root%/}"
-  octelium_homedir="$(mktemp -d "${octelium_tmp_root}/octelium-admin.XXXXXX")"
-  chmod 0700 "$octelium_homedir"
-
-  # shellcheck disable=SC2329 # Invoked by the EXIT trap.
-  close_admin_session() {
-    exit_status=$?
-    trap - EXIT
-    if ! octeliumctl \
-      --homedir "$octelium_homedir" \
-      --domain "$domain" \
-      --logout \
-      get clusterconfig >/dev/null; then
-      printf 'error: revocation failed; retained %s for retry\n' \
-        "$octelium_homedir" >&2
-      exit 1
-    fi
-    rm -rf -- "$octelium_homedir"
-    exit "$exit_status"
-  }
-  trap close_admin_session EXIT
-
-  octeliumctl --homedir "$octelium_homedir" login --domain "$domain" --web
-  scripts/octelium-ci-credential.sh --homedir "$octelium_homedir"
-)
-```
-
-The helper verifies the primary CI access resources, invalidates stale Sessions,
-and writes the replacement token to both GitHub environments. Check Grafana
-readiness from a private operator terminal using the
-[private Kubernetes access path](octelium.md#private-kubernetes-access):
-
-```sh
-kubectl --request-timeout=15s version
-kubectl -n monitoring rollout status deployment/grafana --timeout=120s
-```
-
-Keep terminal output local. Verify the new CI token through the declared
-Terragrunt Apply at the exact `main` commit when that apply is authorized:
-
-```sh
-set -euo pipefail
-github_repo=Stuhlmuller/homelab
-main_sha="$(gh api "repos/${github_repo}/commits/main" --jq .sha)"
-
-latest_run_id() {
-  gh run list \
-    --repo "$github_repo" \
-    --workflow "$1" \
-    --event workflow_dispatch \
-    --limit 1 \
-    --json databaseId \
-    --jq '.[0].databaseId // 0'
-}
-
-find_new_run_id() {
-  local workflow="$1"
-  local before_id="$2"
-  local run_id
-  for _ in {1..30}; do
-    run_id="$(
-      gh run list \
-        --repo "$github_repo" \
-        --workflow "$workflow" \
-        --event workflow_dispatch \
-        --limit 20 \
-        --json databaseId \
-        --jq "[.[] | select(.databaseId > ${before_id})] |
-          max_by(.databaseId).databaseId // empty"
-    )"
-    if test -n "$run_id"; then
-      printf '%s\n' "$run_id"
-      return 0
-    fi
-    sleep 2
-  done
-  echo "error: no new ${workflow} run appeared" >&2
-  return 1
-}
-
-wait_for_success() {
-  local all_complete
-  local run_id
-  local state
-  for _ in {1..360}; do
-    all_complete=true
-    for run_id in "$@"; do
-      state="$(
-        gh run view "$run_id" \
-          --repo "$github_repo" \
-          --json conclusion,status \
-          --jq '.status + " " + (.conclusion // "")'
-      )"
-      case "$state" in
-        "completed success") ;;
-        "completed "*)
-          echo "error: run ${run_id} ended ${state}" >&2
-          return 1 ;;
-        *) all_complete=false ;;
-      esac
-    done
-    test "$all_complete" = false || return 0
-    sleep 30
-  done
-  echo "error: verification runs did not finish within three hours" >&2
-  return 1
-}
-
-apply_before_id="$(latest_run_id terragrunt-apply.yml)"
-gh workflow run terragrunt-apply.yml --repo "$github_repo" --ref main \
-  -f expected_sha="$main_sha"
-
-apply_run_id="$(find_new_run_id terragrunt-apply.yml "$apply_before_id")"
-test "$(gh run view "$apply_run_id" --repo "$github_repo" \
-  --json headSha --jq .headSha)" = "$main_sha"
-wait_for_success "$apply_run_id"
-```
-
-If the exact-head apply fails because the token is unusable, rerun the same
-credential recovery block.
+Keep the kubeconfig on the trusted LAN machine. When the CI proxy is healthy,
+use the protected `Terragrunt Apply` workflow for an authorized reconciliation
+at the current `main` SHA. Use `argocd_app=nofx` for an exact NOFX registration
+reconciliation.
 
 ## Retired standalone deployments
 
 Terragrunt Plan and Apply retain their validation checks. The standalone
 Octelium private catalog, public DNS, platform maintenance, and OpenClaw
-Enterprise startup and operations workflows have been retired.
-
-To revoke a credential issued by the retired Octelium catalog workflow:
-
-```sh
-nix develop --command bash scripts/octelium-private-kubernetes-credential.sh revoke
-```
+Enterprise startup and operations workflows have been retired. The
+[Octelium retirement record](https://github.com/Stuhlmuller/homelab/issues/2307)
+tracks the retired catalog identity and its cleanup.
 
 ## AWS Setup
 

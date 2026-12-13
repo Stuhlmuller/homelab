@@ -19,27 +19,29 @@ CONFIG = Path('/config')
 ARR = Path('/arr')
 CREDENTIALS = Path('/credentials')
 BASE = 'http://cleanuparr.media.svc.cluster.local:11011'
+SERVARR_APPS = (('sonarr', 4, 8989), ('radarr', 6, 7878))
 
 
-def private_write(path, text):
+def private_write(path, text, mode=0o600):
     path.parent.mkdir(parents=True, exist_ok=True)
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, 'w') as stream:
-        os.fchmod(stream.fileno(), 0o600)
+        os.fchmod(stream.fileno(), mode)
         stream.write(text)
 
 
-def xml_value(path, name):
-    values = ET.parse(path).getroot().findall(name)
+def xml_value(config, name):
+    values = config.findall(name)
     if len(values) != 1 or not values[0].text:
         raise RuntimeError('Required Arr configuration field missing or ambiguous: ' + name)
     return values[0].text
 
 
-def prepare_deluge(arr=ARR, destination=CREDENTIALS):
-    """Generate a private read-only psql query; Sonarr's API masks this password."""
-    config = arr / 'sonarr/config.xml'
-    values = [xml_value(config, key) for key in
+def prepare_credentials(arr=ARR, destination=CREDENTIALS):
+    """Read the active QNAP files before handing only needed credentials to each container."""
+    configs = {app: ET.parse(arr / app / 'config.xml').getroot() for app, _, _ in SERVARR_APPS}
+    api_keys = {app: xml_value(config, 'ApiKey') for app, config in configs.items()}
+    values = [xml_value(configs['sonarr'], key) for key in
               ('PostgresHost', 'PostgresPort', 'PostgresMainDb', 'PostgresUser', 'PostgresPassword')]
     if any('\n' in v or '\r' in v for v in values):
         raise RuntimeError('Invalid PostgreSQL connection field')
@@ -54,6 +56,11 @@ def prepare_deluge(arr=ARR, destination=CREDENTIALS):
               '\nexport PGOPTIONS=' + shlex.quote('-c default_transaction_read_only=on -c statement_timeout=15000') +
               '\n' + shlex.join(args) + ' > ' + shlex.quote(str(destination / 'deluge-password')) + '\n')
     private_write(destination / 'query.sh', script)
+    # The two init containers run as UID 65534. Only the derived results need
+    # to be readable by the reconciler through their common GID 1000.
+    for app, api_key in api_keys.items():
+        private_write(destination / f'{app}-api-key', api_key, mode=0o640)
+    private_write(destination / 'deluge-password', '', mode=0o640)
 
 
 class Api:
@@ -122,7 +129,7 @@ def upsert(api, path, existing, desired):
         api.call('POST', path, desired)
 
 
-def reconcile(api=None, config=CONFIG, arr=ARR, credentials=CREDENTIALS):
+def reconcile(api=None, config=CONFIG, credentials=CREDENTIALS):
     api = api or Api()
     authenticate(api, config)
     # This is the first configuration mutation, including on repeated reconciliation.
@@ -135,10 +142,10 @@ def reconcile(api=None, config=CONFIG, arr=ARR, credentials=CREDENTIALS):
     password = (credentials / 'deluge-password').read_text().rstrip('\n')
     if not password or password == '********' or '\n' in password:
         raise RuntimeError('Deluge password missing, ambiguous, or masked')
-    for app, version, port in (('sonarr', 4, 8989), ('radarr', 6, 7878)):
+    for app, version, port in SERVARR_APPS:
         desired = {'name': 'homelab-' + app, 'enabled': True,
                    'url': f'http://{app}.media.svc.cluster.local:{port}', 'version': version,
-                   'apiKey': xml_value(arr / app / 'config.xml', 'ApiKey')}
+                   'apiKey': (credentials / f'{app}-api-key').read_text()}
         path = '/api/configuration/' + app
         api.call('POST', path + '/instances/test', desired)
         upsert(api, path + '/instances', api.call('GET', path)['instances'], desired)
@@ -206,11 +213,11 @@ def backup(config=CONFIG, destination=Path('/backup')):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('command', choices=('prepare-deluge', 'reconcile', 'backup', 'verify'))
+    parser.add_argument('command', choices=('prepare-credentials', 'reconcile', 'backup', 'verify'))
     args = parser.parse_args()
     try:
-        if args.command == 'prepare-deluge':
-            prepare_deluge()
+        if args.command == 'prepare-credentials':
+            prepare_credentials()
         elif args.command == 'backup':
             backup()
         elif args.command == 'verify':

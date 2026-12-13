@@ -182,9 +182,12 @@ the package SHA-256 for every Argo CD chart source, including the dormant
 OpenClaw Enterprise Git Helm chart. The required offline check validates that
 each upstream repository and revision has a reviewed package before
 publication. Multiple apps can upgrade the same chart at different times.
-Each chart version has its own staging directory and verified Harbor tag. For
-charts from pinned Git revisions, Helm selects the package contents and the
-publisher normalizes the archive timestamps before checking the reviewed hash.
+Each chart version has its own staging directory and verified Harbor tag. The
+catalog, package and Helm pulls use the exact chart version. Helm replaces `+`
+with `_` in OCI tags, so version `1.2.3-rc.1+build.4` has Harbor tag
+`1.2.3-rc.1_build.4`. The publisher uses that tag for its existence check.
+For charts from pinned Git revisions, Helm selects the package contents and
+the publisher normalizes the archive timestamps before checking the reviewed hash.
 The protected `harbor-helm-charts.yml` dispatch publishes the exact packages to
 `harbor.stinkyboi.com/mirror/helm` and verifies each with the separate reader
 robot. Run it on current `main` before moving any Argo CD chart source to
@@ -211,31 +214,24 @@ the reviewed full catalog passed protected publication and authenticated Harbor
 pulls in [run `40011909180`](https://github.com/Stuhlmuller/homelab/actions/runs/40011909180),
 while consuming-reference cutover remains pending.
 
-The retained legacy `https://harbor.stinkyboi.com` path uses Cloudflare Tunnel,
-the Octelium `harbor` WEB Service, and the shared Istio gateway until private
-DNS acceptance. Octelium transport is anonymous and
-passes Authorization headers; Harbor authenticates every private artifact
-request. Browser login interception would break Docker, Helm, ORAS and
-containerd. Harbor registration is disabled and only administrators can create
-projects. The `homelab` project is private.
+Private Harbor HTTPS uses the canonical `harbor.stinkyboi.com` host and
+Traefik. Traefik passes native Authorization headers so Harbor can
+authenticate Docker, Helm, ORAS and containerd. Registration is disabled and
+administrators manage project creation. The `homelab` project is private.
 
-Phase 2a declares in-cluster DNS directly to Traefik, retaining the same
-publicly trusted TLS identity. Talos/containerd uses host DNS and moves through
-the separate guarded registry mapping below before external DNS changes.
-The public mirror workflow now declares direct private Tailscale HTTPS and a
-strict TLS/401 registry challenge, without Kubernetes forwarding or host-file
-changes. Legacy private-publication callers retain the bounded Octelium-backed
-Kubernetes port-forward and disposable loopback mapping. Both paths retain TLS
-verification. The protected mirror's checksum-pinned Tailscale client accepts
-private DNS and declines subnet routes from its first connection. See [the production path](../../docs/harbor-tailscale-production.md)
-and `scripts/ci/harbor-publish.sh`. Source publication alone does not install a
-credential, enroll a runner, or prove live mirror acceptance.
+In-cluster DNS rewrites the canonical hostname to `traefik-private`. Talos
+node pulls use the separate registry-only Service and host DNS mapping below.
+[Public mirror jobs](../../docs/harbor-tailscale-production.md) join Tailscale
+with the signed production key and reach Harbor directly over HTTPS.
+[Private image and chart publishers](../../docs/harbor-image-mirroring.md)
+verify the Tailscale apply identity, reach Kubernetes through the operator
+API proxy, and use a disposable loopback port-forward to `traefik-private`.
+Both paths verify TLS and the registry challenge. Successful publication
+requires separate live evidence.
 
-The shared Octelium-to-Istio hop currently skips upstream certificate validation
-for the Kubernetes Service hostname, as declared in
-`docs/examples/octelium/homelab-services.yaml`. Public clients and CI still
-verify Harbor TLS. A shared ingress hardening change should establish a trusted
-upstream server name/CA and remove this bypass across the service catalog.
+The old Cloudflare and Octelium Harbor hop belonged to the prior ingress
+design. Its catalog's upstream TLS exception does not apply to the current
+private route.
 
 ## Repository and lifecycle audit
 
@@ -432,7 +428,7 @@ See [issue #919](https://github.com/Stuhlmuller/homelab/issues/919).
 
 ## Identity And State
 
-The SSM catalog declares twelve Harbor SecureStrings. `harbor-secrets` renders
+The SSM catalog declares Harbor SecureStrings. `harbor-secrets` renders
 the administrator, internal-service, encryption, database, and project-robot
 values. The bootstrap Job reconciles the private `homelab` project with `pull`
 and `publisher` robots and the public upstream-only `mirror` project with
@@ -500,14 +496,44 @@ pull independently of the shared Renovate scope.
 NOFX gets only the read-only robot through its namespace-specific SSM alias
 `/homelab/nofx/harbor-pull-password` and `harbor-pull` Docker config Secret.
 Retain the database, registry blobs, signing certificate and encryption key
-as a recovery set. Database lives on a retained local volume pinned to `acer`;
-registry blobs and logical database backups use retained QNAP NFS. Backups on
-the same NAS are not independent blob disaster recovery. See the app README
-for backup schedule, restore sequence and limitations.
+as a recovery set. The active `harbor-postgres-qnap` database claim,
+`harbor-registry` blob claim and `harbor-postgres-backup` dump claim share the
+QNAP failure domain. `harbor-postgres-local` on `acer` is the retained former
+database claim. Use a writer fence and matching database and blob recovery
+points, with independent copies outside the NAS. See
+[Harbor storage and recovery](../../docs/storage-nfs.md#harbor-oci-registry).
 
 The rollout also exposed a static-check input mismatch: tracked gzip fixtures
 were passed to the text-only Checkov wrapper. CI now uses the same pinned
 pre-commit text selection; malformed selected text still fails closed.
+
+## AgentBox credential rollout
+
+The [AgentBox credential boundary](../architecture/secrets-and-identity.md#agentbox-registry-credential-prerequisite)
+starts with independent SSM declarations and the intended targets in the
+[secret matrix](../../docs/secrets-aws-ssm.md). Source declarations do not prove
+that the parameters, Harbor robots or pilot consumers are ready.
+
+1. **Apply parameters.** Review the private saved plan for the shared SSM unit
+   and its reader-policy changes, then apply reviewed `main` through the
+   [declared apply path](../../docs/ci-cd.md#local-equivalents). Verify both
+   parameter names, types and versions without displaying values. Complete this
+   prerequisite before landing their ExternalSecret consumers.
+2. **Reconcile Harbor.** Add the AgentBox ExternalSecret mappings and bootstrap
+   configuration for the private project and its separate reader/publisher
+   robots. Advance the `OnChange` revision, require `harbor-secrets` Ready and
+   successful PostSync bootstrap, then verify the project-only permissions.
+3. **Enable pilot consumers.** Register the approved developer namespaces and
+   their scoped External Secrets access. Materialize only the reader as
+   `harbor-pull` in `agentbox-pilot-a` and `agentbox-pilot-b`; verify authenticated
+   image pulls before running boxes. Keep publication/signing credentials out
+   of developer namespaces.
+
+The [Harbor Application](../../IaC/homelab/us-west-2/apps/harbor/stack.hcl)
+inherits automated synchronization of `main` from the
+[shared defaults](../../IaC/stack-defaults.hcl). Merging later consumer or
+bootstrap changes can therefore change running Harbor even while pilot
+enablement remains pending; complete the parameter prerequisite first.
 
 ## Image Scanning
 
@@ -521,6 +547,18 @@ submits missing reports of each type for retained private `homelab` images at
 reports and active scans alone, and excludes signatures and attestations.
 Check Job status and completed reports separately. See the
 [backfill runbook](../../docs/harbor-image-mirroring.md#historical-scan-backfill).
+
+On December 6, 2026, both native Chainguard imports reached their reviewed
+digests. The amd64 vulnerability and SBOM jobs failed with an internal registry
+pull denial. The arm64 reports completed. The error matches the
+[upstream scanner startup race report](https://github.com/goharbor/harbor/issues/23082#issuecomment-7038536125).
+
+For this error, compare the affected child digest with the reviewed index and
+retry only the failed scan or SBOM operation in Harbor. Wait for each retry to
+finish before starting the next. Serial retries recovered all four reports on
+December 6, and the [protected receipt](https://github.com/Stuhlmuller/homelab/actions/runs/47626390537)
+verified the complete authenticated pulls, vulnerability reports, and SBOMs.
+Keep the scan policy and receipt credential permissions in place.
 
 Backfill traverses the complete repository/artifact inventory, including histories
 over 1,000 artifacts, bounded at 1,000 repositories and 10,000 total artifacts
@@ -640,7 +678,7 @@ before registering the Application. Talos mirrors keep `skipFallback: true`;
 an upstream digest pin cannot make an uncopied image pullable. Scoped publication
 preserves digest checks and complete authenticated Harbor pulls without coupling Bazarr to
 unrelated historical images. See the
-[Bazarr rollout](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/bazarr/README.md).
+[Bazarr rollout](../../docs/argocd-app-onboarding.md#bazarr-rollout-and-recovery).
 
 Traefik uses `image_scope=traefik` with the fixed two-image
 `scripts/config/harbor-traefik-images.json` subset of the reviewed full catalog.
@@ -929,6 +967,13 @@ before protected publication.
 The [December 2 runtime audit](https://github.com/Stuhlmuller/homelab/actions/runs/46841087867/job/143332498268)
 reported an available fix. The Core recipe now installs signed Photon
 `zlib-1.3.2-2.ph5` alongside the other pinned security updates.
+
+The [December 5 runtime audit](https://github.com/Stuhlmuller/homelab/actions/runs/47616342428/job/145977219323)
+found available fixes for the base image's Kerberos and SQLite libraries.
+The [candidate audit](https://github.com/Stuhlmuller/homelab/actions/runs/47619560635/job/145991146223)
+found newer SQLite and glibc fixes. Core installs the signed Photon
+`krb5-1.20.2-17.ph5`, `sqlite-libs-3.54.1-2.ph5`, `glibc-2.43-8.ph5`, and
+`glibc-libs-2.43-8.ph5` RPMs through the same offline transaction.
 
 Photon's rolling package index dropped OpenSSL 3.5.9-3 while its RPMs
 remained available. [PR #2265](https://github.com/Stuhlmuller/homelab/pull/2265)
@@ -1298,7 +1343,9 @@ remain operator-led.
 
 The [implementation plan](../../specs/002-chainguard-image-automation/plan.md)
 uses exact-name native Harbor replication rules: Chainguard's anonymous catalog
-API is unsupported, but known repository tag listing works. A verifier advertises
+API is unsupported, but known repository tag listing works. Harbor bootstrap
+explicitly disables destination flattening so native imports retain their
+`homelab/chainguard/` repository paths. A verifier advertises
 only completely downloaded digests through a separate Harbor alias. Image
 Updater proposes changes; a separate CI-only bot validates a signed candidate
 before advancing main. Explicit Harbor references preserve source provenance
@@ -1596,3 +1643,17 @@ The [Maintainerr inventory](../../scripts/config/harbor-maintainerr-images.json)
 pins the workload and its BusyBox init container. The protected
 [`maintainerr` publication scope](../../docs/harbor-image-mirroring.md#maintainerr-publication-scope)
 checks both entries against the full inventory and verifies authenticated pulls.
+
+## AgentBox pilot publication
+
+The [AgentBox publication contract](../../docs/agentbox-pilot.md#private-image-and-credentials)
+uses a dedicated private `agentbox` project and separate project-scoped publisher
+and reader robots. The [build](../../builds/agentbox/source.json) downloads the
+pinned public provider archive anonymously; protected CI builds before obtaining
+registry credentials. The shared publisher verifies the complete reader pull
+and enrolled-key signature before issuing its digest receipt. Pilot namespaces
+receive only the AgentBox reader, never the broad private `homelab` reader.
+
+Generated SSM parameters are a separately applied prerequisite for merging the
+Harbor consumers. The pilot remains unselected and no publication success or
+live account/Kata acceptance is implied by these source declarations.

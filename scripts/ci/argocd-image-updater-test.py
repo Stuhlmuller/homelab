@@ -157,6 +157,13 @@ def chart_cases(rendered, outputs):
     assert config["data"]["log.level"] == "info"
     assert not set(config["data"]) & {"applicationsAPI", "gitWriteBackMethod", "gitBranch", "updateStrategy", "logLevel", "interval"}
     deployment = next(d for d in documents if d["kind"] == "Deployment")
+    catalog = json.loads((ROOT / "clusters/homelab/apps/uptime-kuma/monitors.json").read_text())
+    monitor = next(m for m in catalog["monitors"] if m["key"] == "argocd-image-updater-workloads")
+    assert monitor["workloads"] == [{
+        "kind": "deployment",
+        "namespace": deployment["metadata"]["namespace"],
+        "name": deployment["metadata"]["name"],
+    }]
     args = deployment["spec"]["template"]["spec"]["containers"][0]["args"]
     assert "--interval=2m" in args and not any("git-commit-method" in arg for arg in args)
     print("Pinned chart: native CR payload shapes and effective controller arguments/config passed")

@@ -45,7 +45,7 @@ its API interruption caused temporary dependent-controller restarts.
 | --- | --- | --- | --- |
 | `acer` | `10.1.0.199` | control-plane | Canonical Talos and Kubernetes API endpoint |
 | `zimaboard-0` | `10.1.0.200` | worker | Hyphenated Kubernetes node name |
-| `zimaboard-1` | `10.1.0.201` | worker | Octelium control-plane and Cordium Workspace node |
+| `zimaboard-1` | `10.1.0.201` | worker | Former Cordium Workspace placement |
 | `zimaboard-2` | `10.1.0.202` | worker | Hyphenated Kubernetes node name |
 
 The [September 12 control-plane feasibility assessment](../operations/existing-node-control-plane-feasibility-2026-09-12.md)
@@ -160,10 +160,12 @@ removes, or renames a node.
 
 ## Workload Scheduling
 
-Terragrunt manages `octelium.com/node-mode-cordium=` on `zimaboard-1` because
-Cordium-generated Workspace Pods require that selector. Of the worker nodes,
-`zimaboard-1` has enough memory for the default Workspace limit and lower
-reserved load than `zimaboard-0`; `zimaboard-2` is too small.
+The [node-label unit](../../IaC/terragrunt-catalog/units/live/kubernetes-node-labels/terragrunt.hcl)
+retired the Cordium Workspace selector. The earlier placement assessment had
+favored `zimaboard-1` for memory capacity and its lower reserved load than
+`zimaboard-0`. `zimaboard-2` lacked capacity for the former Workspace's default
+memory limit.
+
 The Argo CD bootstrap Helm values exclude `zimaboard-2` for all Argo CD
 components, and the Langfuse worker chart values exclude it as well. Both use
 required node affinity; the other three nodes remain eligible. Argo CD requests
@@ -373,6 +375,12 @@ admitted image references before waiting for the DaemonSet. After a rollout,
 verify four Ready Multus pods, the Harbor registry authentication challenge,
 and ready Octelium service proxy endpoints.
 
+Fleet and Immich backups can start before Istio ambient enrollment when
+containerd selects the Multus-only configuration ahead of the chained
+configuration. The [ambient CNI qualification runbook](../../docs/runtime-isolation.md#qualify-ambient-cni-enrollment)
+records the timing evidence, the rejected owned-chain configuration, and the
+gates for an operator-controlled worker canary.
+
 ## Staged Cilium Migration
 
 The [platform-cilium Terragrunt stack](../../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)
@@ -393,7 +401,10 @@ subnet route. The live Tailnet policy lacked the four declared Talos host
 aliases and their CI grant. Whole-policy reconciliation would apply additional
 grant changes. Review the live-to-declared policy diff before reconciling the
 CI subnet access and rerunning preflight. The preceding run stopped at the
-same check. [Current run](https://github.com/Stuhlmuller/homelab/actions/runs/47077371225)
+same check. The preflight now checks the runner's allowed prefixes for the
+reviewed router and rejects competing routes before enabling subnet
+acceptance. It verifies that decision again before reading any Talos route
+inventory. [December 3 run](https://github.com/Stuhlmuller/homelab/actions/runs/47077371225)
 and [preceding run](https://github.com/Stuhlmuller/homelab/actions/runs/47049200002).
 
 ## Canonical Endpoints

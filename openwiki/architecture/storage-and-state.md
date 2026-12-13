@@ -97,15 +97,16 @@ and four fresh attributed generations reached Langfuse. Keep the original
 archive and all PVCs; an independent restore drill remains unverified. See the
 [Langfuse recovery runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/langfuse/README.md#valkey-offline-capture-and-candidate-inspection).
 
-LiteLLM's prepared UI-key migration adds `ai/data-litellm-postgres-0`, a 20 GiB
-NFS claim for its dedicated PostgreSQL database. Preserve logical dumps, volume
-snapshots and SSM role passwords together. The native cutover transaction stores
-four caller key hashes plus the `homelab-native-key-import-v1` marker. Preserve
-that marker during restore: it prevents startup from recreating revoked keys.
-Live native key listing, revocation and per-key traced gateway generations
-passed; browser UI rendering, native caller actions and database restore
-remain pending. See the
-[LiteLLM runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/litellm/README.md).
+LiteLLM uses `ai/data-litellm-postgres-0`, a 20 GiB NFS claim for its
+dedicated PostgreSQL database. Keep the complete database, recorded import
+markers, initialized role passwords and original master key together for
+[recovery](../../docs/secrets-aws-ssm.md#litellm-native-key-and-provider-recovery).
+The original caller keys, Kagent key and OpenRouter credential have separate
+markers. Restoring them with the database preserves UI revocations, blocks and
+rotations across startup. The
+[original native-key rollout](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/litellm/README.md#october-10-2026-native-key-rollout)
+records live key listing, revocation and attributed generations. A current
+independent database restore still requires its own evidence.
 
 During the final October 10 check, `zimaboard-2` became unreachable and its
 terminating `n8n-postgres-0` left n8n at 0/1 Ready while both Argo Applications
@@ -188,15 +189,35 @@ indefinite unattended identity remain unresolved.
 ## Durable Storage
 
 Fleet keeps dedicated MySQL and Redis state on retained `nfs-default` claims.
-A separate retained NFS claim receives nightly transaction-consistent MySQL
-dumps with 14-day retention. A PostSync Job verifies the first backup after
-bootstrap. Both paths atomically publish a timestamped directory containing
-`fleet.sql` and its verified checksum; failed attempts never prune prior sets.
-The server and dump client both allow 512 MiB packets for MDM package data.
-Database restore also needs the stable Fleet server
-key and enrolled platform identities. These copies share the QNAP failure domain;
-offsite coverage and an isolated restore drill remain unverified. See the
-[Fleet backup and restore contract](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/fleet/README.md#secrets-and-storage).
+The [nightly MySQL job](../../clusters/homelab/apps/fleet/backup-cronjob.yaml)
+writes a transaction-consistent dump to a separate retained NFS claim with
+14-day retention. The PostSync Job uses the same backup template after
+bootstrap. Each job retries authenticated database readiness up to five
+times. It publishes a timestamped directory with `fleet.sql` and its verified
+checksum only after a complete dump, and prunes prior sets after success.
+The server and dump client allow 512 MiB packets for MDM package data.
+
+For an isolated rehearsal, select a completed dump, verify its checksum,
+and restore it into a separate empty claim with the matching MySQL version.
+Keep the rehearsal separate from the production route, enrolled devices and
+production access credentials. Verify the restored accounts, device inventory
+and MDM configuration. Retain the original MySQL and Redis claims, stable
+server key and enrollment identities.
+
+Before a production switch, quiesce Fleet and suspend backups through reviewed
+GitOps. Fence the old MySQL writer separately and verify writes have stopped
+before switching claims. Use the matching server key and enrollment identities
+under the protected recovery procedure. Verify an approved test-device
+check-in through the [current Fleet route
+boundary](../../docs/networking-tailnet-ingress.md#fleet-and-future-public-routes)
+before accepting the cutover. Return to an older Fleet version with its
+matching backup if a newer release migrated the database. Review queued
+device commands before sending them again.
+
+The dumps and active claims share the QNAP failure domain. Off-NAS coverage
+and a completed isolated restore drill remain unverified. The
+[Fleet credential references](../../docs/secrets-aws-ssm.md#secret-reference-matrix)
+covers credential ownership.
 When the [AirVPN operator](../../clusters/homelab/apps/fleet/WIREGUARD-AIRVPN.md)
 is used, Fleet command data and backups can also contain client VPN keys.
 Removing a device profile does not erase historical backups or revoke the
@@ -285,6 +306,12 @@ The backup CronJob connects to the `media-postgres` Service over authenticated
 TCP. It writes to `data-media-postgres-0` from any eligible node. The separate
 `media-postgres-qnap` claim stages a fresh 20 GiB restore target.
 
+The backup verifies each dump and its checksum in a hidden staging directory
+before renaming the set to its final timestamp. A failed check leaves earlier
+archive sets intact. A later successful backup prunes dated staging directories
+at least two full days old. The restore job verifies the selected archive again
+before loading it.
+
 The `media-postgres-restore-verification` CronJob restores today's six
 logical dumps from the read-only backup claim into a private directory on
 `media-postgres-qnap` at 04:45 America/Los_Angeles. It tests bounded
@@ -347,7 +374,7 @@ beside the media files and belong to the NAS media backup scope; config/database
 archives alone do not protect captions. The configure init container gets the
 Arr API keys from the `active` subdirectories of the QNAP config claims.
 These mounts are read-only and scoped to that init container. See the
-[Bazarr runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/bazarr/README.md) for backup,
+[Bazarr operator guide](../../docs/argocd-app-onboarding.md#bazarr-rollout-and-recovery) for backup,
 recovery, and live acceptance gates.
 
 The retained [Bazarr QNAP claim](../../clusters/homelab/apps/bazarr/qnap-storage.yaml)
@@ -467,14 +494,13 @@ Redis, blob storage, and config state; Prometheus, Grafana, Deluge, Dispatcharr
 with dedicated PostgreSQL, media-postgres, Multica with pgvector PostgreSQL and
 backend upload PVCs, n8n-postgres, Prowlarr, Radarr, Sonarr, LiteLLM, n8n,
 and NOFX SQLite state. The stopped legacy OpenClaw keeps configuration and
-workspace on its retained NAS claim, while its global state, per-agent SQLite
-databases, and native Codex home remain on `openclaw-runtime-local` on
-`zimaboard-1`. The platform-storage application owns its StorageClass and PV;
-the namespaced OpenClaw application owns its PVC. This permitted local WAL and
-native bindings across Pod replacement. The backup CronJob is suspended;
-historical SQLite snapshots remain on the NAS. The local hostPath survives Pod replacement
-but not node-disk loss; there is no automatic node failover and recovery can lose
-writes since the last backup. Native caches are reconstructed on disaster restore.
+workspace on its retained NAS claim. Its reader mounts `openclaw-runtime-local`,
+`openclaw-runtime-state-local` and `openclaw-runtime-agent-local` read-only. The
+three PVs use a parent host path and two child paths on `zimaboard-1`, so they
+share the same node-disk failure boundary. The platform-storage application
+owns the StorageClass and PVs, and the OpenClaw application owns the namespaced
+claims. The backup CronJob is suspended. Historical SQLite snapshots remain on
+the NAS and recovery of the local roots relies on the retained retirement archive.
 The post-shutdown inventory, protected off-NAS archive publication and separate
 multi-root restore verification passed. [Publication run `39501240221`](https://github.com/Stuhlmuller/homelab/actions/runs/39501240221)
 restored the versioned upload before its private final receipt. The separate
@@ -617,7 +643,10 @@ has a protected CI capture-and-restore path. When CI cluster access is down,
 a clean exact-main operator checkout can capture and verify the S3 object
 version, leaving a pending receipt. A separate protected workflow then checks
 that exact S3 version and source-identity metadata and restores it in a
-networkless Docker container. The restore job has no Kubernetes access, so it
+networkless Docker container. Both hosted restore paths pull the PostgreSQL
+deployment's exact image digest from Docker Hub because Harbor DNS is private.
+The capture-and-restore job pulls before dumping the source. Operator-only
+capture uses no Docker. The restore job has no Kubernetes access, so it
 does not independently recheck live PVC/PV state. Only its matching final
 receipt qualifies as a PostgreSQL move safety copy, not whole-service recovery.
 The October 5 ClickHouse quarantine disables six corrupt diagnostic log tables
@@ -783,8 +812,11 @@ object versions and records the isolated restore.
 `SELECT 1` instead of treating socket acceptance as usable database service.
 The active `media-postgres-local` StatefulSet mounts only local storage. The
 `media-postgres-recovery` overlay fences the writer and backup schedule before
-a logical restore. See [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/media-postgres/README.md) for the
-failure mode and operator response.
+a logical restore. The [active recovery procedure](../../docs/rollback-argocd-apps.md#media-postgresql-logical-recovery)
+uses a stable operation ID for retries and a separate backup ID for provenance.
+The Job verifies all seven backup members before restoring and before promoting
+its restored data directory. It keeps the previous directory and records the
+completed operation on the target claim.
 
 The former `octelium-postgres` CronJob wrote password-free role globals, a
 custom-format dump and checksums to retained QNAP storage.
@@ -855,11 +887,15 @@ Radarr and Sonarr use `active/` on their ReadWriteMany QNAP config claims.
 Their init containers create that private directory for a fresh install and
 normalize the PostgreSQL settings there. The 04:00 and 04:15 Pacific CronJobs
 read the active claims and write verified archives to separate NFS claims
-with 14-day retention. The original local claims remain retained. Bazarr and
-Maintainerr reference the active QNAP subdirectories for integration setup.
+with 14-day retention. The archive Jobs can run on any eligible Talos node
+with QNAP access. The Radarr and Sonarr application writers run as single
+replicas on `zimaboard-0` with `Recreate` rollout strategy. The original local
+claims remain retained. Bazarr and Maintainerr reference the active QNAP
+subdirectories for integration setup.
 Use the [config recovery procedure](../../docs/storage-nfs.md#radarr-and-sonarr-configuration-recovery)
-for config restore and coordinate any required app and log database recovery
-through the separate media PostgreSQL service.
+to fence the affected application writer and backup schedule before restoring.
+Coordinate any required app and log database recovery through the separate
+media PostgreSQL service.
 
 Deluge keeps 30-minute startup and runtime liveness windows so guarded
 libtorrent recovery is not interrupted. The metrics sidecar refreshes cached
@@ -916,9 +952,9 @@ use Acer's unverified storage or reduce retention to bypass those requirements.
 
 ## Harbor registry state
 
-[Harbor](../operations/harbor-oci.md) declares its PostgreSQL writer on the
-retained [QNAP claim](../../clusters/homelab/apps/harbor/pvc.yaml), with the
-QNAP guest identity and worker-only placement. The original local claim is
+[Harbor's current state contract](../operations/harbor-oci.md#identity-and-state)
+places its PostgreSQL writer on `harbor-postgres-qnap`, with the QNAP guest
+identity and worker-only placement. The original local claim on Acer is
 retained for recovery. Registry blobs and logical backups use separate
 retained NFS claims. These claims share the QNAP failure domain.
 
@@ -936,7 +972,11 @@ exporter, both CronJobs and both PostSync hooks. The Harbor render check
 verifies the fenced state. The regular Harbor Application uses its existing
 Helm and Kustomize inputs until a maintenance revision selects the profile.
 
-See [archived runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/README.md) for the concrete restore contract.
+Use the [current Harbor recovery contract](../../docs/storage-nfs.md#harbor-oci-registry)
+for a coordinated restore. Fence pushes and garbage collection before selecting
+a matching database dump and registry blob snapshot. Keep independent copies
+outside QNAP and verify the matched state in isolation before accepting
+recovery. Preserve the encryption key and separate signing material.
 
 Harbor image signing adds the `harbor-image-signing` Kubernetes Secret to the
 etcd recovery set. Its private key is absent from Harbor PostgreSQL dumps and
@@ -1028,6 +1068,10 @@ proposed RPO/RTO, private secret dependencies, version-specific S3 publication,
 paired capture contract, synthetic fixtures, and retention.
 Media PostgreSQL continues to write logical dumps to QNAP. The shared S3
 destination and manual publication commands support independent recovery.
+Publication validates the application and hashes the prepared set before
+contacting S3. It revalidates the set before each transfer and before writing
+the completion marker. The marker references only versions retrieved and
+verified by checksum.
 The publisher preserves retained data. AFFiNE and Multica adapters require a
 reviewed writer fence. See the
 [retained archive procedure](../../docs/application-recovery.md#retained-octelium-archives)
@@ -1118,9 +1162,17 @@ provides a separate recovery target. Before cutover, restore a verified dump
 with the deployed PostgreSQL and VectorChord versions, check the media catalog,
 and fence database writers. After the QNAP database accepts writes, preserve
 those writes before rolling back to the original claim.
-The nightly job checks each dump for definitions and data entries for the
+Each backup Pod makes up to five authenticated database checks before starting
+the dump. The job checks each dump for definitions and data entries for the
 Immich user, asset, album and migration tables before publishing to QNAP.
 An empty initialized library can pass. A failed archive check preserves earlier
 backups. Recovery from database node loss requires a verified restore.
 Recovery after NAS loss requires a separately stored database dump and matching
 media copy. Valkey is ephemeral and interrupted queue work may need requeuing.
+
+## Sure
+
+[Sure](../../clusters/homelab/apps/sure/README.md) retains dedicated NFS claims
+for PostgreSQL, Redis, uploads, and backups. Its nightly backup saves a
+PostgreSQL logical dump and uploads. Preserve the Rails encryption key with
+the recovery material and copy backups off the NAS for NAS failure recovery.

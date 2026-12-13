@@ -7,13 +7,14 @@ unless an app-specific exception is documented here.
 on a static node-local volume on `acer`. The retained NFS claim stores verified
 nightly logical backups at 03:00 `America/Los_Angeles` with 14-day retention.
 The nominal RPO is 24 hours, but the actual RPO is the age of the newest
-verified set and can exceed that. Grafana warns when any declared media/Octelium backup or the isolated Octelium
-PostgreSQL restore drill has gone 30 hours without a verified success.
+verified set and can exceed that. The Grafana backup-age alert covers
+Deluge, Radarr and Sonarr configuration backups and media PostgreSQL dumps
+after 30 hours without a successful run.
 
-Octelium PostgreSQL remains NFS-backed, but a separate retained NFS claim now
-stores daily verified logical backups at 02:30 UTC with
-14-day retention. This creates a logical-recovery checkpoint; it
-is not an independent copy because both claims use the same QNAP export.
+The Octelium PostgreSQL backup schedule ended with the workload's retirement.
+Any retained QNAP archives still depend on the NAS. For approved recovery
+from a historical QNAP or S3 set, see
+[Retained Octelium archives](application-recovery.md#retained-octelium-archives).
 
 Langfuse chart `2.1.1` directly runs single-replica PostgreSQL (`20Gi`),
 Valkey (`8Gi`), and ClickHouse (`100Gi`) on retained `nfs-default` PVCs; no
@@ -291,9 +292,9 @@ before moving or expanding data.
 
 ## Backup Coverage
 
-NFS backup coverage is a hard readiness gate. Persistent apps are registered
-with automated sync, but they must not be treated as production-ready until each
-app has acceptable backup and restore coverage.
+Backup and restore coverage is a hard readiness gate for persistent apps,
+including those using automated sync. The table describes the expected
+coverage and identifies retained recovery data for retired workloads.
 
 <!-- markdownlint-disable MD013 -->
 
@@ -305,14 +306,15 @@ app has acceptable backup and restore coverage.
 | deluge | active config on `deluge-config-local`, retained NFS config/archive claim, shared downloads on `media-downloads` backed by `/media` | static local config PV plus retained `nfs-default` and static `/media` PV | Nightly verified config archive to NFS with 14-day retention plus `/media/downloads` backup | Stop Deluge, restore one validated config archive into the local claim through a reviewed Job, then verify `/media/downloads` before app sync | Preserve the local PV, retained NFS claim, and `/media/downloads` |
 | dispatcharr | file-backed runtime data plus dedicated `dispatcharr-postgres` database | `nfs-default` | NFS backup for data PVC and `dispatcharr-postgres` PVC plus PostgreSQL logical dump | Restore data PVC and `dispatcharr-postgres` PVC or logical dump before app sync | Preserve PVCs and database unless intentionally resetting IPTV state |
 | media-postgres | Sonarr, Radarr, and Prowlarr PostgreSQL databases | static `media-postgres-local` on `acer`; retained `nfs-default` backup claim | Nightly role globals without password hashes, six custom-format dumps, and checksums on retained NFS; 14-day retention; nominal 24-hour RPO, but actual RPO is the newest verified set; Grafana warns after 30 hours without a verified success | Fence the writer with the repository recovery overlay, restore globals plus all six matching dumps, then restart the media apps | Preserve both claims; the NFS physical copy is stale after local writes begin |
-| multica | pgvector PostgreSQL database and backend uploads | `nfs-default` | NFS backup plus PostgreSQL logical dump before upgrades | Restore database and uploads PVCs from the same recovery point before app sync | Preserve PVCs unless intentionally rebuilding the Multica instance |
+| multica backend | pgvector PostgreSQL database and backend uploads | `nfs-default` | NFS backup plus PostgreSQL logical dump before upgrades | Restore database and uploads PVCs from the same recovery point before app sync | Preserve PVCs unless intentionally rebuilding the Multica instance |
+| multica runtime | CLI identity, agent state and workspaces | Retained static `multica-runtime-local` on `acer`; staged QNAP workspace target | Capture local state independently with the runtime stopped | Restore runtime files and separately approve recovery or re-enrollment of private credentials. Follow the [runtime recovery contract](application-recovery.md#inventory-and-recovery-contracts) | Preserve local state and the retained workspace claim |
 | Octelium (retired) | Former PostgreSQL, Redis AOF and Enterprise package state | Retained QNAP backing data | PostgreSQL capture has ended | Follow the [retained archive procedure](application-recovery.md#retained-octelium-archives) for an approved historical recovery | Preserve retained data and S3 archive versions |
 | prowlarr | config, indexer refs, PostgreSQL app/log databases | `nfs-default` | NFS backup for config plus PostgreSQL logical dump | Restore config PVC and PostgreSQL databases before app sync and re-test app integrations | Preserve PVCs |
 | bazarr | local SQLite/config, generated subtitles on `media-tv` and `media-movies` | retained local config PV on `zimaboard-0`, separate retained NFS backup claim, shared static `/media` claims | Verified config/database backup to NFS; caption sidecars need NAS media backup coverage | Stop Bazarr through GitOps, restore a verified config/database archive to its local claim, restore caption files from media backups if needed, then verify both libraries | Preserve config/backup/media claims; reverting the app image does not reverse a database migration |
 | radarr | `radarr-config-qnap` `active/`, PostgreSQL app/log databases, movies and downloads | `nfs-default` config and archive claims, local `media-postgres`, and static `/media` PVs | Nightly verified config archive on `radarr-config` with 14-day retention and PostgreSQL logical dump. `/media` needs separate backup coverage | Restore to `radarr-config-qnap` using the [config recovery procedure](#radarr-and-sonarr-configuration-recovery) | Preserve the current config and retained `radarr-config-local` for recovery |
 | sonarr | `sonarr-config-qnap` `active/`, PostgreSQL app/log databases, TV and downloads | `nfs-default` config and archive claims, local `media-postgres`, and static `/media` PVs | Nightly verified config archive on `sonarr-config` with 14-day retention and PostgreSQL logical dump. `/media` needs separate backup coverage | Restore to `sonarr-config-qnap` using the [config recovery procedure](#radarr-and-sonarr-configuration-recovery) | Preserve the current config and retained `sonarr-config-local` for recovery |
-| litellm | model routing, optional DB/config | `nfs-default` | NFS backup for config store or DB PVC | Restore PVC before exposing gateway | Snapshot first, preserve PVC |
-| openclaw | config, runtime state | `nfs-default` | NFS backup for runtime state | Restore PVC and verify LiteLLM connectivity | Preserve PVC |
+| litellm | Native PostgreSQL caller-key and encrypted provider state, Git-managed routing, and SSM-backed bootstrap credentials | Dedicated `litellm-postgres` StatefulSet claim on `nfs-default` | Cover PostgreSQL and keep the current master and database credentials in their private store | Restore the full database under the [credential recovery contract](secrets-aws-ssm.md#litellm-native-key-and-provider-recovery) and verify caller authorization before reopening the gateway | Preserve the data claim and credentials |
+| OpenClaw (legacy, stopped) | NAS configuration and workspace plus local runtime, shared state and per-agent SQLite/Codex state | Three retained static claims share the same `zimaboard-1` host storage; retained NAS claims hold workspace, snapshots and archive staging | Scheduled capture is suspended. Retain the verified versioned off-NAS retirement archive | Verify and restore the exact archive into isolated scratch with original writers fenced. The [compatible offline boot](evidence/openclaw-enterprise-acceptance.md) is still unproven | Preserve all original claims, archive versions and private credentials |
 | n8n-postgres | n8n workflows, users, credentials metadata, and execution history | `nfs-default` | NFS backup plus PostgreSQL logical dump before upgrades | Restore PostgreSQL PVC or logical dump before n8n app sync | Preserve PVC unless intentionally rebuilding from exports |
 | n8n | instance config, encryption-key settings, and file-backed runtime data | `nfs-default` | NFS backup plus workflow export when available | Restore n8n PVC and n8n-postgres before app sync | Snapshot first, preserve PVC |
 
@@ -351,12 +353,24 @@ app has acceptable backup and restore coverage.
 
 ## Harbor OCI registry
 
-Harbor stores registry blobs and logical PostgreSQL backups on retained NFS
-claims; active PostgreSQL data uses a retained node-local volume on `acer`.
-See [`clusters/homelab/apps/harbor/README.md`](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/README.md)
-for backup and coordinated database/blob recovery. A same-NAS backup is not
-independent disaster recovery; retain GHCR migration sources until the registry
-restore contract has been proven.
+Harbor PostgreSQL uses `harbor-postgres-qnap`. Registry blobs use
+`harbor-registry`, and the daily 03:35 Pacific backup writes checksummed globals
+and a logical database dump to `harbor-postgres-backup`. All three are
+separate retained NFS claims on the same QNAP. The `harbor-postgres-local`
+volume on `acer` is the retained former database claim. Before serving from
+that claim, recover or reconcile writes accepted since cutover and verify the
+resulting recovery point.
+
+Fence pushes and garbage collection before capturing or restoring a matched
+database dump and registry blob snapshot. Use the reviewed maintenance values
+and Kustomize component together when fencing the application. Keep independent
+copies of the paired database and blobs outside the NAS. Preserve separate
+protected backups of the encryption key and signing Secret, and retain the
+public verification key. Retain GHCR migration sources until the coordinated
+restore is proven in isolation. See the
+[maintenance values](../clusters/homelab/apps/harbor/maintenance-fence.values.yaml),
+[maintenance component](../clusters/homelab/apps/harbor/maintenance-fence/kustomization.yaml)
+and [archived restore sequence](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/README.md#restore-and-rollback).
 
 ## Independent application publication candidate
 

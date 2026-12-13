@@ -18,12 +18,15 @@ operator can read that file through the Kubernetes API; never paste it into Git,
 issues or logs. Change the managed account password only with its stored file
 updated through a reviewed operator path, or subsequent reconciliation will fail.
 
-The job reads the existing Sonarr/Radarr `config.xml` files through read-only
-claim mounts. Sonarr masks download-client credentials in its HTTP API, so two
-init containers generate a private PostgreSQL connection file and read exactly
-one enabled Deluge client's password in a read-only session. Credentials pass
-through a memory-backed temporary volume, never command arguments or logs.
-The application container does not mount source app configurations or media.
+The first PostSync init container runs as QNAP guest UID 65534 and reads only
+`active/config.xml` from each current Sonarr and Radarr claim. It stages the
+two API keys and the private PostgreSQL query files on a memory-backed volume.
+Sonarr masks download-client credentials in its HTTP API. The second init
+container uses the query files to read exactly one enabled Deluge password in
+a read-only PostgreSQL session. The reconciler runs with its local config
+identity, UID/GID 1000, and mounts only the three derived credentials read-only.
+The Cleanuparr Deployment mounts its own config and has no Arr file or media
+access. The QNAP config and derived credentials stay private.
 
 Bootstrap tests each integration, sets and verifies dry-run before enabling any
 job, and reconciles named managed entries without duplicates. Every Argo sync
@@ -81,3 +84,10 @@ with `argocd_app=cleanuparr`. Verify Argo's exact revision and Deployment using
 integration tests, dry-run settings, `/health/ready`, and the private UI route.
 Reverting registration must preserve the retained claims; reverting configuration
 does not restore deleted media. No deletion is enabled by this initial deployment.
+
+Before merging an auto-synced hook change, verify Sonarr, Radarr, Deluge and
+media PostgreSQL readiness. Check that `sonarr-config-qnap` and
+`radarr-config-qnap` are Bound and each app mounts its `active/` directory.
+Confirm the private `config.xml` files are readable by guest UID 65534 using
+ownership and mode metadata. After rollout, verify the exact PostSync revision
+and the hook's successful integration receipt without reading credential data.

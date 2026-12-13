@@ -28,6 +28,8 @@ PROJECTS = {
                 "robots": ("pull", "publisher", "scan")},
     "mirror": {"metadata": {"public": "true", "auto_scan": "true", "auto_sbom_generation": "true"},
                "robots": ("pull", "publisher")},
+    "agentbox": {"metadata": {"public": "false", "auto_scan": "true", "auto_sbom_generation": "true"},
+                 "robots": ("pull", "publisher")},
 }
 SETTINGS = {"self_registration": False, "project_creation_restriction": "adminonly"}
 PROXY_CACHES = {
@@ -67,6 +69,8 @@ SECRET_FILES = {
     ("homelab", "scan"): "robot-scan-password",
     ("mirror", "pull"): "mirror-robot-pull-password",
     ("mirror", "publisher"): "mirror-robot-push-password",
+    ("agentbox", "pull"): "agentbox-robot-pull-password",
+    ("agentbox", "publisher"): "agentbox-robot-push-password",
 }
 MAX_RESPONSE_BYTES = 1024 * 1024
 MAX_SCAN_REPOSITORIES = 1000
@@ -134,6 +138,7 @@ def desired_replication_policy(rule, source_registry_id, paused=None):
         "name": f"chainguard-{rule['repository'].split('/', 1)[1]}",
         "description": "Repository-managed Chainguard import; exact stable tag",
         "dest_namespace": rule["destination"].split("/", 1)[0],
+        "dest_namespace_replace_count": 0,
         "dest_registry": {"id": 0},
         "src_registry": {"id": source_registry_id},
         "trigger": {"type": "scheduled", "trigger_settings": {"cron": "0 0 * * * *"}},
@@ -695,7 +700,7 @@ def reconcile(client, robot_passwords, replication_policy=None):
     if replication_policy is not None:
         reconcile_replication(client, replication_policy)
     reconcile_proxy_caches(client)
-    print("Harbor homelab is private, mirror is public; project-scoped robots reconciled.")
+    print("Harbor homelab and agentbox are private, mirror is public; project-scoped robots reconciled.")
 
 
 def read_secret(name):

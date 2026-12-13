@@ -36,12 +36,29 @@ spec:
                 - -ec
                 - |
                   umask 077
+                  if ! PGPASSWORD="$(cat /run/immich-secrets/admin-password 2>/dev/null)" ||
+                    [ -z "$PGPASSWORD" ]; then
+                    echo 'Immich backup database credential is unavailable.' >&2
+                    exit 1
+                  fi
+                  export PGPASSWORD
+                  attempt=1
+                  until PGCONNECT_TIMEOUT=3 timeout -k 1s 4s psql \
+                    -XAtqw --host=immich-postgres --username=postgres --dbname=immich \
+                    -v ON_ERROR_STOP=1 --command='SELECT 1' </dev/null >/dev/null 2>&1; do
+                    if [ "$attempt" -eq 5 ]; then
+                      echo 'Immich backup could not establish an authenticated database connection.' >&2
+                      exit 1
+                    fi
+                    sleep "$attempt"
+                    attempt=$((attempt + 1))
+                  done
+
                   mkdir -p /library/postgres-dumps
                   timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
                   backup="/library/postgres-dumps/immich-${timestamp}.dump"
                   temporary="$(mktemp "${backup}.XXXXXX")"
                   trap 'rm -f "$temporary"' EXIT
-                  export PGPASSWORD="$(cat /run/immich-secrets/admin-password)"
                   pg_dump --host=immich-postgres --username=postgres --no-password \
                     --format=custom --file="$temporary" immich
                   # Immich v3 creates these tables during migration, before setup.

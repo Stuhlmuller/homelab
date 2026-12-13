@@ -80,10 +80,9 @@ spec:
 
                   timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
                   backup_root=/backup/logical-backups
-                  partial="${backup_root}/.${timestamp}.partial"
                   complete="${backup_root}/${timestamp}"
                   mkdir -p "$backup_root"
-                  mkdir "$partial"
+                  partial="$(mktemp -d "${backup_root}/.${timestamp}.partial.XXXXXXXX")"
 
                   pg_dumpall \
                     --host="$host" \
@@ -112,21 +111,19 @@ spec:
                   (
                     cd "$partial"
                     sha256sum globals.sql ./*.dump > SHA256SUMS
-                  )
-                  mv "$partial" "$complete"
-                  (
-                    cd "$complete"
                     sha256sum --check SHA256SUMS
                   )
+                  mv -T -- "$partial" "$complete"
                   echo "completed backup ${timestamp}: ${complete}"
 
                   find "$backup_root" \
                     -mindepth 1 -maxdepth 1 -type d \
                     -name '20[0-9][0-9][01][0-9][0-3][0-9]T[0-2][0-9][0-5][0-9][0-5][0-9]Z' \
                     -mtime +13 -exec rm -r -- {} +
-                  find "$backup_root" \
+                  LC_ALL=C find "$backup_root" -regextype posix-extended \
                     -mindepth 1 -maxdepth 1 -type d \
-                    -name '.*.partial' -mtime +1 -exec rm -r -- {} +
+                    -regex '.*/\.20[0-9]{2}(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3])[0-5][0-9][0-5][0-9]Z\.partial(\.[A-Za-z0-9]{8})?' \
+                    -mtime +1 -exec rm -r -- {} +
               resources:
                 requests:
                   cpu: 25m

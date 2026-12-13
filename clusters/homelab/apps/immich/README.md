@@ -37,7 +37,9 @@ and upload and download a disposable image to verify the storage path.
   VectorChord and earthdistance before Immich starts. Review extension
   upgrades and database password rotation as database migrations.
 - The backup CronJob writes daily PostgreSQL custom-format archives to
-  `/data/postgres-dumps` and keeps approximately two weeks. Before publishing,
+  `/data/postgres-dumps` and keeps approximately two weeks. Each backup Pod
+  makes up to five authenticated database checks before starting the dump.
+  Before publishing,
   it requires table definitions and data entries for the Immich user, asset,
   album and migration tables. An initialized library can have zero photos.
   A database that only contains the PostgreSQL extensions fails this check.

@@ -8,44 +8,33 @@ path restrictions remain in their owning Istio routes. The final ingress rule
 rejects unrecognized hostnames. The OpenWiki viewer retains its direct origin
 configuration and its public DNS remains unpublished.
 
-## Stage the Bazel backend
+## Bazel cache backend
 
-If the public Bazel cache still serves CI, stage the same cache in
-`public-tunnel` before moving its Cloudflare route. Both SSM parameters use
-the same managed password generator, including when that password rotates.
-Check the new Service, Deployment, and Secret readiness before changing the
-old connector's origin. Both connectors must use one cache Service before
-their replicas overlap.
+The cache route points to the `bazel-cache` Service in `public-tunnel`.
+Its password inherits the same managed generator used during the handoff.
+Check the Service, Deployment, and Secret before changing the cache route.
 
-## Activate the handoff
+## Provision tunnel credentials
 
-Keep both connectors declared while staging the credential transfer. Verify
-that the retained Cloudflare records point to the incumbent tunnel and that
-the credentials JSON matches that tunnel UUID. Dispatch the protected
-`Terragrunt Apply` workflow at the exact current main revision with
-`argocd_app: public-tunnel`. The workflow checks the app's prerequisites
-and applies the policy-checked shared SSM plan before registering the app.
-OpenTofu reads the two legacy values ephemerally and supplies the new
-SecureStrings through write-only attributes.
-External Secrets refreshes the staged pair every five minutes. Verify the
-new target matches the legacy identity without printing either credential.
+The [credential handoff](https://github.com/Stuhlmuller/homelab/pull/2330)
+copied the existing tunnel identity to `/homelab/public-tunnel/` before
+the [legacy connector was removed](https://github.com/Stuhlmuller/homelab/pull/2357).
+The two destination SecureStrings use write-only version `1`. A version
+bump writes the configured input, so provision externally managed values
+through the operator's secret process.
 
-Once the transfer and replacement are verified, remove the two
-`source_parameter` references while keeping their write-only versions. Keep
-the descriptions and encryption settings stable through that change. A
-future write-only version bump replaces the parameter value with its configured
-input. A fresh install supplies external tunnel credentials separately.
+For a fresh install, apply the shared SSM declarations to create the slots.
+Provision `cloudflare-tunnel-credentials-json` and `cloudflare-tunnel-id`
+under `/homelab/public-tunnel/` with a credential and matching tunnel UUID
+from the same Cloudflare tunnel. Then register `public-tunnel` through
+the protected `Terragrunt Apply` workflow. External Secrets refreshes the
+pair every five minutes. Verify its Ready condition without displaying
+credential values.
 
-Before activating replicas, complete the [native ingress and DNS retirement](../traefik/CUTOVER.md#octelium-native-ingress-retirement).
-Verify the five retired address records stay absent after the old maximum TTL
-and the apex MX and TXT records are intact. Compare the origin, SNI, path, and
-fallback behavior for each retained public route while the incumbent serves
-traffic. Both connectors must use the same Bazel backend while that route is
-retained.
-Wait for both replacement replicas to become Ready. Check each replica's
-`cloudflared_tunnel_ha_connections` at `/metrics` and confirm the replacements
-proxy requests during the public route probes before draining the legacy
-connector. Preserve the existing tunnel identity for rollback. Cloudflare can
-drop in-flight long-lived connections when the old connector stops.
+After reconciliation, require both replicas Ready. Check
+`cloudflared_tunnel_ha_connections` at `/metrics` on each replica and run
+the public route probes. Verify the origin, SNI, allowed paths, and fallback
+for each retained hostname. See the [native ingress and DNS retirement](../traefik/CUTOVER.md#octelium-native-ingress-retirement)
+for DNS acceptance and previous handoff evidence.
 
 [Cloudflare configuration update procedure](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/local-management/configuration-file/#update-a-configuration-file)

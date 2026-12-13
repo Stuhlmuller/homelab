@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlencode
 
 SPEC = importlib.util.spec_from_file_location("kuma_check", Path(__file__).with_name("uptime-kuma-check.py"))
@@ -31,16 +32,67 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unclassified"):
             CHECK.validate(self.catalog, live_names=["newly-added-live-app"])
 
+    def test_staged_child_is_accepted_in_live_source_union(self):
+        app = next(a for a in self.catalog["apps"] if a["id"] == "agentbox-local-path-provisioner")
+        self.assertEqual(app["lifecycle"], "staged")
+        self.assertEqual(app["monitorIds"], [])
+        live_names = ["agentbox-foundation", "agentbox-local-path-provisioner"]
+        self.assertEqual(CHECK.validate(self.catalog, live_names=live_names), self.original_counts)
+        with self.assertRaisesRegex(ValueError, "unclassified"):
+            CHECK.validate(self.catalog, live_names=live_names + ["unrelated-live-application"])
+
+    def test_missing_child_is_rejected_before_live_sync(self):
+        self.catalog["apps"] = [a for a in self.catalog["apps"] if a["id"] != "agentbox-local-path-provisioner"]
+        with self.assertRaisesRegex(ValueError, "unclassified source/live application"):
+            CHECK.validate(self.catalog)
+
+    def test_child_requires_its_owning_manifest(self):
+        app = next(a for a in self.catalog["apps"] if a["id"] == "agentbox-local-path-provisioner")
+        app["source"] = "IaC/homelab/us-west-2/apps/agentbox-foundation/stack.hcl"
+        with self.assertRaisesRegex(ValueError, "source does not own app"):
+            CHECK.validate(self.catalog)
+
     def test_enabled_image_updater_has_exact_workload_coverage(self):
         app = next(a for a in self.catalog["apps"] if a["id"] == "argocd-image-updater")
         monitor = next(m for m in self.catalog["monitors"] if m["key"] == app["monitorIds"][0])
         self.assertEqual(app["lifecycle"], "active")
         self.assertEqual(monitor["workloads"], [
-            {"kind": "deployment", "namespace": "argocd", "name": "argocd-image-updater"}])
+            {"kind": "deployment", "namespace": "argocd", "name": "argocd-image-updater-controller"}])
         self.assertTrue(monitor["enabled"])
         app.update(lifecycle="suspended", reason="Controller replicaCount zero; paused.", monitorIds=[])
         with self.assertRaisesRegex(ValueError, "exclusion lacks"):
             CHECK.validate(self.catalog)
+
+    def test_compass_targets_the_homepage_deployment(self):
+        app = next(a for a in self.catalog["apps"] if a["id"] == "compass")
+        monitor = next(m for m in self.catalog["monitors"] if m["key"] == "compass-workloads")
+        manifest = CHECK.ROOT / "clusters/homelab/apps/homepage/deployment.yaml"
+        deployment = json.loads(subprocess.check_output(["yq", "-o=json", ".", manifest], timeout=15))
+        self.assertRegex((CHECK.ROOT / app["source"]).read_text(), r'\bpath\s*=\s*"clusters/homelab/apps/homepage"')
+        self.assertTrue(monitor["enabled"])
+        self.assertEqual(monitor["workloads"], [{
+            "kind": deployment["kind"].lower(),
+            "namespace": deployment["metadata"]["namespace"],
+            "name": deployment["metadata"]["name"],
+        }])
+
+    def test_descheduler_preserves_paused_monitor_and_requires_effective_suspend(self):
+        app = next(a for a in self.catalog["apps"] if a["id"] == "descheduler")
+        self.assertEqual(app["lifecycle"], "suspended")
+        self.assertEqual(app["monitorIds"], ["descheduler-workloads"])
+        monitor = next(m for m in self.catalog["monitors"] if m["key"] == "descheduler-workloads")
+        self.assertFalse(monitor["enabled"])
+        source = CHECK.ROOT / app["source"]
+        read_text = Path.read_text
+
+        def unsuspended(path, *args, **kwargs):
+            text = read_text(path, *args, **kwargs)
+            return text.replace('"true"', '"false"') if path == source else text
+
+        with patch.object(Path, "read_text", unsuspended):
+            with self.assertRaisesRegex(ValueError, "exclusion lacks a suspended CronJob override"):
+                CHECK.validate(self.catalog)
+        self.rejects(lambda _: monitor.update(enabled=True), "inactive-only monitor must be disabled")
 
     def test_retired_media_backup_preserves_its_freshness_history(self):
         app = next(a for a in self.catalog["apps"] if a["id"] == "media-backup")

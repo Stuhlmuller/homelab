@@ -243,7 +243,7 @@ elif tool == "terragrunt":
     command = [arg for arg in args if arg != "--log-disable"]
     if command == ["stack", "generate"] and cwd == "IaC":
         event("generate")
-        for name in ("langfuse", "fleet", "mastodon", "traefik", "nofx", "codex-cloud-signer", "adguard", *([config["target"]] if config["target"] in {"immich", "uptime-kuma", "public-tunnel"} else [])):
+        for name in ("langfuse", "fleet", "mastodon", "traefik", "nofx", "codex-cloud-signer", "adguard", *([config["target"]] if config["target"] in {"immich", "sure", "uptime-kuma", "public-tunnel"} else [])):
             if name != config.get("missing_target"):
                 path = root / "IaC/homelab/us-west-2/apps" / name / "argocd/terragrunt.hcl"
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -273,7 +273,15 @@ elif tool == "terragrunt":
         event("ssm.import")
     elif command == ["run", "--", "untaint", "-no-color", "kubernetes_manifest.this"]:
         event("repair.untaint")
-    elif command[:2] == ["plan", "-out"] and command[3:] == ["-no-color"]:
+    elif command[:2] == ["plan", "-out"] and command[3] == "-no-color":
+        if unit == "ssm" and config["target"] == "sure":
+            assert command[4:] == [
+                '-target=aws_ssm_parameter.generated["/homelab/sure/postgres-admin-password"]',
+                '-target=aws_ssm_parameter.generated["/homelab/sure/postgres-app-password"]',
+                '-target=aws_ssm_parameter.generated["/homelab/sure/secret-key-base"]',
+            ]
+        else:
+            assert command[4:] == []
         event(unit + ".plan")
         plan(Path(command[2]))
     elif command[:2] == ["show", "-json"] and len(command) == 3:
@@ -376,6 +384,10 @@ class TerragruntApplyTest(unittest.TestCase):
                 {"group": "", "kind": "PersistentVolume"},
                 {"group": "storage.k8s.io", "kind": "StorageClass"},
             ]
+            app_names = [*APPS, "traefik", "tailnet-dns"]
+        elif target == "sure":
+            project["spec"]["destinations"][0]["namespace"] = target
+            project["spec"]["sourceRepos"] = project["spec"]["sourceRepos"][:1]
             app_names = [*APPS, "traefik", "tailnet-dns"]
         elif target == "uptime-kuma":
             project["spec"]["destinations"][0]["namespace"] = "monitoring"
@@ -1001,6 +1013,18 @@ class TerragruntApplyTest(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertTrue(all(e == "generate" or e.startswith("preflight.")
                                     for e in events), events)
+
+    def test_sure_checks_store_scope_and_applies_ssm_before_registration(self):
+        result, events = self.run_apply(target="sure")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertLess(events.index("preflight.store_scope"), events.index("ssm.plan"))
+        self.assertNotIn("ssm.lookup", events)
+        self.assertLess(events.index("ssm.policy"), events.index("ssm.apply"))
+        self.assertLess(events.index("ssm.apply"), events.index("apps.plan"))
+        result, events = self.run_apply(target="sure", fail="preflight.store_scope")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("ssm.plan", events)
+        self.assertNotIn("apps.plan", events)
 
     def test_uptime_kuma_checks_monitoring_then_saved_ssm_and_application(self):
         result, events = self.run_apply(target="uptime-kuma", without_azuread=True)
