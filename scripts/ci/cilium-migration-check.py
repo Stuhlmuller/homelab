@@ -318,6 +318,7 @@ def report_cilium_working_set():
 
 
 PILOT = "agentbox-pilot-a"
+POLICY_TRIAL = "agentbox-policy-trial"
 CILIUM_DIR = ROOT / "clusters/homelab/platform/cilium"
 ISTIO_CHARTS = {
     "base": "4b3069a8f68224a385725fb9c64b47282ff62eefdd306229258000f6f04fceb6",
@@ -372,10 +373,11 @@ def check_primary_chain(expected):
     raise RuntimeError(f"containerd did not load {expected}")
 
 
-def start_pilot_probe(kubectl, name, service_account="agentbox-client"):
+def start_pilot_probe(kubectl, name, service_account="agentbox-client", namespace=PILOT,
+                      require_ambient=True):
     apply(kubectl, {
         "apiVersion": "v1", "kind": "Pod",
-        "metadata": {"namespace": PILOT, "name": name,
+        "metadata": {"namespace": namespace, "name": name,
                      "annotations": {"v1.multus-cni.io/default-network": "agentbox-primary"}},
         "spec": {
             "nodeName": CONTROL, "serviceAccountName": service_account,
@@ -392,15 +394,15 @@ def start_pilot_probe(kubectl, name, service_account="agentbox-client"):
             }],
         },
     })
-    pilot = (*kubectl, "-n", PILOT)
+    pilot = (*kubectl, "-n", namespace)
     run(*pilot, "wait", f"pod/{name}", "--for=condition=Ready", "--timeout=150s")
     pod = json.loads(run(*pilot, "get", f"pod/{name}", "-o", "json"))
-    if pod["metadata"]["annotations"].get("ambient.istio.io/redirection") != "enabled":
+    if require_ambient and pod["metadata"]["annotations"].get("ambient.istio.io/redirection") != "enabled":
         raise AssertionError("pilot lacks ambient redirection")
     deadline = time.monotonic() + 60
     while time.monotonic() < deadline:
         endpoints = json.loads(run(*kubectl, "get", "ciliumendpoints", "-A", "-o", "json"))["items"]
-        if any(item["metadata"]["namespace"] != PILOT for item in endpoints):
+        if any(item["metadata"]["namespace"] not in {PILOT, POLICY_TRIAL} for item in endpoints):
             raise AssertionError("Cilium attached to a non-pilot pod")
         if len(endpoints) == 1 and endpoints[0].get("status", {}).get("state") == "ready" and any(
                 o["uid"] == pod["metadata"]["uid"] for o in endpoints[0]["metadata"].get("ownerReferences", [])):
@@ -465,21 +467,31 @@ def qualify_agentbox(kubectl, chart, flannel):
     run(*kubectl, "apply", "-f", str(CILIUM_DIR / "agentbox-primary.yaml"))
     run(*kubectl, "create", "namespace", PILOT)
     run(*kubectl, "label", "namespace", PILOT, "istio.io/dataplane-mode=ambient")
-    run(*kubectl, "-n", PILOT, "create", "serviceaccount", "agentbox-client")
     run(*kubectl, "apply", "-f", str(CILIUM_DIR / "agentbox-isolation.yaml"))
     run(*kubectl, "expose", "pod/remote-control", "--port=443", "--target-port=8080")
     run(*kubectl, "wait", "endpoints/remote-control", "--for=jsonpath={.subsets[0].addresses[0].ip}",
         "--timeout=30s")
     service = run(*kubectl, "get", "svc/remote-control", "-o", "jsonpath={.spec.clusterIP}")
     pilot = (*kubectl, "-n", PILOT)
-    # The namespace-wide policy denies every identity; only agentbox-client has
-    # the separate DNS exception. Verify the default identity is denied first.
-    start_pilot_probe(kubectl, "default-identity", "default")
+    # Exercise the strict identity policy in its own namespace so it cannot
+    # alter the operator's DNS and public-TLS policy in the ambient pilot.
+    run(*kubectl, "create", "namespace", POLICY_TRIAL)
+    run(*kubectl, "-n", POLICY_TRIAL, "create", "serviceaccount", "agentbox-client")
+    run(*kubectl, "apply", "-f", str(CILIUM_DIR / "agentbox-policy-trial.yaml"))
+    policy_pilot = (*kubectl, "-n", POLICY_TRIAL)
+    start_pilot_probe(kubectl, "default-identity", "default", namespace=POLICY_TRIAL,
+                      require_ambient=False)
     before = denied_packets(kubectl, "egress")
-    require_dns_blocked(pilot, "default-identity")
+    require_dns_blocked(policy_pilot, "default-identity")
     if denied_packets(kubectl, "egress") <= before:
         raise AssertionError("default ServiceAccount DNS did not produce a Cilium policy drop")
-    run(*pilot, "delete", "pod/default-identity", "--wait=true", "--timeout=90s")
+    run(*policy_pilot, "delete", "pod/default-identity", "--wait=true", "--timeout=90s")
+    start_pilot_probe(kubectl, "client-identity", "agentbox-client", namespace=POLICY_TRIAL,
+                      require_ambient=False)
+    run(*policy_pilot, "exec", "client-identity", "--", "/usr/bin/python3", "-c",
+        "import socket; assert socket.gethostbyname('kubernetes.default.svc.cluster.local.') == '10.96.0.1'")
+    run(*policy_pilot, "delete", "pod/client-identity", "--wait=true", "--timeout=90s")
+    run(*kubectl, "delete", "namespace", POLICY_TRIAL, "--wait=true", "--timeout=90s")
     for name in ("pilot", "replacement", "after-istio"):
         address = start_pilot_probe(kubectl, name)
         run(*pilot, "exec", name, "--", "/usr/bin/python3", "-c",

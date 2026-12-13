@@ -1,27 +1,12 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: agentbox-default-deny
+  name: agentbox-isolation
   namespace: agentbox-pilot-a
 spec:
   endpointSelector: {}
-  enableDefaultDeny:
-    ingress: true
-    egress: true
   ingress:
     - fromEntities: [none]
-  egress:
-    - toEntities: [none]
----
-apiVersion: cilium.io/v2
-kind: CiliumNetworkPolicy
-metadata:
-  name: agentbox-client-dns
-  namespace: agentbox-pilot-a
-spec:
-  endpointSelector:
-    matchLabels:
-      io.cilium.k8s.policy.serviceaccount: agentbox-client
   egress:
     # The existing CoreDNS pods are managed by Flannel. Match the Service
     # address before kube-proxy performs destination NAT.
@@ -30,6 +15,23 @@ spec:
         - ports:
             - {port: "53", protocol: UDP}
             - {port: "53", protocol: TCP}
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 0.0.0.0/8
+            - 10.0.0.0/8
+            - 100.64.0.0/10
+            - 127.0.0.0/8
+            - 169.254.0.0/16
+            - 172.16.0.0/12
+            - 192.0.0.0/24
+            - 192.168.0.0/16
+            - 198.18.0.0/15
+            - 224.0.0.0/4
+            - 240.0.0.0/4
+      toPorts:
+        - ports:
+            - {port: "443", protocol: TCP}
 ---
 apiVersion: security.istio.io/v1
 kind: PeerAuthentication
