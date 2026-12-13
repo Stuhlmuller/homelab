@@ -1,0 +1,3 @@
+Resolver acceptance fixture
+Expected topics:
+End of topics.
