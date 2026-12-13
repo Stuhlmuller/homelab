@@ -124,6 +124,22 @@ class MergeTests(unittest.TestCase):
                 else:
                     self.assertEqual(pushes, [])
 
+    def test_readiness_after_authenticated_poll_before_individual_repairs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ready = Path(tmp, "ready")
+            def endpoint(_method, path, _token):
+                if path.endswith("page=1"):
+                    self.assertFalse(ready.exists())
+                    return [{"number": 42, "head": {"repo": {"id": publisher.REPO_ID}}}]
+                self.assertTrue(ready.is_file())
+                return {}
+            with patch.object(publisher, "installation_token", return_value="fixture"), \
+                    patch.object(publisher, "github", side_effect=endpoint), \
+                    patch.object(publisher, "snapshot", return_value=None), \
+                    patch.object(publisher, "LIVE", Path(tmp, "live")), patch.object(publisher, "READY", ready):
+                publisher.scan({})
+                self.assertTrue(ready.is_file())
+
     def test_a2a_completed_artifact_and_request_id(self):
         req_id = "resolver-fixture"
         reply = {"id": req_id, "result": {"kind": "task", "status": {"state": "completed"},

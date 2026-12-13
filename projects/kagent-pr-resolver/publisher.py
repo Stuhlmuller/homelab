@@ -208,6 +208,8 @@ def scan(attempts):
     current = set()
     while True:
         prs = github("GET", API + f"/pulls?state=open&per_page=100&page={page}", token)
+        # Authenticated polling is ready even when the first repair takes minutes.
+        READY.touch()
         for summary in prs:
             LIVE.touch()
             if (summary["head"].get("repo") or {}).get("id") != REPO_ID:

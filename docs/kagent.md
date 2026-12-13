@@ -59,6 +59,9 @@ Repeat the command with `verify` in place of `create`. The helper writes
 the private key directly to SSM. External Secrets mounts it only in the
 publisher. A partial first transfer can use `resume --app-id <public-id>`.
 
+The publisher becomes ready after it authenticates and lists open PRs.
+Individual repairs can continue after the Kubernetes rollout is healthy.
+
 Check `kubectl -n kagent get agent pr-conflict-resolver` and
 `kubectl -n automation logs deploy/kagent-pr-publisher`. A successful
 repair logs the PR number and verified commit when Git accepts the push.
