@@ -1,3 +1,4 @@
 Resolver acceptance fixture
 Expected topics:
+- Scheduling
 End of topics.
