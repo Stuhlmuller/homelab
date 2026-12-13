@@ -10,6 +10,7 @@ import runpy
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -142,14 +143,16 @@ class PlatformStageTests(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertTrue(external)
 
-    def test_protected_cilium_workflow_enforces_the_reviewed_dispatch(self):
+    def test_protected_cilium_workflow_enforces_the_reviewed_merge(self):
         workflow = ROOT / ".github/workflows/cilium-migration-check.yml"
         command = ["conftest", "test", "--policy", "policy", "--no-color"]
         subprocess.run([*command, workflow], cwd=ROOT, check=True, capture_output=True, text=True)
 
         source = workflow.read_text()
         cases = (
-            ("unprotected event", "github.event_name == 'workflow_dispatch'", "github.event_name == 'pull_request'"),
+            ("unprotected event", "github.event_name == 'push' && github.repository", "github.event_name == 'pull_request' && github.repository"),
+            ("unrequested run", "contains(github.event.head_commit.message, '[cilium-preflight]')", "true"),
+            ("shared Talos credential", "secrets.CILIUM_TALOSCONFIG_B64", "secrets.OCE_TALOSCONFIG_B64"),
             ("missing source checks", "needs: preflight-checks", "needs: []"),
             ("mutable stage", "RUN_STAGE: cilium-route-preflight", "RUN_STAGE: cilium-evacuate-worker"),
             ("wrong Tailnet identity", "tags: tag:homelab-ci-apply", "tags: tag:homelab-ci-plan"),
@@ -287,7 +290,7 @@ fixture_phase="$3"
 stage=cilium-route-preflight
 GITHUB_RUN_ATTEMPT=1
 GITHUB_RUN_ID=123
-unset OCE_TALOSCONFIG_B64
+unset CILIUM_TALOSCONFIG_B64
 retain_result() { cat "$1"; }
 cleanup() { :; }
 if [[ "$fixture_phase" != transport-inputs ]]; then
@@ -322,9 +325,15 @@ kubectl() {
 set -euo pipefail
 work="$1"
 identity_status="$2"
-OCE_TALOSCONFIG_B64=Zml4dHVyZQ==
+reader_role="$3"
+reader_dates="$4"
+CILIUM_TALOSCONFIG_B64=Zml4dHVyZQ==
+talosctl() { printf '{"roles":["%s"]}' "$reader_role"; }
+yq() { printf Zml4dHVyZQ==; }
+openssl() { printf '%s\\n' "$reader_dates"; }
 bash() { [[ "$*" == "scripts/ci/install-kubeconfig.sh --tailscale" ]]; }
 python3() {
+  if [[ "$1 $2" == "-I -c" ]]; then command python3 "$@"; return; fi
   [[ "$*" == "-I scripts/ci/tailscale-access-check.py apply" ]]
   printf '%s\\n' identity
   return "$identity_status"
@@ -332,13 +341,22 @@ python3() {
 enable_cilium_gateway_route() { printf '%s\\n' route; }
 connect_cilium_preflight
 """
-        for status, trace in ((0, ["identity", "route"]), (27, ["identity"])):
+        now = int(time.time())
+        for status, role, start, end, expected, trace in (
+                (0, "os:reader", -60, 3540, 0, ["identity", "route"]),
+                (0, "os:reader", -86400, 300, 1, ["identity", "route"]),
+                (0, "os:reader", -3601, -1, 1, ["identity", "route"]),
+                (0, "os:reader", 60, 3660, 1, ["identity", "route"]),
+                (0, "os:admin", -60, 3540, 1, ["identity", "route"]),
+                (27, "os:reader", -60, 3540, 27, ["identity"])):
+            dates = "\n".join(f"{name}={time.strftime('%b %d %H:%M:%S %Y GMT', time.gmtime(now + delta))}"
+                              for name, delta in (("notBefore", start), ("notAfter", end)))
             with self.subTest(status=status), tempfile.TemporaryDirectory() as directory:
                 result = subprocess.run(
-                    ["bash", "-c", helper + "\n" + fixture, "test", directory, str(status)],
+                    ["bash", "-c", helper + "\n" + fixture, "test", directory, str(status), role, dates],
                     capture_output=True, text=True, check=False, timeout=10,
                 )
-                self.assertEqual(result.returncode, status, result.stderr)
+                self.assertEqual(result.returncode, expected, result.stderr)
                 self.assertEqual(result.stdout.splitlines(), trace)
                 self.assertEqual((Path(directory) / "talosconfig").exists(), status == 0)
 

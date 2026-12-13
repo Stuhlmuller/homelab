@@ -47,13 +47,13 @@ load before advancing node cutover.
 
 ## Protected route preflight
 
-Before the live rollout, dispatch the [Cilium migration workflow](../../../../.github/workflows/cilium-migration-check.yml)
-against the current reviewed commit.
-
-```sh
-sha="$(gh api repos/Stuhlmuller/homelab/git/ref/heads/main --jq .object.sha)"
-gh workflow run cilium-migration-check.yml --repo Stuhlmuller/homelab --ref main -f "expected_sha=$sha"
-```
+Request the live check on a reviewed Cilium PR by including
+`[cilium-preflight]` in the squash commit title or body. The
+[migration workflow](../../../../.github/workflows/cilium-migration-check.yml)
+runs the protected job on the path-filtered push to `main`. Pull requests
+run the disposable trials. After merge, while Deployment Checks run, use
+the [operator procedure](../../../../docs/repo-rules.md#cilium-route-preflight)
+to provision the one-hour reader certificate. Remove it when the job finishes.
 
 Deployment Checks run before the protected job. The job rechecks `main`
 after preparing its tools and joins Tailscale with subnet route acceptance off.

@@ -429,7 +429,8 @@ own the CI enrollment contract. The trusted Terragrunt Plan job uses the
 protected AFFiNE, Langfuse PostgreSQL, and n8n checkpoints use the
 `homelab-production` identity with `tag:homelab-ci-apply`. The plan and apply
 identities use separate OIDC audiences. The protected Cilium route preflight
-also enrolls with the production identity and uses separate Talos credentials.
+also enrolls with the production identity. A reviewed main merge requests
+the check with a [short-lived Talos reader](repo-rules.md#cilium-route-preflight).
 
 For the Kubernetes jobs, [the runner helper](../scripts/ci/install-kubeconfig.sh)
 writes a temporary runner kubeconfig for the Tailscale operator API proxy. The

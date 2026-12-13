@@ -524,11 +524,10 @@ gate remains disabled; these permissions are source intent, not live access.
   These transports and the standalone upgrade workflow are retired. The old
   role-specific upgrade configs remain in historical script paths.
 
-  The current Cilium route preflight uses the production Tailscale identity
-  for Kubernetes and uses `OCE_TALOSCONFIG_B64` for read-only Talos queries
-  over the verified subnet route. The `talos-client` mode of
-  [the credential helper](../../scripts/platform-maintenance-credentials.sh)
-  issues a separate 30-day client and publishes it to `homelab-production`.
+  The Cilium route preflight uses the production Tailscale identity for
+  Kubernetes and a locally issued, one-hour Talos `os:reader` client over
+  the verified subnet route. The operator provisions and removes
+  `CILIUM_TALOSCONFIG_B64` for each [protected run](../../docs/repo-rules.md#cilium-route-preflight).
   Operator access remains in the [Talos runbook](../../docs/talos-control-plane-maintenance.md#operator-talos-access).
   The dormant firewall cleanup lane keeps capture, approval, attempt, and
   completion evidence in the private versioned maintenance bucket. The owner

@@ -122,10 +122,10 @@ Pods, and patches only the Secret annotation with a guarded readback. The standa
 
 ## Protected Talos access
 
-The hosted Cilium route preflight uses `OCE_TALOSCONFIG_B64` for read-only
-Talos queries over the reviewed subnet route. Renew the distinct client
-through the `talos-client` mode in the
-[current credential runbook](../../docs/secrets-aws-ssm.md#openclaw-enterprise-credential-contract).
+The Cilium preflight uses a one-hour Talos `os:reader` client in the
+`homelab-production` environment secret `CILIUM_TALOSCONFIG_B64`.
+The [operator procedure](../../docs/repo-rules.md#cilium-route-preflight)
+covers issuance and cleanup for each run.
 The former platform upgrade workflow used separate control-plane and worker
 configs. Use the [Talos operator runbook](../../docs/talos-control-plane-maintenance.md#operator-talos-access)
 for current human access and upgrade procedures.

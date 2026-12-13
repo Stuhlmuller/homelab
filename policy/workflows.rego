@@ -1312,10 +1312,10 @@ approved_cilium_route_preflight if {
 	input.name == "Cilium migration trial"
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "8104d1da21c61d227c31ba0da812620cad054c56e4ba31a9020fa1deedf3ee59"
+	crypto.sha256(json.marshal(canonical)) == "5194a6716c39a4fd333d5c841badd1b2da2225e28eeef0a492b78d19f3779e5f"
 }
 
-deny contains "Cilium route preflight requires the exact reviewed read-only production dispatch contract" if {
+deny contains "Cilium route preflight requires the exact reviewed read-only production merge contract" if {
 	workflow_run_contains("scripts/ci/platform-maintenance-stage.sh")
 	not approved_platform_maintenance
 	not approved_cilium_route_preflight
