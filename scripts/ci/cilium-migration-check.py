@@ -380,6 +380,11 @@ def start_pilot_probe(kubectl, name, service_account="agentbox-client"):
         "spec": {
             "nodeName": CONTROL, "serviceAccountName": service_account,
             "automountServiceAccountToken": False,
+            "dnsConfig": {"options": [
+                {"name": "ndots", "value": "1"},
+                {"name": "attempts", "value": "1"},
+                {"name": "timeout", "value": "1"},
+            ]},
             "containers": [{
                 "name": "client", "image": PYTHON,
                 "command": ["/usr/bin/python3", "-m", "http.server", "8080"],
@@ -433,7 +438,7 @@ def require_dns_blocked(kubectl, pod):
     run(*kubectl, "exec", pod, "--", "/usr/bin/python3", "-c",
         "import socket,sys\n"
         "try:\n"
-        " socket.gethostbyname('kubernetes.default.svc.cluster.local')\n"
+        " socket.gethostbyname('kubernetes.default.svc.cluster.local.')\n"
         " sys.exit('unexpected DNS response for the default ServiceAccount')\n"
         "except (socket.gaierror, TimeoutError): pass", timeout=20)
 
@@ -478,7 +483,7 @@ def qualify_agentbox(kubectl, chart, flannel):
     for name in ("pilot", "replacement", "after-istio"):
         address = start_pilot_probe(kubectl, name)
         run(*pilot, "exec", name, "--", "/usr/bin/python3", "-c",
-            "import socket; assert socket.gethostbyname('kubernetes.default.svc.cluster.local') == '10.96.0.1'")
+            "import socket; assert socket.gethostbyname('kubernetes.default.svc.cluster.local.') == '10.96.0.1'")
         probe(kubectl, "local-control", service, 443)
         probe(kubectl, "remote-control", same_node, 8080)
         for target, port in ((same_node, 8080), (remote, 8080), (service, 443)):
