@@ -8,6 +8,7 @@ resources:
   - local-storage.yaml
   - networkpolicy.yaml
   - qnap-storage.yaml
+  - qnap-restore-nfs41-storage.yaml
   - restore-verification-cronjob.yaml
   - service.yaml
   - statefulset.yaml
