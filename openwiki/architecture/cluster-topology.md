@@ -167,6 +167,23 @@ batch jobs that could exhaust the smallest worker. Its 1.28 GiB allocatable
 memory cannot cover even a single Fleet backup at its 2 GiB limit. The label
 does not reserve free memory. Keep the live Descheduler headroom check.
 
+For recurring backups, include the [exclusive batch component](../../clusters/homelab/components/exclusive-batch/kustomization.yaml)
+and label participating CronJobs `homelab.stuhlmuller.dev/batch: exclusive`.
+It applies the label to each Pod and requires [Pod anti-affinity](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#inter-pod-affinity-and-anti-affinity)
+on `kubernetes.io/hostname` across all namespaces. The scheduler holds a
+second member until another eligible node is available. Stagger schedules
+and monitor Job deadlines because waiting for placement consumes runtime.
+
+The [Descheduler release check](../../scripts/ci/descheduler-release-check.py)
+reserves the largest request and largest limit of mutually exclusive jobs
+on each eligible node. It checks the actual Pod and Job as well as the next
+template, keeps a full slot reserved during a run and stops on overlapping
+members or an incomplete rule. Other CronJobs and mixed versions retain
+separate reservations. An enrollment does not enable Descheduler.
+Check the rendered and live Pod labels and required anti-affinity before
+counting capacity. Revert enrollment and its component reference together
+to return to separate reservations. Keep existing limits and backup data.
+
 Before applying the unit or replacing a node, run
 `kubectl get nodes -L homelab.stuhlmuller.dev/batch-memory -o wide` and
 `kubectl get nodes -o custom-columns=NODE:.metadata.name,MEMORY:.status.allocatable.memory`.

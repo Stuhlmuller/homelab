@@ -5,6 +5,7 @@ import contextlib
 from datetime import datetime, timedelta, timezone
 import importlib.util
 import io
+import json
 import os
 import runpy
 from pathlib import Path
@@ -56,6 +57,18 @@ def cron_fixture():
     template["spec"].pop("nodeName")
     data[3].append({"metadata": {"name": "backup", "namespace": "fixture", "uid": "cron"},
                     "spec": {"concurrencyPolicy": "Forbid", "jobTemplate": {"spec": {"template": template}}}})
+    return data
+
+
+def exclusive_fixture():
+    data = cron_fixture()
+    first = data[3][0]
+    template = first["spec"]["jobTemplate"]["spec"]["template"]
+    template["metadata"]["labels"] = {release.BATCH_LABEL: "exclusive"}
+    template["spec"]["affinity"] = copy.deepcopy(release.BATCH_AFFINITY)
+    second = copy.deepcopy(first)
+    second["metadata"].update(namespace="other", uid="other")
+    data[3].append(second)
     return data
 
 
@@ -158,6 +171,94 @@ class Activation(unittest.TestCase):
     def test_supported_one_eviction_and_recurring_budget(self):
         self.check(fixture())
         self.check(cron_fixture())
+
+    def test_immich_render_has_cross_namespace_exclusion_on_large_nodes(self):
+        output = subprocess.check_output(["kubectl", "kustomize", "clusters/homelab/apps/immich"],
+                                         cwd=release.ROOT, text=True, timeout=30)
+        query = 'select(.kind=="CronJob" and .metadata.name=="immich-postgres-backup")'
+        cron = json.loads(subprocess.check_output(["yq", "-o=json", query], input=output, text=True, timeout=10))
+        template = cron["spec"]["jobTemplate"]["spec"]["template"]
+        self.assertTrue(release.exclusive_batch(template))
+        self.assertEqual(template["spec"]["nodeSelector"], {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"})
+        self.assertEqual(template["spec"]["affinity"], release.BATCH_AFFINITY)
+        release.demand(template, recurring=True)
+
+    def test_only_exact_exclusion_can_share_physical_headroom(self):
+        data = exclusive_fixture()
+        second = data[3][1]["spec"]["jobTemplate"]["spec"]["template"]
+        second["spec"]["containers"][0]["resources"]["limits"]["memory"] = "384Mi"
+        memory = data[5]["zimaboard-0"]["node"]["memory"]
+        memory["availableBytes"] = (256 + 384) * MIB
+        self.check(data)
+        memory["availableBytes"] -= 1
+        with self.assertRaisesRegex(ValueError, "physical"):
+            self.check(data)
+        memory["availableBytes"] += 1
+        second["metadata"].pop("labels")
+        second["spec"].pop("affinity")
+        with self.assertRaisesRegex(ValueError, "physical"):
+            self.check(data)
+
+    def test_reserve_largest_exclusive_request_even_when_it_has_a_smaller_limit(self):
+        data = exclusive_fixture()
+        first, second = [cron["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
+                         for cron in data[3]]
+        first["resources"]["requests"]["memory"] = "256Mi"
+        second["resources"]["limits"]["memory"] = "384Mi"
+        worker = next(node for node in data[0] if node["metadata"]["name"] == "zimaboard-0")
+        worker["status"]["allocatable"]["memory"] = "383Mi"
+        with self.assertRaisesRegex(ValueError, "request_headroom"):
+            self.check(data)
+        worker["status"]["allocatable"]["memory"] = "384Mi"
+        self.check(data)
+
+    def test_reject_ambiguous_or_soft_batch_exclusion(self):
+        for change in (
+            lambda spec, term: term.pop("namespaceSelector"),
+            lambda spec, term: term.update(namespaceSelector={"matchLabels": {"app": "one"}}),
+            lambda spec, term: term.update(topologyKey="topology.kubernetes.io/zone"),
+            lambda spec, term: term.update(labelSelector={}),
+            lambda spec, term: spec.update(affinity={}),
+            lambda spec, term: spec.update(schedulerName="other"),
+            lambda spec, term: spec.update(nodeName="acer"),
+        ):
+            data = exclusive_fixture()
+            spec = data[3][0]["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+            term = spec["affinity"]["podAntiAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"][0]
+            change(spec, term)
+            with self.assertRaises(ValueError):
+                self.check(data)
+        data = exclusive_fixture()
+        data[0][0]["metadata"]["labels"].clear()
+        with self.assertRaisesRegex(ValueError, "invalid_batch_topology"):
+            self.check(data)
+
+    def test_ordinary_active_job_during_enrollment_still_counts_separately(self):
+        data = exclusive_fixture()
+        old = cron_fixture()[3][0]["spec"]["jobTemplate"]["spec"]
+        data[4].append({"metadata": {"uid": "running", "namespace": "fixture", "ownerReferences": [
+            {"kind": "CronJob", "uid": "cron", "controller": True}]}, "spec": old})
+        data[5]["zimaboard-0"]["node"]["memory"]["availableBytes"] = 512 * MIB
+        with self.assertRaisesRegex(ValueError, "physical"):
+            self.check(data)
+
+    def test_two_exclusive_jobs_running_on_one_host_stop_activation(self):
+        data = exclusive_fixture()
+        for cron in data[3]:
+            meta = cron["metadata"]
+            spec = copy.deepcopy(cron["spec"]["jobTemplate"]["spec"])
+            uid = "job-" + meta["uid"]
+            data[4].append({"metadata": {"uid": uid, "namespace": meta["namespace"], "ownerReferences": [
+                {"kind": "CronJob", "uid": meta["uid"], "controller": True}]}, "spec": spec})
+            active = pod(uid, "zimaboard-0", uid, "Job")
+            active["metadata"].update(namespace=meta["namespace"], labels={release.BATCH_LABEL: "exclusive"})
+            active["spec"]["affinity"] = release.BATCH_AFFINITY
+            data[2].append(active)
+            data[5]["zimaboard-0"]["pods"].append({
+                "podRef": {key: active["metadata"][key] for key in ("name", "namespace", "uid")},
+                "memory": {"time": STAMP, "workingSetBytes": MIB}})
+        with self.assertRaisesRegex(ValueError, "overlapping_exclusive_jobs"):
+            self.check(data)
 
     def test_node_health_inventory_and_lease_fail_closed(self):
         changes = [
