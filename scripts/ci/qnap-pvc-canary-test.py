@@ -93,6 +93,10 @@ class QnapProbe(unittest.TestCase):
         self.verify(self.payload, self.metadata(), self.expected_writer, self.reader, self.hour)
 
     def test_pod_identities_are_dedicated_tokenless_and_isolated(self):
+        storage = json.loads(subprocess.check_output([
+            "yq", "-o=json", ".", str(MANIFEST.with_name("namespace.yaml")),
+        ]))
+        self.assertEqual(storage["kind"], "Namespace")
         expected_accounts = {
             "qnap-pvc-canary-writer": "qnap-pvc-canary-writer",
             "qnap-pvc-canary-reader": "qnap-pvc-canary",
@@ -118,6 +122,9 @@ class QnapProbe(unittest.TestCase):
                 wave = "argocd.argoproj.io/sync-wave"
                 account_wave = account["metadata"]["annotations"][wave]
                 cronjob_wave = cronjob["metadata"].get("annotations", {}).get(wave, "0")
+                self.assertEqual(storage["metadata"]["name"], namespace)
+                namespace_wave = storage["metadata"].get("annotations", {}).get(wave, "0")
+                self.assertLess(int(namespace_wave), int(account_wave))
                 self.assertLess(int(account_wave), int(cronjob_wave))
                 labels = cronjob["spec"]["jobTemplate"]["spec"]["template"]["metadata"]["labels"]
                 self.assertLessEqual(selector.items(), labels.items())

@@ -265,8 +265,9 @@ interrupted-write rollback, integrity, and persistence also passed. A second
 pair using `acer` and `zimaboard-1` passed with no Pod restarts. This qualifies
 the disposable NFSv4.1 test claim only.
 The reader uses the existing `qnap-pvc-canary` ServiceAccount and the writer
-uses `qnap-pvc-canary-writer`. Argo CD applies both accounts before the
-CronJobs. Both Pods disable token automount, use accounts without RBAC
+uses `qnap-pvc-canary-writer`. Argo CD creates the namespace in wave -2,
+both accounts in wave -1 and the CronJobs in wave 0. Both Pods disable
+token automount, use accounts without RBAC
 bindings, and share a namespace-scoped deny-all ingress/egress NetworkPolicy.
 The writer creates a disposable directory, sets the NAS guest owner, syncs
 and renames it, verifies mode `0700`, then removes it. This checks the
