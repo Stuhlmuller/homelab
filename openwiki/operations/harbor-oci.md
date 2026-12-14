@@ -607,6 +607,11 @@ names, digests, CVE IDs, or credentials in metrics. The Grafana rule alerts at
 critical severity after five minutes for a nonzero count; absent data and
 evaluation errors also alert. The collector attempts refreshes every five minutes
 with one active inventory.
+The artifact query sets `q=base=*` so Harbor includes untagged child manifests
+referenced by image indexes. Critical findings and unscanned counts cover only
+scannable platform image manifests. Index-level aggregate reports and
+attestations are excluded, preventing duplicate counts; missing, pending, or
+failed child reports remain visible as unscanned manifests.
 The 156-repository mirror inventory took 545 seconds under concurrent load;
 a 30-second read timeout accommodates scan-summary assembly. A live inventory
 failed after three successful reads on a transient connection error; ten later
@@ -1041,12 +1046,14 @@ audit requires a security update.
 
 The active Harbor Kustomization renders a namespace-local Docker-config
 ExternalSecret from the already-declared `/homelab/harbor/robot-pull-password`.
-The vulnerability exporter references it only for kubelet pulls. The
-[excluded private-core pull candidate](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/private-core-candidate/README.md)
-holds the ServiceAccount pull reference. No app-container mount, new IAM/SSM
-declaration or credential rotation is added. Merge the held pull reference
+The [excluded private-core pull candidate](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/private-core-candidate/README.md)
+holds the ServiceAccount pull reference. Merge that reference
 only with reviewed publication/scans, recovery clearance and ExternalSecret
 readiness; preserve cold-bootstrap/rollback access.
+
+The [vulnerability exporter](../../clusters/homelab/apps/harbor/vulnerability-exporter.yaml)
+pulls its pinned Python digest through `proxy-dockerhub` with `IfNotPresent`.
+Its tokenless ServiceAccount uses the namespace-local Docker Hub proxy reader.
 
 The dispatch-only [Harbor Core Images workflow](../../.github/workflows/harbor-core-images.yml)
 prepares a protected publication path for one fixed

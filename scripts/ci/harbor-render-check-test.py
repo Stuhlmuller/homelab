@@ -220,9 +220,10 @@ class HarborRenderPrerequisites(unittest.TestCase):
             '"docker-registry"', '"quay"')
         self.assertIn("rendered allowlists: quay", CHECK.proxy_cache_adapter_errors(resources)[0])
 
-    def test_proxy_reader_precedes_tokenless_jobs(self):
+    def test_proxy_reader_precedes_tokenless_workloads(self):
         root = Path(__file__).resolve().parents[2] / "clusters/homelab/apps/harbor"
-        sources = ("proxy-pull", "bootstrap-job", "backup-job", "backup-cronjob", "scan-backfill-cronjob")
+        sources = ("proxy-pull", "bootstrap-job", "backup-job", "backup-cronjob",
+                   "scan-backfill-cronjob", "vulnerability-exporter")
         resources = json.loads(subprocess.check_output(
             ["yq", "ea", "-o=json", "[.]", *(str(root / (s + ".yaml")) for s in sources)], timeout=10))
         secret = resources[0]
@@ -231,8 +232,8 @@ class HarborRenderPrerequisites(unittest.TestCase):
             return CHECK.proxy_pull_errors(resources)
 
         self.assertEqual(errors(), [])
-        for job in (r for r in resources if r["kind"] in {"Job", "CronJob"}):
-            spec = CHECK.pod_spec(job)
+        for resource in (r for r in resources if r["kind"] in {"Job", "CronJob", "Deployment"}):
+            spec = CHECK.pod_spec(resource)
             original = spec["containers"][0]["image"]
             spec["containers"][0]["image"] = original.replace("harbor.stinkyboi.com/proxy-dockerhub", "docker.io")
             self.assertTrue(errors())
@@ -376,27 +377,22 @@ class HarborRenderPrerequisites(unittest.TestCase):
             }}}))
             self.assertEqual(CHECK.receipt_errors(resources, config, state), [])
 
-    def test_harbor_pull_secret_is_scoped_and_attached_to_exporter(self):
-        pod = {"containers": [{"name": "app", "image": "fixture"}],
-               "imagePullSecrets": [{"name": CHECK.HARBOR_PULL_SECRET}]}
+    def test_staged_native_harbor_pull_secret_is_scoped(self):
         secret = harbor_pull_secret()
-        resources = [workload(name="harbor-vulnerability-exporter", pod=pod), secret]
+        resources = [secret]
         self.assertEqual(CHECK.harbor_pull_secret_errors(resources), [])
         secret["metadata"]["annotations"].pop("homelab.stuhlmuller.dev/generated-secret-revision")
         errors = CHECK.harbor_pull_secret_errors(resources)
         self.assertTrue(any("revision refresh" in error for error in errors))
         secret = harbor_pull_secret()
-        resources[1] = secret
+        resources[0] = secret
         secret["spec"]["data"] = []
         errors = CHECK.harbor_pull_secret_errors(resources)
         self.assertTrue(any("read only" in error for error in errors))
 
-    def test_harbor_pull_secret_and_exporter_reference_cannot_both_disappear(self):
-        resources = [workload(name="harbor-vulnerability-exporter", pod={
-            "containers": [{"name": "app", "image": "fixture"}]})]
-        errors = CHECK.harbor_pull_secret_errors(resources)
+    def test_staged_native_harbor_pull_secret_cannot_disappear(self):
+        errors = CHECK.harbor_pull_secret_errors([])
         self.assertTrue(any("expected one ExternalSecret" in error for error in errors))
-        self.assertTrue(any("must reference harbor-pull" in error for error in errors))
 
     def test_harbor_pull_secret_is_never_mounted_or_injected(self):
         pod = {"containers": [{"name": "app", "image": "fixture"}],
@@ -407,6 +403,10 @@ class HarborRenderPrerequisites(unittest.TestCase):
                 "name": "pull", "secret": {"secretName": CHECK.HARBOR_PULL_SECRET}}), "must not mount"),
             "environment": (lambda value: value["containers"][0].setdefault("envFrom", []).append({
                 "secretRef": {"name": CHECK.HARBOR_PULL_SECRET}}), "must not expose"),
+            "proxy mount": (lambda value: value.setdefault("volumes", []).append({
+                "name": "pull", "secret": {"secretName": CHECK.DOCKERHUB_READER_NAME}}), "must not mount"),
+            "proxy environment": (lambda value: value["containers"][0].setdefault("envFrom", []).append({
+                "secretRef": {"name": CHECK.DOCKERHUB_READER_NAME}}), "must not expose"),
             "init environment": (lambda value: value.setdefault("initContainers", []).append({
                 "name": "leak", "env": [{"name": "PULL", "valueFrom": {
                     "secretKeyRef": {"name": CHECK.HARBOR_PULL_SECRET, "key": ".dockerconfigjson"}}}]}), "must not expose"),

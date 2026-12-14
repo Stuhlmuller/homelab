@@ -985,14 +985,15 @@ alone does not refresh `harbor-secrets`, create the Harbor robot, or start a
 receipt workflow.
 
 The active Harbor Kustomization renders `harbor/harbor-pull`, a Docker-config
-Secret from the existing `/homelab/harbor/robot-pull-password` parameter. The
-vulnerability exporter references it only for kubelet pulls; the credential is
-not mounted in app containers. The held
+Secret from the existing `/homelab/harbor/robot-pull-password` parameter. The held
 [private-core candidate](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/private-core-candidate/README.md)
-uses the same ready prerequisite. It adds no SSM parameter, IAM permission or
-rotation. Native-image activation still waits for reviewed publication, scans,
-recovery clearance and ExternalSecret readiness. `OnChange` refresh requires a
-declared annotation revision after rotation.
+uses it as a prerequisite. Native-image activation waits for reviewed
+publication, scans, recovery clearance and ExternalSecret readiness.
+`OnChange` refresh requires a declared annotation revision after rotation.
+
+The vulnerability exporter's tokenless ServiceAccount uses
+`harbor/harbor-proxy-dockerhub-pull` for kubelet pulls. The shared ExternalSecret
+uses the existing `/homelab/harbor/proxy-dockerhub-pull-password` parameter.
 
 ## Uptime Kuma owner credential
 
