@@ -658,7 +658,7 @@ legacy OpenClaw HTTP 500 or 502 only when each reviewed declaration and live
 Deployment specify zero replicas and no live replicas remain. The [routine
 route check](../../docs/networking-tailnet-ingress.md#routine-route-verification)
 reports HTTP 502 or 503 for paused Bazarr, Cleanuparr, Dispatcharr,
-Maintainerr and Immich only after verifying the route, source, live
+Maintainerr, Immich and Radarr only after verifying the route, source, live
 Deployment, Service, absence of Pods and empty owned EndpointSlices.
 Routine checks report unexpected backend status codes after probing the
 remaining hosts. The staged Enterprise Agent wildcard still returns 502

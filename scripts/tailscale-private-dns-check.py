@@ -208,7 +208,7 @@ def openclaw_suspended():
 
 
 # Only the routine TLS check can distinguish a paused backend from a broken route.
-PAUSE_PORTS = {"dispatcharr": 9191, "bazarr": 6767, "cleanuparr": 11011, "maintainerr": 6246, "immich": 2283}
+PAUSE_PORTS = {"dispatcharr": 9191, "bazarr": 6767, "cleanuparr": 11011, "maintainerr": 6246, "immich": 2283, "radarr": 7878}
 BLOCKED_SETUP = {
     "cleanuparr": "(?i)^/+api/+auth/+setup(/|$)",
     "immich": "(?i)^/+api/+(auth/+admin-sign-up|admin/+database-backups/+start-restore)(/|$)",
