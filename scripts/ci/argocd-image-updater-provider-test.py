@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 GROUPS = {'argoproj.io': ('Application', 'applications'),
           'argocd-image-updater.argoproj.io': ('ImageUpdater', 'imageupdaters')}
 STRING = {'type': 'string'}
+BOOLEAN = {'type': 'boolean'}
 
 
 def obj(**properties):
@@ -37,12 +38,16 @@ def schema():
     metadata = obj(name=STRING, namespace=STRING,
                    labels={'type': 'object', 'additionalProperties': STRING},
                    annotations={'type': 'object', 'additionalProperties': STRING})
-    helm = obj(parameters=array(obj(name=STRING, value=STRING, forceString={'type': 'boolean'})),
+    helm = obj(parameters=array(obj(name=STRING, value=STRING, forceString=BOOLEAN)),
                values=STRING, valueFiles=array(STRING))
+    jsonnet_variable = obj(name=STRING, value=STRING, code=BOOLEAN)
+    jsonnet = obj(extVars=array(jsonnet_variable), tlas=array(jsonnet_variable), libs=array(STRING))
+    directory = obj(include=STRING, jsonnet=jsonnet)
     source = obj(repoURL=STRING, targetRevision=STRING, path=STRING, ref=STRING, chart=STRING,
-                 helm=helm, kustomize=obj(images=array(STRING), namePrefix=STRING), directory=obj(include=STRING))
+                 helm=helm, kustomize=obj(images=array(STRING), namePrefix=STRING), directory=directory)
     app = obj(apiVersion=STRING, kind=STRING, metadata=metadata,
               spec=obj(project=STRING, source=source, sources=array(source),
+                       syncPolicy=obj(automated=obj(allowEmpty=BOOLEAN, enabled=BOOLEAN, prune=BOOLEAN, selfHeal=BOOLEAN)),
                        destination=obj(server=STRING, namespace=STRING, name=STRING)))
     updater = obj(apiVersion=STRING, kind=STRING, metadata=metadata,
                   spec=obj(writeBackConfig=obj(method=STRING),
@@ -72,14 +77,27 @@ def images(manifest):
 
 def set_runtime_image(manifest, reference):
     source = render_source(manifest)
-    if 'helm' in source:
+    if source.get('chart'):
+        repository, tag = reference.split(':', 1)
+        source['helm']['parameters'] = [
+            {'name': 'core.image.repository', 'value': repository, 'forceString': True},
+            {'name': 'core.image.tag', 'value': tag, 'forceString': True},
+        ]
+        # Match the typed Application observed after Argo's write-back.
+        manifest['spec']['sources'][1]['directory']['jsonnet'] = {}
+        manifest['spec']['syncPolicy']['automated'].pop('allowEmpty', None)
+    elif 'helm' in source:
         source['helm']['parameters'] = [{'name': 'image', 'value': reference}]
     else:
         source['kustomize']['images'] = ['app=' + reference]
 
 
 def effective_image(manifest):
-    current = images(manifest)[0]
+    overrides = images(manifest)
+    current = overrides[0]
+    if render_source(manifest).get('chart'):
+        pair = {entry['name']: entry['value'] for entry in overrides}
+        return pair['core.image.repository'] + ':' + pair['core.image.tag']
     return current['value'] if isinstance(current, dict) else current.split('=', 1)[1]
 
 
@@ -243,10 +261,15 @@ def main():
                          'directory': {'include': '.argocd-values-ref-placeholder.yaml'}},
                         {**values_source, 'path': source_path},
                     ]
+                    manifest['spec']['syncPolicy'] = {
+                        'automated': {'allowEmpty': False, 'enabled': False, 'prune': True, 'selfHeal': True},
+                    }
                 source_revision = source['targetRevision']
                 enrollment = {'paused': False, 'images': [{'alias': 'app', 'image_name': 'example.invalid/app:stable',
                     'source_paths': [values_path],
                     renderer: {'spec': 'image'} if renderer == 'helm' else {'name': 'app'}}]}
+                if layout == 'companion':
+                    enrollment['images'][0]['helm'] = {'name': 'core.image.repository', 'tag': 'core.image.tag'}
                 config = {'manifest': manifest, 'image_update': enrollment}
 
                 def save():
@@ -278,6 +301,26 @@ def main():
                 set_runtime_image(live, digest_b)
                 api.external_image = deepcopy(images(live))
                 api.external_sources = deepcopy(live['spec'].get('sources'))
+                if layout == 'companion':
+                    run('plan', '-input=false', '-out=typed-defaults.plan')
+                    plan = json.loads(subprocess.check_output(['tofu', 'show', '-json', 'typed-defaults.plan'],
+                                                             cwd=case, env=env, text=True))
+                    planned = next(change['change'] for change in plan['resource_changes']
+                                   if change['address'] == 'kubernetes_manifest.this')
+                    assert planned['actions'] == ['update'], planned['actions']
+                    planned_sources = planned['after']['object']['spec']['sources']
+                    assert planned_sources[0]['helm']['parameters'] == images(live), planned_sources[0]['helm']
+                    try:
+                        run('apply', '-input=false', 'typed-defaults.plan')
+                    except AssertionError as error:
+                        sent = next(body for path, _, body in reversed(api.requests) if path == app_path)
+                        assert images(sent) == images(live), sent['spec']['sources'][0]['helm']
+                        raise AssertionError(f"Tracked Helm parameters survived the plan. "
+                                             f"Provider sent directory {sent['spec']['sources'][1].get('directory')}.") from error
+                    accepted = api.objects[app_path]['spec']
+                    assert accepted['sources'] == api.external_sources, accepted['sources']
+                    assert accepted['syncPolicy']['automated']['allowEmpty'] is False
+                    print(f'{name}: typed sources and both Helm parameters preserved while restoring allowEmpty=false')
                 unchanged = run('plan', '-input=false', '-detailed-exitcode')
                 assert 'No changes' in unchanged, unchanged
                 manifest['metadata']['labels'] = {'fixture': 'changed'}
@@ -292,7 +335,7 @@ def main():
                 assert render_source(api.objects[app_path])['targetRevision'] == source['targetRevision']
                 assert render_source(api.objects[app_path])[renderer][setting] == source[renderer][setting]
                 if multi:
-                    assert api.objects[app_path]['spec']['sources'][1:] == manifest['spec']['sources'][1:]
+                    assert api.objects[app_path]['spec']['sources'][1:] == api.external_sources[1:]
                 assert api.objects[app_path]['spec']['destination']['namespace'] == 'fixture-updated'
                 assert api.objects[updater_path]['spec']['applicationRefs'][0]['images'][0]['imageName'].endswith(':release')
                 if multi:

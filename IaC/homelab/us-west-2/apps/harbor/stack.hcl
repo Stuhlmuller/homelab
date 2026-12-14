@@ -56,7 +56,7 @@ inputs = {
     ]
   }
   image_update = {
-    paused = true
+    paused = false
     images = [{
       alias        = "core"
       image_name   = "harbor.stinkyboi.com/homelab/homelab-harbor-core:stable"

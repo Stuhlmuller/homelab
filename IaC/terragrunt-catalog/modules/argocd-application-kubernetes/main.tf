@@ -49,6 +49,19 @@ locals {
     ])
   )
 
+  # Argo's typed client serializes the empty Jsonnet options on the values
+  # reference. Kubernetes compares sources atomically, even for metadata edits.
+  # Include the exact default without accepting arbitrary renderer options.
+  application_manifest = jsondecode(local.enrolled && local.helm_with_companion ? jsonencode(merge(var.manifest, {
+    spec = merge(var.manifest.spec, {
+      sources = [
+        local.render_source,
+        merge(local.values_source, { directory = merge(local.values_source.directory, { jsonnet = {} }) }),
+        local.companion_source,
+      ]
+    })
+  })) : jsonencode(var.manifest))
+
   valid_source_topology = (
     local.has_single_source != (length(local.sources) > 0) &&
     (try(local.render_source.helm, null) != null) != (try(local.render_source.kustomize, null) != null) &&
@@ -180,7 +193,7 @@ resource "kubernetes_manifest" "image_updater" {
 
 # Retain the existing Application address across enrollment and handoff.
 resource "kubernetes_manifest" "this" {
-  manifest        = var.manifest
+  manifest        = local.application_manifest
   computed_fields = local.computed_field_defaults
 
   lifecycle {
