@@ -180,7 +180,8 @@ class FoundationContract(unittest.TestCase):
     def test_admission_cannot_be_avoided_by_workload_labels(self):
         policies = [item for item in self.objects if item["kind"] == "ValidatingAdmissionPolicy"]
         self.assertEqual({item["metadata"]["name"] for item in policies}, {
-            "agentbox-pilot-workloads", "agentbox-pilot-claims", "agentbox-pilot-services"})
+            "agentbox-pilot-workloads", "agentbox-pilot-claims", "agentbox-pilot-services",
+            "agentbox-pilot-replicas"})
         for policy in policies:
             name = policy["metadata"]["name"]
             self.assertEqual(policy["spec"]["failurePolicy"], "Fail")
@@ -194,6 +195,16 @@ class FoundationContract(unittest.TestCase):
         rules = self.resource("ValidatingAdmissionPolicy", "agentbox-pilot-workloads")
         self.assertEqual({resource for rule in rules["spec"]["matchConstraints"]["resourceRules"]
                           for resource in rule["resources"]}, {"pods", "pods/ephemeralcontainers", "statefulsets"})
+
+    def test_replica_checks_cover_scale_and_exclude_pods(self):
+        rule = self.resource("ValidatingAdmissionPolicy", "agentbox-pilot-replicas")["spec"]
+        self.assertEqual(rule["matchConstraints"]["resourceRules"], [{
+            "apiGroups": ["apps"], "apiVersions": ["v1"], "operations": ["CREATE", "UPDATE"],
+            "resources": ["statefulsets", "statefulsets/scale"],
+        }])
+        self.assertEqual(rule["validations"][0]["expression"], "!has(object.spec.replicas) || object.spec.replicas <= 1")
+        shared = self.resource("ValidatingAdmissionPolicy", "agentbox-pilot-workloads")["spec"]
+        self.assertFalse(any("spec.replicas" in item["expression"] for item in shared["validations"]))
 
     def test_quota_limits_the_acer_pilot_to_one_container_box(self):
         for namespace in PILOTS:

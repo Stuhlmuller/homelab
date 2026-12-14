@@ -34,7 +34,7 @@ spec:
         request.namespace == 'agentbox-pilot-a' &&
         namespaceObject.metadata.labels['istio.io/dataplane-mode'] == 'ambient' &&
         (object.kind == 'StatefulSet' ?
-         (object.metadata.name == 'abx-acer-653a2b45' && object.spec.replicas <= 1) :
+         object.metadata.name == 'abx-acer-653a2b45' :
          object.metadata.name == 'abx-acer-653a2b45-0')
       message: Only one named operator pilot is authorized in the enrolled namespace.
     - expression: >-
@@ -191,6 +191,40 @@ metadata:
   name: agentbox-pilot-services
 spec:
   policyName: agentbox-pilot-services
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: [agentbox-pilot-a, agentbox-pilot-b]
+---
+# Only these requests carry spec.replicas. The scale endpoint must enforce
+# the same bound as a direct StatefulSet update.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: agentbox-pilot-replicas
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [statefulsets, statefulsets/scale]
+  validations:
+    # Scale omits the field for zero. A StatefulSet without replicas defaults to one.
+    - expression: >-
+        !has(object.spec.replicas) || object.spec.replicas <= 1
+      message: The AgentBox operator pilot permits at most one replica.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: agentbox-pilot-replicas
+spec:
+  policyName: agentbox-pilot-replicas
   validationActions: [Deny]
   matchResources:
     namespaceSelector:

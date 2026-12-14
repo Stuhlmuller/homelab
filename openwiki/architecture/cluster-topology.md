@@ -413,7 +413,12 @@ The [AgentBox qualification](../../clusters/homelab/platform/cilium/README.md#ag
 exercises a separate container-only path on a disposable control-plane node.
 It tests a Multus primary delegate with Flannel address allocation, Cilium
 policy and Istio ambient enrollment. The [operator pilot](../../docs/agentbox-pilot.md#container-only-pilot-on-acer)
-uses a dedicated primary network and a gated non-root supervisor on acer. Track live acceptance in
+uses a dedicated primary network and a gated non-root supervisor on acer.
+[Admission](../../clusters/homelab/apps/agentbox-foundation/admission.yaml)
+caps direct StatefulSet writes and scale requests at one replica.
+[Uptime Kuma](../../clusters/homelab/apps/uptime-kuma/monitors.json) checks
+the supervisor, provisioner, Cilium agent and operator. Traffic tests still
+verify isolation separately. Track live acceptance in
 [#2451](https://github.com/Stuhlmuller/homelab/issues/2451).
 
 The [acer StatefulSet](../../clusters/homelab/apps/agentbox-foundation/acer/box.yaml)
