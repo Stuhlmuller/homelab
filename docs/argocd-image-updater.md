@@ -80,8 +80,8 @@ first image even when Argo CD lists no running image. Schedule the renderer
 handoff for a maintenance window because Argo can prune the old Deployment
 before the first write. Verify cold and repeat tagged responses,
 including the manifest digest header, and verify the platform image with
-both readers. Keep the last working image reference in private rollout
-evidence. After reconciliation, check the override and the running image.
+both readers. Keep the last working digest in private rollout evidence.
+After reconciliation, check the override and the running image.
 
 ```sh
 kubectl -n argocd get imageupdater compass -o jsonpath='{.status}'
@@ -95,8 +95,10 @@ curl -fsS https://compass.stinkyboi.com/api/healthcheck
 Match the override to the Harbor index and verify the runtime ID against
 the index or its platform manifest. Repeat after an Application hard refresh
 and the next infrastructure reconciliation. If validation fails, reconcile
-`paused = true` first, restore the previous verified digest through the
-Application override and verify health before resuming updates.
+`paused = true` first. Set the Application's `image.ref` Helm parameter to
+`harbor.stinkyboi.com/proxy-ghcr/gethomepage/homepage@sha256:<previous-digest>`
+and verify health before resuming updates. Use the digest without a release
+tag so the override also works when rolling back the original Kustomize image.
 
 ## Enroll a workload
 
