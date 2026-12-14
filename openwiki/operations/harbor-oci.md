@@ -24,6 +24,8 @@ sources:
     resource: repo://builds/harbor-core/csrf-compat_test.go
   - id: openwiki-source-8ab7fab142e4f564e8f17f97
     resource: repo://builds/harbor-core/Dockerfile
+  - id: openwiki-source-7f3d62c5274e4d54f118326a
+    resource: repo://builds/harbor-core/patches/0006-proxy-manifest-digest.patch
   - id: openwiki-source-8867139a733ec283c1c15d63
     resource: repo://builds/harbor-core/patches/0002-identical-reference-relations.patch
   - id: openwiki-source-06f6e19e20cbeda12ce6f3b0
@@ -817,12 +819,16 @@ annotation metadata fails before any DAO write. The artifact digest and
 descriptor list remain intact; this repair changes no registry index bytes or
 database schema.
 
-The recipe verifies the archive before safe extraction and checks all three committed
-patches. Native tests reproduce the unpatched unique-reference failure, then
-require the repaired manager suite and complete core compilation. API bindings
-use upstream's pinned Swagger v0.33.1 and templates. Image build tests run
-without networking after dependency download; the runtime preserves the
-upstream payload, user and entrypoint and declares its loopback health probe.
+The recipe verifies the archive before safe extraction and applies all six
+committed patches. Native tests reproduce the unpatched unique-reference
+failure, then require the repaired manager suite, proxy-manifest digest
+regressions and complete core compilation. A cold tagged manifest GET computes
+the canonical digest from the exact payload bytes when upstream metadata has no
+digest; digest-pinned requests retain their requested supported algorithm. Both
+`Docker-Content-Digest` and ETag must match the response body. API bindings use
+upstream's pinned Swagger v0.33.1 and templates. Image build tests run without
+networking after dependency download; the runtime preserves the upstream
+payload, user and entrypoint and declares its loopback health probe.
 
 The [disposable registry fixture](../../builds/harbor-core/registry-test.py)
 then prepares pinned v2.15.4 services with this candidate core. It publishes no

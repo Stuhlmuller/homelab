@@ -28,6 +28,8 @@ sources:
     resource: repo://builds/harbor-core/csrf-compat_test.go
   - id: openwiki-source-8ab7fab142e4f564e8f17f97
     resource: repo://builds/harbor-core/Dockerfile
+  - id: openwiki-source-7f3d62c5274e4d54f118326a
+    resource: repo://builds/harbor-core/patches/0006-proxy-manifest-digest.patch
   - id: openwiki-source-06f6e19e20cbeda12ce6f3b0
     resource: repo://builds/harbor-core/patches/0003-security-dependencies.patch
   - id: openwiki-source-4809fcf6b821691d424ca089
@@ -2217,9 +2219,12 @@ retained original-manager baseline, hash mismatch refusal, unexpected archive
 roots, escaping symlinks and nonempty-context refusal without network access.
 The Linux `harbor-core-compatibility` job declares read-only contents and uses a
 checkout without persisted credentials. It builds the pinned candidate: original
-repeated-child failure must precede repaired manager tests, upstream API generation,
-and complete core compilation. Networking is disabled for tests/build after
-dependency download. No production inputs are mounted.
+repeated-child failure must precede repaired manager tests, proxy-manifest digest
+regressions, upstream API generation, and complete core compilation. The proxy
+regression checks a cold tagged response against the canonical digest of its exact
+body and verifies digest-pinned SHA-256, SHA-384, and SHA-512 responses retain the
+requested digest in both `Docker-Content-Digest` and ETag. Networking is disabled
+for tests/build after dependency download. No production inputs are mounted.
 The candidate also runs the complete CSRF middleware suite and ten browser/session
 compatibility cases against the replacement library. They require valid same-origin
 requests and legacy response headers, reject cross-site/same-site browser requests,

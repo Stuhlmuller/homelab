@@ -16,6 +16,7 @@ RUN --network=none cp pkg/artifact/manager.go /src/patched-manager.go \
     && grep -F 'duplicate key violates unique_reference' /tmp/baseline.log \
     && cp /src/patched-manager.go pkg/artifact/manager.go \
     && go test ./pkg/artifact -run TestManager -count=1 \
+    && go test ./server/middleware/repoproxy -run TestProxyManifestGetDigest -count=1 \
     && go test ./server/middleware/csrf ./homelabcompat ./controller/health ./pkg/distribution/... ./pkg/registry/... ./pkg/reg/adapter/azurecr/... -count=1 \
     && go list -deps ./core >/tmp/core-packages \
     && if grep -E '^(github.com/docker/distribution($|/)|golang.org/x/crypto/openpgp($|/)|github.com/(docker|distribution)/distribution(/v3)?/registry/(proxy|handlers|storage)($|/))' /tmp/core-packages; then exit 1; fi \
