@@ -248,6 +248,7 @@ class HarborPublicationGates(unittest.TestCase):
         if agentbox:
             names = ["agentbox-runtime"]
             self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/agentbox-images.yml@refs/heads/main"
+        if core or agentbox:
             (self.root / "scripts/ci/tailscale-access-check.py").write_text(
                 "import sys\nassert sys.argv[1:] == ['apply']\n")
         published_manifests = {name: json.dumps({"schemaVersion": 2, "current_build": name,
@@ -278,6 +279,7 @@ class HarborPublicationGates(unittest.TestCase):
             "published_manifests": published_manifests,
             "published_digests": self.published_digests,
             "mirror": mirror,
+            "core": core,
             "agentbox": agentbox,
             "resume": resume,
             "missing_error": missing_error,
@@ -446,6 +448,11 @@ class HarborPublicationGates(unittest.TestCase):
                     if FIXTURE["agentbox"]:
                         authfile = Path(args[args.index("--authfile") + 1])
                         assert json.loads(authfile.read_text()) == {"username": "robot$agentbox+pull"}
+                    if FIXTURE["core"] and reference.endswith(":stable"):
+                        authfile = Path(args[args.index("--authfile") + 1])
+                        assert json.loads(authfile.read_text()) == {"username": "robot$homelab+publisher"}
+                        if FIXTURE["failure"] == "core-alias-readback":
+                            raise SystemExit(18)
                     if FIXTURE["mirror"] and ":" in reference and not reference.endswith(":stable"):
                         fail_read("digest-lookup", {
                             "mirror-digest-503-once": "HTTP status code: 503",
@@ -489,6 +496,8 @@ class HarborPublicationGates(unittest.TestCase):
                     if FIXTURE["failure"] in ("digest", "mirror-existing-digest") and name.endswith(("frontend", "controller", "agentbox-runtime")):
                         raw += "corruption"
                     if FIXTURE["failure"] == "mirror-tag" and reference.endswith(":stable"):
+                        raw += "tag corruption"
+                    if FIXTURE["failure"] == "core-alias-digest" and reference.endswith(":stable"):
                         raw += "tag corruption"
                     if FIXTURE["failure"] in ("mirror-existing-alias", "mirror-oci-alias") and reference.endswith(":stable") and reference not in published:
                         raw += "stale alias"
@@ -541,6 +550,21 @@ class HarborPublicationGates(unittest.TestCase):
                         }, directory)
                     (directory / "manifest.json").write_text(raw)
                     (directory / "blob").write_text("downloaded image content")
+                elif args[0] == "copy" and FIXTURE["core"]:
+                    name = "homelab-harbor-core"
+                    repository = f"harbor.stinkyboi.com/homelab/{name}"
+                    assert args[-2:] == [f"docker://{repository}@{FIXTURE['published_digests'][name]}",
+                                         f"docker://{repository}:stable"]
+                    assert "--all" in args and "--preserve-digests" in args
+                    for flag in ("--src-authfile", "--dest-authfile"):
+                        authfile = Path(args[args.index(flag) + 1])
+                        assert json.loads(authfile.read_text()) == {"username": "robot$homelab+publisher"}
+                    if FIXTURE["failure"] == "core-alias-copy":
+                        raise SystemExit(19)
+                    path = root / "published-images.json"
+                    published = json.loads(path.read_text())
+                    published[f"{repository}:stable"] = FIXTURE["published_manifests"][name]
+                    path.write_text(json.dumps(published))
                 elif args[0] == "copy" and FIXTURE["mirror"]:
                     if not args[-2].startswith("dir:"):
                         assert ":" not in args[-2].removeprefix("docker://").split("@")[0], "Skopeo rejects tag@digest"
@@ -2452,15 +2476,32 @@ fi
         self.env["GITHUB_WORKFLOW_REF"] = (
             "Stuhlmuller/homelab/.github/workflows/harbor-core-images.yml@refs/heads/main")
         self.transport_mocks(core=True)
-        result = self.run_helper(mode="publish-harbor-core")
+        result = self.run_helper(mode="publish-harbor-core", tailnet_kubernetes=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        reference = f"harbor.stinkyboi.com/homelab/homelab-harbor-core:homelab-{SHA}@{self.published_digests['homelab-harbor-core']}"
+        repository = "harbor.stinkyboi.com/homelab/homelab-harbor-core"
+        subject = f"{repository}@{self.published_digests['homelab-harbor-core']}"
+        alias = f"{repository}:stable"
+        reference = f"{repository}:homelab-{SHA}@{self.published_digests['homelab-harbor-core']}"
         self.assertEqual((self.root / "outputs").read_text().splitlines(), ["core=" + reference])
-        self.assertEqual([a[-1] for a in self.calls_for("cosign")], [reference.split(":homelab-")[0] + "@" + reference.split("@")[1]])
-        copies = [a for a in self.calls_for("skopeo") if a[0] == "copy"]
-        self.assertEqual(len(copies), 1)
-        self.assertIn("--all", copies[0])
-        self.assertIn("--preserve-digests", copies[0])
+        self.assertEqual((self.root / "summary").read_text().splitlines(), [reference])
+        verified_and_promoted = []
+        for call in map(json.loads, self.calls.read_text().splitlines()):
+            command, args = call["command"], call["args"]
+            if command == "cosign" or (command == "skopeo" and args[-1] == f"docker://{alias}"):
+                verified_and_promoted.append((command, args[0], args[-1]))
+            elif command == "skopeo" and args[0] == "copy":
+                self.assertIn("--all", args)
+                self.assertIn("--preserve-digests", args)
+                self.assertEqual(args[-2], f"docker://{subject}")
+                verified_and_promoted.append((command, "pull", args[-2]))
+        self.assertEqual(verified_and_promoted, [
+            ("skopeo", "pull", f"docker://{subject}"),
+            ("cosign", "verify", subject),
+            ("skopeo", "copy", f"docker://{alias}"),
+            ("skopeo", "inspect", f"docker://{alias}"),
+        ])
+        published = json.loads((self.root / "published-images.json").read_text())
+        self.assertEqual(published[alias], published[reference.split("@")[0]])
         job = json.loads((self.root / "signing-job.json").read_text())
         pod = job["spec"]["template"]["spec"]
         for container in pod["initContainers"] + pod["containers"]:
@@ -2643,15 +2684,65 @@ fi
         self.rejected(mode="publish-harbor-core")
 
     def test_core_pull_or_signature_failure_withholds_outputs(self):
+        self.env["GITHUB_EVENT_NAME"] = "push"
+        alias = "harbor.stinkyboi.com/homelab/homelab-harbor-core:stable"
         for failure in ("pull", "pull-digest", "sign", "verify", "signer-owner"):
             with self.subTest(failure=failure):
+                self.calls.unlink(missing_ok=True)
+                (self.root / "published-images.json").write_text(json.dumps({alias: "previous release"}))
                 self.transport_mocks(core=True, failure=failure)
-                result = self.run_helper(mode="publish-harbor-core")
+                result = self.run_helper(mode="publish-harbor-core", tailnet_kubernetes=True)
                 self.assertNotEqual(result.returncode, 0)
+                self.assertTrue(any(args[0] == "copy" for args in self.calls_for("skopeo")))
+                self.assertFalse((self.root / "outputs").exists())
+                self.assertFalse((self.root / "summary").exists())
+                self.assertFalse(any(args[-1] == f"docker://{alias}" for args in self.calls_for("skopeo")))
+                self.assertEqual(json.loads((self.root / "published-images.json").read_text())[alias], "previous release")
+                self.assert_cleaned()
+
+    def test_core_alias_requires_main_to_still_match_after_signature_verification(self):
+        self.env["GITHUB_EVENT_NAME"] = "push"
+        alias = "harbor.stinkyboi.com/homelab/homelab-harbor-core:stable"
+        for revision, status in (("0" * 40, 0), (SHA, 1)):
+            with self.subTest(revision=revision, status=status):
+                self.calls.unlink(missing_ok=True)
+                (self.root / "published-images.json").write_text(json.dumps({alias: "previous release"}))
+                self.transport_mocks(core=True)
+                self.executable("git", f"""if [ "$1" = ls-remote ]; then
+  if [ "$2" = --exit-code ]; then
+    grep -q '"command": "cosign"' '{self.calls}' || exit 97
+    printf '%s\\trefs/heads/main\\n' {revision}
+    exit {status}
+  else
+    printf '%s\\trefs/heads/main\\n' {SHA}
+  fi
+else
+  printf '%s\\n' {SHA}
+fi
+""")
+                result = self.run_helper(mode="publish-harbor-core", tailnet_kubernetes=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertTrue(self.calls_for("cosign"))
+                self.assertFalse(any(args[-1] == f"docker://{alias}" for args in self.calls_for("skopeo")))
+                self.assertEqual(
+                    json.loads((self.root / "published-images.json").read_text())[alias], "previous release")
                 self.assertFalse((self.root / "outputs").exists())
                 self.assertFalse((self.root / "summary").exists())
                 self.assert_cleaned()
+
+    def test_core_alias_copy_or_readback_failure_withholds_receipt(self):
+        self.env["GITHUB_EVENT_NAME"] = "push"
+        for failure in ("core-alias-copy", "core-alias-readback", "core-alias-digest"):
+            with self.subTest(failure=failure):
+                self.calls.unlink(missing_ok=True)
                 (self.root / "published-images.json").unlink(missing_ok=True)
+                self.transport_mocks(core=True, failure=failure)
+                result = self.run_helper(mode="publish-harbor-core", tailnet_kubernetes=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertTrue(self.calls_for("cosign"))
+                self.assertFalse((self.root / "outputs").exists())
+                self.assertFalse((self.root / "summary").exists())
+                self.assert_cleaned()
 
     def test_publisher_incomplete_pull_withholds_signing_and_outputs(self):
         for failure in ("pull", "pull-digest"):

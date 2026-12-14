@@ -960,6 +960,12 @@ runtime with zero-match policy. The job then uses OIDC, joins the
 private network, publishes to the fixed Harbor Core repository, authenticates
 a full pull, and signs and verifies the digest.
 
+After signature verification, the publisher rechecks that the source is still
+the exact current `main`. It copies the verified manifest by digest to
+`harbor.stinkyboi.com/homelab/homelab-harbor-core:stable` and requires an
+authenticated readback of the same digest. The protected publishing queue
+serializes writes to this tag.
+
 The publisher checks the digest-qualified reference against the exact
 revision and encrypts it for the enrolled operator before it leaves the
 publishing step. The public Actions artifact contains ciphertext only.
@@ -976,11 +982,16 @@ gpg --decrypt "$receipt_dir/harbor-core-published-image.gpg" |
 
 Keep the decrypted reference private. Check the registry digest and signature
 before consumption. Publication alone leaves running Core unchanged. If
-publication fails, preserve the deployed image and last good signed digest.
-Repair the failing input through review. To roll back a publisher regression,
-restore the last verified push-only workflow and its matching policy checks
-through a protected PR. For the initial rollout, disable the affected workflow
-if needed until corrected. Keep bootstrap outside CI in either case.
+promotion fails during the write or readback, the workflow withholds the
+receipt. Verify the alias and signature before retrying because the registry
+can commit a write even when the client reports a failure.
+
+To stop alias updates after a regression, revert the promotion through a
+protected PR and retain the commit-tagged signed images and receipts. An
+authorized registry operator can restore the alias to the previous signed
+digest after verifying a complete pull and its signature against the reviewed
+key. Confirm the alias resolves to that digest. Apply the manual recovery path
+below when Harbor itself is unavailable.
 
 For a fresh recovery image follow the
 [manual Core procedure](repo-rules.md#harbor-core-bootstrap-and-disaster-recovery).

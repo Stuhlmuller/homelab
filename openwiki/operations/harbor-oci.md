@@ -1116,8 +1116,12 @@ avoids the shared anonymous request quota and grants no publish access. The
 publisher verifies the current `main` commit, builds and tests the source,
 checks signer compatibility, audits the exact image for zero matches, then
 uses OIDC to publish, pull, sign, and verify the private Harbor reference. The
-job uses the `homelab-production` environment restricted to `main`. This publication
-does not deploy Core or alter the image reference used by the running workload.
+job uses the `homelab-production` environment restricted to `main`. After a
+fresh main check, it promotes the verified digest to the fixed Core `:stable`
+alias. Authenticated readback must match before it issues the commit-tagged
+encrypted receipt. The [publication runbook](../../docs/harbor-image-mirroring.md#private-harbor-core-publication)
+covers recovery from a failed alias write or readback. Publishing the alias
+leaves the running workload on its declared digest.
 
 The ECR repository and runtime reader remain for
 [manual bootstrap and recovery](../../docs/repo-rules.md#harbor-core-bootstrap-and-disaster-recovery).
