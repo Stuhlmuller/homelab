@@ -204,6 +204,45 @@ class PlatformStageTests(unittest.TestCase):
         self.assertNotIn("protectedTalosEndpoint", body)
         self.assertNotRegex(body + helper, r"kubectl\s+(apply|patch|delete|drain)|talosctl.*(reboot|apply-config)")
 
+    def test_live_pilot_route_requires_unique_exact_kernel_host_route_and_owner(self):
+        api = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))
+        inspect = api["pilot_routes"]
+        pool = ipaddress.ip_network("10.245.0.0/16")
+        names = ["acer", "zimaboard-0", "zimaboard-1", "zimaboard-2"]
+        nodes = [{"metadata": {"name": name, "uid": name}, "spec": {"podCIDRs": [f"10.244.{i}.0/24"]}}
+                 for i, name in enumerate(names)]
+        service = [{"metadata": {"name": "kubernetes"}, "spec": {"cidrs": ["10.96.0.0/12"]}}]
+        cn = {"kind": "CiliumNode", "metadata": {"name": "acer", "ownerReferences": [
+            {"kind": "Node", "name": "acer", "uid": "acer"}]}, "spec": {
+                "ipam": {"podCIDRs": ["10.245.1.0/24"]},
+                "addresses": [{"type": "CiliumInternalIP", "ip": "10.245.1.3"}]}}
+        meta = {"type": "RouteStatuses.net.talos.dev", "phase": "running"}
+        base = {"metadata": meta, "spec": {"dst": "10.1.0.0/24"}}
+        pilot = {"metadata": meta, "spec": {
+            "dst": "10.245.1.3/32", "src": "10.245.1.3", "gateway": "", "family": "inet4",
+            "outLinkName": "cilium_host", "table": "local", "type": "local", "scope": "host", "protocol": "kernel"}}
+        other = {n: [base] for n in names}
+        routes = {**other, "acer": [base, pilot]}
+        self.assertEqual(api["check"](pool, nodes, service, inspect(pool, nodes, [cn], routes)), [])
+        for key in pilot["spec"]:
+            changed = {**pilot, "spec": {**pilot["spec"], key: "unexpected"}}
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                inspect(pool, nodes, [cn], {**other, "acer": [base, changed]})
+        for snapshot in (other, {**other, "acer": [base, pilot, pilot]}, {**other, "zimaboard-0": [base, pilot]}):
+            with self.assertRaises(ValueError):
+                inspect(pool, nodes, [cn], snapshot)
+        for cns in ([], [cn, cn], [{**cn, "metadata": {**cn["metadata"], "name": "worker"}}],
+                    [{**cn, "spec": {**cn["spec"], "ipam": {"podCIDRs": ["10.245.2.0/24"]}}}]):
+            with self.assertRaises(ValueError):
+                inspect(pool, nodes, cns, routes)
+        for node in names:
+            conflicting = {**routes, node: [*routes[node], {"metadata": meta, "spec": {"dst": "10.0.0.0/8"}}]}
+            result = api["check"](pool, nodes, service, inspect(pool, nodes, [cn], conflicting))
+            self.assertEqual(result, [(f"{node} host route", "10.0.0.0/8")])
+        nodes[0]["metadata"]["uid"] = "new-acer"
+        with self.assertRaises(ValueError):
+            inspect(pool, nodes, [cn], routes)
+
     def test_cilium_route_preflight_rejects_overlap_and_missing_nodes(self):
         check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check"]
         pool = ipaddress.ip_network("10.245.0.0/16")

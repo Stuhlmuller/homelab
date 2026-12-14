@@ -710,6 +710,9 @@ repeats the checks after worker rollback. Require the Multus attachment,
 positive probes, and destination ztunnel rejections for plaintext and an
 unlisted identity. The [cutover runbook](../../clusters/homelab/platform/cilium/README.md)
 covers live route, capacity and secondary network checks.
+The [local pilot route check](../../docs/repo-rules.md#cilium-route-preflight)
+accounts for the single kernel route owned by the acer pilot. The protected
+initial check still rejects an installed agent. Keep overlay sync on hold.
 
 The read-only [NetworkPolicy inventory](../../scripts/network-policy-inventory.py)
 compares normalized ingress and egress rules with rendered source and hashes
