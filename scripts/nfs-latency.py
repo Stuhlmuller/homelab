@@ -129,8 +129,14 @@ def parse_mountstats(text, mountinfo):
             raise TriageError("mountstats has no NFS operation counters")
         device = DeviceStats(device_id, version, record["operations"])
         existing = devices.get(device_id)
-        if existing is not None and existing != device:
-            raise TriageError("mount aliases have conflicting shared RPC counters")
+        # Linux reads the live counters again for each bind mount. Keep the
+        # last observation of the device, never a sum across its aliases.
+        if existing is not None:
+            if existing.version != version or existing.operations.keys() != device.operations.keys():
+                raise TriageError("mount aliases disagree on NFS version or operation set")
+            for operation, previous in existing.operations.items():
+                if any(new < old for old, new in zip(previous, device.operations[operation])):
+                    raise TriageError("mount aliases have conflicting shared RPC counters")
         devices[device_id] = device
     if not devices:
         raise TriageError("no NFS mount counters were available")
@@ -157,9 +163,8 @@ def compare_snapshots(before, after, interval_seconds):
             raise TriageError("NFS operation set changed between snapshots")
         aggregate = totals[new.version]
         aggregate["devices"] += 1
-        for operation in set(old.operations) | set(new.operations):
-            old_counters = old.operations.get(operation, (0,) * COUNTER_COUNT)
-            new_counters = new.operations.get(operation, (0,) * COUNTER_COUNT)
+        for operation, old_counters in old.operations.items():
+            new_counters = new.operations[operation]
             if len(old_counters) != COUNTER_COUNT or len(new_counters) != COUNTER_COUNT:
                 raise TriageError("NFS operation counters are incomplete")
             delta = tuple(right - left for left, right in zip(old_counters, new_counters))

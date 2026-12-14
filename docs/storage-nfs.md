@@ -195,7 +195,9 @@ The helper reads `/proc/1/mountinfo` and `/proc/1/mountstats` twice through
 `talosctl`, keeps snapshots in memory, and prints aggregate counters without
 mount paths or NFS export names. It groups NFSv3 and NFSv4.1 separately and
 counts shared RPC counters once per mountinfo device ID, even when bind mounts
-expose the same filesystem repeatedly. Repeat on affected nodes near the same
+expose the same filesystem repeatedly. RPCs can finish between bind-mount
+records. The helper takes the last reading for each device and rejects
+decreasing counters or mismatched operations. Repeat on affected nodes near the same
 time; discard failed samples and retry after mount changes, counter resets, or
 intervals with no operations.
 

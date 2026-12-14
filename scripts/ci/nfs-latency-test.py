@@ -81,7 +81,19 @@ class NfsLatencyTests(unittest.TestCase):
         self.assertNotIn("/synthetic", report)
         self.assertNotIn("10.1.0.2", report)
 
-    def test_conflicting_alias_counters_are_rejected(self):
+    def test_rpc_can_complete_between_aliases_without_double_counting(self):
+        text = mountstats(before=True).replace("READ: 10 10", "READ: 9 9", 1)
+        before = self.snapshot(text)
+        self.assertEqual(before["0:51"].operations["READ"][0], 10)
+        totals = TRIAGE.compare_snapshots(before, self.snapshot(), 10)
+        self.assertEqual(totals["3"]["ops"], 15)
+
+    def test_incompatible_aliases_are_rejected(self):
+        for old, new in [("READ:", "READ_PLUS:"), ("vers=3", "vers=4.1")]:
+            with self.subTest(old=old), self.assertRaises(TRIAGE.TriageError):
+                self.snapshot(mountstats().replace(old, new, 1))
+
+    def test_decreasing_alias_counters_are_rejected(self):
         text = mountstats(before=True).replace("READ: 10 10", "READ: 11 11", 1)
         with self.assertRaisesRegex(TRIAGE.TriageError, "conflicting shared RPC"):
             self.snapshot(text)
