@@ -43,11 +43,41 @@ backup path restored all three databases from QNAP and matched logical content.
 Maintainerr's isolated QNAP restore passed integrity, foreign-key and row
 checks. [Closed WAL backup fix](https://github.com/Stuhlmuller/homelab/pull/2565).
 
-Recheck node fit and shared storage health before a move or another pause.
-Consider the [Immich server pause](https://github.com/Stuhlmuller/homelab/pull/2564)
-only if a measured shortfall remains. Require an idle queue, no active
-uploads and a verified current backup. Preserve its database, Valkey, library
-and backup schedule.
+### Capacity holds and recovery
+
+Pausing the [Immich server](https://github.com/Stuhlmuller/homelab/pull/2564)
+released 768 MiB after queue, upload and backup checks. PostgreSQL, Valkey,
+the library and backups stayed in place. The next two holds,
+[Radarr](https://github.com/Stuhlmuller/homelab/pull/2568) and
+[Sonarr](https://github.com/Stuhlmuller/homelab/pull/2572), released 192 MiB
+each. The six holds released 1,600 MiB of memory requests on `zimaboard-0`.
+Compass and the incoming canary consumed 128 MiB and 8 MiB respectively,
+leaving a net gain of 1,464 MiB. These figures describe reservations.
+Measure physical headroom separately.
+
+On December 14, 2026 the 20:00 UTC run found no underutilized node.
+After the Sonarr hold the [20:30 run](https://github.com/Stuhlmuller/homelab/issues/2467#issuecomment-7713298120)
+moved the single eligible canary from `zimaboard-1` to `zimaboard-0`.
+The replacement kept the same image and passed its probe. The balancing
+plugin reported 128 MiB less than the scheduling calculation, which also
+includes the Deluge restartable init container. Retain the stricter live
+capacity check. A single successful move leaves node-loss capacity unproven.
+
+Before lifting a hold, check NAS health, backup freshness, actual node fit
+and room for the next batch and replacement Pod. Restore one application and
+its monitors together using the [workload inventory](../../../openwiki/workloads/inventory.md).
+Preserve later changes to backup identities and policies. Verify the next
+scheduled backup. On Radarr startup check the RSS refresh that overlapped
+shutdown and let Radarr reconcile it. Check pending imports against Deluge
+before resuming dependent tools. Follow the
+[Immich recovery checks](../../../clusters/homelab/apps/immich/README.md#capacity-pause)
+for uploads and queued work. Keep previously paused workloads inactive.
+
+Separate permanent retirement from these holds. Crossplane is already at
+zero replicas. The empty `live` Argo registration has no workload. Removing
+the OpenWiki viewer would release only 16 MiB and retire its public route.
+Preserve the wiki, the suspended media upload resources and all recovery data.
+Obtain the owner's decision before removing anything.
 
 ## Serial rollout and acceptance
 
