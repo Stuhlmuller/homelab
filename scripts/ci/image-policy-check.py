@@ -199,6 +199,7 @@ def main():
             enforced = POLICY + "-enforced"
             run(*kubectl, "apply", "-f", str(policy_dir / "enforced-namespaces.yaml"))
             scoped = json.loads(run(*kubectl, "get", "validatingadmissionpolicybinding", enforced, "-o", "json"))
+            namespaces = ["nofx", "sure"]
             assert scoped["spec"] == {
                 "policyName": POLICY,
                 "validationActions": ["Deny", "Audit"],
@@ -206,27 +207,33 @@ def main():
                     "matchPolicy": "Equivalent",
                     "objectSelector": {},
                     "namespaceSelector": {"matchExpressions": [{
-                        "key": "kubernetes.io/metadata.name", "operator": "In", "values": ["nofx"],
+                        "key": "kubernetes.io/metadata.name", "operator": "In", "values": namespaces,
                     }]},
                 },
             }, scoped["spec"]
-            run(*kubectl, "create", "namespace", "nofx")
 
-            def scoped_create(candidate):
-                target = copy.deepcopy(candidate)
-                target["metadata"]["namespace"] = "nofx"
-                return create(target)
+            def check_namespace(namespace):
+                run(*kubectl, "create", "namespace", namespace)
 
-            def scoped_denial():
-                result = scoped_create(public)
-                return result if result.returncode != 0 and enforced in output(result) else None
+                def scoped_create(candidate):
+                    target = copy.deepcopy(candidate)
+                    target["metadata"]["namespace"] = namespace
+                    return create(target)
 
-            expect_denied(wait_for("scoped Harbor denial", scoped_denial))
-            expect_denied(scoped_create(public_init))
-            expect_clean(scoped_create(internal_init))
+                def scoped_denial():
+                    result = scoped_create(public)
+                    return result if result.returncode != 0 and enforced in output(result) else None
+
+                expect_denied(wait_for(f"scoped Harbor denial in {namespace}", scoped_denial))
+                expect_denied(scoped_create(public_init))
+                expect_clean(scoped_create(internal_init))
+
+            for namespace in namespaces:
+                check_namespace(namespace)
+                cases += 3
             expect_warning(create(public))
             expect_warning(create(kube_system))
-            cases += 5
+            cases += 2
 
             # Retain the full-cluster simulation separately from the staged rollout.
             deny_binding = {
