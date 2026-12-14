@@ -197,6 +197,12 @@ The [Sonarr config backup](../../clusters/homelab/apps/sonarr/backup-cronjob.yam
 also joins the group and selects `batch-memory=6gi-plus`. This applies only to
 the portable backup job. The Sonarr application keeps its existing placement.
 
+CleanUpArr's [initial PostSync backup](../../clusters/homelab/apps/cleanuparr/backup-job.yaml)
+and [daily backup](../../clusters/homelab/apps/cleanuparr/backup-cronjob.yaml)
+also join the group and remain pinned to `zimaboard-0`. The daily run is at
+05:22 Pacific, seven minutes after Bazarr's 04:45 start plus its 30-minute
+deadline. This preserves a short buffer without changing either job's deadline.
+
 The [Descheduler release check](../../scripts/ci/descheduler-release-check.py)
 reserves the largest request and largest limit of mutually exclusive jobs
 on each eligible node. It checks the actual Pod and Job as well as the next

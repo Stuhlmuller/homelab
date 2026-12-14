@@ -295,6 +295,50 @@ kubectl kustomize clusters/homelab/apps/sonarr |
       {"claimName": "sonarr-config"}
     ]
   ' >/dev/null
+echo "::group::Cleanuparr exclusive backup placement"
+kubectl kustomize clusters/homelab/apps/cleanuparr |
+  yq ea -o=json -I=0 '[.]' - |
+  jq -e '
+    [.[] | select(.kind == "CronJob" and .metadata.name == "cleanuparr-config-backup")] as $cronjobs |
+    [.[] | select(.kind == "Job" and .metadata.name == "cleanuparr-initial-backup")] as $jobs |
+    $cronjobs[0] as $cronjob |
+    $cronjob.spec.jobTemplate.spec.template as $cron_template |
+    $cron_template.spec as $cron_pod |
+    $jobs[0] as $job |
+    $job.spec.template as $job_template |
+    $job_template.spec as $job_pod |
+    ($cronjobs | length) == 1 and
+    ($jobs | length) == 1 and
+    $cronjob.metadata.labels["homelab.stuhlmuller.dev/batch"] == "exclusive" and
+    $cron_template.metadata.labels["homelab.stuhlmuller.dev/batch"] == "exclusive" and
+    $job.metadata.labels["homelab.stuhlmuller.dev/batch"] == "exclusive" and
+    $job_template.metadata.labels["homelab.stuhlmuller.dev/batch"] == "exclusive" and
+    $cronjob.spec.schedule == "22 5 * * *" and
+    $cronjob.spec.timeZone == "America/Los_Angeles" and
+    $cronjob.spec.concurrencyPolicy == "Forbid" and
+    $cronjob.spec.startingDeadlineSeconds == 3600 and
+    $cronjob.spec.jobTemplate.spec.activeDeadlineSeconds == 1800 and
+    $job.spec.activeDeadlineSeconds == 1800 and
+    $cron_pod.nodeSelector == {"kubernetes.io/hostname": "zimaboard-0"} and
+    $job_pod.nodeSelector == $cron_pod.nodeSelector and
+    $cron_pod.affinity == {
+      "podAntiAffinity": {
+        "requiredDuringSchedulingIgnoredDuringExecution": [{
+          "topologyKey": "kubernetes.io/hostname",
+          "namespaceSelector": {},
+          "labelSelector": {"matchLabels": {"homelab.stuhlmuller.dev/batch": "exclusive"}}
+        }]
+      }
+    } and
+    $job_pod.affinity == $cron_pod.affinity and
+    $job.metadata.annotations["argocd.argoproj.io/hook"] == "PostSync" and
+    $job.metadata.annotations["argocd.argoproj.io/hook-delete-policy"] == "BeforeHookCreation" and
+    [$cron_pod.volumes[].persistentVolumeClaim.claimName | select(. != null)] ==
+      ["cleanuparr-config-local", "cleanuparr-config-backups"] and
+    [$job_pod.volumes[].persistentVolumeClaim.claimName | select(. != null)] ==
+      ["cleanuparr-config-local", "cleanuparr-config-backups"]
+  ' >/dev/null
+echo "::endgroup::"
 python3 scripts/ci/langfuse-staging-check.py
 python3 scripts/ci/openclaw-config-check.py
 python3 scripts/ci/openclaw-assistant-check.py
