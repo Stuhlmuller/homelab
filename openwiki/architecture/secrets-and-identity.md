@@ -865,7 +865,10 @@ GHCR and Quay proxy reader robots. The Image Updater has a Docker config Secret
 in `argocd` for each project and uses its namespaced Role to read those
 credentials. Homepage separately uses only the GHCR project's password through
 its `monitoring/homepage-harbor-pull` ExternalSecret; Kubernetes uses that
-namespace-local Secret for the Pod image pull. See
+namespace-local Secret for the Pod image pull. The curl canary has a separate
+`automation/harbor-proxy-dockerhub-pull` kubelet reader. The
+[SSM allowlist](../../policy/kubernetes.rego) binds this access to the exact
+ExternalSecret, target name, Docker config type and Docker Hub proxy key. See
 [Harbor generated credentials](../../docs/secrets-aws-ssm.md).
 
 The reviewed Stage A saved plan created and metadata-verified the generated

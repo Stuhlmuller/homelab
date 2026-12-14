@@ -170,10 +170,12 @@ def proxy_reader_secret_cases():
     ).stdout)
     secrets = [item for item in objects if item["kind"] == "ExternalSecret"]
     projects = ("proxy-dockerhub", "proxy-ghcr", "proxy-quay")
-    assert len(secrets) == len(projects)
+    assert len(secrets) == len(projects) + 1
+    controller_secrets = [item for item in secrets if item["metadata"]["namespace"] == "argocd"]
+    assert len(controller_secrets) == len(projects)
     for project in projects:
         name = f"harbor-{project}-pull"
-        resource = next(item for item in secrets if item["metadata"]["name"] == name)
+        resource = next(item for item in controller_secrets if item["metadata"]["name"] == name)
         assert resource["metadata"]["namespace"] == "argocd"
         assert resource["metadata"]["annotations"][
             "homelab.stuhlmuller.dev/generated-secret-revision"] == "v1"
@@ -196,12 +198,28 @@ def proxy_reader_secret_cases():
                 + '+pull","password":{{ .password | toJson }},"auth":"{{ printf "robot$' + project
                 + '+pull:%s" .password | b64enc }}"}}}')},
         }
+    kubelet_secret = next(item for item in secrets if item["metadata"]["namespace"] == "automation")
+    assert kubelet_secret["metadata"]["name"] == "harbor-proxy-dockerhub-pull"
+    assert kubelet_secret["metadata"]["annotations"] == {
+        "argocd.argoproj.io/sync-wave": "-5",
+        "homelab.stuhlmuller.dev/generated-secret-revision": "v1",
+    }
+    assert kubelet_secret["spec"]["refreshPolicy"] == "OnChange"
+    assert kubelet_secret["spec"]["secretStoreRef"] == {"kind": "ClusterSecretStore", "name": "aws-ssm"}
+    assert kubelet_secret["spec"]["data"] == [{"secretKey": "password", "remoteRef": {
+        "key": "/homelab/harbor/proxy-dockerhub-pull-password",
+        "conversionStrategy": "Default", "decodingStrategy": "None", "metadataPolicy": "None",
+    }}]
+    assert kubelet_secret["spec"]["target"]["name"] == "harbor-proxy-dockerhub-pull"
+    assert kubelet_secret["spec"]["target"]["creationPolicy"] == "Owner"
+    assert kubelet_secret["spec"]["target"]["deletionPolicy"] == "Retain"
+    assert kubelet_secret["spec"]["target"]["template"]["type"] == "kubernetes.io/dockerconfigjson"
+    assert "proxy-dockerhub" in kubelet_secret["spec"]["target"]["template"]["data"][".dockerconfigjson"]
     store = json.loads(subprocess.run(
         ["yq", "-o=json", ".", str(ROOT / "clusters/homelab/apps/external-secrets/cluster-secret-store.yaml")],
         text=True, capture_output=True, check=True, timeout=30,
     ).stdout)
-    assert "argocd" in store["spec"]["conditions"][0]["namespaces"]
-    assert "monitoring" in store["spec"]["conditions"][0]["namespaces"]
+    assert {"argocd", "automation", "monitoring"} <= set(store["spec"]["conditions"][0]["namespaces"])
     homepage = json.loads(subprocess.run(
         ["yq", "-o=json", ".", str(ROOT / "clusters/homelab/apps/homepage/harbor-pull-secret.yaml")],
         text=True, capture_output=True, check=True, timeout=30,

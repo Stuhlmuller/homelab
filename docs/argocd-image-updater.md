@@ -95,6 +95,12 @@ enrolls a workload. Advance its `homelab.stuhlmuller.dev/generated-secret-revisi
 annotation after changing the corresponding SSM value so `OnChange` refreshes
 the target Secret.
 
+The updater Application also stages a separate Docker Hub proxy pull Secret in
+`automation` for the future curl canary, using the same approved pull-only robot
+parameter. Its ExternalSecret sync wave materializes the kubelet credential
+before the canary ApplicationSet. Verify a cold Harbor pull with that Secret
+before changing the canary source or enabling its Deployment.
+
 For a chart with one combined image field use `helm = { spec = "image" }`.
 For Kustomize use `kustomize = { name = "ORIGINAL_IMAGE_NAME" }` instead.
 Set the same mutable tag in the referenced workload file. Each source path must
