@@ -2257,12 +2257,13 @@ Core publication regression cases additionally require one fixed subject,
 dedicated workflow/current-main binding, complete private pulls before signing,
 the enrolled signer, Harbor-only signing Pod images, and withheld outputs on
 pull/digest/signature failures. The credentialed job inventory and canonical
-workflow hash enroll both the publisher and pinned-reference reporting job;
-dispatch verification precedes checkout and repeats before credentials.
+workflow hash enroll both the publisher and pinned-reference reporting job.
+The publisher verifies the push event, branch and current `main` revision
+before checkout and rechecks the revision before credentials.
 The protected publisher also requires zero matches in the exact full-container
 Grype report before registry credentials; ordinary audit fixtures continue to
 retain unresolved findings for review.
-No publication workflow has been dispatched as part of these source tests.
+These source tests do not publish an image.
 The Harbor Core publisher runs on protected `main` pushes touching its source
 paths. The `homelab-production` environment allows only `main`. The job runs
 the pinned public Chainguard signer fixture before AWS credential configuration,
