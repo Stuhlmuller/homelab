@@ -163,6 +163,31 @@ gh secret list --repo Stuhlmuller/homelab --env homelab-production --json name |
 ---
 *Last updated: 2026‑12‑06*
 
+## Harbor Valkey recovery
+
+Before replacing the Harbor Redis Pod, use the reviewed Valkey image from
+[Harbor values](../clusters/homelab/apps/harbor/values.yaml). Confirm the
+`harbor-proxy-dockerhub-pull` ExternalSecret is Ready, the `harbor-valkey`
+ServiceAccount references only that pull Secret, and the retained Redis PVC
+is Bound. Wait for outstanding scan jobs to drain and a successful snapshot
+with no background save in progress. Keep the original PVC.
+
+Warm each eligible node manually while Harbor is healthy. Run one disposable
+Pod at a time with the exact Harbor image, `imagePullPolicy: Always`, a node
+selector for that hostname, no volumes, no API token, denied network access
+and only `/usr/bin/valkey-server --version`. Confirm the pull event and match
+the runtime image ID to the chart digest. Delete the Pod before moving on.
+Check the cached Harbor reference with `talosctl -n NODE image list`.
+
+For a cold bootstrap or disaster with no reachable Harbor and no cached
+copy, an operator may manually pre-pull the same verified upstream digest
+on one recovery node using `talosctl -n NODE image pull` and temporarily use
+that local image for Redis with `IfNotPresent`. Keep the recovery reference
+and rollback evidence outside Git. Restore the declared Harbor image as
+soon as the registry serves verified pulls. Confirm the PVC identity,
+successful snapshot, registry health and scan queue before resuming work.
+Never add this recovery exception to a pipeline or a default mirror.
+
 ## Harbor first project and reader
 
 The regular PostSync Job pulls Python through the private Docker Hub proxy.
@@ -172,7 +197,7 @@ disaster recovery. Never run it from CI or add an upstream mirror fallback.
 
 - Work from reviewed main. Verify the Kubernetes and Talos targets and
    hold automated Harbor sync. Start the core services using the manual
-   [cold-start path](harbor-image-mirroring.md).
+   [cold-start path](harbor-image-mirroring.md) and Valkey procedure above.
    Use selective sync for prerequisites so no PostSync hooks run. Require
    a healthy Harbor API, the reviewed `harbor-bootstrap` ServiceAccount and
    ConfigMap, `harbor-chainguard-replication` ConfigMap and Ready ExternalSecrets
@@ -246,7 +271,7 @@ kubectl -n harbor delete job harbor-initial-projects --ignore-not-found --wait=t
    evidence. After the Job terminates, remove only that recovery Job before
    retrying. Do not delete projects or reset the database to retry.
 - Verify authenticated pulls of the declared Python and PostgreSQL images
-   through Harbor using the scoped robot. Restore
+   through Harbor using the scoped robot. Warm the Valkey digest. Restore
    normal Argo sync and confirm both PostSync hooks succeed at the reviewed
    revision. Verify scheduled backups, scan coverage and registry health.
    No manual Job, alternate registry setting or recovery pin should remain.

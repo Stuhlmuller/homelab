@@ -237,6 +237,13 @@ class HarborRenderPrerequisites(unittest.TestCase):
         resources = json.loads(subprocess.check_output(
             ["yq", "ea", "-o=json", "[.]", *(str(root / (s + ".yaml")) for s in sources)], timeout=10))
         secret = resources[0]
+        repo = "harbor.stinkyboi.com/proxy-dockerhub/goharbor/valkey-photon"
+        image = repo + "@sha256:" + "b" * 64
+        pod = {"serviceAccountName": "harbor-valkey", "automountServiceAccountToken": False,
+               "containers": [{"image": image, "imagePullPolicy": "IfNotPresent"}]}
+
+        resources.append(workload("StatefulSet", name="harbor-redis", pod=pod))
+        pod = CHECK.pod_spec(resources[-1])
 
         def errors():
             return CHECK.proxy_pull_errors(resources)
@@ -256,6 +263,17 @@ class HarborRenderPrerequisites(unittest.TestCase):
             self.assertTrue(errors())
             spec["serviceAccountName"] = account
         self.assertEqual(errors(), [])
+        for invalid in (repo + ":latest", image.replace("proxy-dockerhub", "proxy-quay"),
+                        image.replace("harbor.stinkyboi.com/proxy-dockerhub", "docker.io")):
+            pod["containers"][0]["image"] = invalid
+            self.assertTrue(errors())
+        pod["containers"][0]["image"] = image
+        pod["containers"][0]["imagePullPolicy"] = "Always"
+        self.assertTrue(errors())
+        pod["containers"][0]["imagePullPolicy"] = "IfNotPresent"
+        pod["serviceAccountName"] = "default"
+        self.assertTrue(errors())
+        pod["serviceAccountName"] = "harbor-valkey"
         secret["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] = "1"
         self.assertTrue(errors())
 
