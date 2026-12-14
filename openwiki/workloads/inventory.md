@@ -672,6 +672,10 @@ namespaces. The source of truth is `docs/runtime-isolation.md` plus the
   database access, but the current flannel CNI does not enforce NetworkPolicy
   yet. The namespace is not default-denied because callback traffic and
   database source-identity validation still need live validation after rollout.
+- Kagent's alert adapter uses STRICT ambient mTLS and permits only the
+  Alertmanager principal on TCP 8080. Its native policy declares Alertmanager
+  HBONE and kubelet probe ingress, and egress to the Kagent controller over
+  HBONE and to CoreDNS. See the [alert triage runbook](../../docs/kagent.md#argo-cd-health-alert-triage).
 - `monitoring` restricts Grafana, Prometheus, Alertmanager, and
   kube-state-metrics by service account. Homepage uses strict workload mTLS,
   permits the Istio gateway and Traefik principals on its application port,
