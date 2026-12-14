@@ -199,7 +199,7 @@ def main():
             enforced = POLICY + "-enforced"
             run(*kubectl, "apply", "-f", str(policy_dir / "enforced-namespaces.yaml"))
             scoped = json.loads(run(*kubectl, "get", "validatingadmissionpolicybinding", enforced, "-o", "json"))
-            namespaces = ["home-assistant", "nofx", "sure"]
+            namespaces = ["home-assistant", "immich", "nofx", "sure"]
             assert scoped["spec"] == {
                 "policyName": POLICY,
                 "validationActions": ["Deny", "Audit"],
@@ -256,19 +256,18 @@ def main():
 
                 expect_clean(scoped_ephemeral("harbor.stinkyboi.com/mirror/debug:latest"))
                 expect_denied(scoped_ephemeral("busybox:latest"))
-                return 7
+
+                config_map = {
+                    "apiVersion": "v1",
+                    "kind": "ConfigMap",
+                    "metadata": {"name": "image-kind-proof", "namespace": namespace},
+                    "data": {"image": "busybox:latest"},
+                }
+                expect_clean(create(config_map))
+                return 8
 
             for namespace in namespaces:
                 cases += check_namespace(namespace)
-
-            home_assistant_config = {
-                "apiVersion": "v1",
-                "kind": "ConfigMap",
-                "metadata": {"name": "image-kind-proof", "namespace": "home-assistant"},
-                "data": {"image": "busybox:latest"},
-            }
-            expect_clean(create(home_assistant_config))
-            cases += 1
             expect_warning(create(public))
             expect_warning(create(kube_system))
             cases += 2
