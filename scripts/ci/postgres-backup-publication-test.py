@@ -89,21 +89,21 @@ os.execv({sha256sum!r}, [{sha256sum!r}, *sys.argv[1:]])
 
     def run_backup(self, *, corrupt=False, payload="synthetic custom dump", initial=False):
         manifest = ROOT / f"clusters/homelab/apps/{self.application}/backup-cronjob.yaml"
-        query = """
-            select(.kind == "CronJob")
-            | .spec.jobTemplate.spec.template.spec.containers[]
-            | select(.name == "backup")
-            | .command
-        """
-        command = json.loads(subprocess.check_output([
-            "yq", "-o=json", query, str(manifest),
-        ], text=True))
         if initial:
-            rendered = subprocess.check_output(["kubectl", "kustomize", str(manifest.parent)])
-            command = json.loads(subprocess.check_output([
-                "yq", "-o=json", 'select(.kind == "Job" and .metadata.name == "mastodon-initial-backup-v2")'
-                ' | .spec.template.spec.containers[0].command', "-",
-            ], input=rendered))
+            source = subprocess.check_output(["kubectl", "kustomize", str(manifest.parent)])
+            query = """
+                select(.kind == "Job" and .metadata.name == "mastodon-initial-backup-v2")
+                | .spec.template.spec.containers[0].command
+            """
+        else:
+            source = manifest.read_bytes()
+            query = """
+                select(.kind == "CronJob")
+                | .spec.jobTemplate.spec.template.spec.containers[]
+                | select(.name == "backup")
+                | .command
+            """
+        command = json.loads(subprocess.check_output(["yq", "-o=json", query, "-"], input=source))
         shell, option, script, *arguments = command
         script = script.replace("/run/secrets/media-postgres/POSTGRES_PASSWORD", str(self.password))
         for mount in ("backup", "work"):
