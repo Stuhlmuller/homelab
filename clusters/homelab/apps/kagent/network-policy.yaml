@@ -11,6 +11,9 @@ spec:
       - key: app.kubernetes.io/name
         operator: NotIn
         values: [kagent-alert-adapter, kagent-postgres]
+      - key: app.kubernetes.io/component
+        operator: NotIn
+        values: [ui]
   policyTypes: [Ingress]
   ingress:
     - from:
@@ -111,6 +114,22 @@ spec:
   egress: []
 ---
 apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: kagent-ui-strict-mtls
+  namespace: kagent
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kagent
+      app.kubernetes.io/component: ui
+      app.kubernetes.io/instance: kagent
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:
   name: kagent-ui-traefik
@@ -132,6 +151,29 @@ spec:
         - operation:
             ports: ["8080"]
 ---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: kagent-ui-deny
+  namespace: kagent
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kagent
+      app.kubernetes.io/component: ui
+      app.kubernetes.io/instance: kagent
+  action: DENY
+  # Each rule takes precedence over the namespace-wide kagent-private ALLOW.
+  rules:
+    - from:
+        - source:
+            notPrincipals: [cluster.local/ns/traefik/sa/traefik]
+    - to:
+        - operation:
+            notPorts: ["8080"]
+---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -145,8 +187,9 @@ spec:
       app.kubernetes.io/name: kagent
       app.kubernetes.io/component: ui
       app.kubernetes.io/instance: kagent
-  policyTypes: [Ingress]
+  policyTypes: [Ingress, Egress]
   ingress:
+    # Istio authenticates Traefik inside the HBONE transport.
     - from:
         - namespaceSelector:
             matchLabels:
@@ -155,8 +198,32 @@ spec:
             matchLabels:
               app.kubernetes.io/name: traefik
       ports:
-        - {protocol: TCP, port: 8080}
         - {protocol: TCP, port: 15008}
+    # Ambient rewrites kubelet probe traffic to this source.
+    - from:
+        - ipBlock:
+            cidr: 169.254.7.127/32
+      ports:
+        - {protocol: TCP, port: 8080}
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: kagent
+              app.kubernetes.io/component: controller
+              app.kubernetes.io/instance: kagent
+      ports:
+        - {protocol: TCP, port: 15008}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
 ---
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
