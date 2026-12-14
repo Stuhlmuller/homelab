@@ -3,6 +3,8 @@ kind: CronJob
 metadata:
   name: harbor-scan-backfill
   namespace: harbor
+  labels:
+    homelab.stuhlmuller.dev/batch: exclusive
   annotations:
     argocd.argoproj.io/sync-wave: "1"
 spec:
@@ -26,6 +28,8 @@ spec:
             app.kubernetes.io/component: scan-backfill
             app.kubernetes.io/part-of: homelab
         spec:
+          nodeSelector:
+            homelab.stuhlmuller.dev/batch-memory: 6gi-plus
           serviceAccountName: harbor
           automountServiceAccountToken: false
           restartPolicy: Never

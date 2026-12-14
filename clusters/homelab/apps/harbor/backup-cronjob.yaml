@@ -3,6 +3,8 @@ kind: CronJob
 metadata:
   name: harbor-postgres-backup
   namespace: harbor
+  labels:
+    homelab.stuhlmuller.dev/batch: exclusive
   annotations:
     argocd.argoproj.io/sync-wave: "1"
     checkov.io/skip1: CKV2_K8S_6=The backup workload is covered by sibling networkpolicy.yaml.
@@ -23,6 +25,8 @@ spec:
             app.kubernetes.io/name: harbor-postgres-backup
             app.kubernetes.io/part-of: harbor
         spec:
+          nodeSelector:
+            homelab.stuhlmuller.dev/batch-memory: 6gi-plus
           serviceAccountName: harbor
           automountServiceAccountToken: false
           restartPolicy: Never

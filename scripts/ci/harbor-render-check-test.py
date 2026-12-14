@@ -68,7 +68,64 @@ def volume_pod(kind, name):
             "volumes": [{"name": "input", source[0]: {source[1]: name}}]}
 
 
+def exclusive_batch_cronjob(name):
+    rule = {
+        "topologyKey": "kubernetes.io/hostname",
+        "namespaceSelector": {},
+        "labelSelector": {"matchLabels": {CHECK.EXCLUSIVE_BATCH_LABEL: "exclusive"}},
+    }
+    cronjob = resource("CronJob", name, spec={"jobTemplate": {"spec": {"template": {
+        "metadata": {"labels": {CHECK.EXCLUSIVE_BATCH_LABEL: "exclusive"}},
+        "spec": {
+            "nodeSelector": {CHECK.BATCH_MEMORY_LABEL: "6gi-plus"},
+            "affinity": {"podAntiAffinity": {
+                "requiredDuringSchedulingIgnoredDuringExecution": [rule],
+            }},
+            "containers": [{"name": "job", "image": "fixture"}],
+        },
+    }}}})
+    cronjob["metadata"]["labels"] = {CHECK.EXCLUSIVE_BATCH_LABEL: "exclusive"}
+    return cronjob
+
+
 class HarborRenderPrerequisites(unittest.TestCase):
+    def test_recurring_backup_and_scan_join_shared_batch_on_eligible_nodes(self):
+        resources = [exclusive_batch_cronjob(name) for name in sorted(CHECK.HARBOR_BATCH_CRONJOBS)]
+        self.assertEqual(CHECK.batch_placement_errors(resources), [])
+
+    def test_recurring_backup_and_scan_fail_closed_without_batch_guards(self):
+        for name in sorted(CHECK.HARBOR_BATCH_CRONJOBS):
+            with self.subTest(job=name, guard="cronjob label"):
+                cronjob = exclusive_batch_cronjob(name)
+                del cronjob["metadata"]["labels"][CHECK.EXCLUSIVE_BATCH_LABEL]
+                self.assertTrue(any("shared exclusive batch" in error
+                                    for error in CHECK.batch_placement_errors([cronjob])))
+            with self.subTest(job=name, guard="node selector"):
+                cronjob = exclusive_batch_cronjob(name)
+                cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]["nodeSelector"] = {}
+                self.assertTrue(any("6gi-plus" in error
+                                    for error in CHECK.batch_placement_errors([cronjob])))
+            with self.subTest(job=name, guard="pod label"):
+                cronjob = exclusive_batch_cronjob(name)
+                del cronjob["spec"]["jobTemplate"]["spec"]["template"]["metadata"]["labels"][
+                    CHECK.EXCLUSIVE_BATCH_LABEL
+                ]
+                self.assertTrue(any("Pod template" in error
+                                    for error in CHECK.batch_placement_errors([cronjob])))
+            with self.subTest(job=name, guard="anti-affinity"):
+                cronjob = exclusive_batch_cronjob(name)
+                cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]["affinity"] = {}
+                self.assertTrue(any("cross-namespace hostname anti-affinity" in error
+                                    for error in CHECK.batch_placement_errors([cronjob])))
+
+    def test_recurring_backup_and_scan_must_each_be_rendered_once(self):
+        backup = exclusive_batch_cronjob("harbor-postgres-backup")
+        scan = exclusive_batch_cronjob("harbor-scan-backfill")
+        self.assertTrue(any("exactly one CronJob harbor/harbor-scan-backfill" in error
+                            for error in CHECK.batch_placement_errors([backup])))
+        self.assertTrue(any("exactly one CronJob harbor/harbor-postgres-backup" in error
+                            for error in CHECK.batch_placement_errors([backup, backup, scan])))
+
     def test_postgres_requires_qnap_claim_and_guest_identity(self):
         pod = volume_pod("PersistentVolumeClaim", "harbor-postgres-qnap")
         pod["volumes"][0]["name"] = "data"

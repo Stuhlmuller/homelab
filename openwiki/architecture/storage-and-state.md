@@ -987,6 +987,30 @@ identity and worker-only placement. The original local claim on Acer is
 retained for recovery. Registry blobs and logical backups use separate
 retained NFS claims. These claims share the QNAP failure domain.
 
+The recurring logical-backup and scan-backfill CronJobs select nodes labeled
+`homelab.stuhlmuller.dev/batch-memory=6gi-plus` and use the shared
+[exclusive-batch component](../../clusters/homelab/components/exclusive-batch/kustomization.yaml).
+Their Pods cannot share a hostname with another participating batch job, even
+across namespaces. This narrows scheduling to eligible nodes and can leave a
+job pending during node loss or when all eligible nodes run exclusive work.
+Check node eligibility and each CronJob's last successful run after scheduling
+or node-maintenance changes; preserve the existing backup deadline and report
+missed runs rather than weakening the placement guards. After reconciliation,
+check eligible nodes and both rendered templates:
+
+```sh
+kubectl get nodes -l homelab.stuhlmuller.dev/batch-memory=6gi-plus -o wide
+kubectl get cronjobs -n harbor harbor-postgres-backup harbor-scan-backfill -o yaml
+```
+
+After their next schedules, verify completed Jobs and Pod nodes:
+
+```sh
+kubectl get jobs,pods -n harbor -l homelab.stuhlmuller.dev/batch=exclusive -o wide
+```
+
+A pending or failed job needs investigation before the next run.
+
 Before switching an existing installation, fence registry writers and drain
 their jobs. Verify a fresh logical backup, stop the source writer cleanly,
 and checksum the physical copy before publishing it to the destination claim.

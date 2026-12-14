@@ -745,6 +745,10 @@ Its active PostgreSQL, registry blobs and logical backups use
 share the QNAP failure domain. The former `harbor-postgres-local` claim on
 `acer` is retained. See [Harbor Private OCI Registry](../operations/harbor-oci.md)
 for recovery, secret, networking, publication and acceptance boundaries.
+The recurring PostgreSQL backup and scan-backfill jobs use the shared
+exclusive-batch component and require `6gi-plus` nodes; their required
+cross-namespace anti-affinity keeps them on separate hosts from other
+participating batch jobs.
 The staged native Chainguard receipt targets private Python and curl imports;
 it neither publishes them nor moves consumers until protected receipt and
 provenance gates pass.
