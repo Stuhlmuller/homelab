@@ -9,6 +9,7 @@ import argparse
 import ast
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -43,6 +44,9 @@ ECR_REGISTRY = "716182248480.dkr.ecr.us-west-2.amazonaws.com"
 ECR_DOCKER_CONFIG = ('{"auths":{"' + ECR_REGISTRY + '":{"auth":"'
                      '{{ printf "%s:%s" .username .password | b64enc }}"}}}')
 HARBOR_PULL_PARAMETER = "/homelab/harbor/robot-pull-password"
+EXCLUSIVE_BATCH_LABEL = "homelab.stuhlmuller.dev/batch"
+BATCH_MEMORY_LABEL = "homelab.stuhlmuller.dev/batch-memory"
+HARBOR_BATCH_CRONJOBS = {"harbor-postgres-backup", "harbor-scan-backfill"}
 HARBOR_PULL_TEMPLATE = (
     '{"auths":{"harbor.stinkyboi.com":{"username":"robot$homelab+pull",'
     '"password":{{ .password | toJson }},"auth":"'
@@ -188,6 +192,36 @@ def postgres_storage_errors(resources):
     return []
 
 
+def batch_placement_errors(resources):
+    expected_rule = {
+        "topologyKey": "kubernetes.io/hostname",
+        "namespaceSelector": {},
+        "labelSelector": {"matchLabels": {EXCLUSIVE_BATCH_LABEL: "exclusive"}},
+    }
+    expected_affinity = {"podAntiAffinity": {
+        "requiredDuringSchedulingIgnoredDuringExecution": [expected_rule],
+    }}
+    errors = []
+    for name in sorted(HARBOR_BATCH_CRONJOBS):
+        key = ("CronJob", NAMESPACE, name)
+        matches = [resource for resource in resources if identity(resource) == key]
+        if len(matches) != 1:
+            errors.append(f"Harbor requires exactly one {label(key)}")
+            continue
+        cronjob = matches[0]
+        if cronjob.get("metadata", {}).get("labels", {}).get(EXCLUSIVE_BATCH_LABEL) != "exclusive":
+            errors.append(f"{label(key)} must join the shared exclusive batch")
+        pod = pod_spec(cronjob)
+        if pod.get("nodeSelector") != {BATCH_MEMORY_LABEL: "6gi-plus"}:
+            errors.append(f"{label(key)} must target 6gi-plus batch-memory nodes")
+        template = cronjob.get("spec", {}).get("jobTemplate", {}).get("spec", {}).get("template", {})
+        if template.get("metadata", {}).get("labels", {}).get(EXCLUSIVE_BATCH_LABEL) != "exclusive":
+            errors.append(f"{label(key)} Pod template must carry the shared exclusive batch label")
+        if pod.get("affinity") != expected_affinity:
+            errors.append(f"{label(key)} must use the shared cross-namespace hostname anti-affinity")
+    return errors
+
+
 def maintenance_fence_errors(resources):
     stopped = ("harbor-core", "harbor-registry", "harbor-jobservice", "harbor-exporter")
     expected = {
@@ -292,6 +326,58 @@ def harbor_pull_secret_errors(resources):
                      for entry in container.get("env", [])]
             if protected := {HARBOR_PULL_SECRET, ECR_READER, ECR_PULL}.intersection(refs):
                 errors.append(f"{label(identity(resource))} must not expose {', '.join(sorted(protected))} as environment")
+    return errors
+
+
+def proxy_pull_errors(resources):
+    """Hooks and scheduled jobs use the scoped proxy reader."""
+    key = "harbor-proxy-dockerhub-pull"
+    objects = {identity(item): item for item in resources}
+    if len(objects) != len(resources):
+        return ["Harbor render contains duplicate object identities"]
+    secret = objects.get(("ExternalSecret", NAMESPACE, key))
+    if not secret or sync_order(secret) is None:
+        return ["Harbor requires the Docker Hub proxy reader"]
+    spec = secret["spec"]
+    target = spec.get("target", {})
+    template = target.get("template", {})
+    if (spec.get("secretStoreRef") != {"kind": "ClusterSecretStore", "name": "aws-ssm"}
+            or spec.get("refreshPolicy") != "OnChange" or target.get("name") != key
+            or template.get("type") != "kubernetes.io/dockerconfigjson"
+            or not template.get("data", {}).get(".dockerconfigjson", "").startswith(
+                '{"auths":{"harbor.stinkyboi.com/proxy-dockerhub":{"username":"robot$proxy-dockerhub+pull",')
+            or [row.get("remoteRef", {}).get("key") for row in spec.get("data", [])]
+            != ["/homelab/harbor/proxy-dockerhub-pull-password"]):
+        return ["Harbor requires the scoped Docker Hub proxy reader"]
+    errors = []
+    for kind, name, account_name, repo in [
+        ("Job", "harbor-bootstrap", "harbor-bootstrap", "library/python"),
+        ("CronJob", "harbor-scan-backfill", "harbor-scan-backfill", "library/python"),
+        ("Job", "harbor-postgres-backup-initial", "harbor-postgres-backup", "library/postgres"),
+        ("CronJob", "harbor-postgres-backup", "harbor-postgres-backup", "library/postgres"),
+    ]:
+        resource = objects.get((kind, NAMESPACE, name))
+        account = objects.get(("ServiceAccount", NAMESPACE, account_name))
+        if not resource or not account:
+            errors.append(f"{name} requires a workload and its proxy identity")
+            continue
+        pod = pod_spec(resource)
+        containers = pod.get("containers", [])
+        prefix = re.escape("harbor.stinkyboi.com/proxy-dockerhub/" + repo)
+        if (len(containers) != 1 or containers[0].get("imagePullPolicy") != "IfNotPresent"
+                or not re.fullmatch(prefix + r"(?::[a-zA-Z0-9_.-]+)?@sha256:[a-f0-9]{64}",
+                                    containers[0].get("image", ""))):
+            errors.append(f"{name} requires a cached Docker Hub proxy digest with IfNotPresent")
+        if (pod.get("serviceAccountName") != account_name or pod.get("imagePullSecrets")
+                or pod.get("automountServiceAccountToken") is not False
+                or account.get("automountServiceAccountToken") is not False
+                or account.get("imagePullSecrets") != [{"name": key}]):
+            errors.append(f"{name} requires its tokenless proxy reader identity")
+        order = sync_order(resource)
+        if (sync_order(account) is None or not sync_order(secret) < sync_order(account)
+                or (order is None and kind != "Job")
+                or (order is not None and not sync_order(account) < order)):
+            errors.append(f"{name} requires its proxy reader and account before startup")
     return errors
 
 
@@ -456,8 +542,10 @@ def main():
     resources = json.loads(source)
     errors = validate(resources)
     errors.extend(postgres_storage_errors(resources))
+    errors.extend(batch_placement_errors(resources))
     errors.extend(harbor_pull_secret_errors(resources))
     errors.extend(bootstrap_auth_errors(resources))
+    errors.extend(proxy_pull_errors(resources))
     errors.extend(proxy_cache_adapter_errors(resources))
     errors.extend(receipt_errors(resources, options.automation_config, options.automation_state))
     if options.maintenance_fence:
