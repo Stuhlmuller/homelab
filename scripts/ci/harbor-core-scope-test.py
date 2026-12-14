@@ -7,9 +7,9 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from unittest.mock import patch
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 
 spec = importlib.util.spec_from_file_location(
@@ -164,6 +164,44 @@ class CorePublicationScopeTest(unittest.TestCase):
                 with self.assertRaises(URLError):
                     scope.main()
         self.assertEqual(output.getvalue(), "")
+
+    def test_history_failure_reports_only_safe_category(self):
+        for failure, reason in (
+            (HTTPError("private", 403, "private", {"X-RateLimit-Remaining": "0"}, None), "rate limit"),
+            (HTTPError("private", 404, "private", {}, None), "HTTP 404"),
+            (URLError("private"), "transport"),
+            (ValueError("private"), "metadata"),
+            (KeyError("private"), "metadata"),
+        ):
+            with self.subTest(reason=reason):
+                out, err = io.StringIO(), io.StringIO()
+                with patch.object(scope, "main", side_effect=failure), redirect_stdout(out), redirect_stderr(err):
+                    self.assertEqual(scope.cli(), 1)
+                self.assertEqual(out.getvalue(), "")
+                self.assertIn(reason, err.getvalue())
+                self.assertNotIn("private", err.getvalue())
+
+    def test_missing_push_context_has_a_distinct_diagnostic(self):
+        err = io.StringIO()
+        with patch.dict(os.environ, {}, clear=True), redirect_stderr(err):
+            self.assertEqual(scope.cli(), 1)
+        self.assertIn("protected main push", err.getvalue())
+
+    def test_retries_only_transient_history_failures(self):
+        for status, headers, attempts in (
+            (403, {}, 1), (429, {}, 1), (503, {}, 3), (503, {"Retry-After": "90"}, 1),
+        ):
+            with self.subTest(status=status), patch.object(scope, "urlopen") as http, patch("time.sleep"):
+                http.side_effect = HTTPError("private", status, "private", headers, None)
+                with self.assertRaises(HTTPError):
+                    scope.github_rows("/runs", "jobs")
+                self.assertEqual(http.call_count, attempts)
+
+    def test_transient_transport_retry_uses_real_response(self):
+        with patch.object(scope, "urlopen") as http, patch("time.sleep") as sleep:
+            http.side_effect = [URLError("private"), io.BytesIO(b'{"jobs":[{"id":42}]}')]
+            self.assertEqual(scope.github_rows("/runs", "jobs"), [{"id": 42}])
+            sleep.assert_called_once_with(1)
 
 
 if __name__ == "__main__":

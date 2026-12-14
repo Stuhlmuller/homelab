@@ -931,7 +931,12 @@ access. It requires a full checkout, an ancestor with matching inputs and
 a completed scope check plus either both publication jobs successful or
 both skipped. An unchanged run can carry the earlier result forward. With
 no matching evidence in the last 20 successful runs, build again. A metadata
-error fails the check. Retry only the current revision.
+error fails the check. The scope step retries transport failures and HTTP
+502, 503 and 504 twice unless GitHub signals a retry delay or exhausted quota.
+Check the reported failure category before rerunning the current revision.
+For a rate limit, wait for the [GitHub API limit](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)
+to reset. For checkout or push context errors, verify the exact main commit
+and workflow ref. Never use a missing response as evidence to skip a build.
 
 A newer push can supersede a build. That push checks all inputs again, so
 an unrelated merge can pick up a missed publication. A skipped publisher

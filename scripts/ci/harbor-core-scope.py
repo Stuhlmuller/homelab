@@ -6,6 +6,8 @@ import os
 import re
 import subprocess
 import sys
+import time
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 
@@ -33,6 +35,10 @@ SCOPED_PATHS = (
 )
 
 
+class ScopeError(ValueError):
+    """A fixed diagnostic safe to show in public Actions logs."""
+
+
 def git(*args):
     return subprocess.run(
         ["git", *args], capture_output=True, text=True, check=False,
@@ -42,7 +48,7 @@ def git(*args):
 def git_predicate(*args):
     result = git(*args)
     if result.returncode not in (0, 1):
-        raise ValueError("Unable to compare reviewed Git revisions")
+        raise ScopeError("Unable to compare reviewed Git revisions")
     return result.returncode == 0
 
 
@@ -51,11 +57,24 @@ def github_rows(endpoint, key):
         ACTIONS_URL + endpoint,
         headers={
             "Accept": "application/vnd.github+json",
+            "User-Agent": "Stuhlmuller-homelab-harbor-core",
             "X-GitHub-Api-Version": "2022-11-28",
         },
     )
-    with urlopen(request, timeout=15) as response:
-        payload = json.load(response)
+    for attempt in range(3):
+        try:
+            with urlopen(request, timeout=15) as response:
+                payload = json.load(response)
+            break
+        except HTTPError as error:
+            error.close()
+            if (error.code not in (502, 503, 504) or attempt == 2
+                    or error.headers.get("Retry-After") or error.headers.get("X-RateLimit-Remaining") == "0"):
+                raise
+        except OSError:
+            if attempt == 2:
+                raise
+        time.sleep(2 ** attempt)
     rows = payload[key]
     if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
         raise ValueError("Invalid workflow history response")
@@ -145,17 +164,32 @@ def main():
         or not re.fullmatch(r"[a-f0-9]{40}", head)
         or not re.fullmatch(r"[1-9][0-9]*", run_number)
     ):
-        raise ValueError("Expected a protected main push")
+        raise ScopeError("Expected a protected main push")
     if git("rev-parse", "--verify", "HEAD").stdout.strip() != head:
-        raise ValueError("Checkout differs from the protected main push")
+        raise ScopeError("Checkout differs from the protected main push")
     if git("rev-parse", "--is-shallow-repository").stdout.strip() != "false":
-        raise ValueError("Protected main history must be available")
+        raise ScopeError("Protected main history must be available")
     print("true" if needs_publication(head, int(run_number)) else "false")
 
 
-if __name__ == "__main__":
+def cli():
     try:
         main()
-    except (KeyError, OSError, TypeError, ValueError):
-        print("Unable to determine Harbor Core publication scope.", file=sys.stderr)
-        sys.exit(1)
+        return 0
+    except ScopeError as error:
+        reason = str(error)
+    except HTTPError as error:
+        error.close()
+        reason = f"GitHub Actions history HTTP {error.code}"
+        if error.code == 429 or error.headers.get("X-RateLimit-Remaining") == "0":
+            reason += " (rate limit)"
+    except OSError:
+        reason = "Git or GitHub transport failure"
+    except (KeyError, TypeError, ValueError):
+        reason = "invalid GitHub Actions metadata"
+    print(f"Unable to determine Harbor Core publication scope ({reason}).", file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(cli())
