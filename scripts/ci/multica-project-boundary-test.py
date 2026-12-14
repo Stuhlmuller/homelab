@@ -113,7 +113,17 @@ def postgres_identity_errors(objects):
     deployments = [obj for obj in objects if obj.get("kind") == "Deployment"
                    and obj.get("metadata", {}).get("name") == "multica-postgres"
                    and obj.get("metadata", {}).get("namespace") == "ai"]
-    pod_spec = deployments[0].get("spec", {}).get("template", {}).get("spec", {}) if len(deployments) == 1 else {}
+    template = deployments[0].get("spec", {}).get("template", {}) if len(deployments) == 1 else {}
+    pod_spec = template.get("spec", {})
+    labels = template.get("metadata", {}).get("labels", {})
+    if not selector["matchLabels"].items() <= labels.items():
+        errors.append("PostgreSQL Pod labels must match both workload policies")
+
+    def selects_database(obj):
+        # A second, broader ALLOW adds grants even if the narrow one is intact.
+        match = obj.get("spec", {}).get("selector", {}).get("matchLabels", {})
+        return match.items() <= labels.items()
+
     if (len(deployments) != 1 or pod_spec.get("serviceAccountName") != "multica-postgres"
             or pod_spec.get("automountServiceAccountToken") is not False):
         errors.append("PostgreSQL Deployment must use its dedicated tokenless identity")
@@ -128,7 +138,7 @@ def postgres_identity_errors(objects):
     }
     db_auths = [obj for obj in objects if obj.get("kind") == "AuthorizationPolicy"
                 and obj.get("metadata", {}).get("namespace") == "ai"
-                and obj.get("spec", {}).get("selector") == selector]
+                and selects_database(obj)]
     if (len(db_auths) != 1
             or db_auths[0].get("metadata", {}).get("name") != "multica-postgres-allow-required-clients"
             or db_auths[0].get("spec") != expected_auth):
@@ -137,7 +147,7 @@ def postgres_identity_errors(objects):
     expected_peer_auth = {"selector": selector, "mtls": {"mode": "STRICT"}}
     db_peer_auths = [obj for obj in objects if obj.get("kind") == "PeerAuthentication"
                      and obj.get("metadata", {}).get("namespace") == "ai"
-                     and obj.get("spec", {}).get("selector") == selector]
+                     and selects_database(obj)]
     if (len(db_peer_auths) != 1
             or db_peer_auths[0].get("metadata", {}).get("name") != "multica-postgres-strict-mtls"
             or db_peer_auths[0].get("spec") != expected_peer_auth):
@@ -163,6 +173,18 @@ class MulticaProjectBoundaryTest(unittest.TestCase):
     def test_postgres_has_dedicated_identity_and_scoped_strict_mtls(self):
         self.assertEqual(postgres_identity_errors(self.objects), [])
         mutations = []
+
+        drifted_labels = copy.deepcopy(self.objects)
+        next(obj for obj in drifted_labels if obj.get("kind") == "Deployment"
+             and obj.get("metadata", {}).get("name") == "multica-postgres")[
+                 "spec"]["template"]["metadata"]["labels"].pop("app.kubernetes.io/component")
+        mutations.append(drifted_labels)
+
+        overlapping = copy.deepcopy(self.objects)
+        next(obj for obj in overlapping if obj.get("kind") == "AuthorizationPolicy"
+             and obj.get("metadata", {}).get("name") == "multica-backend-allow-required-clients")[
+                 "spec"]["selector"]["matchLabels"].pop("app.kubernetes.io/component")
+        mutations.append(overlapping)
 
         default_identity = copy.deepcopy(self.objects)
         next(obj for obj in default_identity if obj.get("kind") == "Deployment"
