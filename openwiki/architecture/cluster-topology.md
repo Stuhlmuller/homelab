@@ -438,7 +438,14 @@ The [acer StatefulSet](../../clusters/homelab/apps/agentbox-foundation/acer/box.
 enables DNS capture only for its own Pod. In the live pilot, ztunnel sent
 TCP DNS to a CoreDNS Pod while UDP DNS succeeded via the Service. Check
 both transports before releasing the initializer. Keep the [Cilium policy](../../clusters/homelab/platform/cilium/agentbox-isolation.yaml)
-independent of changing CoreDNS Pod addresses.
+independent of changing CoreDNS Pod addresses. It keeps namespace-wide default
+deny and grants DNS plus public IPv4 TCP 443 only to `agentbox-runtime`; public
+TLS remains dynamic for provider APIs, connectors and HTTPS Git. This Pod
+egress policy does not govern containerd image pulls on the node. The separate
+AgentBox admission policy requires the exact digest-pinned Harbor image and
+denies direct-registry references; it does not establish node-level egress
+restriction. The disposable identity trial checks that the default and
+DNS-only service accounts cannot use public TLS.
 
 The [dedicated provisioner](../../clusters/homelab/apps/agentbox-foundation/local-path-application.yaml)
 uses the AgentBox directory under the writable kubelet bind on acer.

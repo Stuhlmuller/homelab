@@ -321,6 +321,28 @@ PILOT = "agentbox-pilot-a"
 PILOT_B = "agentbox-pilot-b"
 POLICY_TRIAL = "agentbox-policy-trial"
 CILIUM_DIR = ROOT / "clusters/homelab/platform/cilium"
+
+
+def verify_agentbox_policy_fixture():
+    def policy_specs(path):
+        documents = json.loads(run("yq", "eval-all", "-o=json",
+                                   ". as $doc ireduce ([]; . + [$doc])", str(path)))
+        return {item["metadata"]["name"]: item["spec"] for item in documents
+                if item.get("kind") == "CiliumNetworkPolicy"}
+
+    active = policy_specs(CILIUM_DIR / "agentbox-isolation.yaml")
+    trial = policy_specs(CILIUM_DIR / "agentbox-policy-trial.yaml")
+    if active.get("agentbox-isolation") != trial.get("agentbox-policy-trial-default-deny"):
+        raise AssertionError("policy trial default deny differs from the operator policy")
+    if active.get("agentbox-runtime-egress") != trial.get("agentbox-policy-trial-runtime-egress"):
+        raise AssertionError("policy trial runtime allowlist differs from the operator policy")
+    client = trial.get("agentbox-policy-trial-client-dns", {})
+    if (client.get("endpointSelector") != {"matchLabels": {
+            "io.cilium.k8s.policy.serviceaccount": "agentbox-client"}}
+            or client.get("egress") != active["agentbox-runtime-egress"]["egress"][:1]):
+        raise AssertionError("DNS-only identity fixture differs from the runtime DNS grant")
+
+
 ISTIO_CHARTS = {
     "base": "4b3069a8f68224a385725fb9c64b47282ff62eefdd306229258000f6f04fceb6",
     "istiod": "560adf601edaf0682a8126a6c54eafc2636878bf452a113d83f50b78230a1174",
@@ -451,6 +473,35 @@ def require_dns_blocked(kubectl, pod):
         "except (socket.gaierror, TimeoutError): pass", timeout=20)
 
 
+def public_tls_address(kubectl, pod):
+    return run(*kubectl, "exec", pod, "--", "/usr/bin/python3", "-c",
+               "import socket; print(socket.gethostbyname('example.com.'))", timeout=20).strip()
+
+
+def require_public_tls(kubectl, pod):
+    address = run(*kubectl, "exec", pod, "--", "/usr/bin/python3", "-c",
+                  "import socket,ssl,sys\n"
+                  "host='example.com'\n"
+                  "address=socket.getaddrinfo(host+'.',443,family=socket.AF_INET,type=socket.SOCK_STREAM)[0][4][0]\n"
+                  "context=ssl.create_default_context()\n"
+                  "with socket.create_connection((address,443),timeout=8) as raw:\n"
+                  " with context.wrap_socket(raw,server_hostname=host) as tls:\n"
+                  "  tls.sendall(b'GET / HTTP/1.1\\r\\nHost: example.com\\r\\nConnection: close\\r\\n\\r\\n')\n"
+                  "  status=tls.recv(512).split(b'\\r\\n',1)[0]\n"
+                  "  if not status.startswith(b'HTTP/1.') or b' 200 ' not in status: sys.exit('unexpected HTTPS response')\n"
+                  "print(address)", timeout=25).strip()
+    if not ipaddress.ip_address(address).is_global:
+        raise AssertionError(f"example.com resolved to a non-public address: {address}")
+    return address
+
+
+def require_policy_drop(kubectl, direction, request):
+    before = denied_packets(kubectl, direction)
+    request()
+    if denied_packets(kubectl, direction) <= before:
+        raise AssertionError(f"denied {direction} traffic did not produce a Cilium policy drop")
+
+
 def read_maintenance_quota(kubectl, namespace):
     return json.loads(run(*kubectl, "-n", namespace, "get", "resourcequota/cilium-maintenance", "-o", "json",
                           timeout=15))
@@ -553,20 +604,41 @@ def qualify_agentbox(kubectl, chart, flannel):
     # alter the operator's DNS and public-TLS policy in the ambient pilot.
     run(*kubectl, "create", "namespace", POLICY_TRIAL)
     run(*kubectl, "-n", POLICY_TRIAL, "create", "serviceaccount", "agentbox-client")
+    run(*kubectl, "-n", POLICY_TRIAL, "create", "serviceaccount", "agentbox-runtime")
     run(*kubectl, "apply", "-f", str(CILIUM_DIR / "agentbox-policy-trial.yaml"))
     policy_pilot = (*kubectl, "-n", POLICY_TRIAL)
-    start_pilot_probe(kubectl, "default-identity", "default", namespace=POLICY_TRIAL,
-                      require_ambient=False)
-    before = denied_packets(kubectl, "egress")
-    require_dns_blocked(policy_pilot, "default-identity")
-    if denied_packets(kubectl, "egress") <= before:
-        raise AssertionError("default ServiceAccount DNS did not produce a Cilium policy drop")
+    default_address = start_pilot_probe(kubectl, "default-identity", "default", namespace=POLICY_TRIAL,
+                                        require_ambient=False)
+    require_policy_drop(kubectl, "egress", lambda: require_dns_blocked(policy_pilot, "default-identity"))
+    require_policy_drop(kubectl, "ingress", lambda: require_blocked(
+        kubectl, "remote-control", default_address, 8080))
     run(*policy_pilot, "delete", "pod/default-identity", "--wait=true", "--timeout=90s")
-    start_pilot_probe(kubectl, "client-identity", "agentbox-client", namespace=POLICY_TRIAL,
-                      require_ambient=False)
+    client_address = start_pilot_probe(kubectl, "client-identity", "agentbox-client", namespace=POLICY_TRIAL,
+                                       require_ambient=False)
     run(*policy_pilot, "exec", "client-identity", "--", "/usr/bin/python3", "-c",
         "import socket; assert socket.gethostbyname('kubernetes.default.svc.cluster.local.') == '10.96.0.1'")
+    require_policy_drop(kubectl, "egress", lambda: require_blocked(
+        policy_pilot, "client-identity", public_tls_address(policy_pilot, "client-identity"), 443))
+    require_policy_drop(kubectl, "ingress", lambda: require_blocked(
+        kubectl, "remote-control", client_address, 8080))
     run(*policy_pilot, "delete", "pod/client-identity", "--wait=true", "--timeout=90s")
+    runtime_address = start_pilot_probe(kubectl, "runtime-identity", "agentbox-runtime", namespace=POLICY_TRIAL,
+                                        require_ambient=False)
+    run(*policy_pilot, "exec", "runtime-identity", "--", "/usr/bin/python3", "-c",
+        "import socket; assert socket.gethostbyname('kubernetes.default.svc.cluster.local.') == '10.96.0.1'")
+    public_address = require_public_tls(policy_pilot, "runtime-identity")
+    require_policy_drop(kubectl, "egress", lambda: require_blocked(
+        policy_pilot, "runtime-identity", public_address, 80))
+    require_policy_drop(kubectl, "ingress", lambda: require_blocked(
+        kubectl, "remote-control", runtime_address, 8080))
+    run(*policy_pilot, "delete", "pod/runtime-identity", "--wait=true", "--timeout=90s")
+    default_address = start_pilot_probe(kubectl, "default-identity", "default", namespace=POLICY_TRIAL,
+                                        require_ambient=False)
+    require_policy_drop(kubectl, "egress", lambda: require_blocked(
+        policy_pilot, "default-identity", public_address, 443))
+    require_policy_drop(kubectl, "ingress", lambda: require_blocked(
+        kubectl, "remote-control", default_address, 8080))
+    run(*policy_pilot, "delete", "pod/default-identity", "--wait=true", "--timeout=90s")
     run(*kubectl, "delete", "namespace", POLICY_TRIAL, "--wait=true", "--timeout=90s")
     quota_uids = None
     for name in ("pilot", "replacement", "after-istio"):
@@ -575,6 +647,7 @@ def qualify_agentbox(kubectl, chart, flannel):
             quota_uids = create_maintenance_holds(kubectl)
         run(*pilot, "exec", name, "--", "/usr/bin/python3", "-c",
             "import socket; assert socket.gethostbyname('kubernetes.default.svc.cluster.local.') == '10.96.0.1'")
+        require_public_tls(pilot, name)
         probe(kubectl, "local-control", service, 443)
         probe(kubectl, "remote-control", same_node, 8080)
         for target, port in ((same_node, 8080), (remote, 8080), (service, 443)):
@@ -586,7 +659,8 @@ def qualify_agentbox(kubectl, chart, flannel):
         require_blocked(kubectl, "remote-control", address, 8080)
         if denied_packets(kubectl, "ingress") <= before:
             raise AssertionError("no Cilium ingress policy drop for pilot")
-        print(f"{name}: verified DNS, allowed controls and Cilium ingress and egress drops", flush=True)
+        print(f"{name}: verified DNS, public TLS, allowed controls and Cilium ingress and egress drops",
+              flush=True)
         run(*pilot, "delete", f"pod/{name}", "--wait=true", "--timeout=90s")
         if name == "pilot":
             verify_maintenance_holds(kubectl, quota_uids, running=False)
@@ -606,6 +680,8 @@ def qualify_agentbox(kubectl, chart, flannel):
 
 
 def run_trial(trial):
+    if trial == "agentbox":
+        verify_agentbox_policy_fixture()
     if CLUSTER in run("kind", "get", "clusters").splitlines():
         raise RuntimeError("Refusing to reuse an existing Kind cluster")
     with tempfile.TemporaryDirectory(prefix=CLUSTER + "-") as directory:

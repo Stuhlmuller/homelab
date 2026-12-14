@@ -218,16 +218,18 @@ and all-repository merge behavior.
 
 ## Platform And Support Applications
 
-The [AgentBox Kubernetes pilot](../../docs/agentbox-pilot.md) stages namespaces
-`agentbox-pilot-a`, `agentbox-pilot-b` and `agentbox-storage` with a dedicated
-`agentbox-pilot` AppProject. Its foundation and separate pinned local-path
-provisioner remain manually synced, with automation, pruning and self-healing
-disabled. The developer namespace is the management boundary; admission
-requires `agentbox-kata` and `agentbox-local`. No worker is labeled or runtime
-image consumed. Kata installation, capacity, POSIX/subPath storage, actual CNI
-enforcement, private Harbor publication/reader scope, and native account plus
-connector tests remain activation gates. The companion Kata proposal owns the
-runtime and qualification path; this staged source is not deployed acceptance.
+The [AgentBox Kubernetes pilot](../../docs/agentbox-pilot.md) runs one
+operator-managed container on acer in `agentbox-pilot-a`; `agentbox-pilot-b`
+remains closed. Its dedicated AppProject, manually synced foundation and
+local-path provisioner retain automation, pruning and self-healing disabled.
+The pilot uses Flannel, Multus, Cilium and Istio ambient on its own primary
+attachment. The operator-applied Cilium policy denies ingress and egress across
+the namespace, then grants DNS and dynamic public IPv4 TCP 443 only to
+`agentbox-runtime`. It is not fleet CNI enforcement: the four-node migration
+remains gated on route, workspace and maintenance checks. Pod egress policy
+does not control node-side containerd image pulls. Separate admission requires
+the exact digest-pinned Harbor image, and a project-scoped credential supplies
+its pull access; this does not establish node-level egress restriction.
 
 Fleet Free adds family device management in namespace `fleet`, registered by
 `IaC/homelab/us-west-2/apps/fleet/argocd` from `clusters/homelab/apps/fleet`. It depends on
