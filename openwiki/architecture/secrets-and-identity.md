@@ -300,8 +300,10 @@ gate remains disabled; these permissions are source intent, not live access.
   passwords, Redis password, a stable 32-byte server encryption key and initial
   administrator password. Namespace `fleet` has a scoped store/policy contract.
   Separate mounted Secrets keep the root password out of Fleet and the admin
-  password exclusively in its one-time bootstrap Job. The initial account uses
-  `rodman@stuhlmuller.net`; subsequent syncs preserve user changes. APNs and
+  password in the [manual setup Job](../../clusters/homelab/apps/fleet/bootstrap-job.yaml).
+  Follow the [operator procedure](../../docs/repo-rules.md#fleet-first-administrator)
+  with the current [setup code](../../clusters/homelab/apps/fleet/bootstrap.py).
+  Routine syncs run the backup hook without invoking account setup. APNs and
   platform signing identities still require their provider setup. Preserve them
   with the database and server key. See the [Fleet runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/fleet/README.md).
   The repository-owned `scripts/fleet-download-apple-csr.py` prepares Apple's

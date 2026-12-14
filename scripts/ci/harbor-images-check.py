@@ -229,11 +229,12 @@ def manifest_paths():
 
 
 def rendered_fleet_images():
-    manifests = subprocess.check_output(
-        ["kubectl", "kustomize", str(ROOT / "clusters/homelab/apps/fleet")], text=True)
+    app = ROOT / "clusters/homelab/apps/fleet"
+    manifests = subprocess.check_output(["kubectl", "kustomize", str(app)], text=True)
     documents = json.loads(subprocess.check_output(
         ["yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=manifests, text=True))
-    return declared_images(documents)[0]
+    # The operator still pulls the bootstrap image outside routine Argo syncs.
+    return declared_images(documents + yaml_documents([app / "bootstrap-job.yaml"]))[0]
 
 
 def declared_bazarr_images():
