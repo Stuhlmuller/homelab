@@ -227,14 +227,14 @@ def backup_source(path):
             raise RuntimeError('Database changed during the closed WAL backup')
 
 
-def backup(config=CONFIG, destination=Path('/backup')):
+def backup(config=CONFIG, destination=Path('/backup'), *, prune=True):
     destination.mkdir(parents=True, exist_ok=True)
     os.umask(0o077)
     stamp = time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())
     final = destination / (stamp + '.tar.gz')
-    partial = destination / (stamp + '.partial')
     with tempfile.TemporaryDirectory(prefix='.cleanuparr-', dir=destination) as temporary:
         snapshots = Path(temporary)
+        partial = snapshots / 'archive.partial'
         for name in ('cleanuparr.db', 'events.db', 'users.db'):
             with backup_source(config / name) as source:
                 with closing(sqlite3.connect(snapshots / name)) as target:
@@ -251,22 +251,25 @@ def backup(config=CONFIG, destination=Path('/backup')):
         with tarfile.open(partial) as archive:
             if not {'cleanuparr.db', 'events.db', 'users.db', 'bootstrap-admin.json'} <= set(archive.getnames()):
                 raise RuntimeError('Backup archive incomplete')
+        if not prune and os.path.lexists(final):
+            raise RuntimeError('Initial backup archive already exists: ' + final.name)
         partial.replace(final)
-    for path in destination.glob('20??????T??????Z.tar.gz'):
-        if path.stat().st_mtime < time.time() - 14 * 86400:
-            path.unlink()
+    if prune:
+        for path in destination.glob('20??????T??????Z.tar.gz'):
+            if path.stat().st_mtime < time.time() - 14 * 86400:
+                path.unlink()
     print('Verified Cleanuparr SQLite/config backup: ' + final.name)
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('command', choices=('prepare-credentials', 'reconcile', 'backup', 'verify'))
+    parser.add_argument('command', choices=('prepare-credentials', 'reconcile', 'backup', 'initial-backup', 'verify'))
     args = parser.parse_args()
     try:
         if args.command == 'prepare-credentials':
             prepare_credentials()
-        elif args.command == 'backup':
-            backup()
+        elif args.command in ('backup', 'initial-backup'):
+            backup(prune=args.command == 'backup')
         elif args.command == 'verify':
             api = Api()
             authenticate(api, CONFIG)

@@ -5,6 +5,7 @@ resources:
 - local-storage.yaml
 - config-pvc.yaml
 - backup-pvc.yaml
+- backup-serviceaccounts.yaml
 - backup-cronjob.yaml
 - backup-job.yaml
 - networkpolicy.yaml
