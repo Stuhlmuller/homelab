@@ -51,6 +51,7 @@ spec:
         spec:
           nodeSelector:
             homelab.stuhlmuller.dev/batch-memory: 6gi-plus
+          serviceAccountName: media-postgres-backup
           automountServiceAccountToken: false
           restartPolicy: Never
           securityContext:
