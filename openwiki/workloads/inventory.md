@@ -225,7 +225,9 @@ local-path provisioner retain automation, pruning and self-healing disabled.
 The pilot uses Flannel, Multus, Cilium and Istio ambient on its own primary
 attachment. The operator-applied Cilium policy denies ingress and egress across
 the namespace, then grants DNS and dynamic public IPv4 TCP 443 only to
-`agentbox-runtime`. It is not fleet CNI enforcement: the four-node migration
+`agentbox-runtime`. The [inference proxy](../../docs/agentbox-pilot.md#opencode-through-litellm)
+adds one peer for that identity and accepts only LiteLLM chat completions.
+The pilot stays operator-only. The four-node migration
 remains gated on route, workspace and maintenance checks. Pod egress policy
 does not control node-side containerd image pulls. Separate admission requires
 the exact digest-pinned Harbor image, and a project-scoped credential supplies

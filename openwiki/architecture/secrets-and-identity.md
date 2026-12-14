@@ -623,6 +623,9 @@ gate remains disabled; these permissions are source intent, not live access.
   the encrypted native credential. Rotate it through LiteLLM's UI or API and
   preserve the [database and matching secrets](../../docs/secrets-aws-ssm.md#litellm-native-key-and-provider-recovery)
   for recovery. See [AI observability](ai-observability.md) for attribution.
+- The [AgentBox operator key](../../docs/agentbox-pilot.md#opencode-through-litellm)
+  is a revocable LiteLLM virtual key for free chat. The client file lives
+  in the pilot account's private home. Revoke the key before claim reuse.
 - LiteLLM's Bedrock IAM identity can invoke only the declared US profiles
   and Oregon's DeepSeek V3.2 foundation model.
   The operator Terragrunt unit writes its AWS credentials to
