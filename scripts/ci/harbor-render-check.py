@@ -79,13 +79,17 @@ def sync_order(resource):
     return PHASES[hook], wave
 
 
-def pod_spec(resource):
-    spec = resource.get("spec", {})
+def pod_template(resource):
     if resource["kind"] == "Pod":
-        return spec
+        return resource
+    spec = resource.get("spec", {})
     if resource["kind"] == "CronJob":
         spec = spec.get("jobTemplate", {}).get("spec", {})
-    return spec.get("template", {}).get("spec", {})
+    return spec.get("template", {})
+
+
+def pod_spec(resource):
+    return pod_template(resource).get("spec", {})
 
 
 def required_references(pod):
@@ -203,19 +207,20 @@ def batch_placement_errors(resources):
         "requiredDuringSchedulingIgnoredDuringExecution": [expected_rule],
     }}
     errors = []
-    for name in sorted(HARBOR_BATCH_CRONJOBS):
-        key = ("CronJob", NAMESPACE, name)
+    required = [("CronJob", NAMESPACE, name) for name in sorted(HARBOR_BATCH_CRONJOBS)]
+    required.append(("Job", NAMESPACE, "harbor-postgres-backup-initial"))
+    for key in required:
         matches = [resource for resource in resources if identity(resource) == key]
         if len(matches) != 1:
             errors.append(f"Harbor requires exactly one {label(key)}")
             continue
-        cronjob = matches[0]
-        if cronjob.get("metadata", {}).get("labels", {}).get(EXCLUSIVE_BATCH_LABEL) != "exclusive":
+        job = matches[0]
+        if job.get("metadata", {}).get("labels", {}).get(EXCLUSIVE_BATCH_LABEL) != "exclusive":
             errors.append(f"{label(key)} must join the shared exclusive batch")
-        pod = pod_spec(cronjob)
+        template = pod_template(job)
+        pod = template.get("spec", {})
         if pod.get("nodeSelector") != {BATCH_MEMORY_LABEL: "6gi-plus"}:
             errors.append(f"{label(key)} must target 6gi-plus batch-memory nodes")
-        template = cronjob.get("spec", {}).get("jobTemplate", {}).get("spec", {}).get("template", {})
         if template.get("metadata", {}).get("labels", {}).get(EXCLUSIVE_BATCH_LABEL) != "exclusive":
             errors.append(f"{label(key)} Pod template must carry the shared exclusive batch label")
         if pod.get("affinity") != expected_affinity:
