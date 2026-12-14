@@ -100,7 +100,29 @@ is a local operator action. Install and verify it before any change that
 disables pilot policy. Retain it through coexistence and rollback until an
 enforcing network is qualified. Keep it outside CI and preserve both claims.
 
-The network rollout operator requests a preflight on a reviewed Cilium
+The protected initial check requires an absent Cilium DaemonSet. Once the
+acer pilot is installed, keep that check intact and inspect the live routes
+locally from reviewed main with authenticated Kubernetes and Talos clients.
+
+```bash
+nix develop --command python3 -I scripts/cilium-route-preflight.py \
+  --pool 10.245.0.0/16 --inspect-acer-pilot
+```
+
+Expect four inventories and exactly one overlapping address. The local
+check verifies the sole acer agent, absence of migration selectors and
+CiliumNodeConfigs, and the current Node UID owning the pilot CiliumNode.
+The kernel's local host route on `cilium_host` must match that node's
+internal Cilium address and assigned /24. A second overlap anywhere, a
+missing route or different ownership stops the inspection. Preserve route
+snapshots privately if diagnosing a mismatch.
+
+This read-only result does not replace a protected receipt or qualify
+the overlay. Keep migration on hold until the protected check supports
+the installed pilot and the operator verifies LAN and tailnet routing,
+UDP 8473, workspace recovery, policy holds and a reversible node change.
+
+For initial installation, the operator requests a preflight on a reviewed Cilium
 merge as described in the [migration runbook](../clusters/homelab/platform/cilium/README.md#protected-route-preflight).
 After merging, from the clean merged revision on the trusted LAN, issue the
 one-hour `os:reader` certificate before the production job starts. The
