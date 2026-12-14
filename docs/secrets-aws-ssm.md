@@ -903,7 +903,7 @@ The existing External Secrets reader selects those exact names. The ECR reader
 can obtain a registry token and pull only from the private Core repository.
 The GitOps cutover uses External Secrets to refresh the 12-hour ECR token in a
 namespace-local image pull Secret. Core only uses that Secret for kubelet
-pulls. See the [independent publication path](harbor-image-mirroring.md#independent-private-core-publication).
+pulls. See the [historical ECR cold-pull recovery](harbor-image-mirroring.md#verify-a-historical-ecr-cold-core-pull).
 
 The Docker Hub, GHCR and Quay proxy readers use separate generated SSM
 parameters. Harbor's ExternalSecret projects them into its bootstrap Secret;

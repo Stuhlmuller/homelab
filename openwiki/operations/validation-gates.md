@@ -2263,17 +2263,19 @@ The protected publisher also requires zero matches in the exact full-container
 Grype report before registry credentials; ordinary audit fixtures continue to
 retain unresolved findings for review.
 No publication workflow has been dispatched as part of these source tests.
-The Harbor Core publication workflow runs the pinned public Chainguard signer
-fixture before AWS credential configuration, and `validate` runs the same fixture.
-It imports a disposable P-256 key, requires the emitted public key to equal
-OpenSSL's output, and checks the signing API flags used by the producer. A
-dated 2026-10-11 read-only check found a production reviewer, but the current
-source contract now declares automatic plan/production environments, with
-production restricted to the exact `main` branch. Recheck live settings before
-dispatch; source configuration alone is not live acceptance.
+The Harbor Core publisher runs on protected `main` pushes touching its source
+paths. The `homelab-production` environment retains its approval gate. It runs
+the pinned public Chainguard signer fixture before AWS credential configuration,
+and `validate` runs the same fixture. The fixture imports a disposable P-256 key,
+requires the emitted public key to equal OpenSSL's output, and checks the signing
+API flags used by the producer.
+
+The source contract checks the push revision against the exact current `main`
+commit before credentials. Recheck live environment protection separately;
+source configuration alone is not live acceptance.
 The merged publisher suite retains current-main anonymous source staging and
-reader-authenticated destination-pull checks alongside the fixed-core cases. Its native
-offline OCI fixture still verifies multi-platform and repeated-descriptor
+reader-authenticated destination-pull checks alongside the fixed-core cases.
+Its native offline OCI fixture still verifies multi-platform and repeated-descriptor
 byte preservation with network transports rejected.
 The build then runs an isolated pinned Harbor/PostgreSQL stack. It requires
 unchanged registry push/pull of eight repeated child descriptors and all blobs,
@@ -2289,8 +2291,9 @@ Harbor requires chart/Kustomize rendering, bootstrap and transport regression
 tests, policy checks, and a state-backed Terragrunt plan. Live acceptance adds
 verified TLS, API health, denied anonymous artifact pulls, successful robot
 push/pull at the declared image digests, ready consumer Pods and a verified
-logical database backup. See [Harbor Private OCI Registry](harbor-oci.md); a Healthy Application alone does
-not establish successful private image publication.
+logical database backup. See [Harbor Private OCI Registry](harbor-oci.md); a
+Healthy Application alone does not establish successful private image
+publication.
 
 The fixed Harbor 2.15.4 scope must contain exactly the nine digests from the
 reviewed full catalog. Publisher fixtures reject an unreviewed scope and prove

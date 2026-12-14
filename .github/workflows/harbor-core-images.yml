@@ -1,24 +1,29 @@
 name: Harbor Core Images
 
-# checkov:skip=CKV_GHA_7: expected_sha pins current main; no caller-supplied image or command exists.
+# description: Publish reviewed Harbor Core images to the private registry after protected main pushes.
 on:
-  workflow_dispatch:
-    inputs:
-      expected_sha:
-        description: Exact reviewed current main commit for core publication
-        required: true
-        type: string
-      bootstrap_registry:
-        description: Publish the private Core to the independent ECR bootstrap repository
-        type: boolean
-        default: false
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/harbor-core-images.yml'
+      - 'builds/harbor-core/**'
+      - 'clusters/homelab/apps/harbor/signing-job.yaml'
+      - 'scripts/ci/harbor-core-*'
+      - 'scripts/ci/harbor-encrypt-diagnostic.py'
+      - 'scripts/ci/harbor-publication-source.sh'
+      - 'scripts/ci/harbor-publish.sh'
+      - 'scripts/ci/harbor-publish-test.py'
+      - 'scripts/ci/install-kubeconfig.sh'
+      - 'scripts/config/harbor-signing.json'
+      - 'flake.nix'
+      - 'flake.lock'
 
 permissions: {}
 
 jobs:
   publish:
     name: Publish Reviewed Private Core
-    if: github.repository == 'Stuhlmuller/homelab'
+    if: github.repository == 'Stuhlmuller/homelab' && github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     concurrency:
@@ -30,16 +35,15 @@ jobs:
       contents: read
       id-token: write
     outputs:
-      core: ${{ steps.bootstrap.outputs.core || steps.publication.outputs.core }}
+      core: ${{ steps.publication.outputs.core }}
     steps:
-      - name: Verify Dispatch Commit
+      - name: Verify Protected Main Push
         env:
           ACTUAL_SHA: ${{ github.sha }}
-          EXPECTED_SHA: ${{ inputs.expected_sha }}
         run: |
           set -euo pipefail
           [[ "${ACTUAL_SHA}" =~ ^[0-9a-f]{40}$ ]]
-          test "${ACTUAL_SHA}" = "${EXPECTED_SHA}"
+          [[ "${GITHUB_REF:-}" == refs/heads/main && "${GITHUB_EVENT_NAME:-}" == push ]]
           current_main_sha="$(git ls-remote https://github.com/Stuhlmuller/homelab.git refs/heads/main | cut -f1)"
           test "${ACTUAL_SHA}" = "${current_main_sha}"
 
@@ -75,17 +79,14 @@ jobs:
       - name: Verify Current Main Commit
         env:
           ACTUAL_SHA: ${{ github.sha }}
-          EXPECTED_SHA: ${{ inputs.expected_sha }}
         run: |
           set -euo pipefail
           [[ "${ACTUAL_SHA}" =~ ^[0-9a-f]{40}$ ]]
-          test "${ACTUAL_SHA}" = "${EXPECTED_SHA}"
           test "$(git rev-parse HEAD)" = "${ACTUAL_SHA}"
           current_main_sha="$(git ls-remote https://github.com/Stuhlmuller/homelab.git refs/heads/main | cut -f1)"
           test "${ACTUAL_SHA}" = "${current_main_sha}"
 
       - name: Join Tailnet for Harbor Publication
-        if: ${{ !inputs.bootstrap_registry }}
         uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4.2.0
         with:
           oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
@@ -98,7 +99,6 @@ jobs:
           args: --accept-dns=false
 
       - name: Scope Tailnet Routing and DNS
-        if: ${{ !inputs.bootstrap_registry }}
         run: |
           set -euo pipefail
           sudo tailscale lock status --json | jq -e '.Enabled == false or .NodeKeySigned == true' >/dev/null
@@ -109,7 +109,6 @@ jobs:
           sudo resolvectl default-route tailscale0 false
 
       - name: Configure AWS Credentials
-        if: ${{ !inputs.bootstrap_registry }}
         uses: chainguard-actions/aws-actions-configure-aws-credentials@2ea09546a514e2cbdbe87dd880db44555f7d3508 # v6.2.0
         with:
           aws-region: us-west-2
@@ -120,9 +119,6 @@ jobs:
 
       - name: Publish And Verify Private Harbor Images
         id: publication
-        if: ${{ !inputs.bootstrap_registry }}
-        env:
-          EXPECTED_SHA: ${{ inputs.expected_sha }}
         run: |
           set -euo pipefail
           umask 077
@@ -139,21 +135,6 @@ jobs:
           fi
           echo "Private Harbor core published, completely pulled, signed, and verified; private output withheld."
 
-      - name: Configure Bootstrap Registry Credentials
-        if: inputs.bootstrap_registry
-        uses: chainguard-actions/aws-actions-configure-aws-credentials@2ea09546a514e2cbdbe87dd880db44555f7d3508 # v6.2.0
-        with:
-          aws-region: us-west-2
-          role-to-assume: arn:aws:iam::716182248480:role/homelab-harbor-core-publisher
-          role-session-name: homelab-harbor-bootstrap-${{ github.run_id }}
-          unset-current-credentials: true
-
-      - name: Publish And Verify Private Bootstrap Image
-        id: bootstrap
-        if: inputs.bootstrap_registry
-        shell: bash
-        run: nix develop --command bash builds/harbor-core/publish-bootstrap.sh
-
   published-digest:
     name: Report Published Core Digest
     needs: [publish]
@@ -164,16 +145,11 @@ jobs:
       - name: Validate Published Reference
         env:
           CORE_REFERENCE: ${{ needs.publish.outputs.core }}
-          BOOTSTRAP_REGISTRY: ${{ inputs.bootstrap_registry }}
         run: |
           set -euo pipefail
           umask 077
           [[ "${GITHUB_SHA:-}" =~ ^[0-9a-f]{40}$ ]]
-          if [[ "$BOOTSTRAP_REGISTRY" == true ]]; then
-            [[ "${CORE_REFERENCE:-}" =~ ^716182248480\.dkr\.ecr\.us-west-2\.amazonaws\.com/homelab-harbor-core:homelab-${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}@sha256:[0-9a-f]{64}$ ]]
-          else
-            [[ "${CORE_REFERENCE:-}" =~ ^harbor\.stinkyboi\.com/homelab/homelab-harbor-core:homelab-${GITHUB_SHA}@sha256:[0-9a-f]{64}$ ]]
-          fi
+          [[ "${CORE_REFERENCE:-}" =~ ^harbor\.stinkyboi\.com/homelab/homelab-harbor-core:homelab-${GITHUB_SHA}@sha256:[0-9a-f]{64}$ ]]
           set -o noclobber
           printf '%s\n' "$CORE_REFERENCE" >"${RUNNER_TEMP:?}/harbor-core-published-image.txt"
       - name: Upload Published Reference

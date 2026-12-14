@@ -1079,9 +1079,9 @@ done <<'EOF'
 .github/workflows/deployment-checks.yml 9aa2fb1335ea98a219a91afb38a831a5ea3b1efb3354ea45299d16c66854690e
 .github/workflows/entra-oidc-verify.yml 9e88a954b35170d65ee55ebec2abf383a3cdb9f30509b06fd7d9cac490423685
 .github/workflows/codeql.yml 5f8f1d38c38311c32c39b6cc54ee90b792680d9db0c846d46470177e487dd254
-.github/workflows/harbor-core-images.yml 38732269e808d7d2ead6167bc4e9d480aa37eaeb5bb6ebb77b9f49c5b69d6b92
+.github/workflows/harbor-core-images.yml 957ea0faca42b46c0f5f8c5b1fb80de91bcb863374cccf8c16cdbac64b61c774
 .github/workflows/harbor-helm-charts.yml 6141f9245fb42b180ff80bf1677c8e19feeccb30406b6c0bea2db50b4967cbbe
-.github/workflows/harbor-mirror.yml 13768c4f94a27902c1eca1dd9e563fb5b5c38bfd43c4b9c0cffc7cd8e8705dbb
+.github/workflows/harbor-mirror.yml 91926a62a38655b687c64e32f49e4d2cab55c102459aab34aa345aa3bea4540d
 .github/workflows/harbor-native-chainguard-receipt-provenance.yml 1fd8b998454b8a2dc438c98bf521eda7deed6039e1706206f040bdf79c6ebd2d
 .github/workflows/harbor-native-chainguard-receipt.yml a0e1efef4f9c456c9a7f427fade690ffa4c5425b8262017dd60d9ed1ecdc714d
 .github/workflows/langfuse-postgres-checkpoint.yml 76da012b84b44bf4f46440d653999b44ff4fe0796e8b972fe24730165f0055b0
@@ -1107,7 +1107,6 @@ for workflow_job in \
   '.github/workflows/bulldozer-credential.yml:static-policy' \
   '.github/workflows/deluge-vpn-image.yml:publish' \
   '.github/workflows/entra-oidc-verify.yml:verify' \
-  '.github/workflows/harbor-core-images.yml:publish' \
   '.github/workflows/harbor-mirror.yml:static-policy' \
   '.github/workflows/harbor-native-chainguard-receipt.yml:static-policy' \
   '.github/workflows/langfuse-postgres-checkpoint.yml:static-policy' \
@@ -1130,6 +1129,28 @@ for workflow_job in \
       (.jobs[$job].steps[0].run | contains("test \"${ACTUAL_SHA}\" = \"${EXPECTED_SHA}\""))
     ' >/dev/null
 done
+yq -o=json '.' .github/workflows/harbor-core-images.yml |
+  jq -e '
+    (.on | keys) == ["push"] and
+    .on.push.branches == ["main"] and
+    (.on.push.paths | index(".github/workflows/harbor-core-images.yml") != null) and
+    (.on.push.paths | index("builds/harbor-core/**") != null) and
+    (.jobs.publish.if | contains("github.repository == '\''Stuhlmuller/homelab'\''") and
+      contains("github.ref == '\''refs/heads/main'\''") and contains("github.event_name == '\''push'\''")) and
+    .jobs.publish.steps[0].name == "Verify Protected Main Push" and
+    .jobs.publish.steps[0].env.ACTUAL_SHA == "${{ github.sha }}" and
+    (.jobs.publish.steps[0].env | has("EXPECTED_SHA") | not) and
+    (.jobs.publish.steps[0].run | contains("GITHUB_REF") and contains("GITHUB_EVENT_NAME") and contains("git ls-remote")) and
+    any(.jobs.publish.steps[]; .name == "Verify Current Main Commit" and
+      .env.ACTUAL_SHA == "${{ github.sha }}" and
+      (.run | contains("git rev-parse HEAD") and contains("git ls-remote"))) and
+    .jobs.publish.environment.name == "homelab-production" and
+    .jobs.publish.permissions == {"contents":"read","id-token":"write"} and
+    ([.jobs.publish.steps[].name | select(contains("Bootstrap"))] | length == 0)
+  ' >/dev/null || {
+    echo "Harbor Core publication must remain an exact protected-main push with reviewed approval, current-main and no-ECR gates." >&2
+    exit 1
+  }
 yq -o=json '.' .github/workflows/affine-paired-checkpoint.yml |
   jq -e '
     .on.workflow_dispatch.inputs.expected_sha.required == true and

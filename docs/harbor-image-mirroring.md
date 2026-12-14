@@ -774,11 +774,12 @@ Add new image digests to the catalog in a prerequisite PR, publish/verify them,
 then merge the consuming image or chart upgrade. Never combine first publication
 and a new consuming reference in one rollout: Argo follows `main` immediately.
 
-### Verify a cold Core pull
+### Verify a historical ECR cold Core pull
 
-After the private Core publication succeeds and both `harbor-core-ecr-*`
-ExternalSecrets report `Ready`, use the successful publication run ID on a
-clean checkout of current `main`.
+Use this recovery check only with a retained ECR publication run and its
+`harbor-core-ecr-*` ExternalSecrets. The normal Harbor publication workflow
+does not publish to ECR. Existing ECR images and receipts remain available for
+manual disaster recovery.
 
 ```sh
 nix develop --command python3 -I scripts/harbor-full-sync.py \
@@ -897,31 +898,40 @@ During the November 30 recovery, Harbor Core ran on `zimaboard-0` using the
 custom image already in its CRI cache. The independent ECR image allows Core
 to start on an amd64 worker after a cache loss or a worker outage.
 
-### Independent private Core publication
+### Private Harbor Core publication
 
-The `harbor-core-registry` operator unit declares one private ECR repository
-with immutable tags in `us-west-2`. The workflow's publisher role can publish
-only to that repository. The runtime reader has pull access to the same
-repository. Apply the operator unit and the shared SSM reader grants before
-activating any Kubernetes consumers of the new credentials.
+The `harbor-core-images.yml` workflow publishes the reviewed Core image to
+Harbor after protected pushes to `main` that touch the workflow, Core source,
+signer configuration, or publication checks. It does not deploy Core or alter
+its current image reference. The `homelab-production` environment retains its
+approval gate.
 
-Publish Core through the existing protected build and scan workflow, using its
-independent registry input.
+Before AWS credentials are configured, the workflow verifies that the event
+is the exact current `main` revision, builds and tests the source, checks the
+pinned signer, runs publication regression tests, and audits the exact built
+runtime with zero-match policy. The approved job then uses OIDC, joins the
+private network, publishes to the fixed Harbor Core repository, authenticates
+a full pull, and signs and verifies the digest.
+
+The successful run uploads `harbor-core-published-image-<commit>` with the
+digest-qualified Harbor reference. Inspect that artifact before a separate
+GitOps change consumes a new reference. The source push itself does not deploy
+Core.
 
 ```sh
-gh workflow run harbor-core-images.yml --ref main \
-  -f expected_sha="<reviewed-current-main-sha>" -f bootstrap_registry=true
+receipt_dir="$(mktemp -d)"
+gh run download "$publication_run" --repo Stuhlmuller/homelab \
+  --name "harbor-core-published-image-$reviewed_sha" --dir "$receipt_dir"
+cat "$receipt_dir/harbor-core-published-image.txt"
+rm -rf -- "$receipt_dir"
 ```
 
-The job downloads the complete ECR image, checks its digest and the config
-against the scanned build, and signs and verifies it using the exact workflow
-identity and source commit. Use the receipt's pinned reference for the later
-GitOps cutover. Confirm External Secrets has generated a rotating ECR pull
-Secret, then prove a fresh authenticated cold pull before changing the running
-Core reference. Verify Core readiness, the HTTP 401 registry challenge and a
-complete authenticated Harbor pull after the cutover.
-If the node is reset or its cache is removed, the custom image must be restored
-through an independent recovery path before this placement can work.
+The independent ECR repository and its runtime reader remain for manual
+bootstrap and disaster recovery. Keep their existing images and publication
+receipts. `scripts/harbor-full-sync.py --bootstrap-pull-run` continues to verify
+those historical ECR receipts and can perform the scoped cold-pull proof. It
+does not publish images. Do not use a Harbor publication artifact as an ECR
+receipt.
 
 For an unavailable Harbor, the reviewed rollback patch restores direct upstream
 endpoints without requiring Harbor or a successful publication run:

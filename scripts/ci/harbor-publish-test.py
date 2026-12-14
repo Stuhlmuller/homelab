@@ -2448,6 +2448,9 @@ fi
         self.assert_cleaned()
 
     def test_core_publication_has_one_fixed_subject_and_complete_pull(self):
+        self.env["GITHUB_EVENT_NAME"] = "push"
+        self.env["GITHUB_WORKFLOW_REF"] = (
+            "Stuhlmuller/homelab/.github/workflows/harbor-core-images.yml@refs/heads/main")
         self.transport_mocks(core=True)
         result = self.run_helper(mode="publish-harbor-core")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -2617,19 +2620,25 @@ fi
         self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/nofx-images.yml@refs/heads/main"
         self.rejected(mode="publish-openclaw-enterprise")
 
-    def test_core_refuses_implicit_push_publication_before_credentials(self):
-        self.env["GITHUB_EVENT_NAME"] = "push"
+    def test_core_refuses_dispatch_publication_before_credentials(self):
+        self.env["GITHUB_EVENT_NAME"] = "workflow_dispatch"
+        self.env["GITHUB_WORKFLOW_REF"] = (
+            "Stuhlmuller/homelab/.github/workflows/harbor-core-images.yml@refs/heads/main")
         self.rejected(mode="publish-harbor-core")
 
-    def test_core_requires_exact_head_and_enrolled_signer_before_credentials(self):
+    def test_core_requires_current_main_and_enrolled_signer_before_credentials(self):
+        self.env["GITHUB_EVENT_NAME"] = "push"
         self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/harbor-core-images.yml@refs/heads/main"
-        self.env["EXPECTED_SHA"] = "0" * 40
+        stale = "0" * 40
+        self.executable("git", f'if [ "$1" = ls-remote ]; then printf "%s\\trefs/heads/main\\n" {stale}; '
+                        f'else printf "%s\\n" {SHA}; fi\n')
         self.rejected(mode="publish-harbor-core")
-        self.env["EXPECTED_SHA"] = SHA
+        self.git_current_main()
         (self.root / "scripts/config/harbor-signing.json").write_text('{}')
         self.rejected(mode="publish-harbor-core")
 
     def test_core_refuses_another_workflow_before_credentials(self):
+        self.env["GITHUB_EVENT_NAME"] = "push"
         self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/nofx-images.yml@refs/heads/main"
         self.rejected(mode="publish-harbor-core")
 
@@ -2988,14 +2997,42 @@ class MirrorProjectQueue(unittest.TestCase):
             self.assertIn("harbor-packages-production", private)
             self.assertTrue({canary_group, ordinary_group}.isdisjoint(private))
 
-    def test_core_ecr_bootstrap_does_not_require_tailnet(self):
+    def test_core_publication_is_a_protected_main_push_with_reviewed_gates(self):
         workflow = json.loads(subprocess.check_output([
             "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-core-images.yml"),
         ], text=True))
-        steps = {step["name"]: step for step in workflow["jobs"]["publish"]["steps"]}
-        for name in ("Join Tailnet for Harbor Publication", "Scope Tailnet Routing and DNS"):
-            self.assertEqual(steps[name]["if"], "${{ !inputs.bootstrap_registry }}")
-        self.assertEqual(steps["Configure Bootstrap Registry Credentials"]["if"], "inputs.bootstrap_registry")
+        self.assertEqual(workflow["on"], {"push": {
+            "branches": ["main"],
+            "paths": [
+                ".github/workflows/harbor-core-images.yml", "builds/harbor-core/**",
+                "clusters/homelab/apps/harbor/signing-job.yaml", "scripts/ci/harbor-core-*",
+                "scripts/ci/harbor-encrypt-diagnostic.py", "scripts/ci/harbor-publication-source.sh",
+                "scripts/ci/harbor-publish.sh", "scripts/ci/harbor-publish-test.py",
+                "scripts/ci/install-kubeconfig.sh", "scripts/config/harbor-signing.json",
+                "flake.nix", "flake.lock",
+            ],
+        }})
+        self.assertNotIn("workflow_dispatch", workflow["on"])
+        self.assertNotIn("inputs", workflow)
+        publish = workflow["jobs"]["publish"]
+        self.assertEqual(publish["if"],
+                         "github.repository == 'Stuhlmuller/homelab' && "
+                         "github.ref == 'refs/heads/main' && github.event_name == 'push'")
+        self.assertEqual(publish["environment"], {"name": "homelab-production"})
+        self.assertEqual(publish["permissions"], {"contents": "read", "id-token": "write"})
+        self.assertEqual(publish["concurrency"], {
+            "group": "harbor-packages-production", "cancel-in-progress": False})
+        steps = {step["name"]: step for step in publish["steps"]}
+        self.assertNotIn("Configure Bootstrap Registry Credentials", steps)
+        self.assertNotIn("Publish And Verify Private Bootstrap Image", steps)
+        self.assertEqual(steps["Publish And Verify Private Harbor Images"]["id"], "publication")
+        names = [step["name"] for step in publish["steps"]]
+        for gate in ("Build And Test Core Before Registry Credentials",
+                     "Check Pinned Chainguard Signer Before Registry Credentials",
+                     "Validate Publication Gates", "Audit Exact Runtime Before Registry Credentials",
+                     "Verify Current Main Commit"):
+            self.assertLess(names.index(gate), names.index("Configure AWS Credentials"))
+        self.assertEqual(workflow["jobs"]["published-digest"]["permissions"], {})
 
     def test_complete_matrix_is_required_for_workflow_success(self):
         workflow = json.loads(subprocess.check_output([
