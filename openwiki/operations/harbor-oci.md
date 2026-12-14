@@ -607,19 +607,24 @@ names, digests, CVE IDs, or credentials in metrics. The Grafana rule alerts at
 critical severity after five minutes for a nonzero count; absent data and
 evaluation errors also alert. The collector attempts refreshes every five minutes
 with one active inventory.
-The artifact query sets `q=base=*` so Harbor includes untagged child manifests
-referenced by image indexes. Critical findings and unscanned counts cover only
-scannable platform image manifests. Index-level aggregate reports and
-attestations are excluded, preventing duplicate counts; missing, pending, or
-failed child reports remain visible as unscanned manifests.
-The 156-repository mirror inventory took 545 seconds under concurrent load;
-a 30-second read timeout accommodates scan-summary assembly. A live inventory
-failed after three successful reads on a transient connection error; ten later
-reads succeeded. Each GET now permits three transport attempts with one- and
-two-second backoff, preserving prior pages without retrying HTTP or data-validation
-failures. Cached metrics expire eleven minutes
-after the last successful collection, and script revisions roll the collector through its
-versioned pod-template annotation.
+The artifact query includes referenced children with `base=*`. Harbor
+[assembles scan summaries per returned artifact](https://github.com/goharbor/harbor/blob/v2.15.4/src/server/v2.0/handler/artifact.go#L104-L122).
+With a 100-item page limit, the first two inventories including children
+failed with transport errors. The exporter now requests 20 at a time, filters for
+Docker and OCI image configurations and omits tag and accessory details.
+It rechecks empty repository results without the media filter.
+Repository counts can omit untagged children. Only known platform images
+contribute to the totals. Index aggregates and attestations are excluded.
+Missing, pending or failed platform reports count as unscanned.
+
+Retain the 30-second read timeout and three transport attempts per GET.
+Check that two inventories complete, all five project series return and
+the stale alert clears. Any changing total, repeated ID or incomplete
+page invalidates the inventory. Cached metrics expire after 11 minutes.
+Bump the script revision on every change to replace the subPath mount.
+To roll back, revert the script and Pod annotation together. If the
+previous query times out, treat coverage as unknown until a complete
+inventory succeeds.
 The exporter allows two minutes for Python startup and twelve minutes for rollout
 progress. Startup, liveness, and readiness use `/livez` to check only the local
 HTTP server. A cold inventory or unavailable Harbor API can leave the metrics
