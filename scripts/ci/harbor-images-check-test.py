@@ -207,6 +207,12 @@ assert admission_report["objects_checked"] == len(admission_kinds)
 assert admission_report["image_references_checked"] == len(admission_kinds) + 3
 assert admission_report["non_harbor_images"] == []
 
+for other in ("harbor.stinkyboi.com.example.org/team/app", "example.org/harbor.stinkyboi.com/app",
+              "harbor.stinkyboi.com:5000/team/app", "example.org/team/app:staging"):
+    item = admission_object("Pod", "outside", {"containers": [admission_container(other)]})
+    findings = inventory.admission_inventory({"kind": "List", "items": [item]}, "target")
+    assert [row["image"] for row in findings["non_harbor_images"]] == [other]
+
 # Inspect current Pods, retained ReplicaSets/ControllerRevisions, and scheduled
 # CronJobs across regular, init, and ephemeral image fields.
 unsafe_images = [

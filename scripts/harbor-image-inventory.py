@@ -24,8 +24,8 @@ ADMISSION_KINDS = {
     "Pod", "Deployment", "ReplicaSet", "DaemonSet", "StatefulSet",
     "ControllerRevision", "Job", "CronJob", "ReplicationController",
 }
-HARBOR_IMAGE = re.compile(
-    r"harbor\.stinkyboi\.com/(?:[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*/)+"
+HARBOR_REPOSITORY_REFERENCE = re.compile(
+    r"(?:[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*/)+"
     r"[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*"
     r"(?::[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?"
     r"(?:@sha256:[0-9a-f]{64})?",
@@ -128,8 +128,9 @@ def _validate_admission_container(container, field, kind, name, namespace, findi
         raise AdmissionInventoryError(f"{kind}/{name} has a missing container name or image")
     if any(character.isspace() for character in image):
         raise AdmissionInventoryError(f"{kind}/{name} has an invalid image reference")
-    if image.startswith("harbor.stinkyboi.com/"):
-        if not HARBOR_IMAGE.fullmatch(image):
+    registry, separator, reference = image.partition("/")
+    if registry == "harbor.stinkyboi.com":
+        if not separator or not HARBOR_REPOSITORY_REFERENCE.fullmatch(reference):
             raise AdmissionInventoryError(f"{kind}/{name} has a malformed Harbor image reference")
         return
     findings.append({
