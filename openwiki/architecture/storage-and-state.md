@@ -250,6 +250,13 @@ with the NAS operator. Use the read-only
 on affected Talos nodes and correlate its host-wide counters with application
 latency. It cannot identify an individual PVC or NAS disk.
 
+At 23:16 UTC, the bay 2 member again showed multi-second mean I/O times
+during Grafana, Langfuse and Sure Redis probe failures. The 23:17 scheduled
+NFSv4.1 pair passed within 118 seconds. The earlier SMART summary and this
+canary do not settle the pool warning or explain the stalls. Repeat the
+[paired NAS and client checks](../../docs/storage-nfs.md#check-the-nas-during-the-same-interval)
+under ordinary backup load before attempting a move.
+
 ### QNAP PVC canary
 
 The [QNAP PVC canary](../../clusters/homelab/platform/storage/qnap-pvc-canary.yaml)
