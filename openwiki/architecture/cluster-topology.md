@@ -450,6 +450,9 @@ gates for an operator-controlled worker canary.
 
 ## Staged Cilium Migration
 
+The [workload isolation and portability plan](../../docs/exec-plans/active/workload-isolation.md)
+records the capacity prerequisites and acceptance checks for the cluster rollout.
+
 The [AgentBox qualification](../../clusters/homelab/platform/cilium/README.md#agentbox-network-qualification)
 exercises a separate container-only path on a disposable control-plane node.
 It tests a Multus primary delegate with Flannel address allocation, Cilium
