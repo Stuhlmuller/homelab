@@ -506,8 +506,10 @@ assigns the initial manual Cilium sync to the acer AgentBox pilot after the
 protected route check. The four-node rollout stays on hold.
 The [December 13 protected route check](https://github.com/Stuhlmuller/homelab/actions/runs/49180690162/job/151297958873)
 passed for the first sync. The acer pilot depends on active enforcement.
-[Hold both pilot namespaces](../../clusters/homelab/platform/cilium/README.md#protect-agentbox-during-overlay-migration)
-before changing to the overlay that disables enforcement. The protected
+[Hold both pilot namespaces and the inference proxy](../../clusters/homelab/platform/cilium/README.md#protect-agentbox-during-overlay-migration)
+before changing to the overlay that disables enforcement. The operator-local
+gate checks both effective quotas, reconciled zero replicas, the scoped
+admission hold, and cluster-wide Pod and CiliumEndpoint snapshots. The protected
 runner uses native Tailscale OIDC enrollment so subnet routes stay disabled
 until the preflight verifies the publishing peer.
 The runner reapplies the tailnet-only DNS suffix after it accepts the subnet
@@ -520,8 +522,9 @@ aliases and their CI grant. On December 13 the operator applied the four aliases
 single `tag:homelab-ci-apply` grant for TCP 50000 on those nodes. Tailscale
 validated the retrieved policy, including denial of SSH, direct Kubernetes
 API access and access from the plan identity. The rest of the declared
-policy drift is outside the Cilium change. A passing protected receipt is
-still required before overlay activation. The preflight now checks the runner's allowed prefixes for the
+policy drift is outside the Cilium change. The protected receipt is for an
+absent Cilium DaemonSet. Overlay activation needs a separate check that
+accounts for the pilot's routes. The preflight checks the runner's allowed prefixes for the
 reviewed router and rejects competing routes before enabling subnet
 acceptance. It verifies that decision again before reading any Talos route
 inventory. [December 3 run](https://github.com/Stuhlmuller/homelab/actions/runs/47077371225)
