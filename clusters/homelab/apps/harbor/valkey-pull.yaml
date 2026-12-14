@@ -1,0 +1,42 @@
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: harbor-proxy-dockerhub-pull
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+    homelab.stuhlmuller.dev/generated-secret-revision: "v1"
+spec:
+  refreshPolicy: OnChange
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: aws-ssm
+  target:
+    name: harbor-proxy-dockerhub-pull
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    template:
+      engineVersion: v2
+      type: kubernetes.io/dockerconfigjson
+      data:
+        .dockerconfigjson: >-
+          {"auths":{"harbor.stinkyboi.com/proxy-dockerhub":{"username":"robot$proxy-dockerhub+pull","password":{{ .password | toJson }},"auth":"{{ printf "robot$proxy-dockerhub+pull:%s" .password | b64enc }}"}}}
+  data:
+    - secretKey: password
+      remoteRef:
+        key: /homelab/harbor/proxy-dockerhub-pull-password
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: harbor-valkey
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+automountServiceAccountToken: false
+imagePullSecrets:
+  - name: harbor-proxy-dockerhub-pull

@@ -7,6 +7,7 @@ resources:
   - serviceaccount.yaml
   - externalsecret.yaml
   - harbor-pull-secret.yaml
+  - valkey-pull.yaml
   - core-bootstrap-pull.yaml
   - token-certificate.yaml
   - image-signing-certificate.yaml

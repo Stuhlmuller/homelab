@@ -151,6 +151,34 @@ class HarborRenderPrerequisites(unittest.TestCase):
             '"docker-registry"', '"quay"')
         self.assertIn("rendered allowlists: quay", CHECK.proxy_cache_adapter_errors(resources)[0])
 
+    def test_valkey_can_start_from_a_cached_proxy_image(self):
+        source = Path(__file__).resolve().parents[2] / "clusters/homelab/apps/harbor/valkey-pull.yaml"
+        secret, account = json.loads(subprocess.check_output(
+            ["yq", "ea", "-o=json", "[.]", str(source)], timeout=10))
+        repo = "harbor.stinkyboi.com/proxy-dockerhub/goharbor/valkey-photon"
+        image = repo + "@sha256:" + "b" * 64
+        pod = {"serviceAccountName": "harbor-valkey", "automountServiceAccountToken": False,
+               "containers": [{"image": image, "imagePullPolicy": "IfNotPresent"}]}
+
+        def errors():
+            return CHECK.valkey_pull_errors([
+                workload("StatefulSet", name="harbor-redis", pod=pod), account, secret])
+
+        self.assertEqual(errors(), [])
+        for invalid in (repo + ":latest", image.replace("proxy-dockerhub", "proxy-quay"),
+                        image.replace("harbor.stinkyboi.com/proxy-dockerhub", "docker.io")):
+            pod["containers"][0]["image"] = invalid
+            self.assertTrue(errors())
+        pod["containers"][0]["image"] = image
+        pod["containers"][0]["imagePullPolicy"] = "Always"
+        self.assertTrue(errors())
+        pod["containers"][0]["imagePullPolicy"] = "IfNotPresent"
+        pod["serviceAccountName"] = "default"
+        self.assertTrue(errors())
+        pod["serviceAccountName"] = "harbor-valkey"
+        secret["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] = "1"
+        self.assertTrue(errors())
+
     def test_required_volume_resources_must_exist(self):
         for kind in CHECK.PREREQUISITES:
             with self.subTest(kind=kind):

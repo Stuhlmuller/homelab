@@ -1735,3 +1735,11 @@ receive only the AgentBox reader, never the broad private `homelab` reader.
 Generated SSM parameters are a separately applied prerequisite for merging the
 Harbor consumers. The pilot remains unselected and no publication success or
 live account/Kata acceptance is implied by these source declarations.
+
+The [Valkey ServiceAccount](../../clusters/homelab/apps/harbor/valkey-pull.yaml)
+uses the Docker Hub proxy reader in `harbor` and mounts no API token. Its
+OnChange ExternalSecret uses the existing pull-only project parameter.
+Advance its revision when rotating that reader. Keep the image cached on
+every eligible node because the registry depends on Redis. Verify the
+[manual recovery procedure](../../docs/repo-rules.md#harbor-valkey-recovery)
+before restarting Redis.
