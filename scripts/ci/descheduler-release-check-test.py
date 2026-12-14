@@ -428,6 +428,22 @@ class Activation(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "unexpected_descheduler_placement"):
                 release.check_cron([cron], False)
         runner["nodeSelector"] = {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"}
+        template = cron["spec"]["jobTemplate"]["spec"]["template"]
+        with self.assertRaisesRegex(ValueError, "unexpected_descheduler_batch_slot"):
+            release.check_cron([cron], False)
+        template["metadata"]["labels"] = {release.BATCH_LABEL: "exclusive"}
+        with self.assertRaisesRegex(ValueError, "unexpected_descheduler_batch_slot"):
+            release.check_cron([cron], False)
+        runner["affinity"] = copy.deepcopy(release.BATCH_AFFINITY)
+        term = runner["affinity"]["podAntiAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"][0]
+        del term["namespaceSelector"]
+        with self.assertRaisesRegex(ValueError, "unexpected_descheduler_batch_slot"):
+            release.check_cron([cron], False)
+        term["namespaceSelector"] = {}
+        runner["priorityClassName"] = "system-cluster-critical"
+        with self.assertRaisesRegex(ValueError, "unexpected_descheduler_priority"):
+            release.check_cron([cron], False)
+        del runner["priorityClassName"]
         release.check_cron([cron], False)
         with self.assertRaisesRegex(ValueError, "no_eligible_descheduler_host"):
             self.check(data)

@@ -373,8 +373,12 @@ def check_cron(objects, suspended, *, check_schedule=True):
     if check_schedule:
         require(spec["schedule"] == "*/30 * * * *" and spec["startingDeadlineSeconds"] == 120,
                 "unexpected_rendered_schedule")
-        runner = spec["jobTemplate"]["spec"]["template"]["spec"]
+        template = spec["jobTemplate"]["spec"]["template"]
+        runner = template["spec"]
         require(runner.get("nodeSelector") == JOB_SELECTOR, "unexpected_descheduler_placement")
+        require(exclusive_batch(template) and runner.get("affinity") == BATCH_AFFINITY,
+                "unexpected_descheduler_batch_slot")
+        require(not runner.get("priorityClassName"), "unexpected_descheduler_priority")
     return cron
 
 
