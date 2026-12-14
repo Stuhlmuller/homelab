@@ -6,6 +6,7 @@ metadata:
   labels:
     app.kubernetes.io/name: mastodon-restore-verification
     app.kubernetes.io/part-of: mastodon
+    homelab.stuhlmuller.dev/batch: exclusive
   annotations:
     argocd.argoproj.io/sync-wave: '4'
 spec:
@@ -32,7 +33,7 @@ spec:
           serviceAccountName: mastodon
           automountServiceAccountToken: false
           nodeSelector:
-            kubernetes.io/hostname: acer
+            homelab.stuhlmuller.dev/batch-memory: 6gi-plus
           restartPolicy: Never
           securityContext:
             runAsUser: 65534
@@ -43,7 +44,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: restore
-              image: docker.io/library/postgres:18-bookworm@sha256:afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c
+              image: harbor.stinkyboi.com/mirror/docker.io/library/postgres:18-bookworm@sha256:afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c
               command: [/bin/sh, -ec]
               args:
                 - |
