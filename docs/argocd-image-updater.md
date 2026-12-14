@@ -16,7 +16,9 @@ mutable channel that the publisher updates from its latest stable release, and
 uses the native `digest` strategy with direct Argo CD write-back. Git and
 Terraform contain no deployed version or digest. The ApplicationSet ignores
 the generated Application's Helm parameter override so controller updates
-persist.
+persist. The [manifest checks](../scripts/ci/conftest-policies.sh) run
+Conftest on the initial resources and again on a fully rendered Deployment
+with a synthetic digest.
 
 The Helm chart renders a dedicated ServiceAccount and strict network policies
 at bootstrap, but omits the Deployment until Image Updater writes a resolved
@@ -104,7 +106,7 @@ annotation after changing the corresponding SSM value so `OnChange` refreshes
 the target Secret.
 
 The updater Application also stages a separate Docker Hub proxy pull Secret in
-`automation` for the future curl canary, using the same approved pull-only robot
+`automation` for the curl canary, using the same approved pull-only robot
 parameter. Its ExternalSecret sync wave materializes the kubelet credential
 before the canary ApplicationSet. Verify a cold Harbor pull with that Secret
 before changing the canary source or enabling its Deployment.
