@@ -24,6 +24,7 @@ EXPLICIT_APP_SOURCES = {
 # Review schedule and tolerated successful-run age together with each owning CronJob.
 SCHEDULE_CONTRACTS = {
     ("automation", "renovate"): ("0 * * * *", 7200),
+    ("kube-system", "descheduler"): ("*/30 * * * *", 3600),
     ("media", "media-cloud-backup"): ("30 5 * * *", 129600),
 }
 APP_FIELDS = {"id", "lifecycle", "source", "reason", "monitorIds"}
@@ -176,13 +177,14 @@ def validate(catalog, root=ROOT, live_names=()):
             )
         else:
             require(bool(app["monitorIds"]), "missing app coverage")
-        if app["id"] == "descheduler" and app["lifecycle"] == "suspended":
+        if app["id"] == "descheduler":
             # The chart values always default to suspended. The registration controls activation.
             overrides = re.findall(r'\bname\s*=\s*"([^"]+)"\s+value\s*=\s*"([^"]+)"', path.read_text())
             require(
                 app["source"] == "IaC/homelab/us-west-2/apps/descheduler/stack.hcl"
-                and overrides == [("kind", "CronJob"), ("suspend", "true")],
-                "Descheduler exclusion lacks a suspended CronJob override",
+                and app["lifecycle"] in {"active", "suspended"}
+                and overrides == [("kind", "CronJob"), ("suspend", "true" if app["lifecycle"] == "suspended" else "false")],
+                "Descheduler lifecycle differs from the registered CronJob override",
             )
         elif app["lifecycle"] in {"staged", "suspended"}:
             evidence = path.read_text()
