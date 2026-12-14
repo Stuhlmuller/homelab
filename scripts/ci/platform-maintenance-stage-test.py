@@ -204,6 +204,27 @@ class PlatformStageTests(unittest.TestCase):
         self.assertNotIn("protectedTalosEndpoint", body)
         self.assertNotRegex(body + helper, r"kubectl\s+(apply|patch|delete|drain)|talosctl.*(reboot|apply-config)")
 
+    def test_pilot_sources_render_without_preexisting_generated_units(self):
+        render = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["reviewed_sources"]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            apps = Path("homelab/us-west-2/apps")
+            files = [Path(name) for name in ("root.hcl", "kubernetes-provider.hcl", "stack-defaults.hcl",
+                                              "homelab/account.hcl", "homelab/us-west-2/region.hcl")]
+            files.extend(apps / name / file for name in ("platform-dns", "platform-cilium")
+                         for file in ("stack.hcl", "terragrunt.stack.hcl"))
+            for path in files:
+                target = root / "IaC" / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / "IaC" / path, target)
+            unit = Path("IaC/terragrunt-catalog/units/live/argocd-app")
+            shutil.copytree(ROOT / unit, root / unit)
+            chart, values = render(root)
+            self.assertEqual(chart["chart"], "cilium")
+            self.assertEqual(values["targetRevision"], "main")
+            self.assertTrue((root / "IaC" / apps / "platform-dns/argocd/terragrunt.hcl").is_file())
+
     def test_pilot_route_receipt_requires_manual_current_enforcing_pilot(self):
         check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check_pilot_config"]
         chart = {"repoURL": "https://helm.cilium.io", "chart": "cilium", "targetRevision": "1.20.5",

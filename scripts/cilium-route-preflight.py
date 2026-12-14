@@ -88,7 +88,8 @@ def pilot_routes(pool, nodes, cilium_nodes, snapshots):
 
 def reviewed_sources(root):
     stack = root / "IaC/homelab/us-west-2/apps/platform-cilium"
-    subprocess.run(["terragrunt", "--log-disable", "--working-dir", str(stack), "stack", "generate"],
+    # A clean runner also needs the generated platform-dns dependency. Use the plan/apply stack root.
+    subprocess.run(["terragrunt", "--log-disable", "--working-dir", str(root / "IaC"), "stack", "generate"],
                    capture_output=True, check=True, timeout=60)
     rendered = subprocess.check_output([
         "terragrunt", "--log-disable", "--working-dir", str(stack / "argocd"),
