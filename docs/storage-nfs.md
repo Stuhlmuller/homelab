@@ -155,6 +155,12 @@ database remains on `media-postgres-local`; the pre-existing retained
 unchanged. The verifier's private `.restore-verification` receipt now belongs
 to `media-postgres-restore-nfs41`.
 
+The media backup and isolated verifier use the shared exclusive-batch
+component, which prevents their Pods from sharing a worker across namespaces.
+Only the backup selects nodes labeled `batch-memory=6gi-plus`; the verifier
+keeps its required `zimaboard-1` selector and Localhost seccomp profile. The
+Pod labels and anti-affinity are checked in the rendered manifests.
+
 Read the average and maximum times in milliseconds. With
 [rate-limited pgbench](https://www.postgresql.org/docs/14/pgbench.html),
 `scheduled_latency` includes the time waiting to start (`schedule_lag`).
