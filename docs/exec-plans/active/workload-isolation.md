@@ -6,7 +6,8 @@ networking, authentication, Harbor, GitOps, monitoring, backups and an
 independent operator access route available. Preserve data and original claims.
 Temporarily pause nonessential workloads only while capacity requires it. Keep
 held workloads inactive and obtain owner approval for any permanent removal.
-Use the existing hardware and native controllers.
+Use the existing hardware and native controllers. Do not add iSCSI or a
+language-package proxy. Keep manual bootstrap and recovery outside CI/CD.
 
 ## Inventory and capacity gate
 
@@ -36,8 +37,8 @@ Use the existing hardware and native controllers.
 
 [Bazarr](https://github.com/Stuhlmuller/homelab/pull/2563),
 [Cleanuparr](https://github.com/Stuhlmuller/homelab/pull/2561) and
-[Maintainerr](https://github.com/Stuhlmuller/homelab/pull/2562) are paused in
-Git, releasing 448 MiB in scheduler reservations. The corrected Cleanuparr
+[Maintainerr](https://github.com/Stuhlmuller/homelab/pull/2562) released 448 MiB of
+scheduler reservations in the [first capacity window](https://github.com/Stuhlmuller/homelab/issues/2467#issuecomment-7710084465). The corrected Cleanuparr
 backup path restored all three databases from QNAP and matched logical content.
 Maintainerr's isolated QNAP restore passed integrity, foreign-key and row
 checks. [Closed WAL backup fix](https://github.com/Stuhlmuller/homelab/pull/2565).
@@ -66,15 +67,19 @@ evidence scoped to the workload, node, mount and repository tested.
    cannot be guaranteed and record what would allow its removal. Fence writers,
    restore a fresh backup in isolation, then cut over to the validated copy.
    Compare application data and exercise the service after rescheduling to a
-   second eligible node. Use [application recovery](../../application-recovery.md)
+   second node. Prove recovery on each remaining eligible node.
+   Test exclusive writer fencing, crash recovery and node loss separately.
+   The rollback-journal test does not establish WAL safety.
+   Use [application recovery](../../application-recovery.md)
    for the restore contract. Keep the original claim and archive.
 2. **Registry and updates.** Use Harbor as the sole steady-state Kubernetes OCI
    source. For each route, prove a fresh authenticated miss, full platform
    pull, scan and repeat pull, and verify findings reach monitoring before
    enrollment. Resolve the latest stable release, including majors, with one
-   runtime owner per workload. Use native Argo CD Image Updater write-back
-   where supported. Reuse an existing native update path for other workloads
-   only after it meets the same version ownership contract. Verify that a
+   runtime owner per dependency. Require a verified backup before stateful
+   upgrades. Use direct Argo CD Image Updater write-back where supported.
+   Use Renovate or a native updater elsewhere under the same contract.
+   Only Harbor may contact approved upstream registry destinations. Verify that a
    cold recreate resolves the approved stable channel and runs the immutable
    digest.
    Qualify ordinary GitOps and Terragrunt reconciliation before removing
@@ -84,14 +89,15 @@ evidence scoped to the workload, node, mount and repository tested.
    has a [verified native write-back example](https://github.com/Stuhlmuller/homelab/issues/2467#issuecomment-7709624371).
    Use the [Harbor runbook](../../harbor-image-mirroring.md) and
    [Image Updater enrollment](../../argocd-image-updater.md#enroll-a-workload)
-   for other workloads. Compass registration remains held on its protected
-   plan [#2513](https://github.com/Stuhlmuller/homelab/pull/2513).
+   for other workloads. Verify the [Compass renderer handoff](https://github.com/Stuhlmuller/homelab/pull/2513)
+   in its own window.
 3. **Network migration and isolation.** Follow the
    [Cilium checkpoints](../../../clusters/homelab/platform/cilium/README.md).
    Require a passing protected route receipt, qualified secondary address
-   range and node fit before the first sync. The AgentBox pilot owns the
-   first sync. Qualify that pilot before the wider rollout. Preserve Multus
-   attachments, migrate Flannel one node at a time and qualify kube-proxy
+   range and node fit. Coordinate with the AgentBox owner on the isolated
+   acer pilot. Verify the private receipt and temporary reader cleanup
+   before the wider rollout. Preserve Multus attachments. Migrate Flannel
+   one node at a time and qualify kube-proxy
    replacement separately. Check DNS, API, ingress, NAS and cross-node traffic
    after each step. After endpoint coverage is verified, enforce native per-workload
    Cilium ingress and egress default deny and Istio authorization with strict
@@ -100,10 +106,13 @@ evidence scoped to the workload, node, mount and repository tested.
    direct-IP, alternate-port and external traffic. Document narrowly scoped
    dynamic internet exceptions in Git and verify they cannot reach private
    destinations or bypass registry controls.
-4. **Bounded eviction.** Keep Descheduler suspended until the
-   [capacity check](../../../scripts/ci/descheduler-release-check.py) passes
-   against live scheduled Jobs and every eligible destination. Keep the
-   one-eviction-per-cycle cap, node fit and PDB enforcement. Enroll only
+4. **Bounded eviction.** Descheduler runs every 30 minutes. Suspend before
+   changing storage or enrollment and repeat the live
+   [capacity check](../../../scripts/ci/descheduler-release-check.py)
+   for scheduled Jobs and every eligible destination before reactivation.
+   Include the runner and restartable init containers in the calculation.
+   Distinguish a successful cycle with no destination from a verified eviction.
+   Keep the one-eviction-per-cycle cap, node fit and PDB enforcement. Enroll only
    verified restart-tolerant and portable workloads. Exclude critical
    infrastructure and active database writers. Verify the replacement Pod
    fits, the service recovers and the next scheduled cycle obeys the limits.
