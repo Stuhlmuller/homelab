@@ -358,7 +358,8 @@ windows plus a 120-second termination grace period, but active data now uses a
 retained local volume pinned to `acer`. Readiness and liveness execute a real
 SQL query.
 The active StatefulSet has no NFS mount. A nightly CronJob writes verified
-14-day logical backups to the retained NFS claim; the sibling recovery overlay
+14-day logical backups to the retained NFS claim. The backup and daily restore
+verifier use separate tokenless ServiceAccounts. The sibling recovery overlay
 fences writers before restore.
 
 `n8n-postgres` recovered one replica after a fenced, completion-marked hook

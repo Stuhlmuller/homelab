@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the rendered manual restore against local PostgreSQL 14 fixture data."""
+"""Check media recovery manifests and run the manual restore against PostgreSQL 14."""
 
 import hashlib
 import json
@@ -32,24 +32,71 @@ def postgres_14_directory():
     raise AssertionError('PostgreSQL 14 server tools are required by the recovery fixture')
 
 
+def render_app(name):
+    overlay = ROOT / 'clusters/homelab/apps' / name
+    rendered = subprocess.check_output(['kubectl', 'kustomize', str(overlay)], timeout=20)
+    return json.loads(subprocess.check_output(['yq', 'ea', '-o=json', '[.]', '-'], input=rendered, timeout=15))
+
+
+class MediaScheduledJobIdentityTests(unittest.TestCase):
+    def test_scheduled_jobs_have_dedicated_tokenless_accounts_and_early_policies(self):
+        app_label = 'app.kubernetes.io/name'
+        wave = 'argocd.argoproj.io/sync-wave'
+        backup_egress = [
+            {
+                'to': [{'podSelector': {'matchLabels': {app_label: 'media-postgres'}}}],
+                'ports': [{'protocol': 'TCP', 'port': 5432}],
+            },
+            {
+                'to': [{
+                    'namespaceSelector': {'matchLabels': {'kubernetes.io/metadata.name': 'kube-system'}},
+                    'podSelector': {'matchLabels': {'k8s-app': 'kube-dns'}},
+                }],
+                'ports': [{'protocol': 'UDP', 'port': 53}, {'protocol': 'TCP', 'port': 53}],
+            },
+        ]
+        for app in ('media-postgres', 'media-postgres-recovery'):
+            documents = render_app(app)
+            resources = {(item['kind'], item['metadata']['name']): item for item in documents}
+            for name, egress in (
+                ('media-postgres-backup', backup_egress),
+                ('media-postgres-restore-verification', []),
+            ):
+                with self.subTest(app=app, cronjob=name):
+                    cronjob = resources[('CronJob', name)]
+                    template = cronjob['spec']['jobTemplate']['spec']['template']
+                    pod = template['spec']
+                    account = resources[('ServiceAccount', name)]
+                    policy = resources[('NetworkPolicy', name)]
+                    self.assertEqual(pod['serviceAccountName'], name)
+                    self.assertIs(pod['automountServiceAccountToken'], False)
+                    self.assertIs(account['automountServiceAccountToken'], False)
+                    self.assertFalse(account.get('secrets'))
+                    self.assertFalse(account.get('imagePullSecrets'))
+                    self.assertEqual(account['metadata']['namespace'], cronjob['metadata']['namespace'])
+                    self.assertEqual(policy['metadata']['namespace'], cronjob['metadata']['namespace'])
+                    self.assertEqual(template['metadata']['labels'][app_label], name)
+                    self.assertEqual(policy['spec']['podSelector'], {'matchLabels': {app_label: name}})
+                    self.assertCountEqual(policy['spec']['policyTypes'], ['Ingress', 'Egress'])
+                    self.assertEqual(policy['spec'].get('ingress', []), [])
+                    self.assertEqual(policy['spec'].get('egress', []), egress)
+                    cronjob_wave = int(cronjob['metadata'].get('annotations', {}).get(wave, 0))
+                    for prerequisite in (account, policy):
+                        self.assertLess(int(prerequisite['metadata']['annotations'][wave]), cronjob_wave)
+            self.assertFalse(any(kind in ('RoleBinding', 'ClusterRoleBinding') for kind, _ in resources))
+
+
 class MediaRestoreTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        overlay = ROOT / 'clusters/homelab/apps/media-postgres-recovery'
-        rendered = subprocess.check_output(['kubectl', 'kustomize', str(overlay)], timeout=20)
-        documents = json.loads(subprocess.check_output(['yq', 'ea', '-o=json', '[.]', '-'], input=rendered, timeout=15))
+        documents = render_app('media-postgres-recovery')
         job, = (document for document in documents if document['kind'] == 'Job')
         cls.recovery_resources = documents
         cls.restore_job = job
         cls.command = job['spec']['template']['spec']['containers'][0]['command']
         assert cls.command[:2] == ['/bin/sh', '-ec']
         assert any(item['name'] == 'RESTORE_ID' for item in job['spec']['template']['spec']['containers'][0]['env'])
-        app_render = subprocess.check_output(
-            ['kubectl', 'kustomize', str(ROOT / 'clusters/homelab/apps/media-postgres')], timeout=20
-        )
-        cls.app_resources = json.loads(subprocess.check_output(
-            ['yq', 'ea', '-o=json', '[.]', '-'], input=app_render, timeout=15
-        ))
+        cls.app_resources = render_app('media-postgres')
         storage_render = subprocess.check_output(
             ['kubectl', 'kustomize', str(ROOT / 'clusters/homelab/platform/storage')], timeout=20
         )
