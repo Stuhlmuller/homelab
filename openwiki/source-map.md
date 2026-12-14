@@ -141,8 +141,8 @@ desired state.
 | `docs/runtime-isolation.md` | [Runtime Isolation](runbooks/runtime-isolation.md) |
 | `docs/secrets-aws-ssm.md` | [AWS SSM Secret References](runbooks/secrets-aws-ssm.md) |
 | `docs/storage-nfs.md` | [NFS Storage](runbooks/storage-nfs.md) |
-| `clusters/homelab/apps/langfuse/clickhouse-log-quarantine.xml` and `scripts/ci/clickhouse-log-quarantine-test.py` | [ClickHouse diagnostic-log batching candidate and recovery hold](architecture/storage-and-state.md#clickhouse-diagnostic-log-batching-candidate-2026-12-14), [validation](operations/validation-gates.md#clickhouse-diagnostic-log-batching) |
 | `scripts/langfuse-valkey-recovery.py` | [Valkey offline capture](architecture/storage-and-state.md) |
+| `clusters/homelab/apps/langfuse/clickhouse-log-quarantine.xml` and `scripts/ci/clickhouse-log-quarantine-test.py` | [ClickHouse diagnostic-log batching candidate and recovery hold](architecture/storage-and-state.md#clickhouse-diagnostic-log-batching-candidate-2026-12-14), [validation](operations/validation-gates.md#clickhouse-diagnostic-log-batching) |
 | `projects/litellm-gateway/native_keys.py` | [Native service-key migration](architecture/ai-observability.md) |
 | `docs/talos-control-plane-maintenance.md` | [Talos Control-Plane Maintenance](runbooks/talos-control-plane-maintenance.md) |
 | `docs/validation-runbook.md` | [Validation](runbooks/validation.md) |

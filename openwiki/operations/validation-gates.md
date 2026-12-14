@@ -1617,12 +1617,6 @@ OpenTofu while it holds an S3 backend lock can leave a stale lock that blocks
 later plans. Terragrunt Apply keeps its separate
 production lock and queues each pending apply, subject to GitHub's queue limit.
 
-## Live Rollout Rule
-
-Do not mutate live cluster, Talos, cloud, Argo CD, or secret-manager state until
-the relevant validation has passed or the unavailable validation is recorded
-with the risk. Desired state must be represented in the repo before applying it.
-
 ## ClickHouse diagnostic log batching
 
 The static regression in `scripts/ci/clickhouse-log-quarantine-test.py` checks
@@ -1633,6 +1627,12 @@ preserved size/crash-flush settings and metric collection interval, and checks
 retained diagnostic data plus application sentinel rows. This validates an
 isolated candidate config; it does not authorize a live restart or establish
 QNAP health. Keep activation on hold until NAS and recovery gates pass.
+
+## Live Rollout Rule
+
+Do not mutate live cluster, Talos, cloud, Argo CD, or secret-manager state until
+the relevant validation has passed or the unavailable validation is recorded
+with the risk. Desired state must be represented in the repo before applying it.
 
 ## Source Files
 

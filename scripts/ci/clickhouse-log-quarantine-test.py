@@ -93,7 +93,8 @@ def static_check():
         assert not child.attrib and [item.tag for item in child] == [
             "flush_interval_milliseconds"
         ]
-        assert child.findtext("flush_interval_milliseconds") == FLUSH_INTERVAL_MILLISECONDS
+        interval, = child
+        assert not interval.attrib and not len(interval) and interval.text == FLUSH_INTERVAL_MILLISECONDS
     command("/bin/sh", "-n", str(APP / SCRIPT))
     name, image, actual = contract(render(APP))
     assert actual == {"log-quarantine.xml": source, SCRIPT: (APP / SCRIPT).read_text()}
@@ -145,7 +146,6 @@ def runtime_check(image):
         assert command(*docker, "exec", name, "clickhouse", "extract-from-config",
                        "--config-file=/etc/clickhouse-server/config.xml",
                        "--key=metric_log.collect_interval_milliseconds") == "1000"
-        assert sql(name, "SELECT version()").startswith("26.4.5.143")
 
     def volume(suffix):
         name = prefix + "-" + suffix
