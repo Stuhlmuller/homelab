@@ -895,13 +895,16 @@ execution intentionally do not use reader auth. This rollout gate does not make
 the `mirror` project private.
 
 The active Harbor Kustomization stages `harbor/harbor-pull` from the existing
-`/homelab/harbor/robot-pull-password`. The vulnerability exporter references
-it only for kubelet image pulls, without an app-container mount. The held
+`/homelab/harbor/robot-pull-password`. The held
 [private-core candidate](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/private-core-candidate/README.md)
-uses the same prerequisite. That pull-secret path adds no SSM parameter or IAM grant.
+uses that Secret as a prerequisite.
 Native-image activation waits for publication/scans, recovery clearance and
 ExternalSecret readiness. An `OnChange` annotation advance is required after
 credential rotation; upstream cold recovery remains.
+
+The [vulnerability exporter](../../clusters/homelab/apps/harbor/vulnerability-exporter.yaml)
+uses a dedicated tokenless ServiceAccount with the namespace-local
+`harbor/harbor-proxy-dockerhub-pull` kubelet reader.
 
 The native receipt scan robot separately needs
 `/homelab/harbor/robot-scan-password` and its exact-ARN reader grant. The

@@ -35,6 +35,7 @@ NATIVE_RECEIPT_IMPORT_SPEC = importlib.util.spec_from_file_location(
 NATIVE_RECEIPT_IMPORT = importlib.util.module_from_spec(NATIVE_RECEIPT_IMPORT_SPEC)
 NATIVE_RECEIPT_IMPORT_SPEC.loader.exec_module(NATIVE_RECEIPT_IMPORT)
 HARBOR_PULL_SECRET = "harbor-pull"
+DOCKERHUB_READER_NAME = "harbor-proxy-dockerhub-pull"
 ECR_READER = "harbor-core-ecr-reader"
 ECR_PULL = "harbor-core-ecr-pull"
 ECR_ACCOUNT = "harbor-core-bootstrap"
@@ -235,7 +236,7 @@ def image_repository(image):
 
 
 def harbor_pull_secret_errors(resources):
-    """Require the staged Harbor pull credential and exporter reference."""
+    """Require the staged native Harbor credential and keep pull credentials kubelet-only."""
     providers = [resource for resource in resources
                  if resource.get("kind") == "ExternalSecret"
                  and identity(resource) == ("ExternalSecret", NAMESPACE, HARBOR_PULL_SECRET)]
@@ -267,13 +268,7 @@ def harbor_pull_secret_errors(resources):
             errors.append("Harbor pull auth must render only the read-only robot Docker config")
         if sync_order(secret) != (PHASES["Sync"], -5):
             errors.append("Harbor pull auth must precede Harbor workloads at sync wave -5")
-    exporters = [resource for resource in resources
-                 if resource.get("kind") == "Deployment"
-                 and identity(resource) == ("Deployment", NAMESPACE, "harbor-vulnerability-exporter")]
-    if len(exporters) != 1:
-        errors.append("expected one Harbor vulnerability exporter Deployment")
-    elif pod_spec(exporters[0]).get("imagePullSecrets") != [{"name": HARBOR_PULL_SECRET}]:
-        errors.append("Harbor vulnerability exporter must reference harbor-pull exactly")
+    pull_credentials = {HARBOR_PULL_SECRET, DOCKERHUB_READER_NAME, ECR_READER, ECR_PULL}
     for resource in resources:
         if resource.get("kind") not in WORKLOADS or identity(resource)[1] != NAMESPACE:
             continue
@@ -282,7 +277,7 @@ def harbor_pull_secret_errors(resources):
             refs = [volume.get("secret", {}).get("secretName")]
             refs += [source.get("secret", {}).get("name")
                      for source in volume.get("projected", {}).get("sources", [])]
-            if protected := {HARBOR_PULL_SECRET, ECR_READER, ECR_PULL}.intersection(refs):
+            if protected := pull_credentials.intersection(refs):
                 errors.append(f"{label(identity(resource))} must not mount {', '.join(sorted(protected))}")
         containers = pod.get("containers", []) + pod.get("initContainers", [])
         containers += pod.get("ephemeralContainers", [])
@@ -290,7 +285,7 @@ def harbor_pull_secret_errors(resources):
             refs = [entry.get("secretRef", {}).get("name") for entry in container.get("envFrom", [])]
             refs += [entry.get("valueFrom", {}).get("secretKeyRef", {}).get("name")
                      for entry in container.get("env", [])]
-            if protected := {HARBOR_PULL_SECRET, ECR_READER, ECR_PULL}.intersection(refs):
+            if protected := pull_credentials.intersection(refs):
                 errors.append(f"{label(identity(resource))} must not expose {', '.join(sorted(protected))} as environment")
     return errors
 

@@ -737,7 +737,8 @@ Harbor owns private `homelab` custom images and the public upstream-only
 `mirror` project. Its in-cluster vulnerability collector exports aggregate
 completed-scan critical-CVE counts per project for Grafana; it is read-only,
 uses the existing file-mounted Harbor administrator credential, and emits no
-artifact, digest, or CVE labels.
+artifact, digest, or CVE labels. Its dedicated tokenless ServiceAccount pulls
+the pinned Python image through Harbor's Docker Hub proxy.
 Prometheus also watches collector freshness, the five expected project metric
 sets, persistent unscanned manifests, and Grafana rule-evaluation failures; see
 the [scan observability notes](../operations/harbor-oci.md#scan-observability).
