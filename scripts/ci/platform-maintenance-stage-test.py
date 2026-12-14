@@ -204,6 +204,35 @@ class PlatformStageTests(unittest.TestCase):
         self.assertNotIn("protectedTalosEndpoint", body)
         self.assertNotRegex(body + helper, r"kubectl\s+(apply|patch|delete|drain)|talosctl.*(reboot|apply-config)")
 
+    def test_pilot_route_receipt_requires_manual_current_enforcing_pilot(self):
+        check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check_pilot_config"]
+        chart = {"repoURL": "https://helm.cilium.io", "chart": "cilium", "targetRevision": "1.20.5",
+                 "helm": {"releaseName": "cilium", "valueFiles": [
+                     f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
+                     for name in ("migration", "homelab", "agentbox")]}}
+        values = {"repoURL": "https://github.com/Stuhlmuller/homelab.git", "ref": "values", "targetRevision": "main"}
+        app = {"spec": {"sources": [chart, values], "syncPolicy": {"automated": {"enabled": False}}},
+               "status": {"sync": {"status": "Synced", "revisions": ["1.20.5", SHA]},
+                          "operationState": {"phase": "Succeeded"}, "health": {"status": "Healthy"}}}
+        config = {"data": {"routing-mode": "native", "cni-chaining-mode": "generic-veth",
+                           "custom-cni-conf": "true", "enable-policy": "always",
+                           "cluster-pool-ipv4-cidr": "10.245.0.0/16", "cluster-pool-ipv4-mask-size": "24",
+                           "tunnel-port": "8473"}}
+        declared = json.loads(json.dumps([chart, values]))
+        check(app, config, SHA, declared)
+        with self.assertRaises(ValueError):
+            check(app, config, "b" * 40, declared)
+        with mock.patch.dict(chart, targetRevision="1.20.6"), mock.patch.dict(
+                app["status"]["sync"], revisions=["1.20.6", SHA]), self.assertRaises(ValueError):
+            check(app, config, SHA, declared)
+        for target, key, value in ((app["spec"]["syncPolicy"]["automated"], "enabled", True),
+                                   (app["status"]["health"], "status", "Degraded"),
+                                   (chart["helm"], "parameters", [{"name": "policyEnforcement", "value": "never"}]),
+                                   (config["data"], "enable-policy", "never"),
+                                   (config["data"], "routing-mode", "tunnel")):
+            with self.subTest(key=key), mock.patch.dict(target, {key: value}), self.assertRaises(ValueError):
+                check(app, config, SHA, declared)
+
     def test_live_pilot_route_requires_unique_exact_kernel_host_route_and_owner(self):
         api = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))
         inspect = api["pilot_routes"]
@@ -348,6 +377,20 @@ umask 077
 work="$1"
 GITHUB_SHA="$2"
 fixture_phase="$3"
+GITHUB_EVENT_PATH="$work/event.json"
+message='[cilium-preflight]'
+if [[ "$fixture_phase" == pilot-* ]]; then message="$message [acer-pilot]"; fi
+if [[ "$fixture_phase" == pilot-split ]]; then message=$'[acer-pilot]\\n[cilium-preflight]'; fi
+jq -n --arg msg "$message" --arg sha "$GITHUB_SHA" \
+  '{ref:"refs/heads/main",head_commit:{id:$sha,message:$msg}}' >"$GITHUB_EVENT_PATH"
+python3() {
+  [[ "$1" == -I && "$2" == scripts/cilium-route-preflight.py && "$3" == --pool &&
+     "$4" == 10.245.0.0/16 && "$5" == --inspect-acer-pilot && "$6" == --protected-reader &&
+     "$7" == "$work/talosconfig" ]] || return 99
+  echo private-output
+  echo private-error >&2
+  [[ "$fixture_phase" == pilot-matched ]]
+}
 stage=cilium-route-preflight
 GITHUB_RUN_ATTEMPT=1
 GITHUB_RUN_ID=123
@@ -363,7 +406,7 @@ kubectl() {
   case "$*" in
     *"get daemonset cilium"*)
       case "$fixture_phase" in
-        present) echo daemonset.apps/cilium;;
+        present|pilot-matched|pilot-drift|pilot-split) echo daemonset.apps/cilium;;
         dns) echo 'lookup sensitive-fixture: no such host' >&2; return 49;;
       esac
       return 0;;
@@ -377,6 +420,10 @@ kubectl() {
         for case, phase, status, detail in (
                 ("transport-inputs", "transport-inputs", 1, ""),
                 ("present", "cilium-daemonset-check", 1, "daemonset-present\n"),
+                ("pilot-split", "cilium-daemonset-check", 1, ""),
+                ("pilot-absent", "cilium-daemonset-check", 1, ""),
+                ("pilot-matched", "pilot-route-check", 0, "verified-scoped-acer-pilot\n"),
+                ("pilot-drift", "pilot-route-check", 1, "pilot-verification-failed\n"),
                 ("dns", "cilium-daemonset-check", 49, "dns\n"),
                 ("kubernetes-node-inventory", "kubernetes-node-inventory", 49, "unclassified\n"),
                 ("kubernetes-service-cidr-inventory", "kubernetes-service-cidr-inventory", 49, "unclassified\n")):

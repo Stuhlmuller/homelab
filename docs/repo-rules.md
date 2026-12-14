@@ -117,12 +117,22 @@ internal Cilium address and assigned /24. A second overlap anywhere, a
 missing route or different ownership stops the inspection. Preserve route
 snapshots privately if diagnosing a mismatch.
 
-This read-only result does not replace a protected receipt or qualify
-the overlay. Keep migration on hold until the protected check supports
-the installed pilot and the operator verifies LAN and tailnet routing,
-UDP 8473, workspace recovery, policy holds and a reversible node change.
+For a protected check of the installed pilot, include both
+`[cilium-preflight]` and `[acer-pilot]` in the reviewed squash subject.
+The existing production job reads the push event for that SHA. It requires
+the installed agent, manual Argo sync, healthy current-main comparison,
+the pilot values in order and native routing with policy always enabled.
+The same temporary reader and authenticated control-plane endpoint cover
+all four Talos nodes. Expect phase `pilot-route-check`, exit zero,
+`verified: true` and detail `verified-scoped-acer-pilot` in the private
+receipt. A mismatch stops the check. Diagnose locally before retrying.
+Never use the initial mode to qualify an installed pilot or vice versa.
 
-For initial installation, the operator requests a preflight on a reviewed Cilium
+The local result cannot replace the protected receipt. Neither check alone
+qualifies the overlay. Verify LAN and tailnet routing, UDP 8473, workspace
+recovery, policy holds and a reversible node change before proceeding.
+
+For either mode, the operator requests a preflight on a reviewed Cilium
 merge as described in the [migration runbook](../clusters/homelab/platform/cilium/README.md#protected-route-preflight).
 After merging, from the clean merged revision on the trusted LAN, issue the
 one-hour `os:reader` certificate before the production job starts. The
