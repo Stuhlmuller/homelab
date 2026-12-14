@@ -94,8 +94,22 @@ class Routes(unittest.TestCase):
         backup = by_name["mastodon-initial-backup-v1"]
         verify = by_name["mastodon-restore-verification-v3"]
         scheduled = by_name["mastodon-restore-verification"]
-        self.assertNotIn("kubernetes.io/hostname", verify["spec"]["template"]["spec"].get("nodeSelector", {}))
         self.assertEqual(verify["spec"], scheduled["spec"]["jobTemplate"]["spec"])
+        verify_template = verify["spec"]["template"]
+        verify_pod = verify_template["spec"]
+        backup_pod = backup["spec"]["template"]["spec"]
+        self.assertEqual(backup_pod["nodeSelector"], {"kubernetes.io/hostname": "zimaboard-1"})
+        self.assertEqual(verify_pod["nodeSelector"], {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"})
+        batch_label = "homelab.stuhlmuller.dev/batch"
+        self.assertEqual(verify_template["metadata"]["labels"][batch_label], "exclusive")
+        self.assertEqual(verify_pod["affinity"]["podAntiAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"], [{
+            "topologyKey": "kubernetes.io/hostname",
+            "namespaceSelector": {},
+            "labelSelector": {"matchLabels": {batch_label: "exclusive"}},
+        }])
+        backup_image = backup_pod["containers"][0]["image"]
+        self.assertTrue(backup_image.startswith("harbor.stinkyboi.com/mirror/docker.io/library/postgres:"))
+        self.assertEqual(verify_pod["containers"][0]["image"], backup_image)
         self.assertEqual(scheduled["spec"]["schedule"], "35 3 * * *")
         self.assertEqual(scheduled["spec"]["timeZone"], "America/Los_Angeles")
         self.assertFalse(scheduled["spec"]["suspend"])

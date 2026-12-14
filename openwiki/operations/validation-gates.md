@@ -2496,8 +2496,9 @@ The [scheduled verifier](../../clusters/homelab/apps/mastodon/restore-verificati
 runs at 03:35 America/Los_Angeles after the backup execution window. Kustomize
 copies that same isolated template into `mastodon-restore-verification-v3` for
 immediate verification. The route/recovery fixtures check template equality,
-schedule, read-only backup access, disabled API-token mounting, and absence of
-production database or credential mounts. The verifier checks the dump checksum,
+schedule, exclusive batch placement, use of the backup's Harbor image, read-only
+backup access, disabled API-token mounting, and absence of production database
+or credential mounts. The verifier checks the dump checksum,
 restored schema, owner and media catalog; failures cannot report success.
 
 The protected Terragrunt live plan runs the [database release

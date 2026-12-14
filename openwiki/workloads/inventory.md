@@ -860,11 +860,14 @@ is declared at 03:35 America/Los_Angeles after the nightly backup window.
 Web, streaming and Sidekiq are scaled to zero during recovery. Resume them
 through a reviewed replica change after recovery.
 Kustomize copies its template into `mastodon-restore-verification-v3` for
-immediate first verification. The scheduler can place the verifier on any node
-with room for its 100m CPU and 128 MiB memory requests. Both paths restore a checksum-verified dump into
-disposable storage with a read-only backup mount and no production database
-claim or credentials. This is declared automation, not a fresh live recovery
-receipt. Its database checks do not establish media-file or stable-key recovery.
+immediate first verification. Both verifiers select `batch-memory=6gi-plus`
+and share the exclusive batch slot on each eligible node. They use the backup
+Job's PostgreSQL digest from Harbor through the existing
+[Talos mirror reader](../../docs/harbor-image-mirroring.md#mirror-reader-prerequisite).
+Verify a pull from each eligible node before rollout. Both paths restore a
+checksum-verified dump into disposable storage with a read-only backup mount
+and no production database claim or credentials. Verify media files and stable
+keys separately from this database restore.
 
 For an approved database rehearsal while all three clients are stopped and
 Argo sync is idle and manual, the [paused restore

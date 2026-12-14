@@ -6,6 +6,7 @@ metadata:
   labels:
     app.kubernetes.io/name: mastodon-restore-verification
     app.kubernetes.io/part-of: mastodon
+    homelab.stuhlmuller.dev/batch: exclusive
   annotations:
     argocd.argoproj.io/sync-wave: '4'
 # Keep raw security defaults for scanners; Kustomize copies the full scheduled template.
