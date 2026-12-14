@@ -193,6 +193,13 @@ stays pinned to `zimaboard-0`. Its 800 MiB restore verifier selects
 `batch-memory=6gi-plus`. Both CronJobs join the exclusive group, so their Pods
 cannot share a host with each other or another exclusive batch workload.
 
+Bazarr's [nightly backup](../../clusters/homelab/apps/bazarr/backup-cronjob.yaml)
+and [PostSync backup](../../clusters/homelab/apps/bazarr/backup-job.yaml) also
+join the group. Both remain pinned to `zimaboard-0`, where the local config
+claim is bound. Their existing schedule and deadlines stay unchanged; the
+required hostname anti-affinity serializes them with other group Pods on that
+node.
+
 The [Descheduler release check](../../scripts/ci/descheduler-release-check.py)
 reserves the largest request and largest limit of mutually exclusive jobs
 on each eligible node. It checks the actual Pod and Job as well as the next
