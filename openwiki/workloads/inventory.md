@@ -861,9 +861,13 @@ Preserve the database, media and stable encryption/signing keys during rollback.
 
 The [isolated verifier](../../clusters/homelab/apps/mastodon/restore-verification-cronjob.yaml)
 is declared at 03:35 America/Los_Angeles after the nightly backup window.
+The dump and restore use separate tokenless accounts, `mastodon-dump` and
+`mastodon-restore`. Both use Unix sockets. Their Pod labels select a deny-all
+policy and exclude them from the namespace-wide datastore policy. Check
+enforcement separately on a policy-capable CNI.
 Web, streaming and Sidekiq are scaled to zero during recovery. Resume them
 through a reviewed replica change after recovery.
-Kustomize copies its template into `mastodon-restore-verification-v3` for
+Kustomize copies its template into `mastodon-restore-verification-v4` for
 immediate first verification. Both verifiers select `batch-memory=6gi-plus`
 and share the exclusive batch slot on each eligible node. They use the backup
 Job's PostgreSQL digest from Harbor through the existing

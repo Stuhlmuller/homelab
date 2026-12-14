@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the scheduled PostgreSQL archive producer using temporary files."""
+"""Exercise both scheduled PostgreSQL archive producers using temporary files."""
 
 import hashlib
 import json
@@ -18,6 +18,7 @@ LANES = {
         "globals.sql", "sonarr-main.dump", "sonarr-log.dump", "radarr-main.dump",
         "radarr-log.dump", "prowlarr-main.dump", "prowlarr-log.dump",
     }),
+    "mastodon": ("database", {"mastodon.dump"}),
 }
 
 
@@ -86,7 +87,7 @@ os.execv({sha256sum!r}, [{sha256sum!r}, *sys.argv[1:]])
     def snapshot(directory):
         return {path.name: path.read_bytes() for path in directory.iterdir()}
 
-    def run_backup(self, *, corrupt=False, payload="synthetic custom dump"):
+    def run_backup(self, *, corrupt=False, payload="synthetic custom dump", initial=False):
         manifest = ROOT / f"clusters/homelab/apps/{self.application}/backup-cronjob.yaml"
         query = """
             select(.kind == "CronJob")
@@ -97,12 +98,18 @@ os.execv({sha256sum!r}, [{sha256sum!r}, *sys.argv[1:]])
         command = json.loads(subprocess.check_output([
             "yq", "-o=json", query, str(manifest),
         ], text=True))
-        shell, option, script = command
+        if initial:
+            rendered = subprocess.check_output(["kubectl", "kustomize", str(manifest.parent)])
+            command = json.loads(subprocess.check_output([
+                "yq", "-o=json", 'select(.kind == "Job" and .metadata.name == "mastodon-initial-backup-v2")'
+                ' | .spec.template.spec.containers[0].command', "-",
+            ], input=rendered))
+        shell, option, script, *arguments = command
         script = script.replace("/run/secrets/media-postgres/POSTGRES_PASSWORD", str(self.password))
         for mount in ("backup", "work"):
             script = script.replace(f"/{mount}/", f"{self.root / mount}/")
         return subprocess.run(
-            [shell, option, script], cwd=self.root, text=True, capture_output=True, timeout=15,
+            [shell, option, script, *arguments], cwd=self.root, text=True, capture_output=True, timeout=15,
             env={"PATH": str(self.bin) + os.pathsep + os.environ["PATH"], "LC_ALL": "C",
                  "SYNTHETIC_DUMP": payload, "INJECT_CHECKSUM_FAILURE": str(int(corrupt))},
         )
@@ -143,7 +150,10 @@ class BackupPublicationTest(unittest.TestCase):
                 checked, = archive.trace.read_text().splitlines()
                 self.assertTrue(checked.startswith("."))
                 staged = archive.archives / checked
-                self.assertEqual(staged.stat().st_mode & 0o777, 0o700)
+                retains_stage = application == "media-postgres"
+                self.assertEqual(staged.is_dir(), retains_stage)
+                if retains_stage:
+                    self.assertEqual(staged.stat().st_mode & 0o777, 0o700)
                 self.assertEqual(archive.snapshot(archive.existing), archive.previous)
                 self.assertTrue(archive.expired.exists())
                 self.assertFalse((archive.root / "work/pgpass").exists())
@@ -151,8 +161,19 @@ class BackupPublicationTest(unittest.TestCase):
                 result = archive.run_backup()
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assert_published(archive)
-                self.assertTrue(staged.is_dir())
+                self.assertEqual(staged.is_dir(), retains_stage)
                 self.assertFalse(archive.expired.exists())
+
+    def test_initial_mastodon_backup_never_prunes(self):
+        archive = self.workspace("mastodon", *LANES["mastodon"])
+        expired = archive.snapshot(archive.expired)
+        self.assertNotEqual(archive.run_backup(initial=True, corrupt=True).returncode, 0)
+        self.assertFalse(archive.final.exists())
+        self.assertEqual(archive.snapshot(archive.expired), expired)
+        result = archive.run_backup(initial=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_published(archive)
+        self.assertEqual(archive.snapshot(archive.expired), expired)
 
     def test_existing_final_timestamp_cannot_be_replaced_or_receive_nested_staging(self):
         for application, (directory, members) in LANES.items():
@@ -213,6 +234,31 @@ class BackupPublicationTest(unittest.TestCase):
         self.assertEqual(file.read_text(), "not a staging directory")
         self.assert_published(archive)
 
+    def test_mastodon_failure_removes_only_its_own_staging(self):
+        archive = self.workspace("mastodon", *LANES["mastodon"])
+        existing_stages = [
+            archive.archives / ".20261201T110000Z.partial",
+            archive.archives / ".20261201T110001Z.partial.A1b2C3d4",
+            archive.archives / ".operator.partial",
+        ]
+        old = time.time() - 3 * 86400
+        for path in existing_stages:
+            path.mkdir()
+            (path / "member").write_text("earlier stage")
+            os.utime(path, (old, old))
+
+        result = archive.run_backup(corrupt=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(archive.final.exists())
+        self.assertTrue(archive.expired.exists())
+        checked, = archive.trace.read_text().splitlines()
+        self.assertFalse((archive.archives / checked).exists())
+        result = archive.run_backup()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for path in existing_stages:
+            self.assertEqual((path / "member").read_text(), "earlier stage")
+        self.assert_published(archive)
+        self.assertFalse(archive.expired.exists())
 
 
 if __name__ == "__main__":

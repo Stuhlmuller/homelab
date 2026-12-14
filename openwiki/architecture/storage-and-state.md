@@ -359,9 +359,13 @@ before loading it.
 
 [Mastodon's database backup](../../clusters/homelab/apps/mastodon/backup-cronjob.yaml)
 uses the same publication order and removes only its own staging directory when
-the script exits. Its existing completed-backup retention still applies. The next
-approved Application sync creates a new one-time initial backup Job from that
-template.
+the script exits. Only the nightly schedule expires completed backups.
+Kustomize sets the shell command name for the first Job so a sync can
+verify a fresh archive without pruning prior copies. Keep both schedules
+enabled and the three clients stopped. Before replacing the completed Jobs,
+check backup freshness, free space, NAS health and database readiness.
+Run the initial backup before the isolated restore. Verify both completions
+before pruning old Job records. Preserve every source volume and backup.
 
 The `media-postgres-restore-verification` CronJob restores today's six
 logical dumps from the read-only backup claim into a private directory on
