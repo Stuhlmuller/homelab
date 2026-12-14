@@ -147,8 +147,8 @@ class PeerTests(unittest.TestCase):
         resources = json.loads(subprocess.check_output(
             ["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
         by_type_name = {(item["kind"], item["metadata"]["name"]): item for item in resources}
-        self.assertFalse(any(item["apiVersion"].startswith("rbac.authorization.k8s.io/")
-                             for item in resources))
+        api_groups = {item["apiVersion"].partition("/")[0] for item in resources}
+        self.assertNotIn("rbac.authorization.k8s.io", api_groups)
         for kind, name in (("CronJob", "radarr-config-backup"), ("Job", "media-movies-directories")):
             with self.subTest(kind=kind, name=name):
                 account = by_type_name["ServiceAccount", name]
