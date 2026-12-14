@@ -263,6 +263,13 @@ to the in-cluster gateway; none grants direct provider access. Do not read,
 copy or place any of these values in Git, workflow exports or application
 configuration.
 
+The [AgentBox pilot](agentbox-pilot.md#opencode-through-litellm) uses a native
+LiteLLM virtual key issued to the operator's sandbox. Its client copy lives
+in the private OpenCode home on the pilot claim. It has no SSM import or
+direct provider access. Block the key in LiteLLM to revoke it, including
+after a workspace restore. Reissue through the native API and replace the
+private file before testing the new caller.
+
 The operator `litellm-bedrock` Terragrunt unit generates
 `/homelab/litellm/bedrock-credentials` as a SecureString. External Secrets
 projects it to `ai/litellm-bedrock`. Only LiteLLM mounts the file, and its AWS

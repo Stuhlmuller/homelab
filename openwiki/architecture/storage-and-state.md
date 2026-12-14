@@ -75,6 +75,9 @@ The reconciliation Job reads the Arr API keys from the read-only `active`
 subdirectories of their QNAP config claims.
 Verify actual Arr integrations and a verified SQLite snapshot beyond Job exit
 status; a successful Job with empty logs is insufficient.
+The nightly 05:56 backup and PostSync backup share the exclusive-batch
+component. Both stay pinned to `zimaboard-0` because the source config claim is
+node-local; their Pods wait when another enrolled exclusive job uses that host.
 
 The retained [Maintainerr QNAP config claim](../../clusters/homelab/apps/maintainerr/qnap-storage.yaml)
 stages an empty destination while the app and backup jobs keep using the local
@@ -375,6 +378,13 @@ name in the `media` namespace. If kubelet reports a missing script ConfigMap,
 the restore container has not started. Check the rendered volume reference
 before diagnosing the backup or QNAP mount.
 
+The [future writer claim](../../clusters/homelab/apps/media-postgres/qnap-writer-nfs41-storage.yaml)
+uses a separate retained NFSv4.1 directory. Both the application and recovery
+overlays leave it unmounted. The active writer stays on `acer` until a fresh
+isolated restore, NAS capacity and durability checks, client and writer fencing,
+data verification and rollback tests pass. Preserve the local volume for
+rollback after the cutover.
+
 Keep the backup claim mounted read-only during rehearsal. Verify startup and
 logical restore as UID/GID 65534 on the isolated NFSv4.1 claim, then measure write and
 checkpoint latency under representative traffic before fencing the active
@@ -440,7 +450,9 @@ Its [bootstrap](../../clusters/homelab/apps/cleanuparr/bootstrap.py) enforces
 dry-run before enabling hourly public stalled-download observation. It mounts
 no media directories and leaves download/orphan cleanup disabled. Initial and
 daily backups use SQLite online snapshots, preserve account and data-protection
-files, and retain 14 days of archives on NFS. This is source intent; the
+files, and retain 14 days of archives on NFS. The initial PostSync and 05:22
+Pacific daily jobs join the shared exclusive-batch component; the daily slot
+starts seven minutes after Bazarr's 30-minute 04:45 backup window. This is source intent; the
 [runbook](../../clusters/homelab/apps/cleanuparr/README.md) defines live acceptance
 and recovery. A shared media mount/hardlink migration remains separate work.
 
@@ -1006,6 +1018,30 @@ places its PostgreSQL writer on `harbor-postgres-qnap`, with the QNAP guest
 identity and worker-only placement. The original local claim on Acer is
 retained for recovery. Registry blobs and logical backups use separate
 retained NFS claims. These claims share the QNAP failure domain.
+
+The recurring logical-backup and scan-backfill CronJobs select nodes labeled
+`homelab.stuhlmuller.dev/batch-memory=6gi-plus` and use the shared
+[exclusive-batch component](../../clusters/homelab/components/exclusive-batch/kustomization.yaml).
+Their Pods cannot share a hostname with another participating batch job, even
+across namespaces. This narrows scheduling to eligible nodes and can leave a
+job pending during node loss or when all eligible nodes run exclusive work.
+Check node eligibility and each CronJob's last successful run after scheduling
+or node-maintenance changes; preserve the existing backup deadline and report
+missed runs rather than weakening the placement guards. After reconciliation,
+check eligible nodes and both rendered templates:
+
+```sh
+kubectl get nodes -l homelab.stuhlmuller.dev/batch-memory=6gi-plus -o wide
+kubectl get cronjobs -n harbor harbor-postgres-backup harbor-scan-backfill -o yaml
+```
+
+After their next schedules, verify completed Jobs and Pod nodes:
+
+```sh
+kubectl get jobs,pods -n harbor -l homelab.stuhlmuller.dev/batch=exclusive -o wide
+```
+
+A pending or failed job needs investigation before the next run.
 
 Before switching an existing installation, fence registry writers and drain
 their jobs. Verify a fresh logical backup, stop the source writer cleanly,

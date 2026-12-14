@@ -179,6 +179,13 @@ This keeps the 4 GiB updater and participating backups from running on that
 host together. Check pending Pods and the hourly completion alert because
 waiting for the slot consumes part of the 40-minute Job deadline.
 
+Bazarr's [nightly backup](../../clusters/homelab/apps/bazarr/backup-cronjob.yaml)
+and [PostSync backup](../../clusters/homelab/apps/bazarr/backup-job.yaml) also
+join the group. Both remain pinned to `zimaboard-0`, where the local config
+claim is bound. Their existing schedule and deadlines stay unchanged. The
+required hostname anti-affinity serializes them with other group Pods on that
+node.
+
 Fleet labels both the [nightly CronJob](../../clusters/homelab/apps/fleet/backup-cronjob.yaml)
 and the [PostSync Job](../../clusters/homelab/apps/fleet/backup-job.yaml).
 The same rule keeps both off nodes already running a participating batch Pod.
@@ -201,6 +208,12 @@ cannot share a host with each other or another exclusive batch workload.
 The [Sonarr config backup](../../clusters/homelab/apps/sonarr/backup-cronjob.yaml)
 also joins the group and selects `batch-memory=6gi-plus`. This applies only to
 the portable backup job. The Sonarr application keeps its existing placement.
+
+CleanUpArr's [initial PostSync backup](../../clusters/homelab/apps/cleanuparr/backup-job.yaml)
+and [daily backup](../../clusters/homelab/apps/cleanuparr/backup-cronjob.yaml)
+also join the group and remain pinned to `zimaboard-0`. The daily run is at
+05:22 Pacific, seven minutes after Bazarr's 04:45 start plus its 30-minute
+deadline. This preserves a short buffer without changing either job's deadline.
 
 The [Descheduler release check](../../scripts/ci/descheduler-release-check.py)
 reserves the largest request and largest limit of mutually exclusive jobs
@@ -448,6 +461,13 @@ caps direct StatefulSet writes and scale requests at one replica.
 the supervisor, provisioner, Cilium agent and operator. Traffic tests still
 verify isolation separately. Track live acceptance in
 [#2451](https://github.com/Stuhlmuller/homelab/issues/2451).
+
+The [inference endpoint](../../clusters/homelab/apps/agentbox-foundation/acer/inference.yaml)
+is a second AgentBox-specific Cilium endpoint on acer, in `ai`. Cilium
+groups the Flannel LiteLLM Pod with unmanaged workloads. Only the trusted
+proxy can reach that group on the ambient transport. Its fixed upstream
+and path limit the pilot to chat completions. Istio checks the service
+account and port at each hop.
 
 The [acer StatefulSet](../../clusters/homelab/apps/agentbox-foundation/acer/box.yaml)
 enables DNS capture only for its own Pod. In the live pilot, ztunnel sent

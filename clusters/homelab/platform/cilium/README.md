@@ -181,10 +181,13 @@ both installers restart.
 ## Rollout checkpoints
 
 1. Run the disposable [Cilium coexistence trial](../../../../scripts/ci/cilium-migration-check.py)
-   for Flannel, thick Multus, and Cilium. It verifies cross-overlay Pod and
+   for Flannel, thick Multus, Istio ambient and Cilium. It verifies cross-overlay Pod and
    Service connectivity, DNS, and the interface and IP of a synthetic Multus
-   secondary attachment. It repeats the attachment and connectivity checks
-   after restoring Flannel as the primary network.
+   secondary attachment. On the migrated worker and again after rollback,
+   a fresh ambient Pod must accept all three clients before policy. Require
+   inbound ztunnel policy rejections for plaintext under strict mTLS and
+   for an unlisted identity under the workload allowlist. Verify the allowed
+   identity and reverse DNS-backed Service path still work.
 2. Publish and admit the exact chart images through the Harbor image pipeline.
    Register the suspended Application through GitOps, then implement the protected
    node-by-node cutover and rollback. Include eviction feasibility and retain
@@ -197,8 +200,8 @@ both installers restart.
    cluster, qualify Multus primary delegation, Istio ambient enrollment, and
    any approved secondary attachments in a trial that reflects production.
    Rehearse rollback and verify Pod, Service, and DNS connectivity on the
-   restored network. The disposable coexistence trial covers the Flannel and
-   Multus portion of this qualification.
+   restored network. The disposable trial uses a bridge fixture. Verify the
+   real secondary interfaces and Talos host CNI state separately.
 
 3. Inventory effective egress and install explicit workload grants for DNS,
    API access, internal peers and approved external destinations. Verify

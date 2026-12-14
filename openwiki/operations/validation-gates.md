@@ -628,6 +628,10 @@ Verify public callback admin and root denial off mesh. Require fresh signed
 delivery for the affected enabled GitHub callbacks under their
 [acceptance gates](../../docs/networking-tailnet-ingress.md#policy-bot-webhook-callback),
 including the separate activation gate for n8n's signed replacement.
+The network peer gate also checks Policy Bot's dedicated tokenless identity,
+exact gateway/Traefik principal grants on TCP 8080, strict mTLS, and negative
+cases for default identity, widened source/port, and permissive mTLS. A local
+render pass does not replace the fresh signed-delivery rollout gate.
 
 Verify affected protected CI workflows through the [Tailscale Kubernetes API
 proxy](../../docs/ci-cd.md#kubernetes-ci-access). Check scoped OIDC identity,
@@ -700,6 +704,13 @@ TCP/UDP port 53 peers to select only `kube-system` Pods labeled
 CoreDNS Deployment Pod selector contain exactly that label. These source checks
 do not qualify DNS traffic on the isolated enforcement canary.
 
+The [Cilium migration trial](../../scripts/ci/cilium-migration-check.py)
+tests ambient traffic across Flannel and Cilium in disposable Kind, then
+repeats the checks after worker rollback. Require the Multus attachment,
+positive probes, and destination ztunnel rejections for plaintext and an
+unlisted identity. The [cutover runbook](../../clusters/homelab/platform/cilium/README.md)
+covers live route, capacity and secondary network checks.
+
 The read-only [NetworkPolicy inventory](../../scripts/network-policy-inventory.py)
 compares normalized ingress and egress rules with rendered source and hashes
 both directions for private review. `--fail-on-findings` flags live-only,
@@ -752,9 +763,10 @@ approve a worker rollout.
 The `image-policy` job in the same workflow runs a disposable Kind admission
 check. It verifies that the shipped `Warn, Audit` binding admits public images
 with warnings across regular, init, and ephemeral containers, then separately
-tests the checked-in `Deny, Audit` binding for `nofx`, `sure`, and
-`home-assistant`. That scoped test covers Pod create, init containers, updates,
-and ephemeral containers, plus a non-Pod resource and an unselected namespace.
+tests the checked-in `Deny, Audit` binding for `home-assistant`, `immich`,
+`nofx`, and `sure`. That scoped test covers Pod create, init containers, updates,
+and ephemeral containers, plus a non-Pod resource in every selected namespace
+and an unselected namespace.
 It finally tests an isolated temporary full-cluster `Deny` binding; that binding
 is fixture only. Live audit inventory and authenticated Harbor/node-pull proof
 remain required before expanding production enforcement.
@@ -2043,7 +2055,9 @@ The static gate also renders the NOFX workload and runs
 against the effective working directory and most-specific mount, preserving
 the existing SQLite path and claim while requiring an absolute executable and
 read-only image root. A running health endpoint does not test these writes;
-live acceptance additionally requires a short simulated Backtest Lab run.
+it also rejects a default frontend identity, broad Istio ports, missing strict
+mTLS, or lost Uptime Kuma grants. A running health endpoint does not test these
+writes; live acceptance additionally requires a short simulated Backtest Lab run.
 
 Changes under `builds/nofx` also require `bash builds/nofx/test.sh` and
 `bash builds/nofx/build.sh` on a Linux Docker host. The tests exercise the actual
@@ -2652,6 +2666,14 @@ intermittently failed Kubernetes OpenAPI discovery through the CI API proxy
 (connection resets and deadlines across different units). This reduces discovery
 pressure while preserving every selected unit, plan policy, and failure status.
 AzureAD planning retains its separate concurrency limit.
+
+### AgentBox inference
+
+Run `python3 -I scripts/ci/agentbox-foundation-test.py` in the development
+shell and the gateway tests in the validation workflow. The
+[live check](../../docs/agentbox-pilot.md#opencode-through-litellm)
+requires a real client generation, matching Langfuse attribution and denied
+private traffic. The proxy must reject non-chat requests.
 
 ### AgentBox Kata pilot
 

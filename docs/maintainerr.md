@@ -57,13 +57,17 @@ The upstream entrypoint stages the UI into this writable directory; the rest of
 the container filesystem is read-only. SQLite settings, rule state and stored
 integration credentials reside in `maintainerr.sqlite`.
 
-An initial PostSync backup and daily 05:10 America/Los_Angeles CronJob use
+An initial PostSync backup and daily 05:56 America/Los_Angeles CronJob use
 `better-sqlite3`'s online backup API, verify `PRAGMA integrity_check`, and atomically
 publish a private SQLite snapshot to `maintainerr-config-backups` on QNAP NFS.
 Only this application's snapshots older than 14 days are pruned. The upstream
 HTTP database-download endpoint streams a changing database file, so this backup
 path deliberately uses the online SQLite API instead. A QNAP backup is not by
 itself an off-site copy; the separate Restic workflow owns off-site protection.
+Both backup jobs join the shared exclusive-batch group and remain pinned to
+`zimaboard-0` because the source config claim is local to that node. The nightly
+schedule follows the Bazarr and CleanUpArr backup windows; an active exclusive
+pod on the same host can delay either backup within its existing deadline.
 
 To restore, stop the writer through reviewed GitOps, retain the damaged state,
 verify the selected snapshot with `PRAGMA integrity_check`, and restore it as
