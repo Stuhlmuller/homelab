@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
 """Exercise fail-closed bootstrap ordering, idempotency, and restorable backups."""
+from functools import partial
 import importlib.util
 import json
+import os
 from pathlib import Path
 import sqlite3
 import subprocess
+import sys
 import tarfile
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
-spec = importlib.util.spec_from_file_location('cleanuparr_bootstrap', ROOT / 'clusters/homelab/apps/cleanuparr/bootstrap.py')
+APP = ROOT / 'clusters/homelab/apps/cleanuparr'
+spec = importlib.util.spec_from_file_location('cleanuparr_bootstrap', APP / 'bootstrap.py')
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
@@ -260,7 +265,7 @@ class BootstrapTests(unittest.TestCase):
             for file in self.root.glob('sample.db-*'):
                 file.unlink()
 
-    def test_backup_restores_databases_and_credentials(self):
+    def make_backup_config(self):
         config = self.root / 'config'
         config.mkdir()
         for name in ('cleanuparr.db', 'events.db', 'users.db'):
@@ -272,6 +277,10 @@ class BootstrapTests(unittest.TestCase):
         (config / 'bootstrap-admin.json').write_text(json.dumps({'password': 'private'}))
         (config / 'DataProtection-Keys').mkdir()
         (config / 'DataProtection-Keys/key.xml').write_text('private-key')
+        return config
+
+    def test_backup_restores_databases_and_credentials(self):
+        config = self.make_backup_config()
         destination = self.root / 'backup'
         module.backup(config, destination)
         archive = next(destination.glob('*.tar.gz'))
@@ -284,10 +293,80 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(db.execute('SELECT value FROM sample').fetchone(), ('cleanuparr.db',))
         db.close()
 
+    def test_backup_cli_prunes_only_on_schedule(self):
+        config = self.make_backup_config()
+        destination = self.root / 'backup'
+        destination.mkdir()
+        expired = destination / '20000101T000000Z.tar.gz'
+        recent = destination / '20000102T000000Z.tar.gz'
+        now = time.time()
+        for path, age in ((expired, 15 * 86400), (recent, 13 * 86400)):
+            path.touch()
+            os.utime(path, (now - age, now - age))
+
+        backup = partial(module.backup, config, destination)
+        for command, stamp in (('initial-backup', '20200101T000000Z'), ('backup', '20200102T000000Z')):
+            with self.subTest(command=command), patch.object(sys, 'argv', ['bootstrap.py', command]), \
+                    patch.object(module, 'backup', side_effect=backup), \
+                    patch.object(module.time, 'strftime', return_value=stamp):
+                module.main()
+                self.assertTrue(tarfile.is_tarfile(destination / (stamp + '.tar.gz')))
+                self.assertTrue(recent.exists())
+                self.assertEqual(expired.exists(), command == 'initial-backup')
+
+    def test_initial_backup_preserves_existing_archive_on_timestamp_collision(self):
+        config = self.make_backup_config()
+        destination = self.root / 'backup'
+        destination.mkdir()
+        stamp = '20200101T000000Z'
+        archive = destination / (stamp + '.tar.gz')
+        archive.write_bytes(b'existing archive')
+        with patch.object(module.time, 'strftime', return_value=stamp):
+            with self.assertRaisesRegex(RuntimeError, 'Initial backup archive already exists'):
+                module.backup(config, destination, prune=False)
+        self.assertEqual(archive.read_bytes(), b'existing archive')
+        self.assertEqual(list(destination.iterdir()), [archive])
+
 
 class ManifestTests(unittest.TestCase):
+    def test_backup_job_identities_and_deny_policy(self):
+        rendered = subprocess.check_output(['kubectl', 'kustomize', str(APP)], timeout=20)
+        resources = json.loads(subprocess.check_output(
+            ['yq', 'ea', '-o=json', '[.]', '-'], input=rendered, timeout=10,
+        ))
+        by_name = {(resource['kind'], resource['metadata']['name']): resource for resource in resources}
+        cron_name = 'cleanuparr-config-backup'
+        hook_name = 'cleanuparr-initial-backup'
+        cron = by_name[('CronJob', cron_name)]
+        hook = by_name[('Job', hook_name)]
+        policy = by_name[('NetworkPolicy', cron_name)]
+        self.assertEqual(policy['metadata']['namespace'], 'media')
+        self.assertEqual(policy['spec'], {
+            'podSelector': {'matchLabels': {'app.kubernetes.io/name': cron_name}},
+            'policyTypes': ['Ingress', 'Egress'],
+        })
+        self.assertEqual({name for kind, name in by_name if kind == 'ServiceAccount'}, {cron_name, hook_name})
+        self.assertTrue({'Role', 'RoleBinding', 'ClusterRole', 'ClusterRoleBinding'}
+                        .isdisjoint(kind for kind, _ in by_name))
+
+        for workload, template, command in (
+            (cron, cron['spec']['jobTemplate']['spec']['template'], 'backup'),
+            (hook, hook['spec']['template'], 'initial-backup'),
+        ):
+            name = workload['metadata']['name']
+            with self.subTest(workload=name):
+                account = by_name[('ServiceAccount', name)]
+                self.assertEqual(account['metadata']['namespace'], 'media')
+                self.assertEqual(account['metadata']['annotations']['argocd.argoproj.io/sync-wave'], '-2')
+                self.assertIs(account['automountServiceAccountToken'], False)
+                self.assertEqual(template['spec']['serviceAccountName'], name)
+                self.assertIs(template['spec']['automountServiceAccountToken'], False)
+                self.assertEqual(template['metadata']['labels']['app.kubernetes.io/name'], cron_name)
+                self.assertEqual(template['spec']['containers'][0]['command'],
+                                 ['/usr/bin/python3', '/bootstrap/bootstrap.py', command])
+
     def test_run_as_and_volume_boundaries(self):
-        manifest = ROOT / 'clusters/homelab/apps/cleanuparr/reconcile-job.yaml'
+        manifest = APP / 'reconcile-job.yaml'
         job = json.loads(subprocess.check_output(['yq', '-o=json', '.', str(manifest)], timeout=10))
         pod = job['spec']['template']['spec']
         self.assertFalse(pod['automountServiceAccountToken'])
