@@ -320,7 +320,9 @@ validation. The shared CoreDNS rewrite for Harbor remains.
 The private DNS readiness checker accepts AFFiNE HTTP 500, 502, or 503 and
 legacy OpenClaw HTTP 500 or 502 only when each reviewed declaration and live
 Deployment specifies zero replicas and no live replicas remain. OpenClaw also
-requires no EndpointSlice endpoints. Other application 5xx responses fail.
+requires no EndpointSlice endpoints. The [routine route check](../../docs/networking-tailnet-ingress.md#routine-route-verification)
+also distinguishes verified capacity pauses from backend failures. DNS
+retirement checks do not allow the capacity exception.
 These exceptions check routing, not runtime health. Deployed Traefik routes and
 TLS must match the reviewed checkout.
 The [readiness check](../../scripts/tailscale-private-dns-check.py) filters
