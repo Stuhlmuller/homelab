@@ -41,27 +41,73 @@ class PhotonRuntimeTests(unittest.TestCase):
         self.assertNotRegex(installer, r"--(?:no(?:cli)?gpgcheck|skip(?:signature|digest))\b")
 
 
-class BootstrapPublicationTests(unittest.TestCase):
-    def test_rejects_unreviewed_source_before_configuring_the_registry(self):
-        script = ROOT / "builds/harbor-core/publish-bootstrap.sh"
-        with tempfile.TemporaryDirectory() as directory:
-            scratch = Path(directory)
-            inspected = scratch / "inspected"
-            escaped = scratch / "escaped"
-            git = scratch / "git"
-            git.write_text('#!/bin/sh\ntouch "$INSPECTED"\nprintf "%s\\n" "$FAKE_HEAD"\n')
-            git.chmod(0o700)
-            aws = scratch / "aws"
-            aws.write_text('#!/bin/sh\ntouch "$ESCAPED"\n')
-            aws.chmod(0o700)
-            env = dict(os.environ, PATH=f"{scratch}:{os.environ['PATH']}",
-                       GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_RUN_ID="1", GITHUB_RUN_ATTEMPT="1",
-                       GITHUB_SHA="a" * 40, FAKE_HEAD="b" * 40, INSPECTED=str(inspected), ESCAPED=str(escaped))
-            env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/harbor-core-images.yml@refs/heads/main"
-            result = subprocess.run(["bash", str(script)], env=env, check=False, capture_output=True)
-            self.assertEqual(result.returncode, 1)
-            self.assertTrue(inspected.exists())
-            self.assertFalse(escaped.exists())
+class LocalRecoveryAuditTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.scratch = Path(self.temporary.name)
+        self.script = ROOT / "builds/harbor-core/scan.sh"
+        self.log = self.scratch / "audit-log"
+        self.env = {
+            "PATH": f"{self.scratch}:{os.environ['PATH']}",
+            "TMPDIR": str(self.scratch),
+            "AUDIT_LOG": str(self.log),
+        }
+        self.stub("uname", "echo Linux")
+        self.stub("docker", '''
+printf '%s\n' "$*" >>"$AUDIT_LOG"
+case "$1" in
+  image) printf 'sha256:%064d\n' 0 ;;
+  save) touch "$3" ;;
+  *) exit 1 ;;
+esac
+''')
+        self.stub("nix", '''
+mkdir -p "$3/bin"
+printf '#!/bin/sh\nprintf "grype %%s\\n" "$*" >>"$AUDIT_LOG"\n' >"$3/bin/grype"
+chmod +x "$3/bin/grype"
+''')
+        self.stub("python3", 'printf "checker %s\n" "$*" >>"$AUDIT_LOG"')
+
+    def stub(self, name, content):
+        command = self.scratch / name
+        command.write_text(f"#!/bin/sh\nset -e\n{content}\n")
+        command.chmod(0o700)
+
+    def audit(self, *args, env=None):
+        return subprocess.run(["bash", str(self.script), *args], cwd=ROOT,
+                              env=self.env if env is None else env, check=False,
+                              capture_output=True, text=True)
+
+    def test_local_recovery_uses_the_existing_full_audit_without_runner_state(self):
+        result = self.audit("--local-recovery", "--require-zero-matches")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        log = self.log.read_text().splitlines()
+        self.assertIn("image inspect --format {{.Id}} homelab-harbor-core:build", log[0])
+        self.assertTrue(log[1].startswith("save --output "))
+        self.assertIn("--platform linux/amd64", log[2])
+        self.assertIn("docker-archive:", log[2])
+        self.assertIn("harbor-core-scan-check.py --archive ", log[3])
+        self.assertTrue(log[3].endswith(f"sha256:{'0' * 64} --require-zero-matches"))
+
+    def test_local_recovery_refuses_ci_and_requires_zero_matches(self):
+        for args, env in (
+            (("--local-recovery",), self.env),
+            (("--local-recovery", "--require-zero-matches"), dict(self.env, CI="true")),
+            (("--local-recovery", "--require-zero-matches"), dict(self.env, GITHUB_ACTIONS="true")),
+            (("--local-recovery", "--encrypted-report", str(self.scratch / "report"),
+              "--require-zero-matches"), self.env),
+            (("--require-zero-matches",), self.env),
+        ):
+            with self.subTest(args=args, ci=env.get("CI"), actions=env.get("GITHUB_ACTIONS")):
+                self.assertNotEqual(self.audit(*args, env=env).returncode, 0)
+                self.assertFalse(self.log.exists())
+
+    def test_ci_mode_keeps_its_existing_entrypoint(self):
+        result = self.audit("--require-zero-matches",
+                            env=dict(self.env, GITHUB_ACTIONS="true", RUNNER_TEMP=str(self.scratch)))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("harbor-core-scan-check.py --archive ", self.log.read_text())
 
 
 class RegistryFixtureTests(unittest.TestCase):

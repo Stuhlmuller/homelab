@@ -900,11 +900,25 @@ to start on an amd64 worker after a cache loss or a worker outage.
 
 ### Private Harbor Core publication
 
-The `harbor-core-images.yml` workflow publishes the reviewed Core image to
-Harbor after protected pushes to `main` that touch the workflow, Core source,
-signer configuration, or publication checks. It does not deploy Core or alter
-its current image reference. The `homelab-production` environment is restricted
-to `main`. Verify the branch rule before release.
+Every protected `main` push checks the
+[Core publication inputs](../scripts/ci/harbor-core-scope.py) against earlier
+successful runs. The check uses public GitHub metadata without registry
+access. It requires a full checkout, an ancestor with matching inputs and
+a completed scope check plus either both publication jobs successful or
+both skipped. An unchanged run can carry the earlier result forward. With
+no matching evidence in the last 20 successful runs, build again. A metadata
+error fails the check. Retry only the current revision.
+
+A newer push can supersede a build. That push checks all inputs again, so
+an unrelated merge can pick up a missed publication. A skipped publisher
+produces no new artifact. The `homelab-production` environment is restricted
+to `main`. Verify that rule before release.
+
+Core shares a publishing queue. Another image publisher can displace a
+pending job. If no newer push has taken over, confirm the cancelled run's
+SHA still equals `main`, wait for the queue to drain and rerun the entire
+original push with `gh run rerun <run-id>`. Verify both publication jobs
+and the encrypted receipt. Never dispatch a recovery build from CI.
 
 Before AWS credentials are configured, the workflow verifies that the event
 is the exact current `main` revision, builds and tests the source, checks the
@@ -913,19 +927,30 @@ runtime with zero-match policy. The job then uses OIDC, joins the
 private network, publishes to the fixed Harbor Core repository, authenticates
 a full pull, and signs and verifies the digest.
 
-The successful run uploads `harbor-core-published-image-<commit>` with the
-digest-qualified Harbor reference. Inspect that artifact before a separate
-GitOps change consumes a new reference. The source push itself does not deploy
-Core.
+The publisher checks the digest-qualified reference against the exact
+revision and encrypts it for the enrolled operator before it leaves the
+publishing step. The public Actions artifact contains ciphertext only.
+An operator with that key can verify a successful publication locally.
 
 ```sh
+umask 077
 receipt_dir="$(mktemp -d)"
 gh run download "$publication_run" --repo Stuhlmuller/homelab \
   --name "harbor-core-published-image-$reviewed_sha" --dir "$receipt_dir"
-cat "$receipt_dir/harbor-core-published-image.txt"
-rm -rf -- "$receipt_dir"
+gpg --decrypt "$receipt_dir/harbor-core-published-image.gpg" |
+  grep -Ex "harbor[.]stinkyboi[.]com/homelab/homelab-harbor-core:homelab-$reviewed_sha@sha256:[0-9a-f]{64}"
 ```
 
+Keep the decrypted reference private. Check the registry digest and signature
+before consumption. Publication alone leaves running Core unchanged. If
+publication fails, preserve the deployed image and last good signed digest.
+Repair the failing input through review. To roll back a publisher regression,
+restore the last verified push-only workflow and its matching policy checks
+through a protected PR. For the initial rollout, disable the affected workflow
+if needed until corrected. Keep bootstrap outside CI in either case.
+
+For a fresh recovery image follow the
+[manual Core procedure](repo-rules.md#harbor-core-bootstrap-and-disaster-recovery).
 The independent ECR repository and its runtime reader remain for manual
 bootstrap and disaster recovery. Keep their existing images and publication
 receipts. `scripts/harbor-full-sync.py --bootstrap-pull-run` continues to verify

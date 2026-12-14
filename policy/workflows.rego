@@ -1340,7 +1340,7 @@ approved_tailnet_harbor_publishers if {
 	expected := {
 		"AgentBox Runtime Image": "f255bd248c2e467408cc4abbdb4eebaaf7eadd94ca4931d231f33a93e98a79d4",
 		"Deluge VPN Image": "ca3fd419a43c0477705382fc65acd28ae440d5c6ca717b8916ceeec113ae91bc",
-		"Harbor Core Images": "8d6be04c4937b6003d1c702dbbabdfdb701ccb4e33c6757f4449ae4aa3c82abb",
+		"Harbor Core Images": "1465eff308ffc09898d9f4ba8b2d96c4d15f7a5693b5f814b780be8194ab50cc",
 		"NOFX Images": "e5236e94d1e8e682a5b8ed97e1c347db8a293db2d8a7111421dcfb2cf342831b",
 		"OpenClaw Enterprise Images": "d4017cdad55b02383b50fb508b85e6867139f3ca386112151ba0f9dec6b8717a",
 		"Publish Reviewed Helm Charts To Harbor": "bcc5b6e9920c3518cc5ce38d238ab01faac90be5639a2c3f218a89cb07a1f7ae",

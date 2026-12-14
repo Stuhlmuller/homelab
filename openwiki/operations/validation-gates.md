@@ -2264,8 +2264,12 @@ The protected publisher also requires zero matches in the exact full-container
 Grype report before registry credentials; ordinary audit fixtures continue to
 retain unresolved findings for review.
 These source tests do not publish an image.
-The Harbor Core publisher runs on protected `main` pushes touching its source
-paths. The `homelab-production` environment allows only `main`. The job runs
+The [Core scope tests](../../scripts/ci/harbor-core-scope-test.py) cover
+recovery after superseded pushes, full history, exact prior job outcomes
+and failure on missing API access. Each protected `main` push checks the
+inputs. Only a required publication enters `homelab-production`, which allows
+only `main`. Publication tests verify that neither the GitHub summary nor the
+job output receives a plaintext reference. The job runs
 the pinned public Chainguard signer fixture before AWS credential configuration,
 and `validate` runs the same fixture. The fixture imports a disposable P-256 key,
 requires the emitted public key to equal OpenSSL's output, and checks the signing

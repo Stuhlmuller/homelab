@@ -1022,8 +1022,7 @@ only with reviewed publication/scans, recovery clearance and ExternalSecret
 readiness; preserve cold-bootstrap/rollback access.
 
 The [Harbor Core Images workflow](../../.github/workflows/harbor-core-images.yml)
-runs after protected `main` pushes to its declared source paths. It publishes
-one fixed
+checks every protected `main` push for unpublished inputs. It publishes one fixed
 `homelab/homelab-harbor-core:homelab-<main-sha>` reference. It checks current
 main before checkout/build and again before credentials, rebuilds/tests/audits
 first, and uses `homelab-production` with the shared Harbor publication lock.
@@ -1031,7 +1030,7 @@ The publisher helper also requires that dedicated workflow reference. After
 publication, a fresh complete private pull and digest comparison precede
 in-cluster signing and destination verification against the enrolled public-key
 fingerprint.
-Failures withhold the output digest; success produces a pinned-reference artifact.
+Successful publications upload only an encrypted digest receipt.
 Core signing Pods use only the pinned Harbor Cosign mirror, whose publication
 must be verified before the Core workflow runs. The publication artifact does
 not deploy Core. NOFX's two-subject behavior remains intact.
@@ -1066,15 +1065,18 @@ publisher checks for zero matches before uploading it.
 
 ### Core publication and retained ECR recovery
 
-The Core publisher now runs after protected `main` pushes to relevant source
-paths. It verifies the exact current-main commit, builds and tests the source,
+A superseding push rechecks the
+[full input set](../../scripts/ci/harbor-core-scope.py) against successful
+ancestor runs, even when the last commit changed unrelated files. The
+publisher verifies the current `main` commit, builds and tests the source,
 checks signer compatibility, audits the exact image for zero matches, then
 uses OIDC to publish, pull, sign, and verify the private Harbor reference. The
 job uses the `homelab-production` environment restricted to `main`. This publication
 does not deploy Core or alter the image reference used by the running workload.
 
-The ECR repository and runtime reader remain for manual bootstrap and disaster
-recovery. No current workflow publishes to ECR. Preserve the historical signed
+The ECR repository and runtime reader remain for
+[manual bootstrap and recovery](../../docs/repo-rules.md#harbor-core-bootstrap-and-disaster-recovery).
+No current workflow publishes Core to ECR. Preserve the historical signed
 ECR images and publication receipts; `scripts/harbor-full-sync.py` still
 validates their original workflow run and cold-pull evidence.
 [Signed Core publication](https://github.com/Stuhlmuller/homelab/actions/runs/46864007892).

@@ -137,6 +137,7 @@ python3 -I scripts/ci/static-checks-timeout-test.py
 python3 -I scripts/ci/harbor-native-chainguard-receipt-test.py
 python3 -I scripts/ci/harbor-native-chainguard-receipt-import-test.py
 python3 -I scripts/ci/harbor-core-source-test.py
+python3 -I scripts/ci/harbor-core-scope-test.py
 python3 -I scripts/ci/harbor-core-scan-check-test.py
 python3 -I scripts/ci/validate-runtime-scope-test.py
 python3 -I scripts/ci/harbor-render-check-test.py
@@ -979,6 +980,7 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/entra-oidc-verify.yml:verify' \
     '.github/workflows/harbor-core-images.yml:publish' \
     '.github/workflows/harbor-core-images.yml:published-digest' \
+    '.github/workflows/harbor-core-images.yml:scope' \
     '.github/workflows/harbor-helm-charts.yml:publish' \
     '.github/workflows/harbor-helm-charts.yml:validate' \
     '.github/workflows/harbor-mirror.yml:mirror' \
@@ -1079,7 +1081,7 @@ done <<'EOF'
 .github/workflows/deployment-checks.yml 9aa2fb1335ea98a219a91afb38a831a5ea3b1efb3354ea45299d16c66854690e
 .github/workflows/entra-oidc-verify.yml 9e88a954b35170d65ee55ebec2abf383a3cdb9f30509b06fd7d9cac490423685
 .github/workflows/codeql.yml 5f8f1d38c38311c32c39b6cc54ee90b792680d9db0c846d46470177e487dd254
-.github/workflows/harbor-core-images.yml 957ea0faca42b46c0f5f8c5b1fb80de91bcb863374cccf8c16cdbac64b61c774
+.github/workflows/harbor-core-images.yml 7c4cbbe0d2e67757831dc92261ee7bc7b54050f58c71dd9558994f38a624966e
 .github/workflows/harbor-helm-charts.yml 6141f9245fb42b180ff80bf1677c8e19feeccb30406b6c0bea2db50b4967cbbe
 .github/workflows/harbor-mirror.yml 91926a62a38655b687c64e32f49e4d2cab55c102459aab34aa345aa3bea4540d
 .github/workflows/harbor-native-chainguard-receipt-provenance.yml 1fd8b998454b8a2dc438c98bf521eda7deed6039e1706206f040bdf79c6ebd2d
@@ -1133,9 +1135,12 @@ yq -o=json '.' .github/workflows/harbor-core-images.yml |
   jq -e '
     (.on | keys) == ["push"] and
     .on.push.branches == ["main"] and
-    (.on.push.paths | index(".github/workflows/harbor-core-images.yml") != null) and
-    (.on.push.paths | index("builds/harbor-core/**") != null) and
-    (.jobs.publish.if | contains("github.repository == '\''Stuhlmuller/homelab'\''") and
+    (.on.push | keys) == ["branches"] and
+    .jobs.scope.permissions == {} and
+    .jobs.publish.needs == "scope" and
+    (.jobs.scope.steps[-1].run | contains("harbor-core-scope.py") and contains("git ls-remote")) and
+    (.jobs.publish.if | contains("needs.scope.outputs.changed")) and
+    (.jobs.scope.if | contains("github.repository == '\''Stuhlmuller/homelab'\''") and
       contains("github.ref == '\''refs/heads/main'\''") and contains("github.event_name == '\''push'\''")) and
     .jobs.publish.steps[0].name == "Verify Protected Main Push" and
     .jobs.publish.steps[0].env.ACTUAL_SHA == "${{ github.sha }}" and

@@ -3001,23 +3001,28 @@ class MirrorProjectQueue(unittest.TestCase):
         workflow = json.loads(subprocess.check_output([
             "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-core-images.yml"),
         ], text=True))
-        self.assertEqual(workflow["on"], {"push": {
-            "branches": ["main"],
-            "paths": [
-                ".github/workflows/harbor-core-images.yml", "builds/harbor-core/**",
-                "clusters/homelab/apps/harbor/signing-job.yaml", "scripts/ci/harbor-core-*",
-                "scripts/ci/harbor-encrypt-diagnostic.py", "scripts/ci/harbor-publication-source.sh",
-                "scripts/ci/harbor-publish.sh", "scripts/ci/harbor-publish-test.py",
-                "scripts/ci/install-kubeconfig.sh", "scripts/config/harbor-signing.json",
-                "flake.nix", "flake.lock",
-            ],
-        }})
+        self.assertEqual(workflow["on"], {"push": {"branches": ["main"]}})
+        scope = workflow["jobs"]["scope"]
+        self.assertEqual(scope["permissions"], {})
+        self.assertEqual(scope["name"], "Resolve Reviewed Core Inputs")
+        checkout = scope["steps"][0]["run"]
+        self.assertIn("git fetch --no-tags https://github.com/Stuhlmuller/homelab.git refs/heads/main", checkout)
+        self.assertIn('test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"', checkout)
+        self.assertIn('git checkout --detach "$GITHUB_SHA"', checkout)
+        self.assertEqual(scope["outputs"], {"changed": "${{ steps.inputs.outputs.changed }}"})
+        decision = scope["steps"][-1]
+        self.assertEqual(decision["id"], "inputs")
+        self.assertIn("python3 -I scripts/ci/harbor-core-scope.py", decision["run"])
+        self.assertIn('[[ "$changed" == true || "$changed" == false ]]', decision["run"])
+        self.assertIn("git ls-remote --exit-code", decision["run"])
         self.assertNotIn("workflow_dispatch", workflow["on"])
         self.assertNotIn("inputs", workflow)
         publish = workflow["jobs"]["publish"]
-        self.assertEqual(publish["if"],
+        self.assertEqual(scope["if"],
                          "github.repository == 'Stuhlmuller/homelab' && "
                          "github.ref == 'refs/heads/main' && github.event_name == 'push'")
+        self.assertEqual(publish["needs"], "scope")
+        self.assertEqual(publish["if"], "needs.scope.outputs.changed == 'true'")
         self.assertEqual(publish["environment"], {"name": "homelab-production"})
         self.assertEqual(publish["permissions"], {"contents": "read", "id-token": "write"})
         self.assertEqual(publish["concurrency"], {
@@ -3032,7 +3037,52 @@ class MirrorProjectQueue(unittest.TestCase):
                      "Validate Publication Gates", "Audit Exact Runtime Before Registry Credentials",
                      "Verify Current Main Commit"):
             self.assertLess(names.index(gate), names.index("Configure AWS Credentials"))
-        self.assertEqual(workflow["jobs"]["published-digest"]["permissions"], {})
+        self.assertEqual(publish["outputs"], {"receipt": "${{ steps.publication.outputs.receipt }}"})
+        receipt = workflow["jobs"]["published-digest"]
+        self.assertEqual(receipt["permissions"], {})
+        self.assertEqual(receipt["needs"], ["publish"])
+        validate, upload = receipt["steps"]
+        self.assertEqual(validate["env"], {"CORE_REFERENCE": "${{ needs.publish.outputs.receipt }}"})
+        self.assertEqual(upload["with"]["path"], "${{ runner.temp }}/harbor-core-published-image.gpg")
+
+    def test_core_receipt_never_exposes_the_reference(self):
+        workflow = json.loads(subprocess.check_output([
+            "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-core-images.yml"),
+        ], text=True))
+        steps = workflow["jobs"]["publish"]["steps"]
+        script = next(step["run"] for step in steps if step.get("id") == "publication")
+        validate = workflow["jobs"]["published-digest"]["steps"][0]["run"]
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            (work / "scripts/ci").mkdir(parents=True)
+            output, summary = work / "output", work / "summary"
+            reference = f"harbor.stinkyboi.com/homelab/homelab-harbor-core:homelab-{SHA}@sha256:{'a' * 64}"
+            env = dict(os.environ, PATH=f"{work}:{os.environ['PATH']}", GITHUB_SHA=SHA,
+                       GITHUB_OUTPUT=str(output), GITHUB_STEP_SUMMARY=str(summary), RUNNER_TEMP=directory)
+            # Simulate both plaintext outputs of the shared publisher and the encryption boundary.
+            wrapper = work / "nix"
+            wrapper.write_text("#!/bin/sh\nexec bash\n")
+            wrapper.chmod(0o700)
+            fake = work / "scripts/ci/harbor-publish.sh"
+            fake.write_text('#!/bin/sh\necho "$REF" >>"$GITHUB_STEP_SUMMARY"\necho "core=$REF" >>"$GITHUB_OUTPUT"\n')
+            fake.chmod(0o700)
+            encrypt = work / "scripts/ci/harbor-encrypt-diagnostic.py"
+            encrypt.write_text("import sys;sys.exit(1)")
+            for ref in (reference + "invalid", reference):
+                result = subprocess.run(["bash", "-c", script], cwd=work, env=dict(env, REF=ref),
+                                        capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn(reference, result.stdout + result.stderr)
+                self.assertFalse(output.exists() or summary.exists())
+            encrypt.write_text("import sys; from pathlib import Path; Path(sys.argv[2]).write_bytes(b'ciphertext')")
+            result = subprocess.run(["bash", "-c", script], cwd=work, env=dict(env, REF=reference),
+                                    capture_output=True, text=True, check=True)
+            self.assertFalse(summary.exists())
+            self.assertNotIn(reference, result.stdout + result.stderr + output.read_text())
+            key, payload = output.read_text().strip().split("=", 1)
+            self.assertEqual(key, "receipt")
+            subprocess.run(["bash", "-c", validate], cwd=work, env=dict(env, CORE_REFERENCE=payload), check=True)
+            self.assertEqual((work / "harbor-core-published-image.gpg").read_bytes(), b"ciphertext")
 
     def test_complete_matrix_is_required_for_workflow_success(self):
         workflow = json.loads(subprocess.check_output([
