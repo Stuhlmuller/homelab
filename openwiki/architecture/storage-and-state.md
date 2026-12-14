@@ -75,6 +75,9 @@ The reconciliation Job reads the Arr API keys from the read-only `active`
 subdirectories of their QNAP config claims.
 Verify actual Arr integrations and a verified SQLite snapshot beyond Job exit
 status; a successful Job with empty logs is insufficient.
+The nightly 05:56 backup and PostSync backup share the exclusive-batch
+component. Both stay pinned to `zimaboard-0` because the source config claim is
+node-local; their Pods wait when another enrolled exclusive job uses that host.
 
 The retained [Maintainerr QNAP config claim](../../clusters/homelab/apps/maintainerr/qnap-storage.yaml)
 stages an empty destination while the app and backup jobs keep using the local
