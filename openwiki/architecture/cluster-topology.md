@@ -188,6 +188,11 @@ so they cannot run on the same host at once. Only the backup selects
 `batch-memory=6gi-plus`; the verifier remains pinned to `zimaboard-1` with its
 existing seccomp profile. Both Pod templates carry the exclusive batch label.
 
+The [Radarr backup](../../clusters/homelab/apps/radarr/backup-cronjob.yaml)
+reads the QNAP claim on a node labeled `batch-memory=6gi-plus` and shares
+the exclusive batch slot. This selector only affects backup Pods. Verify
+the scheduled archive before changing application placement.
+
 The [Deluge backup](../../clusters/homelab/apps/deluge/backup-cronjob.yaml)
 stays pinned to `zimaboard-0`. Its 800 MiB restore verifier selects
 `batch-memory=6gi-plus`. Both CronJobs join the exclusive group, so their Pods

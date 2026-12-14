@@ -175,6 +175,7 @@ class Activation(unittest.TestCase):
     def test_recurring_batch_render_has_cross_namespace_exclusion(self):
         large = {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"}
         for app, job, placement in (
+            ("radarr", "radarr-config-backup", large),
             ("immich", "immich-postgres-backup", large),
             ("sure", "sure-postgres-backup", large),
             ("renovate", "renovate", {"kubernetes.io/hostname": "acer"}),
