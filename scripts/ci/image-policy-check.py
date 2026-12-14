@@ -199,7 +199,7 @@ def main():
             enforced = POLICY + "-enforced"
             run(*kubectl, "apply", "-f", str(policy_dir / "enforced-namespaces.yaml"))
             scoped = json.loads(run(*kubectl, "get", "validatingadmissionpolicybinding", enforced, "-o", "json"))
-            namespaces = ["nofx", "sure"]
+            namespaces = ["home-assistant", "immich", "nofx", "sure"]
             assert scoped["spec"] == {
                 "policyName": POLICY,
                 "validationActions": ["Deny", "Audit"],
@@ -228,9 +228,46 @@ def main():
                 expect_denied(scoped_create(public_init))
                 expect_clean(scoped_create(internal_init))
 
+                update_name = f"admission-update-{namespace}"
+                update_pod = pod(name=update_name, namespace=namespace)
+                run(*kubectl, "create", "-f", "-", input=json.dumps(update_pod))
+
+                def scoped_update(image):
+                    return invoke(*kubectl, "-n", namespace, "patch", "pod", update_name,
+                                  "--type=json", "--patch", json.dumps([{
+                                      "op": "replace", "path": "/spec/containers/0/image", "value": image,
+                                  }]), "--dry-run=server")
+
+                expect_clean(scoped_update("harbor.stinkyboi.com/mirror/proof-updated:latest"))
+                expect_denied(scoped_update("busybox:latest"))
+
+                current = json.loads(run(*kubectl, "-n", namespace, "get", "pod", update_name, "-o", "json"))
+
+                def scoped_ephemeral(image):
+                    candidate = copy.deepcopy(current)
+                    candidate["spec"]["ephemeralContainers"] = [{
+                        "name": "debug",
+                        "image": image,
+                        "imagePullPolicy": "Never",
+                    }]
+                    return invoke(*kubectl, "replace", "--raw",
+                                  f"/api/v1/namespaces/{namespace}/pods/{update_name}/ephemeralcontainers?dryRun=All",
+                                  "-f", "-", input=json.dumps(candidate))
+
+                expect_clean(scoped_ephemeral("harbor.stinkyboi.com/mirror/debug:latest"))
+                expect_denied(scoped_ephemeral("busybox:latest"))
+
+                config_map = {
+                    "apiVersion": "v1",
+                    "kind": "ConfigMap",
+                    "metadata": {"name": "image-kind-proof", "namespace": namespace},
+                    "data": {"image": "busybox:latest"},
+                }
+                expect_clean(create(config_map))
+                return 8
+
             for namespace in namespaces:
-                check_namespace(namespace)
-                cases += 3
+                cases += check_namespace(namespace)
             expect_warning(create(public))
             expect_warning(create(kube_system))
             cases += 2

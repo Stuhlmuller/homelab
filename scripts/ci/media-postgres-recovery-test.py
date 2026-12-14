@@ -39,6 +39,7 @@ class MediaRestoreTests(unittest.TestCase):
         rendered = subprocess.check_output(['kubectl', 'kustomize', str(overlay)], timeout=20)
         documents = json.loads(subprocess.check_output(['yq', 'ea', '-o=json', '[.]', '-'], input=rendered, timeout=15))
         job, = (document for document in documents if document['kind'] == 'Job')
+        cls.recovery_resources = documents
         cls.restore_job = job
         cls.command = job['spec']['template']['spec']['containers'][0]['command']
         assert cls.command[:2] == ['/bin/sh', '-ec']
@@ -95,6 +96,23 @@ class MediaRestoreTests(unittest.TestCase):
         preserved = resources[('PersistentVolumeClaim', 'media-postgres-qnap')]
         self.assertEqual(preserved['spec']['storageClassName'], 'nfs-default')
         self.assertEqual(preserved['spec']['resources']['requests']['storage'], '20Gi')
+        writer_target = resources[('PersistentVolumeClaim', 'media-postgres-data-nfs41')]
+        self.assertEqual(writer_target['spec']['storageClassName'], 'qnap-nfs41-retain')
+        self.assertEqual(writer_target['spec']['accessModes'], ['ReadWriteOnce'])
+        self.assertEqual(writer_target['spec']['resources']['requests']['storage'], '20Gi')
+        self.assertEqual(writer_target['metadata']['labels'], preserved['metadata']['labels'])
+        self.assertIn('Prune=false,Delete=false', writer_target['metadata']['annotations']
+                      ['argocd.argoproj.io/sync-options'])
+        self.assertEqual(writer_target['metadata']['annotations']['argocd.argoproj.io/sync-wave'], '-2')
+        for resource in self.app_resources + self.recovery_resources:
+            spec = resource.get('spec', {})
+            if resource['kind'] == 'CronJob':
+                spec = spec['jobTemplate']['spec']
+            pod_spec = spec.get('template', {}).get('spec', spec)
+            claims_in_use = {v['persistentVolumeClaim']['claimName']
+                             for v in pod_spec.get('volumes', []) if 'persistentVolumeClaim' in v}
+            self.assertNotIn(writer_target['metadata']['name'], claims_in_use, resource['metadata']['name'])
+        statefulset = resources[('StatefulSet', 'media-postgres-local')]
         recovery_volumes = {volume['name']: volume for volume in
                             self.restore_job['spec']['template']['spec']['volumes']}
         self.assertNotEqual(recovery_volumes['local-data']['persistentVolumeClaim']['claimName'],
@@ -123,7 +141,6 @@ class MediaRestoreTests(unittest.TestCase):
                                and item['metadata']['name'].startswith('media-postgres-restore-verification-'))
         verifier_script_volume = next(volume for volume in pod['volumes'] if volume['name'] == 'script')
         self.assertEqual(verifier_script_volume['configMap']['name'], verifier_config['metadata']['name'])
-        statefulset = resources[('StatefulSet', 'media-postgres-local')]
         statefulset_volumes = statefulset['spec']['template']['spec']['volumes']
         self.assertFalse(any(volume.get('configMap', {}).get('name') == verifier_config['metadata']['name']
                              for volume in statefulset_volumes))

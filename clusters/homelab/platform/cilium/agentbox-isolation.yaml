@@ -5,8 +5,26 @@ metadata:
   namespace: agentbox-pilot-a
 spec:
   endpointSelector: {}
+  enableDefaultDeny:
+    ingress: true
+    egress: true
   ingress:
     - fromEntities: [none]
+  egress:
+    - toEntities: [none]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: agentbox-runtime-egress
+  namespace: agentbox-pilot-a
+spec:
+  endpointSelector:
+    matchLabels:
+      io.cilium.k8s.policy.serviceaccount: agentbox-runtime
+  enableDefaultDeny:
+    ingress: true
+    egress: true
   egress:
     # The existing CoreDNS pods are managed by Flannel. Match the Service
     # address before kube-proxy performs destination NAT.

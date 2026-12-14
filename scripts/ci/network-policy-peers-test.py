@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Keep source NetworkPolicy peers aligned with the declared routes."""
 
+import copy
+import importlib.util
 import json
 from pathlib import Path
 import shutil
@@ -12,6 +14,12 @@ from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[2]
 APPS = ROOT / "clusters/homelab/apps"
+
+INVENTORY_SPEC = importlib.util.spec_from_file_location(
+    "inventory", ROOT / "scripts/network-policy-inventory.py"
+)
+inventory = importlib.util.module_from_spec(INVENTORY_SPEC)
+INVENTORY_SPEC.loader.exec_module(inventory)
 
 
 def documents(path):
@@ -26,6 +34,15 @@ def nested_yaml(source):
         ["yq", "-o=json", "."], input=source, text=True,
         capture_output=True, check=True,
     ).stdout)
+
+
+def kagent_resources():
+    rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "kagent")])
+    resources = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+    policies = {(item["kind"], item["metadata"]["name"]): item["spec"]
+                for item in resources if item["metadata"].get("namespace") == "kagent"
+                and item["kind"] in ("AuthorizationPolicy", "NetworkPolicy", "PeerAuthentication")}
+    return resources, policies
 
 
 def policy(app, name):
@@ -43,7 +60,88 @@ def peer(namespace, labels=None, expression=None):
     return result
 
 
+def policy_bot_identity_errors(resources):
+    """Require the Policy Bot identity and its exact ambient ingress grants."""
+    errors = []
+    accounts = [item for item in resources if item.get("kind") == "ServiceAccount"
+                and item.get("metadata", {}).get("name") == "policy-bot"
+                and item.get("metadata", {}).get("namespace") == "automation"]
+    if len(accounts) != 1 or accounts[0].get("automountServiceAccountToken") is not False:
+        errors.append("Policy Bot requires one tokenless policy-bot ServiceAccount")
+
+    deployments = [item for item in resources if item.get("kind") == "Deployment"
+                   and item.get("metadata", {}).get("name") == "policy-bot"]
+    if (len(deployments) != 1
+            or deployments[0].get("spec", {}).get("template", {}).get("spec", {}).get(
+                "serviceAccountName") != "policy-bot"):
+        errors.append("Policy Bot Deployment must use the dedicated policy-bot identity")
+
+    expected_selector = {"matchLabels": {"app.kubernetes.io/name": "policy-bot"}}
+    expected_auth = {
+        "selector": expected_selector,
+        "action": "ALLOW",
+        "rules": [{
+            "from": [{"source": {"principals": [
+                "cluster.local/ns/istio-system/sa/istio-ingressgateway",
+                "cluster.local/ns/traefik/sa/traefik",
+            ]}}],
+            "to": [{"operation": {"ports": ["8080"]}}],
+        }],
+    }
+    authorizations = [item for item in resources if item.get("kind") == "AuthorizationPolicy"
+                      and item.get("metadata", {}).get("namespace") == "automation"]
+    if (len(authorizations) != 1
+            or authorizations[0].get("metadata", {}).get("name") != "policy-bot-allow-required-clients"
+            or authorizations[0].get("spec") != expected_auth):
+        errors.append("Policy Bot ALLOW must admit only the gateway and Traefik on TCP 8080")
+
+    expected_peer_auth = {"selector": expected_selector, "mtls": {"mode": "STRICT"}}
+    peer_auths = [item for item in resources if item.get("kind") == "PeerAuthentication"
+                  and item.get("metadata", {}).get("namespace") == "automation"]
+    if (len(peer_auths) != 1
+            or peer_auths[0].get("metadata", {}).get("name") != "policy-bot-strict-mtls"
+            or peer_auths[0].get("spec") != expected_peer_auth):
+        errors.append("Policy Bot requires one workload-selected STRICT PeerAuthentication")
+    return errors
+
+
 class PeerTests(unittest.TestCase):
+    def test_policy_bot_identity_has_exact_clients_port_and_strict_mtls(self):
+        rendered = subprocess.check_output(
+            ["kubectl", "kustomize", str(APPS / "policy-bot")], text=True)
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = Path(directory) / "policy-bot.yaml"
+            manifest.write_text(rendered)
+            resources = documents(manifest)
+        self.assertEqual(policy_bot_identity_errors(resources), [])
+
+        mutations = []
+        default_identity = copy.deepcopy(resources)
+        next(item for item in default_identity if item.get("kind") == "Deployment"
+             and item.get("metadata", {}).get("name") == "policy-bot")[
+                 "spec"]["template"]["spec"]["serviceAccountName"] = "default"
+        mutations.append(default_identity)
+        token_mounted = copy.deepcopy(resources)
+        next(item for item in token_mounted if item.get("kind") == "ServiceAccount"
+             and item.get("metadata", {}).get("name") == "policy-bot")[
+                 "automountServiceAccountToken"] = True
+        mutations.append(token_mounted)
+        broad_clients = copy.deepcopy(resources)
+        next(item for item in broad_clients if item.get("kind") == "AuthorizationPolicy")[
+            "spec"]["rules"][0].pop("from")
+        mutations.append(broad_clients)
+        broad_port = copy.deepcopy(resources)
+        next(item for item in broad_port if item.get("kind") == "AuthorizationPolicy")[
+            "spec"]["rules"][0].pop("to")
+        mutations.append(broad_port)
+        permissive_mtls = copy.deepcopy(resources)
+        next(item for item in permissive_mtls if item.get("kind") == "PeerAuthentication")[
+            "spec"]["mtls"]["mode"] = "PERMISSIVE"
+        mutations.append(permissive_mtls)
+        for changed in mutations:
+            with self.subTest(resources=changed):
+                self.assertTrue(policy_bot_identity_errors(changed))
+
     def test_homepage_has_exact_mesh_ingress_dns_and_api_egress(self):
         rendered = subprocess.check_output(
             ["kubectl", "kustomize", str(APPS / "homepage")], text=True)
@@ -135,26 +233,171 @@ class PeerTests(unittest.TestCase):
         kustomization = (APPS / "homepage/kustomization.yaml").read_text()
         self.assertNotIn("homepage-policy.yaml", kustomization)
 
-    def test_kagent_allows_traefik_only_on_ui(self):
-        policies = {item["kind"]: item["spec"]
-                    for item in documents(APPS / "kagent" / "network-policy.yaml")
-                    if item["metadata"]["name"] == "kagent-ui-traefik"}
-        ui = {"matchLabels": {"app.kubernetes.io/name": "kagent",
-                              "app.kubernetes.io/instance": "kagent",
-                              "app.kubernetes.io/component": "ui"}}
-        auth = policies["AuthorizationPolicy"]
-        self.assertEqual(auth["selector"], ui)
-        self.assertEqual(auth["action"], "ALLOW")
-        self.assertEqual(auth["rules"], [{
-            "from": [{"source": {"principals": ["cluster.local/ns/traefik/sa/traefik"]}}],
-            "to": [{"operation": {"ports": ["8080"]}}],
-        }])
-        network = policies["NetworkPolicy"]
-        self.assertEqual(network["podSelector"], ui)
-        self.assertEqual(network["ingress"], [{
-            "from": [peer("traefik", {"app.kubernetes.io/name": "traefik"})],
-            "ports": [{"protocol": "TCP", "port": 8080}, {"protocol": "TCP", "port": 15008}],
-        }])
+    def test_kagent_ui_requires_traefik_identity_and_hbone(self):
+        resources, policies = kagent_resources()
+
+        # The UI and controller labels come from the separate upstream Helm source.
+        chart_labels = {"app.kubernetes.io/name": "kagent", "app.kubernetes.io/instance": "kagent"}
+        ui = {**chart_labels, "app.kubernetes.io/component": "ui"}
+        controller = {**chart_labels, "app.kubernetes.io/component": "controller"}
+        traefik = "cluster.local/ns/traefik/sa/traefik"
+
+        self.assertEqual(policies["PeerAuthentication", "kagent-ui-strict-mtls"], {
+            "selector": {"matchLabels": ui},
+            "mtls": {"mode": "STRICT"},
+        })
+        self.assertEqual(policies["AuthorizationPolicy", "kagent-ui-traefik"], {
+            "selector": {"matchLabels": ui},
+            "action": "ALLOW",
+            "rules": [{
+                "from": [{"source": {"principals": [traefik]}}],
+                "to": [{"operation": {"ports": ["8080"]}}],
+            }],
+        })
+        # Both mismatches must be independently denied ahead of the broader ALLOW.
+        self.assertEqual(policies["AuthorizationPolicy", "kagent-ui-deny"], {
+            "selector": {"matchLabels": ui},
+            "action": "DENY",
+            "rules": [
+                {"from": [{"source": {"notPrincipals": [traefik]}}]},
+                {"to": [{"operation": {"notPorts": ["8080"]}}]},
+            ],
+        })
+
+        ui_network_policies = {name: spec for (kind, name), spec in policies.items()
+                               if kind == "NetworkPolicy"
+                               and inventory.selector_matches(spec["podSelector"], ui)}
+        self.assertEqual(ui_network_policies, {"kagent-ui-traefik": {
+            "podSelector": {"matchLabels": ui},
+            "policyTypes": ["Ingress", "Egress"],
+            "ingress": [
+                {"from": [peer("traefik", {"app.kubernetes.io/name": "traefik"})],
+                 "ports": [{"protocol": "TCP", "port": 15008}]},
+                {"from": [{"ipBlock": {"cidr": "169.254.7.127/32"}}],
+                 "ports": [{"protocol": "TCP", "port": 8080}]},
+            ],
+            "egress": [
+                {"to": [{"podSelector": {"matchLabels": controller}}],
+                 "ports": [{"protocol": "TCP", "port": 15008}]},
+                {"to": [peer("kube-system", {"k8s-app": "kube-dns"})],
+                 "ports": [{"protocol": "UDP", "port": 53}, {"protocol": "TCP", "port": 53}]},
+            ],
+        }})
+
+        private_network = policies["NetworkPolicy", "kagent-private"]
+        self.assertEqual(private_network["policyTypes"], ["Ingress"])
+        self.assertEqual(private_network["ingress"], [{"from": [{"podSelector": {}}]}])
+        self.assertTrue(inventory.selector_matches(private_network["podSelector"], controller))
+        self.assertTrue(inventory.selector_matches(private_network["podSelector"], {}))
+        for item in resources:
+            if item["kind"] != "Deployment" or item["metadata"].get("namespace") != "kagent":
+                continue
+            name = item["metadata"]["name"]
+            labels = item["spec"]["template"]["metadata"]["labels"]
+            with self.subTest(deployment=name):
+                self.assertEqual(inventory.selector_matches(private_network["podSelector"], labels),
+                                 name not in ("kagent-alert-adapter", "kagent-postgres"))
+
+    def test_kagent_alert_adapter_requires_alertmanager_identity_and_hbone(self):
+        resources, policies = kagent_resources()
+        adapter = next(item for item in resources if item["kind"] == "Deployment"
+                       and item["metadata"]["name"] == "kagent-alert-adapter")
+        template = adapter["spec"]["template"]
+        labels = template["metadata"]["labels"]
+        selector = {"matchLabels": {"app.kubernetes.io/name": "kagent-alert-adapter"}}
+        alertmanager = "cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-alertmanager"
+
+        self.assertEqual(policies["PeerAuthentication", "kagent-alert-adapter-strict-mtls"], {
+            "selector": selector,
+            "mtls": {"mode": "STRICT"},
+        })
+        self.assertEqual(policies["AuthorizationPolicy", "kagent-alert-adapter-allow"], {
+            "selector": selector,
+            "action": "ALLOW",
+            "rules": [{
+                "from": [{"source": {"principals": [alertmanager]}}],
+                "to": [{"operation": {"ports": ["8080"]}}],
+            }],
+        })
+        # A wrong principal (including a missing identity) and a wrong port
+        # independently override the broader kagent-private ALLOW.
+        self.assertEqual(policies["AuthorizationPolicy", "kagent-alert-adapter-deny"], {
+            "selector": selector,
+            "action": "DENY",
+            "rules": [
+                {"from": [{"source": {"notPrincipals": [alertmanager]}}]},
+                {"to": [{"operation": {"notPorts": ["8080"]}}]},
+            ],
+        })
+
+        adapter_network_policies = {name: spec for (kind, name), spec in policies.items()
+                                    if kind == "NetworkPolicy"
+                                    and inventory.selector_matches(spec["podSelector"], labels)}
+        self.assertEqual(adapter_network_policies, {"kagent-alert-adapter": {
+            "podSelector": selector,
+            "policyTypes": ["Ingress", "Egress"],
+            "ingress": [
+                {"from": [peer("monitoring", {
+                    "app.kubernetes.io/name": "alertmanager",
+                    "alertmanager": "prometheus-kube-prometheus-alertmanager",
+                })], "ports": [{"protocol": "TCP", "port": 15008}]},
+                {"from": [{"ipBlock": {"cidr": "169.254.7.127/32"}}],
+                 "ports": [{"protocol": "TCP", "port": 8080}]},
+            ],
+            "egress": [
+                {"to": [{"podSelector": {"matchLabels": {
+                    "app.kubernetes.io/name": "kagent",
+                    "app.kubernetes.io/instance": "kagent",
+                    "app.kubernetes.io/component": "controller",
+                }}}], "ports": [{"protocol": "TCP", "port": 15008}]},
+                {"to": [peer("kube-system", {"k8s-app": "kube-dns"})],
+                 "ports": [{"protocol": "UDP", "port": 53}, {"protocol": "TCP", "port": 53}]},
+            ],
+        }})
+
+    def test_kagent_postgres_requires_controller_identity_and_hbone(self):
+        resources, policies = kagent_resources()
+        postgres = next(item for item in resources if item["kind"] == "Deployment"
+                        and item["metadata"]["name"] == "kagent-postgres")
+        labels = postgres["spec"]["template"]["metadata"]["labels"]
+        postgres_selector = {"matchLabels": {"app.kubernetes.io/name": "kagent-postgres"}}
+        self.assertEqual(policies["PeerAuthentication", "kagent-postgres-strict-mtls"], {
+            "selector": postgres_selector,
+            "mtls": {"mode": "STRICT"},
+        })
+        self.assertEqual(policies["AuthorizationPolicy", "kagent-postgres-allow"], {
+            "selector": postgres_selector,
+            "action": "ALLOW",
+            "rules": [{
+                "from": [{"source": {"principals": ["cluster.local/ns/kagent/sa/kagent-controller"]}}],
+                "to": [{"operation": {"ports": ["5432"]}}],
+            }],
+        })
+        self.assertEqual(policies["AuthorizationPolicy", "kagent-postgres-deny"], {
+            "selector": postgres_selector,
+            "action": "DENY",
+            "rules": [
+                {"from": [{"source": {"notPrincipals": ["cluster.local/ns/kagent/sa/kagent-controller"]}}]},
+                {"to": [{"operation": {"notPorts": ["5432"]}}]},
+            ],
+        })
+
+        db_network_policies = {name: spec for (kind, name), spec in policies.items()
+                               if kind == "NetworkPolicy"
+                               and inventory.selector_matches(spec["podSelector"], labels)}
+        self.assertEqual(db_network_policies, {"kagent-postgres": {
+            "podSelector": postgres_selector,
+            "policyTypes": ["Ingress", "Egress"],
+            "ingress": [{
+                "from": [{"podSelector": {"matchLabels": {
+                    "app.kubernetes.io/name": "kagent",
+                    "app.kubernetes.io/instance": "kagent",
+                    "app.kubernetes.io/component": "controller",
+                }}}],
+                "ports": [{"protocol": "TCP", "port": 15008}],
+            }],
+            "egress": [],
+        }})
 
     def test_workload_egress_component_has_namespace_deny_and_narrow_dns(self):
         source = APPS.parent / "components" / "workload-egress"

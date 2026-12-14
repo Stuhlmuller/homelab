@@ -1,36 +1,41 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: image-updater-busybox-canary
+  namespace: automation
+automountServiceAccountToken: false
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: image-updater-canary
+  name: image-updater-busybox-canary
   namespace: automation
 spec:
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: image-updater-canary
+      app.kubernetes.io/name: image-updater-busybox-canary
   policyTypes: [Ingress, Egress]
 ---
 apiVersion: security.istio.io/v1
 kind: PeerAuthentication
 metadata:
-  name: image-updater-canary
+  name: image-updater-busybox-canary
   namespace: automation
 spec:
   selector:
     matchLabels:
-      app.kubernetes.io/name: image-updater-canary
+      app.kubernetes.io/name: image-updater-busybox-canary
   mtls:
     mode: STRICT
 ---
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:
-  name: image-updater-canary
+  name: image-updater-busybox-canary
   namespace: automation
 spec:
   selector:
     matchLabels:
-      app.kubernetes.io/name: image-updater-canary
-  # The canary has no network clients. Its probes run inside the container.
+      app.kubernetes.io/name: image-updater-busybox-canary
   action: ALLOW
   rules: []

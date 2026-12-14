@@ -601,11 +601,17 @@ The postflight comparison accepts Argo CD's omission of an empty
 `directory.jsonnet` default on the fixed values-reference source.
 
 Grafana receives `harbor_vulnerability_critical_total` from the repository-owned
-Harbor vulnerability collector. It queries only completed scan summaries for the
-`homelab` and `mirror` projects and emits aggregate counts per project, without
-artifact names, digests, CVE IDs, or credentials in metrics. The Grafana rule
-alerts at critical severity after five minutes for a nonzero count; absent data
-and evaluation errors also alert. The collector attempts refreshes every five minutes with one active inventory.
+Harbor vulnerability collector. It queries completed scan summaries for all
+five expected projects and emits aggregate counts per project, without artifact
+names, digests, CVE IDs, or credentials in metrics. The Grafana rule alerts at
+critical severity after five minutes for a nonzero count; absent data and
+evaluation errors also alert. The collector attempts refreshes every five minutes
+with one active inventory.
+The artifact query sets `q=base=*` so Harbor includes untagged child manifests
+referenced by image indexes. Critical findings and unscanned counts cover only
+scannable platform image manifests. Index-level aggregate reports and
+attestations are excluded, preventing duplicate counts; missing, pending, or
+failed child reports remain visible as unscanned manifests.
 The 156-repository mirror inventory took 545 seconds under concurrent load;
 a 30-second read timeout accommodates scan-summary assembly. A live inventory
 failed after three successful reads on a transient connection error; ten later
@@ -630,6 +636,32 @@ Harbor, then rebuild and roll out a
 remediated image through GitOps. Source: `projects/harbor-vulnerability-exporter/vulnerability-exporter.py`,
 `clusters/homelab/apps/harbor/vulnerability-exporter.yaml`, and
 `clusters/homelab/apps/grafana/values.yaml`.
+
+### Scan observability
+
+The Prometheus `harbor-scan-health` rule group covers monitoring gaps without
+duplicating Grafana's critical-CVE alert or affecting image pulls. It warns when
+the collector is missing or its last successful inventory is older than the
+11-minute cache, after a minute of persistent absence/staleness, when expected
+critical/unscanned series are absent while the collector is fresh, or when
+unscanned manifests persist for 25 minutes.
+The unscanned hold allows the observed 545-second inventory plus a scan and
+collector refresh window. A separate warning observes sustained increases in
+`grafana_alerting_rule_evaluation_failures_total` for ten minutes, including the
+SQLite-backed Grafana evaluation failures seen on QNAP.
+
+For a collector alert, inspect the Prometheus target and exporter logs for
+Harbor API, cache-expiry, or pagination errors. For missing project telemetry,
+compare emitted series with the fixed `PROJECTS` list in the exporter. For an
+unscanned alert, check Harbor scan status and the bounded historical backfill;
+the metric includes pending/failed reports and is not a CVE count. For Grafana
+evaluation failures, inspect Grafana's evaluator logs and SQLite lock errors;
+this Prometheus warning remains independent of Grafana's own alert state.
+
+Rollback is a reviewed revert of
+`clusters/homelab/apps/prometheus/harbor-scan-health-prometheusrules.yaml` and
+its Prometheus Kustomize entry. This removes only the new warning coverage; it
+does not change Harbor, Grafana, retained data, existing CVE alerts, or pulls.
 
 Grafana's `Security Overview` dashboard uses the same aggregate metric to show
 critical-CVE totals and trend by project, affected-project count, collector
@@ -1014,12 +1046,14 @@ audit requires a security update.
 
 The active Harbor Kustomization renders a namespace-local Docker-config
 ExternalSecret from the already-declared `/homelab/harbor/robot-pull-password`.
-The vulnerability exporter references it only for kubelet pulls. The
-[excluded private-core pull candidate](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/private-core-candidate/README.md)
-holds the ServiceAccount pull reference. No app-container mount, new IAM/SSM
-declaration or credential rotation is added. Merge the held pull reference
+The [excluded private-core pull candidate](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/private-core-candidate/README.md)
+holds the ServiceAccount pull reference. Merge that reference
 only with reviewed publication/scans, recovery clearance and ExternalSecret
 readiness; preserve cold-bootstrap/rollback access.
+
+The [vulnerability exporter](../../clusters/homelab/apps/harbor/vulnerability-exporter.yaml)
+pulls its pinned Python digest through `proxy-dockerhub` with `IfNotPresent`.
+Its tokenless ServiceAccount uses the namespace-local Docker Hub proxy reader.
 
 The [Harbor Core Images workflow](../../.github/workflows/harbor-core-images.yml)
 checks every protected `main` push for unpublished inputs. It publishes one fixed
@@ -1351,7 +1385,16 @@ The native [Harbor policy](../../clusters/homelab/platform/image-policy/policy.y
 checks Pod create and update, including init and ephemeral containers.
 Keep the cluster-wide [warning binding](../../clusters/homelab/platform/image-policy/binding.yaml).
 The [enforcement binding](../../clusters/homelab/platform/image-policy/enforced-namespaces.yaml)
-adds Deny and Audit for `nofx` and `sure` using immutable namespace names.
+adds Deny and Audit for `home-assistant`, `immich`, `nofx`, and `sure` using
+immutable namespace names. Home Assistant is the only application in its
+namespace; its app and init containers use Harbor images. Immich's current and
+retained Pods and Jobs also use Harbor images. NOFX's current endpoints use
+Harbor, but two retained zero-replica backend ReplicaSets (revisions 1 and 2)
+still contain upstream images. Preserve these revisions as history; a direct
+`kubectl rollout undo` would create Pods denied by admission. Roll back through
+a protected Git revert to a revision verified by the Harbor-only namespace
+inventory. The binding itself remains Pod-scoped; other resource kinds are
+inventory inputs, not admission targets.
 For Sure, compare the [published set](../../scripts/config/harbor-sure-images.json)
 with the server, worker, PostgreSQL, Redis and backup images, including retained
 revisions. The binding checks the registry in each Pod reference. Check node
@@ -1362,6 +1405,13 @@ Jobs, hooks, injected containers and rollback images. Require protected
 publication or verified proxy coverage and a successful node pull with the
 workload's credentials. Exercise both bindings with
 `python3 -I scripts/ci/image-policy-check.py` in the development shell with Docker.
+For a read-only namespace snapshot of Pods, current and retained controller
+templates, and scheduled jobs, use `scripts/harbor-image-inventory.py` with
+`--admission-namespace` and `--admission-inventory` as documented in the
+[Harbor mirror runbook](../../docs/harbor-image-mirroring.md). It fails on
+non-Harbor images or an incomplete recognized template and prints only image
+findings and object identity fields. The snapshot does not prove node pulls or
+freeze the namespace while the operator reviews it.
 After sync, server dry-run the current Pod template and an external image in
 the selected namespace. Require admission and policy denial respectively.
 Verify a namespace outside the list still receives a warning and exercise
@@ -1712,3 +1762,19 @@ receive only the AgentBox reader, never the broad private `homelab` reader.
 Generated SSM parameters are a separately applied prerequisite for merging the
 Harbor consumers. The pilot remains unselected and no publication success or
 live account/Kata acceptance is implied by these source declarations.
+
+## Harbor job pulls
+
+The [Docker Hub proxy reader](../../clusters/homelab/apps/harbor/proxy-pull.yaml)
+uses the existing pull-only project parameter in an OnChange ExternalSecret.
+Advance its revision when rotating the reader.
+The post-sync configuration Job, scan backfill and PostgreSQL backups use
+the same project reader with separate tokenless identities. The initial
+and scheduled backups share the backup identity. These jobs pull Python
+and PostgreSQL through Harbor once it is healthy. If a hook fails to pull,
+check the reader, project cache and registry health before retrying sync.
+Keep direct registry access disabled.
+On an empty installation the normal hook depends on the project it creates.
+Use the [manual first-project procedure](../../docs/repo-rules.md#harbor-first-project-and-reader)
+to run the same reconciler once from a verified node-local Python digest
+before enabling routine sync.

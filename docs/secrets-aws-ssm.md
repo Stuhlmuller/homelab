@@ -263,6 +263,13 @@ to the in-cluster gateway; none grants direct provider access. Do not read,
 copy or place any of these values in Git, workflow exports or application
 configuration.
 
+The [AgentBox pilot](agentbox-pilot.md#opencode-through-litellm) uses a native
+LiteLLM virtual key issued to the operator's sandbox. Its client copy lives
+in the private OpenCode home on the pilot claim. It has no SSM import or
+direct provider access. Block the key in LiteLLM to revoke it, including
+after a workspace restore. Reissue through the native API and replace the
+private file before testing the new caller.
+
 The operator `litellm-bedrock` Terragrunt unit generates
 `/homelab/litellm/bedrock-credentials` as a SecureString. External Secrets
 projects it to `ai/litellm-bedrock`. Only LiteLLM mounts the file, and its AWS
@@ -978,14 +985,15 @@ alone does not refresh `harbor-secrets`, create the Harbor robot, or start a
 receipt workflow.
 
 The active Harbor Kustomization renders `harbor/harbor-pull`, a Docker-config
-Secret from the existing `/homelab/harbor/robot-pull-password` parameter. The
-vulnerability exporter references it only for kubelet pulls; the credential is
-not mounted in app containers. The held
+Secret from the existing `/homelab/harbor/robot-pull-password` parameter. The held
 [private-core candidate](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/private-core-candidate/README.md)
-uses the same ready prerequisite. It adds no SSM parameter, IAM permission or
-rotation. Native-image activation still waits for reviewed publication, scans,
-recovery clearance and ExternalSecret readiness. `OnChange` refresh requires a
-declared annotation revision after rotation.
+uses it as a prerequisite. Native-image activation waits for reviewed
+publication, scans, recovery clearance and ExternalSecret readiness.
+`OnChange` refresh requires a declared annotation revision after rotation.
+
+The vulnerability exporter's tokenless ServiceAccount uses
+`harbor/harbor-proxy-dockerhub-pull` for kubelet pulls. The shared ExternalSecret
+uses the existing `/homelab/harbor/proxy-dockerhub-pull-password` parameter.
 
 ## Uptime Kuma owner credential
 

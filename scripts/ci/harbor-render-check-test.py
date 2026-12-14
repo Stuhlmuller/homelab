@@ -68,7 +68,76 @@ def volume_pod(kind, name):
             "volumes": [{"name": "input", source[0]: {source[1]: name}}]}
 
 
+def exclusive_batch_cronjob(name):
+    rule = {
+        "topologyKey": "kubernetes.io/hostname",
+        "namespaceSelector": {},
+        "labelSelector": {"matchLabels": {CHECK.EXCLUSIVE_BATCH_LABEL: "exclusive"}},
+    }
+    cronjob = resource("CronJob", name, spec={"jobTemplate": {"spec": {"template": {
+        "metadata": {"labels": {CHECK.EXCLUSIVE_BATCH_LABEL: "exclusive"}},
+        "spec": {
+            "nodeSelector": {CHECK.BATCH_MEMORY_LABEL: "6gi-plus"},
+            "affinity": {"podAntiAffinity": {
+                "requiredDuringSchedulingIgnoredDuringExecution": [rule],
+            }},
+            "containers": [{"name": "job", "image": "fixture"}],
+        },
+    }}}})
+    cronjob["metadata"]["labels"] = {CHECK.EXCLUSIVE_BATCH_LABEL: "exclusive"}
+    return cronjob
+
+
 class HarborRenderPrerequisites(unittest.TestCase):
+    def test_recurring_backup_and_scan_join_shared_batch_on_eligible_nodes(self):
+        resources = [exclusive_batch_cronjob(name) for name in sorted(CHECK.HARBOR_BATCH_CRONJOBS)]
+        self.assertEqual(CHECK.batch_placement_errors(resources), [])
+
+    def test_recurring_backup_and_scan_fail_closed_without_batch_guards(self):
+        for name in sorted(CHECK.HARBOR_BATCH_CRONJOBS):
+            with self.subTest(job=name, guard="cronjob label"):
+                cronjob = exclusive_batch_cronjob(name)
+                del cronjob["metadata"]["labels"][CHECK.EXCLUSIVE_BATCH_LABEL]
+                self.assertTrue(any("shared exclusive batch" in error
+                                    for error in CHECK.batch_placement_errors([cronjob])))
+            with self.subTest(job=name, guard="node selector"):
+                cronjob = exclusive_batch_cronjob(name)
+                cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]["nodeSelector"] = {}
+                self.assertTrue(any("6gi-plus" in error
+                                    for error in CHECK.batch_placement_errors([cronjob])))
+            with self.subTest(job=name, guard="pod label"):
+                cronjob = exclusive_batch_cronjob(name)
+                del cronjob["spec"]["jobTemplate"]["spec"]["template"]["metadata"]["labels"][
+                    CHECK.EXCLUSIVE_BATCH_LABEL
+                ]
+                self.assertTrue(any("Pod template" in error
+                                    for error in CHECK.batch_placement_errors([cronjob])))
+            with self.subTest(job=name, guard="anti-affinity"):
+                cronjob = exclusive_batch_cronjob(name)
+                cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]["affinity"] = {}
+                self.assertTrue(any("cross-namespace hostname anti-affinity" in error
+                                    for error in CHECK.batch_placement_errors([cronjob])))
+            with self.subTest(job=name, guard="extra anti-affinity term"):
+                cronjob = exclusive_batch_cronjob(name)
+                terms = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]["affinity"][
+                    "podAntiAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"]
+                terms.append({"topologyKey": "topology.kubernetes.io/zone", "labelSelector": {"matchLabels": {}}})
+                self.assertTrue(any("cross-namespace hostname anti-affinity" in error
+                                    for error in CHECK.batch_placement_errors([cronjob])))
+            with self.subTest(job=name, guard="additional affinity"):
+                cronjob = exclusive_batch_cronjob(name)
+                cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]["affinity"]["nodeAffinity"] = {}
+                self.assertTrue(any("cross-namespace hostname anti-affinity" in error
+                                    for error in CHECK.batch_placement_errors([cronjob])))
+
+    def test_recurring_backup_and_scan_must_each_be_rendered_once(self):
+        backup = exclusive_batch_cronjob("harbor-postgres-backup")
+        scan = exclusive_batch_cronjob("harbor-scan-backfill")
+        self.assertTrue(any("exactly one CronJob harbor/harbor-scan-backfill" in error
+                            for error in CHECK.batch_placement_errors([backup])))
+        self.assertTrue(any("exactly one CronJob harbor/harbor-postgres-backup" in error
+                            for error in CHECK.batch_placement_errors([backup, backup, scan])))
+
     def test_postgres_requires_qnap_claim_and_guest_identity(self):
         pod = volume_pod("PersistentVolumeClaim", "harbor-postgres-qnap")
         pod["volumes"][0]["name"] = "data"
@@ -150,6 +219,35 @@ class HarborRenderPrerequisites(unittest.TestCase):
         bootstrap["data"]["bootstrap.py"] = bootstrap["data"]["bootstrap.py"].replace(
             '"docker-registry"', '"quay"')
         self.assertIn("rendered allowlists: quay", CHECK.proxy_cache_adapter_errors(resources)[0])
+
+    def test_proxy_reader_precedes_tokenless_workloads(self):
+        root = Path(__file__).resolve().parents[2] / "clusters/homelab/apps/harbor"
+        sources = ("proxy-pull", "bootstrap-job", "backup-job", "backup-cronjob",
+                   "scan-backfill-cronjob", "vulnerability-exporter")
+        resources = json.loads(subprocess.check_output(
+            ["yq", "ea", "-o=json", "[.]", *(str(root / (s + ".yaml")) for s in sources)], timeout=10))
+        secret = resources[0]
+
+        def errors():
+            return CHECK.proxy_pull_errors(resources)
+
+        self.assertEqual(errors(), [])
+        for resource in (r for r in resources if r["kind"] in {"Job", "CronJob", "Deployment"}):
+            spec = CHECK.pod_spec(resource)
+            original = spec["containers"][0]["image"]
+            spec["containers"][0]["image"] = original.replace("harbor.stinkyboi.com/proxy-dockerhub", "docker.io")
+            self.assertTrue(errors())
+            spec["containers"][0]["image"] = original
+            spec["containers"][0]["imagePullPolicy"] = "Always"
+            self.assertTrue(errors())
+            spec["containers"][0]["imagePullPolicy"] = "IfNotPresent"
+            account = spec["serviceAccountName"]
+            spec["serviceAccountName"] = "harbor"
+            self.assertTrue(errors())
+            spec["serviceAccountName"] = account
+        self.assertEqual(errors(), [])
+        secret["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] = "1"
+        self.assertTrue(errors())
 
     def test_required_volume_resources_must_exist(self):
         for kind in CHECK.PREREQUISITES:
@@ -279,27 +377,22 @@ class HarborRenderPrerequisites(unittest.TestCase):
             }}}))
             self.assertEqual(CHECK.receipt_errors(resources, config, state), [])
 
-    def test_harbor_pull_secret_is_scoped_and_attached_to_exporter(self):
-        pod = {"containers": [{"name": "app", "image": "fixture"}],
-               "imagePullSecrets": [{"name": CHECK.HARBOR_PULL_SECRET}]}
+    def test_staged_native_harbor_pull_secret_is_scoped(self):
         secret = harbor_pull_secret()
-        resources = [workload(name="harbor-vulnerability-exporter", pod=pod), secret]
+        resources = [secret]
         self.assertEqual(CHECK.harbor_pull_secret_errors(resources), [])
         secret["metadata"]["annotations"].pop("homelab.stuhlmuller.dev/generated-secret-revision")
         errors = CHECK.harbor_pull_secret_errors(resources)
         self.assertTrue(any("revision refresh" in error for error in errors))
         secret = harbor_pull_secret()
-        resources[1] = secret
+        resources[0] = secret
         secret["spec"]["data"] = []
         errors = CHECK.harbor_pull_secret_errors(resources)
         self.assertTrue(any("read only" in error for error in errors))
 
-    def test_harbor_pull_secret_and_exporter_reference_cannot_both_disappear(self):
-        resources = [workload(name="harbor-vulnerability-exporter", pod={
-            "containers": [{"name": "app", "image": "fixture"}]})]
-        errors = CHECK.harbor_pull_secret_errors(resources)
+    def test_staged_native_harbor_pull_secret_cannot_disappear(self):
+        errors = CHECK.harbor_pull_secret_errors([])
         self.assertTrue(any("expected one ExternalSecret" in error for error in errors))
-        self.assertTrue(any("must reference harbor-pull" in error for error in errors))
 
     def test_harbor_pull_secret_is_never_mounted_or_injected(self):
         pod = {"containers": [{"name": "app", "image": "fixture"}],
@@ -310,6 +403,10 @@ class HarborRenderPrerequisites(unittest.TestCase):
                 "name": "pull", "secret": {"secretName": CHECK.HARBOR_PULL_SECRET}}), "must not mount"),
             "environment": (lambda value: value["containers"][0].setdefault("envFrom", []).append({
                 "secretRef": {"name": CHECK.HARBOR_PULL_SECRET}}), "must not expose"),
+            "proxy mount": (lambda value: value.setdefault("volumes", []).append({
+                "name": "pull", "secret": {"secretName": CHECK.DOCKERHUB_READER_NAME}}), "must not mount"),
+            "proxy environment": (lambda value: value["containers"][0].setdefault("envFrom", []).append({
+                "secretRef": {"name": CHECK.DOCKERHUB_READER_NAME}}), "must not expose"),
             "init environment": (lambda value: value.setdefault("initContainers", []).append({
                 "name": "leak", "env": [{"name": "PULL", "valueFrom": {
                     "secretKeyRef": {"name": CHECK.HARBOR_PULL_SECRET, "key": ".dockerconfigjson"}}}]}), "must not expose"),

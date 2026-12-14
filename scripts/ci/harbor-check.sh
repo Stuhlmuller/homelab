@@ -36,8 +36,9 @@ helm template harbor "$rendered_dir/harbor-1.19.2.tgz" --namespace harbor \
   --values clusters/homelab/apps/harbor/values.yaml \
   --values clusters/homelab/apps/harbor/maintenance-fence.values.yaml >"$rendered_dir/fenced-chart.yaml"
 fenced_app="$rendered_dir/clusters/homelab/apps/harbor"
-mkdir -p "$(dirname "$fenced_app")" "$rendered_dir/projects"
+mkdir -p "$(dirname "$fenced_app")" "$rendered_dir/clusters/homelab/components" "$rendered_dir/projects"
 cp -R clusters/homelab/apps/harbor "$fenced_app"
+cp -R clusters/homelab/components/exclusive-batch "$rendered_dir/clusters/homelab/components/"
 cp -R projects/harbor-vulnerability-exporter "$rendered_dir/projects/"
 yq -i '.components += ["maintenance-fence"]' "$fenced_app/kustomization.yaml"
 {

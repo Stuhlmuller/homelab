@@ -9,6 +9,8 @@ resources:
 - backup-job.yaml
 - networkpolicy.yaml
 - reconcile-job.yaml
+components:
+- ../../components/exclusive-batch
 configMapGenerator:
 - name: cleanuparr-bootstrap
   files:

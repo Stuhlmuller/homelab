@@ -58,6 +58,7 @@ python3 -I scripts/ci/mastodon-release-check-test.py
 python3 -I scripts/ci/litellm-release-check-test.py
 python3 -I scripts/ci/descheduler-release-check-test.py
 python3 -I scripts/ci/qnap-pvc-canary-test.py
+python3 -I scripts/ci/nfs-latency-test.py
 python3 -I scripts/ci/mastodon-smtp-credential-test.py
 python3 -I scripts/ci/mastodon-public-dns-test.py
 python3 -I scripts/ci/openwiki-check.py
@@ -178,6 +179,7 @@ python3 -I scripts/ci/octelium-rscstore-backup-receipt-test.py
 python3 -I scripts/ci/application-backup-restore-test.py
 python3 scripts/ci/job-alert-recovery-check.py
 python3 scripts/ci/renovate-alert-check.py
+python3 -I scripts/ci/harbor-scan-health-check.py
 python3 -I scripts/ci/grafana-postgres-alert-check.py
 python3 -I scripts/ci/grafana-target-node-alert-check.py
 python3 -I scripts/ci/memory-overcommit-check.py
@@ -197,8 +199,47 @@ kubectl kustomize clusters/homelab/apps/deluge |
   yq ea -o=json -I=0 '[.]' - |
   jq -e '
     [.[] | select(.metadata.name == "deluge-config-restore-verification")] as $objects |
-    ($objects[] | select(.kind == "CronJob") | .spec.jobTemplate.spec.template.spec) as $pod |
+    [.[] | select(.kind == "CronJob" and .metadata.name == "deluge-config-backup")] as $backups |
+    [.[] | select(.kind == "CronJob" and .metadata.name == "deluge-config-restore-verification")] as $restore_jobs |
+    $backups[0].spec.jobTemplate.spec.template as $backup_template |
+    $backup_template.spec as $backup_pod |
+    $restore_jobs[0].spec.jobTemplate.spec.template as $restore_template |
+    $restore_template.spec as $pod |
     ($objects[] | select(.kind == "NetworkPolicy") | .spec) as $policy |
+    ($backups | length) == 1 and
+    ($restore_jobs | length) == 1 and
+    $backups[0].metadata.labels == {
+      "app.kubernetes.io/name": "deluge-config-backup",
+      "app.kubernetes.io/part-of": "homelab-media",
+      "homelab.stuhlmuller.dev/batch": "exclusive"
+    } and
+    $backup_template.metadata.labels == {
+      "app.kubernetes.io/name": "deluge-config-backup",
+      "app.kubernetes.io/part-of": "homelab-media",
+      "homelab.stuhlmuller.dev/batch": "exclusive"
+    } and
+    $backup_pod.nodeSelector == {"kubernetes.io/hostname": "zimaboard-0"} and
+    $restore_jobs[0].metadata.labels == {
+      "app.kubernetes.io/name": "deluge-config-restore-verification",
+      "app.kubernetes.io/part-of": "homelab-media",
+      "homelab.stuhlmuller.dev/batch": "exclusive"
+    } and
+    $restore_template.metadata.labels == {
+      "app.kubernetes.io/name": "deluge-config-restore-verification",
+      "app.kubernetes.io/part-of": "homelab-media",
+      "homelab.stuhlmuller.dev/batch": "exclusive"
+    } and
+    $pod.nodeSelector == {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"} and
+    $backup_pod.affinity == {
+      "podAntiAffinity": {
+        "requiredDuringSchedulingIgnoredDuringExecution": [{
+          "topologyKey": "kubernetes.io/hostname",
+          "namespaceSelector": {},
+          "labelSelector": {"matchLabels": {"homelab.stuhlmuller.dev/batch": "exclusive"}}
+        }]
+      }
+    } and
+    $pod.affinity == $backup_pod.affinity and
     $pod.automountServiceAccountToken == false and
     ($pod.hostNetwork // false) == false and
     ($pod.initContainers | map(.name)) == ["isolate-network", "restore-archive", "deluge"] and
@@ -218,6 +259,150 @@ kubectl kustomize clusters/homelab/apps/deluge |
     ($policy.policyTypes | sort) == ["Egress", "Ingress"] and
     ($policy | (has("egress") or has("ingress")) | not)
   ' >/dev/null
+echo "::group::Paused BusyBox canary and staged isolation"
+busybox_canary=clusters/homelab/apps/image-updater-busybox-canary
+terragrunt --working-dir IaC/homelab/us-west-2/apps/image-updater-busybox-canary/argocd \
+  render --json --write=false |
+  jq -e --arg source "$busybox_canary" '
+    .inputs.image_update.paused == true and
+    (.inputs.manifest.spec.sources | map(.path)) == [$source]
+  ' >/dev/null
+kubectl kustomize "$busybox_canary" |
+  yq ea -o=json -I=0 '[.]' - |
+  jq -e '
+    length == 1 and
+    (.[0] |
+      .kind == "Deployment" and
+      .metadata.name == "image-updater-busybox-canary" and
+      .metadata.namespace == "automation" and
+      .spec.replicas == 0 and
+      .spec.template.metadata.labels["istio.io/dataplane-mode"] == null and
+      .spec.template.spec.serviceAccountName == null and
+      .spec.template.spec.automountServiceAccountToken == false and
+      .spec.template.spec.imagePullSecrets == null and
+      .spec.template.spec.containers[0].image == "harbor.stinkyboi.com/mirror/docker.io/library/busybox:issue-1846-canary")
+  ' >/dev/null
+kubectl kustomize "${busybox_canary}-staged" |
+  yq ea -o=json -I=0 '[.]' - |
+  jq -e '
+    [.[] | select(.kind == "Deployment" and .metadata.name == "image-updater-busybox-canary")] as $deployments |
+    [.[] | select(.kind == "ServiceAccount" and .metadata.name == "image-updater-busybox-canary")] as $accounts |
+    [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "image-updater-busybox-canary")] as $policies |
+    [.[] | select(.kind == "PeerAuthentication" and .metadata.name == "image-updater-busybox-canary")] as $peers |
+    [.[] | select(.kind == "AuthorizationPolicy" and .metadata.name == "image-updater-busybox-canary")] as $authorizations |
+    length == 5 and
+    all(.[]; .metadata.namespace == "automation") and
+    ($deployments | length) == 1 and
+    ($accounts | length) == 1 and
+    ($policies | length) == 1 and
+    ($peers | length) == 1 and
+    ($authorizations | length) == 1 and
+    $deployments[0].spec.replicas == 0 and
+    $deployments[0].spec.template.metadata.labels["app.kubernetes.io/name"] == "image-updater-busybox-canary" and
+    $deployments[0].spec.template.spec.serviceAccountName == "image-updater-busybox-canary" and
+    $deployments[0].spec.template.spec.automountServiceAccountToken == false and
+    $deployments[0].spec.template.spec.imagePullSecrets == null and
+    $deployments[0].spec.template.spec.containers[0].image == "harbor.stinkyboi.com/mirror/docker.io/library/busybox:issue-1846-canary" and
+    $deployments[0].spec.template.metadata.labels["istio.io/dataplane-mode"] == "ambient" and
+    $accounts[0].automountServiceAccountToken == false and
+    $policies[0].spec == {
+      "podSelector": {"matchLabels": {"app.kubernetes.io/name": "image-updater-busybox-canary"}},
+      "policyTypes": ["Ingress", "Egress"]
+    } and
+    $peers[0].spec == {
+      "selector": {"matchLabels": {"app.kubernetes.io/name": "image-updater-busybox-canary"}},
+      "mtls": {"mode": "STRICT"}
+    } and
+    $authorizations[0].spec == {
+      "selector": {"matchLabels": {"app.kubernetes.io/name": "image-updater-busybox-canary"}},
+      "action": "ALLOW",
+      "rules": []
+    }
+  ' >/dev/null
+echo "::endgroup::"
+kubectl kustomize clusters/homelab/apps/sonarr |
+  yq ea -o=json -I=0 '[.]' - |
+  jq -e '
+    [.[] | select(.kind == "CronJob" and .metadata.name == "sonarr-config-backup")] as $backups |
+    $backups[0].spec.jobTemplate.spec.template as $template |
+    $template.spec as $pod |
+    ($backups | length) == 1 and
+    $backups[0].metadata.labels == {
+      "app.kubernetes.io/name": "sonarr-config-backup",
+      "app.kubernetes.io/part-of": "homelab-media",
+      "homelab.stuhlmuller.dev/batch": "exclusive"
+    } and
+    $template.metadata.labels == {
+      "app.kubernetes.io/name": "sonarr-config-backup",
+      "app.kubernetes.io/part-of": "homelab-media",
+      "homelab.stuhlmuller.dev/batch": "exclusive"
+    } and
+    $pod.nodeSelector == {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"} and
+    $pod.affinity == {
+      "podAntiAffinity": {
+        "requiredDuringSchedulingIgnoredDuringExecution": [{
+          "topologyKey": "kubernetes.io/hostname",
+          "namespaceSelector": {},
+          "labelSelector": {"matchLabels": {"homelab.stuhlmuller.dev/batch": "exclusive"}}
+        }]
+      }
+    } and
+    $backups[0].spec.schedule == "15 4 * * *" and
+    $backups[0].spec.timeZone == "America/Los_Angeles" and
+    $backups[0].spec.concurrencyPolicy == "Forbid" and
+    $pod.containers[0].resources == {
+      "requests": {"cpu": "10m", "memory": "16Mi"},
+      "limits": {"cpu": "250m", "memory": "128Mi"}
+    } and
+    ($pod.volumes | map(.persistentVolumeClaim // empty)) == [
+      {"claimName": "sonarr-config-qnap", "readOnly": true},
+      {"claimName": "sonarr-config"}
+    ]
+  ' >/dev/null
+echo "::group::Cleanuparr exclusive backup placement"
+kubectl kustomize clusters/homelab/apps/cleanuparr |
+  yq ea -o=json -I=0 '[.]' - |
+  jq -e '
+    [.[] | select(.kind == "CronJob" and .metadata.name == "cleanuparr-config-backup")] as $cronjobs |
+    [.[] | select(.kind == "Job" and .metadata.name == "cleanuparr-initial-backup")] as $jobs |
+    $cronjobs[0] as $cronjob |
+    $cronjob.spec.jobTemplate.spec.template as $cron_template |
+    $cron_template.spec as $cron_pod |
+    $jobs[0] as $job |
+    $job.spec.template as $job_template |
+    $job_template.spec as $job_pod |
+    ($cronjobs | length) == 1 and
+    ($jobs | length) == 1 and
+    $cronjob.metadata.labels["homelab.stuhlmuller.dev/batch"] == "exclusive" and
+    $cron_template.metadata.labels["homelab.stuhlmuller.dev/batch"] == "exclusive" and
+    $job.metadata.labels["homelab.stuhlmuller.dev/batch"] == "exclusive" and
+    $job_template.metadata.labels["homelab.stuhlmuller.dev/batch"] == "exclusive" and
+    $cronjob.spec.schedule == "22 5 * * *" and
+    $cronjob.spec.timeZone == "America/Los_Angeles" and
+    $cronjob.spec.concurrencyPolicy == "Forbid" and
+    $cronjob.spec.startingDeadlineSeconds == 3600 and
+    $cronjob.spec.jobTemplate.spec.activeDeadlineSeconds == 1800 and
+    $job.spec.activeDeadlineSeconds == 1800 and
+    $cron_pod.nodeSelector == {"kubernetes.io/hostname": "zimaboard-0"} and
+    $job_pod.nodeSelector == $cron_pod.nodeSelector and
+    $cron_pod.affinity == {
+      "podAntiAffinity": {
+        "requiredDuringSchedulingIgnoredDuringExecution": [{
+          "topologyKey": "kubernetes.io/hostname",
+          "namespaceSelector": {},
+          "labelSelector": {"matchLabels": {"homelab.stuhlmuller.dev/batch": "exclusive"}}
+        }]
+      }
+    } and
+    $job_pod.affinity == $cron_pod.affinity and
+    $job.metadata.annotations["argocd.argoproj.io/hook"] == "PostSync" and
+    $job.metadata.annotations["argocd.argoproj.io/hook-delete-policy"] == "BeforeHookCreation" and
+    [$cron_pod.volumes[].persistentVolumeClaim.claimName | select(. != null)] ==
+      ["cleanuparr-config-local", "cleanuparr-config-backups"] and
+    [$job_pod.volumes[].persistentVolumeClaim.claimName | select(. != null)] ==
+      ["cleanuparr-config-local", "cleanuparr-config-backups"]
+  ' >/dev/null
+echo "::endgroup::"
 python3 scripts/ci/langfuse-staging-check.py
 python3 scripts/ci/openclaw-config-check.py
 python3 scripts/ci/openclaw-assistant-check.py
@@ -1073,7 +1258,7 @@ while read -r workflow expected_hash; do
 done <<'EOF'
 .github/workflows/agentbox-images.yml ee0e40dd4576b8ada10a7ea89e751b9d6d5b54c3ff0f5f6286e9d0d787e438e5
 .github/workflows/affine-paired-checkpoint.yml 664a3c5b9fa3413bb534e5b8c83e1cd6c81f8323a6e817953b3ee8145ffc1d13
-.github/workflows/cilium-migration-check.yml 2504b1fcda4cf3ee895d845cb1ecff88a731e04ad625b07470656e047e61dc3b
+.github/workflows/cilium-migration-check.yml eb929ac78bbd550774649d62739ad61a7d9916758cd20b5d2681a657bb25ed87
 .github/workflows/codex-review-gate.yml 8169b12c7d6ea1a3ecfcefff9c32cbbb50d1f123cde2af6afc949f685defece1
 .github/workflows/bulldozer-credential.yml 438d91af9ba8e9153d01e41db8d514260dc1ad3cd785a9428a9ff72c01d3ceae
 .github/workflows/deluge-vpn-credentials.yml 781bcfdaec6eddd5cc3ae7b95a798da0668ed4153ad32a6f20767a7f26a34347

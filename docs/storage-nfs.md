@@ -171,6 +171,16 @@ as storage. Older receipts named the combined times `commit_average_ms`
 and `commit_max_ms`. Compare those with scheduled latency. Missing samples
 or impossible timings fail the verifier before it replaces the last receipt.
 
+The `media-postgres-data-nfs41` claim reserves a distinct name for the future
+writer on `qnap-nfs41-retain`. No workload mounts it. The active database stays
+on `acer`, and the existing backup, NFSv3 and isolated restore claims stay intact.
+
+Before loading data, verify NAS capacity, latency, mount behavior and durability.
+Verify a fresh backup through an isolated restore, then fence and stop all
+clients and the writer. Check the copied data and test rollback before switching
+the writer. Preserve both copies. After cutover, keep the local volume for
+rollback and verify placement without a permanent node selector.
+
 The pinned [NFS subdir provisioner](https://github.com/kubernetes-sigs/nfs-subdir-external-provisioner/blob/nfs-subdir-external-provisioner-4.0.18/README.md#nfs-provisioner-limitationspitfalls)
 does not enforce requested PVC sizes or support resize. A claim's requested
 capacity neither reserves NAS space nor limits that claim's usage. Restore a
@@ -180,6 +190,37 @@ not restore free space.
 The parent `platform-storage` Application auto-syncs by default. Treat it as a
 readiness gate anyway: verify the QNAP export is visible and the child
 provisioner Application is healthy before relying on stateful workload PVCs.
+
+## Read-only NFS latency triage
+
+Capture a short interval on each Talos node during a slowdown:
+
+```sh
+python3 -I scripts/nfs-latency.py \
+  --endpoint <talos-api-endpoint> --node <talos-node-address> \
+  --interval-seconds 10
+```
+
+The helper reads `/proc/1/mountinfo` and `/proc/1/mountstats` twice through
+`talosctl`, keeps snapshots in memory, and prints aggregate counters without
+mount paths or NFS export names. It groups NFSv3 and NFSv4.1 separately and
+counts shared RPC counters once per mountinfo device ID, even when bind mounts
+expose the same filesystem repeatedly. RPCs can finish between bind-mount
+records. The helper takes the last reading for each device and rejects
+decreasing counters or mismatched operations. Repeat on affected nodes near the same
+time; discard failed samples and retry after mount changes, counter resets, or
+intervals with no operations.
+
+Compare average RPC RTT with execute time. RTT is measured from request send to
+reply and includes network transit plus time waiting for the NFS server's
+response. Execute time includes RTT plus client-side queuing or scheduling
+effects, so neither metric alone proves physical disk latency. Retransmissions
+are transmissions beyond completed operations; major timeouts indicate RPC
+recovery events.
+These are node-wide aggregates, not per-PVC attribution. Correlate them with
+application write latency and independent NAS capacity, pool, and device health
+evidence before resuming a storage cutover. Talos does not include `nfsiostat`;
+the helper uses only Python's standard library and `talosctl`.
 
 ## Static And Local Volume Exceptions
 
@@ -245,6 +286,11 @@ on separate NFS claims in the `media` namespace.
 | --- | --- | --- |
 | Radarr | `radarr-config` | `radarr-config-qnap`, `active/` |
 | Sonarr | `sonarr-config` | `sonarr-config-qnap`, `active/` |
+
+The [Sonarr backup](../clusters/homelab/apps/sonarr/backup-cronjob.yaml) joins
+the cross-namespace exclusive batch group and selects nodes labeled
+`batch-memory=6gi-plus`. It reads the active QNAP config claim read-only and
+writes the separate archive claim. The Sonarr application keeps its placement.
 
 1. Select a completed UTC-named `.tar.gz` archive from `local-backups/`. For
    recovery after NAS loss, first retrieve an independently retained copy.

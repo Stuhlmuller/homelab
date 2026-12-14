@@ -39,9 +39,13 @@ copies or change Sonarr/Radarr paths.
 ## Storage and recovery
 
 SQLite state uses a retained 1 GiB local claim on `zimaboard-0` at
-`/var/lib/cleanuparr`; this capacity is descriptive, not a quota. Daily backups at
-04:55 America/Los_Angeles use SQLite's online backup API, verify integrity and
-archive credentials, data-protection keys and settings to a retained NFS claim.
+`/var/lib/cleanuparr`; this capacity is descriptive, not a quota. The initial
+PostSync backup and daily backup at 05:22 America/Los_Angeles use SQLite's online
+backup API, verify integrity and archive credentials, data-protection keys and
+settings to a retained NFS claim. Both join the shared exclusive-batch group;
+required hostname anti-affinity prevents them from sharing a node with another
+participating batch job. The daily slot starts seven minutes after Bazarr's
+04:45 backup window, preserving its 30-minute deadline and a seven-minute buffer.
 Archives are private and retained for 14 days. The local disk and QNAP remain
 separate failure domains, but the backup is not an off-site copy.
 

@@ -173,11 +173,47 @@ It applies the label to each Pod and requires [Pod anti-affinity](https://kubern
 on `kubernetes.io/hostname` across all namespaces. The scheduler holds a
 second member until another eligible node is available. Stagger schedules
 and monitor Job deadlines because waiting for placement consumes runtime.
+The [hourly Renovate job](../../clusters/homelab/apps/renovate/cronjob.yaml)
+shares the exclusive slot on `acer` while its retained cache pins it there.
+This keeps the 4 GiB updater and participating backups from running on that
+host together. Check pending Pods and the hourly completion alert because
+waiting for the slot consumes part of the 40-minute Job deadline.
+
+Bazarr's [nightly backup](../../clusters/homelab/apps/bazarr/backup-cronjob.yaml)
+and [PostSync backup](../../clusters/homelab/apps/bazarr/backup-job.yaml) also
+join the group. Both remain pinned to `zimaboard-0`, where the local config
+claim is bound. Their existing schedule and deadlines stay unchanged. The
+required hostname anti-affinity serializes them with other group Pods on that
+node.
+
+Fleet labels both the [nightly CronJob](../../clusters/homelab/apps/fleet/backup-cronjob.yaml)
+and the [PostSync Job](../../clusters/homelab/apps/fleet/backup-job.yaml).
+The same rule keeps both off nodes already running a participating batch Pod.
 
 The media PostgreSQL backup and isolated restore verifier share this component
 so they cannot run on the same host at once. Only the backup selects
 `batch-memory=6gi-plus`; the verifier remains pinned to `zimaboard-1` with its
 existing seccomp profile. Both Pod templates carry the exclusive batch label.
+
+The [Radarr backup](../../clusters/homelab/apps/radarr/backup-cronjob.yaml)
+reads the QNAP claim on a node labeled `batch-memory=6gi-plus` and shares
+the exclusive batch slot. This selector only affects backup Pods. Verify
+the scheduled archive before changing application placement.
+
+The [Deluge backup](../../clusters/homelab/apps/deluge/backup-cronjob.yaml)
+stays pinned to `zimaboard-0`. Its 800 MiB restore verifier selects
+`batch-memory=6gi-plus`. Both CronJobs join the exclusive group, so their Pods
+cannot share a host with each other or another exclusive batch workload.
+
+The [Sonarr config backup](../../clusters/homelab/apps/sonarr/backup-cronjob.yaml)
+also joins the group and selects `batch-memory=6gi-plus`. This applies only to
+the portable backup job. The Sonarr application keeps its existing placement.
+
+CleanUpArr's [initial PostSync backup](../../clusters/homelab/apps/cleanuparr/backup-job.yaml)
+and [daily backup](../../clusters/homelab/apps/cleanuparr/backup-cronjob.yaml)
+also join the group and remain pinned to `zimaboard-0`. The daily run is at
+05:22 Pacific, seven minutes after Bazarr's 04:45 start plus its 30-minute
+deadline. This preserves a short buffer without changing either job's deadline.
 
 The [Descheduler release check](../../scripts/ci/descheduler-release-check.py)
 reserves the largest request and largest limit of mutually exclusive jobs
@@ -426,11 +462,25 @@ the supervisor, provisioner, Cilium agent and operator. Traffic tests still
 verify isolation separately. Track live acceptance in
 [#2451](https://github.com/Stuhlmuller/homelab/issues/2451).
 
+The [inference endpoint](../../clusters/homelab/apps/agentbox-foundation/acer/inference.yaml)
+is a second AgentBox-specific Cilium endpoint on acer, in `ai`. Cilium
+groups the Flannel LiteLLM Pod with unmanaged workloads. Only the trusted
+proxy can reach that group on the ambient transport. Its fixed upstream
+and path limit the pilot to chat completions. Istio checks the service
+account and port at each hop.
+
 The [acer StatefulSet](../../clusters/homelab/apps/agentbox-foundation/acer/box.yaml)
 enables DNS capture only for its own Pod. In the live pilot, ztunnel sent
 TCP DNS to a CoreDNS Pod while UDP DNS succeeded via the Service. Check
 both transports before releasing the initializer. Keep the [Cilium policy](../../clusters/homelab/platform/cilium/agentbox-isolation.yaml)
-independent of changing CoreDNS Pod addresses.
+independent of changing CoreDNS Pod addresses. It keeps namespace-wide default
+deny and grants DNS plus public IPv4 TCP 443 only to `agentbox-runtime`; public
+TLS remains dynamic for provider APIs, connectors and HTTPS Git. This Pod
+egress policy does not govern containerd image pulls on the node. The separate
+AgentBox admission policy requires the exact digest-pinned Harbor image and
+denies direct-registry references; it does not establish node-level egress
+restriction. The disposable identity trial checks that the default and
+DNS-only service accounts cannot use public TLS.
 
 The [dedicated provisioner](../../clusters/homelab/apps/agentbox-foundation/local-path-application.yaml)
 uses the AgentBox directory under the writable kubelet bind on acer.
@@ -451,9 +501,22 @@ scoped production Tailscale CI identity for Kubernetes and authenticates
 directly to the Talos control plane over the verified Tailscale subnet route.
 It keeps revision-bound route evidence in a private receipt.
 
+The [first-worker evacuation](../../scripts/cilium-evacuate-worker.py) checks
+that Cilium has reconciled the exact reviewed `main` revision and that a
+Ready `homelab-exit-node` Connector proxy is off `zimaboard-2` before and after
+live drain. Stage workload relocations one at a time and verify the tailnet
+route to Talos with an authenticated client before evacuation and again
+before cutover. See the [rollout checkpoints](../../clusters/homelab/platform/cilium/README.md#rollout-checkpoints).
+
 The [first-sync handoff](../../clusters/homelab/platform/cilium/README.md#first-sync-on-acer)
 assigns the initial manual Cilium sync to the acer AgentBox pilot after the
-protected route check. The four-node rollout stays on hold. The protected
+protected route check. The four-node rollout stays on hold.
+The [December 13 protected route check](https://github.com/Stuhlmuller/homelab/actions/runs/49180690162/job/151297958873)
+passed for the first sync. The acer pilot depends on active enforcement.
+[Hold both pilot namespaces and the inference proxy](../../clusters/homelab/platform/cilium/README.md#protect-agentbox-during-overlay-migration)
+before changing to the overlay that disables enforcement. The operator-local
+gate checks both effective quotas, reconciled zero replicas, the scoped
+admission hold, and cluster-wide Pod and CiliumEndpoint snapshots. The protected
 runner uses native Tailscale OIDC enrollment so subnet routes stay disabled
 until the preflight verifies the publishing peer.
 The runner reapplies the tailnet-only DNS suffix after it accepts the subnet
@@ -466,8 +529,9 @@ aliases and their CI grant. On December 13 the operator applied the four aliases
 single `tag:homelab-ci-apply` grant for TCP 50000 on those nodes. Tailscale
 validated the retrieved policy, including denial of SSH, direct Kubernetes
 API access and access from the plan identity. The rest of the declared
-policy drift is outside the Cilium change. A passing protected receipt is
-still required before overlay activation. The preflight now checks the runner's allowed prefixes for the
+policy drift is outside the Cilium change. The protected receipt is for an
+absent Cilium DaemonSet. Overlay activation needs a separate check that
+accounts for the pilot's routes. The preflight checks the runner's allowed prefixes for the
 reviewed router and rejects competing routes before enabling subnet
 acceptance. It verifies that decision again before reading any Talos route
 inventory. [December 3 run](https://github.com/Stuhlmuller/homelab/actions/runs/47077371225)

@@ -183,7 +183,44 @@ label or revert both selectors together. Keep account setup manual.
 
 ### Cilium route preflight
 
-The network rollout operator requests a preflight on a reviewed Cilium
+The [AgentBox maintenance hold](../clusters/homelab/platform/cilium/README.md#protect-agentbox-during-overlay-migration)
+is a local operator action. Install and verify it before any change that
+disables pilot policy. Retain it through coexistence and rollback until an
+enforcing network is qualified. Keep it outside CI and preserve both claims.
+
+The protected initial check requires an absent Cilium DaemonSet. Once the
+acer pilot is installed, keep that check intact and inspect the live routes
+locally from reviewed main with authenticated Kubernetes and Talos clients.
+
+```bash
+nix develop --command python3 -I scripts/cilium-route-preflight.py \
+  --pool 10.245.0.0/16 --inspect-acer-pilot
+```
+
+Expect four inventories and exactly one overlapping address. The local
+check verifies the sole acer agent, absence of migration selectors and
+CiliumNodeConfigs, and the current Node UID owning the pilot CiliumNode.
+The kernel's local host route on `cilium_host` must match that node's
+internal Cilium address and assigned /24. A second overlap anywhere, a
+missing route or different ownership stops the inspection. Preserve route
+snapshots privately if diagnosing a mismatch.
+
+For a protected check of the installed pilot, include both
+`[cilium-preflight]` and `[acer-pilot]` in the reviewed squash subject.
+The existing production job reads the push event for that SHA. It requires
+the installed agent, manual Argo sync, healthy current-main comparison,
+the pilot values in order and native routing with policy always enabled.
+The same temporary reader and authenticated control-plane endpoint cover
+all four Talos nodes. Expect phase `pilot-route-check`, exit zero,
+`verified: true` and detail `verified-scoped-acer-pilot` in the private
+receipt. A mismatch stops the check. Diagnose locally before retrying.
+Never use the initial mode to qualify an installed pilot or vice versa.
+
+The local result cannot replace the protected receipt. Neither check alone
+qualifies the overlay. Verify LAN and tailnet routing, UDP 8473, workspace
+recovery, policy holds and a reversible node change before proceeding.
+
+For either mode, the operator requests a preflight on a reviewed Cilium
 merge as described in the [migration runbook](../clusters/homelab/platform/cilium/README.md#protected-route-preflight).
 After merging, from the clean merged revision on the trusted LAN, issue the
 one-hour `os:reader` certificate before the production job starts. The
@@ -213,3 +250,91 @@ gh secret list --repo Stuhlmuller/homelab --env homelab-production --json name |
 
 ---
 *Last updated: 2026‑12‑06*
+
+## Harbor first project and reader
+
+The regular PostSync Job pulls Python through the private Docker Hub proxy.
+On a new database or after loss of the project or reader, an empty node
+cannot run that Job. Use this manual procedure once, only for bootstrap or
+disaster recovery. Never run it from CI or add an upstream mirror fallback.
+
+- Work from reviewed main. Verify the Kubernetes and Talos targets and
+   hold automated Harbor sync. Start the core services using the manual
+   [cold-start path](harbor-image-mirroring.md).
+   Use selective sync for prerequisites so no PostSync hooks run. Require
+   a healthy Harbor API, the reviewed `harbor-bootstrap` ServiceAccount and
+   ConfigMap, `harbor-chainguard-replication` ConfigMap and Ready ExternalSecrets
+   for `harbor-secrets` and the proxy reader. These password parameters are
+   seeded independently of robot creation. Preserve any existing database
+   and verify its recovery point first. Ensure no other reconciler Job is
+   active. Do not interrupt a running writer.
+- Choose one healthy node with registry access for manual recovery. In Bash,
+   replace the hostname below. Build an in-memory copy of the reviewed Job,
+   preserving the script, tokenless identity, network labels and secret
+   mounts. Remove the Argo hook annotations. Use the identical upstream
+   digest from the node cache with pulls disabled. Stop on any failed check.
+
+```bash
+set -euo pipefail
+node=REPLACE_WITH_READY_HOSTNAME
+kubectl wait --for=condition=Ready "node/$node" --timeout=30s
+job=$(kubectl kustomize clusters/homelab/apps/harbor |
+  yq ea -o=json '[.]' - |
+  jq -ce --arg node "$node" '
+    map(select(.kind == "Job" and .metadata.name == "harbor-bootstrap")) |
+    select(length == 1) | .[0] |
+    select(.metadata.namespace == "harbor") |
+    del(.metadata.annotations) |
+    .metadata.name = "harbor-initial-projects" |
+    .spec.template.spec |= (
+      select(.serviceAccountName == "harbor-bootstrap" and
+             .automountServiceAccountToken == false and
+             (.containers | length) == 1 and
+             .containers[0].name == "bootstrap") |
+      .nodeSelector["kubernetes.io/hostname"] = $node |
+      .containers[0] |= (
+        .image |= (split("@") | select(length == 2 and
+          (.[0] | startswith("harbor.stinkyboi.com/proxy-dockerhub/" +
+            "library/python:")) and
+          (.[1] | test("^sha256:[0-9a-f]{64}$"))) |
+          "docker.io/library/python@" + .[1]) |
+        .imagePullPolicy = "Never"
+      )
+    ) |
+    select(.spec.template.spec.containers[0].image != null)')
+image=$(jq -er '.spec.template.spec.containers[0].image' <<<"$job")
+jq -e --arg image "$image" '
+  any(.images[].source; startswith("docker.io/library/python:") and
+    endswith("@" + ($image | split("@")[1])))' scripts/config/harbor-images.json
+kubectl -n harbor create --dry-run=server -o json -f - <<<"$job" |
+  jq -e --arg image "$image" '
+    .spec.template.spec.containers[0] |
+    .image == $image and .imagePullPolicy == "Never"'
+```
+
+- Confirm the digest against the reviewed image inventory. In the same
+   shell, pre-pull it on that node only and check the exact CRI reference.
+   Run the one-off Job to reconcile the projects and scoped robot accounts.
+
+```bash
+address=$(kubectl get node "$node" -o json |
+  jq -er '[.status.addresses[] | select(.type=="InternalIP") | .address] |
+    select(length==1) | first')
+talosctl -n "$address" image pull "$image"
+talosctl -n "$address" image list |
+  awk -v ref="$image" 'BEGIN {split(ref,a,"@")}
+    $2==ref && $3==a[2] {ok=1} END {exit !ok}'
+kubectl -n harbor create -f - <<<"$job"
+kubectl -n harbor wait --for=condition=complete --timeout=11m job/harbor-initial-projects
+kubectl -n harbor delete job harbor-initial-projects --ignore-not-found --wait=true
+```
+
+- If the Job fails, keep sync on hold. Check admission, image identity,
+   mounted prerequisites and sanitized Job status. Preserve private
+   evidence. After the Job terminates, remove only that recovery Job before
+   retrying. Do not delete projects or reset the database to retry.
+- Verify authenticated pulls of the declared Python and PostgreSQL images
+   through Harbor using the scoped robot. Restore
+   normal Argo sync and confirm both PostSync hooks succeed at the reviewed
+   revision. Verify scheduled backups, scan coverage and registry health.
+   No manual Job, alternate registry setting or recovery pin should remain.
