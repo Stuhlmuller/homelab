@@ -5,6 +5,7 @@ import copy
 import json
 from pathlib import Path
 import re
+import runpy
 import shutil
 import subprocess
 import tempfile
@@ -224,6 +225,13 @@ def hcl_cases():
         for label, values in negatives:
             actual, error = evaluate(scratch, values)
             assert error and actual is None, f"accepted invalid enrollment: {label}"
+        # Feed the real module payloads through the same guard as protected apply.
+        native = runpy.run_path(str(ROOT / "scripts/ci/argocd-registration-plan-check.py"))["native"]
+        for payload in outputs:
+            assert native(payload) == payload["metadata"]["name"]
+            paused = copy.deepcopy(payload)
+            paused["spec"]["commonUpdateSettings"]["ignoreTags"] = ["*"]
+            assert native(paused, paused=True) == payload["metadata"]["name"]
         print(f"Image Updater: 5 native HCL source forms, transitions, and {len(negatives)} invalid enrollments passed")
         return outputs
 
