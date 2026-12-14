@@ -132,20 +132,21 @@ Application reconciliation. On verification failure pause the enrollment,
 keep the last verified override and check the publisher and public key.
 Remove the reader only after all enrolled consumers have been retired.
 
-Harbor enables signed updates for `core` while Application auto-sync stays
-disabled. The first rollout must already have a verified immutable pair.
-For installation or recovery follow the
-[first signed Core rollout](repo-rules.md#first-signed-core-rollout)
-with the updater paused before enabling this stage.
+Harbor uses signed updates and automatic sync for `core`. Its
+[Deployment admission rule](../clusters/homelab/platform/image-policy/harbor-core.yaml)
+rejects a bare channel if the runtime overrides disappear. Install and verify
+that rule first. For installation or recovery hold sync, pause the updater
+and follow the [first signed Core rollout](repo-rules.md#first-signed-core-rollout).
 
 Compare `ImageUpdater/harbor` status with the latest protected receipt in
 private. Require the observed generation to match, one matched Application,
 a Ready condition and a `recentUpdates` entry for `core` at the new digest.
 Check that `core.image.repository` still names the Core repository and
-`core.image.tag` contains `stable@sha256:<verified-digest>`. The Deployment
-stays on the prior image while held. Require a no-change registration plan
-and the expected rendered Core diff before restoring automatic sync.
-If verification fails, pause the updater again and retain the hold.
+`core.image.tag` contains `stable@sha256:<verified-digest>`. Require the live
+Core image ID to match and the next registration plan to show no changes.
+If verification fails, hold sync, pause the updater and recover the previous
+verified pair. Before restoring sync, check the rendered Core diff and confirm
+that the admission rule still rejects a bare tag.
 
 For a chart with one combined image field use `helm = { spec = "image" }`.
 For Kustomize use `kustomize = { name = "ORIGINAL_IMAGE_NAME" }` instead.
@@ -157,20 +158,20 @@ and provenance policy still applies; this does not create a new mirror channel.
 
 The Application must have one Helm or Kustomize renderer at `spec.source` or
 `spec.sources[0]`. Additional sources may supply references. The shared module
-also accepts the Helm-first layout used by Harbor. Order the Helm chart, the
-root values reference restricted to `.argocd-values-ref-placeholder.yaml`, and
-the implicit app manifest source. The last two sources must use the same
-repository and revision. Enrollment covers only chart-listed values files
-under the companion app path. Image Updater v1.3.0 chooses the first supported
-renderer in source order, so this layout delegates `spec.sources[0].helm.parameters`.
+also accepts the Helm-first layout used by Harbor. Order the chart, the
+[values-only reference](https://argo-cd.readthedocs.io/en/stable/user-guide/multiple_sources/#helm-value-files-from-external-git-repository)
+and the companion manifest source. Set only `repoURL`, `targetRevision` and
+`ref` on the values source. The last two sources must use the same repository
+and revision. Enrollment covers only chart-listed values files under the
+companion path. Image Updater v1.3.0 selects the first supported renderer,
+so this layout delegates `spec.sources[0].helm.parameters`.
 
-In this three-source layout, the module emits an empty `directory.jsonnet`
-on the values reference. The Argo client wrote this default during a sync.
+The older filtered directory layout remains supported for the exact
+`.argocd-values-ref-placeholder.yaml` filter. Its clients disagree on whether
+to emit an empty `directory.jsonnet` object.
 [Kubernetes treats the sources list as a unit](https://kubernetes.io/docs/reference/using-api/server-side-apply/#custom-resources-and-server-side-apply).
-Omitting the empty object then caused a field conflict even when both image
-parameters survived the plan. Keep the placeholder filter in the stack.
-The module adds only the empty default for this layout. The enrollment
-check rejects a different filter or nonempty Jsonnet options.
+Even an empty object can then cause a conflict during an unrelated edit.
+Omitting the entire directory in a values-only reference avoids that ambiguity.
 
 If a registration apply conflicts, keep the sync hold and inspect the
 current source list privately. Compare the rendered parameters and values
