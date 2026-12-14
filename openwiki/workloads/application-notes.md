@@ -70,9 +70,10 @@ tracked in [Secrets And Identity](../architecture/secrets-and-identity.md).
 ## Compass dashboard
 
 The Compass Application deploys [Homepage](../../clusters/homelab/apps/homepage/README.md)
-from the `apps/homepage` source. Compare the live Deployment and Application
-image summary with the digest in the
-[Homepage Deployment](../../clusters/homelab/apps/homepage/deployment.yaml).
+from the `apps/homepage` Helm chart. Compare the live Deployment and Application
+image summary with the runtime `image.ref` parameter on the Compass Application.
+The [Deployment template](../../clusters/homelab/apps/homepage/templates/deployment.yaml)
+requires a resolved digest before starting a Pod.
 The [mounted service catalog](../../clusters/homelab/apps/homepage/config/services.yaml)
 links Deluge through private Tailscale access. Dispatcharr and OpenClaw are
 paused at zero app replicas, so their cards identify the retained recovery

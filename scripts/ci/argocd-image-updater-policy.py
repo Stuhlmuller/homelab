@@ -12,6 +12,11 @@ ROOT = Path(__file__).resolve().parents[2]
 RULE_DESCRIPTION = "Argo CD runtime digest ownership"
 REPOSITORY = "https://github.com/Stuhlmuller/homelab"
 MIRROR = "harbor.stinkyboi.com/mirror/"
+REPOSITORY_COMPONENT = r"[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*"
+PROXY_CHANNEL = re.compile(
+    rf"harbor\.stinkyboi\.com/(?:proxy-ghcr|proxy-quay|proxy-dockerhub)/"
+    rf"{REPOSITORY_COMPONENT}(?:/{REPOSITORY_COMPONENT})*:[A-Za-z0-9_][A-Za-z0-9_.-]{{0,127}}"
+)
 
 
 def documents(path):
@@ -122,7 +127,8 @@ def validate(entries, renovate, root, by_path):
         if handoff is not None and handoff.get("paused") is not True:
             raise ValueError("Temporary ownership handoff must retain paused=true")
         app_spec = entry["manifest"]["spec"]
-        for source in app_spec.get("sources") or [app_spec.get("source", {})]:
+        sources = app_spec.get("sources") or [app_spec.get("source", {})]
+        for source in sources:
             if "parameters" in (source.get("helm") or {}) or "images" in (source.get("kustomize") or {}):
                 raise ValueError("Runtime override collections must remain absent during enrollment and temporary handoff")
         source_dir, value_paths = owned_source_paths(app_spec)
@@ -133,6 +139,17 @@ def validate(entries, renovate, root, by_path):
             selector = image.get("image_name", "")
             if not re.fullmatch(r"[^@\s]+/[^@\s:]+:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}", selector):
                 raise ValueError("Runtime ownership requires an explicit tag without a digest")
+            if selector.startswith("harbor.stinkyboi.com/proxy-") and image.get("use_proxy_reader") is not True:
+                raise ValueError("Runtime proxy channels require their project-scoped reader")
+            force = image.get("force_update", False)
+            helm = image.get("helm")
+            if force is not False and not (
+                force is True and PROXY_CHANNEL.fullmatch(selector) and image.get("use_proxy_reader") is True
+                and sources[0].get("helm") is not None
+                and image.get("kustomize") is None and isinstance(helm, dict) and set(helm) == {"spec"}
+                and isinstance(helm["spec"], str) and helm["spec"].strip()
+            ):
+                raise ValueError("Forced runtime updates require a Harbor proxy reader and a single Helm spec target")
             repo = package(selector)
             paths = image.get("source_paths", [])
             if not paths:

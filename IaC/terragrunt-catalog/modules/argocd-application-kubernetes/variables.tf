@@ -25,6 +25,7 @@ variable "image_update" {
       image_name       = string
       source_paths     = set(string)
       use_proxy_reader = optional(bool, false)
+      force_update     = optional(bool, false)
       helm = optional(object({
         name = optional(string)
         tag  = optional(string)
@@ -93,6 +94,13 @@ variable "image_update" {
       ))
     ])
     error_message = "use_proxy_reader requires a valid repository and tag in one of the three Harbor proxy projects."
+  }
+
+  validation {
+    condition = var.image_update == null ? true : alltrue([for image in var.image_update.images :
+      !image.force_update || (image.use_proxy_reader && image.helm != null && image.helm.spec != null)
+    ])
+    error_message = "force_update requires an approved Harbor proxy reader and one combined Helm spec image target."
   }
 
 }

@@ -66,6 +66,40 @@ Uptime Kuma monitors the declared controller Deployment in `argocd` using the
 existing fresh Prometheus workload-health signals. This covers readiness and
 observed generation, not registry access or successful image updates.
 
+## Compass runtime updates
+
+The [Compass stack](../IaC/homelab/us-west-2/apps/compass/stack.hcl) follows
+[Homepage’s documented release channel](https://gethomepage.dev/installation/docker/)
+through `proxy-ghcr/gethomepage/homepage:latest`. The updater uses the GHCR
+proxy reader in `argocd`. The dashboard uses its own pull Secret in `monitoring`.
+Renovate excludes this repository only in the Homepage values file.
+
+The Helm chart omits the Deployment until `image.ref` contains a digest
+from the exact repository. The updater uses `forceUpdate` to resolve the
+first image even when Argo CD lists no running image. Schedule the renderer
+handoff for a maintenance window because Argo can prune the old Deployment
+before the first write. Verify cold and repeat tagged responses,
+including the manifest digest header, and verify the platform image with
+both readers. Keep the last working digest in private rollout evidence.
+After reconciliation, check the override and the running image.
+
+```sh
+kubectl -n argocd get imageupdater compass -o jsonpath='{.status}'
+kubectl -n argocd get app compass -o jsonpath='{.spec.sources[0].helm.parameters}'
+kubectl -n monitoring rollout status deployment/homepage
+kubectl -n monitoring get pods -l app.kubernetes.io/name=homepage \
+  -o custom-columns='IMAGE:.spec.containers[0].image,ID:.status.containerStatuses[0].imageID'
+curl -fsS https://compass.stinkyboi.com/api/healthcheck
+```
+
+Match the override to the Harbor index and verify the runtime ID against
+the index or its platform manifest. Repeat after an Application hard refresh
+and the next infrastructure reconciliation. If validation fails, reconcile
+`paused = true` first. Set the Application's `image.ref` Helm parameter to
+`harbor.stinkyboi.com/proxy-ghcr/gethomepage/homepage@sha256:<previous-digest>`
+and verify health before resuming updates. Use the digest without a release
+tag so the override also works when rolling back the original Kustomize image.
+
 ## Enroll a workload
 
 Use the shared `argocd-app` Terragrunt unit and add `image_update` to its stack
@@ -83,7 +117,7 @@ image_update = {
 }
 ```
 
-Images from the Docker Hub, GHCR, and Quay Harbor proxy projects may set
+Images from the Docker Hub, GHCR, and Quay Harbor proxy projects must set
 `use_proxy_reader = true`. The shared module accepts it only for valid tagged
 OCI repositories in those three exact projects. It derives the local Secret
 name as `harbor-<project>-pull` in the controller's `argocd` namespace. Image
@@ -149,6 +183,9 @@ verified pair. Before restoring sync, check the rendered Core diff and confirm
 that the admission rule still rejects a bare tag.
 
 For a chart with one combined image field use `helm = { spec = "image" }`.
+For charts that omit the workload until a digest is available, set
+`force_update = true` with a proxy reader and a combined Helm spec target.
+This lets the updater resolve an image absent from the Application summary.
 For Kustomize use `kustomize = { name = "ORIGINAL_IMAGE_NAME" }` instead.
 Set the same mutable tag in the referenced workload file. Each source path must
 contain exactly one occurrence of the selected repository with that tag; multiple

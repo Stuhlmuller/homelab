@@ -75,8 +75,12 @@ class CatalogTests(unittest.TestCase):
     def test_compass_targets_the_homepage_deployment(self):
         app = next(a for a in self.catalog["apps"] if a["id"] == "compass")
         monitor = next(m for m in self.catalog["monitors"] if m["key"] == "compass-workloads")
-        manifest = CHECK.ROOT / "clusters/homelab/apps/homepage/deployment.yaml"
-        deployment = json.loads(subprocess.check_output(["yq", "-o=json", ".", manifest], timeout=15))
+        chart = CHECK.ROOT / "clusters/homelab/apps/homepage"
+        rendered = subprocess.check_output([
+            "helm", "template", "compass", chart, "--namespace", "monitoring",
+            "--set-string", "image.ref=harbor.stinkyboi.com/proxy-ghcr/gethomepage/homepage@sha256:" + "a" * 64,
+            "--show-only", "templates/deployment.yaml"], timeout=15)
+        deployment = json.loads(subprocess.check_output(["yq", "-o=json", "."], input=rendered, timeout=15))
         self.assertRegex((CHECK.ROOT / app["source"]).read_text(), r'\bpath\s*=\s*"clusters/homelab/apps/homepage"')
         self.assertTrue(monitor["enabled"])
         self.assertEqual(monitor["workloads"], [{

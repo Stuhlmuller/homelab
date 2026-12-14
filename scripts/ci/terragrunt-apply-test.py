@@ -934,6 +934,35 @@ class TerragruntApplyTest(unittest.TestCase):
                             REGISTRATION_PLAN_CHECK.validate(
                                 {"resource_changes": changes}, existing_only=action == "create")
 
+    def test_forced_proxy_registration_requires_one_combined_helm_target(self):
+        for action in ("create", "delete"):
+            changes = self.registration_transition(action, proxy_project="proxy-ghcr")
+            transition = changes[1]["change"]
+            if action == "create":
+                transition["before"] = None
+                payloads = [transition["after"]["manifest"]]
+            else:
+                payloads = list(transition["before"].values())
+            for payload in payloads:
+                target = payload["spec"]["applicationRefs"][0]["images"][0]
+                target["commonUpdateSettings"]["forceUpdate"] = True
+            REGISTRATION_PLAN_CHECK.validate({"resource_changes": changes}, existing_only=True)
+            for payload in payloads:
+                for mapping in ({"helm": {"name": "image.repository", "tag": "image.tag"}},
+                                {"kustomize": {"name": "image"}}):
+                    with self.subTest(action=action, mapping=mapping):
+                        target = payload["spec"]["applicationRefs"][0]["images"][0]
+                        original = target["manifestTargets"]
+                        target["manifestTargets"] = mapping
+                        with self.assertRaises(ValueError):
+                            REGISTRATION_PLAN_CHECK.validate({"resource_changes": changes}, existing_only=True)
+                        target["manifestTargets"] = original
+                defaults = payload["spec"]["commonUpdateSettings"]
+                defaults["forceUpdate"] = True
+                with self.assertRaises(ValueError):
+                    REGISTRATION_PLAN_CHECK.validate({"resource_changes": changes}, existing_only=True)
+                defaults.pop("forceUpdate")
+
     def test_application_replacement_is_rejected(self):
         result, events = self.run_apply(replacement=True)
         self.assertNotEqual(result.returncode, 0)

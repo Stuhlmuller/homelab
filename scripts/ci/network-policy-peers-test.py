@@ -144,11 +144,13 @@ class PeerTests(unittest.TestCase):
 
     def test_homepage_has_exact_mesh_ingress_dns_and_api_egress(self):
         rendered = subprocess.check_output(
-            ["kubectl", "kustomize", str(APPS / "homepage")], text=True)
+            ["helm", "template", "compass", str(APPS / "homepage"), "--namespace", "monitoring"], text=True)
         with tempfile.TemporaryDirectory() as directory:
             manifest = Path(directory) / "homepage.yaml"
             manifest.write_text(rendered)
-            resources = documents(manifest)
+            resources = [item for item in documents(manifest) if item is not None]
+        self.assertNotIn("Deployment", [item["kind"] for item in resources])
+        self.assertNotIn("CiliumNetworkPolicy", [item["kind"] for item in resources])
         network = next(item for item in resources
                        if item["kind"] == "NetworkPolicy"
                        and item["metadata"]["name"] == "homepage-ingress")
@@ -230,8 +232,11 @@ class PeerTests(unittest.TestCase):
                 {"port": "6443", "protocol": "TCP"},
             ]}]},
         ])
-        kustomization = (APPS / "homepage/kustomization.yaml").read_text()
-        self.assertNotIn("homepage-policy.yaml", kustomization)
+        rendered = subprocess.check_output(
+            ["helm", "template", "compass", str(APPS / "homepage"), "--namespace", "monitoring",
+             "--set-string", "image.ref=harbor.stinkyboi.com/proxy-ghcr/gethomepage/homepage@sha256:" + "a" * 64],
+            text=True)
+        self.assertNotIn("kind: CiliumNetworkPolicy", rendered)
 
     def test_kagent_ui_requires_traefik_identity_and_hbone(self):
         resources, policies = kagent_resources()

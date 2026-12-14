@@ -59,9 +59,15 @@ def valid_reader(image):
         project = match.group("project")
     # The API defaults forceUpdate to false on an observed settings block.
     # A missing strategy would default to semver, overriding the parent.
-    return (isinstance(settings, dict) and set(settings) <= {"updateStrategy", "pullSecret", "forceUpdate"}
-            and settings.get("updateStrategy") == "digest" and settings.get("forceUpdate", False) is False
-            and settings.get("pullSecret") == f"pullsecret:argocd/harbor-{project}-pull")
+    if (not isinstance(settings, dict) or set(settings) - {"updateStrategy", "pullSecret", "forceUpdate"}
+            or settings.get("updateStrategy") != "digest"
+            or settings.get("pullSecret") != f"pullsecret:argocd/harbor-{project}-pull"):
+        return False
+    force = settings.get("forceUpdate", False)
+    targets = image["manifestTargets"]
+    helm = targets.get("helm")
+    return force is False or (force is True and project != "homelab" and set(targets) == {"helm"}
+                              and isinstance(helm, dict) and set(helm) == {"spec"})
 
 
 def native(document, paused=False):
@@ -74,6 +80,7 @@ def native(document, paused=False):
     refs = spec.get("applicationRefs")
     if (spec.get("writeBackConfig") != {"method": "argocd"}
             or settings.get("updateStrategy") != "digest"
+            or settings.get("forceUpdate", False) is not False
             or settings.get("ignoreTags") not in (["*"], [])
             or (paused and settings.get("ignoreTags") != ["*"])
             or not isinstance(refs, list) or len(refs) != 1):
