@@ -30,7 +30,7 @@ spec:
           labels:
             app.kubernetes.io/name: mastodon-restore-verification
         spec:
-          serviceAccountName: mastodon
+          serviceAccountName: mastodon-restore
           automountServiceAccountToken: false
           nodeSelector:
             homelab.stuhlmuller.dev/batch-memory: 6gi-plus

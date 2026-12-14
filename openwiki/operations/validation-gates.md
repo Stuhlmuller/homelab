@@ -2499,7 +2499,7 @@ standalone Mastodon public DNS workflow was retired.
 
 The [scheduled verifier](../../clusters/homelab/apps/mastodon/restore-verification-cronjob.yaml)
 runs at 03:35 America/Los_Angeles after the backup execution window. Kustomize
-copies that same isolated template into `mastodon-restore-verification-v3` for
+copies that same isolated template into `mastodon-restore-verification-v4` for
 immediate verification. The route/recovery fixtures check template equality,
 schedule, exclusive batch placement, use of the backup's Harbor image, read-only
 backup access, disabled API-token mounting, and absence of production database
