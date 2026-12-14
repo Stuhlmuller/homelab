@@ -135,10 +135,26 @@ def eligible(spec, node):
     return True
 
 
-def demand(pod):
+BATCH_LABEL = "homelab.stuhlmuller.dev/batch"
+BATCH_AFFINITY = {"podAntiAffinity": {"requiredDuringSchedulingIgnoredDuringExecution": [{
+    "topologyKey": "kubernetes.io/hostname",
+    "namespaceSelector": {},
+    "labelSelector": {"matchLabels": {BATCH_LABEL: "exclusive"}},
+}]}}
+
+
+def exclusive_batch(pod):
+    return pod.get("metadata", {}).get("labels", {}).get(BATCH_LABEL) == "exclusive"
+
+
+def demand(pod, *, recurring=False):
     spec = pod["spec"]
+    if recurring and exclusive_batch(pod):
+        require(spec.get("affinity") == BATCH_AFFINITY, "invalid_batch_anti_affinity")
+    else:
+        require(not spec.get("affinity"), "unsupported_placement_or_resources")
     require(spec.get("schedulerName", "default-scheduler") == "default-scheduler"
-            and not any(spec.get(key) for key in ("affinity", "topologySpreadConstraints", "schedulingGates",
+            and not any(spec.get(key) for key in ("topologySpreadConstraints", "schedulingGates",
                                                   "resources", "ephemeralContainers", "hostNetwork")),
             "unsupported_placement_or_resources")
     request = CAPACITY["pod_memory_request"](pod)
@@ -253,6 +269,8 @@ def check(nodes, leases, pods, crons, jobs, summaries, now, portable=frozenset()
             if pod["spec"]["nodeName"] == name:
                 require(measured(pod) <= limit, "candidate_exceeds_bound")
         reserved_request = reserved_limit = 0
+        exclusive_request = exclusive_limit = 0
+        require(sum(exclusive_batch(pod) for pod in bound) <= 1, "overlapping_exclusive_jobs")
         for cron in crons:
             require(type(cron["spec"].get("suspend", False)) is bool, "invalid_cron_suspend")
             current = [job for job in jobs if active(job) and owned(job, cron, "CronJob")]
@@ -273,15 +291,27 @@ def check(nodes, leases, pods, crons, jobs, summaries, now, portable=frozenset()
                 require(type(template.get("parallelism", 1)) is int and template.get("parallelism", 1) == 1
                         and type(template.get("completions", 1)) is int and template.get("completions", 1) == 1
                         and template.get("completionMode", "NonIndexed") == "NonIndexed", "unsupported_job_placement")
-                demands.append(demand(template["template"]))
+                demands.append(demand(template["template"], recurring=True))
             require(len(present) <= 1, "overlapping_job_pods")
-            demands.extend(demand(pod) for pod in present)
+            demands.extend(demand(pod, recurring=True) for pod in present)
             used = sum(measured(pod) for pod in present)
             maximum = max(limit for _, limit in demands)
             require(used <= maximum, "job_exceeds_bound")
-            reserved_request += max(0, max(request for request, _ in demands)
-                                    - sum(CAPACITY["pod_memory_request"](pod) for pod in present))
-            reserved_limit += maximum - used
+            request = max(size for size, _ in demands)
+            # Count a transitioning CronJob separately until every version
+            # (including the admitted Pod) has the same mutual exclusion.
+            versions = [item["template"] for item in templates] + present
+            if all(exclusive_batch(version) for version in versions):
+                require(node["metadata"]["labels"].get("kubernetes.io/hostname") == name,
+                        "invalid_batch_topology")
+                # No credit for a running member. Keep a full slot available.
+                exclusive_request = max(exclusive_request, request)
+                exclusive_limit = max(exclusive_limit, maximum)
+            else:
+                reserved_request += max(0, request - sum(CAPACITY["pod_memory_request"](pod) for pod in present))
+                reserved_limit += maximum - used
+        reserved_request += exclusive_request
+        reserved_limit += exclusive_limit
         moving = [size for pod, size in candidates if pod["spec"]["nodeName"] != name and eligible(pod["spec"], node)]
         wanted_request = max((request for request, _ in moving), default=0) + reserved_request
         wanted_limit = max((limit for _, limit in moving), default=0) + reserved_limit

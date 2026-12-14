@@ -1150,8 +1150,10 @@ provides a separate recovery target. Before cutover, restore a verified dump
 with the deployed PostgreSQL and VectorChord versions, check the media catalog,
 and fence database writers. After the QNAP database accepts writes, preserve
 those writes before rolling back to the original claim.
-Each backup Pod makes up to five authenticated database checks before starting
-the dump. The job checks each dump for definitions and data entries for the
+Immich backups use [exclusive batch placement](cluster-topology.md#workload-scheduling)
+on the three nodes with at least 6 GiB allocatable memory. The database
+stays on its existing volume. Each backup Pod makes up to five authenticated
+database checks before starting the dump. The job checks each dump for definitions and data entries for the
 Immich user, asset, album and migration tables before publishing to QNAP.
 An empty initialized library can pass. A failed archive check preserves earlier
 backups. Recovery from database node loss requires a verified restore.

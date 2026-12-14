@@ -1,0 +1,29 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - target:
+      group: batch
+      version: v1
+      kind: CronJob
+      labelSelector: homelab.stuhlmuller.dev/batch=exclusive
+    patch: |-
+      apiVersion: batch/v1
+      kind: CronJob
+      metadata:
+        name: exclusive-batch
+      spec:
+        jobTemplate:
+          spec:
+            template:
+              metadata:
+                labels:
+                  homelab.stuhlmuller.dev/batch: exclusive
+              spec:
+                affinity:
+                  podAntiAffinity:
+                    requiredDuringSchedulingIgnoredDuringExecution:
+                      - topologyKey: kubernetes.io/hostname
+                        namespaceSelector: {}
+                        labelSelector:
+                          matchLabels:
+                            homelab.stuhlmuller.dev/batch: exclusive
