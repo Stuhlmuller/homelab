@@ -21,6 +21,7 @@ metadata:
   labels:
     app.kubernetes.io/name: media-postgres-restore-verification
     app.kubernetes.io/part-of: homelab-media
+    homelab.stuhlmuller.dev/batch: exclusive
 spec:
   schedule: "45 4 * * *"
   timeZone: America/Los_Angeles

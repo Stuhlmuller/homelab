@@ -514,7 +514,8 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
     [.[] | select(.kind == "CronJob" and .metadata.name == "media-postgres-restore-verification")] as $restores |
     [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "media-postgres-restore-verification")] as $policies |
     [.[] | select(.kind == "ConfigMap" and (.metadata.name | startswith("media-postgres-restore-verification-")))] as $scripts |
-    $backups[0].spec.jobTemplate.spec.template.spec as $backup |
+    $backups[0].spec.jobTemplate.spec.template as $backup_template |
+    $backup_template.spec as $backup |
     $restores[0].spec.jobTemplate.spec.template as $restore |
     ($claims | length) == 1 and
     ($backups | length) == 1 and
@@ -527,7 +528,29 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
     $targets[0].spec.accessModes == ["ReadWriteOnce"] and
     $claims[0].spec.resources.requests.storage == "20Gi" and
     [$backup.volumes[].persistentVolumeClaim.claimName | select(. != null)] == ["data-media-postgres-0"] and
-    $backup.nodeSelector == null and
+    $backup.nodeSelector == {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"} and
+    $backups[0].metadata.labels["homelab.stuhlmuller.dev/batch"] == "exclusive" and
+    $restores[0].metadata.labels["homelab.stuhlmuller.dev/batch"] == "exclusive" and
+    $backup_template.metadata.labels == {
+      "app.kubernetes.io/name": "media-postgres-backup",
+      "app.kubernetes.io/part-of": "homelab-media",
+      "homelab.stuhlmuller.dev/batch": "exclusive"
+    } and
+    $restore.metadata.labels == {
+      "app.kubernetes.io/name": "media-postgres-restore-verification",
+      "app.kubernetes.io/part-of": "homelab-media",
+      "homelab.stuhlmuller.dev/batch": "exclusive"
+    } and
+    $backup.affinity == {
+      "podAntiAffinity": {
+        "requiredDuringSchedulingIgnoredDuringExecution": [{
+          "topologyKey": "kubernetes.io/hostname",
+          "namespaceSelector": {},
+          "labelSelector": {"matchLabels": {"homelab.stuhlmuller.dev/batch": "exclusive"}}
+        }]
+      }
+    } and
+    $restore.spec.affinity == $backup.affinity and
     any($backup.volumes[]; .secret.secretName == "media-postgres-auth") and
     any($backup.volumes[]; .name == "work" and .emptyDir.medium == "Memory") and
     ($backup.containers[0].command[2] | contains("host=media-postgres.media.svc.cluster.local")) and
@@ -547,7 +570,7 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
     $restore.spec.automountServiceAccountToken == false and
     $restore.spec.securityContext.runAsUser == 65534 and
     $restore.spec.securityContext.runAsGroup == 65534 and
-    $restore.spec.nodeSelector["kubernetes.io/hostname"] == "zimaboard-1" and
+    $restore.spec.nodeSelector == {"kubernetes.io/hostname": "zimaboard-1"} and
     $restore.spec.securityContext.seccompProfile == {"type": "RuntimeDefault"} and
     ($restore.spec.containers | map(.name)) == ["verify"] and
     ($restore.spec.initContainers // []) == [] and

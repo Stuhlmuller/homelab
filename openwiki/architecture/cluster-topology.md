@@ -174,6 +174,11 @@ on `kubernetes.io/hostname` across all namespaces. The scheduler holds a
 second member until another eligible node is available. Stagger schedules
 and monitor Job deadlines because waiting for placement consumes runtime.
 
+The media PostgreSQL backup and isolated restore verifier share this component
+so they cannot run on the same host at once. Only the backup selects
+`batch-memory=6gi-plus`; the verifier remains pinned to `zimaboard-1` with its
+existing seccomp profile. Both Pod templates carry the exclusive batch label.
+
 The [Descheduler release check](../../scripts/ci/descheduler-release-check.py)
 reserves the largest request and largest limit of mutually exclusive jobs
 on each eligible node. It checks the actual Pod and Job as well as the next

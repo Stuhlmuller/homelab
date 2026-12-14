@@ -27,6 +27,7 @@ metadata:
   labels:
     app.kubernetes.io/name: media-postgres-backup
     app.kubernetes.io/part-of: homelab-media
+    homelab.stuhlmuller.dev/batch: exclusive
 spec:
   schedule: "0 3 * * *"
   timeZone: America/Los_Angeles
@@ -48,6 +49,8 @@ spec:
             app.kubernetes.io/name: media-postgres-backup
             app.kubernetes.io/part-of: homelab-media
         spec:
+          nodeSelector:
+            homelab.stuhlmuller.dev/batch-memory: 6gi-plus
           automountServiceAccountToken: false
           restartPolicy: Never
           securityContext:
