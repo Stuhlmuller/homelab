@@ -27,3 +27,27 @@ patches:
                         labelSelector:
                           matchLabels:
                             homelab.stuhlmuller.dev/batch: exclusive
+  - target:
+      group: batch
+      version: v1
+      kind: Job
+      labelSelector: homelab.stuhlmuller.dev/batch=exclusive
+    patch: |-
+      apiVersion: batch/v1
+      kind: Job
+      metadata:
+        name: exclusive-batch
+      spec:
+        template:
+          metadata:
+            labels:
+              homelab.stuhlmuller.dev/batch: exclusive
+          spec:
+            affinity:
+              podAntiAffinity:
+                requiredDuringSchedulingIgnoredDuringExecution:
+                  - topologyKey: kubernetes.io/hostname
+                    namespaceSelector: {}
+                    labelSelector:
+                      matchLabels:
+                        homelab.stuhlmuller.dev/batch: exclusive
