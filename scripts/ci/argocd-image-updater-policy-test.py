@@ -47,7 +47,45 @@ def main():
         handoff["image_update_handoff"] = handoff.pop("image_update")
         handoff["image_update_handoff"]["paused"] = True
         assert validate([handoff]) == allowed
+
+        chart = copy.deepcopy(entry)
+        companion = {"repoURL": policy.REPOSITORY, "targetRevision": "main", "path": str(Path(path).parent)}
+        chart_spec = chart["manifest"]["spec"]
+        chart_spec.pop("source")
+        chart_spec["sources"] = [
+            {"repoURL": "https://helm.example.invalid", "targetRevision": "1.2.3", "path": ".", "chart": "example",
+             "helm": {"valueFiles": [f"$values/{path}"]}},
+            {**companion, "path": ".", "ref": "values", "directory": {"include": ".argocd-values-ref-placeholder.yaml"}},
+            companion,
+        ]
+        assert validate([chart]) == allowed
+        chart_handoff = copy.deepcopy(chart)
+        chart_handoff["image_update_handoff"] = chart_handoff.pop("image_update")
+        chart_handoff["image_update_handoff"]["paused"] = True
+        assert validate([chart_handoff]) == allowed
+
         invalid = []
+        for mutate in (
+            lambda sources: sources.insert(0, sources.pop(2)),
+            lambda sources: sources[1].update(ref="different"),
+            lambda sources: sources[1]["directory"].update(include="*.yaml"),
+            lambda sources: [source.update(repoURL="https://example.invalid/remote") for source in sources[1:]],
+            lambda sources: sources[2].update(targetRevision="other"),
+            lambda sources: sources[2].update(helm={}),
+            lambda sources: sources[2].update(kustomize={}),
+            lambda sources: sources[2].update(ref="values"),
+            lambda sources: sources[2].update(path="clusters/homelab/apps/other"),
+        ):
+            conflicting = copy.deepcopy(chart)
+            mutate(conflicting["manifest"]["spec"]["sources"])
+            invalid.append(([conflicting], [rule], documents))
+        secondary_file = source.with_name("deployment.yaml")
+        secondary_file.write_text("fixture")
+        secondary_path = secondary_file.relative_to(root).as_posix()
+        takeover = copy.deepcopy(chart)
+        takeover["image_update"]["images"][0]["source_paths"] = [secondary_path]
+        invalid.append(([takeover], [{**rule, "matchFileNames": [secondary_path]}], {secondary_path: [{"image": image}]}))
+
         invalid.append(([], [rule], documents))  # orphaned runtime exclusion
         invalid.append(([entry], [], documents))
         invalid.append(([entry], [{**rule, "matchFileNames": ["**/*.yaml"]}], documents))

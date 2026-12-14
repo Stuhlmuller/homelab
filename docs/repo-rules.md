@@ -363,3 +363,53 @@ kubectl -n harbor delete job harbor-initial-projects --ignore-not-found --wait=t
    normal Argo sync and confirm both PostSync hooks succeed at the reviewed
    revision. Verify scheduled backups, scan coverage and registry health.
    No manual Job, alternate registry setting or recovery pin should remain.
+
+## Harbor image verification key
+
+Before enrolling a signed homelab image, install its public verification
+key once from reviewed main. Use Bash on the operator workstation after
+checking the Kubernetes context. Keep this step outside CI. The Image
+Updater API requires a Secret even for a public key. This reads only a
+Certificate and its issued public certificate. The signing Secret stays in
+Harbor. Stop on a missing or mismatched fingerprint.
+
+```bash
+set -euo pipefail
+cert=$(kubectl -n harbor get certificate harbor-image-signing -o json |
+  jq -er 'select(.spec.privateKey.algorithm == "ECDSA") |
+    select(any(.status.conditions[]; .type == "Ready" and .status == "True")) |
+    [.metadata.uid, (.status.revision | tostring)] | @tsv')
+IFS=$'\t' read -r uid revision <<<"$cert"
+pub=$(kubectl -n harbor get certificaterequests -o json |
+  jq -er --arg uid "$uid" --arg revision "$revision" '
+    [.items[] | select(any(.metadata.ownerReferences[]?; .uid == $uid)) |
+     select(.metadata.annotations["cert-manager.io/certificate-revision"] == $revision) |
+     select(any(.status.conditions[]; .type == "Ready" and .status == "True")) |
+     select(any(.status.conditions[]; .type == "Approved" and .status == "True"))] |
+    select(length == 1) | .[0].status.certificate' |
+  openssl base64 -d -A | openssl x509 -noout -pubkey)
+expected=$(jq -er .public_key_sha256 scripts/config/harbor-signing.json)
+test "$(printf '%s\n' "$pub" | shasum -a 256 | cut -d ' ' -f 1)" = "$expected"
+printf '%s\n' "$pub" |
+  kubectl -n argocd create secret generic harbor-image-verifier \
+    --from-file=cosign.pub=/dev/stdin --dry-run=client -o json |
+  jq '.immutable = true' | kubectl -n argocd create -f - -o name
+```
+
+Expect `secret/harbor-image-verifier`. On a repeat run, check the
+existing verifier against the reviewed fingerprint before proceeding.
+Only the public key's checksum should appear on screen.
+
+```bash
+set -euo pipefail
+kubectl -n argocd get secret harbor-image-verifier -o json |
+  jq -er 'select(.immutable == true) | .data["cosign.pub"]' |
+  openssl base64 -d -A | shasum -a 256
+jq -er .public_key_sha256 scripts/config/harbor-signing.json
+```
+
+If they differ, pause signed enrollments and investigate the key history.
+For a planned rotation retain the last verified image and old verifier
+until the new key and release have been reviewed and independently tested.
+Use a new Secret name during the transition. Revert the verifier reference
+to roll back. Recreate a lost verifier with the same steps after recovery.

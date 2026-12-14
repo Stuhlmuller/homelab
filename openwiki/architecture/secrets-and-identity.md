@@ -354,8 +354,10 @@ gate remains disabled; these permissions are source intent, not live access.
   reviewed production workflow. Existing tombstone SSM paths remain separate
   until the fresh identities and reader grants are reviewed. Private Harbor
   proxy lookup derives the project-matched Secret name in `argocd` for the
-  three exact proxy projects. The Image Updater Application owns three
-  SSM-backed ExternalSecrets there; its pinned chart grants the controller
+  three exact proxy projects. The fourth reader, `harbor-homelab-pull`,
+  uses the existing pull-only account for the homelab project. Signed
+  enrollment also requires the [public verifier](../../docs/repo-rules.md#harbor-image-verification-key).
+  The pinned chart grants the controller
   service account Secret reads through a namespace-scoped Role. These
   controller credentials do not enroll workloads or replace a workload's own
   pull Secret. See

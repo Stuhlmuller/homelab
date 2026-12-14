@@ -410,6 +410,7 @@ key also occupies an IAM key slot.
 | Uptime Kuma | `monitoring/uptime-kuma-admin` | `uptime-kuma-admin` / `admin-password` | `/homelab/uptime-kuma/admin-password` (generated) |
 | argocd | `argocd-oidc-sso` | `argocd-oidc-sso` | `/homelab/argocd/oidc/issuer`, `/homelab/argocd/oidc/client-id`, `/homelab/argocd/oidc/client-secret` |
 | argocd | `harbor-helm-repository` | `harbor-helm-repository` | `/homelab/harbor/mirror-robot-pull-password` |
+| Signed homelab images | `argocd/harbor-homelab-pull` | `harbor-homelab-pull` / `.dockerconfigjson` | `/homelab/harbor/robot-pull-password` |
 | Argo CD Image Updater | `harbor-proxy-dockerhub-pull`, `harbor-proxy-ghcr-pull`, `harbor-proxy-quay-pull` | matching Docker config Secrets / `.dockerconfigjson` in `argocd` | `/homelab/harbor/proxy-dockerhub-pull-password`, `/homelab/harbor/proxy-ghcr-pull-password`, `/homelab/harbor/proxy-quay-pull-password` |
 | Harbor AgentBox bootstrap and signing | `harbor/harbor-secrets` | `harbor-secrets` / `agentbox-robot-pull-password`, `agentbox-robot-push-password`, `agentbox-dockerconfigjson` | `/homelab/harbor/agentbox-robot-pull-password`, `/homelab/harbor/agentbox-robot-push-password` (independently generated) |
 | AgentBox pilot developers | `agentbox-pilot-a/harbor-pull`, `agentbox-pilot-b/harbor-pull` | `harbor-pull` / `.dockerconfigjson` in each namespace | `/homelab/harbor/agentbox-robot-pull-password` (private `agentbox` project reader only) |
@@ -951,6 +952,13 @@ matches the namespace, ExternalSecret name, target name, Docker config type
 and exact parameter. This leaves other readers in `automation` denied.
 Rotate the controller and kubelet Secrets together and verify an authenticated
 pull from a worker without the candidate digest before enrollment.
+
+For signed homelab images, the [controller reader](../clusters/homelab/apps/argocd-image-updater/homelab-reader.yaml)
+uses the existing homelab pull-only robot. Its Docker config matches the
+homelab project path. On rotation advance the generated Secret revision
+annotation with the other readers of that parameter. Verify ExternalSecret
+readiness and an authenticated reconciliation. The [public verification
+key](repo-rules.md#harbor-image-verification-key) is separate from SSM.
 
 The Image Updater uses one `argocd`-namespace ExternalSecret per proxy project,
 targeting `harbor-proxy-dockerhub-pull`, `harbor-proxy-ghcr-pull`, and

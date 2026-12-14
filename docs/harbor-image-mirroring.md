@@ -774,6 +774,22 @@ Add new image digests to the catalog in a prerequisite PR, publish/verify them,
 then merge the consuming image or chart upgrade. Never combine first publication
 and a new consuming reference in one rollout: Argo follows `main` immediately.
 
+### Recover a timed-out Core sync on the signed Harbor channel
+
+For a Core declaration on the signed Harbor `stable` channel, preview a
+full sync recovery against reviewed `main` before adding `--execute`.
+
+```sh
+nix develop --command python3 -I scripts/harbor-full-sync.py --expected-sha "$(git rev-parse HEAD)"
+```
+
+The helper requires both native Helm image overrides, the matching digest in
+the Harbor ImageUpdater's last recorded update, and the same digest in every
+running Core replica. It checks the selected reader, verification key reference
+and digest strategy. A tag alone, a changed override or a missing updater
+record blocks full sync recovery. Keep the private publisher receipt for
+independent publication and signature evidence.
+
 ### Verify a historical ECR cold Core pull
 
 Use this recovery check only with a retained ECR publication run and its
