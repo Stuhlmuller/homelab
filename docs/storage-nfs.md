@@ -171,6 +171,16 @@ as storage. Older receipts named the combined times `commit_average_ms`
 and `commit_max_ms`. Compare those with scheduled latency. Missing samples
 or impossible timings fail the verifier before it replaces the last receipt.
 
+The `media-postgres-data-nfs41` claim reserves a distinct name for the future
+writer on `qnap-nfs41-retain`. No workload mounts it. The active database stays
+on `acer`, and the existing backup, NFSv3 and isolated restore claims stay intact.
+
+Before loading data, verify NAS capacity, latency, mount behavior and durability.
+Verify a fresh backup through an isolated restore, then fence and stop all
+clients and the writer. Check the copied data and test rollback before switching
+the writer. Preserve both copies. After cutover, keep the local volume for
+rollback and verify placement without a permanent node selector.
+
 The pinned [NFS subdir provisioner](https://github.com/kubernetes-sigs/nfs-subdir-external-provisioner/blob/nfs-subdir-external-provisioner-4.0.18/README.md#nfs-provisioner-limitationspitfalls)
 does not enforce requested PVC sizes or support resize. A claim's requested
 capacity neither reserves NAS space nor limits that claim's usage. Restore a
