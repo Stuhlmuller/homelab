@@ -12,6 +12,7 @@ metadata:
   labels:
     app.kubernetes.io/name: cleanuparr-config-backup
     app.kubernetes.io/part-of: homelab-media
+    homelab.stuhlmuller.dev/batch: exclusive
 spec:
   activeDeadlineSeconds: 1800
   backoffLimit: 1
@@ -20,6 +21,7 @@ spec:
       labels:
         app.kubernetes.io/name: cleanuparr-config-backup
         app.kubernetes.io/part-of: homelab-media
+        homelab.stuhlmuller.dev/batch: exclusive
     spec:
       automountServiceAccountToken: false
       nodeSelector:
