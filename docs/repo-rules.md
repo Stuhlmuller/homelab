@@ -95,6 +95,11 @@ label or revert both selectors together. Keep account setup manual.
 
 ### Cilium route preflight
 
+The [AgentBox maintenance hold](../clusters/homelab/platform/cilium/README.md#protect-agentbox-during-overlay-migration)
+is a local operator action. Install and verify it before any change that
+disables pilot policy. Retain it through coexistence and rollback until an
+enforcing network is qualified. Keep it outside CI and preserve both claims.
+
 The network rollout operator requests a preflight on a reviewed Cilium
 merge as described in the [migration runbook](../clusters/homelab/platform/cilium/README.md#protected-route-preflight).
 After merging, from the clean merged revision on the trusted LAN, issue the

@@ -318,6 +318,7 @@ def report_cilium_working_set():
 
 
 PILOT = "agentbox-pilot-a"
+PILOT_B = "agentbox-pilot-b"
 POLICY_TRIAL = "agentbox-policy-trial"
 CILIUM_DIR = ROOT / "clusters/homelab/platform/cilium"
 ISTIO_CHARTS = {
@@ -373,9 +374,8 @@ def check_primary_chain(expected):
     raise RuntimeError(f"containerd did not load {expected}")
 
 
-def start_pilot_probe(kubectl, name, service_account="agentbox-runtime", namespace=PILOT,
-                      require_ambient=True):
-    apply(kubectl, {
+def pilot_probe(name, namespace, service_account="agentbox-runtime"):
+    return {
         "apiVersion": "v1", "kind": "Pod",
         "metadata": {"namespace": namespace, "name": name,
                      "annotations": {"v1.multus-cni.io/default-network": "agentbox-primary"}},
@@ -393,7 +393,12 @@ def start_pilot_probe(kubectl, name, service_account="agentbox-runtime", namespa
                 "securityContext": {"allowPrivilegeEscalation": False, "capabilities": {"drop": ["ALL"]}},
             }],
         },
-    })
+    }
+
+
+def start_pilot_probe(kubectl, name, service_account="agentbox-runtime", namespace=PILOT,
+                      require_ambient=True):
+    apply(kubectl, pilot_probe(name, namespace, service_account))
     pilot = (*kubectl, "-n", namespace)
     run(*pilot, "wait", f"pod/{name}", "--for=condition=Ready", "--timeout=150s")
     pod = json.loads(run(*pilot, "get", f"pod/{name}", "-o", "json"))
@@ -446,6 +451,73 @@ def require_dns_blocked(kubectl, pod):
         "except (socket.gaierror, TimeoutError): pass", timeout=20)
 
 
+def read_maintenance_quota(kubectl, namespace):
+    return json.loads(run(*kubectl, "-n", namespace, "get", "resourcequota/cilium-maintenance", "-o", "json",
+                          timeout=15))
+
+
+def verify_maintenance_holds(kubectl, quota_uids, *, running):
+    for namespace, uid in quota_uids.items():
+        client = (*kubectl, "-n", namespace)
+        expected = "1" if running and namespace == PILOT else "0"
+        run(*client, "wait", "resourcequota/cilium-maintenance", "--timeout=60s",
+            "--for=jsonpath={.status.hard.pods}=0", "--for=jsonpath={.status.used.pods}=" + expected)
+        quota = read_maintenance_quota(kubectl, namespace)
+        if quota["metadata"]["uid"] != uid or quota["spec"]["hard"] != {"pods": "0"}:
+            raise AssertionError(f"maintenance quota changed in {namespace}")
+        if expected == "0":
+            for resource in ("pods", "ciliumendpoints"):
+                if run(*client, "get", resource, "-o", "name", timeout=15).strip():
+                    run(*client, "wait", resource, "--all", "--for=delete", "--timeout=60s")
+                if run(*client, "get", resource, "-o", "name", timeout=15).strip():
+                    raise AssertionError(f"{resource} remain in {namespace}")
+        candidate = pilot_probe("quota-blocked", namespace)
+        result = subprocess.run((*kubectl, "create", "--dry-run=server", "-f", "-", "-o", "json"),
+                                input=json.dumps(candidate), capture_output=True, text=True, timeout=30)
+        diagnostic = result.stderr + result.stdout
+        if result.returncode == 0 or "exceeded quota: cilium-maintenance" not in diagnostic:
+            raise AssertionError(f"new Pod was not denied by cilium-maintenance in {namespace}: {diagnostic}")
+        existing = run(*kubectl, "-n", namespace, "get", "pod/quota-blocked", "--ignore-not-found", "-o", "name",
+                       timeout=15)
+        if existing:
+            raise AssertionError(f"server dry-run unexpectedly persisted a Pod in {namespace}")
+        if read_maintenance_quota(kubectl, namespace)["status"]["used"]["pods"] != expected:
+            raise AssertionError(f"dry run changed Pod usage in {namespace}")
+
+
+def create_maintenance_holds(kubectl):
+    original = json.loads(run(*kubectl, "-n", PILOT, "get", "pod/pilot", "-o", "json", timeout=15))
+    quota_uids = {}
+    for namespace in (PILOT, PILOT_B):
+        run(*kubectl, "-n", namespace, "create", "quota", "cilium-maintenance", "--hard=pods=0")
+        quota = read_maintenance_quota(kubectl, namespace)
+        if quota.get("spec", {}).get("hard", {}).get("pods") != "0":
+            raise AssertionError(f"cilium-maintenance does not set pods=0 in {namespace}")
+        quota_uids[namespace] = quota["metadata"]["uid"]
+
+    pilot = json.loads(run(*kubectl, "-n", PILOT, "get", "pod/pilot", "-o", "json", timeout=15))
+    if (pilot["metadata"].get("uid") != original["metadata"].get("uid")
+            or pilot["metadata"].get("deletionTimestamp")
+            or not any(condition.get("type") == "Ready" and condition.get("status") == "True"
+                       for condition in pilot.get("status", {}).get("conditions", []))):
+        raise AssertionError("cilium-maintenance disrupted the already-running pilot Pod")
+    verify_maintenance_holds(kubectl, quota_uids, running=True)
+    return quota_uids
+
+
+def release_maintenance_holds(kubectl, quota_uids):
+    for namespace, uid in quota_uids.items():
+        quota = read_maintenance_quota(kubectl, namespace)
+        if quota["metadata"].get("uid") != uid:
+            raise AssertionError(f"refusing to remove a different cilium-maintenance quota in {namespace}")
+        run(*kubectl, "-n", namespace, "delete", "resourcequota/cilium-maintenance", "--wait=true",
+            "--timeout=30s")
+        existing = run(*kubectl, "-n", namespace, "get", "resourcequota/cilium-maintenance",
+                       "--ignore-not-found", "-o", "name", timeout=15)
+        if existing:
+            raise AssertionError(f"cilium-maintenance quota remains in {namespace} after release")
+
+
 def qualify_agentbox(kubectl, chart, flannel):
     run(*kubectl, "apply", "-f", str(flannel))
     run(*kubectl, "-n", "kube-flannel", "rollout", "status", "ds/kube-flannel-ds", "--timeout=180s")
@@ -470,6 +542,8 @@ def qualify_agentbox(kubectl, chart, flannel):
     run(*kubectl, "label", "namespace", PILOT, "istio.io/dataplane-mode=ambient")
     run(*kubectl, "-n", PILOT, "create", "serviceaccount", "agentbox-runtime")
     run(*kubectl, "apply", "-f", str(CILIUM_DIR / "agentbox-isolation.yaml"))
+    run(*kubectl, "create", "namespace", PILOT_B)
+    run(*kubectl, "-n", PILOT_B, "create", "serviceaccount", "agentbox-runtime")
     run(*kubectl, "expose", "pod/remote-control", "--port=443", "--target-port=8080")
     run(*kubectl, "wait", "endpoints/remote-control", "--for=create",
         "--for=jsonpath={.subsets[0].addresses[0].ip}", "--timeout=30s")
@@ -494,8 +568,11 @@ def qualify_agentbox(kubectl, chart, flannel):
         "import socket; assert socket.gethostbyname('kubernetes.default.svc.cluster.local.') == '10.96.0.1'")
     run(*policy_pilot, "delete", "pod/client-identity", "--wait=true", "--timeout=90s")
     run(*kubectl, "delete", "namespace", POLICY_TRIAL, "--wait=true", "--timeout=90s")
+    quota_uids = None
     for name in ("pilot", "replacement", "after-istio"):
         address = start_pilot_probe(kubectl, name)
+        if name == "pilot":
+            quota_uids = create_maintenance_holds(kubectl)
         run(*pilot, "exec", name, "--", "/usr/bin/python3", "-c",
             "import socket; assert socket.gethostbyname('kubernetes.default.svc.cluster.local.') == '10.96.0.1'")
         probe(kubectl, "local-control", service, 443)
@@ -512,6 +589,8 @@ def qualify_agentbox(kubectl, chart, flannel):
         print(f"{name}: verified DNS, allowed controls and Cilium ingress and egress drops", flush=True)
         run(*pilot, "delete", f"pod/{name}", "--wait=true", "--timeout=90s")
         if name == "pilot":
+            verify_maintenance_holds(kubectl, quota_uids, running=False)
+            release_maintenance_holds(kubectl, quota_uids)
             run(*kubectl, "-n", "kube-system", "rollout", "restart", "ds/kube-multus-ds")
             run(*kubectl, "-n", "kube-system", "rollout", "status", "ds/kube-multus-ds", "--timeout=180s")
             check_primary_chain(["multus-shim"])

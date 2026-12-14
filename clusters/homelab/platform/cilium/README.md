@@ -100,6 +100,67 @@ check has `stage=cilium-route-preflight`, `phase=route-check`,
 Track the actual first sync and its live acceptance in the pilot issue.
 
 
+## Protect AgentBox during overlay migration
+
+[The pilot](values-agentbox.yaml) enforces Cilium policy on a Multus delegate.
+[The migration overlay](values-migration.yaml) disables policy during
+[coexistence](https://docs.cilium.io/en/stable/installation/k8s-install-migration/).
+Changing overlays with the pilot running would remove its egress controls.
+Keep the four-node sync manual and on hold until the pilot owner records
+acceptance, a recoverable workspace checkpoint and a maintenance handoff.
+Never apply the overlay as a way to troubleshoot the pilot.
+
+Before the first overlay sync, rehearse the following admission and rollback
+checks in the disposable trial. Operate from reviewed main with a fresh route
+check, independent API access, no other maintenance and a verified rollback.
+Keep both workspace claims bound to their original PVs. Record both sets of
+UIDs privately. Stop on drift.
+
+1. Verify the only running box is the accepted acer StatefulSet. Check the
+   [network owner](agentbox-network-owner.yaml) admission rule is enforced.
+   Verify no other workload relies on the pilot agent. Quiesce the box.
+2. In each pilot namespace add a separate temporary
+   [ResourceQuota](https://kubernetes.io/docs/concepts/policy/resource-quotas/)
+   named `cilium-maintenance` with a Pod limit of zero. Record the created
+   UIDs. Leave the [normal quotas](../../apps/agentbox-foundation/limits.yaml)
+   in place. These commands only validate the proposed objects.
+
+   ```sh
+   for ns in agentbox-pilot-a agentbox-pilot-b; do
+     kubectl -n "$ns" create quota cilium-maintenance --hard=pods=0 --dry-run=server -o yaml
+   done
+   ```
+
+   For the maintenance window, run each validated create locally without
+   `--dry-run=server`. Stop if either name is already in use. Require both
+   quotas to report `status.hard.pods` equal to `"0"`. A quota blocks new
+   Pods but leaves existing Pods running.
+3. Scale only the operator-managed StatefulSet
+   `agentbox-pilot-a/abx-acer-653a2b45` from one to zero with the current
+   replica count as a precondition. Wait for termination, empty pilot Pod and
+   CiliumEndpoint lists and zero quota usage. Server dry-run a replacement
+   using the previously admitted Pod spec with fresh metadata. Require an
+   explicit quota rejection naming `cilium-maintenance`. Verify the original
+   PVC and PV UIDs. Recheck these conditions before every network change.
+4. Keep both quotas throughout coexistence. Stop on loss of API, DNS, mesh,
+   storage or Multus connectivity. Roll back the affected node before
+   changing another one. If returning to the pilot, restore the original
+   Flannel network, Multus delegate, scoped agent and policy first.
+5. Resume only on a qualified network with active policy enforcement and
+   an appropriate primary network for the Pod. The Flannel-based delegate
+   cannot be assumed to work after Flannel retirement. Verify the saved
+   quota UIDs before removing only the two temporary quotas. Leave pilot B
+   inactive. Restore the accepted replica count on acer and repeat the
+   [initializer checks](../../../../docs/agentbox-pilot.md#bring-up-the-operator-pilot)
+   before releasing the supervisor. Verify the retained workspace. On
+   failure, keep the supervisor stopped and restore the admission hold.
+
+Treat kube-proxy replacement as a later change. Qualify
+[Istio integration](https://docs.cilium.io/en/stable/network/servicemesh/istio/)
+with `socketLB.hostNamespaceOnly: true` and `cni.exclusive: false` before
+disabling kube-proxy. Repeat ambient enrollment and traffic checks after
+both installers restart.
+
 ## Rollout checkpoints
 
 1. Run the disposable [Cilium coexistence trial](../../../../scripts/ci/cilium-migration-check.py)
