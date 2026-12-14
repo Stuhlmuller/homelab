@@ -207,7 +207,7 @@ spec:
             descheduler.alpha.kubernetes.io/prefer-no-eviction: "true"
         spec:
           automountServiceAccountToken: false
-          serviceAccountName: qnap-pvc-canary
+          serviceAccountName: qnap-pvc-canary-writer
           restartPolicy: Never
           securityContext:
             runAsNonRoot: true

@@ -305,6 +305,8 @@ gate remains disabled; these permissions are source intent, not live access.
 - Media PostgreSQL backup and restore verification use separate ServiceAccounts
   with token automount disabled on the accounts and Pods and no RBAC bindings.
   [Scheduled recovery isolation](../../docs/storage-nfs.md#media-postgresql-restore-isolation).
+- The QNAP PVC canary reader and writer use separate tokenless ServiceAccounts
+  without RBAC bindings. [QNAP PVC canary](storage-and-state.md#qnap-pvc-canary).
 - Fleet uses five generated `/homelab/fleet/` SSM values: database user/root
   passwords, Redis password, a stable 32-byte server encryption key and initial
   administrator password. Namespace `fleet` has a scoped store/policy contract.

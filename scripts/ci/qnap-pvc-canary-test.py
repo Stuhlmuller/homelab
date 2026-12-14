@@ -33,12 +33,20 @@ class QnapProbe(unittest.TestCase):
                                  if resource["kind"] == "StorageClass")
         cls.nfs41_claim = next(resource for resource in nfs41_resources
                                if resource["kind"] == "PersistentVolumeClaim")
-        cls.service_account = next(resource for resource in nfs41_resources
-                                   if resource["kind"] == "ServiceAccount")
+        cls.service_accounts = {
+            resource["metadata"]["name"]: resource
+            for resource in resources + nfs41_resources if resource["kind"] == "ServiceAccount"
+        }
+        cls.bindings = [
+            resource for resource in resources + nfs41_resources
+            if resource["kind"] in {"RoleBinding", "ClusterRoleBinding"}
+        ]
         cls.network_policy = next(resource for resource in nfs41_resources
                                   if resource["kind"] == "NetworkPolicy")
-        jobs = {resource["metadata"]["name"]: resource["spec"]["jobTemplate"]["spec"]["template"]["spec"]
-                for resource in resources if resource["kind"] == "CronJob"}
+        cls.cronjobs = {resource["metadata"]["name"]: resource
+                        for resource in resources if resource["kind"] == "CronJob"}
+        jobs = {name: resource["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+                for name, resource in cls.cronjobs.items()}
         cls.jobs = jobs
         writer_job = jobs["qnap-pvc-canary-writer"]
         reader_job = jobs["qnap-pvc-canary-reader"]
@@ -74,9 +82,6 @@ class QnapProbe(unittest.TestCase):
         })
         for command in (self.writer_command, self.reader_command):
             self.assertEqual(command[-2:], ["--expected-nfs-version", "4.1"])
-        for pod in self.jobs.values():
-            self.assertEqual(pod["serviceAccountName"], "qnap-pvc-canary")
-            self.assertFalse(pod["automountServiceAccountToken"])
         self.assertEqual(self.storage_class["metadata"]["name"], "qnap-nfs41-qualification")
         self.assertEqual(self.storage_class["provisioner"], "k8s-sigs.io/qnap-nfs")
         self.assertEqual(self.storage_class["mountOptions"], ["nfsvers=4.1", "hard"])
@@ -85,14 +90,37 @@ class QnapProbe(unittest.TestCase):
         self.assertEqual(self.nfs41_claim["metadata"]["name"], "qnap-pvc-canary-nfs41")
         self.assertEqual(self.nfs41_claim["spec"]["storageClassName"], "qnap-nfs41-qualification")
         self.assertEqual(self.nfs41_claim["spec"]["accessModes"], ["ReadWriteMany"])
-        self.assertEqual(self.service_account["metadata"]["name"], "qnap-pvc-canary")
-        self.assertFalse(self.service_account["automountServiceAccountToken"])
+        self.verify(self.payload, self.metadata(), self.expected_writer, self.reader, self.hour)
+
+    def test_pod_identities_are_dedicated_tokenless_and_isolated(self):
+        expected_accounts = {
+            "qnap-pvc-canary-writer": "qnap-pvc-canary-writer",
+            "qnap-pvc-canary-reader": "qnap-pvc-canary",
+        }
+        self.assertEqual(set(self.service_accounts), set(expected_accounts.values()))
+        self.assertEqual(set(self.cronjobs), set(expected_accounts))
+        self.assertFalse(self.bindings)
         self.assertEqual(self.network_policy["spec"]["policyTypes"], ["Ingress", "Egress"])
-        self.assertEqual(self.network_policy["spec"]["podSelector"]["matchLabels"],
-                         {"app.kubernetes.io/name": "qnap-pvc-canary"})
+        selector = self.network_policy["spec"]["podSelector"]["matchLabels"]
+        self.assertEqual(selector, {"app.kubernetes.io/name": "qnap-pvc-canary"})
         self.assertNotIn("ingress", self.network_policy["spec"])
         self.assertNotIn("egress", self.network_policy["spec"])
-        self.verify(self.payload, self.metadata(), self.expected_writer, self.reader, self.hour)
+        for name, account_name in expected_accounts.items():
+            with self.subTest(cronjob=name):
+                cronjob = self.cronjobs[name]
+                account = self.service_accounts[account_name]
+                namespace = cronjob["metadata"]["namespace"]
+                self.assertEqual(account["metadata"]["namespace"], namespace)
+                self.assertEqual(self.network_policy["metadata"]["namespace"], namespace)
+                self.assertEqual(self.jobs[name]["serviceAccountName"], account_name)
+                self.assertIs(self.jobs[name]["automountServiceAccountToken"], False)
+                self.assertIs(account["automountServiceAccountToken"], False)
+                wave = "argocd.argoproj.io/sync-wave"
+                account_wave = account["metadata"]["annotations"][wave]
+                cronjob_wave = cronjob["metadata"].get("annotations", {}).get(wave, "0")
+                self.assertLess(int(account_wave), int(cronjob_wave))
+                labels = cronjob["spec"]["jobTemplate"]["spec"]["template"]["metadata"]["labels"]
+                self.assertLessEqual(selector.items(), labels.items())
 
     def test_effective_mount_requires_hard_nfs41_and_remote_locks(self):
         self.verify_mount_options("nfs4", ["rw", "vers=4.1", "hard", "local_lock=none"])

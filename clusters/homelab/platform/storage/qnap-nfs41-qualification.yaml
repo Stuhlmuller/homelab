@@ -19,6 +19,17 @@ kind: ServiceAccount
 metadata:
   name: qnap-pvc-canary
   namespace: storage
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: qnap-pvc-canary-writer
+  namespace: storage
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
 automountServiceAccountToken: false
 ---
 apiVersion: v1

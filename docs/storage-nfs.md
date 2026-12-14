@@ -140,8 +140,9 @@ mounts, `nolock`, missing `local_lock=none`, or local-only locking. It requires
 exactly one mount record for `/probe`. It then runs the existing cross-worker
 SQLite lock, interrupted-transaction recovery, integrity, and persistence
 checks. The default `nfs-default` class and retained v3 canary claim remain
-unchanged. Both probe Pods use a dedicated tokenless ServiceAccount and a
-deny-all NetworkPolicy. See the [canary record](../openwiki/architecture/storage-and-state.md#qnap-pvc-canary)
+unchanged. The reader and writer each use a tokenless ServiceAccount without
+RBAC bindings and share a deny-all NetworkPolicy. See the
+[canary record](../openwiki/architecture/storage-and-state.md#qnap-pvc-canary)
 for current worker and claim details.
 
 The nondefault retained `qnap-nfs41-retain` class applies
