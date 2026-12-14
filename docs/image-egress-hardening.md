@@ -50,11 +50,18 @@ uses Kubernetes native admission to report public references in regular, init,
 and ephemeral containers. Its cluster-wide `Warn, Audit` binding has no system
 or namespace exceptions, so it observes future Pod writes rather than existing
 Pods. A separate `Deny, Audit` binding currently covers `nofx`, `sure`, and the
-`home-assistant` and `immich` namespaces. Their current and retained Pod
-templates use Harbor images. Use the separate static and live inventory for
-existing references. Expand enforcement only after catalog publication,
-private node-pull acceptance, and clean inventories. Admission does not replace
-Istio egress controls or node-level Harbor routing.
+`home-assistant` and `immich` namespaces. Home Assistant and Immich current and
+retained templates use Harbor images. NOFX current endpoints use Harbor, but
+two retained zero-replica backend ReplicaSets (revisions 1 and 2) still contain
+upstream image references. Preserve those revisions for history; a direct
+`kubectl rollout undo` would try to create Pods that the existing admission
+policy denies. Roll NOFX back through a protected Git revert to a revision
+whose namespace inventory verifies Harbor images. Use the read-only
+[namespace inventory procedure](harbor-image-mirroring.md#read-only-namespace-admission-preflight)
+to inspect current Pods, controller templates, retained revisions, and
+scheduled jobs. Expand enforcement only after catalog publication, private
+node-pull acceptance, and clean inventories. Admission does not replace Istio
+egress controls or node-level Harbor routing.
 
 ## Read-only findings, 2026-10-10
 

@@ -810,6 +810,30 @@ Talos system images; images created dynamically outside declared configuration
 must be inventoried before use. Strict mirrors intentionally reject missing
 artifacts instead of silently contacting upstream.
 
+## Read-only namespace admission preflight
+
+Before adding a namespace to the Harbor-only admission binding, capture a
+read-only namespaced inventory of current Pods and workload templates, retained
+ReplicaSets and ControllerRevisions, and scheduled CronJobs. For example, replace
+`home-assistant` in both commands with the target namespace:
+
+```sh
+set -o pipefail
+kubectl get pods,deployments,replicasets,daemonsets,statefulsets,controllerrevisions,jobs,cronjobs,replicationcontrollers \
+  --namespace home-assistant -o json |
+python3 -I scripts/harbor-image-inventory.py \
+  --admission-namespace home-assistant \
+  --admission-inventory -
+```
+
+The opt-in mode checks container, init-container, and ephemeral-container image
+references without printing whole Kubernetes objects. It exits nonzero for
+public/non-Harbor references, malformed or missing recognized templates, an
+empty list, or objects outside the requested namespace. This is a point-in-time
+inventory of the listed API objects: it does not prove that images can be pulled,
+cover chart defaults not materialized in these objects, or guarantee the
+namespace stays unchanged after capture.
+
 Resolve source digests anonymously with `skopeo inspect --raw --no-creds` and
 hash the exact manifest bytes. Pass direct `repo@sha256` addresses to Skopeo;
 it rejects combined tag/digest addresses. Preserve historical pinned digests

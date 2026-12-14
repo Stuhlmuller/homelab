@@ -5,8 +5,10 @@ import contextlib
 import importlib.util
 import io
 import json
+import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location("check", Path(__file__).with_name("harbor-images-check.py"))
 check = importlib.util.module_from_spec(spec)
@@ -164,6 +166,118 @@ assert check.normalize("tailscale/tailscale:v1") == "docker.io/tailscale/tailsca
 inventory_spec = importlib.util.spec_from_file_location("inventory", Path(__file__).parents[1] / "harbor-image-inventory.py")
 inventory = importlib.util.module_from_spec(inventory_spec)
 inventory_spec.loader.exec_module(inventory)
+
+
+def admission_container(image, name="app"):
+    return {"name": name, "image": image}
+
+
+def admission_spec(image="harbor.stinkyboi.com/homelab/example:v1"):
+    return {"containers": [admission_container(image)]}
+
+
+def admission_object(kind, name, pod_spec):
+    item = {"apiVersion": "v1", "kind": kind,
+            "metadata": {"name": name, "namespace": "target"}}
+    if kind == "Pod":
+        item["spec"] = pod_spec
+    elif kind == "ControllerRevision":
+        item["data"] = {"spec": {"template": {"spec": pod_spec}}}
+    elif kind == "CronJob":
+        item["spec"] = {"jobTemplate": {"spec": {"template": {"spec": pod_spec}}}}
+    else:
+        item["spec"] = {"template": {"spec": pod_spec}}
+    return item
+
+
+admission_kinds = (
+    "Pod", "Deployment", "ReplicaSet", "DaemonSet", "StatefulSet",
+    "ControllerRevision", "Job", "CronJob", "ReplicationController",
+)
+admission_items = [admission_object(kind, kind.lower(), admission_spec()) for kind in admission_kinds]
+admission_items[0]["spec"]["initContainers"] = [admission_container(
+    "harbor.stinkyboi.com/proxy-ghcr/org/init@sha256:" + "a" * 64, "init")]
+admission_items[0]["spec"]["ephemeralContainers"] = [admission_container(
+    "harbor.stinkyboi.com/proxy-dockerhub/library/debug:latest", "debug")]
+admission_items[-2]["spec"]["jobTemplate"]["spec"]["template"]["spec"]["initContainers"] = [
+    admission_container("harbor.stinkyboi.com/proxy-quay/org/init:v2", "init")]
+admission_list = {"apiVersion": "v1", "kind": "List", "items": admission_items}
+admission_report = inventory.admission_inventory(admission_list, "target")
+assert admission_report["objects_checked"] == len(admission_kinds)
+assert admission_report["image_references_checked"] == len(admission_kinds) + 3
+assert admission_report["non_harbor_images"] == []
+
+# Inspect current Pods, retained ReplicaSets/ControllerRevisions, and scheduled
+# CronJobs across regular, init, and ephemeral image fields.
+unsafe_images = [
+    admission_object("Pod", "current", {"containers": [admission_container("docker.io/library/app:v1")],
+                                          "initContainers": [admission_container("quay.io/org/init:v1", "init")],
+                                          "ephemeralContainers": [admission_container("ghcr.io/org/debug:v1", "debug")]}),
+    admission_object("ReplicaSet", "rollback", admission_spec("docker.io/library/old:v1")),
+    admission_object("ControllerRevision", "history", admission_spec("quay.io/org/old:v1")),
+    admission_object("CronJob", "scheduled", admission_spec("ghcr.io/org/next:v1")),
+]
+unsafe_report = inventory.admission_inventory({"kind": "List", "items": unsafe_images}, "target")
+assert [entry["image"] for entry in unsafe_report["non_harbor_images"]] == [
+    "docker.io/library/app:v1", "quay.io/org/init:v1", "ghcr.io/org/debug:v1",
+    "docker.io/library/old:v1", "quay.io/org/old:v1", "ghcr.io/org/next:v1",
+]
+
+for invalid_inventory, namespace in (
+    ({"kind": "List", "items": []}, "target"),
+    ({"kind": "List", "metadata": {"continue": "next-page"}, "items": admission_items}, "target"),
+    ({"kind": "PodList", "items": admission_items}, "target"),
+    ({"kind": "List", "items": [admission_object("Deployment", "missing", {})]}, "target"),
+    ({"kind": "List", "items": [admission_object("Pod", "empty", {"containers": []})]}, "target"),
+    ({"kind": "List", "items": [admission_object("Pod", "missing-image", {"containers": [{"name": "app"}]})]}, "target"),
+    ({"kind": "List", "items": [admission_object("Pod", "bad-ephemeral", {
+        "containers": [admission_container("harbor.stinkyboi.com/homelab/app:v1")],
+        "ephemeralContainers": "invalid"})]}, "target"),
+    ({"kind": "List", "items": [admission_object("ControllerRevision", "bad-history", {})]}, "target"),
+    ({"kind": "List", "items": [admission_object("CronJob", "bad-schedule", {"containers": []})]}, "target"),
+    ({"kind": "List", "items": [{"kind": "Pod", "metadata": {"name": "missing-namespace"},
+                                    "spec": {"containers": [admission_container("harbor.stinkyboi.com/homelab/app:v1")]}}]}, "target"),
+    ({"kind": "List", "items": [admission_object("Pod", "malformed-harbor", {"containers": [
+        admission_container("harbor.stinkyboi.com/")]})]}, "target"),
+    ({"kind": "List", "items": [admission_object("Pod", "duplicate", admission_spec()),
+                                    admission_object("Pod", "duplicate", admission_spec())]}, "target"),
+    ({"kind": "List", "items": [{"kind": [], "metadata": {"name": "bad", "namespace": "target"}}]}, "target"),
+    ({"kind": "List", "items": admission_items}, "bad.namespace"),
+):
+    try:
+        inventory.admission_inventory(invalid_inventory, namespace)
+    except inventory.AdmissionInventoryError:
+        pass
+    else:
+        raise AssertionError("Invalid admission inventory passed closed validation")
+
+with tempfile.TemporaryDirectory() as directory:
+    admission_file = Path(directory) / "inventory.json"
+    output = io.StringIO()
+    with patch.object(sys, "argv", ["harbor-image-inventory.py", "--admission-namespace", "target",
+                                     "--admission-inventory", "-"]), \
+            patch.object(sys, "stdin", io.StringIO(json.dumps(admission_list))), \
+            contextlib.redirect_stdout(output):
+        inventory.main()
+    cli_result = json.loads(output.getvalue())
+    assert cli_result["image_references_checked"] == len(admission_kinds) + 3
+    assert cli_result["non_harbor_images"] == []
+
+    admission_file.write_text(json.dumps({"kind": "List", "items": unsafe_images}))
+    output = io.StringIO()
+    with patch.object(sys, "argv", ["harbor-image-inventory.py", "--admission-namespace", "target",
+                                     "--admission-inventory", str(admission_file)]):
+        try:
+            with contextlib.redirect_stdout(output):
+                inventory.main()
+        except SystemExit as error:
+            assert error.code == 1
+        else:
+            raise AssertionError("CLI accepted non-Harbor namespace images")
+    cli_result = json.loads(output.getvalue())
+    assert len(cli_result["non_harbor_images"]) == 6
+    assert '"spec"' not in output.getvalue()
+
 assert inventory.runtime_references([{"helm": {"values": "image:\n  repository: docker.io/example\n  tag: latest"}}]) == set()
 assert inventory.runtime_references([{"helm": {"values": "image: docker.io/example:latest\ntag: ignored"}}]) == {"docker.io/example:latest"}
 documents = [{"initContainers": [{"image": "busybox:1.38@" + digest}],
