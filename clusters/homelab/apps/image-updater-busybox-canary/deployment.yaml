@@ -14,7 +14,9 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: image-updater-busybox-canary
+        istio.io/dataplane-mode: ambient
     spec:
+      serviceAccountName: image-updater-busybox-canary
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true

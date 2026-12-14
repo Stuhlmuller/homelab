@@ -32,9 +32,12 @@ The retired workflow's promotion and Discord alert helpers have also been remove
 
 The [BusyBox canary](../../docs/argocd-image-updater.md#disposable-busybox-canary)
 uses a dedicated public mirror alias and two reviewed image digests. Its
-separate Application starts at zero replicas with enrollment paused. The
-protected publisher verifies the selected digest before moving the alias.
-Activation and the live A-to-B proof are separate steps.
+separate Application starts at zero replicas with enrollment paused. Its
+dedicated tokenless service account, default-deny ingress/egress NetworkPolicy,
+strict ambient mTLS and empty ALLOW policy keep the sleeping canary isolated.
+The public mirror needs no workload pull Secret. The protected publisher
+verifies the selected digest before moving the alias. Activation and the live
+A-to-B proof are separate steps.
 
 See [GitOps Flow](../architecture/gitops-flow.md), [Secrets And Identity](../architecture/secrets-and-identity.md),
 and [Validation](validation.md).
