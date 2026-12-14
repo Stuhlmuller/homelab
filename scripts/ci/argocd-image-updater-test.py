@@ -21,7 +21,19 @@ def fixture(kind="helm", multi=False):
             "image_update": {"images": [{"alias": "app", "image_name": "registry.example/app:stable", "source_paths": ["clusters/homelab/apps/fixture/values.yaml"], **target}]}}
 
 
-def evaluate(scratch, values):
+def helm_with_companion_fixture():
+    values = fixture()
+    source = values["manifest"]["spec"].pop("source")
+    companion = {"repoURL": "https://github.com/Stuhlmuller/homelab", "targetRevision": "main", "path": source["path"]}
+    source.update(repoURL="https://helm.example.invalid", path=".", chart="fixture", targetRevision="1.2.3")
+    source["helm"]["valueFiles"] = ["$values/clusters/homelab/apps/fixture/values.yaml"]
+    values["manifest"]["spec"]["sources"] = [source, {
+        **companion, "path": ".", "ref": "values", "directory": {"include": ".argocd-values-ref-placeholder.yaml"},
+    }, companion]
+    return values
+
+
+def evaluate(scratch, values, expected_computed=None):
     (scratch / "terraform.tfvars.json").write_text(json.dumps(values))
     result = subprocess.run(["tofu", "plan", "-input=false", "-no-color", "-out=fixture.tfplan"], cwd=scratch,
                             text=True, capture_output=True, timeout=30)
@@ -38,6 +50,8 @@ def evaluate(scratch, values):
     assert image_path in computed
     assert all(path in {"metadata.annotations", "metadata.labels", "spec.destination.name", image_path}
                or re.fullmatch(r"spec\.sources\[\d+\]\.path", path) for path in computed), computed
+    if expected_computed is not None:
+        assert computed == expected_computed, computed
     return planned["manifest"]["value"], ""
 
 
@@ -86,6 +100,14 @@ def hcl_cases():
         assert not error, error
         assert actual["spec"]["applicationRefs"][0]["images"][0]["manifestTargets"] == {"helm": {"spec": "container.image"}}
         outputs.append(actual)
+        values = helm_with_companion_fixture()
+        actual, error = evaluate(scratch, values, [
+            "metadata.annotations", "metadata.labels", "spec.destination.name",
+            "spec.sources[0].path", "spec.sources[1].path", "spec.sources[0].helm.parameters",
+        ])
+        assert not error, error
+        assert actual["spec"]["writeBackConfig"] == {"method": "argocd"}
+        outputs.append(actual)
         for project in ("proxy-ghcr", "proxy-quay", "proxy-dockerhub"):
             values = fixture("kustomize")
             image = values["image_update"]["images"][0]
@@ -96,16 +118,38 @@ def hcl_cases():
             actual, error = evaluate(scratch, values)
             assert not error, error
             image_config = actual["spec"]["applicationRefs"][0]["images"][0]
+            assert image_config["commonUpdateSettings"]["updateStrategy"] == "digest"
             access, separator, target = image_config["commonUpdateSettings"]["pullSecret"].partition(":")
             namespace = values["manifest"]["metadata"]["namespace"]
             secret_name = f"harbor-{project}-pull"
             assert access == "pullsecret" and separator and target == f"{namespace}/{secret_name}"
             outputs.append(actual)
+        values = fixture()
+        owned = values["image_update"]["images"][0]
+        owned["image_name"] = "harbor.stinkyboi.com/homelab/homelab-harbor-core:stable"
+        actual, error = evaluate(scratch, values)
+        assert not error, error
+        image = actual["spec"]["applicationRefs"][0]["images"][0]
+        namespace = actual["metadata"]["namespace"]
+        assert image["commonUpdateSettings"] == {
+            "updateStrategy": "digest", "pullSecret": f"pullsecret:{namespace}/harbor-homelab-pull"}
+        assert image["imagesVerification"] == {
+            "enabled": True, "cosignKey": {"secretName": "harbor-image-verifier", "key": "cosign.pub"}}
+        outputs.append(actual)
+        for unrelated in ("harbor.stinkyboi.com/homelab-extra", "harbor.stinkyboi.com.example/homelab"):
+            owned["image_name"] = unrelated + "/fixture:stable"
+            actual, error = evaluate(scratch, values)
+            assert not error, error
+            image = actual["spec"]["applicationRefs"][0]["images"][0]
+            assert "commonUpdateSettings" not in image and "imagesVerification" not in image
         negatives = []
         def bad(label, mutate):
             values = fixture()
             mutate(values)
             negatives.append((label, values))
+        for invalid in ("app:latest", "app:homelab-123", "../mirror/app:stable", "app/:stable"):
+            bad("invalid owned channel", lambda x: x["image_update"]["images"][0].update(
+                image_name="harbor.stinkyboi.com/homelab/" + invalid))
         bad("empty images", lambda x: x["image_update"].update(images=[]))
         bad("duplicate alias", lambda x: x["image_update"]["images"].append(copy.deepcopy(x["image_update"]["images"][0])))
         bad("digest", lambda x: x["image_update"]["images"][0].update(image_name="registry.example/app:stable@sha256:" + "a" * 64))
@@ -153,10 +197,34 @@ def hcl_cases():
             values = fixture("kustomize")
             values["manifest"]["spec"]["source"]["kustomize"]["images"] = seeded
             negatives.append(("configured Kustomize override", values))
+        for label, mutate in (
+            ("reordered companion", lambda src: src.insert(0, src.pop(2))),
+            ("missing companion", lambda src: src.pop()),
+            ("extra source", lambda src: src.append(copy.deepcopy(src[2]))),
+            ("secondary chart", lambda src: src[2].update(chart="other")),
+            ("secondary Helm", lambda src: src[2].update(helm={})),
+            ("secondary Kustomize", lambda src: src[2].update(kustomize={})),
+            ("secondary plugin", lambda src: src[2].update(plugin={})),
+            ("duplicate reference", lambda src: src[2].update(ref="values")),
+            ("companion repository mismatch", lambda src: src[2].update(repoURL="https://example.invalid/other")),
+            ("companion revision mismatch", lambda src: src[2].update(targetRevision="other")),
+            ("unrelated companion", lambda src: src[2].update(path="clusters/homelab/apps/other")),
+            ("overbroad values directory", lambda src: src[1]["directory"].update(recurse=True)),
+            ("non-placeholder glob", lambda src: src[1]["directory"].update(include="*.yaml")),
+            ("unbound values reference", lambda src: src[1].update(ref="other")),
+            ("duplicate value files", lambda src: src[0]["helm"]["valueFiles"].extend(src[0]["helm"]["valueFiles"][:])),
+            ("preconfigured parameters", lambda src: src[0]["helm"].update(parameters=[])),
+        ):
+            values = helm_with_companion_fixture()
+            mutate(values["manifest"]["spec"]["sources"])
+            negatives.append((label, values))
+        values = helm_with_companion_fixture()
+        values["image_update"]["images"][0]["source_paths"] = ["clusters/homelab/apps/fixture/deployment.yaml"]
+        negatives.append(("companion source path takeover", values))
         for label, values in negatives:
             actual, error = evaluate(scratch, values)
             assert error and actual is None, f"accepted invalid enrollment: {label}"
-        print(f"Image Updater: 4 native HCL source forms, transitions, and {len(negatives)} invalid enrollments passed")
+        print(f"Image Updater: 5 native HCL source forms, transitions, and {len(negatives)} invalid enrollments passed")
         return outputs
 
 
@@ -169,7 +237,7 @@ def proxy_reader_secret_cases():
         text=True, capture_output=True, check=True, timeout=30,
     ).stdout)
     secrets = [item for item in objects if item["kind"] == "ExternalSecret"]
-    projects = ("proxy-dockerhub", "proxy-ghcr", "proxy-quay")
+    projects = ("proxy-dockerhub", "proxy-ghcr", "proxy-quay", "homelab")
     assert len(secrets) == len(projects) + 1
     controller_secrets = [item for item in secrets if item["metadata"]["namespace"] == "argocd"]
     assert len(controller_secrets) == len(projects)
@@ -184,7 +252,7 @@ def proxy_reader_secret_cases():
         assert spec["secretStoreRef"] == {"kind": "ClusterSecretStore", "name": "aws-ssm"}
         assert "dataFrom" not in spec
         assert spec["data"] == [{"secretKey": "password", "remoteRef": {
-            "key": f"/homelab/harbor/{project}-pull-password",
+            "key": "/homelab/harbor/robot-pull-password" if project == "homelab" else f"/homelab/harbor/{project}-pull-password",
             "conversionStrategy": "Default", "decodingStrategy": "None", "metadataPolicy": "None",
         }}]
         target = spec["target"]
@@ -229,7 +297,7 @@ def proxy_reader_secret_cases():
         "key": "/homelab/harbor/proxy-ghcr-pull-password",
         "conversionStrategy": "Default", "decodingStrategy": "None", "metadataPolicy": "None",
     }}]
-    print("Proxy reader ExternalSecrets: three namespace-local dockerconfigjson Secrets and the Homepage GHCR contract passed")
+    print("Harbor reader ExternalSecrets: four namespace-local dockerconfigjson Secrets and the Homepage GHCR contract passed")
 
 
 def canary_cases():

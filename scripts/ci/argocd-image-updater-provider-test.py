@@ -40,7 +40,7 @@ def schema():
     helm = obj(parameters=array(obj(name=STRING, value=STRING, forceString={'type': 'boolean'})),
                values=STRING, valueFiles=array(STRING))
     source = obj(repoURL=STRING, targetRevision=STRING, path=STRING, ref=STRING, chart=STRING,
-                 helm=helm, kustomize=obj(images=array(STRING), namePrefix=STRING))
+                 helm=helm, kustomize=obj(images=array(STRING), namePrefix=STRING), directory=obj(include=STRING))
     app = obj(apiVersion=STRING, kind=STRING, metadata=metadata,
               spec=obj(project=STRING, source=source, sources=array(source),
                        destination=obj(server=STRING, namespace=STRING, name=STRING)))
@@ -188,8 +188,10 @@ def main():
         thread = Thread(target=api.serve_forever, daemon=True)
         thread.start()
         try:
-            for multi, renderer in ((False, 'helm'), (True, 'helm'), (False, 'kustomize'), (True, 'kustomize')):
-                case = scratch / (('multi' if multi else 'single') + '-' + renderer)
+            for layout, renderer in (('single', 'helm'), ('multi', 'helm'), ('single', 'kustomize'),
+                                     ('multi', 'kustomize'), ('companion', 'helm')):
+                multi = layout != 'single'
+                case = scratch / (layout + '-' + renderer)
                 case.mkdir()
                 install_module(case, shared)
                 (case / 'provider.tf').write_text('provider "kubernetes" {\n'
@@ -223,15 +225,27 @@ def main():
                 before = 'replicaCount: 1' if renderer == 'helm' else 'before-'
                 after = 'replicaCount: 2' if renderer == 'helm' else 'after-'
                 collection = 'parameters' if renderer == 'helm' else 'images'
+                source_path = 'clusters/homelab/apps/fixture'
+                values_path = source_path + '/values.yaml'
                 source = {'repoURL': 'https://example.invalid/repo', 'targetRevision': 'main',
-                          'path': 'clusters/homelab/apps/fixture', renderer: {setting: before}}
+                          'path': source_path, renderer: {setting: before}}
                 manifest = {'apiVersion': 'argoproj.io/v1alpha1', 'kind': 'Application',
                             'metadata': {'name': name, 'namespace': 'argocd'},
                             'spec': {'project': 'default', 'destination': {'server': 'https://kubernetes.default.svc', 'namespace': 'fixture'}}}
                 manifest['spec'].update({'sources': [source, {'repoURL': 'https://example.invalid/values',
                     'targetRevision': 'main', 'ref': 'values'}]} if multi else {'source': source})
+                if layout == 'companion':
+                    source.update(repoURL='https://helm.example.invalid', path='.', chart='fixture', targetRevision='1.2.3')
+                    source['helm']['valueFiles'] = [f'$values/{values_path}']
+                    values_source = {'repoURL': 'https://github.com/Stuhlmuller/homelab', 'targetRevision': 'main'}
+                    manifest['spec']['sources'][1:] = [
+                        {**values_source, 'path': '.', 'ref': 'values',
+                         'directory': {'include': '.argocd-values-ref-placeholder.yaml'}},
+                        {**values_source, 'path': source_path},
+                    ]
+                source_revision = source['targetRevision']
                 enrollment = {'paused': False, 'images': [{'alias': 'app', 'image_name': 'example.invalid/app:stable',
-                    'source_paths': ['clusters/homelab/apps/fixture/values.yaml'],
+                    'source_paths': [values_path],
                     renderer: {'spec': 'image'} if renderer == 'helm' else {'name': 'app'}}]}
                 config = {'manifest': manifest, 'image_update': enrollment}
 
@@ -277,6 +291,8 @@ def main():
                 assert effective_image(api.objects[app_path]) == digest_b
                 assert render_source(api.objects[app_path])['targetRevision'] == source['targetRevision']
                 assert render_source(api.objects[app_path])[renderer][setting] == source[renderer][setting]
+                if multi:
+                    assert api.objects[app_path]['spec']['sources'][1:] == manifest['spec']['sources'][1:]
                 assert api.objects[app_path]['spec']['destination']['namespace'] == 'fixture-updated'
                 assert api.objects[updater_path]['spec']['applicationRefs'][0]['images'][0]['imageName'].endswith(':release')
                 if multi:
@@ -287,7 +303,7 @@ def main():
                     save()
                     conflict = run('apply', '-auto-approve', '-input=false', succeeds=False)
                     assert 'Conflict' in conflict and effective_image(api.objects[app_path]) == digest_b
-                    source['targetRevision'] = 'main'
+                    source['targetRevision'] = source_revision
                     source[renderer][setting] = before
                 manifest['metadata']['labels']['fixture'] = 'race'
                 save()
