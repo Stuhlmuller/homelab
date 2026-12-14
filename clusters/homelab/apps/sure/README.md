@@ -51,7 +51,11 @@ to confirm sign-in and queue a job from the UI.
 
 The retained PVCs store PostgreSQL, Redis AOF, uploads, and backups separately.
 The nightly CronJob saves a PostgreSQL custom-format logical dump and the
-upload archive, then rotates backups older than 14 days. The backup account
+upload archive, then rotates backups older than 14 days. It schedules only on
+nodes labeled `homelab.stuhlmuller.dev/batch-memory=6gi-plus`. It shares the
+[exclusive placement rule](../../../../openwiki/architecture/cluster-topology.md#workload-scheduling)
+with Immich, whose backup runs at the same time. Check the two backup Pods
+for different hostnames if their execution overlaps. The backup account
 needs only DNS and the Sure PostgreSQL service. Istio checks the caller on
 port 5432. The network policy also allows ambient transport to that database.
 The Job tries an authenticated query up to five times as networking starts.

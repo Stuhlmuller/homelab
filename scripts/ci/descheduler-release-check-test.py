@@ -172,16 +172,18 @@ class Activation(unittest.TestCase):
         self.check(fixture())
         self.check(cron_fixture())
 
-    def test_immich_render_has_cross_namespace_exclusion_on_large_nodes(self):
-        output = subprocess.check_output(["kubectl", "kustomize", "clusters/homelab/apps/immich"],
-                                         cwd=release.ROOT, text=True, timeout=30)
-        query = 'select(.kind=="CronJob" and .metadata.name=="immich-postgres-backup")'
-        cron = json.loads(subprocess.check_output(["yq", "-o=json", query], input=output, text=True, timeout=10))
-        template = cron["spec"]["jobTemplate"]["spec"]["template"]
-        self.assertTrue(release.exclusive_batch(template))
-        self.assertEqual(template["spec"]["nodeSelector"], {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"})
-        self.assertEqual(template["spec"]["affinity"], release.BATCH_AFFINITY)
-        release.demand(template, recurring=True)
+    def test_backup_render_has_cross_namespace_exclusion_on_large_nodes(self):
+        for app in ("immich", "sure"):
+            with self.subTest(app=app):
+                output = subprocess.check_output(["kubectl", "kustomize", f"clusters/homelab/apps/{app}"],
+                                                 cwd=release.ROOT, text=True, timeout=30)
+                query = f'select(.kind=="CronJob" and .metadata.name=="{app}-postgres-backup")'
+                cron = json.loads(subprocess.check_output(["yq", "-o=json", query], input=output, text=True, timeout=10))
+                template = cron["spec"]["jobTemplate"]["spec"]["template"]
+                self.assertTrue(release.exclusive_batch(template))
+                self.assertEqual(template["spec"]["nodeSelector"], {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"})
+                self.assertEqual(template["spec"]["affinity"], release.BATCH_AFFINITY)
+                release.demand(template, recurring=True)
 
     def test_only_exact_exclusion_can_share_physical_headroom(self):
         data = exclusive_fixture()

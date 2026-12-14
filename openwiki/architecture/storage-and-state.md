@@ -1170,5 +1170,8 @@ media copy. Valkey is ephemeral and interrupted queue work may need requeuing.
 for PostgreSQL, Redis, uploads, and backups. Its [nightly backup](../../clusters/homelab/apps/sure/backup.yaml)
 checks authenticated database readiness and validates both the schema
 inventory and upload archive before publication. Verify the scheduled Job
-separately from Argo health. Preserve the Rails encryption key with
-the recovery material and copy backups off the NAS for NAS failure recovery.
+separately from Argo health. Like Immich, Sure runs at 10:20 UTC and uses
+[exclusive batch placement](cluster-topology.md#workload-scheduling)
+on nodes with the `6gi-plus` label. Preserve the Rails
+encryption key with the recovery material and copy backups off the NAS for NAS
+failure recovery.
