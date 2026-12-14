@@ -257,7 +257,7 @@ kubectl kustomize clusters/homelab/apps/deluge |
     ($policy | (has("egress") or has("ingress")) | not)
   ' >/dev/null
 echo "::group::Paused BusyBox canary isolation"
-terragrunt --log-disable --working-dir IaC/homelab/us-west-2/apps/image-updater-busybox-canary \
+terragrunt --working-dir IaC/homelab/us-west-2/apps/image-updater-busybox-canary/argocd \
   render --json --write=false |
   jq -e '.inputs.image_update.paused == true' >/dev/null
 kubectl kustomize clusters/homelab/apps/image-updater-busybox-canary |
@@ -274,6 +274,7 @@ kubectl kustomize clusters/homelab/apps/image-updater-busybox-canary |
     ($peers | length) == 1 and
     ($authorizations | length) == 1 and
     $deployments[0].spec.replicas == 0 and
+    $deployments[0].spec.template.metadata.labels["app.kubernetes.io/name"] == "image-updater-busybox-canary" and
     $deployments[0].spec.template.spec.serviceAccountName == "image-updater-busybox-canary" and
     $deployments[0].spec.template.spec.automountServiceAccountToken == false and
     $deployments[0].spec.template.spec.imagePullSecrets == null and
