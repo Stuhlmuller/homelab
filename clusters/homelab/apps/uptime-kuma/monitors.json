@@ -67,9 +67,9 @@
     },
     {
       "id": "cleanuparr",
-      "lifecycle": "active",
-      "source": "IaC/homelab/us-west-2/apps/cleanuparr/stack.hcl",
-      "reason": "Current source-owned running service; exact workload readiness is covered with fresh source metrics.",
+      "lifecycle": "suspended",
+      "source": "clusters/homelab/apps/cleanuparr/values.yaml",
+      "reason": "Deployment paused at zero replicas to free capacity on zimaboard-0. Retained configuration and scheduled backups remain available.",
       "monitorIds": [
         "cleanuparr-workloads",
         "cleanuparr-http"
@@ -877,7 +877,7 @@
     "intervalSeconds": 60,
     "timeoutSeconds": 10,
     "retries": 1,
-    "enabled": true,
+    "enabled": false,
     "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
     "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
     "sourceSignals": [
@@ -3757,7 +3757,7 @@
     "intervalSeconds": 60,
     "timeoutSeconds": 10,
     "retries": 1,
-    "enabled": true,
+    "enabled": false,
     "meaning": "Application readiness and database health.",
     "limitations": "Backend health only; no redirect or authentication response accepted. Does not prove ingress, user login, or external dependencies beyond endpoint semantics."
   },
