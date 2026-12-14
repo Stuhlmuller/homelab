@@ -1097,8 +1097,7 @@ remain independent of this fixed core-only mode.
 The Photon security rebuild updated curl, curl-libs and expat-libs. The
 protected publisher recorded a zero-match runtime audit, a complete
 authenticated pull and signature verification for the new image. The
-[Harbor Helm values](../../clusters/homelab/apps/harbor/values.yaml) select
-that exact tag and digest.
+Helm values for that rollout selected the exact tag and digest.
 [Protected publication](https://github.com/Stuhlmuller/homelab/actions/runs/45104169857)
 
 The Core recipe uses the signed Photon zlib `1.3.2-2.ph5` security update.
@@ -1121,7 +1120,7 @@ fresh main check, it promotes the verified digest to the fixed Core `:stable`
 alias. Authenticated readback must match before it issues the commit-tagged
 encrypted receipt. The [publication runbook](../../docs/harbor-image-mirroring.md#private-harbor-core-publication)
 covers recovery from a failed alias write or readback. Publishing the alias
-leaves the running workload on its declared digest.
+leaves the running workload on its verified runtime digest until reconciliation.
 
 The ECR repository and runtime reader remain for
 [manual bootstrap and recovery](../../docs/repo-rules.md#harbor-core-bootstrap-and-disaster-recovery).
@@ -1143,11 +1142,19 @@ check requires these fields so API defaulting keeps the live resource aligned
 with Argo CD's desired state.
 [Historical ECR cold-pull recovery](../../docs/harbor-image-mirroring.md#verify-a-historical-ecr-cold-core-pull).
 
-The dedicated `harbor-core` ServiceAccount stages Harbor registry access for
-Core. It has no API token and uses only the existing `harbor-pull` Secret for
-kubelet pulls. Argo CD applies the Secret provider before the account and the
-account before the Deployment. The chart still selects the separate ECR
-bootstrap account. [Core pull identity](../../clusters/homelab/apps/harbor/core-pull.yaml)
+The chart selects the dedicated `harbor-core` ServiceAccount. It has no API
+token and uses only the existing `harbor-pull` Secret for kubelet pulls. Argo
+CD applies the Secret provider before the account and the account before the
+Deployment. The independent ECR identity remains available for recovery.
+[Core pull identity](../../clusters/homelab/apps/harbor/core-pull.yaml)
+
+The [Harbor stack](../../IaC/homelab/us-west-2/apps/harbor/stack.hcl) stages the
+signed Core `stable` channel with the updater paused and automatic sync
+disabled. The live Application must be held before the stage merges. A
+verified immutable receipt supplies the first `stable@sha256:` Helm override
+before a manual sync. Subsequent acceptance requires a signed updater write
+and the same digest in the Application and running Pods.
+[Core enrollment](../../docs/argocd-image-updater.md#enroll-a-workload)
 
 ### Cloudflared 2026.9.3 prerequisite (HOME-17)
 

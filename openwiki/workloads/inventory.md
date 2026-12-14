@@ -749,7 +749,10 @@ image must boot inside an enforced offline boundary. See
 ## Private OCI Packages
 
 Harbor owns private `homelab` custom images and the public upstream-only
-`mirror` project. Its in-cluster vulnerability collector exports aggregate
+`mirror` project. Core stages a signed `stable` enrollment with the updater
+paused and automatic sync disabled for its initial rollout.
+See [Core enrollment and recovery](../operations/harbor-oci.md#core-publication-and-retained-ecr-recovery).
+Its in-cluster vulnerability collector exports aggregate
 completed-scan critical-CVE counts per project for Grafana; it is read-only,
 uses the existing file-mounted Harbor administrator credential, and emits no
 artifact, digest, or CVE labels. Its dedicated tokenless ServiceAccount pulls

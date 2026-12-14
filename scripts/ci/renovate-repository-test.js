@@ -43,6 +43,12 @@ test('keeps Nix updates reviewed and preserves image ownership', () => {
         enabled: false,
       },
       {
+        matchDatasources: ['docker'],
+        matchPackageNames: ['harbor.stinkyboi.com/homelab/homelab-harbor-core'],
+        matchFileNames: ['clusters/homelab/apps/harbor/values.yaml'],
+        enabled: false,
+      },
+      {
         matchManagers: ['nix'],
         groupName: 'Nix toolchain',
         automerge: false,
