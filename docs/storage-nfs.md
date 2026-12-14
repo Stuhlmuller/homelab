@@ -155,6 +155,16 @@ database remains on `media-postgres-local`; the pre-existing retained
 unchanged. The verifier's private `.restore-verification` receipt now belongs
 to `media-postgres-restore-nfs41`.
 
+Read the average and maximum times in milliseconds. With
+[rate-limited pgbench](https://www.postgresql.org/docs/14/pgbench.html),
+`scheduled_latency` includes the time waiting to start (`schedule_lag`).
+The [report](../clusters/homelab/apps/media-postgres/transaction-times.awk)
+subtracts that delay for each row to calculate `transaction`, the time from
+actual start to completion. This includes client and database work as well
+as storage. Older receipts named the combined times `commit_average_ms`
+and `commit_max_ms`. Compare those with scheduled latency. Missing samples
+or impossible timings fail the verifier before it replaces the last receipt.
+
 The pinned [NFS subdir provisioner](https://github.com/kubernetes-sigs/nfs-subdir-external-provisioner/blob/nfs-subdir-external-provisioner-4.0.18/README.md#nfs-provisioner-limitationspitfalls)
 does not enforce requested PVC sizes or support resize. A claim's requested
 capacity neither reserves NAS space nor limits that claim's usage. Restore a

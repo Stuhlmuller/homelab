@@ -16,3 +16,4 @@ configMapGenerator:
   - name: media-postgres-restore-verification
     files:
       - verify-restore.sh
+      - transaction-times.awk
