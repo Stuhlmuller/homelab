@@ -140,9 +140,13 @@ It derives the matching local Secret name in the controller's `argocd`
 namespace. The secret must be delivered separately; module enrollment creates
 no credential or ExternalSecret.
 
-The [curl canary](../../clusters/homelab/apps/argocd-image-updater/canary/deployment.yaml)
-checks the resolved binary separately from controller reconciliation. It uses
-a dedicated service account and [strict ambient policy](../../clusters/homelab/apps/argocd-image-updater/canary/networkpolicy.yaml).
+The [curl canary chart](../../clusters/homelab/apps/argocd-image-updater/canary/Chart.yaml)
+tracks the Docker Hub stable release tag through Harbor and requires native
+Image Updater digest write-back before Helm renders its Deployment. Until then,
+bootstrap renders its dedicated service account and [strict ambient policy](../../clusters/homelab/apps/argocd-image-updater/canary/templates/networkpolicy.yaml)
+without a workload. The chart rejects non-digest or unrelated image overrides.
+Kustomize derives the updater's pull reference from the matching controller
+ExternalSecret target name.
 Check both the binary and mesh enrollment before scheduling maintenance.
 CPU throttling can prevent exec probes
 from finishing even after the controller successfully updates the digest.
