@@ -930,6 +930,19 @@ if [[ "$mode" == publish ]]; then
   if "$core_publication"; then
     [[ "${#published_refs[@]}" -eq 1 ]]
     [[ "${published_refs[0]}" =~ ^harbor\.stinkyboi\.com/homelab/homelab-harbor-core:homelab-${GITHUB_SHA}@sha256:[0-9a-f]{64}$ ]]
+
+    # Promote the exact manifest that passed the pull and signature checks.
+    stable_reference="${signing_references[0]%@*}:stable"
+    stable_digest="${signing_references[0]##*@}"
+    current_main_ref="$(git ls-remote --exit-code https://github.com/Stuhlmuller/homelab.git refs/heads/main)"
+    [[ "$current_main_ref" == "$GITHUB_SHA"$'\trefs/heads/main' ]]
+    skopeo copy --all --preserve-digests \
+      --src-authfile "$publish_pull_auth" --dest-authfile "$scratch/auth.json" \
+      "docker://${signing_references[0]}" "docker://$stable_reference"
+    skopeo inspect --raw --authfile "$publish_pull_auth" "docker://$stable_reference" \
+      >"$scratch/core-stable-manifest.json"
+    [[ "sha256:$(sha256sum "$scratch/core-stable-manifest.json" | cut -d ' ' -f 1)" == "$stable_digest" ]]
+
     printf 'core=%s\n' "${published_refs[0]}" >>"$GITHUB_OUTPUT"
   elif "$agentbox_publication"; then
     [[ "${#published_refs[@]}" -eq 1 ]]
