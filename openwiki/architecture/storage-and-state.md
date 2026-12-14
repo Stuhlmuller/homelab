@@ -187,11 +187,14 @@ indefinite unattended identity remain unresolved.
 Fleet keeps dedicated MySQL and Redis state on retained `nfs-default` claims.
 The [nightly MySQL job](../../clusters/homelab/apps/fleet/backup-cronjob.yaml)
 writes a transaction-consistent dump to a separate retained NFS claim with
-14-day retention. The PostSync Job uses the same backup template after
-bootstrap. Each job retries authenticated database readiness up to five
-times. It publishes a timestamped directory with `fleet.sql` and its verified
-checksum only after a complete dump, and prunes prior sets after success.
-The server and dump client allow 512 MiB packets for MDM package data.
+14-day retention. It keeps its `6gi-plus` node selector and uses the shared
+[batch component](../../clusters/homelab/components/exclusive-batch/kustomization.yaml)
+to keep participating backup Pods on separate nodes. The PostSync Job uses
+the same Pod template. Jobs can still overlap on different nodes. Each job
+retries authenticated database readiness up to
+five times. It publishes a timestamped directory with `fleet.sql` and its
+verified checksum only after a complete dump, and prunes prior sets after
+success. The server and dump client allow 512 MiB packets for MDM package data.
 
 For an isolated rehearsal, select a completed dump, verify its checksum,
 and restore it into a separate empty claim with the matching MySQL version.

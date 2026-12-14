@@ -2112,7 +2112,9 @@ readback, Argo health and source tests do not establish live acceptance.
 Fleet adds bootstrap API regression tests for closed first-admin setup,
 administrator identity validation, token revocation and credential redaction.
 Backup tests cover dump and checksum failures, atomic publication, collision
-handling, retention and matching scheduled/PostSync Pod contracts. The MySQL
+handling, retention and matching scheduled/PostSync Pod contracts. Rendered
+backup checks preserve the `6gi-plus` selector and verify required cross-namespace
+anti-affinity on both the nightly CronJob and the PostSync Job. The MySQL
 server and dump client both permit 512 MiB packets for stored MDM packages.
 
 The targeted protected apply validates existing platform readiness before shared

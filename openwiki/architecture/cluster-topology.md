@@ -173,6 +173,9 @@ It applies the label to each Pod and requires [Pod anti-affinity](https://kubern
 on `kubernetes.io/hostname` across all namespaces. The scheduler holds a
 second member until another eligible node is available. Stagger schedules
 and monitor Job deadlines because waiting for placement consumes runtime.
+Fleet labels both the [nightly CronJob](../../clusters/homelab/apps/fleet/backup-cronjob.yaml)
+and the [PostSync Job](../../clusters/homelab/apps/fleet/backup-job.yaml).
+The same rule keeps both off nodes already running a participating batch Pod.
 
 The [Descheduler release check](../../scripts/ci/descheduler-release-check.py)
 reserves the largest request and largest limit of mutually exclusive jobs

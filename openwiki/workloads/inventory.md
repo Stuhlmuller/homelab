@@ -236,8 +236,9 @@ SSM, External Secrets, Istio and retained NFS; registration retains the legacy
 uses Tailscale and Traefik. The `public-tunnel` connector separately declares
 an Istio route for authenticated device check-in. Both paths deny setup and
 neither uses Funnel. MySQL, Redis, and nightly MySQL backups use retained
-NFS. APNs/provider setup and real device check-in remain separate acceptance
-gates. See [Fleet ingress](../../docs/networking-tailnet-ingress.md#fleet-and-future-public-routes)
+NFS. Both backup Jobs require `6gi-plus` nodes and cross-namespace
+[batch anti-affinity](../architecture/cluster-topology.md#workload-scheduling). APNs/provider setup and real device check-in remain
+separate acceptance gates. See [Fleet ingress](../../docs/networking-tailnet-ingress.md#fleet-and-future-public-routes)
 and [Fleet storage and recovery](../architecture/storage-and-state.md#durable-storage).
 
 Fleet's [Free Entra setup](../../clusters/homelab/apps/fleet/FREE-ENTRA.md)
