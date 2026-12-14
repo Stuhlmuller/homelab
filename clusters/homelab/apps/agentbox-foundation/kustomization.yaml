@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespaces.yaml
+  - developer-rbac.yaml
+  - harbor-pull.yaml
+  - limits.yaml
+  - networkpolicy.yaml
+  - admission.yaml
+  - local-path-application.yaml

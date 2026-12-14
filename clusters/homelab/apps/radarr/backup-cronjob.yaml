@@ -8,6 +8,7 @@ metadata:
   labels:
     app.kubernetes.io/name: radarr-config-backup
     app.kubernetes.io/part-of: homelab-media
+    homelab.stuhlmuller.dev/batch: exclusive
 spec:
   schedule: "0 4 * * *"
   timeZone: America/Los_Angeles
@@ -24,7 +25,11 @@ spec:
           labels:
             app.kubernetes.io/name: radarr-config-backup
             app.kubernetes.io/part-of: homelab-media
+            homelab.stuhlmuller.dev/batch: exclusive
         spec:
+          nodeSelector:
+            homelab.stuhlmuller.dev/batch-memory: 6gi-plus
+          serviceAccountName: radarr-config-backup
           automountServiceAccountToken: false
           restartPolicy: Never
           securityContext:

@@ -197,7 +197,12 @@ class RoutingTest(unittest.TestCase):
     def test_bootstrap_uses_private_admin_secret_without_kubernetes_access(self):
         job = json.loads(subprocess.check_output(
             ["yq", "-o=json", ".", str(APP / "bootstrap-job.yaml")], text=True))
-        self.assertEqual(job["metadata"]["annotations"]["argocd.argoproj.io/hook"], "PostSync")
+        self.assertFalse(any(key.startswith("argocd.argoproj.io/hook")
+                             for key in job["metadata"].get("annotations", {})))
+        source = json.loads(subprocess.check_output(
+            ["yq", "-o=json", ".", str(APP / "kustomization.yaml")], text=True))
+        self.assertNotIn("bootstrap-job.yaml", source["resources"])
+        self.assertNotIn("fleet-bootstrap", [item["name"] for item in source["configMapGenerator"]])
         pod = job["spec"]["template"]["spec"]
         self.assertEqual(pod["serviceAccountName"], "fleet-bootstrap")
         self.assertIs(pod["automountServiceAccountToken"], False)

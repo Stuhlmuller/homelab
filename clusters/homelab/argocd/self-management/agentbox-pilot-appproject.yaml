@@ -1,0 +1,40 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: agentbox-pilot
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+spec:
+  description: Staged AgentBox developer boundaries and qualified Kata storage.
+  sourceRepos:
+    - https://github.com/Stuhlmuller/homelab.git
+    - https://github.com/rancher/local-path-provisioner.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: agentbox-pilot-a
+    - server: https://kubernetes.default.svc
+      namespace: agentbox-pilot-b
+    - server: https://kubernetes.default.svc
+      namespace: agentbox-storage
+    - server: https://kubernetes.default.svc
+      namespace: argocd
+  clusterResourceWhitelist:
+    - {group: "", kind: Namespace}
+    - {group: rbac.authorization.k8s.io, kind: ClusterRole}
+    - {group: rbac.authorization.k8s.io, kind: ClusterRoleBinding}
+    - {group: admissionregistration.k8s.io, kind: ValidatingAdmissionPolicy}
+    - {group: admissionregistration.k8s.io, kind: ValidatingAdmissionPolicyBinding}
+    - {group: node.k8s.io, kind: RuntimeClass}
+    - {group: storage.k8s.io, kind: StorageClass}
+  namespaceResourceWhitelist:
+    - {group: "", kind: ConfigMap}
+    - {group: "", kind: ServiceAccount}
+    - {group: "", kind: LimitRange}
+    - {group: "", kind: ResourceQuota}
+    - {group: apps, kind: Deployment}
+    - {group: external-secrets.io, kind: ExternalSecret}
+    - {group: argoproj.io, kind: Application}
+    - {group: networking.k8s.io, kind: NetworkPolicy}
+    - {group: rbac.authorization.k8s.io, kind: Role}
+    - {group: rbac.authorization.k8s.io, kind: RoleBinding}

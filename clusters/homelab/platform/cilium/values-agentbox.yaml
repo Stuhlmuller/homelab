@@ -1,0 +1,32 @@
+# Overlay on values-migration.yaml. Multus opts in only the pilot's primary veth.
+nodeSelector:
+  kubernetes.io/hostname: acer
+operator:
+  replicas: 1
+  nodeSelector:
+    kubernetes.io/hostname: acer
+  setNodeTaints: false
+  removeNodeTaints: false
+  setNodeNetworkStatus: false
+cni:
+  chainingMode: generic-veth
+routingMode: native
+enableIPv4Masquerade: false
+# Preserve kube-proxy Service translation, including DNS, on unmanaged pods.
+k8s:
+  serviceProxyName: agentbox-cilium
+k8sNetworkPolicy:
+  enabled: false
+policyEnforcementMode: always
+extraConfig:
+  allow-localhost: policy
+l7Proxy: false
+envoy:
+  enabled: false
+# The pilot uses Cilium BPF counters. No Hubble server certificates or secret replication.
+hubble:
+  enabled: false
+tls:
+  readSecretsOnlyFromSecretsNamespace: true
+  secretSync:
+    enabled: false

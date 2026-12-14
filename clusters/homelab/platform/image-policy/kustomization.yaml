@@ -1,12 +1,15 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+components:
+  - ../../../../projects/image-rewrite
 resources:
   - policy.yaml
   - binding.yaml
+  - enforced-namespaces.yaml
+  - harbor-core.yaml
   - image-rewrite.yaml
 configMapGenerator:
   - name: image-rewrite
     namespace: kube-system
     files:
-      - image-rewrite.py
       - images.json

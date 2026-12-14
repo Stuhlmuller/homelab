@@ -137,11 +137,13 @@ exposing HTTPS 443 first while Traefik
 retains TLS termination. Port 80 needs separate review. This could close the
 private listener when kube-router or the sidecar is absent, without clearing
 another worker. Its source is staged but the runtime is not deployed or
-proven. The current Tailscale operator uses a separate proxy;
-[`tailnet-dns`](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/tailnet-dns/README.md) derives
-answers from its LoadBalancer status, and
-[CoreDNS](../../clusters/homelab/platform/dns/coredns-configmap.yaml) sends
-Harbor and Octelium API names to its Service. A selectorless headless Service
+proven. The current Tailscale operator uses a separate proxy.
+[`tailnet-dns`](../../docs/networking-tailnet-ingress.md#dns-model) derives
+private answers, including `*.agents.oce.stinkyboi.com`, from the Service's
+LoadBalancer status.
+[CoreDNS](../../clusters/homelab/platform/dns/coredns-configmap.yaml) routes the
+Harbor name to private Traefik for Kubernetes clients. Talos uses a separate
+node-only registry Service. A selectorless headless Service
 with a ready EndpointSlice could publish the sidecar device IP, but a static
 device IP is unsafe after reassignment. The candidate is a pinned-provider
 [Tailscale Service](https://tailscale.com/docs/features/tailscale-services)
@@ -172,10 +174,10 @@ these contracts, persistent sidecar
 identity, a canary-only tailnet tag, same-node/remote-node
 Pod-IP HTTP/HTTPS and tailnet-IP negative probes, native clients, and
 [legacy-route retirement](../../scripts/ci/legacy-ingress-retirement-check.py)
-before cutover, while preserving named Octelium control paths. The 18 legacy
-app routes still have 54 source entries. The
+before cutover. Preserve the separately reviewed public callbacks and use
+the checker’s default mode to inventory current legacy source entries. The
 existing-node evacuation below remains a separate general `NetworkPolicy`
-canary candidate, not a prerequisite for the sidecar test.
+canary candidate.
 
 The [dormant sidecar source](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/traefik/canary/README.md)
 renders independently and is absent from the live Traefik Argo source. It has

@@ -39,11 +39,31 @@ copies or change Sonarr/Radarr paths.
 ## Storage and recovery
 
 SQLite state uses a retained 1 GiB local claim on `zimaboard-0` at
-`/var/lib/cleanuparr`; this capacity is descriptive, not a quota. Daily backups at
-04:55 America/Los_Angeles use SQLite's online backup API, verify integrity and
-archive credentials, data-protection keys and settings to a retained NFS claim.
+`/var/lib/cleanuparr`; this capacity is descriptive, not a quota. The initial
+PostSync backup and daily backup at 05:22 America/Los_Angeles use SQLite's online
+backup API, verify integrity and archive credentials, data-protection keys and
+settings to a retained NFS claim. Both join the shared exclusive-batch group;
+required hostname anti-affinity prevents them from sharing a node with another
+participating batch job. The daily slot starts seven minutes after Bazarr's
+04:45 backup window, preserving its 30-minute deadline and a seven-minute buffer.
 Archives are private and retained for 14 days. The local disk and QNAP remain
 separate failure domains, but the backup is not an off-site copy.
+
+Keep the source claim read-only during pauses. After a clean shutdown,
+[SQLite WAL mode](https://sqlite.org/wal.html#read_only_databases) may need to
+create missing sidecar files just to open a database. For a WAL database with
+no WAL, shared-memory or journal file, the backup opens a private copy in the
+job's bounded scratch directory. It checks the copy against the source and
+rejects file changes or sidecars appearing during the snapshot. With sidecars
+present it uses SQLite directly so committed WAL records stay visible. Never
+discard a journal or force an immutable open to work around a failed backup.
+
+After a pause, confirm the old Pod has exited and a new PostSync archive was
+published. Mount both claims read-only in isolation. Restore the three databases
+into private scratch and check integrity and logical contents against the
+stopped source. Confirm the account file is present without printing it. If
+verification fails, keep the source and earlier archives, leave the writer
+stopped and investigate before the next maintenance step.
 
 The empty `cleanuparr-config-qnap` claim stages storage for configuration and
 data-protection keys. The Deployment and jobs still use the local claim.

@@ -12,6 +12,7 @@ metadata:
   labels:
     app.kubernetes.io/name: maintainerr-config-backup
     app.kubernetes.io/part-of: homelab-media
+    homelab.stuhlmuller.dev/batch: exclusive
 spec:
   activeDeadlineSeconds: 1800
   backoffLimit: 1
@@ -20,8 +21,10 @@ spec:
       labels:
         app.kubernetes.io/name: maintainerr-config-backup
         app.kubernetes.io/part-of: homelab-media
+        homelab.stuhlmuller.dev/batch: exclusive
     spec:
       automountServiceAccountToken: false
+      serviceAccountName: maintainerr-initial-backup
       nodeSelector:
         kubernetes.io/hostname: zimaboard-0
       restartPolicy: Never
@@ -37,7 +40,7 @@ spec:
         command:
         - node
         - /bootstrap/bootstrap.mjs
-        - backup
+        - initial-backup
         resources:
           requests:
             cpu: 10m

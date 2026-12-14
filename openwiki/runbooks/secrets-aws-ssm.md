@@ -70,7 +70,7 @@ after the repository-managed bootstrap secret is available.
 
 ## Renovate App transfer and role retirement
 
-The [Renovate runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/renovate/README.md) declares
+The [Renovate runbook](../../docs/renovate.md) declares
 two fixed SSM parameters for the existing GitHub App issuer and private key.
 The [2026-10-19 operator receipt](../../docs/operator-infrastructure.md#renovate-app-credential-transfer-and-role-retirement)
 records a successful companion transfer: both parameters reached version 2,
@@ -122,10 +122,10 @@ Pods, and patches only the Secret annotation with a guarded readback. The standa
 
 ## Protected Talos access
 
-The hosted Cilium route preflight uses `OCE_TALOSCONFIG_B64` for read-only
-Talos queries over the reviewed subnet route. Renew the distinct client
-through the `talos-client` mode in the
-[current credential runbook](../../docs/secrets-aws-ssm.md#openclaw-enterprise-credential-contract).
+The Cilium preflight uses a one-hour Talos `os:reader` client in the
+`homelab-production` environment secret `CILIUM_TALOSCONFIG_B64`.
+The [operator procedure](../../docs/repo-rules.md#cilium-route-preflight)
+covers issuance and cleanup for each run.
 The former platform upgrade workflow used separate control-plane and worker
 configs. Use the [Talos operator runbook](../../docs/talos-control-plane-maintenance.md#operator-talos-access)
 for current human access and upgrade procedures.

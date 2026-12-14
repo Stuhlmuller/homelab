@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the actual apply shell offline; no cloud CLI is on the fixture PATH."""
 import copy
+import importlib.util
 import json
 import os
 import shutil
@@ -13,6 +14,10 @@ from pathlib import Path
 
 SOURCE = Path(__file__).parent
 FIXTURE_SHA = "f" * 40
+REGISTRATION_PLAN_SPEC = importlib.util.spec_from_file_location(
+    "argocd_registration_plan_check", SOURCE / "argocd-registration-plan-check.py")
+REGISTRATION_PLAN_CHECK = importlib.util.module_from_spec(REGISTRATION_PLAN_SPEC)
+REGISTRATION_PLAN_SPEC.loader.exec_module(REGISTRATION_PLAN_CHECK)
 OIDC_ENVIRONMENT = {
     "ARM_CLIENT_ID": "fixture", "ARM_TENANT_ID": "fixture", "ARM_USE_OIDC": "true",
     "ARM_USE_CLI": "false", "ARM_USE_MSI": "false",
@@ -243,7 +248,7 @@ elif tool == "terragrunt":
     command = [arg for arg in args if arg != "--log-disable"]
     if command == ["stack", "generate"] and cwd == "IaC":
         event("generate")
-        for name in ("langfuse", "fleet", "mastodon", "traefik", "nofx", "codex-cloud-signer", "adguard", *([config["target"]] if config["target"] in {"immich", "uptime-kuma", "public-tunnel"} else [])):
+        for name in ("langfuse", "fleet", "mastodon", "traefik", "nofx", "codex-cloud-signer", "adguard", *([config["target"]] if config["target"] in {"immich", "sure", "uptime-kuma", "public-tunnel"} else [])):
             if name != config.get("missing_target"):
                 path = root / "IaC/homelab/us-west-2/apps" / name / "argocd/terragrunt.hcl"
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -273,7 +278,15 @@ elif tool == "terragrunt":
         event("ssm.import")
     elif command == ["run", "--", "untaint", "-no-color", "kubernetes_manifest.this"]:
         event("repair.untaint")
-    elif command[:2] == ["plan", "-out"] and command[3:] == ["-no-color"]:
+    elif command[:2] == ["plan", "-out"] and command[3] == "-no-color":
+        if unit == "ssm" and config["target"] == "sure":
+            assert command[4:] == [
+                '-target=aws_ssm_parameter.generated["/homelab/sure/postgres-admin-password"]',
+                '-target=aws_ssm_parameter.generated["/homelab/sure/postgres-app-password"]',
+                '-target=aws_ssm_parameter.generated["/homelab/sure/secret-key-base"]',
+            ]
+        else:
+            assert command[4:] == []
         event(unit + ".plan")
         plan(Path(command[2]))
     elif command[:2] == ["show", "-json"] and len(command) == 3:
@@ -376,6 +389,10 @@ class TerragruntApplyTest(unittest.TestCase):
                 {"group": "", "kind": "PersistentVolume"},
                 {"group": "storage.k8s.io", "kind": "StorageClass"},
             ]
+            app_names = [*APPS, "traefik", "tailnet-dns"]
+        elif target == "sure":
+            project["spec"]["destinations"][0]["namespace"] = target
+            project["spec"]["sourceRepos"] = project["spec"]["sourceRepos"][:1]
             app_names = [*APPS, "traefik", "tailnet-dns"]
         elif target == "uptime-kuma":
             project["spec"]["destinations"][0]["namespace"] = "monitoring"
@@ -727,22 +744,35 @@ class TerragruntApplyTest(unittest.TestCase):
                     self.assertNotIn(stage + ".apply", events)
 
     @staticmethod
-    def registration_transition(action="delete", app_action="update", clear=False):
+    def proxy_reader_reference(project, namespace="argocd"):
+        return ":".join(("pullsecret", f"{namespace}/harbor-{project}-pull"))
+
+    @classmethod
+    def registration_transition(cls, action="delete", app_action="update", clear=False, proxy_project=None):
         app = {"apiVersion": "argoproj.io/v1alpha1", "kind": "Application",
                "metadata": {"name": "fixture", "namespace": "argocd"},
                "spec": {"source": {"helm": {}}}}
         after = copy.deepcopy(app)
         if clear:
             after["spec"]["source"]["helm"]["parameters"] = []
+        image = {"alias": "app", "imageName": "example/app:mutable",
+                 "manifestTargets": {"helm": {"spec": "image", "name": None, "tag": None},
+                                     "kustomize": {"name": None}}}
+        if proxy_project:
+            image["imageName"] = f"harbor.stinkyboi.com/{proxy_project}/org/image:mutable"
+            image["commonUpdateSettings"] = {"updateStrategy": "digest",
+                                             "pullSecret": cls.proxy_reader_reference(proxy_project)}
+            if proxy_project == "homelab":
+                image["imageName"] = "harbor.stinkyboi.com/homelab/homelab-harbor-core:stable"
+                image["imagesVerification"] = {
+                    "enabled": True, "cosignKey": {"secretName": "harbor-image-verifier", "key": "cosign.pub"}}
         updater = {"apiVersion": "argocd-image-updater.argoproj.io/v1alpha1",
                    "kind": "ImageUpdater", "metadata": app["metadata"], "spec": {
                        "writeBackConfig": {"method": "argocd"},
                        "commonUpdateSettings": {"updateStrategy": "digest", "ignoreTags": ["*"]},
                        "applicationRefs": [{"namePattern": "fixture", "useAnnotations": False,
                                             "commonUpdateSettings": None,
-                                            "images": [{"alias": "app", "imageName": "example/app:mutable",
-                                                        "manifestTargets": {"helm": {"spec": "image", "name": None, "tag": None},
-                                                                            "kustomize": {"name": None}}}]}]}}
+                                            "images": [image]}]}}
         return [{"address": "kubernetes_manifest.this", "type": "kubernetes_manifest", "mode": "managed",
                  "change": {"actions": [app_action], "before": {"manifest": app},
                             "after": {"manifest": after}}},
@@ -766,6 +796,15 @@ class TerragruntApplyTest(unittest.TestCase):
             result, events = self.run_apply(target="", existing_argocd_only="true", registration_changes=changes)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("apps.apply", events)
+        changes = self.registration_transition("create", proxy_project="proxy-ghcr")
+        changes[1]["change"]["before"] = None
+        result, events = self.run_apply(target="", existing_argocd_only="true", registration_changes=changes)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("apps.apply", events)
+        changes = self.registration_transition("delete", proxy_project="proxy-ghcr")
+        result, events = self.run_apply(target="nofx", registration_changes=changes)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("apps.apply", events)
 
     def test_native_registration_invalid_transitions_stop_before_apply(self):
         mutations = {
@@ -812,6 +851,117 @@ class TerragruntApplyTest(unittest.TestCase):
             result, events = self.run_apply(target="", existing_argocd_only="true", registration_changes=changes)
             self.assertNotEqual(result.returncode, 0)
             self.assertNotIn("apps.apply", events)
+
+    def test_signed_reader_registration_transitions(self):
+        for action in ("create", "delete"):
+            changes = self.registration_transition(action, proxy_project="homelab")
+            transition = changes[1]["change"]
+            if action == "create":
+                transition["before"] = None
+            else:
+                observed = transition["before"]["object"]["spec"]["applicationRefs"][0]["images"][0]
+                observed["commonUpdateSettings"]["forceUpdate"] = False
+            REGISTRATION_PLAN_CHECK.validate({"resource_changes": changes}, existing_only=True)
+            for side in (["manifest"] if action == "create" else ["manifest", "object"]):
+                for label, mutate in {
+                    "unsigned": lambda i: i.pop("imagesVerification"),
+                    "wrong channel": lambda i: i.update(imageName=i["imageName"].replace(":stable", ":latest")),
+                    "foreign project": lambda i: i.update(imageName=i["imageName"].replace("/homelab/", "/other/")),
+                    "no reader": lambda i: i.pop("commonUpdateSettings"),
+                    "wrong reader": lambda i: i["commonUpdateSettings"].update(
+                        pullSecret=self.proxy_reader_reference("proxy-ghcr")),
+                    "missing strategy": lambda i: i["commonUpdateSettings"].pop("updateStrategy"),
+                    "forced": lambda i: i["commonUpdateSettings"].update(forceUpdate=True),
+                    "disabled": lambda i: i["imagesVerification"].update(enabled=False),
+                    "wrong key": lambda i: i["imagesVerification"]["cosignKey"].update(key="other"),
+                    "wrong verifier": lambda i: i["imagesVerification"]["cosignKey"].update(secretName="other"),
+                }.items():
+                    with self.subTest(action=action, side=side, label=label):
+                        invalid = copy.deepcopy(changes)
+                        state = invalid[1]["change"]["after" if action == "create" else "before"]
+                        mutate(state[side]["spec"]["applicationRefs"][0]["images"][0])
+                        with self.assertRaises(ValueError):
+                            REGISTRATION_PLAN_CHECK.validate({"resource_changes": invalid}, existing_only=True)
+
+    def test_proxy_reader_registration_rejects_unmatched_settings(self):
+        for project in ("proxy-dockerhub", "proxy-ghcr", "proxy-quay"):
+            other_project = next(item for item in ("proxy-dockerhub", "proxy-ghcr", "proxy-quay") if item != project)
+            mutations = {
+                "mismatched project": lambda image, other=other_project: image.update(
+                    imageName=f"harbor.stinkyboi.com/{other}/org/image:mutable"),
+                "non-proxy image": lambda image: image.update(imageName="example/app:mutable"),
+                "lookalike project": lambda image: image.update(
+                    imageName="harbor.stinkyboi.com/proxy-ghcrish/org/image:mutable"),
+                "lookalike host": lambda image: image.update(
+                    imageName="harbor.stinkyboi.com.evil/proxy-ghcr/org/image:mutable"),
+                "traversal": lambda image: image.update(
+                    imageName="harbor.stinkyboi.com/proxy-ghcr/org/../image:mutable"),
+                "dot component": lambda image: image.update(
+                    imageName="harbor.stinkyboi.com/proxy-quay/org/./image:mutable"),
+                "empty component": lambda image: image.update(
+                    imageName="harbor.stinkyboi.com/proxy-dockerhub/org//image:mutable"),
+                "wrong namespace": lambda image: image["commonUpdateSettings"].update(
+                    pullSecret=self.proxy_reader_reference(project, "monitoring")),
+                "wrong project secret": lambda image, other=other_project: image["commonUpdateSettings"].update(
+                    pullSecret=self.proxy_reader_reference(other)),
+                "wrong access type": lambda image: image["commonUpdateSettings"].update(
+                    pullSecret=self.proxy_reader_reference(project).replace("pullsecret:", "secret:")),
+                "trailing path": lambda image: image["commonUpdateSettings"].update(
+                    pullSecret=self.proxy_reader_reference(project) + "/other"),
+                "implicit strategy": lambda image: image["commonUpdateSettings"].pop("updateStrategy"),
+                "wrong strategy": lambda image: image["commonUpdateSettings"].update(updateStrategy="semver"),
+                "verification on proxy": lambda image: image.update(imagesVerification={"enabled": False}),
+                "extra per-image setting": lambda image: image["commonUpdateSettings"].update(ignoreTags=[]),
+            }
+            for action in ("create", "delete"):
+                with self.subTest(project=project, action=action, name="valid"):
+                    changes = self.registration_transition(action, proxy_project=project)
+                    if action == "create":
+                        changes[1]["change"]["before"] = None
+                    REGISTRATION_PLAN_CHECK.validate(
+                        {"resource_changes": changes}, existing_only=action == "create")
+                for name, mutate in mutations.items():
+                    with self.subTest(project=project, action=action, name=name):
+                        changes = self.registration_transition(action, proxy_project=project)
+                        image_paths = ([changes[1]["change"]["before"][side]["spec"]["applicationRefs"][0]["images"][0]
+                                        for side in ("manifest", "object")] if action == "delete" else [
+                                            changes[1]["change"]["after"]["manifest"]["spec"]["applicationRefs"][0]["images"][0]])
+                        for image in image_paths:
+                            mutate(image)
+                        if action == "create":
+                            changes[1]["change"]["before"] = None
+                        with self.assertRaises(ValueError):
+                            REGISTRATION_PLAN_CHECK.validate(
+                                {"resource_changes": changes}, existing_only=action == "create")
+
+    def test_forced_proxy_registration_requires_one_combined_helm_target(self):
+        for action in ("create", "delete"):
+            changes = self.registration_transition(action, proxy_project="proxy-ghcr")
+            transition = changes[1]["change"]
+            if action == "create":
+                transition["before"] = None
+                payloads = [transition["after"]["manifest"]]
+            else:
+                payloads = list(transition["before"].values())
+            for payload in payloads:
+                target = payload["spec"]["applicationRefs"][0]["images"][0]
+                target["commonUpdateSettings"]["forceUpdate"] = True
+            REGISTRATION_PLAN_CHECK.validate({"resource_changes": changes}, existing_only=True)
+            for payload in payloads:
+                for mapping in ({"helm": {"name": "image.repository", "tag": "image.tag"}},
+                                {"kustomize": {"name": "image"}}):
+                    with self.subTest(action=action, mapping=mapping):
+                        target = payload["spec"]["applicationRefs"][0]["images"][0]
+                        original = target["manifestTargets"]
+                        target["manifestTargets"] = mapping
+                        with self.assertRaises(ValueError):
+                            REGISTRATION_PLAN_CHECK.validate({"resource_changes": changes}, existing_only=True)
+                        target["manifestTargets"] = original
+                defaults = payload["spec"]["commonUpdateSettings"]
+                defaults["forceUpdate"] = True
+                with self.assertRaises(ValueError):
+                    REGISTRATION_PLAN_CHECK.validate({"resource_changes": changes}, existing_only=True)
+                defaults.pop("forceUpdate")
 
     def test_application_replacement_is_rejected(self):
         result, events = self.run_apply(replacement=True)
@@ -1001,6 +1151,18 @@ class TerragruntApplyTest(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertTrue(all(e == "generate" or e.startswith("preflight.")
                                     for e in events), events)
+
+    def test_sure_checks_store_scope_and_applies_ssm_before_registration(self):
+        result, events = self.run_apply(target="sure")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertLess(events.index("preflight.store_scope"), events.index("ssm.plan"))
+        self.assertNotIn("ssm.lookup", events)
+        self.assertLess(events.index("ssm.policy"), events.index("ssm.apply"))
+        self.assertLess(events.index("ssm.apply"), events.index("apps.plan"))
+        result, events = self.run_apply(target="sure", fail="preflight.store_scope")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("ssm.plan", events)
+        self.assertNotIn("apps.plan", events)
 
     def test_uptime_kuma_checks_monitoring_then_saved_ssm_and_application(self):
         result, events = self.run_apply(target="uptime-kuma", without_azuread=True)

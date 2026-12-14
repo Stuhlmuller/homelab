@@ -92,9 +92,9 @@ core:
               - key: node-role.kubernetes.io/control-plane
                 operator: DoesNotExist
   image:
-    repository: 716182248480.dkr.ecr.us-west-2.amazonaws.com/homelab-harbor-core
-    tag: homelab-70b43e533c843e6d1a4cce9963be2013afcc5887-46864007892-1@sha256:1890858a17c5b942169d44d7dcc08b7d2aa7c7e19e140867c4d69edca112ab92
-  serviceAccountName: harbor-core-bootstrap
+    repository: harbor.stinkyboi.com/homelab/homelab-harbor-core
+    tag: stable
+  serviceAccountName: harbor-core
   replicas: 1
   existingSecret: harbor-secrets
   existingXsrfSecret: harbor-secrets
@@ -183,12 +183,14 @@ redis:
   type: internal
   internal:
     image:
-      repository: docker.io/goharbor/valkey-photon
+      repository: harbor.stinkyboi.com/proxy-dockerhub/goharbor/valkey-photon
       tag: v2.15.2@sha256:7337783e8148f01a25b113f5c7b1d640f78b1860fcaf80a33d0dbb294f7b99d0
-    serviceAccountName: harbor
+    serviceAccountName: harbor-valkey
+    # Trivy holds reports for an hour. Reserve the working set and leave
+    # headroom for concurrent reports and Valkey snapshot copy-on-write.
     resources:
-      requests: {cpu: 25m, memory: 64Mi}
-      limits: {cpu: 500m, memory: 256Mi}
+      requests: {cpu: 25m, memory: 256Mi}
+      limits: {cpu: 500m, memory: 768Mi}
     livenessProbe:
       timeoutSeconds: 5
       failureThreshold: 12

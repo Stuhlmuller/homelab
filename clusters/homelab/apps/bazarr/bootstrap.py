@@ -232,13 +232,13 @@ def finish_setup(timeout=1800):
                       "profile": profile["name"], "providers": PROVIDERS}))
 
 
-def backup(config=CONFIG, destination=Path("/backup")):
+def backup(config=CONFIG, destination=Path("/backup"), *, prune=True):
     """Use SQLite's online backup API; never archive a changing SQLite/WAL pair."""
     destination.mkdir(parents=True, exist_ok=True)
     stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
     final = destination / f"{stamp}.tar.gz"
-    partial = final.with_suffix(".partial")
     with tempfile.TemporaryDirectory(prefix=".bazarr-", dir=destination) as directory:
+        partial = Path(directory) / "backup.partial"
         snapshot = Path(directory) / "bazarr.db"
         source_path = config / "db/bazarr.db"
         # SQLite transaction contexts do not close files before NFS cleanup.
@@ -256,10 +256,14 @@ def backup(config=CONFIG, destination=Path("/backup")):
         with tarfile.open(partial) as archive:
             if not {"db/bazarr.db", "config/config.yaml"} <= set(archive.getnames()):
                 raise RuntimeError("Bazarr backup archive is incomplete")
+        # The exclusive-batch policy serializes both backup pods on the local-config node.
+        if not prune and os.path.lexists(final):
+            raise FileExistsError("Bazarr backup archive already exists")
         partial.replace(final)
-    for path in destination.glob("20??????T??????Z.tar.gz"):
-        if path.stat().st_mtime < time.time() - 14 * 86400:
-            path.unlink()
+    if prune:
+        for path in destination.glob("20??????T??????Z.tar.gz"):
+            if path.stat().st_mtime < time.time() - 14 * 86400:
+                path.unlink()
     print(f"Verified Bazarr database/config backup: {final.name}")
 
 
@@ -278,7 +282,8 @@ def verify():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("configure", "reconcile", "finish-setup", "backup", "verify"))
+    parser.add_argument("command", choices=("configure", "reconcile", "finish-setup",
+                                           "backup", "initial-backup", "verify"))
     parser.add_argument("--timeout", type=int, default=1800,
                         help="Maximum import/search wait for finish-setup, in seconds (default: 1800)")
     args = parser.parse_args()
@@ -286,8 +291,10 @@ def main():
     try:
         if args.command == "finish-setup":
             finish_setup(args.timeout)
+        elif args.command in ("backup", "initial-backup"):
+            backup(prune=args.command == "backup")
         else:
-            {"configure": configure, "reconcile": reconcile, "backup": backup, "verify": verify}[args.command]()
+            {"configure": configure, "reconcile": reconcile, "verify": verify}[args.command]()
     except Exception as error:
         # Runtime errors can contain private media paths or provider/API credentials.
         print(f"Bazarr {args.command} failed ({type(error).__name__}); inspect the private runtime", flush=True)

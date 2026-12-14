@@ -62,11 +62,13 @@ BOOTSTRAP_SPEC = importlib.util.spec_from_file_location(
 BOOTSTRAP = importlib.util.module_from_spec(BOOTSTRAP_SPEC)
 BOOTSTRAP_SPEC.loader.exec_module(BOOTSTRAP)
 REPOSITORY_COMPONENT = r"[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*"
-PROXY_IMAGE = re.compile(
+PROXY_REPOSITORY = (
     rf"harbor\.stinkyboi\.com/(?P<project>[^/]+)/"
     rf"{REPOSITORY_COMPONENT}(?:/{REPOSITORY_COMPONENT})+"
-    r"(?::[\w][\w.-]{0,127})?@(?P<digest>sha256:[0-9a-f]{64})", re.ASCII
 )
+PROXY_TAG = r"[\w][\w.-]{0,127}"
+PROXY_IMAGE = re.compile(PROXY_REPOSITORY + rf"(?::{PROXY_TAG})?@(?P<digest>sha256:[0-9a-f]{{64}})", re.ASCII)
+PROXY_CHANNEL = re.compile(PROXY_REPOSITORY + ":" + PROXY_TAG, re.ASCII)
 
 
 def normalize(image):
@@ -172,6 +174,23 @@ def runtime_tags(path, known_tags, known):
     return known_tags
 
 
+AGENTBOX_BOX = "clusters/homelab/apps/agentbox-foundation/acer/box.yaml"
+
+
+def agentbox_runtime():
+    """Use the protected private build receipt only for the reviewed pilot."""
+    pin = ROOT / "scripts/config/agentbox-acer.json"
+    if not pin.exists():
+        return None
+    record = json.loads(pin.read_text())
+    image = record["runtimeImage"]
+    if not (re.fullmatch(r"harbor\.stinkyboi\.com/agentbox/agentbox-runtime:homelab-[0-9a-f]{40}@sha256:[0-9a-f]{64}",
+                         image) and re.fullmatch(r"https://github\.com/Stuhlmuller/homelab/actions/runs/[0-9]+",
+                                                 record["publication"])):
+        raise SystemExit("Invalid AgentBox runtime publication")
+    return image
+
+
 def runtime_unmirrored(paths, known_mirrors, known, known_tags, allowed):
     """Retain source identity so one enrollment cannot exempt another file."""
     entries = json.loads(subprocess.check_output(
@@ -189,8 +208,13 @@ def runtime_unmirrored(paths, known_mirrors, known, known_tags, allowed):
                     f"{image['repository']}:{image['tag']}"):
                 document = {**document, "core": {key: value for key, value in core.items() if key != "image"}}
         for image in declared_images(document)[0]:
+            if path == AGENTBOX_BOX and image == agentbox_runtime():
+                continue
             if image.startswith("harbor.stinkyboi.com/homelab/"):
                 continue  # Native receipt validation remains unchanged below.
+            channel = PROXY_CHANNEL.fullmatch(image)
+            if channel and channel["project"] in BOOTSTRAP.PROXY_CACHES and (path, image) in allowed:
+                continue
             if proxy_digest(image):
                 continue
             if image.startswith("harbor.stinkyboi.com/mirror/"):
@@ -210,11 +234,12 @@ def manifest_paths():
 
 
 def rendered_fleet_images():
-    manifests = subprocess.check_output(
-        ["kubectl", "kustomize", str(ROOT / "clusters/homelab/apps/fleet")], text=True)
+    app = ROOT / "clusters/homelab/apps/fleet"
+    manifests = subprocess.check_output(["kubectl", "kustomize", str(app)], text=True)
     documents = json.loads(subprocess.check_output(
         ["yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=manifests, text=True))
-    return declared_images(documents)[0]
+    # The operator still pulls the bootstrap image outside routine Argo syncs.
+    return declared_images(documents + yaml_documents([app / "bootstrap-job.yaml"]))[0]
 
 
 def declared_bazarr_images():
@@ -511,7 +536,10 @@ def check():
         runtime_owned = RUNTIME_POLICY.load(ROOT)
     except (ValueError, subprocess.SubprocessError) as error:
         raise SystemExit(f"Invalid Image Updater ownership: {error}") from error
-    if runtime_owned or core_ecr_digests:
+    pilot = agentbox_runtime()
+    if pilot and pilot in images:
+        known_digests.add(pilot.rsplit("@", 1)[1])
+    if runtime_owned or core_ecr_digests or pilot:
         missing = runtime_unmirrored(paths, known_mirrors, known, known_tags, runtime_owned)
     cache_digests = {digest for image in images if (digest := proxy_digest(image))}
     missing_digests = sorted(digests - known_digests - cache_digests - core_ecr_digests - {

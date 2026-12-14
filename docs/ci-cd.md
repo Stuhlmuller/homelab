@@ -21,7 +21,7 @@ The following checks and GitHub protections govern automated runs and merges.
 | PR approval | `.policy.yml` and GitHub rulesets |
 | Static, security, and manifest validation | `scripts/ci/offline-checks.sh`, `scripts/ci/static-checks.sh`, `scripts/ci/conftest-policies.sh` |
 | Current-main and environment restrictions | Production workflows and `scripts/ci/terragrunt-current-main.sh` |
-| Tailnet enrollment and scoped credentials | `harbor-mirror.yml` credential check and Tailscale enrollment |
+| Tailnet enrollment and scoped credentials | [Kubernetes CI access](#kubernetes-ci-access) for hosted OIDC; [Harbor Mirror](harbor-tailscale-production.md) for the production static key |
 | Image publication and complete pulls | `scripts/ci/harbor-publish.sh` |
 | Mastodon database release readiness | `scripts/ci/mastodon-release-check.py` in the protected live-plan job |
 
@@ -158,9 +158,11 @@ Offline fixtures and manifest policy checks use the [signed Nix cache](nix-cache
 Static jobs verify cache signatures or build on a miss; live plans and cluster
 checks remain fresh.
 
-- Workflows use `pull_request` and `push`, except the exact trusted-base native
-  Chainguard receipt provenance workflow. Its pinned `pull_request_target`
-  path reads PR state as bounded API data and owns only its receipt status.
+- Pull-request validation runs without commit-status write permission. The
+  [native Chainguard receipt verifier](../.github/workflows/harbor-native-chainguard-receipt-provenance.yml)
+  runs trusted `main` code on `main` pushes and on completed `Terragrunt Plan`
+  runs triggered by pull requests. It reads proposed receipt state as API data
+  and publishes only its provenance status for the exact eligible PR head.
 - The lint workflow is a lightweight changed-file gate that preserves the
   required `Lint` status context without replacing the repository's stricter
   static and Terragrunt gates. It runs the upstream Super-Linter action with
@@ -272,8 +274,8 @@ checks remain fresh.
   reconciles the entire shared SSM unit and Langfuse S3 through their existing
   policy-checked saved-plan path. It requires the existing platform to be ready
   before any state repair/import/apply; review the shared SSM plan for unrelated
-  updates before production approval. See the
-  [Langfuse dispatch contract](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/langfuse/README.md#validation).
+  updates before production approval. Follow the
+  [Langfuse targeted apply procedure](#langfuse-targeted-apply).
   When that exact unit is
   confirmed tainted, the same
   protected dispatch may set `repair_argocd_app_state=true`; the workflow
@@ -309,6 +311,55 @@ checks remain fresh.
   When Langfuse blob storage is affected, the apply reconciles its SSM
   prerequisite first. Explicit manual dispatches can still reconcile their
   requested unit when the comparison range is empty.
+
+### Langfuse targeted apply
+
+Check that the `homelab` AppProject admits Langfuse’s sources and namespace,
+workload CRDs are established, the `aws-ssm` ClusterSecretStore is Ready, and
+the `nfs-default` StorageClass exists. Require `external-secrets`, `cert-manager`,
+`istio`, and `platform-storage` to be Synced and Healthy before production
+approval. The [protected runner](../scripts/ci/terragrunt-apply.sh)
+reconciles the full shared SSM unit and Langfuse blob storage before the named
+Application. Both AWS units are excluded from automatic PR plans.
+
+From the root of a clean checkout in the Nix development shell, use an
+authorized operator AWS session to review both generated units. Substitute the
+full reviewed main SHA.
+
+```bash
+(
+  set -euo pipefail
+  umask 077
+  reviewed_sha='<full-reviewed-main-sha>'
+  git fetch origin main
+  test "$(git status --porcelain)" = ""
+  test "$(git rev-parse HEAD)" = "$reviewed_sha"
+  test "$(git rev-parse origin/main)" = "$reviewed_sha"
+
+  plan_dir="$(mktemp -d /tmp/homelab-langfuse-review.XXXXXXXX)"
+  printf 'Private plan directory %s\n' "$plan_dir"
+  (cd IaC && terragrunt stack generate)
+  for unit in IaC/homelab/us-west-2/shared/aws-ssm-parameters \
+    IaC/homelab/us-west-2/apps/langfuse/blob-storage; do
+    name="${unit##*/}"
+    (
+      cd "$unit"
+      terragrunt run --download-dir "$plan_dir/cache/$name" -- init -no-color >"$plan_dir/$name.log" 2>&1
+      terragrunt run --download-dir "$plan_dir/cache/$name" -- plan -out "$plan_dir/$name.plan" -no-color >>"$plan_dir/$name.log" 2>&1
+      terragrunt --log-disable run --download-dir "$plan_dir/cache/$name" -- show -json "$plan_dir/$name.plan" >"$plan_dir/$name.json" 2>>"$plan_dir/$name.log"
+    )
+    conftest test --policy policy "$plan_dir/$name.json" >"$plan_dir/$name.policy.log" 2>&1
+  done
+)
+```
+
+Keep the plans, logs and cache private. Review shared SSM changes, including
+reader IAM, generated parameters and any existing parameters requiring adoption.
+After review and normal production authorization, dispatch `terragrunt-apply.yml`
+from exact current `main` with that `expected_sha` and `argocd_app=langfuse`. CI
+replans and checks its own saved plans before applying. Recheck the private
+review if source or live state changes. After the protected run succeeds, use the
+[Langfuse readiness checks](argocd-app-onboarding.md#langfuse-readiness).
 
 ## Terragrunt Gate Verification
 
@@ -378,7 +429,8 @@ own the CI enrollment contract. The trusted Terragrunt Plan job uses the
 protected AFFiNE, Langfuse PostgreSQL, and n8n checkpoints use the
 `homelab-production` identity with `tag:homelab-ci-apply`. The plan and apply
 identities use separate OIDC audiences. The protected Cilium route preflight
-also enrolls with the production identity and uses separate Talos credentials.
+also enrolls with the production identity. A reviewed main merge requests
+the check with a [short-lived Talos reader](repo-rules.md#cilium-route-preflight).
 
 For the Kubernetes jobs, [the runner helper](../scripts/ci/install-kubeconfig.sh)
 writes a temporary runner kubeconfig for the Tailscale operator API proxy. The

@@ -20,7 +20,8 @@ The retained public Cloudflare Tunnel exposes only the federation/media
 allowlist; login, APIs and all other paths return 404 outside the tailnet.
 Keep its public CNAME for remote-server discovery. Mastodon is excluded from
 the fixed public-DNS retirement inventory.
-See the [Mastodon runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/mastodon/README.md).
+See the [current Mastodon operator guidance](../openwiki/workloads/inventory.md#mastodon)
+for release prerequisites and database recovery.
 
 ## DNS Model
 
@@ -46,7 +47,7 @@ dig @"<DNS_TAILNET_IP>" harbor.stinkyboi.com A +tcp +time=3 +tries=1 +noall +com
 The owner then adds `<DNS_TAILNET_IP>` as one **restricted nameserver for
 `stinkyboi.com`** in Tailscale DNS. Enable **Use with exit node** for clients
 using an exit node. Keep this a restricted nameserver. Current desired state
-lists 25 exact hostnames and the Enterprise agent wildcard on
+lists the approved hostnames and the Enterprise agent wildcard on
 [`traefik-private`](../clusters/homelab/apps/traefik/values.yaml). The origin
 annotation controls current private answers. The apex uses public DNS.
 The [public app DNS cutover](../specs/005-retire-public-app-dns/quickstart.md)
@@ -114,12 +115,14 @@ client DNS adoption, application authentication or service availability.
 ### Routine route verification
 
 Run `python3 -I scripts/tailscale-private-dns-check.py --check` for an ordinary
-read-only mesh route check. If Dispatcharr returns HTTP 503 during its reviewed
-pause, the check reports its verified TLS route and intentionally paused
-backend. That result requires matching zero replicas in source and live
-state, the declared route and Service, and empty EndpointSlices owned by that
-Service. The report indicates routing only. Use the public-retirement
-procedure's own checks for DNS record decisions.
+read-only mesh route check. During a reviewed capacity pause,
+Traefik can return 502 or 503 for Bazarr, Cleanuparr, Dispatcharr,
+Maintainerr, Immich, Radarr or Sonarr. The checker reports a paused backend only
+when source and observed Deployment agree on zero replicas, no matching Pods
+remain, the route and Service match the app, and the Service owns only empty
+EndpointSlices. It checks TLS even during a pause. A paused result
+does not certify application health. Public DNS retirement checks still
+require the normal backend response.
 
 ## Route Inventory
 
@@ -144,7 +147,7 @@ The [private certificate](../clusters/homelab/apps/traefik/certificate.yaml)
 covers the apex, `*.stinkyboi.com` and `*.agents.oce.stinkyboi.com`.
 Certificate coverage and routing are separate declarations. AFFiNE, Langfuse,
 Multica and NOFX keep their own application authentication. Bazarr uses the
-private route as its network boundary. Prometheus has no ingress.
+private route as its network boundary, as does the [kagent UI](kagent.md). Prometheus has no ingress.
 
 The shared Istio gateway and legacy application VirtualServices remain for
 their declared paths. Private Traefik routes directly to application Services
@@ -213,14 +216,20 @@ except the temporarily contained Emergency Bot path
 Authentication or signing remains workflow-specific. The editor, REST API,
 assets, and root stay at private `n8n.stinkyboi.com`.
 
-Phase 2a sets `WEBHOOK_URL` to `https://n8n-webhook.tail67beb.ts.net/` only after
-Funnel readiness; n8n can re-register hooks during startup. Keep the Emergency
-repository hook configuration on Funnel, but do not claim delivery while its
-path is contained. Defer the Emergency delivery and unused Codex Review Helper
-retirement gates until a reviewed replacement or rollback restores the path.
-Then retire the helper through `scripts/n8n-github-webhooks.py` and require the
-retired ID and path to be absent plus fresh Emergency and Policy Bot deliveries;
-retain the old callback routes until acceptance.
+Set `N8N_WEBHOOK_URL` to `https://n8n-webhook.tail67beb.ts.net/` after Funnel
+is ready. This sets the production and test callback base, and n8n can
+re-register hooks during startup.
+
+Keep the Emergency repository hook configured on Funnel and its unsigned
+callback path blocked. Follow the
+[reviewed signed replacement prerequisites](../openwiki/runbooks/tailnet-ingress.md#pending-n8n-signed-emergency-callback)
+and verify fresh signed delivery and workflow execution before retiring the
+old Emergency hook. Retain the old callback routes until the affected
+callbacks pass their acceptance checks.
+
+The [October 25 cutover record](../specs/005-retire-public-app-dns/tasks.md)
+records retirement of the Codex Review Helper hook. Keep its ID and callback
+path absent from the GitHub registration inventory and its workflow unpublished.
 
 ## Fleet And Future Public Routes
 
@@ -250,6 +259,8 @@ See the [publishing runbook](harbor-image-mirroring.md).
 Verify the affected private hosts, Fleet check-in, per-node Harbor pulls,
 CI identity and admission checks, and delivery on changed callbacks. Keep
 the scope of each live check tied to the corresponding route. Restore
-repository-owned desired state through a reviewed change. Retain
+repository-owned desired state through a reviewed change. See the
+[application rollback guide](rollback-argocd-apps.md#persistent-data)
+before changing n8n or Policy Bot callback exposure. Retain
 Octelium and Cordium recovery data under the separate retirement
 contract.

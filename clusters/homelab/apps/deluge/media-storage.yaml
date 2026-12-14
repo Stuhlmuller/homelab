@@ -123,6 +123,7 @@ spec:
         app.kubernetes.io/name: media-downloads-directories
         app.kubernetes.io/part-of: homelab-media
     spec:
+      serviceAccountName: media-downloads-directories
       automountServiceAccountToken: false
       restartPolicy: Never
       securityContext:

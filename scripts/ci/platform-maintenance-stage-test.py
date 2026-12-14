@@ -10,6 +10,7 @@ import runpy
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -142,17 +143,19 @@ class PlatformStageTests(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertTrue(external)
 
-    def test_protected_cilium_workflow_enforces_the_reviewed_dispatch(self):
+    def test_protected_cilium_workflow_enforces_the_reviewed_merge(self):
         workflow = ROOT / ".github/workflows/cilium-migration-check.yml"
         command = ["conftest", "test", "--policy", "policy", "--no-color"]
         subprocess.run([*command, workflow], cwd=ROOT, check=True, capture_output=True, text=True)
 
         source = workflow.read_text()
         cases = (
-            ("unprotected event", "github.event_name == 'workflow_dispatch'", "github.event_name == 'pull_request'"),
+            ("unprotected event", "github.event_name == 'push' && github.repository", "github.event_name == 'pull_request' && github.repository"),
+            ("unrequested run", "contains(github.event.head_commit.message, '[cilium-preflight]')", "true"),
+            ("shared Talos credential", "secrets.CILIUM_TALOSCONFIG_B64", "secrets.OCE_TALOSCONFIG_B64"),
             ("missing source checks", "needs: preflight-checks", "needs: []"),
             ("mutable stage", "RUN_STAGE: cilium-route-preflight", "RUN_STAGE: cilium-evacuate-worker"),
-            ("wrong Tailnet identity", "tags: tag:homelab-ci-apply", "tags: tag:homelab-ci-plan"),
+            ("wrong Tailnet identity", "--advertise-tags=tag:homelab-ci-apply", "--advertise-tags=tag:homelab-ci-plan"),
             ("unscoped subnet routes", "--accept-dns=false --accept-routes=false",
              "--accept-dns=false --accept-routes=true"),
         )
@@ -166,6 +169,28 @@ class PlatformStageTests(unittest.TestCase):
                     self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                     self.assertIn("Cilium route preflight requires the exact reviewed", result.stdout)
 
+    def test_cilium_join_passes_one_route_setting_to_the_client(self):
+        workflow = ROOT / ".github/workflows/cilium-migration-check.yml"
+        join = subprocess.check_output([
+            "yq", "-er", '.jobs.route-preflight.steps[] | select(.name == "Join Tailnet for Protected Route Preflight") | .run',
+            workflow,
+        ], text=True)
+        with tempfile.TemporaryDirectory() as directory:
+            trace = Path(directory) / "args"
+            env = dict(os.environ, TRACE=str(trace), TS_OIDC_CLIENT_ID="test-client",
+                       ACTIONS_ID_TOKEN_REQUEST_URL="test-url", ACTIONS_ID_TOKEN_REQUEST_TOKEN="test-token",
+                       GITHUB_RUN_ID="123", GITHUB_RUN_ATTEMPT="2")
+            subprocess.run(["bash", "-c", 'sudo() { printf "%s\\n" "$@" >"$TRACE"; }\n' + join],
+                           env=env, check=True)
+            args = trace.read_text().splitlines()
+        self.assertEqual(args[:3], ["--preserve-env=ACTIONS_ID_TOKEN_REQUEST_URL,ACTIONS_ID_TOKEN_REQUEST_TOKEN",
+                                    "/usr/local/bin/tailscale", "up"])
+        self.assertEqual([arg for arg in args if arg.startswith("--accept-routes")], ["--accept-routes=false"])
+        self.assertIn("--accept-dns=false", args)
+        self.assertIn("--client-id=test-client?preauthorized=true&ephemeral=true", args)
+        self.assertIn("--audience=https://github.com/Stuhlmuller/homelab/tailscale/apply", args)
+        self.assertNotIn("test-token", " ".join(args))
+
     def test_cilium_route_preflight_reaches_read_only_entry_before_activation(self):
         result, external = self.run_stage("cilium-route-preflight")
         self.assertNotEqual(result.returncode, 0)
@@ -178,6 +203,95 @@ class PlatformStageTests(unittest.TestCase):
         self.assertIn('endpoint="$(jq -er .expectedStart.nodes.acer.address "$config")"', body)
         self.assertNotIn("protectedTalosEndpoint", body)
         self.assertNotRegex(body + helper, r"kubectl\s+(apply|patch|delete|drain)|talosctl.*(reboot|apply-config)")
+
+    def test_pilot_sources_render_without_preexisting_generated_units(self):
+        render = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["reviewed_sources"]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            apps = Path("homelab/us-west-2/apps")
+            files = [Path(name) for name in ("root.hcl", "kubernetes-provider.hcl", "stack-defaults.hcl",
+                                              "homelab/account.hcl", "homelab/us-west-2/region.hcl")]
+            files.extend(apps / name / file for name in ("platform-dns", "platform-cilium")
+                         for file in ("stack.hcl", "terragrunt.stack.hcl"))
+            for path in files:
+                target = root / "IaC" / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / "IaC" / path, target)
+            unit = Path("IaC/terragrunt-catalog/units/live/argocd-app")
+            shutil.copytree(ROOT / unit, root / unit)
+            chart, values = render(root)
+            self.assertEqual(chart["chart"], "cilium")
+            self.assertEqual(values["targetRevision"], "main")
+            self.assertTrue((root / "IaC" / apps / "platform-dns/argocd/terragrunt.hcl").is_file())
+
+    def test_pilot_route_receipt_requires_manual_current_enforcing_pilot(self):
+        check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check_pilot_config"]
+        chart = {"repoURL": "https://helm.cilium.io", "chart": "cilium", "targetRevision": "1.20.5",
+                 "helm": {"releaseName": "cilium", "valueFiles": [
+                     f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
+                     for name in ("migration", "homelab", "agentbox")]}}
+        values = {"repoURL": "https://github.com/Stuhlmuller/homelab.git", "ref": "values", "targetRevision": "main"}
+        app = {"spec": {"sources": [chart, values], "syncPolicy": {"automated": {"enabled": False}}},
+               "status": {"sync": {"status": "Synced", "revisions": ["1.20.5", SHA]},
+                          "operationState": {"phase": "Succeeded"}, "health": {"status": "Healthy"}}}
+        config = {"data": {"routing-mode": "native", "cni-chaining-mode": "generic-veth",
+                           "custom-cni-conf": "true", "enable-policy": "always",
+                           "cluster-pool-ipv4-cidr": "10.245.0.0/16", "cluster-pool-ipv4-mask-size": "24",
+                           "tunnel-port": "8473"}}
+        declared = json.loads(json.dumps([chart, values]))
+        check(app, config, SHA, declared)
+        with self.assertRaises(ValueError):
+            check(app, config, "b" * 40, declared)
+        with mock.patch.dict(chart, targetRevision="1.20.6"), mock.patch.dict(
+                app["status"]["sync"], revisions=["1.20.6", SHA]), self.assertRaises(ValueError):
+            check(app, config, SHA, declared)
+        for target, key, value in ((app["spec"]["syncPolicy"]["automated"], "enabled", True),
+                                   (app["status"]["health"], "status", "Degraded"),
+                                   (chart["helm"], "parameters", [{"name": "policyEnforcement", "value": "never"}]),
+                                   (config["data"], "enable-policy", "never"),
+                                   (config["data"], "routing-mode", "tunnel")):
+            with self.subTest(key=key), mock.patch.dict(target, {key: value}), self.assertRaises(ValueError):
+                check(app, config, SHA, declared)
+
+    def test_live_pilot_route_requires_unique_exact_kernel_host_route_and_owner(self):
+        api = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))
+        inspect = api["pilot_routes"]
+        pool = ipaddress.ip_network("10.245.0.0/16")
+        names = ["acer", "zimaboard-0", "zimaboard-1", "zimaboard-2"]
+        nodes = [{"metadata": {"name": name, "uid": name}, "spec": {"podCIDRs": [f"10.244.{i}.0/24"]}}
+                 for i, name in enumerate(names)]
+        service = [{"metadata": {"name": "kubernetes"}, "spec": {"cidrs": ["10.96.0.0/12"]}}]
+        cn = {"kind": "CiliumNode", "metadata": {"name": "acer", "ownerReferences": [
+            {"kind": "Node", "name": "acer", "uid": "acer"}]}, "spec": {
+                "ipam": {"podCIDRs": ["10.245.1.0/24"]},
+                "addresses": [{"type": "CiliumInternalIP", "ip": "10.245.1.3"}]}}
+        meta = {"type": "RouteStatuses.net.talos.dev", "phase": "running"}
+        base = {"metadata": meta, "spec": {"dst": "10.1.0.0/24"}}
+        pilot = {"metadata": meta, "spec": {
+            "dst": "10.245.1.3/32", "src": "10.245.1.3", "gateway": "", "family": "inet4",
+            "outLinkName": "cilium_host", "table": "local", "type": "local", "scope": "host", "protocol": "kernel"}}
+        other = {n: [base] for n in names}
+        routes = {**other, "acer": [base, pilot]}
+        self.assertEqual(api["check"](pool, nodes, service, inspect(pool, nodes, [cn], routes)), [])
+        for key in pilot["spec"]:
+            changed = {**pilot, "spec": {**pilot["spec"], key: "unexpected"}}
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                inspect(pool, nodes, [cn], {**other, "acer": [base, changed]})
+        for snapshot in (other, {**other, "acer": [base, pilot, pilot]}, {**other, "zimaboard-0": [base, pilot]}):
+            with self.assertRaises(ValueError):
+                inspect(pool, nodes, [cn], snapshot)
+        for cns in ([], [cn, cn], [{**cn, "metadata": {**cn["metadata"], "name": "worker"}}],
+                    [{**cn, "spec": {**cn["spec"], "ipam": {"podCIDRs": ["10.245.2.0/24"]}}}]):
+            with self.assertRaises(ValueError):
+                inspect(pool, nodes, cns, routes)
+        for node in names:
+            conflicting = {**routes, node: [*routes[node], {"metadata": meta, "spec": {"dst": "10.0.0.0/8"}}]}
+            result = api["check"](pool, nodes, service, inspect(pool, nodes, [cn], conflicting))
+            self.assertEqual(result, [(f"{node} host route", "10.0.0.0/8")])
+        nodes[0]["metadata"]["uid"] = "new-acer"
+        with self.assertRaises(ValueError):
+            inspect(pool, nodes, [cn], routes)
 
     def test_cilium_route_preflight_rejects_overlap_and_missing_nodes(self):
         check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check"]
@@ -202,14 +316,16 @@ class PlatformStageTests(unittest.TestCase):
         daemonset = {"metadata": {"name": "cilium", "generation": 1},
                      "status": {"observedGeneration": 1, "desiredNumberScheduled": 4,
                                 "numberReady": 4, "updatedNumberScheduled": 4, "numberAvailable": 4}}
-        require_overlay(app, nodes, [daemonset])
+        require_overlay(app, nodes, [daemonset], SHA)
+        with self.assertRaisesRegex(ValueError, "exact main revision"):
+            require_overlay(app, nodes, [daemonset], "b" * 40)
         daemonset["status"]["numberReady"] = 3
         with self.assertRaisesRegex(ValueError, "not current and ready"):
-            require_overlay(app, nodes, [daemonset])
+            require_overlay(app, nodes, [daemonset], SHA)
         daemonset["status"]["numberReady"] = 4
         nodes[0]["spec"]["unschedulable"] = True
         with self.assertRaisesRegex(ValueError, "different node is already cordoned"):
-            require_overlay(app, nodes, [daemonset])
+            require_overlay(app, nodes, [daemonset], SHA)
 
     def test_worker_evacuation_checks_harbor_before_live_drain(self):
         evacuation = runpy.run_path(str(ROOT / "scripts/cilium-evacuate-worker.py"))["main"]
@@ -231,6 +347,52 @@ class PlatformStageTests(unittest.TestCase):
                 evacuation()
         kube.assert_called_once()
         self.assertIn("--dry-run=server", kube.call_args.args)
+
+    def test_worker_evacuation_requires_a_surviving_connector_before_and_after_live_drain(self):
+        evacuation = runpy.run_path(str(ROOT / "scripts/cilium-evacuate-worker.py"))["main"]
+        settings = {"GITHUB_ACTIONS": "true", "GITHUB_SHA": SHA}
+        router = ("pods", "-n", "tailscale", "-l",
+                  "tailscale.com/parent-resource=homelab-exit-node,tailscale.com/parent-resource-type=connector")
+
+        def pod(node, ready="True", deletion_timestamp=None):
+            return {"metadata": {"deletionTimestamp": deletion_timestamp}, "spec": {"nodeName": node},
+                    "status": {"conditions": [{"type": "Ready", "status": ready}]}}
+
+        surviving = [pod("zimaboard-1")]
+        unsafe = [pod("zimaboard-2"), pod("zimaboard-1", ready="False"),
+                  pod("zimaboard-1", deletion_timestamp="2026-12-14T12:00:00Z")]
+        for before, after, stage, last_command_count in (
+                (unsafe, [], "before", 1),
+                (surviving, [], "after", 2),
+                (surviving, surviving, None, 3)):
+            with self.subTest(failure_stage=stage):
+                kube = mock.Mock()
+                router_check_counts = []
+
+                def get(*args):
+                    if args == router:
+                        router_check_counts.append(kube.call_count)
+                        return {"items": before if kube.call_count == 1 else after}
+                    if args[0] == "configmap":
+                        return {"data": {"enable-policy": "never", "custom-cni-conf": "true"}}
+                    return {"items": surviving if args[0] == "pods" else []}
+
+                commands = {"run": mock.Mock(return_value=SHA), "get": get, "kube": kube,
+                            "check_main": mock.Mock(), "require_overlay": mock.Mock()}
+                with (mock.patch.dict(os.environ, settings), mock.patch("builtins.print"),
+                      mock.patch("sys.argv", ["evacuate", "--expected-sha", SHA]),
+                      mock.patch.dict(evacuation.__globals__, commands)):
+                    if stage:
+                        with self.assertRaisesRegex(SystemExit, f"homelab-exit-node.*{stage} evacuation"):
+                            evacuation()
+                    else:
+                        evacuation()
+                self.assertEqual(kube.call_count, last_command_count)
+                self.assertEqual(router_check_counts, [1] if stage == "before" else [1, 2])
+                self.assertIn("--dry-run=server", kube.call_args_list[0].args)
+                if stage != "before":
+                    self.assertEqual(kube.call_args_list[1].args[:2], ("drain", "zimaboard-2"))
+                    self.assertNotIn("--dry-run=server", kube.call_args_list[1].args)
 
     def test_cilium_route_preflight_retains_exit_status_and_failure_phase(self):
         source = STAGE.read_text()
@@ -275,7 +437,7 @@ cleanup() { touch "$work/cleaned"; }
     def test_cilium_route_preflight_identifies_inventory_failure_without_recording_stderr(self):
         source = STAGE.read_text()
         functions = []
-        for start in ("connect_cilium_preflight() {", "finish_cilium_preflight() {"):
+        for start in ("connect_cilium_preflight() {", "finish_cilium_preflight() {", "read_cilium_api() {"):
             functions.append(start + source.split(start, 1)[1].split("\n}\n", 1)[0] + "\n}")
         body = source.split("  cilium-route-preflight)\n", 1)[1].split("    ;;", 1)[0]
         fixture = """
@@ -284,18 +446,39 @@ umask 077
 work="$1"
 GITHUB_SHA="$2"
 fixture_phase="$3"
+GITHUB_EVENT_PATH="$work/event.json"
+message='[cilium-preflight]'
+if [[ "$fixture_phase" == pilot-* ]]; then message="$message [acer-pilot]"; fi
+if [[ "$fixture_phase" == pilot-split ]]; then message=$'[acer-pilot]\\n[cilium-preflight]'; fi
+jq -n --arg msg "$message" --arg sha "$GITHUB_SHA" \
+  '{ref:"refs/heads/main",head_commit:{id:$sha,message:$msg}}' >"$GITHUB_EVENT_PATH"
+python3() {
+  [[ "$1" == -I && "$2" == scripts/cilium-route-preflight.py && "$3" == --pool &&
+     "$4" == 10.245.0.0/16 && "$5" == --inspect-acer-pilot && "$6" == --protected-reader &&
+     "$7" == "$work/talosconfig" ]] || return 99
+  echo private-output
+  echo private-error >&2
+  [[ "$fixture_phase" == pilot-matched ]]
+}
 stage=cilium-route-preflight
 GITHUB_RUN_ATTEMPT=1
 GITHUB_RUN_ID=123
-unset OCE_TALOSCONFIG_B64
+unset CILIUM_TALOSCONFIG_B64
 retain_result() { cat "$1"; }
 cleanup() { :; }
 if [[ "$fixture_phase" != transport-inputs ]]; then
   connect_cilium_preflight() { :; }
 fi
 kubectl() {
+  [[ "$1" == "--request-timeout=15s" ]]
+  shift
   case "$*" in
-    *"get daemonset cilium"*) return 0;;
+    *"get daemonset cilium"*)
+      case "$fixture_phase" in
+        present|pilot-matched|pilot-drift|pilot-split) echo daemonset.apps/cilium;;
+        dns) echo 'lookup sensitive-fixture: no such host' >&2; return 49;;
+      esac
+      return 0;;
     "get nodes -o json")
       if [[ "$fixture_phase" != kubernetes-node-inventory ]]; then printf '{}\\n'; return 0; fi;;
   esac
@@ -303,42 +486,87 @@ kubectl() {
   return 49
 }
 """
-        for phase, status in (("transport-inputs", 1), ("kubernetes-node-inventory", 49),
-                              ("kubernetes-service-cidr-inventory", 49)):
-            with self.subTest(phase=phase), tempfile.TemporaryDirectory() as directory:
+        for case, phase, status, detail in (
+                ("transport-inputs", "transport-inputs", 1, ""),
+                ("present", "cilium-daemonset-check", 1, "daemonset-present\n"),
+                ("pilot-split", "cilium-daemonset-check", 1, ""),
+                ("pilot-absent", "cilium-daemonset-check", 1, ""),
+                ("pilot-matched", "pilot-route-check", 0, "verified-scoped-acer-pilot\n"),
+                ("pilot-drift", "pilot-route-check", 1, "pilot-verification-failed\n"),
+                ("dns", "cilium-daemonset-check", 49, "dns\n"),
+                ("kubernetes-node-inventory", "kubernetes-node-inventory", 49, "unclassified\n"),
+                ("kubernetes-service-cidr-inventory", "kubernetes-service-cidr-inventory", 49, "unclassified\n")):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
                 result = subprocess.run(
-                    ["bash", "-c", "\n".join([*functions, fixture, body]), "test", directory, SHA, phase],
+                    ["bash", "-c", "\n".join([*functions, fixture, body]), "test", directory, SHA, case],
                     capture_output=True, text=True, timeout=10, check=False,
                 )
                 self.assertEqual(result.returncode, status, result.stderr)
                 receipt = json.loads(result.stdout)
                 self.assertEqual((receipt["phase"], receipt["exitCode"], receipt["detail"]),
-                                 (phase, status, ""))
+                                 (phase, status, detail))
 
     def test_cilium_preflight_verifies_kubernetes_before_accepting_subnet_route(self):
-        start = "connect_cilium_preflight() {"
-        helper = start + STAGE.read_text().split(start, 1)[1].split("\n}\n", 1)[0] + "\n}"
+        source = STAGE.read_text()
+        helper = "\n".join(start + source.split(start, 1)[1].split("\n}\n", 1)[0] + "\n}"
+                           for start in ("connect_cilium_preflight() {", "scope_cilium_api_dns() {"))
         fixture = """
 set -euo pipefail
 work="$1"
 identity_status="$2"
-OCE_TALOSCONFIG_B64=Zml4dHVyZQ==
+reader_role="$3"
+reader_dates="$4"
+CILIUM_TALOSCONFIG_B64=Zml4dHVyZQ==
+sudo() {
+  case "$*" in
+    "resolvectl default-route tailscale0 false") echo scoped >"$work/default";;
+    "resolvectl domain tailscale0 ~tail67beb.ts.net") echo scoped >"$work/domain";;
+    "resolvectl dns tailscale0 100.100.100.100") echo scoped >"$work/dns";;
+    *) return 1;;
+  esac
+}
+resolvectl() {
+  [[ "$*" == "query --interface=tailscale0 --cache=no --type=A homelab-tailscale-operator.tail67beb.ts.net" ]]
+  [[ -f "$work/default" && -f "$work/domain" && -f "$work/dns" ]]
+}
+getent() {
+  [[ "$*" == "ahostsv4 homelab-tailscale-operator.tail67beb.ts.net" ]]
+  [[ -f "$work/dns" ]]
+}
+talosctl() { printf '{"roles":["%s"]}' "$reader_role"; }
+yq() { printf Zml4dHVyZQ==; }
+openssl() { printf '%s\\n' "$reader_dates"; }
 bash() { [[ "$*" == "scripts/ci/install-kubeconfig.sh --tailscale" ]]; }
 python3() {
+  if [[ "$1 $2" == "-I -c" ]]; then command python3 "$@"; return; fi
   [[ "$*" == "-I scripts/ci/tailscale-access-check.py apply" ]]
+  [[ -f "$work/dns" ]]
   printf '%s\\n' identity
   return "$identity_status"
 }
-enable_cilium_gateway_route() { printf '%s\\n' route; }
+enable_cilium_gateway_route() {
+  rm "$work/default" "$work/domain" "$work/dns"
+  printf '%s\\n' route
+}
 connect_cilium_preflight
+[[ -f "$work/default" && -f "$work/domain" && -f "$work/dns" ]]
 """
-        for status, trace in ((0, ["identity", "route"]), (27, ["identity"])):
+        now = int(time.time())
+        for status, role, start, end, expected, trace in (
+                (0, "os:reader", -60, 3540, 0, ["identity", "route"]),
+                (0, "os:reader", -86400, 300, 1, ["identity", "route"]),
+                (0, "os:reader", -3601, -1, 1, ["identity", "route"]),
+                (0, "os:reader", 60, 3660, 1, ["identity", "route"]),
+                (0, "os:admin", -60, 3540, 1, ["identity", "route"]),
+                (27, "os:reader", -60, 3540, 27, ["identity"])):
+            dates = "\n".join(f"{name}={time.strftime('%b %d %H:%M:%S %Y GMT', time.gmtime(now + delta))}"
+                              for name, delta in (("notBefore", start), ("notAfter", end)))
             with self.subTest(status=status), tempfile.TemporaryDirectory() as directory:
                 result = subprocess.run(
-                    ["bash", "-c", helper + "\n" + fixture, "test", directory, str(status)],
+                    ["bash", "-c", helper + "\n" + fixture, "test", directory, str(status), role, dates],
                     capture_output=True, text=True, check=False, timeout=10,
                 )
-                self.assertEqual(result.returncode, status, result.stderr)
+                self.assertEqual(result.returncode, expected, result.stderr)
                 self.assertEqual(result.stdout.splitlines(), trace)
                 self.assertEqual((Path(directory) / "talosconfig").exists(), status == 0)
 

@@ -1,11 +1,11 @@
-FROM cgr.dev/chainguard/go:latest@sha256:b49aac675fb8613c532b0dd60492f2afa8af358590817d8cede2e5c4c47bd0e3 AS build
+FROM cgr.dev/chainguard/go:latest@sha256:5369471bc1326809bb83b8ca6cbf18134d459fd01ffac286984c767cf7043e35 AS build
 USER 0
 WORKDIR /src/upstream/src
 COPY upstream/ /src/upstream/
 COPY homelab-build/original-manager.go /src/original-manager.go
 COPY homelab-build/csrf-compat_test.go ./homelabcompat/csrf_test.go
 COPY homelab-build/token-trust_test.go ./homelabcompat/token-trust_test.go
-RUN go mod download && go mod verify
+RUN test "$(go env GOVERSION)" = go1.27.5 && go mod download && go mod verify
 RUN go run github.com/go-swagger/go-swagger/cmd/swagger@v0.33.1 generate server \
     --template-dir=../tools/swagger/templates --exclude-main \
     --additional-initialism=CVE --additional-initialism=GC --additional-initialism=OIDC \
@@ -16,6 +16,7 @@ RUN --network=none cp pkg/artifact/manager.go /src/patched-manager.go \
     && grep -F 'duplicate key violates unique_reference' /tmp/baseline.log \
     && cp /src/patched-manager.go pkg/artifact/manager.go \
     && go test ./pkg/artifact -run TestManager -count=1 \
+    && go test ./server/middleware/repoproxy -run TestProxyManifestGetDigest -count=1 \
     && go test ./server/middleware/csrf ./homelabcompat ./controller/health ./pkg/distribution/... ./pkg/registry/... ./pkg/reg/adapter/azurecr/... -count=1 \
     && go list -deps ./core >/tmp/core-packages \
     && if grep -E '^(github.com/docker/distribution($|/)|golang.org/x/crypto/openpgp($|/)|github.com/(docker|distribution)/distribution(/v3)?/registry/(proxy|handlers|storage)($|/))' /tmp/core-packages; then exit 1; fi \

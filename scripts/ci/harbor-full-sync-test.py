@@ -29,6 +29,8 @@ SHA = FIXTURE.SHA
 IMAGE = "harbor.stinkyboi.com/homelab/homelab-harbor-core:homelab-" + SHA + "@" + FIXTURE.DIGEST
 ECR_IMAGE = ("716182248480.dkr.ecr.us-west-2.amazonaws.com/homelab-harbor-core:homelab-"
              + SHA + "-1234-1@" + FIXTURE.DIGEST)
+CORE_CHANNEL = "harbor.stinkyboi.com/homelab/homelab-harbor-core:stable"
+CORE_REPOSITORY = CORE_CHANNEL.rsplit(":", 1)[0]
 CRI_ROOT = "/etc/cri/conf.d/hosts"
 CRI_CONFIG = '[plugins."io.containerd.cri.v1.images".registry]\nconfig_path = "' + CRI_ROOT + '"\n'
 ENDPOINT = "127.0.0.1:45678"
@@ -55,6 +57,7 @@ class Cluster:
             {"group": "apps", "kind": "Deployment", "namespace": "harbor", "name": target.split("/")[1],
              "status": "Synced"} for target in RECOVER.DEPLOYMENTS]
         self.resources = {}
+        self.updater = None
         for index, target in enumerate(RECOVER.DEPLOYMENTS, 1):
             name = target.split("/")[1]
             _, deployment, rs, pod = FIXTURE.fixtures()
@@ -79,10 +82,50 @@ class Cluster:
         if kind == "application":
             assert namespace == "argocd" and arguments == ("harbor",)
             return copy.deepcopy(self.app)
+        if kind == "imageupdaters.argocd-image-updater.argoproj.io":
+            assert namespace == "argocd" and arguments == ("harbor",) and self.updater is not None
+            return copy.deepcopy(self.updater)
         assert namespace == "harbor"
         name = arguments[0] if kind == "deployment" else arguments[1].removeprefix("app=")
         item = copy.deepcopy(self.resources[name][kind])
         return item if kind == "deployment" else {"kind": item["kind"] + "List", "items": [item]}
+
+    def set_core_image(self, image):
+        resources = self.resources["harbor-core"]
+        for kind in ("deployment", "replicasets"):
+            resources[kind]["spec"]["template"]["spec"]["containers"][0]["image"] = image
+        pod = resources["pods"]
+        pod["spec"]["containers"][0]["image"] = image
+        pod["status"]["containerStatuses"][0]["imageID"] = image
+
+    def set_stable_core(self, digest=FIXTURE.DIGEST):
+        self.set_core_image(CORE_CHANNEL + "@" + digest)
+        app = self.app
+        for group in (app["spec"], app["status"]["sync"]["comparedTo"], app["status"]["operationState"]["syncResult"]):
+            group["sources"][0]["helm"]["parameters"] = [
+                {"name": "core.image.repository", "value": CORE_REPOSITORY, "forceString": True},
+                {"name": "core.image.tag", "value": "stable@" + digest, "forceString": True},
+            ]
+        namespace = app["metadata"]["namespace"]
+        self.updater = {
+            "apiVersion": "argocd-image-updater.argoproj.io/v1alpha1", "kind": "ImageUpdater",
+            "metadata": {**FIXTURE.metadata("harbor", "argocd", 44), "generation": 1},
+            "spec": {
+                "writeBackConfig": {"method": "argocd"},
+                "commonUpdateSettings": {"updateStrategy": "digest", "forceUpdate": False, "ignoreTags": []},
+                "applicationRefs": [{"namePattern": "harbor", "useAnnotations": False, "images": [{
+                    "alias": "core", "imageName": CORE_CHANNEL,
+                    "manifestTargets": {"helm": {"name": "core.image.repository", "tag": "core.image.tag"}},
+                    "commonUpdateSettings": {"updateStrategy": "digest", "forceUpdate": False,
+                                             "pullSecret": f"pullsecret:{namespace}/harbor-homelab-pull"},
+                    "imagesVerification": {"enabled": True,
+                                           "cosignKey": {"secretName": "harbor-image-verifier", "key": "cosign.pub"}},
+                }]}],
+            },
+            "status": {"observedGeneration": 1, "applicationsMatched": 1,
+                       "recentUpdates": [{"alias": "core", "image": CORE_REPOSITORY,
+                                          "newVersion": digest, "applicationsUpdated": 1}]},
+        }
 
     def succeed(self):
         operation = self.app["status"]["operationState"]
@@ -185,12 +228,7 @@ class RecoveryTests(unittest.TestCase):
 
     def test_ecr_core_image_requires_the_exact_declaration_and_runtime_pin(self):
         self.commands.image = ECR_IMAGE
-        resources = self.cluster.resources["harbor-core"]
-        for kind in ("deployment", "replicasets"):
-            resources[kind]["spec"]["template"]["spec"]["containers"][0]["image"] = ECR_IMAGE
-        pod = resources["pods"]
-        pod["spec"]["containers"][0]["image"] = ECR_IMAGE
-        pod["status"]["containerStatuses"][0]["imageID"] = ECR_IMAGE
+        self.cluster.set_core_image(ECR_IMAGE)
         self.assertTrue(RECOVER.recover(SHA)["ready"])
         for ref in (ECR_IMAGE.replace("-1234-1@", "@"), ECR_IMAGE.replace("-1234-1@", "-1234-0@"),
                     ECR_IMAGE.replace("716182248480", "123456789012"), ECR_IMAGE.split("@")[0],
@@ -199,6 +237,95 @@ class RecoveryTests(unittest.TestCase):
                 self.commands.image = ref
                 with self.assertRaisesRegex(RECOVER.Failure, "declared_core_image"):
                     RECOVER.recover(SHA)
+
+    def test_signed_stable_recovery_uses_the_updater_pin(self):
+        self.commands.image = CORE_CHANNEL
+        self.cluster.set_stable_core()
+        self.assertEqual(RECOVER.preflight(SHA)["image"], CORE_CHANNEL + "@" + FIXTURE.DIGEST)
+        self.cluster.updater["spec"]["commonUpdateSettings"]["ignoreTags"] = ["*"]
+        self.assertTrue(RECOVER.recover(SHA, True)["controller_verified"])
+
+    def test_stable_recovery_requires_the_exact_native_overrides(self):
+        self.commands.image = CORE_CHANNEL
+        for mutate in (
+            lambda params: params.clear(),
+            lambda params: params.pop(),
+            lambda params: params.append({"name": "other", "value": "true", "forceString": True}),
+            lambda params: params[1].update(name="core.image.repository"),
+            lambda params: params[0].update(value=CORE_REPOSITORY + "-other"),
+            lambda params: params[1].update(forceString=False),
+            lambda params: params[1].update(value="stable"),
+            lambda params: params[1].update(value="stable@sha256:" + "A" * 64),
+            lambda params: params[1].update(value="latest@" + FIXTURE.DIGEST),
+        ):
+            self.cluster.set_stable_core()
+            mutate(self.cluster.app["spec"]["sources"][0]["helm"]["parameters"])
+            with self.assertRaisesRegex(RECOVER.Failure, "core_image_override"):
+                RECOVER.recover(SHA, True)
+        self.assertFalse(any(args[0] == "argocd" for args, _ in self.commands.calls))
+
+    def test_stable_recovery_rejects_drift_in_comparison_operation_or_runtime(self):
+        self.commands.image = CORE_CHANNEL
+        self.cluster.set_stable_core()
+        self.cluster.app["status"]["sync"]["comparedTo"]["sources"][0]["helm"]["parameters"].pop()
+        with self.assertRaisesRegex(RECOVER.Failure, "stale_comparison"):
+            RECOVER.recover(SHA, True)
+        self.cluster.set_stable_core()
+        self.cluster.app["status"]["operationState"]["syncResult"]["sources"][0]["helm"]["parameters"].pop()
+        with self.assertRaisesRegex(RECOVER.Failure, "stale_operation_sources"):
+            RECOVER.recover(SHA, True)
+        self.cluster.set_stable_core()
+        self.cluster.set_core_image(CORE_CHANNEL + "@sha256:" + "f" * 64)
+        with self.assertRaisesRegex(RECOVER.Failure, "core_image_mismatch"):
+            RECOVER.recover(SHA, True)
+        self.cluster.set_stable_core()
+        pod = self.cluster.resources["harbor-core"]["pods"]
+        pod["status"]["containerStatuses"][0]["imageID"] = CORE_CHANNEL + "@sha256:" + "f" * 64
+        with self.assertRaisesRegex(RECOVER.Failure, "core_digest_mismatch"):
+            RECOVER.recover(SHA, True)
+        self.assertFalse(any(args[0] == "argocd" for args, _ in self.commands.calls))
+
+    def test_stable_recovery_requires_exact_updater_and_observed_digest(self):
+        self.commands.image = CORE_CHANNEL
+        for mutate in (
+            lambda item, image: item["metadata"].update(name="other"),
+            lambda item, image: item["spec"]["writeBackConfig"].update(method="git"),
+            lambda item, image: item["spec"]["applicationRefs"][0].update(namePattern="har*"),
+            lambda item, image: item["spec"]["applicationRefs"][0].update(useAnnotations=True),
+            lambda item, image: image["commonUpdateSettings"].update(updateStrategy="semver"),
+            lambda item, image: image["commonUpdateSettings"].update(pullSecret="pullsecret:argocd/wrong"),
+            lambda item, image: image["imagesVerification"].update(enabled=False),
+            lambda item, image: image["imagesVerification"]["cosignKey"].update(secretName="wrong"),
+            lambda item, image: image["manifestTargets"]["helm"].update(tag="other.tag"),
+            lambda item, image: item["status"].update(observedGeneration=0),
+            lambda item, image: item["status"].update(recentUpdates=[]),
+            lambda item, image: item["status"]["recentUpdates"][0].update(alias="other"),
+            lambda item, image: item["status"]["recentUpdates"][0].update(newVersion="sha256:" + "f" * 64),
+        ):
+            self.cluster.set_stable_core()
+            item = self.cluster.updater
+            mutate(item, item["spec"]["applicationRefs"][0]["images"][0])
+            with self.assertRaisesRegex(RECOVER.Failure, "resource_identity|core_updater_contract|core_updater_evidence"):
+                RECOVER.recover(SHA, True)
+        self.assertFalse(any(args[0] == "argocd" for args, _ in self.commands.calls))
+
+    def test_stable_recovery_rejects_override_drift_after_sync(self):
+        self.commands.image = CORE_CHANNEL
+        self.cluster.set_stable_core()
+        before = RECOVER.preflight(SHA)
+        self.cluster.succeed()
+        self.cluster.set_stable_core("sha256:" + "f" * 64)
+        with self.assertRaisesRegex(RECOVER.Failure, "core_image_override_changed"):
+            RECOVER.postflight(SHA, before)
+
+    def test_stable_recovery_rejects_updater_replacement_after_sync(self):
+        self.commands.image = CORE_CHANNEL
+        self.cluster.set_stable_core()
+        before = RECOVER.preflight(SHA)
+        self.cluster.succeed()
+        self.cluster.updater["metadata"]["uid"] = FIXTURE.metadata("harbor", "argocd", 45)["uid"]
+        with self.assertRaisesRegex(RECOVER.Failure, "core_updater_changed"):
+            RECOVER.postflight(SHA, before)
 
     def test_bootstrap_reference_requires_exact_successful_publisher_run_and_receipt(self):
         publication = {"id": 1234, "path": ".github/workflows/harbor-core-images.yml", "head_sha": SHA,
@@ -310,6 +437,18 @@ class RecoveryTests(unittest.TestCase):
             mirror = None
             self.assertFalse(RECOVER.verify_bootstrap_pull(SHA, "1234", config.name)["executed"])
             self.assertTrue(RECOVER.verify_bootstrap_pull(SHA, "1234", config.name, True)["cold_pull_verified"])
+
+            original = copy.deepcopy(self.cluster.app)
+            self.commands.image = CORE_CHANNEL
+            self.cluster.set_stable_core()
+            self.assertEqual(RECOVER.verify_bootstrap_pull(SHA, "1234", config.name)["image"], ECR_IMAGE)
+            self.cluster.app["spec"]["sources"][0]["helm"].pop("parameters")
+            with self.assertRaisesRegex(RECOVER.Failure, "core_image_override"):
+                RECOVER.verify_bootstrap_pull(SHA, "1234", config.name)
+            self.commands.image = IMAGE
+            self.cluster.set_core_image(IMAGE)
+            self.cluster.app = original
+
             inventory += FIXTURE.DIGEST
             with self.assertRaisesRegex(RECOVER.Failure, "bootstrap_image_not_cold"):
                 RECOVER.verify_bootstrap_pull(SHA, "1234", config.name, True)
@@ -354,7 +493,7 @@ class RecoveryTests(unittest.TestCase):
             self.cluster.app["spec"]["destination"]["namespace"] = "other"
             with self.assertRaisesRegex(RECOVER.Failure, "application_contract"):
                 RECOVER.verify_bootstrap_pull(SHA, "1234", config.name, worker=worker)
-        self.assertEqual(creates, [True, False, False, True])
+        self.assertEqual(creates, [True, False, True, False, True])
 
     def test_execute_pins_every_source_and_verifies_hooks(self):
         result = RECOVER.recover(SHA, True)
@@ -529,17 +668,14 @@ class RecoveryTests(unittest.TestCase):
                 with self.assertRaises(RECOVER.Failure):
                     RECOVER.postflight(SHA, before)
 
-    def test_empty_values_jsonnet_default_can_differ_across_argo_receipts(self):
-        before = RECOVER.preflight(SHA)
-        self.cluster.succeed()
-        app = self.cluster.app
-        values = app["spec"]["sources"][1]["directory"]
-        compared = app["status"]["sync"]["comparedTo"]["sources"][1]["directory"]
-        values["jsonnet"] = compared["jsonnet"] = {}
-        self.assertTrue(RECOVER.postflight(SHA, before)["controller_verified"])
-        values["jsonnet"] = compared["jsonnet"] = {"extVars": [{"name": "example", "value": "true"}]}
-        with self.assertRaisesRegex(RECOVER.Failure, "stale_operation_sources"):
-            RECOVER.postflight(SHA, before)
+    def test_values_reference_cannot_gain_a_renderer(self):
+        for extra in ({"path": "."}, {"directory": {"jsonnet": {}}},
+                      {"directory": {"jsonnet": {"extVars": [{"name": "example", "value": "true"}]}}}):
+            with self.subTest(extra=extra):
+                app = copy.deepcopy(self.cluster.app)
+                app["spec"]["sources"][1].update(extra)
+                with self.assertRaisesRegex(RECOVER.Failure, "application_contract"):
+                    RECOVER.verify_application_spec(app, RECOVER.ECR_CORE)
 
     def test_cli_withholds_subprocess_credentials_and_requires_isolation(self):
         output = io.StringIO()

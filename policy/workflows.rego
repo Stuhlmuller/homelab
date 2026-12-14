@@ -569,7 +569,7 @@ private_log="$(mktemp)"
 trap 'rm -f "$private_log"' EXIT
 if ! {
   sha256sum --check --status <<<'83da6b67e62edd35f755da82ede14e162e15710d5a7f08654a60650ca883517e  scripts/ci/openclaw-enterprise-stage.sh' &&
-  sha256sum --check --status <<<'5375517eb4461325f54736752b8e09cc3734fcf0156adbd56bb431804e0e14b2  scripts/ci/openclaw-enterprise-journal-operator.py' &&
+  sha256sum --check --status <<<'47624c882acab3cd45b05fee4de6790f9e8781edce0676c717c0023f62f1f29a  scripts/ci/openclaw-enterprise-journal-operator.py' &&
   sha256sum --check --status <<<'93391ac322fc7cbf63e066a18473dfcfabbf511ceabe5362ad95122cd4d04a17  scripts/ci/openclaw-enterprise-full-sync.sh' &&
   timeout 140m nix develop --command bash scripts/ci/openclaw-enterprise-stage.sh "$RUN_STAGE"
 } >"$private_log" 2>&1; then
@@ -585,7 +585,7 @@ chmod 600 "$private_log"
 trap 'rm -f "$private_log"' EXIT
 if ! {
   ulimit -f 1024 &&
-  sha256sum --check --status <<<'fedf388eaee3a30d53858e2e5141b6ed737307c7e9f8e7a0008588056a136996  scripts/openclaw-enterprise-bind-installation.py' &&
+  sha256sum --check --status <<<'f436d9c2e28e57071ed0613e47941aa17ac721c804362adc6f68e8f80eab4240  scripts/openclaw-enterprise-bind-installation.py' &&
   test "$(jq -r '.bootstrap.serviceKeyFile // empty' scripts/config/openclaw-enterprise.json)" = /private/openclaw-enterprise/bootstrap/initial-admin-service-key.json &&
   test -f /private/openclaw-enterprise/bootstrap/initial-admin-service-key.json &&
   test -s /private/openclaw-enterprise/bootstrap/initial-admin-service-key.json &&
@@ -1155,6 +1155,9 @@ case "$IMAGE_SCOPE" in
   maintainerr)
     bash scripts/ci/harbor-publish.sh mirror-maintainerr --tailscale
     ;;
+  sure)
+    bash scripts/ci/harbor-publish.sh mirror-sure --tailscale
+    ;;
   cleanuparr)
     bash scripts/ci/harbor-publish.sh mirror-cleanuparr --tailscale
     ;;
@@ -1168,7 +1171,7 @@ case "$IMAGE_SCOPE" in
 esac
 EOF
 then
-  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'e29d6a28f2d2e8cd34d7e7e2a99fb101b83a98bc58014a3c7822c0c273e39d19  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'06541e22f2501724667bc85867a9de1ec14d735b9956d4daa61619417f9261ab  scripts/ci/harbor-publish.sh' 2>/dev/null; then
     cat "$public_status"
   fi
   echo "::error::Harbor mirror failed; private transport and registry output withheld."
@@ -1266,13 +1269,15 @@ workflow_env_value(key) := value if {
 
 # This exception admits only the exact dispatch-only, production-only mirror.
 # Any changed workflow must be reviewed with its policy contract again.
+# Match the workflow's safe-failure diagnostic to this reviewed publisher source.
+# harbor-publish.sh SHA-256: 06541e22f2501724667bc85867a9de1ec14d735b9956d4daa61619417f9261ab
 approved_tailnet_harbor_mirror if {
 	input.name == "Mirror Kubernetes Images To Harbor"
 
 	# Normalize YAML 1.1 event-key spelling without accepting mixed aliases.
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "be7ec5081fe6b6c21da1d3009e39c1d5a777d0563e7e43b75dd24cf2e1f029c5"
+	crypto.sha256(json.marshal(canonical)) == "639bb95d206a29c634b910448b603acd97376ca7803639e58909266e6c4c02cc"
 }
 
 tailnet_workflow_requested if {
@@ -1309,10 +1314,10 @@ approved_cilium_route_preflight if {
 	input.name == "Cilium migration trial"
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "8104d1da21c61d227c31ba0da812620cad054c56e4ba31a9020fa1deedf3ee59"
+	crypto.sha256(json.marshal(canonical)) == "dcf81ccc5a3ad194d2fa9ce37dbd6748758a8138fea36faa57f8da1e87def4a3"
 }
 
-deny contains "Cilium route preflight requires the exact reviewed read-only production dispatch contract" if {
+deny contains "Cilium route preflight requires the exact reviewed read-only production merge contract" if {
 	workflow_run_contains("scripts/ci/platform-maintenance-stage.sh")
 	not approved_platform_maintenance
 	not approved_cilium_route_preflight
@@ -1320,7 +1325,7 @@ deny contains "Cilium route preflight requires the exact reviewed read-only prod
 
 approved_tailnet_kubernetes_workflow if {
 	expected := {
-		"Terragrunt Plan": "4644361ad1173bd3c4e5bd91b43403145fefc95979bf99e0fd00a0624cf6fe5e",
+		"Terragrunt Plan": "c5e4517b5d0faf803ea0cdd6f75311c9d8a7dbf7ab97debf4d659c911e7f35b1",
 		"Terragrunt Apply": "cd5bef80f03d56f025a93066a049270645a3c0fbe9300b09679950511e7671f1",
 		"AFFiNE Paired Checkpoint": "7dce0d76b25f69600134b3a5472363641281a0d3ef4eb138cfb58a1c01b9cfaf",
 		"Langfuse PostgreSQL Checkpoint": "3eff3216f4c46383b9d136d3aedb7b23366479ee27d695a45d56bf24feb62ece",
@@ -1333,8 +1338,9 @@ approved_tailnet_kubernetes_workflow if {
 
 approved_tailnet_harbor_publishers if {
 	expected := {
-		"Deluge VPN Image": "1c84c229be69d69698fc57343c11d1466e61d8f85f9ab2782a766a7c3875c4f1",
-		"Harbor Core Images": "eec57fe86fb3a78e831bb0c384831e7f15c57eea01757af429b12da9a0f56d95",
+		"AgentBox Runtime Image": "f255bd248c2e467408cc4abbdb4eebaaf7eadd94ca4931d231f33a93e98a79d4",
+		"Deluge VPN Image": "ca3fd419a43c0477705382fc65acd28ae440d5c6ca717b8916ceeec113ae91bc",
+		"Harbor Core Images": "ec047db38a6c5d6cc627a62c6bb5325147885fe98760e7f4e84c8e9b4c2e354a",
 		"NOFX Images": "e5236e94d1e8e682a5b8ed97e1c347db8a293db2d8a7111421dcfb2cf342831b",
 		"OpenClaw Enterprise Images": "d4017cdad55b02383b50fb508b85e6867139f3ca386112151ba0f9dec6b8717a",
 		"Publish Reviewed Helm Charts To Harbor": "bcc5b6e9920c3518cc5ce38d238ab01faac90be5639a2c3f218a89cb07a1f7ae",

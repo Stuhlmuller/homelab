@@ -24,7 +24,7 @@ spec.loader.exec_module(check)
 class Readiness(unittest.TestCase):
     def test_fixed_inventory_covers_apps_and_only_intended_legacy_names(self):
         value = check.inventory()
-        apps = 'affine argocd bazarr cleanuparr maintainerr compass deluge dispatcharr fleet grafana harbor kiali langfuse litellm multica n8n nofx openclaw policy-bot prowlarr radarr sonarr'.split()
+        apps = 'affine argocd bazarr cleanuparr maintainerr compass deluge dispatcharr fleet grafana harbor kagent kiali langfuse litellm multica n8n nofx openclaw policy-bot prowlarr radarr sonarr sure'.split()
         self.assertEqual(set(value['hostnames']), {f'{app}.stinkyboi.com' for app in apps} | {
             'stinkyboi.com', 'cordium.stinkyboi.com', '*.cordium.stinkyboi.com', 'console.stinkyboi.com',
             'octelium.stinkyboi.com', 'octelium-api.stinkyboi.com', 'portal.stinkyboi.com',
@@ -55,7 +55,8 @@ class Readiness(unittest.TestCase):
         self.assertEqual(len(value['hostnames'][:27]), 27)
         public_retirement = check.retirement_names(value)
         self.assertEqual(len(public_retirement), 26)
-        for host in ('uptime-kuma.stinkyboi.com', 'immich.stinkyboi.com', 'maintainerr.stinkyboi.com'):
+        for host in ('uptime-kuma.stinkyboi.com', 'immich.stinkyboi.com', 'maintainerr.stinkyboi.com',
+                     'sure.stinkyboi.com', 'kagent.stinkyboi.com'):
             self.assertNotIn(host, public_retirement)
             self.assertNotIn(host, value['retired_hostnames'])
         with tempfile.TemporaryDirectory() as directory:
@@ -67,7 +68,7 @@ class Readiness(unittest.TestCase):
                 with patch.object(check, 'INVENTORY', changed), self.assertRaisesRegex(RuntimeError, 'fixed 27-name'):
                     check.inventory()
 
-    def exercise(self, failure=None, dualstack_peer=False):
+    def exercise(self, failure=None, dualstack_peer=False, *, app_installed=False):
         service = {'metadata': {'annotations': {'tailscale.com/hostname': 'homelab-ingress'}},
                    'spec': {'type': 'LoadBalancer', 'loadBalancerClass': 'tailscale',
                             'ports': [{'port': 443, 'targetPort': 8443}]},
@@ -117,13 +118,25 @@ class Readiness(unittest.TestCase):
             return 'HTTP/2 503\n\n503' if failure == 'backend' else 'HTTP/2 200\n\n200'
 
         with patch.object(check, 'run', side_effect=run), contextlib.redirect_stderr(io.StringIO()):
-            addresses = check.mesh_addresses()
+            # Keep binary discovery inside the offline sandbox, including on macOS.
+            with tempfile.TemporaryDirectory() as directory:
+                binary = Path(directory) / 'Tailscale'
+                if app_installed:
+                    binary.touch()
+                with patch.object(check, 'Path', return_value=binary) as lookup:
+                    addresses = check.mesh_addresses()
+                app = '/Applications/Tailscale.app/Contents/MacOS/Tailscale'
+                lookup.assert_called_once_with(app)
+                self.assertIn((app if app_installed else 'tailscale', 'status', '--json'), commands)
             if dualstack_peer:
                 self.assertEqual(addresses, {'A':['100.100.100.1'], 'AAAA':[]})
             check.declared_routes()
             for address in addresses['A'] + addresses['AAAA']:
                 check.routes(check.inventory(), address)
         return commands
+
+    def test_installed_macos_client_is_preferred(self):
+        self.exercise(app_installed=True)
 
     def test_readiness_uses_real_host_tls_and_rejects_wrong_mesh_or_upstreams(self):
         commands = self.exercise()
@@ -273,6 +286,7 @@ class Readiness(unittest.TestCase):
                     "app.kubernetes.io/name": "dispatcharr"}
         return {
             "values.yaml": 0,
+            "pods": {"kind": "List", "items": []},
             "routes.yaml": {"router": {"entryPoints": ["websecure"], "rule": "Host(`dispatcharr.stinkyboi.com`)",
                                        "service": "dispatcharr", "tls": {}},
                             "servers": [{"url": "http://dispatcharr.media.svc.cluster.local:9191"}]},
@@ -294,6 +308,9 @@ class Readiness(unittest.TestCase):
         self.assertEqual(args[:4], ("kubectl", "-n", "media", "get"))
         name = args[4]
         target = ("-l", "kubernetes.io/service-name=dispatcharr") if name == "endpointslices" else ("dispatcharr",)
+        if name == "pods":
+            target = ("-l", "app.kubernetes.io/controller=dispatcharr,app.kubernetes.io/instance=dispatcharr,"
+                      "app.kubernetes.io/name=dispatcharr")
         self.assertEqual(args[5:], (*target, "-o", "json"))
         return json.dumps(responses[name])
 
@@ -341,7 +358,7 @@ class Readiness(unittest.TestCase):
 
         response["endpointslices"]["items"][0]["endpoints"] = []
         with patch.object(check, "run", side_effect=commands):
-            self.assertTrue(check.dispatcharr_suspended())
+            self.assertTrue(check.backend_suspended("dispatcharr"))
 
     def test_dispatcharr_pause_rejects_reactivation_and_mismatched_backend(self):
         original = self.dispatcharr_fixture()
@@ -349,6 +366,8 @@ class Readiness(unittest.TestCase):
         changes = (
             ("positive source replicas", lambda responses: responses.update({"values.yaml": 1})),
             ("non-integer source replicas", lambda responses: responses.update({"values.yaml": False})),
+            ("Pod terminating", lambda responses: responses["pods"]["items"].append({"metadata": deleting})),
+            ("missing Pod inventory", lambda responses: responses["pods"].pop("items")),
             ("wrong route", lambda responses: responses["routes.yaml"]["router"].update(service="other")),
             ("live desired replicas", lambda responses: responses["deployment"]["spec"].update(replicas=1)),
             ("live actual replicas", lambda responses: responses["deployment"]["status"].update(replicas=1)),
@@ -368,18 +387,71 @@ class Readiness(unittest.TestCase):
         )
         hosts = {"hostnames": ["dispatcharr.stinkyboi.com"]}
         for label, change in changes:
-            responses = copy.deepcopy(original)
-            change(responses)
-            with self.subTest(label=label), patch.object(check, "run", side_effect=lambda *args: self.dispatcharr_command(responses, *args)), \
-                    patch.object(check, "probe", return_value=(503, [])):
-                with self.assertRaisesRegex(RuntimeError, "HTTP 503"):
-                    check.routes(hosts, "100.100.100.1", allow_dispatcharr_pause=True)
-        for host, status in (("dispatcharr", 500), ("dispatcharr", 502), ("dispatcharr", 504), ("n8n", 503)):
+            for status in (502, 503):
+                responses = copy.deepcopy(original)
+                change(responses)
+                with self.subTest(label=label, status=status), patch.object(check, "run", side_effect=lambda *args: self.dispatcharr_command(responses, *args)), \
+                        patch.object(check, "probe", return_value=(status, [])):
+                    with self.assertRaisesRegex(RuntimeError, f"HTTP {status}"):
+                        check.routes(hosts, "100.100.100.1", routine_check=True)
+        for host, status in (("dispatcharr", 500), ("dispatcharr", 504), ("n8n", 502), ("n8n", 503)):
             with self.subTest(host=host, status=status), patch.object(check, "probe", return_value=(status, [])), \
-                    patch.object(check, "dispatcharr_suspended") as guard:
+                    patch.object(check, "backend_suspended") as guard:
                 with self.assertRaises(RuntimeError):
-                    check.routes({"hostnames": [f"{host}.stinkyboi.com"]}, allow_dispatcharr_pause=True)
+                    check.routes({"hostnames": [f"{host}.stinkyboi.com"]}, routine_check=True)
                 guard.assert_not_called()
+
+    def test_capacity_pause_uses_each_exact_service_and_route(self):
+        for app, port in (("dispatcharr", 9191), ("bazarr", 6767), ("cleanuparr", 11011),
+                          ("maintainerr", 6246), ("immich", 2283), ("radarr", 7878), ("sonarr", 8989)):
+            namespace = "immich" if app == "immich" else "media"
+            host = app + ".stinkyboi.com"
+            data = json.loads(json.dumps(self.dispatcharr_fixture()).replace("dispatcharr", app).replace("media", namespace))
+            service = data["service"]["spec"]
+            service["ports"][0].update(port=port, targetPort="http" if app == "immich" else port)
+            if app == "immich":
+                service["selector"] = {"app.kubernetes.io/name": app}
+                data["deployment"]["spec"]["selector"]["matchLabels"] = service["selector"]
+                data["server.yaml"] = {"kind": "Deployment", "metadata": {"name": app, "namespace": namespace},
+                                       "spec": {"replicas": 0}}
+
+            def commands(*args):
+                if args[0] == "yq":
+                    path = Path(args[-1])
+                    if path.name == "routes.yaml":
+                        return subprocess.check_output(args, text=True)
+                    self.assertEqual(path.parent.name, app)
+                    return json.dumps(data[path.name])
+                self.assertEqual(args[:4], ("kubectl", "-n", namespace, "get"))
+                resource = args[4]
+                if resource == "endpointslices":
+                    self.assertEqual(args[5:7], ("-l", f"kubernetes.io/service-name={app}"))
+                elif resource != "pods":
+                    self.assertEqual(args[5], app)
+                return json.dumps(data[resource])
+
+            for status in (502, 503):
+                with self.subTest(app=app, status=status), patch.object(check, "run", side_effect=commands), \
+                        patch.object(check, "probe", return_value=(status, [])), contextlib.redirect_stderr(io.StringIO()):
+                    check.routes({"hostnames": [host]}, routine_check=True)
+                    with self.assertRaisesRegex(RuntimeError, f"HTTP {status}"):
+                        check.routes({"hostnames": [host]})
+                    data["deployment"]["spec"]["replicas"] = 1
+                    with self.assertRaisesRegex(RuntimeError, f"HTTP {status}"):
+                        check.routes({"hostnames": [host]}, routine_check=True)
+                    data["deployment"]["spec"]["replicas"] = 0
+
+    def test_routine_check_probes_later_hosts_without_hiding_failures(self):
+        output = io.StringIO()
+        with patch.object(check, "probe", side_effect=[(502, []), (200, []), (504, [])]) as probe, \
+                contextlib.redirect_stderr(output):
+            with self.assertRaises(RuntimeError) as error:
+                check.routes({"hostnames": [check.OCE_NAMES[1], "kagent.stinkyboi.com", "n8n.stinkyboi.com"]},
+                             routine_check=True)
+        self.assertEqual(probe.call_count, 3)
+        self.assertIn(check.OCE_NAMES[1] + ": HTTP 502", str(error.exception))
+        self.assertIn("n8n.stinkyboi.com: HTTP 504", str(error.exception))
+        self.assertIn("Verified mesh TLS route: kagent.stinkyboi.com", output.getvalue())
 
     def test_suspension_exception_does_not_allow_other_apps_or_other_5xx(self):
         for host in ('affine', 'openclaw', 'dispatcharr', 'n8n', 'fleet', 'harbor'):

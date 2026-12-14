@@ -520,6 +520,9 @@
       "source": "ghcr.io/stefanprodan/podinfo:6.9.3@sha256:0c73d438b0fe28c1d52bac0d6aafa04efe2023910378c4b436e234f56b6e9b99"
     },
     {
+      "source": "ghcr.io/we-promise/sure:2026.12.9@sha256:e0b7770bfcbeb6ea02a9508bd53b12ee20822c1c43111c7e73a204210ab99d67"
+    },
+    {
       "source": "ghcr.io/toeverything/affine:0.27.0@sha256:cc309913620e153f7aaea47cd40d1eff993030cf2b2df8f88270663459db37c9"
     },
     {

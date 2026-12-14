@@ -12,6 +12,7 @@ metadata:
   labels:
     app.kubernetes.io/name: cleanuparr-config-backup
     app.kubernetes.io/part-of: homelab-media
+    homelab.stuhlmuller.dev/batch: exclusive
 spec:
   activeDeadlineSeconds: 1800
   backoffLimit: 1
@@ -20,7 +21,9 @@ spec:
       labels:
         app.kubernetes.io/name: cleanuparr-config-backup
         app.kubernetes.io/part-of: homelab-media
+        homelab.stuhlmuller.dev/batch: exclusive
     spec:
+      serviceAccountName: cleanuparr-initial-backup
       automountServiceAccountToken: false
       nodeSelector:
         kubernetes.io/hostname: zimaboard-0
@@ -37,7 +40,7 @@ spec:
         command:
         - /usr/bin/python3
         - /bootstrap/bootstrap.py
-        - backup
+        - initial-backup
         resources:
           requests:
             cpu: 10m

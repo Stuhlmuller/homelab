@@ -5,8 +5,8 @@ import contextlib
 from datetime import datetime, timedelta, timezone
 import importlib.util
 import io
+import json
 import os
-import re
 import runpy
 from pathlib import Path
 import subprocess
@@ -32,6 +32,8 @@ def pod(name, node="acer", owner="replicas", kind="ReplicaSet"):
 def fixture():
     nodes, leases, summaries = [], [], {}
     pods = [pod("one"), pod("two")]
+    for item in pods:
+        item["metadata"]["labels"] = {release.POLICY["PORTABLE_LABEL"]: "portable"}
     for name in sorted(release.NODES):
         nodes.append({"metadata": {"name": name, "uid": name, "labels": {"kubernetes.io/hostname": name}},
                       "spec": {}, "status": {"nodeInfo": {"bootID": name}, "allocatable": {"memory": "2Gi"},
@@ -58,25 +60,51 @@ def cron_fixture():
     return data
 
 
+def exclusive_fixture():
+    data = cron_fixture()
+    first = data[3][0]
+    template = first["spec"]["jobTemplate"]["spec"]["template"]
+    template["metadata"]["labels"] = {release.BATCH_LABEL: "exclusive"}
+    template["spec"]["affinity"] = copy.deepcopy(release.BATCH_AFFINITY)
+    second = copy.deepcopy(first)
+    second["metadata"].update(namespace="other", uid="other")
+    data[3].append(second)
+    return data
+
+
 class Activation(unittest.TestCase):
     def test_activation_requires_safe_values_and_explicit_override(self):
-        source = (Path(__file__).parents[2] / "IaC/homelab/us-west-2/apps/descheduler/stack.hcl").read_text()
-        source = re.sub(r'(name\s*=\s*"suspend"\s+value\s*=\s*")[^"]+', r'\g<1>false', source)
         values = {"kind": "CronJob", "suspend": True, "schedule": "*/30 * * * *", "startingDeadlineSeconds": 120}
-        self.assertTrue(release.activation_requested(values, source))
-        self.assertFalse(release.activation_requested(values, source.replace('value = "false"', 'value = "true"')))
+        release.validate_values(values)
         for unsafe in ({"kind": "Deployment"}, {"suspend": False}, {"suspend": "true"},
                        {"schedule": "*/2 * * * *"}, {"startingDeadlineSeconds": 0}):
             with self.subTest(values=unsafe), self.assertRaises(ValueError):
-                release.activation_requested({**values, **unsafe}, source)
-        for old, new in (
-            ('targetRevision = "main"', 'targetRevision = "feature"'),
-            ('value = "CronJob"', 'value = "Deployment"'),
-            ('value = "false"', 'value = "enabled"'),
-            ('name  = "suspend"', 'name  = "schedule"'),
+                release.validate_values({**values, **unsafe})
+
+        manifest = {"metadata": {"name": "descheduler"}, "spec": {
+            "destination": {"namespace": "kube-system"},
+            "sources": [
+                {"chart": "descheduler", "repoURL": "https://example.com", "targetRevision": "1.2.3",
+                 "helm": {"valueFiles": ["$values/clusters/homelab/apps/descheduler/values.yaml"],
+                          "parameters": [{"name": "suspend", "value": "false"},
+                                         {"name": "kind", "value": "CronJob"}]}},
+                {"ref": "values", "targetRevision": "main"},
+            ],
+        }}
+        command, _, overrides = release.chart_inputs(manifest)
+        self.assertEqual(command[command.index("--version") + 1], "1.2.3")
+        self.assertEqual(overrides["suspend"], "false")
+        for index, change in (
+            (1, {"targetRevision": "feature"}),
+            (0, {"parameters": [{"name": "kind", "value": "Deployment"}, {"name": "suspend", "value": "false"}]}),
+            (0, {"parameters": [{"name": "kind", "value": "CronJob"}, {"name": "suspend", "value": "enabled"}]}),
+            (0, {"parameters": [{"name": "kind", "value": "CronJob"}, {"name": "schedule", "value": "true"}]}),
         ):
-            with self.subTest(replacement=new), self.assertRaises(ValueError):
-                release.activation_requested(values, source.replace(old, new))
+            invalid = copy.deepcopy(manifest)
+            source = invalid["spec"]["sources"][index]
+            source.get("helm", source).update(change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                release.chart_inputs(invalid)
 
     def test_dataplane_saved_plan_requires_headroom_for_new_workers(self):
         gate = runpy.run_path(str(Path(__file__).with_name("octelium-dataplane-plan-check.py")))
@@ -120,9 +148,13 @@ class Activation(unittest.TestCase):
             patch("sys.argv", ["check", "--activation-preflight"]),
             patch.object(release.subprocess, "run", return_value=values),
             patch.dict(release.POLICY, {"check": lambda _: None}),
-            patch.object(release, "activation_requested", return_value=True),
+            patch.object(release, "application"),
+            patch.object(release, "chart_inputs", return_value=([], "values.yaml", {"suspend": "false"})),
+            patch.object(release, "validate_values"),
             patch.object(release, "read_json", return_value=cron) as read,
-            patch.object(release, "render_activation", return_value=cron),
+            patch.object(release, "render", return_value=[cron]),
+            patch.object(release, "check_cron", return_value=cron),
+            patch.dict(release.POLICY, {"check_rendered": lambda _: None}),
             patch.object(release, "collect_live_capacity_evidence", side_effect=lambda _: self.check(fixture())) as capacity,
         ):
             self.assertEqual(release.main(), 0)
@@ -139,6 +171,111 @@ class Activation(unittest.TestCase):
     def test_supported_one_eviction_and_recurring_budget(self):
         self.check(fixture())
         self.check(cron_fixture())
+
+    def test_recurring_batch_render_has_cross_namespace_exclusion(self):
+        large = {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"}
+        for app, job, placement in (
+            ("radarr", "radarr-config-backup", large),
+            ("immich", "immich-postgres-backup", large),
+            ("sure", "sure-postgres-backup", large),
+            ("sonarr", "sonarr-config-backup", large),
+            ("renovate", "renovate", {"kubernetes.io/hostname": "acer"}),
+            ("bazarr", "bazarr-config-backup", {"kubernetes.io/hostname": "zimaboard-0"}),
+        ):
+            self.check_batch_placement(app, "CronJob", job, placement)
+        self.check_batch_placement("bazarr", "Job", "bazarr-initial-backup", {"kubernetes.io/hostname": "zimaboard-0"})
+
+    def check_batch_placement(self, app, kind, name, placement):
+        with self.subTest(app=app, kind=kind, name=name):
+            output = subprocess.check_output(["kubectl", "kustomize", f"clusters/homelab/apps/{app}"],
+                                             cwd=release.ROOT, text=True, timeout=30)
+            query = f'select(.kind=="{kind}" and .metadata.name=="{name}")'
+            resource = json.loads(subprocess.check_output(["yq", "-o=json", query], input=output, text=True, timeout=10))
+            template = (resource["spec"]["jobTemplate"]["spec"]["template"]
+                        if kind == "CronJob" else resource["spec"]["template"])
+            if kind == "CronJob":
+                self.assertEqual(resource["spec"]["concurrencyPolicy"], "Forbid")
+            self.assertTrue(release.exclusive_batch(template))
+            self.assertEqual(template["spec"]["nodeSelector"], placement)
+            self.assertEqual(template["spec"]["affinity"], release.BATCH_AFFINITY)
+            release.demand(template, recurring=True)
+
+    def test_only_exact_exclusion_can_share_physical_headroom(self):
+        data = exclusive_fixture()
+        second = data[3][1]["spec"]["jobTemplate"]["spec"]["template"]
+        second["spec"]["containers"][0]["resources"]["limits"]["memory"] = "384Mi"
+        memory = data[5]["zimaboard-0"]["node"]["memory"]
+        memory["availableBytes"] = (256 + 384) * MIB
+        self.check(data)
+        memory["availableBytes"] -= 1
+        with self.assertRaisesRegex(ValueError, "physical"):
+            self.check(data)
+        memory["availableBytes"] += 1
+        second["metadata"].pop("labels")
+        second["spec"].pop("affinity")
+        with self.assertRaisesRegex(ValueError, "physical"):
+            self.check(data)
+
+    def test_reserve_largest_exclusive_request_even_when_it_has_a_smaller_limit(self):
+        data = exclusive_fixture()
+        first, second = [cron["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
+                         for cron in data[3]]
+        first["resources"]["requests"]["memory"] = "256Mi"
+        second["resources"]["limits"]["memory"] = "384Mi"
+        worker = next(node for node in data[0] if node["metadata"]["name"] == "zimaboard-0")
+        worker["status"]["allocatable"]["memory"] = "383Mi"
+        with self.assertRaisesRegex(ValueError, "request_headroom"):
+            self.check(data)
+        worker["status"]["allocatable"]["memory"] = "384Mi"
+        self.check(data)
+
+    def test_reject_ambiguous_or_soft_batch_exclusion(self):
+        for change in (
+            lambda spec, term: term.pop("namespaceSelector"),
+            lambda spec, term: term.update(namespaceSelector={"matchLabels": {"app": "one"}}),
+            lambda spec, term: term.update(topologyKey="topology.kubernetes.io/zone"),
+            lambda spec, term: term.update(labelSelector={}),
+            lambda spec, term: spec.update(affinity={}),
+            lambda spec, term: spec.update(schedulerName="other"),
+            lambda spec, term: spec.update(nodeName="acer"),
+        ):
+            data = exclusive_fixture()
+            spec = data[3][0]["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+            term = spec["affinity"]["podAntiAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"][0]
+            change(spec, term)
+            with self.assertRaises(ValueError):
+                self.check(data)
+        data = exclusive_fixture()
+        data[0][0]["metadata"]["labels"].clear()
+        with self.assertRaisesRegex(ValueError, "invalid_batch_topology"):
+            self.check(data)
+
+    def test_ordinary_active_job_during_enrollment_still_counts_separately(self):
+        data = exclusive_fixture()
+        old = cron_fixture()[3][0]["spec"]["jobTemplate"]["spec"]
+        data[4].append({"metadata": {"uid": "running", "namespace": "fixture", "ownerReferences": [
+            {"kind": "CronJob", "uid": "cron", "controller": True}]}, "spec": old})
+        data[5]["zimaboard-0"]["node"]["memory"]["availableBytes"] = 512 * MIB
+        with self.assertRaisesRegex(ValueError, "physical"):
+            self.check(data)
+
+    def test_two_exclusive_jobs_running_on_one_host_stop_activation(self):
+        data = exclusive_fixture()
+        for cron in data[3]:
+            meta = cron["metadata"]
+            spec = copy.deepcopy(cron["spec"]["jobTemplate"]["spec"])
+            uid = "job-" + meta["uid"]
+            data[4].append({"metadata": {"uid": uid, "namespace": meta["namespace"], "ownerReferences": [
+                {"kind": "CronJob", "uid": meta["uid"], "controller": True}]}, "spec": spec})
+            active = pod(uid, "zimaboard-0", uid, "Job")
+            active["metadata"].update(namespace=meta["namespace"], labels={release.BATCH_LABEL: "exclusive"})
+            active["spec"]["affinity"] = release.BATCH_AFFINITY
+            data[2].append(active)
+            data[5]["zimaboard-0"]["pods"].append({
+                "podRef": {key: active["metadata"][key] for key in ("name", "namespace", "uid")},
+                "memory": {"time": STAMP, "workingSetBytes": MIB}})
+        with self.assertRaisesRegex(ValueError, "overlapping_exclusive_jobs"):
+            self.check(data)
 
     def test_node_health_inventory_and_lease_fail_closed(self):
         changes = [
@@ -189,23 +326,52 @@ class Activation(unittest.TestCase):
         data[5]["zimaboard-0"]["node"]["memory"]["availableBytes"] = 768 * MIB
         self.check(data)
 
-    def test_native_protected_pods_not_moving_candidates(self):
-        for protection in ("bare", "daemon", "critical", "pvc", "local", "single"):
-            with self.subTest(protection=protection):
-                data = fixture()
-                p = data[2][0]
-                if protection == "bare":
-                    p["metadata"]["ownerReferences"] = []
-                elif protection == "daemon":
-                    p["metadata"]["ownerReferences"][0]["kind"] = "DaemonSet"
-                elif protection == "critical":
-                    p["spec"]["priority"] = 2000000000
-                elif protection in ("pvc", "local"):
-                    p["spec"]["volumes"] = [{"persistentVolumeClaim" if protection == "pvc" else "emptyDir": {}}]
-                else:
-                    p["metadata"]["ownerReferences"][0]["uid"] = "single"
-                p["spec"]["containers"][0]["resources"].pop("limits")
-                self.check(data)
+    def test_only_qualified_pods_can_move(self):
+        p = fixture()[2][0]
+        p["metadata"]["ownerReferences"][0]["uid"] = "single"
+        self.assertTrue(release.candidate(p, set()))
+        for change in (
+            lambda p: p["metadata"].update(ownerReferences=[]),
+            lambda p: p["metadata"]["ownerReferences"][0].update(kind="DaemonSet"),
+            lambda p: p["metadata"]["ownerReferences"][0].update(kind="StatefulSet"),
+            lambda p: p["metadata"].update(namespace="kube-system"),
+            lambda p: p["spec"].update(priority=2000000000),
+            lambda p: p["spec"].update(nodeSelector={"device": "gpu"}),
+            lambda p: p["spec"].update(volumes=[{"emptyDir": {}}]),
+            lambda p: p["spec"].update(volumes=[{"hostPath": {"path": "/data"}}]),
+        ):
+            unsafe = copy.deepcopy(p)
+            change(unsafe)
+            with self.assertRaisesRegex(ValueError, "portable"):
+                release.candidate(unsafe, set())
+            unsafe["metadata"].pop("labels")
+            self.assertFalse(release.candidate(unsafe, set()))
+        p["metadata"].pop("labels")
+        self.assertFalse(release.candidate(p, set()))
+        p["metadata"]["annotations"] = {"descheduler.alpha.kubernetes.io/evict": "true"}
+        with self.assertRaisesRegex(ValueError, "forced_eviction"):
+            release.candidate(p, set())
+
+    def test_portable_claim_requires_current_qnap_binding(self):
+        p = fixture()[2][0]
+        p["spec"]["volumes"] = [{"persistentVolumeClaim": {"claimName": "data"}}]
+        claim = {"metadata": {"namespace": "fixture", "name": "data", "uid": "current"},
+                 "spec": {"volumeName": "pv", "accessModes": ["ReadWriteMany"]}, "status": {"phase": "Bound"}}
+        pv = {"metadata": {"name": "pv"}, "status": {"phase": "Bound"},
+              "spec": {"nfs": {"server": "10.1.0.2"}, "claimRef": dict(claim["metadata"])}}
+        self.assertTrue(release.candidate(p, release.portable_claims([pv], [claim])))
+        for change in (
+            lambda v, c: v["spec"].update(nfs={"server": "other"}),
+            lambda v, c: v["spec"].update(nodeAffinity={"required": {}}),
+            lambda v, c: v["spec"]["claimRef"].update(uid="old"),
+            lambda v, c: c["spec"].update(accessModes=["ReadWriteOnce"]),
+            lambda v, c: c["metadata"].update(deletionTimestamp=STAMP),
+            lambda v, c: v["status"].update(phase="Released"),
+        ):
+            volume, pvc = copy.deepcopy((pv, claim))
+            change(volume, pvc)
+            with self.assertRaisesRegex(ValueError, "unverified_portable_claim"):
+                release.candidate(p, release.portable_claims([volume], [pvc]))
 
     def test_request_and_physical_headroom_are_independent(self):
         for field in ("request", "physical"):
@@ -249,6 +415,48 @@ class Activation(unittest.TestCase):
             self.check(data)
         data[5]["zimaboard-0"]["node"]["memory"]["availableBytes"] = 512 * MIB
         self.check(data)
+
+    def test_runner_placement_keeps_small_node_in_destination_budget(self):
+        data = cron_fixture()
+        cron = data[3][0]
+        cron["kind"] = "CronJob"
+        cron["metadata"].update(namespace="kube-system", name="descheduler")
+        cron["spec"].update(schedule="*/30 * * * *", startingDeadlineSeconds=120)
+        runner = cron["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+        for selector in ({}, {"kubernetes.io/hostname": "acer"}):
+            runner["nodeSelector"] = selector
+            with self.assertRaisesRegex(ValueError, "unexpected_descheduler_placement"):
+                release.check_cron([cron], False)
+        runner["nodeSelector"] = {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"}
+        template = cron["spec"]["jobTemplate"]["spec"]["template"]
+        with self.assertRaisesRegex(ValueError, "unexpected_descheduler_batch_slot"):
+            release.check_cron([cron], False)
+        template["metadata"]["labels"] = {release.BATCH_LABEL: "exclusive"}
+        with self.assertRaisesRegex(ValueError, "unexpected_descheduler_batch_slot"):
+            release.check_cron([cron], False)
+        runner["affinity"] = copy.deepcopy(release.BATCH_AFFINITY)
+        term = runner["affinity"]["podAntiAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"][0]
+        del term["namespaceSelector"]
+        with self.assertRaisesRegex(ValueError, "unexpected_descheduler_batch_slot"):
+            release.check_cron([cron], False)
+        term["namespaceSelector"] = {}
+        runner["priorityClassName"] = "system-cluster-critical"
+        with self.assertRaisesRegex(ValueError, "unexpected_descheduler_priority"):
+            release.check_cron([cron], False)
+        del runner["priorityClassName"]
+        release.check_cron([cron], False)
+        with self.assertRaisesRegex(ValueError, "no_eligible_descheduler_host"):
+            self.check(data)
+        for node in data[0]:
+            if node["metadata"]["name"] != "zimaboard-2":
+                node["metadata"]["labels"].update(runner["nodeSelector"])
+        # Only the incoming 256 MiB portable Pod needs room on the small node.
+        small = data[5]["zimaboard-2"]["node"]["memory"]
+        small["availableBytes"] = 256 * MIB
+        self.check(data)
+        small["availableBytes"] -= 1
+        with self.assertRaisesRegex(ValueError, "insufficient_physical_headroom"):
+            self.check(data)
 
     def test_cron_limits_overlap_and_unclassified_jobs(self):
         for change in (

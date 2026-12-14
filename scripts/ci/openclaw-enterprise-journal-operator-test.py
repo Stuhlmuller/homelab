@@ -19,7 +19,7 @@ spec = importlib.util.spec_from_file_location("oce_journal_operator", SOURCE)
 runner = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(runner)
 source_spec = importlib.util.spec_from_file_location(
-    "oce_operator_source", ROOT / "scripts/openclaw-enterprise.py")
+    "oce_operator_source", ROOT / "projects/openclaw-enterprise/openclaw-enterprise.py")
 source = importlib.util.module_from_spec(source_spec)
 source_spec.loader.exec_module(source)
 SHA = "a" * 40
@@ -79,7 +79,7 @@ class JournalOperator(unittest.TestCase):
 
     def test_prior_image_source_must_match_current_reconciler_inputs(self):
         operator = ready_operator()["journalOperator"]
-        names = ("scripts/openclaw-enterprise.py",
+        names = ("projects/openclaw-enterprise/openclaw-enterprise.py",
                  "clusters/homelab/apps/openclaw-enterprise/installation.yaml",
                  "clusters/homelab/apps/openclaw-enterprise/values.yaml")
         with mock.patch.object(runner, "command", side_effect=[""] + [
@@ -93,7 +93,7 @@ class JournalOperator(unittest.TestCase):
 
     def test_current_inputs_must_match_exact_commit(self):
         names = ("scripts/config/openclaw-enterprise.json",
-                 "scripts/openclaw-enterprise.py",
+                 "projects/openclaw-enterprise/openclaw-enterprise.py",
                  "clusters/homelab/apps/openclaw-enterprise/installation.yaml",
                  "clusters/homelab/apps/openclaw-enterprise/values.yaml")
         with mock.patch.object(runner, "command", side_effect=[

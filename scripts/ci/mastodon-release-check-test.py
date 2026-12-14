@@ -43,11 +43,11 @@ class ReleaseCheckTest(unittest.TestCase):
         resources = {resource["metadata"]["name"]: resource for resource in resources}
         self.assertIn("mastodon-restore-verification", resources,
                       "Scheduled restore producer is missing from the candidate manifests.")
-        self.assertIn("mastodon-restore-verification-v2", resources,
+        self.assertIn("mastodon-restore-verification-v3", resources,
                       "Initial restore producer is missing from the candidate manifests.")
         scheduled = resources["mastodon-restore-verification"]
         self.assertFalse(scheduled["spec"]["suspend"])
-        for template in (scheduled["spec"]["jobTemplate"], resources["mastodon-restore-verification-v2"]):
+        for template in (scheduled["spec"]["jobTemplate"], resources["mastodon-restore-verification-v3"]):
             evidence = copy.deepcopy(template)
             evidence["status"] = RESTORE["status"]
             self.assertEqual(release.failures(APP, CRON, [BACKUP, evidence], NOW), [])
@@ -143,6 +143,44 @@ class ReleaseCheckTest(unittest.TestCase):
     def test_fresh_ordered_evidence_passes(self):
         self.assertEqual(release.failures(APP, CRON, [BACKUP, RESTORE], NOW), [])
 
+    def test_paused_replica_reconciliation_requires_matching_source_and_live_state(self):
+        live = [{"kind": "Deployment", "metadata": {"name": name, "namespace": "mastodon", "generation": 3},
+                 "spec": {"replicas": 0}, "status": {"observedGeneration": 3}}
+                for name in sorted(release.CLIENTS)]
+        base = [{"kind": item["kind"], "metadata": {key: item["metadata"][key] for key in ("name", "namespace")},
+                 "spec": {"replicas": 1, "template": {"spec": {"containers": [{"image": "existing"}]}}}}
+                for item in live]
+        head = copy.deepcopy(base)
+        for item in head:
+            item["spec"]["replicas"] = 0
+        app = {"spec": {"syncPolicy": {"automated": {"enabled": False}}}, "status": {
+            "sync": {"status": "OutOfSync"}, "health": {"status": "Healthy"},
+            "operationState": {"phase": "Succeeded"},
+            "resources": [{"kind": "Deployment", "namespace": "mastodon", "name": name, "status": "OutOfSync"}
+                          for name in release.CLIENTS],
+        }}
+
+        def reconcile(candidate, configuration, observed, paths):
+            with (patch.object(release.subprocess, "check_output", side_effect=[
+                "base", json.dumps(base), "head", json.dumps(candidate),
+            ]), patch.object(release, "read_json", return_value={"items": observed})):
+                return release.replica_reconciliation(paths, "origin/main", configuration)
+
+        scope = [release.WORKLOADS]
+        self.assertTrue(reconcile(head, app, live, scope))
+        self.assertFalse(reconcile(head, app, live, [*scope, "IaC/root.hcl"]))
+        self.assertFalse(reconcile(head, {**app, "operation": {"sync": {}}}, live, scope))
+        self.assertFalse(reconcile(head, app, live[:-1], scope))
+        changed = copy.deepcopy(head)
+        changed[0]["spec"]["template"]["spec"]["containers"][0]["image"] = "other"
+        self.assertFalse(reconcile(changed, app, live, scope))
+        running = copy.deepcopy(live)
+        running[0]["status"]["replicas"] = 1
+        self.assertFalse(reconcile(head, app, running, scope))
+        self.assertEqual(release.failures(app, CRON, [BACKUP, RESTORE], NOW, paused_reconciliation=True), [])
+        self.assertEqual(release.failures(app, CRON, [BACKUP], NOW, paused_reconciliation=True),
+                         ["no fresh successful isolated database restore follows the latest backup"])
+
     def test_paused_rehearsal_requires_fresh_isolated_restore(self):
         self.assertTrue(release.recovery_failures(CRON, [BACKUP], NOW))
         self.assertEqual(release.recovery_failures(CRON, [BACKUP, RESTORE], NOW), [])
@@ -152,7 +190,7 @@ class ReleaseCheckTest(unittest.TestCase):
         helper = runpy.run_path(str(Path(__file__).parents[1] / "mastodon-paused-restore.py"))
         application = {"spec": {"syncPolicy": {"automated": {"enabled": False}}}}
         clients = [{"metadata": {"name": name, "generation": 1}, "spec": {"replicas": 0},
-                    "status": {"observedGeneration": 1}} for name in helper["CLIENTS"]]
+                    "status": {"observedGeneration": 1}} for name in release.CLIENTS]
         clients[0]["spec"]["replicas"] = 1
         with patch.dict(helper["RELEASE"], read_json=unittest.mock.Mock(
                 side_effect=[application, {"items": clients}])):

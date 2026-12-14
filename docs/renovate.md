@@ -1,0 +1,113 @@
+# Operate Renovate
+
+The [Renovate Application](../IaC/homelab/us-west-2/apps/renovate/stack.hcl)
+runs in the `automation` namespace. The [CronJob](../clusters/homelab/apps/renovate/cronjob.yaml)
+starts hourly in UTC, forbids overlap, allows a start up to 15 minutes late,
+and caps each Job at 40 minutes. The [global config](../clusters/homelab/apps/renovate/config.js)
+currently runs full dry runs. The legacy [companion workflow](https://github.com/Stuhlmuller/renovate/actions/workflows/renovate.yml)
+is still configured to write. Track activation and verification in the
+[migration plan](exec-plans/active/renovate-in-cluster.md).
+
+Renovate discovers eligible owned repositories, including owned forks and
+repositories without a local configuration. It skips archived repositories
+and leaves onboarding disabled. The global presets and per-repository
+overrides govern proposals and auto-merge through each repository's rules.
+Homelab discovery covers authored Helm pins, SHA-pinned Actions, and the
+reviewed Nix toolchain inputs. The Pod reaches Harbor through its registry-only
+Traefik route.
+
+## Check a scheduled run
+
+```sh
+kubectl -n argocd get application renovate
+kubectl -n automation get externalsecret renovate
+kubectl -n automation get cronjob renovate
+kubectl -n automation get jobs -l app.kubernetes.io/name=renovate
+kubectl -n automation describe job <completed-renovate-job>
+kubectl -n automation logs job/<completed-renovate-job> --timestamps
+```
+
+Confirm Argo CD has synced the intended revision, the ExternalSecret is Ready,
+and the expected hourly Job started and completed. Compare each eligible
+repository's start and finish with its warnings and errors. Renovate can log a
+`done` repository summary and still exit nonzero after a datasource error.
+Keep repository identities, package names, and raw logs private. Report
+aggregate outcomes with the Job and Pod identities as evidence.
+
+Check `KubeJobFailed`, `RenovateHourlyCycleIncomplete`, and
+`RenovateHourlyCycleMissing` when a cycle fails or a scheduled Job is absent.
+Distinguish a suspended schedule, a missed start, and a Job that started but
+failed. Check the next hourly slot after fixing the owning declaration.
+[Alert rules](../clusters/homelab/apps/prometheus/renovate-prometheusrules.yaml)
+
+## Validate a source change
+
+From the repository root, run the [declared static checks](validation-runbook.md)
+and render the affected workload. For cache placement changes, render both
+the workload and platform storage. Check the generated Application and review
+the affected Terragrunt plan when registration or infrastructure changes.
+
+```sh
+(
+  umask 022
+  nix develop --command node --test scripts/ci/renovate-config-test.js
+)
+nix develop --command kubectl kustomize clusters/homelab/apps/renovate
+nix develop --command kubectl kustomize clusters/homelab/platform/storage
+```
+
+For changes to discovery or cache behavior, use the
+[repository's pinned Renovate fixtures](../openwiki/operations/validation-gates.md)
+and record any live behavior separately using the scheduled-run checks above.
+
+## Cache failure and recovery
+
+The current Pod mounts the retained `renovate-cache-local` claim on `acer`.
+The initializer sets only mount-root ownership and mode. Renovate runs as UID
+12021. Local capacity is advisory and follows the node filesystem. Clones use
+ephemeral storage. The cache is rebuildable, and its PVC contains neither
+credentials nor durable repository state. The former NFS claim remains
+declared for rollback.
+
+- If cache entries are missing or corrupt, check whether the next scheduled
+  Job rebuilds them successfully. If corruption persists, suspend and drain
+  the CronJob. Use a reviewed GitOps operation that targets only the cache
+  contents, then verify the next scheduled run. Preserve the PVC.
+- If the claim is full or unavailable, confirm the bound claim and actual
+  backing filesystem before reconciling storage and resuming. A larger
+  PVC request alone cannot make space available. The staged
+  [capacity](../clusters/homelab/apps/renovate/cache-capacity-drill.md) and
+  [corruption drills](../clusters/homelab/apps/renovate/cache-corruption-drill.md)
+  are for the dedicated QNAP claim. The active local filesystem is outside
+  their scope.
+- To roll back the local-cache placement, suspend and drain, restore the former
+  claim and placement through GitOps, and remove the local-only initializer
+  from that rollout. Verify the mounted claim and the next scheduled Job.
+
+## Rotate the GitHub App credentials
+
+SSM owns the App issuer and private key. External Secrets projects both as
+read-only files. The config mints an installation token in memory per Job,
+and the Pod disables Kubernetes service-account token mounting. Verify secret
+readiness and parameter metadata without reading values into logs.
+
+Use the [operator credential-transfer procedure](operator-infrastructure.md#renovate-app-credential-transfer-and-role-retirement)
+to restore the temporary exact-scope transfer role, rotate the two parameters,
+verify a later Ready projection and App-token exchange, and retire the grant.
+
+## Writer recovery
+
+After writer cutover, suspend the CronJob through reviewed GitOps and verify
+exact Argo CD sync and no active or pending Jobs or Pods before rollback.
+Repair or revert through the same declaration and verify the first scheduled
+Job's App identity, proposal or deferral, and absence of overlap. If there is
+no proven write-enabled revision, return to full dry-run or stay suspended and
+record the gap in write coverage.
+
+The conditional legacy fallback first needs a fresh GitHub-hosted runner
+probe of DNS, TLS, and the Harbor datasource route. After the cluster writer
+is suspended and drained, use the guarded companion
+`scripts/restore-renovate-actions-key.py` on reviewed current `main` to restore
+the repository Actions secret from its fixed SSM path. Verify the receipt
+before restoring the workflow through a separate PR. Retire the key again
+before cluster writes resume.

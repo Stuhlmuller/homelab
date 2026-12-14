@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-SITE = ROOT / "clusters/homelab/apps/openwiki/site"
+SITE = ROOT / "projects/openwiki-viewer/site"
 ASSETS = ("index.html", "client.js", "client-lib.js", "styles.css")
 
 
@@ -36,7 +36,7 @@ def main():
         )
         subprocess.run(
             ["git", "apply", "--no-index", "--unidiff-zero", "-p0",
-             str(ROOT / "scripts/openwiki-viewer-navigation.patch")],
+             str(SITE.parent / "navigation.patch")],
             cwd=output,
             check=True,
         )

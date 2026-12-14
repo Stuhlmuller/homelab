@@ -28,6 +28,7 @@ metadata:
   labels:
     app.kubernetes.io/name: deluge-config-restore-verification
     app.kubernetes.io/part-of: homelab-media
+    homelab.stuhlmuller.dev/batch: exclusive
 spec:
   schedule: "50 3 * * *"
   timeZone: America/Los_Angeles
@@ -48,7 +49,10 @@ spec:
             app.kubernetes.io/name: deluge-config-restore-verification
             app.kubernetes.io/part-of: homelab-media
         spec:
+          serviceAccountName: deluge-config-restore-verification
           automountServiceAccountToken: false
+          nodeSelector:
+            homelab.stuhlmuller.dev/batch-memory: 6gi-plus
           enableServiceLinks: false
           dnsPolicy: None
           dnsConfig:
@@ -174,6 +178,8 @@ kind: NetworkPolicy
 metadata:
   name: deluge-config-restore-verification
   namespace: media
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
 spec:
   podSelector:
     matchLabels:

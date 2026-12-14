@@ -18,6 +18,13 @@ ROOT = Path(__file__).resolve().parents[2]
 DESTINATION = "harbor.stinkyboi.com/mirror/helm"
 MANIFEST = ROOT / "scripts/config/harbor-helm-charts.json"
 SOURCES = ROOT / "scripts/config/harbor-image-charts.json"
+MAX_OCI_TAG_LENGTH = 128
+PRERELEASE_IDENTIFIER = r"(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][A-Za-z0-9-]*)"
+CHART_VERSION = re.compile(
+    r"v?([0-9]+)\.([0-9]+)\.([0-9]+)"
+    rf"(?:-{PRERELEASE_IDENTIFIER}(?:\.{PRERELEASE_IDENTIFIER})*)?"
+    r"(?:\+[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)?"
+)
 
 
 def validate(manifest, sources):
@@ -35,7 +42,10 @@ def validate(manifest, sources):
                             {"chart", "version", "repository", "revision", "path", "sha256"}):
             raise ValueError("Harbor chart entry has unexpected fields")
         chart, version = row["chart"], row["version"]
-        if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", chart) or not re.fullmatch(r"v?[0-9]+(?:\.[0-9]+){2}(?:[-+][A-Za-z0-9.-]+)?", version):
+        version_match = CHART_VERSION.fullmatch(version) if len(version) <= MAX_OCI_TAG_LENGTH else None
+        # Helm parses the three numeric version components as unsigned 64-bit integers.
+        if (not re.fullmatch(r"[a-z0-9][a-z0-9-]*", chart) or not version_match
+                or any(int(component) >= 2**64 for component in version_match.groups())):
             raise ValueError("Harbor chart name or version is invalid")
         if not re.fullmatch(r"[0-9a-f]{64}", row["sha256"]) or (chart, version) in seen:
             raise ValueError("Harbor chart hash or uniqueness is invalid")
@@ -146,7 +156,9 @@ def upstream_package(row, directory, anonymous_config):
 
 
 def publish(row, package, directory, reader_auth, reader_helm, publisher_helm):
-    reference = f"{DESTINATION}/{row['chart']}:{row['version']}"
+    # Match Helm's OCI tag encoding for build metadata in the raw Skopeo reference.
+    tag = row["version"].replace("+", "_")
+    reference = f"{DESTINATION}/{row['chart']}:{tag}"
     probe = subprocess.run(["skopeo", "inspect", "--raw", "--authfile", str(reader_auth),
                             f"docker://{reference}"], capture_output=True, text=True)
     if probe.returncode:

@@ -12,9 +12,19 @@ CATALOG = ROOT / "clusters/homelab/apps/uptime-kuma/monitors.json"
 PROMETHEUS = "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query"
 JSON_PATH = '(status = "success" and $count(data.result) = 1 and data.result[0].value[1] = "1") ? "1" : "0"'
 KEY = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
+# Sources outside the conventional app directories share one ownership and
+# discovery registry, so staged child Applications are classified before sync.
+EXPLICIT_APP_SOURCES = {
+    "agentbox-local-path-provisioner": "clusters/homelab/apps/agentbox-foundation/local-path-application.yaml",
+    "platform-network-policy-canary": "clusters/homelab/platform/network-policy/canary/kustomization.yaml",
+    "argocd-self-management": "clusters/homelab/argocd/self-management/application.yaml",
+    "cordium-local-path-provisioner": "clusters/homelab/platform/storage/cordium-local-path-provisioner-application.yaml",
+    "nfs-subdir-external-provisioner": "clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml",
+}
 # Review schedule and tolerated successful-run age together with each owning CronJob.
 SCHEDULE_CONTRACTS = {
     ("automation", "renovate"): ("0 * * * *", 7200),
+    ("kube-system", "descheduler"): ("*/30 * * * *", 3600),
     ("media", "media-cloud-backup"): ("30 5 * * *", 129600),
 }
 APP_FIELDS = {"id", "lifecycle", "source", "reason", "monitorIds"}
@@ -140,16 +150,9 @@ def validate(catalog, root=ROOT, live_names=()):
                 "retirement lacks owning evidence",
             )
             evidenced_retirements.add(app["id"])
-        special_sources = {
-            "platform-network-policy-canary": "clusters/homelab/platform/network-policy/canary/kustomization.yaml",
-            "live": "specs/20261116-210437-uptime-kuma/catalog-evidence.md",
-            "argocd-self-management": "clusters/homelab/argocd/self-management/application.yaml",
-            "cordium-local-path-provisioner": "clusters/homelab/platform/storage/cordium-local-path-provisioner-application.yaml",
-            "nfs-subdir-external-provisioner": "clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml",
-        }
         require(
             has_retirement_evidence
-            or app["source"] == special_sources.get(app["id"])
+            or app["source"] == EXPLICIT_APP_SOURCES.get(app["id"])
             or any(
                 app["source"].startswith(prefix)
                 for prefix in [
@@ -174,13 +177,14 @@ def validate(catalog, root=ROOT, live_names=()):
             )
         else:
             require(bool(app["monitorIds"]), "missing app coverage")
-        if app["id"] == "descheduler" and app["lifecycle"] == "suspended":
+        if app["id"] == "descheduler":
             # The chart values always default to suspended. The registration controls activation.
             overrides = re.findall(r'\bname\s*=\s*"([^"]+)"\s+value\s*=\s*"([^"]+)"', path.read_text())
             require(
                 app["source"] == "IaC/homelab/us-west-2/apps/descheduler/stack.hcl"
-                and overrides == [("kind", "CronJob"), ("suspend", "true")],
-                "Descheduler exclusion lacks a suspended CronJob override",
+                and app["lifecycle"] in {"active", "suspended"}
+                and overrides == [("kind", "CronJob"), ("suspend", "true" if app["lifecycle"] == "suspended" else "false")],
+                "Descheduler lifecycle differs from the registered CronJob override",
             )
         elif app["lifecycle"] in {"staged", "suspended"}:
             evidence = path.read_text()
@@ -191,6 +195,7 @@ def validate(catalog, root=ROOT, live_names=()):
             )
             require(bool(re.search(pattern, evidence)), "exclusion lacks disabled/zero/empty source evidence")
     source_ids = {p.parent.name for p in (root / "IaC/homelab/us-west-2/apps").glob("*/stack.hcl")}
+    source_ids.update(app_id for app_id, source in EXPLICIT_APP_SOURCES.items() if (root / source).is_file())
     baseline_path = root / "specs/20261116-210437-uptime-kuma/inventory-evidence.md"
     baseline = (
         set(re.findall(r"^\| ([a-z][a-z0-9-]+) \|", baseline_path.read_text(), re.M))
@@ -273,9 +278,11 @@ def validate(catalog, root=ROOT, live_names=()):
                     and s["maxAgeSeconds"] == 2 * s["periodSeconds"],
                     "freshness must equal two source periods",
                 )
-                cadence_path = root / s["cadenceSource"]
+                cadence_source = Path(s["cadenceSource"])
+                require(not cadence_source.is_absolute(), "unsafe cadence evidence")
+                cadence_path = (root / cadence_source).resolve()
                 require(
-                    cadence_path.is_file() and cadence_path.resolve().is_relative_to(root.resolve()),
+                    cadence_path.is_relative_to(root.resolve()) and cadence_path.is_file(),
                     "missing/unsafe cadence evidence",
                 )
                 if not m.get("workloads"):

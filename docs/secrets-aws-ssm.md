@@ -136,8 +136,9 @@ withholds CLI errors and does not validate SMTP authentication. Never pass the
 password as a workflow input or argument. After transfer, remove the temporary
 GitHub secret and advance the committed runtime ExternalSecret/Deployment
 revisions. Verify actual email receipt before accepting the new credential.
-See the [Mastodon runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/mastodon/README.md) for provider
-settings, activation, and rollback. This preparation is not live-secret proof.
+The [runtime template](../clusters/homelab/apps/mastodon/runtime-externalsecret.yaml)
+owns the SMTP settings. The [current Mastodon guide](../openwiki/workloads/inventory.md#mastodon)
+covers release and recovery. Verify delivery separately from secret transfer.
 
 ## OpenClaw Enterprise credential contract
 
@@ -215,16 +216,11 @@ the bootstrap files, CA Secret, auth key, gateway key, database roles and new
 agent state as one recovery set.
 
 The fixed model-credential writer consumes `OCE_MODEL_API_KEY` as a one-time
-`homelab-production` input. The protected Cilium route preflight uses a
-distinct credential, `OCE_TALOSCONFIG_B64`. The job verifies the Tailscale
-Kubernetes proxy and reviewed subnet route before decoding the Talos client
-to a private file and querying the inventoried node addresses with mTLS.
-
-Use the `talos-client` mode of
-[the credential helper](../scripts/platform-maintenance-credentials.sh)
-from a clean, current `main` checkout to renew this CI client. It issues a
-separate 30-day credential from a valid operator identity, tests direct
-Talos access and publishes only the new client to `homelab-production`.
+`homelab-production` input. For the protected Cilium route preflight, the operator
+issues a one-hour `os:reader` client to `CILIUM_TALOSCONFIG_B64` in
+`homelab-production` and removes it after the job. The runner checks its
+role and expiration before reading Talos routes over the verified subnet.
+See the [operator procedure](repo-rules.md#cilium-route-preflight).
 Human operators use their private client through the
 [LAN or approved subnet route](talos-control-plane-maintenance.md#operator-talos-access).
 
@@ -267,23 +263,35 @@ to the in-cluster gateway; none grants direct provider access. Do not read,
 copy or place any of these values in Git, workflow exports or application
 configuration.
 
+The [AgentBox pilot](agentbox-pilot.md#opencode-through-litellm) uses a native
+LiteLLM virtual key issued to the operator's sandbox. Its client copy lives
+in the private OpenCode home on the pilot claim. It has no SSM import or
+direct provider access. Block the key in LiteLLM to revoke it, including
+after a workspace restore. Reissue through the native API and replace the
+private file before testing the new caller.
+
 The operator `litellm-bedrock` Terragrunt unit generates
 `/homelab/litellm/bedrock-credentials` as a SecureString. External Secrets
 projects it to `ai/litellm-bedrock`. Only LiteLLM mounts the file, and its AWS
 identity can invoke the declared US Bedrock profiles and Oregon's DeepSeek V3.2.
 
+### LiteLLM native key and provider recovery
+
 LiteLLM's database-key migration adds generated
 `/homelab/litellm/postgres-{admin,app}-password` parameters.
 `ai/litellm-postgres-auth` supplies both only to PostgreSQL;
 `ai/litellm-postgres-client` exposes only the file-mounted app password to the
-gateway. Both use `OnChange`. The gateway imports existing caller values once
-into native database keys, atomically with `homelab-native-key-import-v1`.
-After import, SSM edits alone do not rotate keys; coordinate the database key
-and caller refresh. Restarts never recreate deleted keys or undo UI blocks.
-The provider row uses native encryption with the existing master key; preserve
-that key with the database and re-encrypt before any master-key rotation.
-Preserve initialized role passwords, the database and both import markers together
-during recovery. Live cutover acceptance remains separate from source checks.
+gateway. Both use `OnChange`. Separate durable markers track the original
+caller-key import, the Kagent import and the OpenRouter credential import.
+After import, coordinate caller refresh with database key rotation. The import
+markers preserve UI blocks, rotations and deletions across restarts.
+
+Restore the full database with all recorded import markers and matching
+initialized role passwords. The provider credential uses native encryption
+with the original master key. Preserve that key and re-encrypt before rotating
+it. On a historical snapshot, check which imports had already run before
+reconciling under a later revision. Verify the recovered caller allowlist,
+revoked keys and provider routing before restoring traffic.
 
 ## External Secrets AWS Auth Bootstrap
 
@@ -398,10 +406,15 @@ key also occupies an IAM key slot.
 | App | ExternalSecret | Target Secret | SSM parameters |
 | --- | --- | --- | --- |
 | Immich | `immich/immich-postgres-admin`, `immich/immich-postgres-app` | `admin-password`, `app-password` | `/homelab/immich/postgres-admin-password`, `/homelab/immich/postgres-app-password` (generated) |
+| Sure | `sure/sure-postgres-admin`, `sure/sure-rails` | `password`, `POSTGRES_PASSWORD`, `session-key` | `/homelab/sure/postgres-admin-password`, `/homelab/sure/postgres-app-password`, `/homelab/sure/secret-key-base` (generated) |
 | Uptime Kuma | `monitoring/uptime-kuma-admin` | `uptime-kuma-admin` / `admin-password` | `/homelab/uptime-kuma/admin-password` (generated) |
 | argocd | `argocd-oidc-sso` | `argocd-oidc-sso` | `/homelab/argocd/oidc/issuer`, `/homelab/argocd/oidc/client-id`, `/homelab/argocd/oidc/client-secret` |
 | argocd | `harbor-helm-repository` | `harbor-helm-repository` | `/homelab/harbor/mirror-robot-pull-password` |
-| argocd-image-updater | retired; no ExternalSecret consumer | none | `/homelab/argocd-image-updater/github-app/id`, `/homelab/argocd-image-updater/github-app/installation-id`, `/homelab/argocd-image-updater/github-app/private-key` state tombstones |
+| Signed homelab images | `argocd/harbor-homelab-pull` | `harbor-homelab-pull` / `.dockerconfigjson` | `/homelab/harbor/robot-pull-password` |
+| Argo CD Image Updater | `harbor-proxy-dockerhub-pull`, `harbor-proxy-ghcr-pull`, `harbor-proxy-quay-pull` | matching Docker config Secrets / `.dockerconfigjson` in `argocd` | `/homelab/harbor/proxy-dockerhub-pull-password`, `/homelab/harbor/proxy-ghcr-pull-password`, `/homelab/harbor/proxy-quay-pull-password` |
+| Harbor AgentBox bootstrap and signing | `harbor/harbor-secrets` | `harbor-secrets` / `agentbox-robot-pull-password`, `agentbox-robot-push-password`, `agentbox-dockerconfigjson` | `/homelab/harbor/agentbox-robot-pull-password`, `/homelab/harbor/agentbox-robot-push-password` (independently generated) |
+| AgentBox pilot developers | `agentbox-pilot-a/harbor-pull`, `agentbox-pilot-b/harbor-pull` | `harbor-pull` / `.dockerconfigjson` in each namespace | `/homelab/harbor/agentbox-robot-pull-password` (private `agentbox` project reader only) |
+| Retired Image Updater GitHub App lane | no ExternalSecret consumer | none | `/homelab/argocd-image-updater/github-app/id`, `/homelab/argocd-image-updater/github-app/installation-id`, `/homelab/argocd-image-updater/github-app/private-key` state tombstones |
 | affine | `affine-secrets` | `affine-secrets` | `/homelab/affine/postgres-password`, `/homelab/affine/redis-password`, `/homelab/affine/private-key` |
 | cert-manager | `cert-manager-cloudflare-api-token` | `cloudflare-api-token` | `/homelab/cert-manager/cloudflare-api-token` |
 | cordium | Retired cluster configuration reader | none | `/homelab/cordium/agent-auth-token` state tombstone |
@@ -433,6 +446,7 @@ key also occupies an IAM key slot.
 | langfuse | `langfuse-secrets` | `langfuse-secrets` | `/homelab/langfuse/*`, including app keys and S3 runtime credentials |
 | n8n-postgres | `n8n-postgres-auth`, `n8n-postgres-client` | `n8n-postgres-auth`, `n8n-postgres-client` | `/homelab/n8n/postgres-admin-password`, `/homelab/n8n/postgres-app-password` |
 | openclaw | `openclaw-secrets` | `openclaw-secrets` | `/homelab/openclaw/app-secret`, `/homelab/openclaw/litellm-app-token`, `/homelab/openclaw/discord-bot-token`, `/homelab/openclaw/grafana/username`, `/homelab/openclaw/grafana/password` |
+| kagent PR publisher (automation) | `kagent-pr-publisher` | Mounted files | `/homelab/kagent-pr-resolver/github-app/issuer-id`, `/homelab/kagent-pr-resolver/github-app/private-key` |
 | kagent | `kagent-litellm`, `kagent-postgres` | Same as ExternalSecrets | `/homelab/kagent/litellm-token`, `/homelab/kagent/postgres-password` |
 | n8n | `n8n-secrets` | `n8n-secrets` | `/homelab/n8n/encryption-key`, `/homelab/n8n/litellm-token`, plus `n8n-postgres-client` from `n8n-postgres` |
 | policy-bot | `policy-bot-config` | `policy-bot-config` | `/homelab/policy-bot/github-app/integration-id`, `/homelab/policy-bot/github-app/webhook-secret`, `/homelab/policy-bot/github-app/private-key`, `/homelab/policy-bot/oauth/client-id`, `/homelab/policy-bot/oauth/client-secret`, `/homelab/policy-bot/sessions-key` |
@@ -762,7 +776,7 @@ is now declared unsuspended in [full dry-run mode](../clusters/homelab/apps/reno
 the legacy Action remains the only writer until cutover. Rotation requires a
 reviewed reintroduction of the same limited role, a later ExternalSecret
 refresh, and a Job using the same App identity before retiring the grant again.
-See the [Renovate runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/renovate/README.md).
+See the [Renovate runbook](renovate.md).
 
 The temporary acceptance observer uses a separate, read-only GitHub App. Its
 two Standard SecureString placeholders must first be created by a reviewed
@@ -897,12 +911,13 @@ The existing External Secrets reader selects those exact names. The ECR reader
 can obtain a registry token and pull only from the private Core repository.
 The GitOps cutover uses External Secrets to refresh the 12-hour ECR token in a
 namespace-local image pull Secret. Core only uses that Secret for kubelet
-pulls. See the [independent publication path](harbor-image-mirroring.md#independent-private-core-publication).
+pulls. See the [historical ECR cold-pull recovery](harbor-image-mirroring.md#verify-a-historical-ecr-cold-core-pull).
 
-`/homelab/harbor/proxy-dockerhub-pull-password` declares a dedicated generated
-password for the Docker Hub proxy cache's pull-only robot. Apply the shared SSM
-plan before adding its ExternalSecret and Harbor project-scoped robot. The
-parameter is independent of the mirror and private-image credentials.
+The Docker Hub, GHCR and Quay proxy readers use separate generated SSM
+parameters. Harbor's ExternalSecret projects them into its bootstrap Secret;
+the PostSync bootstrap maintains a pull-only robot scoped to each private proxy
+project. These same approved parameters feed the Image Updater's distinct
+controller-namespace pull Secrets below.
 
 The generated `/homelab/harbor/` contract owns administrator, encryption,
 internal-service, PostgreSQL and project-robot passwords. External Secrets
@@ -919,6 +934,41 @@ Harbor robot, grant a workload registry access, or change a node; wait for the
 Harbor PostSync bootstrap and the separately reviewed Talos path. See the
 [reader prerequisite](harbor-image-mirroring.md#mirror-reader-prerequisite) and
 [Harbor contract](../openwiki/operations/harbor-oci.md).
+
+The three private proxy projects have distinct generated
+`/homelab/harbor/proxy-dockerhub-pull-password`,
+`/homelab/harbor/proxy-ghcr-pull-password`, and
+`/homelab/harbor/proxy-quay-pull-password` parameters. Apply and verify all
+three parameters before merging the Harbor ExternalSecret and bootstrap changes.
+After External Secrets refreshes `harbor-secrets`, the Harbor PostSync bootstrap
+reconciles the project-scoped pull robots.
+The Homepage pilot reads only the GHCR parameter through the
+`monitoring/homepage-harbor-pull` ExternalSecret. Its Docker configuration
+uses the Harbor GHCR project path as the auth key.
+
+The curl canary uses the same project-scoped Docker Hub reader through
+`automation/harbor-proxy-dockerhub-pull`. The [existing SSM allowlist](../policy/kubernetes.rego)
+matches the namespace, ExternalSecret name, target name, Docker config type
+and exact parameter. This leaves other readers in `automation` denied.
+Rotate the controller and kubelet Secrets together and verify an authenticated
+pull from a worker without the candidate digest before enrollment.
+
+For signed homelab images, the [controller reader](../clusters/homelab/apps/argocd-image-updater/homelab-reader.yaml)
+uses the existing homelab pull-only robot. Its Docker config matches the
+homelab project path. On rotation advance the generated Secret revision
+annotation with the other readers of that parameter. Verify ExternalSecret
+readiness and an authenticated reconciliation. The [public verification
+key](repo-rules.md#harbor-image-verification-key) is separate from SSM.
+
+The Image Updater uses one `argocd`-namespace ExternalSecret per proxy project,
+targeting `harbor-proxy-dockerhub-pull`, `harbor-proxy-ghcr-pull`, and
+`harbor-proxy-quay-pull`. Each produces a Docker config Secret containing only
+that project's pull-only Harbor robot. The controller's pinned chart grants its
+service account Secret reads through a namespaced Role; these credentials are
+not mounted into workload Pods. The separate `monitoring/homepage-harbor-pull`
+Secret remains for kubelet image pulls by Homepage. OnChange rotation requires
+advancing each ExternalSecret's generated-secret revision annotation after the
+SSM parameter changes.
 
 The protected native Chainguard receipt workflow has an inline AWS session
 policy for only `/homelab/harbor/robot-pull-password` and
@@ -943,14 +993,15 @@ alone does not refresh `harbor-secrets`, create the Harbor robot, or start a
 receipt workflow.
 
 The active Harbor Kustomization renders `harbor/harbor-pull`, a Docker-config
-Secret from the existing `/homelab/harbor/robot-pull-password` parameter. The
-vulnerability exporter references it only for kubelet pulls; the credential is
-not mounted in app containers. The held
+Secret from the existing `/homelab/harbor/robot-pull-password` parameter. The held
 [private-core candidate](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/private-core-candidate/README.md)
-uses the same ready prerequisite. It adds no SSM parameter, IAM permission or
-rotation. Native-image activation still waits for reviewed publication, scans,
-recovery clearance and ExternalSecret readiness. `OnChange` refresh requires a
-declared annotation revision after rotation.
+uses it as a prerequisite. Native-image activation waits for reviewed
+publication, scans, recovery clearance and ExternalSecret readiness.
+`OnChange` refresh requires a declared annotation revision after rotation.
+
+The vulnerability exporter's tokenless ServiceAccount uses
+`harbor/harbor-proxy-dockerhub-pull` for kubelet pulls. The shared ExternalSecret
+uses the existing `/homelab/harbor/proxy-dockerhub-pull-password` parameter.
 
 ## Uptime Kuma owner credential
 

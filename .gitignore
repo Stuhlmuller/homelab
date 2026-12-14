@@ -200,3 +200,6 @@ IaC/homelab/**/terragrunt.values *.hcl
 /scripts/ci/image-automation-alert-test.py
 /scripts/ci/image-automation-promote.py
 /scripts/ci/image-automation-promote-test.py
+
+# Retired Harbor Core Actions-only ECR bootstrap publisher.
+/builds/harbor-core/publish-bootstrap.sh

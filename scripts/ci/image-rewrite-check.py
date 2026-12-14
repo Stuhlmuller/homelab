@@ -7,7 +7,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
 POLICY = ROOT / "clusters/homelab/platform/image-policy"
-spec = importlib.util.spec_from_file_location("image_rewrite", POLICY / "image-rewrite.py")
+spec = importlib.util.spec_from_file_location("image_rewrite", ROOT / "projects/image-rewrite/image-rewrite.py")
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 

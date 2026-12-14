@@ -5,10 +5,13 @@ resources:
 - local-storage.yaml
 - config-pvc.yaml
 - backup-pvc.yaml
+- backup-serviceaccounts.yaml
 - backup-cronjob.yaml
 - backup-job.yaml
 - networkpolicy.yaml
-- reconcile-job.yaml
+# Restore reconcile-job.yaml when the Cleanuparr HTTP endpoint is running again.
+components:
+- ../../components/exclusive-batch
 configMapGenerator:
 - name: cleanuparr-bootstrap
   files:

@@ -14,7 +14,7 @@ class Timeout(unittest.TestCase):
     def test_ci_override_and_local_preservation(self):
         with tempfile.TemporaryDirectory(prefix="static-timeout-") as folder:
             root = Path(folder)
-            for name in ("scripts/ci", "IaC/homelab/us-west-2/operator/github-actions-role-policy",
+            for name in ("scripts/ci", "projects/codex-cloud-signer", "IaC/homelab/us-west-2/operator/github-actions-role-policy",
                          "IaC/homelab/us-west-2/operator/tailscale-access",
                          "IaC/terragrunt-catalog/modules/aws-github-actions-role-policy",
                          "IaC/terragrunt-catalog/units/live/aws-ssm-parameters", "bin"):
@@ -57,7 +57,6 @@ class Timeout(unittest.TestCase):
                          "renovate-acceptance-ledger-cleanup-test.py",
                          "tailnet-dns-test.py",
                          "public-tunnel-connector-test.py",
-                         "codex-cloud-signer-test.py",
                          "codex-cloud-signer-manifest-test.py",
                          "openclaw-enterprise-foundation-test.py",
                          "openclaw-enterprise-postgres-test.py",
@@ -84,6 +83,7 @@ class Timeout(unittest.TestCase):
                          "envoy-gateway-registration-test.py",
                          "network-policy-registration-test.py"):
                 (root / "scripts/ci" / name).write_text("")
+            (root / "projects/codex-cloud-signer/codex-cloud-signer-test.py").touch()
             (root / "scripts/ci/terragrunt-filter-base.sh").write_text(
                 "terragrunt_generate_stack() { :; }\n")
             recorded = root / "timeout"

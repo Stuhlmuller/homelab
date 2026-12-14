@@ -107,7 +107,7 @@ sources:
   - id: openwiki-source-b4d9581a96236cc288a1836f
     resource: repo://scripts/talos-harbor-mirrors.py
   - id: openwiki-source-a44b67b396abfe9ddff04314
-    resource: repo://specs/004-run-renovate-in-cluster/tasks.md
+    resource: repo://docs/exec-plans/active/renovate-in-cluster.md
   - id: openwiki-source-111e7fc5206f50a28e4daf9c
     resource: repo://specs/005-retire-public-app-dns/contracts/cutover.md
 generated: { by: "codex", at: "2026-10-30T00:29:31.345Z" }
@@ -161,7 +161,7 @@ recovery archive retention.
 
 ## Tailscale provider foundation
 
-The operator-only [Tailscale access module](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/IaC/terragrunt-catalog/modules/tailscale-access/README.md)
+The operator-only [Tailscale access module](../../IaC/terragrunt-catalog/modules/tailscale-access/main.tf)
 owns policy, DNS, settings, contacts, and scoped CI identities and auth keys
 through provider 0.29.2. Review the complete policy so an apply preserves
 unrelated access. Funnel permission is limited to `tag:homelab-funnel`.
@@ -216,37 +216,13 @@ records that procedure and its preservation of public apex, mail and DNS-01.
   retains only exact KMS-key permissions and is updated after the managed
   policies are attached.
 
-The [Renovate runner](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/renovate/README.md)
-reuses its existing GitHub App. IaC declared two SecureString placeholders for
-the App issuer and private key. The [2026-10-19 transfer receipt](../../docs/operator-infrastructure.md#renovate-app-credential-transfer-and-role-retirement)
-records both parameters at version 2 and a later `Ready=True` refresh of the
-`automation/renovate` ExternalSecret. It projects both credentials as files
-every five minutes. Current IAM source removes the temporary exact-scope
-companion writer role. After [#1390](https://github.com/Stuhlmuller/homelab/pull/1390)
-merged, the operator applied the private, un-targeted saved plan with only the
-role and inline-policy deletions. A read-only IAM lookup returned
-`NoSuchEntity`, and a fresh full-unit plan had no changes. The CronJob is now
-scheduled hourly in UTC and remains in full dry-run mode. Its earlier
-19:00 and 20:00 UTC Jobs each finished all eight eligible repositories and
-logged the same public release cache-key hit on separate Pods. After the
-protected companion canary published `v0.0.2` at 20:20 UTC, the 21:00 scheduled
-dry run hit that key and selected the new public canary branch proposal. The
-durable aggregate receipt closes T022. Cache-fault recovery, full parity, and
-writer cutover remain open. The legacy GitHub Action remains the only writer. The App
-lacks repository Administration read, a recorded migration exception whose
-first write-enabled outcome still needs policy review.
-The local-cache initializer runs as root only to set mount-root ownership and
-mode. It mounts the cache and its non-secret script, never the App Secret or a
-Kubernetes token; the Renovate process remains UID 12021. Both containers share
-Pod networking. See the [cache contract](storage-and-state.md#renovate-cache).
-After dry-run parity and removal of the entire legacy workflow, a guarded
-companion script retires the repository Actions private key only after checking
-the SSM versions, later ExternalSecret projection, absence of same-name
-organization or environment secrets, and drained old runs. Cluster writes then
-require a separate reviewed GitOps change. Rollback first suspends and drains
-cluster Jobs; the guarded companion restore script can restore the repository
-Actions key from SSM before a reviewed PR restores the old workflow. This
-writer cutover has not occurred.
+Renovate reuses its existing GitHub App. External Secrets projects the two
+SSM SecureStrings as files every five minutes. The initial transfer's temporary
+exact-scope OIDC role was retired after verification. Use the [credential
+procedure](../../docs/operator-infrastructure.md#renovate-app-credential-transfer-and-role-retirement)
+for rotation and the [Renovate runbook](../../docs/renovate.md) for current
+recovery steps. The [migration plan](../../docs/exec-plans/active/renovate-in-cluster.md)
+records the App permission exception, transfer evidence and writer cutover.
 
 The dormant [hosted Renovate relay](../../clusters/homelab/apps/traefik/renovate-registry-candidate/README.md)
 proposes separate Tailnet Lock-signed enrollment for an ephemeral hosted
@@ -320,12 +296,23 @@ gate remains disabled; these permissions are source intent, not live access.
 
 ## Identity Notes
 
+- Deluge uses separate tokenless ServiceAccounts without RBAC bindings for the
+  configuration backup, restore verification, and downloads directory setup.
+  [ServiceAccounts](../../clusters/homelab/apps/deluge/serviceaccounts.yaml).
+- Radarr and Sonarr each give their configuration backup and directory hook
+  separate ServiceAccounts with token automount disabled and no RBAC bindings.
+  [Storage and recovery details](../../docs/storage-nfs.md#radarr-and-sonarr-configuration-recovery).
+- Media PostgreSQL backup and restore verification use separate ServiceAccounts
+  with token automount disabled on the accounts and Pods and no RBAC bindings.
+  [Scheduled recovery isolation](../../docs/storage-nfs.md#media-postgresql-restore-isolation).
 - Fleet uses five generated `/homelab/fleet/` SSM values: database user/root
   passwords, Redis password, a stable 32-byte server encryption key and initial
   administrator password. Namespace `fleet` has a scoped store/policy contract.
   Separate mounted Secrets keep the root password out of Fleet and the admin
-  password exclusively in its one-time bootstrap Job. The initial account uses
-  `rodman@stuhlmuller.net`; subsequent syncs preserve user changes. APNs and
+  password in the [manual setup Job](../../clusters/homelab/apps/fleet/bootstrap-job.yaml).
+  Follow the [operator procedure](../../docs/repo-rules.md#fleet-first-administrator)
+  with the current [setup code](../../clusters/homelab/apps/fleet/bootstrap.py).
+  Routine syncs run the backup hook without invoking account setup. APNs and
   platform signing identities still require their provider setup. Preserve them
   with the database and server key. See the [Fleet runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/fleet/README.md).
   The repository-owned `scripts/fleet-download-apple-csr.py` prepares Apple's
@@ -368,12 +355,21 @@ gate remains disabled; these permissions are source intent, not live access.
   `/homelab/harbor/mirror-robot-pull-password` to authenticate OCI Helm pulls
   from `harbor.stinkyboi.com/mirror/helm`. Keep it Ready before switching chart
   sources; `OnChange` rotation requires a reviewed manifest change.
-- Argo CD Image Updater is restored as a paused, zero-replica chart. The
+- [Argo CD Image Updater](../../docs/argocd-image-updater.md) runs one replica
+  with native Argo CD write-back. The
   proposer/promoter GitHub App credential lane remains unprovisioned; no private
   key is committed and no runtime Secret is enabled. When provisioned, proposer
   access is limited to the proposal branch and promoter access is limited to the
   reviewed production workflow. Existing tombstone SSM paths remain separate
-  until the fresh identities and reader grants are reviewed. See
+  until the fresh identities and reader grants are reviewed. Private Harbor
+  proxy lookup derives the project-matched Secret name in `argocd` for the
+  three exact proxy projects. The fourth reader, `harbor-homelab-pull`,
+  uses the existing pull-only account for the homelab project. Signed
+  enrollment also requires the [public verifier](../../docs/repo-rules.md#harbor-image-verification-key).
+  The pinned chart grants the controller
+  service account Secret reads through a namespace-scoped Role. These
+  controller credentials do not enroll workloads or replace a workload's own
+  pull Secret. See
   [Image Automation](../runbooks/image-automation.md) and
   [AWS SSM Secret References](../runbooks/secrets-aws-ssm.md).
 - Grafana Microsoft Entra SSO is managed through
@@ -548,11 +544,10 @@ gate remains disabled; these permissions are source intent, not live access.
   These transports and the standalone upgrade workflow are retired. The old
   role-specific upgrade configs remain in historical script paths.
 
-  The current Cilium route preflight uses the production Tailscale identity
-  for Kubernetes and uses `OCE_TALOSCONFIG_B64` for read-only Talos queries
-  over the verified subnet route. The `talos-client` mode of
-  [the credential helper](../../scripts/platform-maintenance-credentials.sh)
-  issues a separate 30-day client and publishes it to `homelab-production`.
+  The Cilium route preflight uses the production Tailscale identity for
+  Kubernetes and a locally issued, one-hour Talos `os:reader` client over
+  the verified subnet route. The operator provisions and removes
+  `CILIUM_TALOSCONFIG_B64` for each [protected run](../../docs/repo-rules.md#cilium-route-preflight).
   Operator access remains in the [Talos runbook](../../docs/talos-control-plane-maintenance.md#operator-talos-access).
   The dormant firewall cleanup lane keeps capture, approval, attempt, and
   completion evidence in the private versioned maintenance bucket. The owner
@@ -624,27 +619,24 @@ gate remains disabled; these permissions are source intent, not live access.
   refresh. This additional grant has no IAM write, tag, wildcard, or other-user
   permission. Future Langfuse IAM lifecycle or credential-rotation changes
   remain operator-owned through the same saved-plan path.
-- LiteLLM caller keys are generated separately for NOFX, Multica and n8n at
-  dedicated SSM paths. The prepared database-key migration adds separate
-  `/homelab/litellm/postgres-{admin,app}-password` parameters: admin is database
-  only; the client Secret exposes just the nonsuperuser database-owner password.
-  The native cutover imports existing caller values once in a locked database
-  transaction, with a durable `homelab-native-key-import-v1` marker. Native
-  authentication replaces the file-only bypass; startup does not recreate
-  deleted keys or undo UI blocks. Subsequent rotation must coordinate the
-  database value and the caller's SSM refresh. Live UI/revocation acceptance
-  remains pending until deployed and exercised.
-  Existing caller paths remain
-  `/homelab/<app>/litellm-token`; OpenClaw uses
-  `/homelab/openclaw/litellm-app-token`. The prior OpenClaw `litellm-token`
-  remains a retired master-key alias with no workload consumer. LiteLLM alone
-  receives the existing `/homelab/litellm/openai-api-key` provider credential
-  and Langfuse project keys. Its pre-auth guard prevents callers from choosing
-  a provider, collector, or identity. See [AI observability](ai-observability.md) for acceptance
-  evidence and accounting scope. External OpenRouter key injection uses
-  `.github/workflows/litellm-provider-credential.yml`: a temporary production
-  GitHub secret, scoped AWS OIDC write, then a separate GitOps `OnChange`
-  revision bump. See the [SSM runbook](../../docs/secrets-aws-ssm.md#ai-gateway-contract).
+- LiteLLM's dedicated PostgreSQL database uses separate generated admin and
+  app passwords. The client Secret exposes only the nonsuperuser database-owner
+  password. Initial caller values are imported into the native key database.
+  Each import commits its own marker, so later starts preserve UI revocations,
+  blocks and rotations. Coordinate native key rotation with the caller's SSM
+  refresh. Existing caller paths use `/homelab/<app>/litellm-token`; the retained
+  OpenClaw native caller key uses `/homelab/openclaw/litellm-app-token`. Its
+  earlier `litellm-token` master-key alias has no workload consumer.
+  LiteLLM alone receives the OpenRouter bootstrap credential and Langfuse
+  project keys. The [SSM workflow](../../docs/secrets-aws-ssm.md#ai-gateway-contract)
+  refreshes the bootstrap slot through scoped AWS OIDC and a separate GitOps
+  `OnChange` update. Once the provider import marker exists, the active key is
+  the encrypted native credential. Rotate it through LiteLLM's UI or API and
+  preserve the [database and matching secrets](../../docs/secrets-aws-ssm.md#litellm-native-key-and-provider-recovery)
+  for recovery. See [AI observability](ai-observability.md) for attribution.
+- The [AgentBox operator key](../../docs/agentbox-pilot.md#opencode-through-litellm)
+  is a revocable LiteLLM virtual key for free chat. The client file lives
+  in the pilot account's private home. Revoke the key before claim reuse.
 - LiteLLM's Bedrock IAM identity can invoke only the declared US profiles
   and Oregon's DeepSeek V3.2 foundation model.
   The operator Terragrunt unit writes its AWS credentials to
@@ -664,6 +656,10 @@ gate remains disabled; these permissions are source intent, not live access.
   key, preshared key, and first IPv4 interface address, while Gluetun's native
   AirVPN provider selects the server. The profile's endpoint and server key are
   not used, avoiding custom-provider DNS resolution during sidecar recovery.
+- The kagent PR publisher uses a separate GitHub App installed only on homelab.
+  Its two SSM slots belong to the publisher in `automation`. Register and
+  verify the App with the [operator helper](../../scripts/github-app-bootstrap.py)
+  using `--app kagent-pr-resolver`. The App requests Contents write and Pull requests read.
 - kagent reads a dedicated LiteLLM caller key and PostgreSQL password from
   ExternalSecrets in `kagent`. The controller reads its database URL from a
   mounted Secret file. See the [kagent runbook](../../docs/kagent.md).
@@ -708,7 +704,9 @@ gate remains disabled; these permissions are source intent, not live access.
   `https://policy-bot-hook.tail67beb.ts.net/api/github/hook` through the guarded
   callback helper after Funnel routing and negative-path preflights pass;
   require a fresh signed delivery before retiring the legacy route. Keep the webhook secret in
-  `/homelab/policy-bot/github-app/webhook-secret`.
+  `/homelab/policy-bot/github-app/webhook-secret`. The workload uses a
+  dedicated tokenless ServiceAccount, STRICT ambient mTLS, and allows only the
+  Istio ingress gateway and Traefik identities on TCP 8080.
 
 ## Source Files
 
@@ -731,7 +729,11 @@ NOFX serves its existing HTTPS host through private Traefik and owns its own
 sign-in. The [former native reconciliation runbook](../../docs/octelium-nofx-reconciliation.md)
 records the old `nofx.default` Octelium policy change. Use the
 [current application route](../../clusters/homelab/apps/traefik/route-config/routes.yaml)
-and GitOps for routine reconciliation.
+and GitOps for routine reconciliation. The backend retains the tokenless `nofx`
+ServiceAccount; the frontend uses a separate tokenless `nofx-frontend` identity.
+Strict ambient mTLS covers both workloads. Istio allows only the frontend
+identity to backend port 8080, ingressgateway/Traefik to frontend port 80, and
+Uptime Kuma to those same respective ports.
 
 ## Fleet Free identity boundaries
 
@@ -878,6 +880,17 @@ registry-auth candidate; workloads do not receive either credential. Bootstrap
 and Harbor recovery use the reviewed upstream transport rollback; see [the image
 mirror runbook](../../docs/harbor-image-mirroring.md).
 
+The Harbor bootstrap takes distinct generated passwords for the Docker Hub,
+GHCR and Quay proxy reader robots. The Image Updater has a Docker config Secret
+in `argocd` for each project and uses its namespaced Role to read those
+credentials. Homepage separately uses only the GHCR project's password through
+its `monitoring/homepage-harbor-pull` ExternalSecret; Kubernetes uses that
+namespace-local Secret for the Pod image pull. The curl canary has a separate
+`automation/harbor-proxy-dockerhub-pull` kubelet reader. The
+[SSM allowlist](../../policy/kubernetes.rego) binds this access to the exact
+ExternalSecret, target name, Docker config type and Docker Hub proxy key. See
+[Harbor generated credentials](../../docs/secrets-aws-ssm.md).
+
 The reviewed Stage A saved plan created and metadata-verified the generated
 `/homelab/harbor/mirror-robot-pull-password` without reading its value. The
 Stage B desired-state consumer advances `harbor-secrets`' `OnChange` annotation
@@ -902,13 +915,16 @@ execution intentionally do not use reader auth. This rollout gate does not make
 the `mirror` project private.
 
 The active Harbor Kustomization stages `harbor/harbor-pull` from the existing
-`/homelab/harbor/robot-pull-password`. The vulnerability exporter references
-it only for kubelet image pulls, without an app-container mount. The held
+`/homelab/harbor/robot-pull-password`. The held
 [private-core candidate](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/private-core-candidate/README.md)
-uses the same prerequisite. That pull-secret path adds no SSM parameter or IAM grant.
+uses that Secret as a prerequisite.
 Native-image activation waits for publication/scans, recovery clearance and
 ExternalSecret readiness. An `OnChange` annotation advance is required after
 credential rotation; upstream cold recovery remains.
+
+The [vulnerability exporter](../../clusters/homelab/apps/harbor/vulnerability-exporter.yaml)
+uses a dedicated tokenless ServiceAccount with the namespace-local
+`harbor/harbor-proxy-dockerhub-pull` kubelet reader.
 
 The native receipt scan robot separately needs
 `/homelab/harbor/robot-scan-password` and its exact-ARN reader grant. The
@@ -926,6 +942,23 @@ No AWS signing resource or public transparency log is used. Namespace Pod
 creators and cluster administrators can access the key: keep those permissions
 restricted, back up etcd to encrypted off-node storage, and retain trusted public
 keys independently. See [Harbor Private OCI Registry](../operations/harbor-oci.md) for rollout acceptance.
+
+## AgentBox registry credential prerequisite
+
+The [shared SSM declarations](../../IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl)
+generate `/homelab/harbor/agentbox-robot-pull-password` and
+`/homelab/harbor/agentbox-robot-push-password` independently. Their intended
+Harbor robots are restricted to the private `agentbox` project: the reader
+pulls images; the publisher provides registry access for publication and
+signing. Neither identity grants access to other Harbor projects.
+
+The [consumer contract](../../docs/secrets-aws-ssm.md) reserves both credentials
+for Harbor bootstrap/signing, while `agentbox-pilot-a/harbor-pull` and
+`agentbox-pilot-b/harbor-pull` receive only the reader Docker configuration.
+Developers must not receive the publisher credential. These declarations are
+prerequisites; parameter creation alone does not establish robot policies or
+namespace access. Follow the separate
+[apply, bootstrap and pilot stages](../operations/harbor-oci.md#agentbox-credential-rollout).
 
 ## Independent application recovery credentials
 
@@ -957,7 +990,8 @@ mounts the generated administrator password; repeat bootstrap preserves the
 existing account. `OnChange` and subPath consumers need declared secret/runtime
 revisions after rotation. Preserve stable keys with the database. Source
 registration and credential storage do not prove deployment, owner login or
-email delivery; see the [workload runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/mastodon/README.md).
+email delivery. See the [current application guidance](../workloads/inventory.md#mastodon)
+and the [SMTP transfer procedure](../../docs/secrets-aws-ssm.md#mastodon-secret-contract).
 
 ## Uptime Kuma identities
 
@@ -985,3 +1019,11 @@ parameters. External Secrets projects separate files for the PostgreSQL
 administrator and the database owner. The web server mounts only the database
 owner credential. The administrator credential is scoped to PostgreSQL
 initialization and the logical backup job.
+
+## Sure
+
+[Sure](../../clusters/homelab/apps/sure/README.md) uses generated SSM credentials
+for the Rails encryption key and for dedicated database owner and administrator
+roles. External Secrets can read only the declared names for the Sure namespace.
+The database administrator credential is mounted for PostgreSQL initialization
+and logical backups. Rails and Sidekiq read their mounted credentials at startup.
