@@ -403,7 +403,7 @@ coverage and identifies retained recovery data for retired workloads.
 
 | App | Data classes | StorageClass | Backup expectation | Restore expectation | Rollback data behavior |
 | --- | --- | --- | --- | --- | --- |
-| prometheus | metrics | `nfs-default` | NFS backup or metrics retention acceptance | Restore PVC or accept documented metrics loss | Preserve PVC unless explicitly deleting metrics |
+| Prometheus | TSDB blocks, WAL and head data | Existing `nfs-default` claim; [upstream excludes NFS for TSDB storage](https://prometheus.io/docs/prometheus/latest/storage/#operational-aspects) | Independently stored native snapshot with head data or a complete fenced copy | Restore into isolated storage and verify replay where applicable, historical queries, recent samples, and overlapping monitoring before cutover | Preserve all existing metrics, the original PVC, and the verified checkpoint through migration and rollback |
 | grafana | dashboards, config | `nfs-default` | NFS backup plus repo-owned dashboard and alerting config in `clusters/homelab/apps/grafana` | Restore PVC and re-sync Grafana desired state | Preserve PVC |
 | affine | PostgreSQL/pgvector database, uploaded blobs, instance config; ephemeral Redis cache/jobs | `nfs-default` for durable state; node-local `emptyDir` for Redis; former Redis AOF claim retained but unmounted | Coordinated NFS backup plus `pg_dump` before upgrades; Redis is excluded | Restore PostgreSQL and blob/config claims from one recovery point; Redis rebuilds empty and queued work may be lost | Preserve durable claims and the ECDSA signing key; preserve the inactive former Redis AOF claim during the tuning rollback window |
 | deluge | active config on `deluge-config-local`, retained NFS config/archive claim, shared downloads on `media-downloads` backed by `/media` | static local config PV plus retained `nfs-default` and static `/media` PV | Nightly verified config archive to NFS with 14-day retention plus `/media/downloads` backup | Stop Deluge, restore one validated config archive into the local claim through a reviewed Job, then verify `/media/downloads` before app sync | Preserve the local PV, retained NFS claim, and `/media/downloads` |
@@ -422,6 +422,14 @@ coverage and identifies retained recovery data for retired workloads.
 | n8n | instance config, encryption-key settings, and file-backed runtime data | `nfs-default` | NFS backup plus workflow export when available | Restore n8n PVC and n8n-postgres before app sync | Snapshot first, preserve PVC |
 
 <!-- markdownlint-enable MD013 -->
+
+Prometheus still runs on its retained NFS claim with 15-day retention and no
+remote write. An independent backup and restore remain unverified. Preserve
+retention and keep the existing Prometheus collecting and evaluating until
+replacement monitoring is verified. Confirm uninterrupted collection and
+alert evaluation through the handoff. Keep the original data through
+[the storage move (#867)](https://github.com/Stuhlmuller/homelab/issues/867)
+and the [capacity rollout (#2467)](https://github.com/Stuhlmuller/homelab/issues/2467).
 
 ## Validation Notes
 
