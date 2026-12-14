@@ -375,6 +375,13 @@ name in the `media` namespace. If kubelet reports a missing script ConfigMap,
 the restore container has not started. Check the rendered volume reference
 before diagnosing the backup or QNAP mount.
 
+The [future writer claim](../../clusters/homelab/apps/media-postgres/qnap-writer-nfs41-storage.yaml)
+uses a separate retained NFSv4.1 directory. Both the application and recovery
+overlays leave it unmounted. The active writer stays on `acer` until a fresh
+isolated restore, NAS capacity and durability checks, client and writer fencing,
+data verification and rollback tests pass. Preserve the local volume for
+rollback after the cutover.
+
 Keep the backup claim mounted read-only during rehearsal. Verify startup and
 logical restore as UID/GID 65534 on the isolated NFSv4.1 claim, then measure write and
 checkpoint latency under representative traffic before fencing the active

@@ -11,6 +11,7 @@ resources:
   - networkpolicy.yaml
   - qnap-storage.yaml
   - qnap-restore-nfs41-storage.yaml
+  - qnap-writer-nfs41-storage.yaml
   - restore-verification-cronjob.yaml
   - service.yaml
   - statefulset.yaml
