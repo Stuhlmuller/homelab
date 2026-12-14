@@ -1070,7 +1070,7 @@ The Core publisher now runs after protected `main` pushes to relevant source
 paths. It verifies the exact current-main commit, builds and tests the source,
 checks signer compatibility, audits the exact image for zero matches, then
 uses OIDC to publish, pull, sign, and verify the private Harbor reference. The
-`homelab-production` environment approval remains required. This publication
+job uses the `homelab-production` environment restricted to `main`. This publication
 does not deploy Core or alter the image reference used by the running workload.
 
 The ECR repository and runtime reader remain for manual bootstrap and disaster

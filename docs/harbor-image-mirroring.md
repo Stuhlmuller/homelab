@@ -903,13 +903,13 @@ to start on an amd64 worker after a cache loss or a worker outage.
 The `harbor-core-images.yml` workflow publishes the reviewed Core image to
 Harbor after protected pushes to `main` that touch the workflow, Core source,
 signer configuration, or publication checks. It does not deploy Core or alter
-its current image reference. The `homelab-production` environment retains its
-approval gate.
+its current image reference. The `homelab-production` environment is restricted
+to `main`. Verify the branch rule before release.
 
 Before AWS credentials are configured, the workflow verifies that the event
 is the exact current `main` revision, builds and tests the source, checks the
 pinned signer, runs publication regression tests, and audits the exact built
-runtime with zero-match policy. The approved job then uses OIDC, joins the
+runtime with zero-match policy. The job then uses OIDC, joins the
 private network, publishes to the fixed Harbor Core repository, authenticates
 a full pull, and signs and verifies the digest.
 

@@ -2264,7 +2264,7 @@ Grype report before registry credentials; ordinary audit fixtures continue to
 retain unresolved findings for review.
 No publication workflow has been dispatched as part of these source tests.
 The Harbor Core publisher runs on protected `main` pushes touching its source
-paths. The `homelab-production` environment retains its approval gate. It runs
+paths. The `homelab-production` environment allows only `main`. The job runs
 the pinned public Chainguard signer fixture before AWS credential configuration,
 and `validate` runs the same fixture. The fixture imports a disposable P-256 key,
 requires the emitted public key to equal OpenSSL's output, and checks the signing
