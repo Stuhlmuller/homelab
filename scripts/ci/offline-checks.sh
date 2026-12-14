@@ -258,6 +258,67 @@ kubectl kustomize clusters/homelab/apps/deluge |
     ($policy.policyTypes | sort) == ["Egress", "Ingress"] and
     ($policy | (has("egress") or has("ingress")) | not)
   ' >/dev/null
+echo "::group::Paused BusyBox canary and staged isolation"
+busybox_canary=clusters/homelab/apps/image-updater-busybox-canary
+terragrunt --working-dir IaC/homelab/us-west-2/apps/image-updater-busybox-canary/argocd \
+  render --json --write=false |
+  jq -e --arg source "$busybox_canary" '
+    .inputs.image_update.paused == true and
+    (.inputs.manifest.spec.sources | map(.path)) == [$source]
+  ' >/dev/null
+kubectl kustomize "$busybox_canary" |
+  yq ea -o=json -I=0 '[.]' - |
+  jq -e '
+    length == 1 and
+    (.[0] |
+      .kind == "Deployment" and
+      .metadata.name == "image-updater-busybox-canary" and
+      .metadata.namespace == "automation" and
+      .spec.replicas == 0 and
+      .spec.template.metadata.labels["istio.io/dataplane-mode"] == null and
+      .spec.template.spec.serviceAccountName == null and
+      .spec.template.spec.automountServiceAccountToken == false and
+      .spec.template.spec.imagePullSecrets == null and
+      .spec.template.spec.containers[0].image == "harbor.stinkyboi.com/mirror/docker.io/library/busybox:issue-1846-canary")
+  ' >/dev/null
+kubectl kustomize "${busybox_canary}-staged" |
+  yq ea -o=json -I=0 '[.]' - |
+  jq -e '
+    [.[] | select(.kind == "Deployment" and .metadata.name == "image-updater-busybox-canary")] as $deployments |
+    [.[] | select(.kind == "ServiceAccount" and .metadata.name == "image-updater-busybox-canary")] as $accounts |
+    [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "image-updater-busybox-canary")] as $policies |
+    [.[] | select(.kind == "PeerAuthentication" and .metadata.name == "image-updater-busybox-canary")] as $peers |
+    [.[] | select(.kind == "AuthorizationPolicy" and .metadata.name == "image-updater-busybox-canary")] as $authorizations |
+    length == 5 and
+    all(.[]; .metadata.namespace == "automation") and
+    ($deployments | length) == 1 and
+    ($accounts | length) == 1 and
+    ($policies | length) == 1 and
+    ($peers | length) == 1 and
+    ($authorizations | length) == 1 and
+    $deployments[0].spec.replicas == 0 and
+    $deployments[0].spec.template.metadata.labels["app.kubernetes.io/name"] == "image-updater-busybox-canary" and
+    $deployments[0].spec.template.spec.serviceAccountName == "image-updater-busybox-canary" and
+    $deployments[0].spec.template.spec.automountServiceAccountToken == false and
+    $deployments[0].spec.template.spec.imagePullSecrets == null and
+    $deployments[0].spec.template.spec.containers[0].image == "harbor.stinkyboi.com/mirror/docker.io/library/busybox:issue-1846-canary" and
+    $deployments[0].spec.template.metadata.labels["istio.io/dataplane-mode"] == "ambient" and
+    $accounts[0].automountServiceAccountToken == false and
+    $policies[0].spec == {
+      "podSelector": {"matchLabels": {"app.kubernetes.io/name": "image-updater-busybox-canary"}},
+      "policyTypes": ["Ingress", "Egress"]
+    } and
+    $peers[0].spec == {
+      "selector": {"matchLabels": {"app.kubernetes.io/name": "image-updater-busybox-canary"}},
+      "mtls": {"mode": "STRICT"}
+    } and
+    $authorizations[0].spec == {
+      "selector": {"matchLabels": {"app.kubernetes.io/name": "image-updater-busybox-canary"}},
+      "action": "ALLOW",
+      "rules": []
+    }
+  ' >/dev/null
+echo "::endgroup::"
 kubectl kustomize clusters/homelab/apps/sonarr |
   yq ea -o=json -I=0 '[.]' - |
   jq -e '
@@ -1195,7 +1256,7 @@ while read -r workflow expected_hash; do
 done <<'EOF'
 .github/workflows/agentbox-images.yml ee0e40dd4576b8ada10a7ea89e751b9d6d5b54c3ff0f5f6286e9d0d787e438e5
 .github/workflows/affine-paired-checkpoint.yml 664a3c5b9fa3413bb534e5b8c83e1cd6c81f8323a6e817953b3ee8145ffc1d13
-.github/workflows/cilium-migration-check.yml 2504b1fcda4cf3ee895d845cb1ecff88a731e04ad625b07470656e047e61dc3b
+.github/workflows/cilium-migration-check.yml eb929ac78bbd550774649d62739ad61a7d9916758cd20b5d2681a657bb25ed87
 .github/workflows/codex-review-gate.yml 8169b12c7d6ea1a3ecfcefff9c32cbbb50d1f123cde2af6afc949f685defece1
 .github/workflows/bulldozer-credential.yml 438d91af9ba8e9153d01e41db8d514260dc1ad3cd785a9428a9ff72c01d3ceae
 .github/workflows/deluge-vpn-credentials.yml 781bcfdaec6eddd5cc3ae7b95a798da0668ed4153ad32a6f20767a7f26a34347

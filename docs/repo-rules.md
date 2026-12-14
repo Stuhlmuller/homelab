@@ -100,7 +100,39 @@ is a local operator action. Install and verify it before any change that
 disables pilot policy. Retain it through coexistence and rollback until an
 enforcing network is qualified. Keep it outside CI and preserve both claims.
 
-The network rollout operator requests a preflight on a reviewed Cilium
+The protected initial check requires an absent Cilium DaemonSet. Once the
+acer pilot is installed, keep that check intact and inspect the live routes
+locally from reviewed main with authenticated Kubernetes and Talos clients.
+
+```bash
+nix develop --command python3 -I scripts/cilium-route-preflight.py \
+  --pool 10.245.0.0/16 --inspect-acer-pilot
+```
+
+Expect four inventories and exactly one overlapping address. The local
+check verifies the sole acer agent, absence of migration selectors and
+CiliumNodeConfigs, and the current Node UID owning the pilot CiliumNode.
+The kernel's local host route on `cilium_host` must match that node's
+internal Cilium address and assigned /24. A second overlap anywhere, a
+missing route or different ownership stops the inspection. Preserve route
+snapshots privately if diagnosing a mismatch.
+
+For a protected check of the installed pilot, include both
+`[cilium-preflight]` and `[acer-pilot]` in the reviewed squash subject.
+The existing production job reads the push event for that SHA. It requires
+the installed agent, manual Argo sync, healthy current-main comparison,
+the pilot values in order and native routing with policy always enabled.
+The same temporary reader and authenticated control-plane endpoint cover
+all four Talos nodes. Expect phase `pilot-route-check`, exit zero,
+`verified: true` and detail `verified-scoped-acer-pilot` in the private
+receipt. A mismatch stops the check. Diagnose locally before retrying.
+Never use the initial mode to qualify an installed pilot or vice versa.
+
+The local result cannot replace the protected receipt. Neither check alone
+qualifies the overlay. Verify LAN and tailnet routing, UDP 8473, workspace
+recovery, policy holds and a reversible node change before proceeding.
+
+For either mode, the operator requests a preflight on a reviewed Cilium
 merge as described in the [migration runbook](../clusters/homelab/platform/cilium/README.md#protected-route-preflight).
 After merging, from the clean merged revision on the trusted LAN, issue the
 one-hour `os:reader` certificate before the production job starts. The

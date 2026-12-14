@@ -672,6 +672,10 @@ namespaces. The source of truth is `docs/runtime-isolation.md` plus the
   database access, but the current flannel CNI does not enforce NetworkPolicy
   yet. The namespace is not default-denied because callback traffic and
   database source-identity validation still need live validation after rollout.
+- Kagent's alert adapter uses STRICT ambient mTLS and permits only the
+  Alertmanager principal on TCP 8080. Its native policy declares Alertmanager
+  HBONE and kubelet probe ingress, and egress to the Kagent controller over
+  HBONE and to CoreDNS. See the [alert triage runbook](../../docs/kagent.md#argo-cd-health-alert-triage).
 - `monitoring` restricts Grafana, Prometheus, Alertmanager, and
   kube-state-metrics by service account. Homepage uses strict workload mTLS,
   permits the Istio gateway and Traefik principals on its application port,
@@ -681,6 +685,13 @@ namespaces. The source of truth is `docs/runtime-isolation.md` plus the
   so Argo CD can finish syncing without load-balancer status for catalog
   links. The Prometheus operator
   remains unselected until its webhook/control-plane paths are modeled.
+- `kagent` requires strict ambient mTLS for its UI and PostgreSQL. Istio
+  allows only the Traefik service account to reach the UI on TCP 8080 and
+  only the controller service account to reach PostgreSQL on TCP 5432. The
+  [workload NetworkPolicies](../../clusters/homelab/apps/kagent/network-policy.yaml)
+  declare Traefik and controller HBONE paths, plus CoreDNS and kubelet probes
+  for the UI. PostgreSQL has no workload-initiated egress. Flannel does not
+  enforce these NetworkPolicies.
 - `media` stays out of ambient while Deluge Gluetun/WireGuard and the media app
   ingress model need a repo-owned waypoint or equivalent policy design.
 
@@ -741,7 +752,8 @@ Harbor owns private `homelab` custom images and the public upstream-only
 `mirror` project. Its in-cluster vulnerability collector exports aggregate
 completed-scan critical-CVE counts per project for Grafana; it is read-only,
 uses the existing file-mounted Harbor administrator credential, and emits no
-artifact, digest, or CVE labels.
+artifact, digest, or CVE labels. Its dedicated tokenless ServiceAccount pulls
+the pinned Python image through Harbor's Docker Hub proxy.
 Prometheus also watches collector freshness, the five expected project metric
 sets, persistent unscanned manifests, and Grafana rule-evaluation failures; see
 the [scan observability notes](../operations/harbor-oci.md#scan-observability).
@@ -898,11 +910,13 @@ no new public route. These are desired-state declarations, not a live rollout
 receipt.
 
 The [catalog](../../clusters/homelab/apps/uptime-kuma/monitors.json) classifies
-72 app entries and defines 67 monitors, with 58 enabled. Compass monitors the
+76 app entries and defines 72 monitors, with 63 enabled. Compass monitors the
 `monitoring/homepage` Deployment. Argo CD Image Updater monitors the
 `argocd/argocd-image-updater-controller` Deployment. Descheduler's former
-Deployment monitor stays paused while its CronJob is suspended, preserving its
-history under the existing monitor key.
+Deployment monitor stays paused to preserve history. The
+[half-hourly CronJob](../../clusters/homelab/apps/descheduler/README.md)
+has a separate monitor that requires fresh schedule metrics, an unsuspended
+CronJob and a successful run in the last hour. Zero evictions can be healthy.
 
 Active entries require direct health or exact supporting workload signals.
 Suspended, staged, retired and configuration-only entries retain explicit
