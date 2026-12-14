@@ -256,6 +256,45 @@ kubectl kustomize clusters/homelab/apps/deluge |
     ($policy.policyTypes | sort) == ["Egress", "Ingress"] and
     ($policy | (has("egress") or has("ingress")) | not)
   ' >/dev/null
+kubectl kustomize clusters/homelab/apps/sonarr |
+  yq ea -o=json -I=0 '[.]' - |
+  jq -e '
+    [.[] | select(.kind == "CronJob" and .metadata.name == "sonarr-config-backup")] as $backups |
+    $backups[0].spec.jobTemplate.spec.template as $template |
+    $template.spec as $pod |
+    ($backups | length) == 1 and
+    $backups[0].metadata.labels == {
+      "app.kubernetes.io/name": "sonarr-config-backup",
+      "app.kubernetes.io/part-of": "homelab-media",
+      "homelab.stuhlmuller.dev/batch": "exclusive"
+    } and
+    $template.metadata.labels == {
+      "app.kubernetes.io/name": "sonarr-config-backup",
+      "app.kubernetes.io/part-of": "homelab-media",
+      "homelab.stuhlmuller.dev/batch": "exclusive"
+    } and
+    $pod.nodeSelector == {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"} and
+    $pod.affinity == {
+      "podAntiAffinity": {
+        "requiredDuringSchedulingIgnoredDuringExecution": [{
+          "topologyKey": "kubernetes.io/hostname",
+          "namespaceSelector": {},
+          "labelSelector": {"matchLabels": {"homelab.stuhlmuller.dev/batch": "exclusive"}}
+        }]
+      }
+    } and
+    $backups[0].spec.schedule == "15 4 * * *" and
+    $backups[0].spec.timeZone == "America/Los_Angeles" and
+    $backups[0].spec.concurrencyPolicy == "Forbid" and
+    $pod.containers[0].resources == {
+      "requests": {"cpu": "10m", "memory": "16Mi"},
+      "limits": {"cpu": "250m", "memory": "128Mi"}
+    } and
+    ($pod.volumes | map(.persistentVolumeClaim // empty)) == [
+      {"claimName": "sonarr-config-qnap", "readOnly": true},
+      {"claimName": "sonarr-config"}
+    ]
+  ' >/dev/null
 python3 scripts/ci/langfuse-staging-check.py
 python3 scripts/ci/openclaw-config-check.py
 python3 scripts/ci/openclaw-assistant-check.py
