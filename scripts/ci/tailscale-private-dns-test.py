@@ -403,7 +403,7 @@ class Readiness(unittest.TestCase):
 
     def test_capacity_pause_uses_each_exact_service_and_route(self):
         for app, port in (("dispatcharr", 9191), ("bazarr", 6767), ("cleanuparr", 11011),
-                          ("maintainerr", 6246), ("immich", 2283), ("radarr", 7878)):
+                          ("maintainerr", 6246), ("immich", 2283), ("radarr", 7878), ("sonarr", 8989)):
             namespace = "immich" if app == "immich" else "media"
             host = app + ".stinkyboi.com"
             data = json.loads(json.dumps(self.dispatcharr_fixture()).replace("dispatcharr", app).replace("media", namespace))
