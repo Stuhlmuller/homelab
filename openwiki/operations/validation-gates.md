@@ -2516,6 +2516,7 @@ Renovate/Harbor ownership policy. The
 cover digest preservation, conflicts, temporary handoff, and permanent removal.
 See the [operator guide](../../docs/argocd-image-updater.md) for enrollment and
 live workload acceptance.
+
 ## Uptime Kuma validation
 
 Run from repository root in the pinned Nix environment (it supplies `promtool`):
@@ -2536,6 +2537,9 @@ compares the controller monitor with the rendered Deployment. Prometheus
 evaluation tests the 15-second source boundary at ages 30 and 31 seconds.
 Native adapter tests cover ownership, duplicate preflight, uncertain adds,
 settings retention and serialized repeatability.
+The backup test also renders the app overlay to verify the active CronJob's
+exclusive-batch affinity, preserved Acer source PVC and deadlines, and that the
+one-shot initial backup and staged restore Job remain outside the component.
 
 Source discovery combines Terragrunt app stacks with the
 [checker's explicit owning-source registry](../../scripts/ci/uptime-kuma-check.py)

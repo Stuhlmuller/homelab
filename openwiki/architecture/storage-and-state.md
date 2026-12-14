@@ -1087,8 +1087,15 @@ boundary; the hostPath capacity is not an enforced quota. NFS is only the
 uses SQLite's online backup through a read-only source mount, integrity checks,
 a bounded local scratch volume and atomic checksummed archive/manifest bundles.
 It excludes mounted secrets and rejects unsafe paths/symlinks. The initial Job
-waits for catalog coverage and nonempty history; the CronJob runs at 04:20
-`America/Los_Angeles`, forbids overlap and retains 14 successful bundles.
+waits for catalog coverage and nonempty history; the CronJob runs at 04:42
+`America/Los_Angeles`, forbids overlap and retains 14 successful bundles. It
+joins the shared exclusive-batch placement rule while retaining the `acer`
+selector required by its local source PVC. The 04:42 start follows Renovate's
+04:00 Pacific hourly run and its 40-minute hard deadline, with two minutes of
+nominal separation; it also leaves 18 minutes before the next hourly run. A
+controller outage or scheduling delay can still make a daily snapshot miss its
+15-minute Job deadline or contend with a later run. The backup remains a
+24-hour nominal RPO plus scheduling delay, not a guaranteed completion time.
 
 Restore verification reads an unchanged archive into emptyDir and records
 original identity/history evidence. Before native startup it transactionally
