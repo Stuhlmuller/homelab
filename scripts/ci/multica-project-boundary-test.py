@@ -25,6 +25,7 @@ if RENDER_CHART:
     sys.argv.remove("--chart")
 OVERLAY_KINDS = {
     "AuthorizationPolicy", "ConfigMap", "Deployment", "ExternalSecret",
+    "PeerAuthentication",
     "NetworkPolicy", "PersistentVolumeClaim", "Service", "ServiceAccount",
     "VirtualService",
 }
@@ -95,6 +96,55 @@ def render_chart():
         input=rendered, text=True))
 
 
+def postgres_identity_errors(objects):
+    selector = {"matchLabels": {
+        "app.kubernetes.io/name": "multica",
+        "app.kubernetes.io/instance": "multica",
+        "app.kubernetes.io/component": "postgres",
+    }}
+    errors = []
+    accounts = [obj for obj in objects if obj.get("kind") == "ServiceAccount"
+                and obj.get("metadata", {}).get("name") == "multica-postgres"
+                and obj.get("metadata", {}).get("namespace") == "ai"]
+    if (len(accounts) != 1
+            or accounts[0].get("automountServiceAccountToken") is not False):
+        errors.append("PostgreSQL requires one tokenless multica-postgres ServiceAccount")
+
+    deployments = [obj for obj in objects if obj.get("kind") == "Deployment"
+                   and obj.get("metadata", {}).get("name") == "multica-postgres"
+                   and obj.get("metadata", {}).get("namespace") == "ai"]
+    pod_spec = deployments[0].get("spec", {}).get("template", {}).get("spec", {}) if len(deployments) == 1 else {}
+    if (len(deployments) != 1 or pod_spec.get("serviceAccountName") != "multica-postgres"
+            or pod_spec.get("automountServiceAccountToken") is not False):
+        errors.append("PostgreSQL Deployment must use its dedicated tokenless identity")
+
+    expected_auth = {
+        "selector": selector,
+        "action": "ALLOW",
+        "rules": [{
+            "from": [{"source": {"principals": ["cluster.local/ns/ai/sa/default"]}}],
+            "to": [{"operation": {"ports": ["5432"]}}],
+        }],
+    }
+    db_auths = [obj for obj in objects if obj.get("kind") == "AuthorizationPolicy"
+                and obj.get("metadata", {}).get("namespace") == "ai"
+                and obj.get("spec", {}).get("selector") == selector]
+    if (len(db_auths) != 1
+            or db_auths[0].get("metadata", {}).get("name") != "multica-postgres-allow-required-clients"
+            or db_auths[0].get("spec") != expected_auth):
+        errors.append("PostgreSQL must retain only the default backend client on TCP 5432")
+
+    expected_peer_auth = {"selector": selector, "mtls": {"mode": "STRICT"}}
+    db_peer_auths = [obj for obj in objects if obj.get("kind") == "PeerAuthentication"
+                     and obj.get("metadata", {}).get("namespace") == "ai"
+                     and obj.get("spec", {}).get("selector") == selector]
+    if (len(db_peer_auths) != 1
+            or db_peer_auths[0].get("metadata", {}).get("name") != "multica-postgres-strict-mtls"
+            or db_peer_auths[0].get("spec") != expected_peer_auth):
+        errors.append("PostgreSQL requires one STRICT workload-selected PeerAuthentication")
+    return errors
+
+
 class MulticaProjectBoundaryTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -109,6 +159,44 @@ class MulticaProjectBoundaryTest(unittest.TestCase):
 
     def test_namespaced_multica_contract(self):
         self.assertTrue(safe(self.project, self.stack, self.objects, self.chart_objects))
+
+    def test_postgres_has_dedicated_identity_and_scoped_strict_mtls(self):
+        self.assertEqual(postgres_identity_errors(self.objects), [])
+        mutations = []
+
+        default_identity = copy.deepcopy(self.objects)
+        next(obj for obj in default_identity if obj.get("kind") == "Deployment"
+             and obj.get("metadata", {}).get("name") == "multica-postgres")[
+                 "spec"]["template"]["spec"]["serviceAccountName"] = "default"
+        mutations.append(default_identity)
+
+        token_enabled = copy.deepcopy(self.objects)
+        next(obj for obj in token_enabled if obj.get("kind") == "ServiceAccount"
+             and obj.get("metadata", {}).get("name") == "multica-postgres")[
+                 "automountServiceAccountToken"] = True
+        mutations.append(token_enabled)
+
+        broad_port = copy.deepcopy(self.objects)
+        next(obj for obj in broad_port if obj.get("kind") == "AuthorizationPolicy"
+             and obj.get("metadata", {}).get("name") == "multica-postgres-allow-required-clients")[
+                 "spec"]["rules"][0].pop("to")
+        mutations.append(broad_port)
+
+        changed_client = copy.deepcopy(self.objects)
+        next(obj for obj in changed_client if obj.get("kind") == "AuthorizationPolicy"
+             and obj.get("metadata", {}).get("name") == "multica-postgres-allow-required-clients")[
+                 "spec"]["rules"][0]["from"][0]["source"]["principals"] = [
+                     "cluster.local/ns/ai/sa/multica-backend"]
+        mutations.append(changed_client)
+
+        permissive_mtls = copy.deepcopy(self.objects)
+        next(obj for obj in permissive_mtls if obj.get("kind") == "PeerAuthentication")[
+            "spec"]["mtls"]["mode"] = "PERMISSIVE"
+        mutations.append(permissive_mtls)
+
+        for changed in mutations:
+            with self.subTest(resources=changed):
+                self.assertTrue(postgres_identity_errors(changed))
 
     def test_rejects_project_or_render_expansion(self):
         project = copy.deepcopy(self.project)

@@ -38,6 +38,7 @@ spec:
         app.kubernetes.io/instance: multica
         app.kubernetes.io/component: postgres
     spec:
+      serviceAccountName: multica-postgres
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 120
       securityContext:

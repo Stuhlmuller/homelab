@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - externalsecret.yaml
   - postgres.yaml
+  - postgres-serviceaccount.yaml
   - authorizationpolicy.yaml
   - virtualservice.yaml
   - runtime-storage.yaml

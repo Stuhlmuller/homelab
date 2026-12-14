@@ -470,6 +470,11 @@ gate remains disabled; these permissions are source intent, not live access.
   Anyone with route access and the fixed code can impersonate existing Multica
   users. Keep the route limited to trusted operators and restore production
   authentication before regular multi-user use.
+  The PostgreSQL manifest assigns a tokenless `multica-postgres` ServiceAccount
+  and workload-selected STRICT ambient mTLS. Its Istio ALLOW retains the
+  chart-managed backend's `ai/default` principal on TCP 5432 only; until that
+  backend has a dedicated identity, every `ai` workload still using `default`
+  shares this temporary database client grant.
   The server runtime uses only the fixed-code key in an init container to
   bootstrap a 90-day Rodman PAT, then retains that PAT privately on its own
   local PVC. The pinned daemon asks the backend to renew that token in place

@@ -1214,6 +1214,12 @@ the project change, verify that its source has synced and the protected plan
 contains only the reviewed Application project update. After apply, require
 Multica Synced/Healthy; any new chart cluster object must fail under the empty
 cluster-resource allowlist.
+The same rendered gate checks the independent PostgreSQL ServiceAccount is
+tokenless, its STRICT PeerAuthentication selects only the database workload,
+and its retained `ai/default` backend grant is limited to TCP 5432. Negative
+fixtures reject default identity, token automount, widened port/client grants,
+and permissive mTLS. The shared `default` client remains temporary until the
+chart-managed backend receives its own identity.
 
 ## Dormant Octelium resource-store capture
 
