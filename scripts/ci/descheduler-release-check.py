@@ -16,6 +16,7 @@ APP_VALUES = Path("clusters/homelab/apps/descheduler")
 CAPACITY = runpy.run_path(str(ROOT / "scripts/network-policy-candidate-report.py"))
 POLICY = runpy.run_path(str(Path(__file__).with_name("descheduler-policy-check.py")))
 NODES = {"acer", "zimaboard-0", "zimaboard-1", "zimaboard-2"}
+JOB_SELECTOR = {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"}
 
 
 def require(value, category):
@@ -242,6 +243,11 @@ def check(nodes, leases, pods, crons, jobs, summaries, now, portable=frozenset()
                 and any(row.get("type") == "Ready" and row.get("status") == "True"
                         for row in pod["status"].get("conditions", [])) for pod in live), "unsettled_placement")
     candidates = [(pod, demand(pod)) for pod in live if candidate(pod, portable)]
+    for cron in crons:
+        meta = cron["metadata"]
+        if (meta["namespace"], meta["name"]) == ("kube-system", "descheduler") and not cron["spec"].get("suspend"):
+            runner = cron["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+            require(any(eligible(runner, node) for node in nodes), "no_eligible_descheduler_host")
     classified = set()
     for node in nodes:
         name = node["metadata"]["name"]
@@ -367,6 +373,8 @@ def check_cron(objects, suspended, *, check_schedule=True):
     if check_schedule:
         require(spec["schedule"] == "*/30 * * * *" and spec["startingDeadlineSeconds"] == 120,
                 "unexpected_rendered_schedule")
+        runner = spec["jobTemplate"]["spec"]["template"]["spec"]
+        require(runner.get("nodeSelector") == JOB_SELECTOR, "unexpected_descheduler_placement")
     return cron
 
 

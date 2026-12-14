@@ -6,6 +6,14 @@ can enable the 30-minute CronJob. It uses the eviction API, respects Pod
 disruption budgets and checks node fit. The total limit is one Pod per run.
 The scheduler chooses the replacement node. A run need not move anything.
 
+The CronJob requests 256 MiB. Run it on a node labeled
+`homelab.stuhlmuller.dev/batch-memory=6gi-plus` to leave room for replacement
+Pods on the small worker. This selector applies to the Job Pod only.
+All four nodes remain in the balancing policy and the capacity check.
+Check placement before activation with
+`kubectl get nodes -L homelab.stuhlmuller.dev/batch-memory`.
+If no eligible host remains, keep the CronJob suspended and restore capacity.
+
 ## Enrollment
 
 Set `homelab.stuhlmuller.dev/descheduler: portable` on the Pod template
