@@ -316,14 +316,16 @@ class PlatformStageTests(unittest.TestCase):
         daemonset = {"metadata": {"name": "cilium", "generation": 1},
                      "status": {"observedGeneration": 1, "desiredNumberScheduled": 4,
                                 "numberReady": 4, "updatedNumberScheduled": 4, "numberAvailable": 4}}
-        require_overlay(app, nodes, [daemonset])
+        require_overlay(app, nodes, [daemonset], SHA)
+        with self.assertRaisesRegex(ValueError, "exact main revision"):
+            require_overlay(app, nodes, [daemonset], "b" * 40)
         daemonset["status"]["numberReady"] = 3
         with self.assertRaisesRegex(ValueError, "not current and ready"):
-            require_overlay(app, nodes, [daemonset])
+            require_overlay(app, nodes, [daemonset], SHA)
         daemonset["status"]["numberReady"] = 4
         nodes[0]["spec"]["unschedulable"] = True
         with self.assertRaisesRegex(ValueError, "different node is already cordoned"):
-            require_overlay(app, nodes, [daemonset])
+            require_overlay(app, nodes, [daemonset], SHA)
 
     def test_worker_evacuation_checks_harbor_before_live_drain(self):
         evacuation = runpy.run_path(str(ROOT / "scripts/cilium-evacuate-worker.py"))["main"]
@@ -345,6 +347,52 @@ class PlatformStageTests(unittest.TestCase):
                 evacuation()
         kube.assert_called_once()
         self.assertIn("--dry-run=server", kube.call_args.args)
+
+    def test_worker_evacuation_requires_a_surviving_connector_before_and_after_live_drain(self):
+        evacuation = runpy.run_path(str(ROOT / "scripts/cilium-evacuate-worker.py"))["main"]
+        settings = {"GITHUB_ACTIONS": "true", "GITHUB_SHA": SHA}
+        router = ("pods", "-n", "tailscale", "-l",
+                  "tailscale.com/parent-resource=homelab-exit-node,tailscale.com/parent-resource-type=connector")
+
+        def pod(node, ready="True", deletion_timestamp=None):
+            return {"metadata": {"deletionTimestamp": deletion_timestamp}, "spec": {"nodeName": node},
+                    "status": {"conditions": [{"type": "Ready", "status": ready}]}}
+
+        surviving = [pod("zimaboard-1")]
+        unsafe = [pod("zimaboard-2"), pod("zimaboard-1", ready="False"),
+                  pod("zimaboard-1", deletion_timestamp="2026-12-14T12:00:00Z")]
+        for before, after, stage, last_command_count in (
+                (unsafe, [], "before", 1),
+                (surviving, [], "after", 2),
+                (surviving, surviving, None, 3)):
+            with self.subTest(failure_stage=stage):
+                kube = mock.Mock()
+                router_check_counts = []
+
+                def get(*args):
+                    if args == router:
+                        router_check_counts.append(kube.call_count)
+                        return {"items": before if kube.call_count == 1 else after}
+                    if args[0] == "configmap":
+                        return {"data": {"enable-policy": "never", "custom-cni-conf": "true"}}
+                    return {"items": surviving if args[0] == "pods" else []}
+
+                commands = {"run": mock.Mock(return_value=SHA), "get": get, "kube": kube,
+                            "check_main": mock.Mock(), "require_overlay": mock.Mock()}
+                with (mock.patch.dict(os.environ, settings), mock.patch("builtins.print"),
+                      mock.patch("sys.argv", ["evacuate", "--expected-sha", SHA]),
+                      mock.patch.dict(evacuation.__globals__, commands)):
+                    if stage:
+                        with self.assertRaisesRegex(SystemExit, f"homelab-exit-node.*{stage} evacuation"):
+                            evacuation()
+                    else:
+                        evacuation()
+                self.assertEqual(kube.call_count, last_command_count)
+                self.assertEqual(router_check_counts, [1] if stage == "before" else [1, 2])
+                self.assertIn("--dry-run=server", kube.call_args_list[0].args)
+                if stage != "before":
+                    self.assertEqual(kube.call_args_list[1].args[:2], ("drain", "zimaboard-2"))
+                    self.assertNotIn("--dry-run=server", kube.call_args_list[1].args)
 
     def test_cilium_route_preflight_retains_exit_status_and_failure_phase(self):
         source = STAGE.read_text()
