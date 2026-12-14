@@ -224,6 +224,26 @@ AirVPN key; protect those backups as credential-bearing data.
 
 Kubernetes persistent storage is backed by a QNAP NFS export.
 
+### QNAP latency and capacity incident (2026-12-14)
+
+At 03:13:18 UTC, a Talos node recorded 13 NFS writes averaging 4,246 ms RPC RTT
+with no new retransmissions. Application probes also timed out across three
+nodes. QTS then reported a Pool 1 warning: 88.74 GB unallocated (1.6%), while
+the `homelab` share showed 645.95 GB logical free against 516.04 GB
+oversubscribed and 556.06 GB snapshot reserve. Sampled IO wait reached 58.4%,
+swap was 881.99 MB, and bay 2 peaked at 3,520 ms versus 31–233 ms on other
+bays; SMART remained Good. These observations establish a storage capacity and
+latency incident, not a proven disk fault.
+
+QTS reported the pool warning from 03:15–19 UTC. Hold storage cutovers until
+off-pool backup coverage, physical pool capacity,
+and latency are verified. Do not prune snapshots or shrink volumes
+opportunistically; follow [QNAP's free-space recovery order](https://www.qnap.com/en-us/how-to/faq/article/correct-order-operations-recover-free-space-read-delete-mode)
+with the NAS operator. Use the read-only
+[NFS latency triage](../../docs/storage-nfs.md#read-only-nfs-latency-triage)
+on affected Talos nodes and correlate its host-wide counters with application
+latency. It cannot identify an individual PVC or NAS disk.
+
 ### QNAP PVC canary
 
 The [QNAP PVC canary](../../clusters/homelab/platform/storage/qnap-pvc-canary.yaml)

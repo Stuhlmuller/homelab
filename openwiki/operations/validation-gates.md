@@ -1623,6 +1623,15 @@ Do not mutate live cluster, Talos, cloud, Argo CD, or secret-manager state until
 the relevant validation has passed or the unavailable validation is recorded
 with the risk. Desired state must be represented in the repo before applying it.
 
+For suspected QNAP stalls, run the
+[read-only NFS latency triage](../../docs/storage-nfs.md#read-only-nfs-latency-triage)
+on each affected Talos node and correlate its version-separated RPC RTT,
+execute, retransmission, and timeout counters with application and NAS evidence.
+It deduplicates bind mounts by device ID and cannot attribute latency to a PVC
+or physical disk. Its synthetic parser and reset/mount-change cases run through
+`python3 -I scripts/ci/nfs-latency-test.py`; those tests do not establish live
+storage health.
+
 ## Source Files
 
 - `docs/validation-runbook.md`
