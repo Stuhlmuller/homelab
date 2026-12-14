@@ -938,6 +938,13 @@ The Homepage pilot reads only the GHCR parameter through the
 `monitoring/homepage-harbor-pull` ExternalSecret. Its Docker configuration
 uses the Harbor GHCR project path as the auth key.
 
+The curl canary uses the same project-scoped Docker Hub reader through
+`automation/harbor-proxy-dockerhub-pull`. The [existing SSM allowlist](../policy/kubernetes.rego)
+matches the namespace, ExternalSecret name, target name, Docker config type
+and exact parameter. This leaves other readers in `automation` denied.
+Rotate the controller and kubelet Secrets together and verify an authenticated
+pull from a worker without the candidate digest before enrollment.
+
 The Image Updater uses one `argocd`-namespace ExternalSecret per proxy project,
 targeting `harbor-proxy-dockerhub-pull`, `harbor-proxy-ghcr-pull`, and
 `harbor-proxy-quay-pull`. Each produces a Docker config Secret containing only

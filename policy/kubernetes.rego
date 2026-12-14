@@ -421,12 +421,23 @@ deny contains msg if {
 	input.kind == "ExternalSecret"
 	metadata := object.get(input, "metadata", {})
 	namespace := object.get(metadata, "namespace", "default")
-	allowed := external_secret_allowed_prefixes[namespace]
+	# Keep workload pull keys out of the namespace-wide prefix list.
+	name := object.get(metadata, "name", "<unknown>")
+	pull_keys := {"/homelab/harbor/proxy-dockerhub-pull-password" |
+		namespace == "automation"
+		name == "harbor-proxy-dockerhub-pull"
+		input.spec.target.name == name
+		input.spec.target.template.type == "kubernetes.io/dockerconfigjson"
+		input.spec.secretStoreRef == {"kind": "ClusterSecretStore", "name": "aws-ssm"}
+		count(input.spec.data) == 1
+		input.spec.data[0].secretKey == "password"
+		count(object.get(input.spec, "dataFrom", [])) == 0
+	}
+	allowed := external_secret_allowed_prefixes[namespace] | pull_keys
 	key := external_secret_remote_keys(input)[_]
 	not remote_ref_key_allowed(key, allowed)
 	not codex_signer_secret_key(key)
 	not adguard_secret_key(key)
-	name := object.get(metadata, "name", "<unknown>")
 	msg := sprintf("ExternalSecret %q in namespace %q references SSM key %q outside its allowed application prefixes", [name, namespace, key])
 }
 
