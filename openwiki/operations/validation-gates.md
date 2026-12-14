@@ -2215,6 +2215,13 @@ is a projection, not rollout acceptance.
 
 ## Harbor OCI rollout
 
+The Harbor scan-health rules are rendered with the Prometheus app and use real
+PromQL in the offline suite. Run
+`python3 -I scripts/ci/harbor-scan-health-check.py` inside `nix develop` to
+verify collector staleness, missing project metrics, delayed scans, Grafana
+evaluation-failure persistence and recovery. The check includes positive,
+transient and negative cases and leaves Grafana's CVE rule unchanged.
+
 The core compatibility candidate adds `scripts/ci/harbor-core-source-test.py`
 to offline fixtures. It checks verified source preparation, patch validation,
 retained original-manager baseline, hash mismatch refusal, unexpected archive

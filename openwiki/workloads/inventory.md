@@ -735,7 +735,11 @@ Harbor owns private `homelab` custom images and the public upstream-only
 `mirror` project. Its in-cluster vulnerability collector exports aggregate
 completed-scan critical-CVE counts per project for Grafana; it is read-only,
 uses the existing file-mounted Harbor administrator credential, and emits no
-artifact, digest, or CVE labels. The [Talos mirror rollout](../../docs/harbor-image-mirroring.md)
+artifact, digest, or CVE labels.
+Prometheus also watches collector freshness, the five expected project metric
+sets, persistent unscanned manifests, and Grafana rule-evaluation failures; see
+the [scan observability notes](../operations/harbor-oci.md#scan-observability).
+The [Talos mirror rollout](../../docs/harbor-image-mirroring.md)
 covers Helm/operator-generated workloads and system images; publication must
 precede node cutover or new consumer versions.
 New builds use a local signing Job and the cert-manager-owned

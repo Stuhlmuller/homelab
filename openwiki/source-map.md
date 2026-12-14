@@ -130,6 +130,7 @@ desired state.
 | `clusters/homelab/apps/traefik/CUTOVER.md` | [Ordered DNS, Mac, callback and CI acceptance](runbooks/tailnet-ingress.md#cutover-utilities) |
 | `scripts/talos-harbor-mirrors.py` | [Private node registry path](operations/harbor-oci.md#private-node-registry-foundation) |
 | `.github/workflows/harbor-native-chainguard-receipt.yml` and `scripts/ci/harbor-native-chainguard-receipt.py` | [Native Chainguard receipt](operations/harbor-oci.md), [validation gates](operations/validation-gates.md#harbor-oci-rollout) |
+| `clusters/homelab/apps/prometheus/harbor-scan-health-prometheusrules.yaml` and `scripts/ci/harbor-scan-health-check.py` | [Harbor scan observability](operations/harbor-oci.md#scan-observability), [validation gates](operations/validation-gates.md#harbor-oci-rollout) |
 | `docs/networking-tailnet-ingress.md` | [Tailnet And App Ingress](runbooks/tailnet-ingress.md) |
 | `docs/octelium.md` | [Octelium](runbooks/octelium.md) |
 | `scripts/octelium-rscstore-capture.py` and `scripts/ci/octelium-rscstore-capture-test.py` | [Retained resource-store archive validation](architecture/storage-and-state.md) |
