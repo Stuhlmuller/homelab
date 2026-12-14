@@ -10,6 +10,14 @@ The CronJob requests 256 MiB. Run it on a node labeled
 `homelab.stuhlmuller.dev/batch-memory=6gi-plus` to leave room for replacement
 Pods on the small worker. This selector applies to the Job Pod only.
 All four nodes remain in the balancing policy and the capacity check.
+
+The runner uses normal priority and shares the exclusive batch slot with
+backups. Required Pod anti-affinity spans namespaces on each hostname.
+If every large host has an exclusive Job, the runner waits. Budget the
+largest exclusive request and limit per host plus one incoming portable
+Pod. A Pending Job blocks another run under `Forbid`. Inspect scheduling
+events and wait for a slot before investigating a missed cycle.
+
 Check placement before activation with
 `kubectl get nodes -L homelab.stuhlmuller.dev/batch-memory`.
 If no eligible host remains, keep the CronJob suspended and restore capacity.

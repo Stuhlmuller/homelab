@@ -492,11 +492,13 @@ retain the source claim until functional acceptance. Remove workload node
 selectors after their storage can attach on the intended destination.
 
 Moving the volumes does not release workload memory requests by itself.
-Before adding Octelium dataplane eligibility to more workers, validate
-destination headroom and proxy placement. Descheduler activation is separate.
-Its live preflight returned `unsettled_placement` while the image-updater
-canary, Harbor vulnerability exporter and Octelium Enterprise resource store
-were unready. The [portable profile](../../clusters/homelab/apps/descheduler/README.md)
+The [Descheduler runner](../../clusters/homelab/apps/descheduler/values.yaml)
+uses normal priority and required cross-namespace anti-affinity to share
+one exclusive batch slot per large host with backups. The
+[activation check](../../scripts/ci/descheduler-release-check.py) reserves
+the largest exclusive request and limit per host and room for one incoming
+Pod on each eligible destination, including the small worker.
+The [portable profile](../../clusters/homelab/apps/descheduler/README.md)
 requires explicit enrollment and verifies the live claim UID, QNAP NFS
 server, shared access mode and absence of volume node affinity at activation.
 Keep active database writers and node-bound consumers unenrolled.
