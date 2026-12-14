@@ -1171,7 +1171,7 @@ case "$IMAGE_SCOPE" in
 esac
 EOF
 then
-  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'0e2cdaf66f92ffe3a5fa3f15467d19287f42631ace755324d2dfdea6a30ad633  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'c2ab94e1e8e40838ddbf1e16a9bfd5b1d23d21b582f0f99c93beb15a3e228057  scripts/ci/harbor-publish.sh' 2>/dev/null; then
     cat "$public_status"
   fi
   echo "::error::Harbor mirror failed; private transport and registry output withheld."
@@ -1269,13 +1269,15 @@ workflow_env_value(key) := value if {
 
 # This exception admits only the exact dispatch-only, production-only mirror.
 # Any changed workflow must be reviewed with its policy contract again.
+# Match the workflow's safe-failure diagnostic to this reviewed publisher source.
+# harbor-publish.sh SHA-256: c2ab94e1e8e40838ddbf1e16a9bfd5b1d23d21b582f0f99c93beb15a3e228057
 approved_tailnet_harbor_mirror if {
 	input.name == "Mirror Kubernetes Images To Harbor"
 
 	# Normalize YAML 1.1 event-key spelling without accepting mixed aliases.
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "23ebff0f909c3636aaef5dfd3f38a5b8fb32bfcbe3a9a49cd0c724f2044a85c8"
+	crypto.sha256(json.marshal(canonical)) == "097a2721171446ae09667827361ab0e24b3b24a7d7c26bf9606e5a18d507c9f3"
 }
 
 tailnet_workflow_requested if {
@@ -1338,7 +1340,7 @@ approved_tailnet_harbor_publishers if {
 	expected := {
 		"AgentBox Runtime Image": "f255bd248c2e467408cc4abbdb4eebaaf7eadd94ca4931d231f33a93e98a79d4",
 		"Deluge VPN Image": "ca3fd419a43c0477705382fc65acd28ae440d5c6ca717b8916ceeec113ae91bc",
-		"Harbor Core Images": "eec57fe86fb3a78e831bb0c384831e7f15c57eea01757af429b12da9a0f56d95",
+		"Harbor Core Images": "1465eff308ffc09898d9f4ba8b2d96c4d15f7a5693b5f814b780be8194ab50cc",
 		"NOFX Images": "e5236e94d1e8e682a5b8ed97e1c347db8a293db2d8a7111421dcfb2cf342831b",
 		"OpenClaw Enterprise Images": "d4017cdad55b02383b50fb508b85e6867139f3ca386112151ba0f9dec6b8717a",
 		"Publish Reviewed Helm Charts To Harbor": "bcc5b6e9920c3518cc5ce38d238ab01faac90be5639a2c3f218a89cb07a1f7ae",

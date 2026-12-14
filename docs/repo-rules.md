@@ -21,6 +21,94 @@
 - Operators perform bootstrap, local Terragrunt runs, and manual apply steps on a trusted LAN machine or via approved manual `terraform apply` commands.
 - All operational dispatches must be documented in `docs/repo-rules.md` with owner, purpose, and authorization requirements.
 
+### Harbor Core bootstrap and disaster recovery
+
+Only an authorized Harbor recovery operator may use this path for first
+bootstrap or a registry outage. Prefer the
+[retained ECR digest and historical cold-pull verification](harbor-image-mirroring.md#verify-a-historical-ecr-cold-core-pull).
+The ECR publication identity was bound to the protected GitHub workflow.
+Reserve ECR recovery for its retained images and receipts.
+
+If no retained ECR image is usable, prepare a fresh Core image on a dedicated,
+trusted amd64 Linux workstation. Use an isolated Docker daemon so no other
+build can change the candidate tag. Start in a clean checkout of current `main`
+with the repository Nix toolchain and Docker. Set `reviewed_sha` to the exact
+revision approved for recovery.
+The build runs the source and registry compatibility fixture. Local recovery
+runs the same pinned Grype audit and requires zero matches. Run the following
+in Bash from the repository root and stop on any failure. Keep the resulting
+directory private and outside the checkout.
+
+```bash
+set -euo pipefail
+umask 077
+test -z "$(git status --porcelain=v1 --untracked-files=all --ignore-submodules=none)"
+test "$(git rev-parse HEAD)" = "$reviewed_sha"
+test "$(git ls-remote https://github.com/Stuhlmuller/homelab.git refs/heads/main)" = \
+  "$(printf '%s\trefs/heads/main' "$reviewed_sha")"
+scratch="$(mktemp -d)"
+python3 -I scripts/ci/harbor-core-source-test.py
+bash builds/harbor-core/build.sh
+bash builds/harbor-core/signer-test.sh
+build_id="$(docker image inspect --format '{{.Id}}' homelab-harbor-core:build)"
+nix develop --command bash builds/harbor-core/scan.sh --local-recovery --require-zero-matches
+test "$(docker image inspect --format '{{.Id}}' homelab-harbor-core:build)" = "$build_id"
+docker save --output "$scratch/core.tar" "$build_id"
+config_digest="$(python3 -I - "$scratch/core.tar" "$build_id" <<'PYTHON'
+from pathlib import Path
+import runpy
+import sys
+checker = runpy.run_path("scripts/ci/harbor-core-scan-check.py")
+print(checker["verify_archive_config"](Path(sys.argv[1]), sys.argv[2]))
+PYTHON
+)"
+skopeo --override-os linux --override-arch amd64 copy \
+  "docker-archive:$scratch/core.tar" "oci:$scratch/core:recovery"
+skopeo inspect --raw "oci:$scratch/core:recovery" >"$scratch/manifest.json"
+test "$(jq -er .config.digest "$scratch/manifest.json")" = "$config_digest"
+digest="sha256:$(sha256sum "$scratch/manifest.json" | cut -d ' ' -f 1)"
+test "$(git ls-remote https://github.com/Stuhlmuller/homelab.git refs/heads/main)" = \
+  "$(printf '%s\trefs/heads/main' "$reviewed_sha")"
+printf '%s %s %s\n' "$reviewed_sha" "$digest" "$config_digest"
+```
+
+Use the verified OCI image only for the authorized recovery. If seeding a
+worker, use an independently reachable, existing private HTTPS recovery
+registry approved for this image and already trusted by the target worker.
+Use the existing scoped operator access. Do not reuse the ECR publisher role,
+create registry credentials, or relax TLS, admission or signature policies.
+If no such recovery endpoint is available, retain the verified archive and
+coordinate the transport before changing cluster state.
+
+Set `recovery_repository` to the approved registry's dedicated Core repository.
+Require a complete readback and exact digest match before requesting a pull.
+Keep the temporary image private and use the digest-qualified reference. Set
+`talosconfig` to the authenticated operator config and verify the Talos
+identity of the intended Ready, schedulable amd64 `worker` before continuing.
+
+```bash
+skopeo copy --preserve-digests "oci:$scratch/core:recovery" \
+  "docker://$recovery_repository:homelab-$reviewed_sha"
+skopeo copy --all --preserve-digests "docker://$recovery_repository@$digest" \
+  "dir:$scratch/verified"
+skopeo inspect --raw "dir:$scratch/verified" >"$scratch/readback.json"
+cmp "$scratch/manifest.json" "$scratch/readback.json"
+talosctl --talosconfig "$talosconfig" --nodes "$worker" version
+talosctl --talosconfig "$talosconfig" --nodes "$worker" image pull \
+  --namespace cri "$recovery_repository@$digest"
+talosctl --talosconfig "$talosconfig" --nodes "$worker" image list --namespace cri
+```
+
+Require the Talos CRI image list to contain the exact manifest digest. Activate
+it only under the separately authorized Harbor recovery procedure, verifying
+the Core Pod image ID, Harbor health and a complete authenticated pull.
+Record source revision, manifest and config digests, worker, and recovery
+evidence privately. Restore the normal signed Harbor reference when the
+registry recovers and remove the temporary copy after verification. The
+local archive and readback establish integrity for the recovery operation.
+Only the protected publisher issues a signed Harbor release receipt. See the
+[Talos image commands](https://docs.siderolabs.com/talos/v1.14/reference/cli#talosctl-image).
+
 ### Fleet first administrator
 
 Only the authorized Fleet operator runs this on a new, empty installation

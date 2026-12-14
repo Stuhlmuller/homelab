@@ -1060,17 +1060,19 @@ The [vulnerability exporter](../../clusters/homelab/apps/harbor/vulnerability-ex
 pulls its pinned Python digest through `proxy-dockerhub` with `IfNotPresent`.
 Its tokenless ServiceAccount uses the namespace-local Docker Hub proxy reader.
 
-The dispatch-only [Harbor Core Images workflow](../../.github/workflows/harbor-core-images.yml)
-prepares a protected publication path for one fixed
+The [Harbor Core Images workflow](../../.github/workflows/harbor-core-images.yml)
+checks every protected `main` push for unpublished inputs. It publishes one fixed
 `homelab/homelab-harbor-core:homelab-<main-sha>` reference. It checks current
 main before checkout/build and again before credentials, rebuilds/tests/audits
 first, and uses `homelab-production` with the shared Harbor publication lock.
-The helper also requires that dedicated workflow reference. After push, a fresh
-complete private pull and digest comparison precede in-cluster signing and
-destination verification against the enrolled public-key fingerprint.
-Failures withhold the output digest; success produces a pinned-reference artifact.
+The publisher helper also requires that dedicated workflow reference. After
+publication, a fresh complete private pull and digest comparison precede
+in-cluster signing and destination verification against the enrolled public-key
+fingerprint.
+Successful publications upload only an encrypted digest receipt.
 Core signing Pods use only the pinned Harbor Cosign mirror, whose publication
-must be verified before dispatch. NOFX's two-subject behavior remains intact.
+must be verified before the Core workflow runs. The publication artifact does
+not deploy Core. NOFX's two-subject behavior remains intact.
 The protected publisher additionally requires zero matches in the exact
 full-container Grype report before registry credentials are available. The
 ordinary audit retains unresolved counts for review; neither mode clears other
@@ -1100,15 +1102,22 @@ The Linux compatibility job audits the rebuilt runtime, and the protected
 publisher checks for zero matches before uploading it.
 [Photon package fix](https://github.com/vmware/photon/commit/8d38e8b1ad781b09da5fcbd4a73290cf62fcfd6c).
 
-### Independent Core bootstrap source
+### Core publication and retained ECR recovery
 
-The protected Core workflow can now publish the tested private image to an
-immutable ECR repository that is outside the cluster. A full ECR download and
-verification bind the published digest to the tested build and its signed
-workflow identity. The ECR publisher and runtime reader are separate, with
-access scoped to one repository. Core uses the signed ECR digest and a
-short-lived pull credential refreshed by External Secrets. Kubernetes can
-schedule Core on an amd64 worker when a worker is unavailable.
+A superseding push rechecks the
+[full input set](../../scripts/ci/harbor-core-scope.py) against successful
+ancestor runs, even when the last commit changed unrelated files. The
+publisher verifies the current `main` commit, builds and tests the source,
+checks signer compatibility, audits the exact image for zero matches, then
+uses OIDC to publish, pull, sign, and verify the private Harbor reference. The
+job uses the `homelab-production` environment restricted to `main`. This publication
+does not deploy Core or alter the image reference used by the running workload.
+
+The ECR repository and runtime reader remain for
+[manual bootstrap and recovery](../../docs/repo-rules.md#harbor-core-bootstrap-and-disaster-recovery).
+No current workflow publishes Core to ECR. Preserve the historical signed
+ECR images and publication receipts; `scripts/harbor-full-sync.py` still
+validates their original workflow run and cold-pull evidence.
 [Signed Core publication](https://github.com/Stuhlmuller/homelab/actions/runs/46864007892).
 
 The December 13 Core image carries the Photon fixes from #2405 and the Go
@@ -1122,7 +1131,7 @@ declares the API's `Retain` deletion policy and its default conversion,
 decoding, and metadata behavior on both SSM references. The Harbor render
 check requires these fields so API defaulting keeps the live resource aligned
 with Argo CD's desired state.
-[Publication and cutover](../../docs/harbor-image-mirroring.md#independent-private-core-publication).
+[Historical ECR cold-pull recovery](../../docs/harbor-image-mirroring.md#verify-a-historical-ecr-cold-core-pull).
 
 ### Cloudflared 2026.9.3 prerequisite (HOME-17)
 
@@ -1770,12 +1779,12 @@ placement preserves the image and state; verify core readiness and the registry
 authentication response after reconciliation. A reset or cleared cache still
 requires independent recovery material; this does not establish cold bootstrap.
 See [bootstrap and recovery](../../docs/harbor-image-mirroring.md#bootstrap-and-recovery).
-Before switching Core to private ECR, the [cold pull check](../../docs/harbor-image-mirroring.md#verify-a-cold-core-pull)
-uses the exact publication receipt and a Ready worker's kubelet with the
+The [historical ECR cold-pull check](../../docs/harbor-image-mirroring.md#verify-a-historical-ecr-cold-core-pull)
+uses its exact publication receipt and a Ready worker's kubelet with the
 dedicated ServiceAccount. It verifies the live Application spec and Core image
 while Core or Argo sync is unhealthy. The proof records the exact image digest
 and tested worker. Verify a direct ECR route on every eligible Core worker
-before rollout.
+before manual recovery.
 
 
 ## Maintainerr image prerequisite

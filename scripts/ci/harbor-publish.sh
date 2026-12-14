@@ -37,7 +37,7 @@ if [[ "$mode" == publish-harbor-core ]]; then
   core_publication=true
   mode=publish
   publish_names=(homelab-harbor-core)
-  [[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]]
+  [[ "${GITHUB_EVENT_NAME:-}" == push ]]
   [[ "${GITHUB_WORKFLOW_REF:-}" == Stuhlmuller/homelab/.github/workflows/harbor-core-images.yml@refs/heads/main ]]
 fi
 if [[ "$mode" == publish-deluge-vpn ]]; then

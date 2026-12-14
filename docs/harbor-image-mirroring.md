@@ -774,11 +774,12 @@ Add new image digests to the catalog in a prerequisite PR, publish/verify them,
 then merge the consuming image or chart upgrade. Never combine first publication
 and a new consuming reference in one rollout: Argo follows `main` immediately.
 
-### Verify a cold Core pull
+### Verify a historical ECR cold Core pull
 
-After the private Core publication succeeds and both `harbor-core-ecr-*`
-ExternalSecrets report `Ready`, use the successful publication run ID on a
-clean checkout of current `main`.
+Use this recovery check only with a retained ECR publication run and its
+`harbor-core-ecr-*` ExternalSecrets. The normal Harbor publication workflow
+does not publish to ECR. Existing ECR images and receipts remain available for
+manual disaster recovery.
 
 ```sh
 nix develop --command python3 -I scripts/harbor-full-sync.py \
@@ -921,31 +922,65 @@ During the November 30 recovery, Harbor Core ran on `zimaboard-0` using the
 custom image already in its CRI cache. The independent ECR image allows Core
 to start on an amd64 worker after a cache loss or a worker outage.
 
-### Independent private Core publication
+### Private Harbor Core publication
 
-The `harbor-core-registry` operator unit declares one private ECR repository
-with immutable tags in `us-west-2`. The workflow's publisher role can publish
-only to that repository. The runtime reader has pull access to the same
-repository. Apply the operator unit and the shared SSM reader grants before
-activating any Kubernetes consumers of the new credentials.
+Every protected `main` push checks the
+[Core publication inputs](../scripts/ci/harbor-core-scope.py) against earlier
+successful runs. The check uses public GitHub metadata without registry
+access. It requires a full checkout, an ancestor with matching inputs and
+a completed scope check plus either both publication jobs successful or
+both skipped. An unchanged run can carry the earlier result forward. With
+no matching evidence in the last 20 successful runs, build again. A metadata
+error fails the check. Retry only the current revision.
 
-Publish Core through the existing protected build and scan workflow, using its
-independent registry input.
+A newer push can supersede a build. That push checks all inputs again, so
+an unrelated merge can pick up a missed publication. A skipped publisher
+produces no new artifact. The `homelab-production` environment is restricted
+to `main`. Verify that rule before release.
+
+Core shares a publishing queue. Another image publisher can displace a
+pending job. If no newer push has taken over, confirm the cancelled run's
+SHA still equals `main`, wait for the queue to drain and rerun the entire
+original push with `gh run rerun <run-id>`. Verify both publication jobs
+and the encrypted receipt. Never dispatch a recovery build from CI.
+
+Before AWS credentials are configured, the workflow verifies that the event
+is the exact current `main` revision, builds and tests the source, checks the
+pinned signer, runs publication regression tests, and audits the exact built
+runtime with zero-match policy. The job then uses OIDC, joins the
+private network, publishes to the fixed Harbor Core repository, authenticates
+a full pull, and signs and verifies the digest.
+
+The publisher checks the digest-qualified reference against the exact
+revision and encrypts it for the enrolled operator before it leaves the
+publishing step. The public Actions artifact contains ciphertext only.
+An operator with that key can verify a successful publication locally.
 
 ```sh
-gh workflow run harbor-core-images.yml --ref main \
-  -f expected_sha="<reviewed-current-main-sha>" -f bootstrap_registry=true
+umask 077
+receipt_dir="$(mktemp -d)"
+gh run download "$publication_run" --repo Stuhlmuller/homelab \
+  --name "harbor-core-published-image-$reviewed_sha" --dir "$receipt_dir"
+gpg --decrypt "$receipt_dir/harbor-core-published-image.gpg" |
+  grep -Ex "harbor[.]stinkyboi[.]com/homelab/homelab-harbor-core:homelab-$reviewed_sha@sha256:[0-9a-f]{64}"
 ```
 
-The job downloads the complete ECR image, checks its digest and the config
-against the scanned build, and signs and verifies it using the exact workflow
-identity and source commit. Use the receipt's pinned reference for the later
-GitOps cutover. Confirm External Secrets has generated a rotating ECR pull
-Secret, then prove a fresh authenticated cold pull before changing the running
-Core reference. Verify Core readiness, the HTTP 401 registry challenge and a
-complete authenticated Harbor pull after the cutover.
-If the node is reset or its cache is removed, the custom image must be restored
-through an independent recovery path before this placement can work.
+Keep the decrypted reference private. Check the registry digest and signature
+before consumption. Publication alone leaves running Core unchanged. If
+publication fails, preserve the deployed image and last good signed digest.
+Repair the failing input through review. To roll back a publisher regression,
+restore the last verified push-only workflow and its matching policy checks
+through a protected PR. For the initial rollout, disable the affected workflow
+if needed until corrected. Keep bootstrap outside CI in either case.
+
+For a fresh recovery image follow the
+[manual Core procedure](repo-rules.md#harbor-core-bootstrap-and-disaster-recovery).
+The independent ECR repository and its runtime reader remain for manual
+bootstrap and disaster recovery. Keep their existing images and publication
+receipts. `scripts/harbor-full-sync.py --bootstrap-pull-run` continues to verify
+those historical ECR receipts and can perform the scoped cold-pull proof. It
+does not publish images. Do not use a Harbor publication artifact as an ECR
+receipt.
 
 For an unavailable Harbor, the reviewed rollback patch restores direct upstream
 endpoints without requiring Harbor or a successful publication run:
