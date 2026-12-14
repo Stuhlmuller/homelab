@@ -205,6 +205,61 @@ class BootstrapTests(unittest.TestCase):
             for db in databases:
                 db.close()
 
+    def test_clean_wal_backup_uses_private_copy_and_preserves_read_only_source(self):
+        config = self.root / 'cold'
+        config.mkdir()
+        names = ('cleanuparr.db', 'events.db', 'users.db')
+        for name in names:
+            db = sqlite3.connect(config / name)
+            self.assertEqual(db.execute('PRAGMA journal_mode=WAL').fetchone(), ('wal',))
+            db.execute('CREATE TABLE sample AS SELECT ? AS value', (name,))
+            db.commit()
+            db.close()
+        (config / 'bootstrap-admin.json').write_text('{}')
+        before = {path.name: path.read_bytes() for path in config.iterdir()}
+        self.assertEqual(set(before), {*names, 'bootstrap-admin.json'})
+        destination = self.root / 'archives'
+        config.chmod(0o500)
+        try:
+            with patch.object(module.shutil, 'copyfile', wraps=module.shutil.copyfile) as copy:
+                module.backup(config, destination)
+                self.assertEqual(copy.call_count, 3)
+                for call in copy.call_args_list:
+                    self.assertFalse(call.args[1].exists())
+            self.assertEqual(before, {path.name: path.read_bytes() for path in config.iterdir()})
+        finally:
+            config.chmod(0o700)
+        with tarfile.open(next(destination.glob('*.tar.gz'))) as archive:
+            for name in names:
+                restored = self.root / name
+                restored.write_bytes(archive.extractfile(name).read())
+                db = sqlite3.connect(restored)
+                self.assertEqual(db.execute('PRAGMA integrity_check').fetchone(), ('ok',))
+                self.assertEqual(db.execute('SELECT value FROM sample').fetchone(), (name,))
+                db.close()
+
+    def test_closed_wal_rejects_a_racing_writer_or_incomplete_copy(self):
+        path = self.root / 'sample.db'
+        db = sqlite3.connect(path)
+        db.execute('PRAGMA journal_mode=WAL')
+        db.execute('CREATE TABLE sample (v TEXT)')
+        db.close()
+        copy = module.shutil.copyfile
+        for suffix in ('-wal', '-shm', '-journal', 'truncated', 'late-wal'):
+            def race(src, dst):
+                copy(src, dst)
+                if suffix == 'truncated':
+                    dst.write_bytes(b'')
+                elif suffix != 'late-wal':
+                    (self.root / ('sample.db' + suffix)).touch()
+            with self.subTest(suffix=suffix), patch.object(module.shutil, 'copyfile', side_effect=race):
+                with self.assertRaisesRegex(RuntimeError, 'Database changed'):
+                    with module.backup_source(path):
+                        if suffix == 'late-wal':
+                            (self.root / 'sample.db-wal').touch()
+            for file in self.root.glob('sample.db-*'):
+                file.unlink()
+
     def test_backup_restores_databases_and_credentials(self):
         config = self.root / 'config'
         config.mkdir()

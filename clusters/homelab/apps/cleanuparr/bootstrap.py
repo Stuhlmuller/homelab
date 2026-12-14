@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Reconcile Cleanuparr 2.11.3 through its API; never enable real deletion."""
 import argparse
-from contextlib import closing
+from contextlib import closing, contextmanager
+import hashlib
 import json
 import os
 from pathlib import Path
 import secrets
 import shlex
+import shutil
 import sqlite3
 import tarfile
 import tempfile
@@ -180,6 +182,51 @@ def verify(api):
         raise RuntimeError('Unexpected enabled search automation')
 
 
+def sidecar_present(path):
+    for suffix in ('-wal', '-shm', '-journal'):
+        try:
+            path.with_name(path.name + suffix).lstat()
+        except FileNotFoundError:
+            continue
+        return True
+    return False
+
+
+def file_version(path):
+    info = path.stat()
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def checksum(path):
+    digest = hashlib.sha256()
+    with path.open('rb') as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b''):
+            digest.update(block)
+    return digest.digest()
+
+
+@contextmanager
+def backup_source(path):
+    # A clean WAL shutdown removes the sidecars. SQLite then needs a writable
+    # directory just to open the DB. Only a private copy may create them.
+    version = file_version(path)
+    with path.open('rb') as stream:
+        wal_format = stream.read(20)[18:] == bytes((2, 2))
+    if not wal_format or sidecar_present(path):
+        with closing(sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True, timeout=30)) as db:
+            yield db
+        return
+    with tempfile.TemporaryDirectory(prefix='cleanuparr-source-') as temporary:
+        copy = Path(temporary) / path.name
+        shutil.copyfile(path, copy)
+        if checksum(path) != checksum(copy) or file_version(path) != version or sidecar_present(path):
+            raise RuntimeError('Database changed during the closed WAL copy')
+        with closing(sqlite3.connect(copy.as_uri() + '?mode=rw', uri=True, timeout=30)) as db:
+            yield db
+        if file_version(path) != version or sidecar_present(path):
+            raise RuntimeError('Database changed during the closed WAL backup')
+
+
 def backup(config=CONFIG, destination=Path('/backup')):
     destination.mkdir(parents=True, exist_ok=True)
     os.umask(0o077)
@@ -189,7 +236,7 @@ def backup(config=CONFIG, destination=Path('/backup')):
     with tempfile.TemporaryDirectory(prefix='.cleanuparr-', dir=destination) as temporary:
         snapshots = Path(temporary)
         for name in ('cleanuparr.db', 'events.db', 'users.db'):
-            with closing(sqlite3.connect(f'file:{config / name}?mode=ro', uri=True, timeout=30)) as source:
+            with backup_source(config / name) as source:
                 with closing(sqlite3.connect(snapshots / name)) as target:
                     source.backup(target, pages=256, sleep=0.1)
                     if target.execute('PRAGMA integrity_check').fetchone() != ('ok',):

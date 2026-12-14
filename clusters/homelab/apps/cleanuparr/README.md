@@ -49,6 +49,22 @@ participating batch job. The daily slot starts seven minutes after Bazarr's
 Archives are private and retained for 14 days. The local disk and QNAP remain
 separate failure domains, but the backup is not an off-site copy.
 
+Keep the source claim read-only during pauses. After a clean shutdown,
+[SQLite WAL mode](https://sqlite.org/wal.html#read_only_databases) may need to
+create missing sidecar files just to open a database. For a WAL database with
+no WAL, shared-memory or journal file, the backup opens a private copy in the
+job's bounded scratch directory. It checks the copy against the source and
+rejects file changes or sidecars appearing during the snapshot. With sidecars
+present it uses SQLite directly so committed WAL records stay visible. Never
+discard a journal or force an immutable open to work around a failed backup.
+
+After a pause, confirm the old Pod has exited and a new PostSync archive was
+published. Mount both claims read-only in isolation. Restore the three databases
+into private scratch and check integrity and logical contents against the
+stopped source. Confirm the account file is present without printing it. If
+verification fails, keep the source and earlier archives, leave the writer
+stopped and investigate before the next maintenance step.
+
 The empty `cleanuparr-config-qnap` claim stages storage for configuration and
 data-protection keys. The Deployment and jobs still use the local claim.
 Cleanuparr 2.11.3's
