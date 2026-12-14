@@ -1372,8 +1372,13 @@ The [enforcement binding](../../clusters/homelab/platform/image-policy/enforced-
 adds Deny and Audit for `home-assistant`, `immich`, `nofx`, and `sure` using
 immutable namespace names. Home Assistant is the only application in its
 namespace; its app and init containers use Harbor images. Immich's current and
-retained Pods and Jobs also use Harbor images. The binding remains Pod-scoped;
-other resource kinds in these namespaces are not subject to this image check.
+retained Pods and Jobs also use Harbor images. NOFX's current endpoints use
+Harbor, but two retained zero-replica backend ReplicaSets (revisions 1 and 2)
+still contain upstream images. Preserve these revisions as history; a direct
+`kubectl rollout undo` would create Pods denied by admission. Roll back through
+a protected Git revert to a revision verified by the Harbor-only namespace
+inventory. The binding itself remains Pod-scoped; other resource kinds are
+inventory inputs, not admission targets.
 For Sure, compare the [published set](../../scripts/config/harbor-sure-images.json)
 with the server, worker, PostgreSQL, Redis and backup images, including retained
 revisions. The binding checks the registry in each Pod reference. Check node
@@ -1384,6 +1389,13 @@ Jobs, hooks, injected containers and rollback images. Require protected
 publication or verified proxy coverage and a successful node pull with the
 workload's credentials. Exercise both bindings with
 `python3 -I scripts/ci/image-policy-check.py` in the development shell with Docker.
+For a read-only namespace snapshot of Pods, current and retained controller
+templates, and scheduled jobs, use `scripts/harbor-image-inventory.py` with
+`--admission-namespace` and `--admission-inventory` as documented in the
+[Harbor mirror runbook](../../docs/harbor-image-mirroring.md). It fails on
+non-Harbor images or an incomplete recognized template and prints only image
+findings and object identity fields. The snapshot does not prove node pulls or
+freeze the namespace while the operator reviews it.
 After sync, server dry-run the current Pod template and an external image in
 the selected namespace. Require admission and policy denial respectively.
 Verify a namespace outside the list still receives a warning and exercise
