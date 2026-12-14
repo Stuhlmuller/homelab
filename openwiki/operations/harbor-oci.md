@@ -1660,6 +1660,38 @@ before the consuming application reaches main; this catalog preparation
 changes no live workload or media. See the
 [publication runbook](../../docs/harbor-image-mirroring.md#cleanuparr-publication-scope).
 
+## Valkey memory during scanning
+
+Harbor's internal Redis service runs Valkey. The
+[Trivy adapter](https://github.com/goharbor/harbor-scanner-trivy#configuration)
+keeps scan jobs and reports for an hour by default. During the December 14
+scan, database 5 held about 240 MiB of expiring entries and Valkey reached
+282 MiB of allocated memory after the live limit was raised. The previous
+256 MiB limit caused OOM restarts. The [chart values](../../clusters/homelab/apps/harbor/values.yaml)
+reserve 256 MiB and allow 768 MiB for bursts, allocator overhead and
+[snapshot copy-on-write](https://valkey.io/topics/admin/).
+
+Check the live allocation and persistence before and after a rollout and
+during the next scheduled scan. Confirm the retained claim stays bound.
+Record container restarts, the last successful snapshot time and any new
+scan errors. Keep reports, queue contents and credentials private.
+
+```sh
+kubectl -n harbor get pod harbor-redis-0 -o jsonpath='{.status.containerStatuses[0].resources}'
+kubectl -n harbor exec harbor-redis-0 -- redis-cli INFO memory
+kubectl -n harbor exec harbor-redis-0 -- redis-cli INFO persistence
+kubectl -n harbor exec harbor-redis-0 -- redis-cli INFO keyspace
+curl -fsS https://harbor.stinkyboi.com/api/v2.0/health | jq -e '.status == "healthy"'
+```
+
+Expect Ready, a stable restart count, a recent successful RDB save, and
+healthy scanner, jobservice and registry components. Check a verified image
+pull too. A previous RDB snapshot can omit writes since the save. If restarts
+recur, hold publication, check node capacity and review scan backlog and
+report expiry. Preserve the PVC and queued work. Avoid reducing memory until
+the measured peak and snapshot overhead fit the proposed limit. Revert the
+resource values through review only once that check passes.
+
 ## Core recovery placement
 
 [Multus](../../clusters/homelab/platform/multus/multus.yaml) uses the same

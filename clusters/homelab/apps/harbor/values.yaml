@@ -186,9 +186,11 @@ redis:
       repository: docker.io/goharbor/valkey-photon
       tag: v2.15.2@sha256:7337783e8148f01a25b113f5c7b1d640f78b1860fcaf80a33d0dbb294f7b99d0
     serviceAccountName: harbor
+    # Trivy holds reports for an hour. Reserve the working set and leave
+    # headroom for concurrent reports and Valkey snapshot copy-on-write.
     resources:
-      requests: {cpu: 25m, memory: 64Mi}
-      limits: {cpu: 500m, memory: 256Mi}
+      requests: {cpu: 25m, memory: 256Mi}
+      limits: {cpu: 500m, memory: 768Mi}
     livenessProbe:
       timeoutSeconds: 5
       failureThreshold: 12
