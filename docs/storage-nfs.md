@@ -181,6 +181,35 @@ The parent `platform-storage` Application auto-syncs by default. Treat it as a
 readiness gate anyway: verify the QNAP export is visible and the child
 provisioner Application is healthy before relying on stateful workload PVCs.
 
+## Read-only NFS latency triage
+
+Capture a short interval on each Talos node during a slowdown:
+
+```sh
+python3 -I scripts/nfs-latency.py \
+  --endpoint <talos-api-endpoint> --node <talos-node-address> \
+  --interval-seconds 10
+```
+
+The helper reads `/proc/1/mountinfo` and `/proc/1/mountstats` twice through
+`talosctl`, keeps snapshots in memory, and prints aggregate counters without
+mount paths or NFS export names. It groups NFSv3 and NFSv4.1 separately and
+counts shared RPC counters once per mountinfo device ID, even when bind mounts
+expose the same filesystem repeatedly. Repeat on affected nodes near the same
+time; discard failed samples and retry after mount changes, counter resets, or
+intervals with no operations.
+
+Compare average RPC RTT with execute time. RTT is measured from request send to
+reply and includes network transit plus time waiting for the NFS server's
+response. Execute time includes RTT plus client-side queuing or scheduling
+effects, so neither metric alone proves physical disk latency. Retransmissions
+are transmissions beyond completed operations; major timeouts indicate RPC
+recovery events.
+These are node-wide aggregates, not per-PVC attribution. Correlate them with
+application write latency and independent NAS capacity, pool, and device health
+evidence before resuming a storage cutover. Talos does not include `nfsiostat`;
+the helper uses only Python's standard library and `talosctl`.
+
 ## Static And Local Volume Exceptions
 
 The default `nfs-default` StorageClass remains the path for application config,
