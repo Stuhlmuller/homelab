@@ -11,6 +11,8 @@ resources:
   - externalsecret.yaml
   - local-storage.yaml
   - media-storage.yaml
+  - networkpolicy.yaml
+  - serviceaccounts.yaml
   - virtualservice.yaml
 configMapGenerator:
   - name: deluge-catalog-recovery
