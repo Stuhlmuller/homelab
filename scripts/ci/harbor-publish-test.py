@@ -3003,7 +3003,9 @@ class MirrorProjectQueue(unittest.TestCase):
         ], text=True))
         self.assertEqual(workflow["on"], {"push": {"branches": ["main"]}})
         scope = workflow["jobs"]["scope"]
-        self.assertEqual(scope["permissions"], {})
+        self.assertEqual(scope["permissions"], {"actions": "read"})
+        self.assertNotIn("env", scope)
+        self.assertNotIn("env", scope["steps"][0])
         self.assertEqual(scope["name"], "Resolve Reviewed Core Inputs")
         checkout = scope["steps"][0]["run"]
         self.assertIn("git fetch --no-tags https://github.com/Stuhlmuller/homelab.git refs/heads/main", checkout)
@@ -3012,6 +3014,7 @@ class MirrorProjectQueue(unittest.TestCase):
         self.assertEqual(scope["outputs"], {"changed": "${{ steps.inputs.outputs.changed }}"})
         decision = scope["steps"][-1]
         self.assertEqual(decision["id"], "inputs")
+        self.assertEqual(decision["env"], {"GH_TOKEN": "${{ github.token }}"})
         self.assertIn("python3 -I scripts/ci/harbor-core-scope.py", decision["run"])
         self.assertIn('[[ "$changed" == true || "$changed" == false ]]', decision["run"])
         self.assertIn("git ls-remote --exit-code", decision["run"])

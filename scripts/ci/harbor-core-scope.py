@@ -42,6 +42,7 @@ class ScopeError(ValueError):
 def git(*args):
     return subprocess.run(
         ["git", *args], capture_output=True, text=True, check=False,
+        env={k: v for k, v in os.environ.items() if k != "GH_TOKEN"},
     )
 
 
@@ -53,6 +54,9 @@ def git_predicate(*args):
 
 
 def github_rows(endpoint, key):
+    token = os.environ.get("GH_TOKEN", "").strip()
+    if not token:
+        raise ScopeError("Missing Actions read token")
     request = Request(
         ACTIONS_URL + endpoint,
         headers={
@@ -61,6 +65,7 @@ def github_rows(endpoint, key):
             "X-GitHub-Api-Version": "2022-11-28",
         },
     )
+    request.add_unredirected_header("Authorization", f"Bearer {token}")
     for attempt in range(3):
         try:
             with urlopen(request, timeout=15) as response:

@@ -926,8 +926,12 @@ to start on an amd64 worker after a cache loss or a worker outage.
 
 Every protected `main` push checks the
 [Core publication inputs](../scripts/ci/harbor-core-scope.py) against earlier
-successful runs. The check uses public GitHub metadata without registry
-access. It requires a full checkout, an ancestor with matching inputs and
+successful runs. The check uses the job's short-lived GitHub token with
+only `actions: read` to list runs and their jobs. Shared runners exhausted
+the anonymous request quota. The comparison step alone receives `GH_TOKEN`.
+Git commands and redirected requests do not inherit it. A missing token
+stops the check before any HTTP request. There is no registry access.
+The comparison requires a full checkout, an ancestor with matching inputs and
 a completed scope check plus either both publication jobs successful or
 both skipped. An unchanged run can carry the earlier result forward. With
 no matching evidence in the last 20 successful runs, build again. A metadata
