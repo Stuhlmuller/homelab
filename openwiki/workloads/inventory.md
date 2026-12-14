@@ -905,11 +905,13 @@ no new public route. These are desired-state declarations, not a live rollout
 receipt.
 
 The [catalog](../../clusters/homelab/apps/uptime-kuma/monitors.json) classifies
-72 app entries and defines 67 monitors, with 58 enabled. Compass monitors the
+76 app entries and defines 72 monitors, with 63 enabled. Compass monitors the
 `monitoring/homepage` Deployment. Argo CD Image Updater monitors the
 `argocd/argocd-image-updater-controller` Deployment. Descheduler's former
-Deployment monitor stays paused while its CronJob is suspended, preserving its
-history under the existing monitor key.
+Deployment monitor stays paused to preserve history. The
+[half-hourly CronJob](../../clusters/homelab/apps/descheduler/README.md)
+has a separate monitor that requires fresh schedule metrics, an unsuspended
+CronJob and a successful run in the last hour. Zero evictions can be healthy.
 
 Active entries require direct health or exact supporting workload signals.
 Suspended, staged, retired and configuration-only entries retain explicit

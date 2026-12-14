@@ -163,11 +163,12 @@
     },
     {
       "id": "descheduler",
-      "lifecycle": "suspended",
+      "lifecycle": "active",
       "source": "IaC/homelab/us-west-2/apps/descheduler/stack.hcl",
-      "reason": "The registered Descheduler CronJob is suspended pending reviewed capacity acceptance. The former Deployment monitor remains paused to retain its history.",
+      "reason": "Track successful half-hourly runs and retain the paused Deployment monitor for historical results.",
       "monitorIds": [
-        "descheduler-workloads"
+        "descheduler-workloads",
+        "descheduler-freshness"
       ]
     },
     {
@@ -1198,6 +1199,66 @@
     ]
   },
   {
+    "key": "descheduler-freshness",
+    "name": "Descheduler scheduled runs",
+    "ownerAppIds": [
+      "descheduler"
+    ],
+    "kind": "json-query",
+    "target": {
+      "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
+      "method": "POST",
+      "body": "query=vector%28%28scalar%28count%28kube_cronjob_spec_suspend%7Bcronjob%3D%22descheduler%22%2Cnamespace%3D%22kube-system%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_cronjob_spec_suspend%7Bcronjob%3D%22descheduler%22%2Cnamespace%3D%22kube-system%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_cronjob_spec_suspend%7Bcronjob%3D%22descheduler%22%2Cnamespace%3D%22kube-system%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_cronjob_status_last_successful_time%7Bcronjob%3D%22descheduler%22%2Cnamespace%3D%22kube-system%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_cronjob_status_last_successful_time%7Bcronjob%3D%22descheduler%22%2Cnamespace%3D%22kube-system%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_cronjob_status_last_successful_time%7Bcronjob%3D%22descheduler%22%2Cnamespace%3D%22kube-system%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28kube_cronjob_spec_suspend%7Bcronjob%3D%22descheduler%22%2Cnamespace%3D%22kube-system%22%7D%29+%3D%3D+bool+0%29+%2A+%28scalar%28kube_cronjob_status_last_successful_time%7Bcronjob%3D%22descheduler%22%2Cnamespace%3D%22kube-system%22%7D%29+%3E+bool+0%29+%2A+%28time%28%29+-+scalar%28kube_cronjob_status_last_successful_time%7Bcronjob%3D%22descheduler%22%2Cnamespace%3D%22kube-system%22%7D%29+%3C%3D+bool+3600%29%29",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      }
+    },
+    "expected": {
+      "statusCodes": [
+        200
+      ],
+      "jsonPath": "(status = \"success\" and $count(data.result) = 1 and data.result[0].value[1] = \"1\") ? \"1\" : \"0\"",
+      "value": "1"
+    },
+    "intervalSeconds": 60,
+    "timeoutSeconds": 10,
+    "retries": 1,
+    "enabled": true,
+    "meaning": "The half-hourly CronJob is enabled and succeeded within the last hour.",
+    "limitations": "A successful run can make zero evictions. Inspect the Job logs and replacement Pods to verify balancing.",
+    "sourceSignals": [
+      {
+        "metric": "kube_cronjob_spec_suspend",
+        "labels": {
+          "namespace": "kube-system",
+          "cronjob": "descheduler"
+        },
+        "periodSeconds": 30,
+        "maxAgeSeconds": 60,
+        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+      },
+      {
+        "metric": "kube_cronjob_status_last_successful_time",
+        "labels": {
+          "namespace": "kube-system",
+          "cronjob": "descheduler"
+        },
+        "periodSeconds": 30,
+        "maxAgeSeconds": 60,
+        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+      }
+    ],
+    "workloads": [
+      {
+        "kind": "cronjob",
+        "namespace": "kube-system",
+        "name": "descheduler"
+      }
+    ],
+    "schedule": "*/30 * * * *",
+    "successAgeSeconds": 3600
+  },
+  {
     "key": "descheduler-workloads",
     "name": "descheduler \u2014 paused workload monitor",
     "ownerAppIds": [
@@ -1223,8 +1284,8 @@
     "timeoutSeconds": 10,
     "retries": 1,
     "enabled": false,
-    "meaning": "Retained history for the former Descheduler Deployment while the registered CronJob is suspended.",
-    "limitations": "This paused legacy query does not assess the CronJob. Review its schedule and successful-run coverage before activation.",
+    "meaning": "Retained history for the former Descheduler Deployment.",
+    "limitations": "The separate scheduled run monitor covers the CronJob.",
     "sourceSignals": [
       {"metric":"kube_deployment_spec_replicas","labels":{"namespace":"kube-system","deployment":"descheduler"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
       {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"kube-system","deployment":"descheduler"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
