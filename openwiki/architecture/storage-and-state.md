@@ -328,22 +328,22 @@ container is privileged because Talos protects host sysctls even from UID 0;
 the steady-state container is unprivileged and exposes readiness from the live
 value.
 
-`media-postgres` is an explicit exception. Its active 20 Gi volume is a
-retained static `hostPath` PV at `/var/lib/media-postgres`, pinned to `acer`;
-the former NFS data claim remains retained for verified nightly logical backups
-at 03:00 `America/Los_Angeles` with 14-day retention. The local volume removes
-QNAP latency from the live database but couples recovery to the single
-control-plane node and its system disk. GitOps explicitly declares the retained
-`data-media-postgres-0` claim with `Prune=false,Delete=false`, so clean bootstrap
-creates the backup target independently of the active StatefulSet.
+`media-postgres` keeps its local `acer` volume as the stopped source until the
+operator completes a separately approved QNAP NFSv4.1 data load. The desired writer
+and manual recovery target is the retained [`media-postgres-data-nfs41` claim](../../clusters/homelab/apps/media-postgres/qnap-writer-nfs41-storage.yaml).
+The startup guard checks the effective QNAP export mount, remote locking,
+existing PostgreSQL 14 files, and control data before starting the server.
+PostgreSQL runs directly, without the image entrypoint that initializes an
+empty data directory. The old `media-postgres-qnap` NFSv3 claim, nightly backup
+claim, local source and isolated restore claim remain retained.
 
 The backup CronJob connects to the `media-postgres` Service over authenticated
-TCP. It writes to `data-media-postgres-0` from any eligible node. The separate
-`media-postgres-qnap` claim remains a retained NFSv3 restore target. The daily
-restore verifier uses the isolated retained `media-postgres-restore-nfs41`
-claim on the nondefault `qnap-nfs41-retain` class. This reusable class uses
-the verified QNAP provisioner with `nfsvers=4.1`, `hard`, `local_lock=none`, and
-`Retain`; it does not change the default NFSv3 class or either existing claim.
+TCP. It writes to `data-media-postgres-0` from any eligible node. The daily
+restore verifier uses the separate retained `media-postgres-restore-nfs41`
+claim on the nondefault `qnap-nfs41-retain` class. The manual recovery Job and
+writer use `media-postgres-data-nfs41`. Both NFSv4.1 claims use the verified
+QNAP provisioner with `nfsvers=4.1`, `hard`, `local_lock=none`, and `Retain`.
+The default NFSv3 class and historical claims remain unchanged.
 
 The backup verifies each dump and its checksum in a hidden staging directory
 before renaming the set to its final timestamp. A failed check leaves earlier
@@ -375,12 +375,17 @@ name in the `media` namespace. If kubelet reports a missing script ConfigMap,
 the restore container has not started. Check the rendered volume reference
 before diagnosing the backup or QNAP mount.
 
-The [future writer claim](../../clusters/homelab/apps/media-postgres/qnap-writer-nfs41-storage.yaml)
-uses a separate retained NFSv4.1 directory. Both the application and recovery
-overlays leave it unmounted. The active writer stays on `acer` until a fresh
-isolated restore, NAS capacity and durability checks, client and writer fencing,
-data verification and rollback tests pass. Preserve the local volume for
-rollback after the cutover.
+The [writer claim](../../clusters/homelab/apps/media-postgres/qnap-writer-nfs41-storage.yaml)
+is used only by the steady-state writer and the manual recovery Job. No GitOps
+or CI step copies or initializes data. Before applying the target state, an
+authorized operator must verify NAS capacity, effective mount settings,
+durability and latency, then complete a fresh backup and isolated restore.
+Fence and stop the database and every client before loading the full PostgreSQL
+14 data directory with separately approved operator tooling. Verify the
+directory and rollback before allowing the StatefulSet to start. The local
+volume remains unchanged through acceptance, then is retained as rollback
+data without a permanent node pin. Never roll back to a stale local copy after
+the QNAP writer accepts new writes.
 
 Keep the backup claim mounted read-only during rehearsal. Verify startup and
 logical restore as UID/GID 65534 on the isolated NFSv4.1 claim, then measure write and
@@ -866,13 +871,17 @@ object versions and records the isolated restore.
 `media-postgres` uses 30-minute startup and runtime liveness windows plus a
 120-second termination grace period. Its readiness and liveness probes execute
 `SELECT 1` instead of treating socket acceptance as usable database service.
-The active `media-postgres-local` StatefulSet mounts only local storage. The
+The desired `media-postgres-local` StatefulSet mounts only the retained
+`media-postgres-data-nfs41` claim. A read-only init guard verifies the claim's
+effective NFSv4.1 mount and existing PostgreSQL 14 control data before the
+server runs directly, without automatic database initialization. The
 `media-postgres-recovery` overlay fences the writer and backup schedule before
-a logical restore. The [active recovery procedure](../../docs/rollback-argocd-apps.md#media-postgresql-logical-recovery)
+a logical restore to that same claim. The
+[active recovery procedure](../../docs/rollback-argocd-apps.md#media-postgresql-logical-recovery)
 uses a stable operation ID for retries and a separate backup ID for provenance.
 The Job verifies all seven backup members before restoring and before promoting
 its restored data directory. It keeps the previous directory and records the
-completed operation on the target claim.
+completed operation on the writer claim.
 
 The former `octelium-postgres` CronJob wrote password-free role globals, a
 custom-format dump and checksums to retained QNAP storage.

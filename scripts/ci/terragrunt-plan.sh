@@ -145,11 +145,6 @@ plan_deleted_terragrunt_units() {
 }
 
 prepare_terragrunt_filter_base
-if [[ -n "${BASE_REF:-}" ]]; then
-  echo "::group::Media PostgreSQL QNAP cutover checks"
-  python3 -I scripts/ci/media-postgres-cutover-check.py --base-ref "origin/${BASE_REF}"
-  echo "::endgroup::"
-fi
 terragrunt_generate_stack
 clear_plan_artifacts IaC/homelab/us-west-2/bootstrap IaC/homelab/us-west-2/apps IaC/homelab/us-west-2/operator/application-backup-storage
 affected_units="$(terragrunt_affected_units)"

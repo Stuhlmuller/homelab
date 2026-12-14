@@ -33,6 +33,7 @@ def postgres_14_directory():
 
 
 class MediaRestoreTests(unittest.TestCase):
+    writer_source = '10.1.0.2:/homelab/media-media-postgres-data-nfs41-pvc-01234567-abcd-4abc-8def-0123456789ab'
     @classmethod
     def setUpClass(cls):
         overlay = ROOT / 'clusters/homelab/apps/media-postgres-recovery'
@@ -57,6 +58,7 @@ class MediaRestoreTests(unittest.TestCase):
             ['yq', 'ea', '-o=json', '[.]', '-'], input=storage_render, timeout=15
         ))
         cls.verifier_script = (ROOT / 'clusters/homelab/apps/media-postgres/verify-restore.sh').read_text()
+        cls.writer_validation_script = (ROOT / 'clusters/homelab/apps/media-postgres/validate-writer-data.sh').read_text()
         temp = tempfile.TemporaryDirectory(prefix='media-pg-fixture-')
         cls.addClassCleanup(temp.cleanup)
         cls.source = Path(temp.name)
@@ -104,6 +106,42 @@ class MediaRestoreTests(unittest.TestCase):
         self.assertIn('Prune=false,Delete=false', writer_target['metadata']['annotations']
                       ['argocd.argoproj.io/sync-options'])
         self.assertEqual(writer_target['metadata']['annotations']['argocd.argoproj.io/sync-wave'], '-2')
+        statefulset = resources[('StatefulSet', 'media-postgres-local')]
+        statefulset_pod = statefulset['spec']['template']['spec']
+        self.assertEqual(statefulset['metadata']['name'], 'media-postgres-local')
+        self.assertEqual(statefulset['spec']['serviceName'], 'media-postgres')
+        self.assertEqual(statefulset['spec']['selector']['matchLabels'], {
+            'app.kubernetes.io/name': 'media-postgres', 'app.kubernetes.io/instance': 'local',
+        })
+        self.assertEqual(next(volume['persistentVolumeClaim']['claimName']
+                              for volume in statefulset_pod['volumes'] if volume['name'] == 'qnap-data'),
+                         writer_target['metadata']['name'])
+        self.assertEqual([container['name'] for container in statefulset_pod['initContainers']],
+                         ['require-real-password', 'validate-existing-data'])
+        self.assertEqual(statefulset_pod['containers'][0]['command'], ['postgres'])
+        self.assertFalse(any(container['name'] in {'import-stopped-database', 'initdb'}
+                             for container in statefulset_pod['initContainers']))
+        self.assertFalse(any(volume['name'] == 'retired-data' for volume in statefulset_pod['volumes']))
+        self.assertNotIn('nodeSelector', statefulset_pod)
+        writer_config = next(item for item in self.app_resources
+                             if item['kind'] == 'ConfigMap'
+                             and item['metadata']['name'].startswith('media-postgres-writer-validation-'))
+        self.assertIn('validate-writer-data.sh', writer_config['data'])
+        writer_script_volume = next(volume for volume in statefulset_pod['volumes']
+                                    if volume['name'] == 'writer-validation')
+        self.assertEqual(writer_script_volume['configMap']['name'], writer_config['metadata']['name'])
+        self.assertEqual(statefulset_pod['initContainers'][1]['command'],
+                         ['/bin/sh', '/startup/validate-writer-data.sh'])
+        recovery_volumes = {volume['name']: volume for volume in
+                            self.restore_job['spec']['template']['spec']['volumes']}
+        self.assertEqual(recovery_volumes['qnap-data']['persistentVolumeClaim']['claimName'],
+                         writer_target['metadata']['name'])
+        self.assertEqual(recovery_volumes['backup']['persistentVolumeClaim'], {
+            'claimName': 'data-media-postgres-0', 'readOnly': True,
+        })
+        restore_job_script = self.command[2]
+        self.assertLess(restore_job_script.index('verify_nfs41_target /target'),
+                        restore_job_script.index('> "$in_progress"'))
         for resource in self.app_resources + self.recovery_resources:
             spec = resource.get('spec', {})
             if resource['kind'] == 'CronJob':
@@ -111,15 +149,12 @@ class MediaRestoreTests(unittest.TestCase):
             pod_spec = spec.get('template', {}).get('spec', spec)
             claims_in_use = {v['persistentVolumeClaim']['claimName']
                              for v in pod_spec.get('volumes', []) if 'persistentVolumeClaim' in v}
-            self.assertNotIn(writer_target['metadata']['name'], claims_in_use, resource['metadata']['name'])
-        statefulset = resources[('StatefulSet', 'media-postgres-local')]
-        recovery_volumes = {volume['name']: volume for volume in
-                            self.restore_job['spec']['template']['spec']['volumes']}
-        self.assertNotEqual(recovery_volumes['local-data']['persistentVolumeClaim']['claimName'],
-                            'media-postgres-restore-nfs41')
-        self.assertEqual(recovery_volumes['backup']['persistentVolumeClaim'], {
-            'claimName': 'data-media-postgres-0', 'readOnly': True,
-        })
+            if resource['kind'] == 'StatefulSet' and resource['metadata']['name'] == 'media-postgres-local':
+                self.assertIn(writer_target['metadata']['name'], claims_in_use)
+            elif resource['kind'] == 'Job' and resource['metadata']['name'].startswith('media-postgres-restore-'):
+                self.assertIn(writer_target['metadata']['name'], claims_in_use)
+            else:
+                self.assertNotIn(writer_target['metadata']['name'], claims_in_use, resource['metadata']['name'])
         storage_class = next(item for item in self.storage_resources
                              if item['kind'] == 'StorageClass'
                              and item['metadata']['name'] == 'qnap-nfs41-retain')
@@ -199,6 +234,124 @@ class MediaRestoreTests(unittest.TestCase):
                     result = check(contents)
                     self.assertNotEqual(result.returncode, 0)
 
+    def test_writer_validation_accepts_existing_crash_recovery_state(self):
+        with tempfile.TemporaryDirectory(prefix='media-pg-writer-valid-') as directory:
+            root = Path(directory)
+            volume = root / 'volume'
+            shutil.copytree(self.source_data, volume / 'pgdata')
+            mounts = root / 'mounts'
+            mounts.write_text(
+                f'{self.writer_source} {volume} '
+                'nfs4 rw,vers=4.1,hard,local_lock=none 0 0\n'
+            )
+            script = self.writer_validation_script.replace('/var/lib/postgresql/data', str(volume))
+            script = script.replace('/proc/mounts', str(mounts))
+            actual = shutil.which('pg_controldata', path=self.environment['PATH'])
+            shim_dir = root / 'bin'
+            shim_dir.mkdir()
+            shim = shim_dir / 'pg_controldata'
+            shim.write_text(f'''#!/bin/sh
+"{actual}" "$@" | sed 's/^Database cluster state:.*/Database cluster state: in production/'
+''')
+            shim.chmod(0o700)
+            env = self.environment | {'PATH': f'{shim_dir}{os.pathsep}{self.environment["PATH"]}'}
+            result = run('/bin/sh', '-c', script, env=env)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_writer_validation_rejects_bad_mount_data_and_restore_state(self):
+        cases = (
+            ('wrong-export', 'rw,vers=4.1,hard,local_lock=none', 'source'),
+            ('base-export-only', 'rw,vers=4.1,hard,local_lock=none', 'base-source'),
+            ('sibling-export-prefix', 'rw,vers=4.1,hard,local_lock=none', 'sibling-source'),
+            ('malformed-claim-uid', 'rw,vers=4.1,hard,local_lock=none', 'malformed-uid'),
+            ('same-length-wrong-prefix', 'rw,vers=4.1,hard,local_lock=none', 'wrong-prefix'),
+            ('v3', 'rw,vers=3,hard,local_lock=none', None),
+            ('soft', 'rw,vers=4.1,soft,local_lock=none', None),
+            ('softerr', 'rw,vers=4.1,hard,softerr,local_lock=none', None),
+            ('softreval', 'rw,vers=4.1,hard,softreval,local_lock=none', None),
+            ('local-only-locks', 'rw,vers=4.1,hard,local_lock=all', None),
+            ('missing-lock-contract', 'rw,vers=4.1,hard', None),
+            ('duplicate-mode', 'rw,ro,vers=4.1,hard,local_lock=none', None),
+            ('missing-data', 'rw,vers=4.1,hard,local_lock=none', 'missing'),
+            ('wrong-version', 'rw,vers=4.1,hard,local_lock=none', 'version'),
+            ('missing-control', 'rw,vers=4.1,hard,local_lock=none', 'control'),
+            ('control-crc-warning', 'rw,vers=4.1,hard,local_lock=none', 'control-crc'),
+            ('symlinked-pgdata', 'rw,vers=4.1,hard,local_lock=none', 'symlink'),
+            ('symlink-in-datadir', 'rw,vers=4.1,hard,local_lock=none', 'nested-symlink'),
+            ('symlinked-version', 'rw,vers=4.1,hard,local_lock=none', 'version-link'),
+            ('restore-in-progress', 'rw,vers=4.1,hard,local_lock=none', 'restore'),
+            ('partial-restore-directory', 'rw,vers=4.1,hard,local_lock=none', 'staging'),
+        )
+        for name, options, mutation in cases:
+            with self.subTest(name=name), tempfile.TemporaryDirectory(prefix='media-pg-writer-invalid-') as directory:
+                root = Path(directory)
+                volume = root / 'volume'
+                shutil.copytree(self.source_data, volume / 'pgdata')
+                mounts = root / 'mounts'
+                sources = {
+                    'source': '10.1.0.3:/homelab/media-media-postgres-data-nfs41-pvc-01234567-abcd',
+                    'base-source': '10.1.0.2:/homelab',
+                    'sibling-source': '10.1.0.2:/homelab-other/media-media-postgres-data-nfs41-pvc-01234567-abcd',
+                    'malformed-uid': '10.1.0.2:/homelab/media-media-postgres-data-nfs41-pvc-01234567-abcd',
+                    'wrong-prefix': '10.1.0.2:/homelab/media-media-postgres-data-nfs41-pvc-01234567-abcd-4abc-8def-0123456789ax',
+                }
+                source = sources.get(
+                    mutation, self.writer_source
+                )
+                mounts.write_text(f'{source} {volume} nfs4 {options} 0 0\n')
+                if mutation == 'symlink':
+                    shutil.rmtree(volume / 'pgdata')
+                    (volume / 'pgdata').symlink_to(self.source_data, target_is_directory=True)
+                elif mutation == 'restore':
+                    (volume / '.logical-restore-in-progress').write_text('operation\n')
+                elif mutation == 'missing':
+                    shutil.rmtree(volume / 'pgdata')
+                elif mutation == 'version':
+                    (volume / 'pgdata/PG_VERSION').write_text('16\n')
+                elif mutation == 'control':
+                    (volume / 'pgdata/global/pg_control').unlink()
+                elif mutation == 'control-crc':
+                    control = volume / 'pgdata/global/pg_control'
+                    contents = bytearray(control.read_bytes())
+                    contents[16] ^= 0x40
+                    control.write_bytes(contents)
+                    result = run(
+                        shutil.which('pg_controldata', path=self.environment['PATH']),
+                        f'--pgdata={volume / "pgdata"}', env=self.environment,
+                    )
+                    self.assertEqual(result.returncode, 0)
+                    self.assertIn('WARNING: Calculated CRC checksum does not match', result.stdout)
+                elif mutation == 'nested-symlink':
+                    (volume / 'pgdata/pg_tblspc/test-link').symlink_to(self.source_data, target_is_directory=True)
+                elif mutation == 'version-link':
+                    (volume / 'pgdata/PG_VERSION').unlink()
+                    (volume / 'pgdata/PG_VERSION').symlink_to(self.source_data / 'PG_VERSION')
+                elif mutation == 'staging':
+                    (volume / 'pgdata.restoring-incomplete').mkdir()
+                script = self.writer_validation_script.replace('/var/lib/postgresql/data', str(volume))
+                script = script.replace('/proc/mounts', str(mounts))
+                result = run('/bin/sh', '-c', script, env=self.environment)
+                self.assertNotEqual(result.returncode, 0)
+
+    def test_recovery_rejects_bad_writer_mount_before_creating_restore_journal(self):
+        invalid = (
+            f'{self.writer_source} {self.target} '
+            'nfs4 rw,vers=4.1,soft,local_lock=none 0 0\n',
+            f'{self.writer_source} {self.target} '
+            'nfs4 rw,vers=4.1,hard 0 0\n',
+            f'10.1.0.2:/homelab-other/media-media-postgres-data-nfs41-pvc-01234567-abcd {self.target} '
+            'nfs4 rw,vers=4.1,hard,local_lock=none 0 0\n',
+            f'{self.writer_source} {self.target} '
+            'nfs4 rw,vers=4.1,hard,local_lock=none 0 0\n' * 2,
+        )
+        for record in invalid:
+            with self.subTest(record=record):
+                self.mounts.write_text(record)
+                result = self.restore()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse((self.target / '.logical-restore-in-progress').exists())
+                self.assertFalse((self.target / f'pgdata.restoring-op-{OPERATION}').exists())
+
     @classmethod
     def start(cls, data, socket):
         run('pg_ctl', '-D', data, '-l', data.parent / 'postgres.log', '-o',
@@ -227,8 +380,13 @@ class MediaRestoreTests(unittest.TestCase):
         self.current = self.target / 'pgdata'
         self.backup = self.root / 'backup/logical-backups' / BACKUP
         self.socket = self.root / 'socket'
+        self.mounts = self.root / 'mounts'
         for path in (self.work, self.target, self.backup, self.socket):
             path.mkdir(parents=True)
+        self.mounts.write_text(
+            f'{self.writer_source} {self.target} '
+            'nfs4 rw,vers=4.1,hard,local_lock=none 0 0\n'
+        )
         (self.root / 'POSTGRES_PASSWORD').write_text('fixture-only\n')
         (self.backup / 'globals.sql').write_text('CREATE ROLE media_apps;\n')
         for name in FILES[1:]:
@@ -254,7 +412,7 @@ class MediaRestoreTests(unittest.TestCase):
         # Substitute the manifest's mount roots and CI locale, retaining its commands and inputs.
         for mount, destination in (
             ('/run/secrets/media-postgres', self.root), ('/backup', self.root / 'backup'),
-            ('/target', self.target), ('/work', self.work),
+            ('/target', self.target), ('/work', self.work), ('/proc/mounts', self.mounts),
         ):
             shell = shell.replace(mount, str(destination))
         shell = shell.replace('--locale=en_US.utf8', '--locale=C')

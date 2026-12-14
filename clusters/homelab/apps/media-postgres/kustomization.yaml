@@ -16,6 +16,9 @@ resources:
   - service.yaml
   - statefulset.yaml
 configMapGenerator:
+  - name: media-postgres-writer-validation
+    files:
+      - validate-writer-data.sh
   - name: media-postgres-restore-verification
     files:
       - verify-restore.sh

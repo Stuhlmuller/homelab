@@ -133,10 +133,12 @@ names and restore checks.
 Check the active database and scheduled backup:
 
 ```sh
-kubectl get storageclass,persistentvolume media-postgres-local
-kubectl -n media get pvc media-postgres-local media-postgres-qnap data-media-postgres-0
+kubectl get storageclass media-postgres-local qnap-nfs41-retain
+kubectl -n media get pvc media-postgres-local media-postgres-qnap \
+  media-postgres-data-nfs41 media-postgres-restore-nfs41 data-media-postgres-0
 kubectl -n media get statefulset media-postgres-local
 kubectl -n media get pod media-postgres-local-0 -o wide
+kubectl -n media logs media-postgres-local-0 -c validate-existing-data
 kubectl -n media get endpointslice \
   -l kubernetes.io/service-name=media-postgres
 kubectl -n media exec statefulset/media-postgres-local -- \
@@ -147,16 +149,17 @@ kubectl -n media get cronjob media-postgres-backup
 kubectl -n media get job -l app.kubernetes.io/name=media-postgres-backup
 ```
 
-Require the QNAP PVC to be Bound to a QNAP PV, the Ready database Pod to mount
-that claim, only that Pod in the Service endpoints, all six application
-databases, writable SQL access, and a completed scheduled backup with seven
-checksum successes. Before resuming clients, verify the cutover receipt,
-PostgreSQL startup, and the Prowlarr, Sonarr, and Radarr integrations. The
-backup uses the Service endpoint and mounts only the separate QNAP backup PVC.
+Require the `media-postgres-data-nfs41` claim to be Bound to its dynamic QNAP
+subdirectory, the startup validation init container to complete, the Ready
+database Pod to mount that claim, only that Pod in the Service endpoints, all
+six application databases, writable SQL access, and a completed scheduled
+backup with seven checksum successes. Before resuming clients, verify the
+startup result and the Prowlarr, Sonarr, and Radarr integrations. The backup
+uses the Service endpoint and mounts only the separate QNAP backup PVC.
 Use the
 [database restore procedure](rollback-argocd-apps.md#media-postgresql-logical-recovery)
-for recovery; preserve the QNAP claim, stopped local source, backup claim, and
-restore scratch claim.
+for recovery; preserve the writer claim, stopped local source, backup claim,
+NFSv3 historical claim, and both isolated restore claims.
 
 For Radarr access lockout checks, validate that the auth-normalized
 `config.xml` contains exactly one `AuthenticationMethod=External` entry and

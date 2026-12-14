@@ -70,99 +70,17 @@ spec:
             - name: auth
               mountPath: /run/secrets/media-postgres
               readOnly: true
-        - name: import-stopped-database
+        - name: validate-existing-data
           image: harbor.stinkyboi.com/mirror/docker.io/library/postgres:70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa@sha256:70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa
           imagePullPolicy: Always
-          command:
-            - /bin/bash
-            - -ec
-            - |
-              set -u -o pipefail
-              umask 077
-              export LC_ALL=C
-              source=/source/pgdata
-              target=/var/lib/postgresql/data
-              data="$target/pgdata"
-              stage=inspect
-              scratch=
-
-              cleanup() {
-                code=$?
-                if [ -n "$scratch" ]; then
-                  rm -rf -- "$scratch"
-                fi
-                if [ "$code" -ne 0 ]; then
-                  echo "media PostgreSQL QNAP cutover stopped at $stage" >&2
-                fi
-                exit "$code"
-              }
-              trap cleanup EXIT
-              trap 'exit 1' HUP INT TERM
-              test ! -e "$target/.logical-restore-in-progress"
-              test ! -L "$data"
-              if [ -d "$data" ]; then
-                test "$(cat "$data/PG_VERSION")" = 14
-                if [ ! -e "$data/.qnap-cutover" ] && [ -s "$data/.logical-restore-complete" ]; then
-                  exit 0
-                fi
-                identity="$(pg_controldata "$data" | sed -n 's/^Database system identifier: *//p')"
-                test -n "$identity"
-                grep -qx "source_system_id=$identity" "$data/.qnap-cutover"
-                exit
-              fi
-
-              stage=rehearsal
-              receipt="$target/.restore-verification"
-              test ! -L "$receipt"
-              grep -qx 'databases=6' "$receipt"
-              completed="$(sed -n 's/^completed_at=//p' "$receipt")"
-              printf '%s\n' "$completed" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'
-              completed_epoch="$(date -u -d "$completed" +%s)"
-              age="$(($(date -u +%s) - completed_epoch))"
-              test "$age" -ge 0
-              test "$age" -le 86400
-
-              stage=source
-              test ! -e /source/.logical-restore-in-progress
-              test ! -e "$source/postmaster.pid"
-              test "$(cat "$source/PG_VERSION")" = 14
-              test -z "$(find "$source" ! -type d ! -type f -print -quit)"
-              control="$(pg_controldata "$source")"
-              printf '%s\n' "$control" | grep -Eq '^Database cluster state: +shut down$'
-              identity="$(printf '%s\n' "$control" | sed -n 's/^Database system identifier: *//p')"
-              checkpoint="$(printf '%s\n' "$control" | sed -n 's/^Latest checkpoint location: *//p')"
-              test -n "$identity"
-              test -n "$checkpoint"
-
-              stage=copy
-              staging="$target/.qnap-copy"
-              test ! -L "$staging"
-              if [ -d "$staging" ]; then
-                rm -rf -- "$staging"
-              fi
-              mkdir "$staging"
-              scratch="$staging"
-              cp -a --no-preserve=ownership "$source" "$scratch/data"
-              (cd "$source"; find . -type f -print0 | sort -z | xargs -0 sha256sum) > "$scratch/source.sha256"
-              (cd "$scratch/data"; sha256sum --strict --check "$scratch/source.sha256" >/dev/null)
-              test "$control" = "$(pg_controldata "$source")"
-              test "$control" = "$(pg_controldata "$scratch/data")"
-              test "$(stat -c '%u:%g:%a' "$scratch/data")" = 65534:65534:700
-              printf 'source_system_id=%s\nsource_checkpoint=%s\n' "$identity" "$checkpoint" > "$scratch/data/.qnap-cutover"
-
-              stage=publish
-              initdb --sync-only --pgdata="$scratch/data"
-              mv -T --no-clobber "$scratch/data" "$data"
-              test ! -e "$scratch/data"
-              sync -f "$target"
-              echo "media PostgreSQL copied and verified the stopped database on QNAP"
+          command: [/bin/sh, /startup/validate-writer-data.sh]
           resources:
             requests:
               cpu: 10m
               memory: 32Mi
             limits:
               cpu: 100m
-              memory: 128Mi
+              memory: 64Mi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -172,25 +90,20 @@ spec:
           volumeMounts:
             - name: qnap-data
               mountPath: /var/lib/postgresql/data
-            - name: retired-data
-              mountPath: /source
+            - name: writer-validation
+              mountPath: /startup
               readOnly: true
       containers:
         - name: postgres
           image: harbor.stinkyboi.com/mirror/docker.io/library/postgres:70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa@sha256:70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa
           imagePullPolicy: Always
+          command: [postgres]
           args:
             - -c
             - "listen_addresses=*"
             - -c
             - unix_socket_directories=/var/run/postgresql
           env:
-            - name: POSTGRES_USER_FILE
-              value: /run/secrets/media-postgres/POSTGRES_USER
-            - name: POSTGRES_DB_FILE
-              value: /run/secrets/media-postgres/POSTGRES_DB
-            - name: POSTGRES_PASSWORD_FILE
-              value: /run/secrets/media-postgres/POSTGRES_PASSWORD
             - name: PGDATA
               value: /var/lib/postgresql/data/pgdata
           ports:
@@ -253,10 +166,9 @@ spec:
         - name: auth
           secret:
             secretName: media-postgres-auth
+        - name: writer-validation
+          configMap:
+            name: media-postgres-writer-validation
         - name: qnap-data
           persistentVolumeClaim:
-            claimName: media-postgres-qnap
-        - name: retired-data
-          persistentVolumeClaim:
-            claimName: media-postgres-local
-            readOnly: true
+            claimName: media-postgres-data-nfs41
