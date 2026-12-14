@@ -93,9 +93,15 @@ pause all publication. Revoke the App installation to withdraw write access.
 
 ## Argo CD health alert triage
 
-The private alert adapter accepts the Alertmanager ServiceAccount's ambient
-mTLS identity on TCP 8080. The adapter has no Kubernetes API credentials or
-tools. It calls `message/send` on
+The private alert adapter requires strict ambient mTLS and accepts only the
+`monitoring/prometheus-kube-prometheus-alertmanager` ServiceAccount on TCP
+8080. The workload DENY rules take precedence over the namespace-wide ALLOW.
+Its NetworkPolicy allows Alertmanager HBONE ingress on TCP 15008 and ambient
+kubelet probes on TCP 8080. Egress permits HBONE to the Kagent controller and
+TCP/UDP 53 to CoreDNS. NetworkPolicy enforcement requires a supporting CNI.
+See [Istio's ambient NetworkPolicy guidance](https://istio.io/latest/docs/ambient/usage/networkpolicy/).
+
+The adapter has no Kubernetes API credentials or tools. It calls `message/send` on
 `/api/a2a/kagent/homelab-assistant` through the pinned controller.
 Only fixed health and lifecycle enums and a synthetic marker reach the
 inference route. The adapter drops alert names and other labels from the
@@ -123,7 +129,10 @@ Alertmanager Service to loopback. Submit a synthetic alert to
 `name=synthetic-app`, `health_status=Degraded`, and an explicit start time.
 Use an end time about two minutes in the future. Confirm the adapter logs successful synthetic
 firing and resolved deliveries and the synthetic inference shows only
-sanitized fields. Also verify the adapter rejects other workload identities.
+sanitized fields. Confirm the adapter remains Ready with both health probes
+passing. Check that a different ambient identity in the `kagent` namespace
+and a plaintext caller outside the mesh both fail to reach TCP 8080. Verify
+the loaded ztunnel DENY policy also rejects other destination ports.
 
 Production routing requires a follow-up after that proof. Route
 `ArgoCDApplicationUnhealthy` and `ArgoCDApplicationProgressingStuck` solely

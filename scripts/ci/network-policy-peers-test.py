@@ -298,6 +298,63 @@ class PeerTests(unittest.TestCase):
                 self.assertEqual(inventory.selector_matches(private_network["podSelector"], labels),
                                  name not in ("kagent-alert-adapter", "kagent-postgres"))
 
+    def test_kagent_alert_adapter_requires_alertmanager_identity_and_hbone(self):
+        resources, policies = kagent_resources()
+        adapter = next(item for item in resources if item["kind"] == "Deployment"
+                       and item["metadata"]["name"] == "kagent-alert-adapter")
+        template = adapter["spec"]["template"]
+        labels = template["metadata"]["labels"]
+        selector = {"matchLabels": {"app.kubernetes.io/name": "kagent-alert-adapter"}}
+        alertmanager = "cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-alertmanager"
+
+        self.assertEqual(policies["PeerAuthentication", "kagent-alert-adapter-strict-mtls"], {
+            "selector": selector,
+            "mtls": {"mode": "STRICT"},
+        })
+        self.assertEqual(policies["AuthorizationPolicy", "kagent-alert-adapter-allow"], {
+            "selector": selector,
+            "action": "ALLOW",
+            "rules": [{
+                "from": [{"source": {"principals": [alertmanager]}}],
+                "to": [{"operation": {"ports": ["8080"]}}],
+            }],
+        })
+        # A wrong principal (including a missing identity) and a wrong port
+        # independently override the broader kagent-private ALLOW.
+        self.assertEqual(policies["AuthorizationPolicy", "kagent-alert-adapter-deny"], {
+            "selector": selector,
+            "action": "DENY",
+            "rules": [
+                {"from": [{"source": {"notPrincipals": [alertmanager]}}]},
+                {"to": [{"operation": {"notPorts": ["8080"]}}]},
+            ],
+        })
+
+        adapter_network_policies = {name: spec for (kind, name), spec in policies.items()
+                                    if kind == "NetworkPolicy"
+                                    and inventory.selector_matches(spec["podSelector"], labels)}
+        self.assertEqual(adapter_network_policies, {"kagent-alert-adapter": {
+            "podSelector": selector,
+            "policyTypes": ["Ingress", "Egress"],
+            "ingress": [
+                {"from": [peer("monitoring", {
+                    "app.kubernetes.io/name": "alertmanager",
+                    "alertmanager": "prometheus-kube-prometheus-alertmanager",
+                })], "ports": [{"protocol": "TCP", "port": 15008}]},
+                {"from": [{"ipBlock": {"cidr": "169.254.7.127/32"}}],
+                 "ports": [{"protocol": "TCP", "port": 8080}]},
+            ],
+            "egress": [
+                {"to": [{"podSelector": {"matchLabels": {
+                    "app.kubernetes.io/name": "kagent",
+                    "app.kubernetes.io/instance": "kagent",
+                    "app.kubernetes.io/component": "controller",
+                }}}], "ports": [{"protocol": "TCP", "port": 15008}]},
+                {"to": [peer("kube-system", {"k8s-app": "kube-dns"})],
+                 "ports": [{"protocol": "UDP", "port": 53}, {"protocol": "TCP", "port": 53}]},
+            ],
+        }})
+
     def test_kagent_postgres_requires_controller_identity_and_hbone(self):
         resources, policies = kagent_resources()
         postgres = next(item for item in resources if item["kind"] == "Deployment"
