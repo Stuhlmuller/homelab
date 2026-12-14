@@ -97,14 +97,14 @@ locals {
             )
           },
           image.use_proxy_reader ? {
-            commonUpdateSettings = {
+            commonUpdateSettings = merge({
               pullSecret = format(
                 "%s:%s/%s",
                 "pullsecret",
                 var.manifest.metadata.namespace,
                 "harbor-${regex("^harbor\\.stinkyboi\\.com/(proxy-ghcr|proxy-quay|proxy-dockerhub)/", image.image_name)[0]}-pull"
               )
-            }
+            }, image.force_update ? { forceUpdate = true } : {})
           } : {}
         )]
       }]

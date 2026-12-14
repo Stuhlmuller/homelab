@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: homepage-config
+  namespace: monitoring
+data:
+  bookmarks.yaml: "[]"
+  widgets.yaml: "[]"
+  docker.yaml: "{}"
+  custom.css: ""
+  custom.js: ""
+  settings.yaml: |
+    {{- required "settings" (.Files.Get "config/settings.yaml") | nindent 4 }}
+  services.yaml: |
+    {{- required "services" (.Files.Get "config/services.yaml") | nindent 4 }}
+  kubernetes.yaml: |
+    {{- required "kubernetes" (.Files.Get "config/kubernetes.yaml") | nindent 4 }}

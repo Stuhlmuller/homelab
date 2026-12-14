@@ -678,9 +678,13 @@ anonymous upstream reads, immutable digest checks and complete authenticated
 Harbor pulls with the dedicated mirror reader. They use the same fixed
 destination repositories.
 
-Homepage uses the fixed [Homepage inventory](../../scripts/config/harbor-homepage-images.json)
-at reviewed current main. The scope checks the v2.8.0 digest against the full
-catalog and requires a complete authenticated pull before the cutover.
+The [Homepage inventory](../../scripts/config/harbor-homepage-images.json)
+records the older mirror publication scope. The [Compass stack](../../IaC/homelab/us-west-2/apps/compass/stack.hcl)
+assigns runtime digest updates to Argo CD Image Updater through the GHCR
+proxy. The catalog check accepts a tagged proxy source only for an exact
+owned file and selector with a project reader and matching Renovate
+exclusion. Check [first sync and recovery](../../docs/argocd-image-updater.md#compass-runtime-updates)
+before enabling the controller on a new cluster.
 
 Bazarr uses `image_scope=bazarr` with the fixed
 `scripts/config/harbor-bazarr-images.json` subset: its Bazarr app image and

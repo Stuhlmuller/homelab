@@ -112,6 +112,31 @@ def main():
         assert checker.runtime_unmirrored([source], set(), set(), set(), allowed) == [image]
         source.write_text(f"image: {image}@sha256:{'a' * 64}\n")
         assert checker.runtime_unmirrored([source], set(), set(), known, allowed)
+        proxy = "harbor.stinkyboi.com/proxy-ghcr/example/app:latest"
+        proxy_entry = copy.deepcopy(entry)
+        mapping = proxy_entry["image_update"]["images"][0]
+        mapping.update(image_name=proxy, use_proxy_reader=True)
+        proxy_rule = {**rule, "matchPackageNames": [policy.package(proxy)]}
+        proxy_docs = {path: [{"image": proxy}]}
+        owned = validate([proxy_entry], [proxy_rule], proxy_docs)
+        source.write_text(f"image: {proxy}\n")
+        other.write_text(f"image: {proxy}\n")
+        assert checker.runtime_unmirrored([source], set(), set(), set(), owned) == []
+        assert checker.runtime_unmirrored([other], set(), set(), set(), owned) == [proxy]
+        for invalid_channel in (proxy.replace(":latest", ":dev"), proxy.replace("/app:", "/other:"),
+                                proxy.replace("proxy-ghcr", "proxy-fake"), proxy.replace("example/", "../")):
+            source.write_text(f"image: {invalid_channel}\n")
+            assert checker.runtime_unmirrored([source], set(), set(), set(), owned)
+        for invalid_channel in (proxy.replace("proxy-ghcr", "proxy-fake"), proxy.replace("example/", "../")):
+            source.write_text(f"image: {invalid_channel}\n")
+            assert checker.runtime_unmirrored([source], set(), set(), set(), {(path, invalid_channel)})
+        del mapping["use_proxy_reader"]
+        try:
+            validate([proxy_entry], [proxy_rule], proxy_docs)
+        except ValueError as exc:
+            assert "project-scoped reader" in str(exc)
+        else:
+            raise AssertionError("Proxy enrollment without a reader passed")
     print(f"Image ownership policy: exact allowance, handoff, removal and {len(invalid)} rejection cases passed")
 
 

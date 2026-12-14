@@ -26,6 +26,13 @@
       "enabled": false
     },
     {
+      "description": "Argo CD runtime digest ownership",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/gethomepage/homepage"],
+      "matchFileNames": ["clusters/homelab/apps/homepage/values.yaml"],
+      "enabled": false
+    },
+    {
       "description": "Validate Nix toolchain changes on every supported system before merging.",
       "matchManagers": [
         "nix"

@@ -1,0 +1,5 @@
+apiVersion: v2
+name: homepage
+description: Compass dashboard with runtime image digest resolution
+type: application
+version: 0.1.0

@@ -62,11 +62,13 @@ BOOTSTRAP_SPEC = importlib.util.spec_from_file_location(
 BOOTSTRAP = importlib.util.module_from_spec(BOOTSTRAP_SPEC)
 BOOTSTRAP_SPEC.loader.exec_module(BOOTSTRAP)
 REPOSITORY_COMPONENT = r"[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*"
-PROXY_IMAGE = re.compile(
+PROXY_REPOSITORY = (
     rf"harbor\.stinkyboi\.com/(?P<project>[^/]+)/"
     rf"{REPOSITORY_COMPONENT}(?:/{REPOSITORY_COMPONENT})+"
-    r"(?::[\w][\w.-]{0,127})?@(?P<digest>sha256:[0-9a-f]{64})", re.ASCII
 )
+PROXY_TAG = r"[\w][\w.-]{0,127}"
+PROXY_IMAGE = re.compile(PROXY_REPOSITORY + rf"(?::{PROXY_TAG})?@(?P<digest>sha256:[0-9a-f]{{64}})", re.ASCII)
+PROXY_CHANNEL = re.compile(PROXY_REPOSITORY + ":" + PROXY_TAG, re.ASCII)
 
 
 def normalize(image):
@@ -210,6 +212,9 @@ def runtime_unmirrored(paths, known_mirrors, known, known_tags, allowed):
                 continue
             if image.startswith("harbor.stinkyboi.com/homelab/"):
                 continue  # Native receipt validation remains unchanged below.
+            channel = PROXY_CHANNEL.fullmatch(image)
+            if channel and channel["project"] in BOOTSTRAP.PROXY_CACHES and (path, image) in allowed:
+                continue
             if proxy_digest(image):
                 continue
             if image.startswith("harbor.stinkyboi.com/mirror/"):

@@ -97,6 +97,8 @@ def validate(entries, renovate, root, by_path):
             selector = image.get("image_name", "")
             if not re.fullmatch(r"[^@\s]+/[^@\s:]+:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}", selector):
                 raise ValueError("Runtime ownership requires an explicit tag without a digest")
+            if selector.startswith("harbor.stinkyboi.com/proxy-") and image.get("use_proxy_reader") is not True:
+                raise ValueError("Runtime proxy channels require their project-scoped reader")
             repo = package(selector)
             paths = image.get("source_paths", [])
             if not paths:
