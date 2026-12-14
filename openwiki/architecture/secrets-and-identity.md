@@ -713,7 +713,11 @@ NOFX serves its existing HTTPS host through private Traefik and owns its own
 sign-in. The [former native reconciliation runbook](../../docs/octelium-nofx-reconciliation.md)
 records the old `nofx.default` Octelium policy change. Use the
 [current application route](../../clusters/homelab/apps/traefik/route-config/routes.yaml)
-and GitOps for routine reconciliation.
+and GitOps for routine reconciliation. The backend retains the tokenless `nofx`
+ServiceAccount; the frontend uses a separate tokenless `nofx-frontend` identity.
+Strict ambient mTLS covers both workloads. Istio allows only the frontend
+identity to backend port 8080, ingressgateway/Traefik to frontend port 80, and
+Uptime Kuma to those same respective ports.
 
 ## Fleet Free identity boundaries
 
