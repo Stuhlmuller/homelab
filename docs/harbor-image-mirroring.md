@@ -1094,6 +1094,15 @@ that pin with publisher changes; the offline publication test checks this
 contract. A stale pin suppresses the safe summary as well as private logs, leaving
 only a generic failure. Never print the private log to recover missing context.
 
+Private multi-image jobs open a fresh Kubernetes port-forward before each
+image after the first. A push that fails with a recognized connection or TLS
+timeout can retry once on a new forward. The publisher verifies the Harbor
+HTTPS registry challenge and checks that the run still matches current `main`
+before repeating the same push. Authentication, registry and content failures
+stop publication. Only fixed failure messages leave the Docker output buffer.
+Completed registry layer uploads alone do not earn a receipt. Every image must
+pass digest readback, a complete authenticated pull and signature verification.
+
 ## Duplicate-index publication failure
 
 On October 11, 2026 UTC, full-catalog runs `38108370598` and `38117127796`
