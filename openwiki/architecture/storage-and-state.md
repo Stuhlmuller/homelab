@@ -450,7 +450,10 @@ Its [bootstrap](../../clusters/homelab/apps/cleanuparr/bootstrap.py) enforces
 dry-run before enabling hourly public stalled-download observation. It mounts
 no media directories and leaves download/orphan cleanup disabled. Initial and
 daily backups use SQLite online snapshots, preserve account and data-protection
-files, and retain 14 days of archives on NFS. The initial PostSync and 05:22
+files, and retain 14 days of archives on NFS. For closed WAL databases without
+sidecars, the backup validates a private scratch copy before opening it with
+SQLite. The source stays read-only. Active WAL snapshots still use SQLite on
+the source. The initial PostSync and 05:22
 Pacific daily jobs join the shared exclusive-batch component; the daily slot
 starts seven minutes after Bazarr's 30-minute 04:45 backup window. This is source intent; the
 [runbook](../../clusters/homelab/apps/cleanuparr/README.md) defines live acceptance
