@@ -172,16 +172,22 @@ class Activation(unittest.TestCase):
         self.check(fixture())
         self.check(cron_fixture())
 
-    def test_backup_render_has_cross_namespace_exclusion_on_large_nodes(self):
-        for app in ("immich", "sure"):
-            with self.subTest(app=app):
+    def test_recurring_batch_render_has_cross_namespace_exclusion(self):
+        large = {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"}
+        for app, job, placement in (
+            ("immich", "immich-postgres-backup", large),
+            ("sure", "sure-postgres-backup", large),
+            ("renovate", "renovate", {"kubernetes.io/hostname": "acer"}),
+        ):
+            with self.subTest(app=app, job=job):
                 output = subprocess.check_output(["kubectl", "kustomize", f"clusters/homelab/apps/{app}"],
                                                  cwd=release.ROOT, text=True, timeout=30)
-                query = f'select(.kind=="CronJob" and .metadata.name=="{app}-postgres-backup")'
+                query = f'select(.kind=="CronJob" and .metadata.name=="{job}")'
                 cron = json.loads(subprocess.check_output(["yq", "-o=json", query], input=output, text=True, timeout=10))
                 template = cron["spec"]["jobTemplate"]["spec"]["template"]
+                self.assertEqual(cron["spec"]["concurrencyPolicy"], "Forbid")
                 self.assertTrue(release.exclusive_batch(template))
-                self.assertEqual(template["spec"]["nodeSelector"], {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"})
+                self.assertEqual(template["spec"]["nodeSelector"], placement)
                 self.assertEqual(template["spec"]["affinity"], release.BATCH_AFFINITY)
                 release.demand(template, recurring=True)
 
