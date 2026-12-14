@@ -75,7 +75,7 @@ def images(manifest):
     return source.get('helm', {}).get('parameters', source.get('kustomize', {}).get('images', []))
 
 
-def set_runtime_image(manifest, reference):
+def set_runtime_image(manifest, reference, *, updater_write=False):
     source = render_source(manifest)
     if source.get('chart'):
         repository, tag = reference.split(':', 1)
@@ -83,9 +83,16 @@ def set_runtime_image(manifest, reference):
             {'name': 'core.image.repository', 'value': repository, 'forceString': True},
             {'name': 'core.image.tag', 'value': tag, 'forceString': True},
         ]
-        # Match the typed Application observed after Argo's write-back.
-        manifest['spec']['sources'][1]['directory']['jsonnet'] = {}
-        manifest['spec']['syncPolicy']['automated'].pop('allowEmpty', None)
+        # The clients serialize a directory differently, but both omit it
+        # altogether when the values reference has no manifest path.
+        directory = manifest['spec']['sources'][1].get('directory')
+        if updater_write:
+            if directory is not None:
+                directory.pop('jsonnet', None)
+        else:
+            if directory is not None:
+                directory['jsonnet'] = {}
+            manifest['spec']['syncPolicy']['automated'].pop('allowEmpty', None)
     elif 'helm' in source:
         source['helm']['parameters'] = [{'name': 'image', 'value': reference}]
     else:
@@ -207,8 +214,9 @@ def main():
         thread.start()
         try:
             for layout, renderer in (('single', 'helm'), ('multi', 'helm'), ('single', 'kustomize'),
-                                     ('multi', 'kustomize'), ('companion', 'helm')):
+                                     ('multi', 'kustomize'), ('companion', 'helm'), ('pathless-companion', 'helm')):
                 multi = layout != 'single'
+                companion = layout in ('companion', 'pathless-companion')
                 case = scratch / (layout + '-' + renderer)
                 case.mkdir()
                 install_module(case, shared)
@@ -252,14 +260,15 @@ def main():
                             'spec': {'project': 'default', 'destination': {'server': 'https://kubernetes.default.svc', 'namespace': 'fixture'}}}
                 manifest['spec'].update({'sources': [source, {'repoURL': 'https://example.invalid/values',
                     'targetRevision': 'main', 'ref': 'values'}]} if multi else {'source': source})
-                if layout == 'companion':
+                if companion:
                     source.update(repoURL='https://helm.example.invalid', path='.', chart='fixture', targetRevision='1.2.3')
                     source['helm']['valueFiles'] = [f'$values/{values_path}']
                     values_source = {'repoURL': 'https://github.com/Stuhlmuller/homelab', 'targetRevision': 'main'}
+                    values_ref = {**values_source, 'ref': 'values'}
+                    if layout == 'companion':
+                        values_ref.update(path='.', directory={'include': '.argocd-values-ref-placeholder.yaml'})
                     manifest['spec']['sources'][1:] = [
-                        {**values_source, 'path': '.', 'ref': 'values',
-                         'directory': {'include': '.argocd-values-ref-placeholder.yaml'}},
-                        {**values_source, 'path': source_path},
+                        values_ref, {**values_source, 'path': source_path},
                     ]
                     manifest['spec']['syncPolicy'] = {
                         'automated': {'allowEmpty': False, 'enabled': False, 'prune': True, 'selfHeal': True},
@@ -268,7 +277,7 @@ def main():
                 enrollment = {'paused': False, 'images': [{'alias': 'app', 'image_name': 'example.invalid/app:stable',
                     'source_paths': [values_path],
                     renderer: {'spec': 'image'} if renderer == 'helm' else {'name': 'app'}}]}
-                if layout == 'companion':
+                if companion:
                     enrollment['images'][0]['helm'] = {'name': 'core.image.repository', 'tag': 'core.image.tag'}
                 config = {'manifest': manifest, 'image_update': enrollment}
 
@@ -296,12 +305,39 @@ def main():
                 assert moved['previous_address'] == 'kubernetes_manifest.image_updater'
                 check_registration(migration, existing_only=True)
                 run('apply', '-input=false', 'module-move.plan')
+                if layout == 'pathless-companion':
+                    for updater_write, digit in ((False, 'd'), (True, 'e')):
+                        digest = 'example.invalid/app:stable@sha256:' + digit * 64
+                        for edit in ('metadata', 'auto-sync'):
+                            live = api.objects[app_path]
+                            set_runtime_image(live, digest, updater_write=updater_write)
+                            assert ('allowEmpty' in live['spec']['syncPolicy']['automated']) is updater_write
+                            assert live['spec']['sources'][1] == values_ref
+                            api.external_image = deepcopy(images(live))
+                            api.external_sources = deepcopy(live['spec']['sources'])
+                            if edit == 'metadata':
+                                manifest['metadata']['labels'] = {'fixture': digit}
+                            else:
+                                automated = manifest['spec']['syncPolicy']['automated']
+                                automated['enabled'] = not automated['enabled']
+                            save()
+                            start = len(api.requests)
+                            run('apply', '-auto-approve', '-input=false')
+                            query, sent = [(query, body) for path, query, body in api.requests[start:]
+                                           if path == app_path and 'dryRun' not in query][-1]
+                            assert query.get('force') == ['false'], query
+                            assert sent['spec']['sources'] == api.external_sources, sent['spec']['sources']
+                            assert sent['spec']['sources'][1] == values_ref
+                            assert images(sent) == api.external_image and effective_image(api.objects[app_path]) == digest
+                            assert sent['spec']['syncPolicy']['automated'] == manifest['spec']['syncPolicy']['automated']
+                            assert api.objects[app_path]['spec']['sources'][1] == values_ref
+                    print(f'{name}: CLI and updater writes preserve pathless values and the digest across metadata and auto-sync edits')
                 live = api.objects[app_path]
                 digest_b = 'example.invalid/app:stable@sha256:' + 'b' * 64
                 set_runtime_image(live, digest_b)
                 api.external_image = deepcopy(images(live))
                 api.external_sources = deepcopy(live['spec'].get('sources'))
-                if layout == 'companion':
+                if companion:
                     run('plan', '-input=false', '-out=typed-defaults.plan')
                     plan = json.loads(subprocess.check_output(['tofu', 'show', '-json', 'typed-defaults.plan'],
                                                              cwd=case, env=env, text=True))

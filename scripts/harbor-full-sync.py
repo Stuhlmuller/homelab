@@ -32,8 +32,7 @@ CHART = "1.19.2"
 SOURCES = [
     {"repoURL": "https://helm.goharbor.io", "chart": "harbor", "path": ".", "targetRevision": CHART,
      "helm": {"releaseName": "harbor", "valueFiles": ["$values/clusters/homelab/apps/harbor/values.yaml"]}},
-    {"repoURL": REPOSITORY, "path": ".", "targetRevision": "main", "ref": "values",
-     "directory": {"include": ".argocd-values-ref-placeholder.yaml"}},
+    {"repoURL": REPOSITORY, "targetRevision": "main", "ref": "values"},
     {"repoURL": REPOSITORY, "path": "clusters/homelab/apps/harbor", "targetRevision": "main"},
 ]
 DEPLOYMENTS = ["harbor/harbor-core", "harbor/harbor-vulnerability-exporter"]
@@ -62,24 +61,6 @@ def run(*command, timeout=30, input_data=None):
 def read(namespace, kind, *arguments):
     return json.loads(run("kubectl", "--request-timeout=15s", "-n", namespace,
                           "get", kind, *arguments, "-o", "json", timeout=20))
-
-
-def read_for_verification(namespace, kind, *arguments):
-    item = read(namespace, kind, *arguments)
-    if (namespace, kind, arguments) != ("argocd", "application", ("harbor",)):
-        return item
-    # Argo CD materializes this empty default on the values-reference source
-    # in the Application spec and comparison, then omits it in the sync result.
-    values_source = SOURCES[1]
-    with_default = {**values_source, "directory": {**values_source["directory"], "jsonnet": {}}}
-    status = item.get("status") or {}
-    sync = status.get("sync") or {}
-    operation = status.get("operationState") or {}
-    for group in (item["spec"], sync.get("comparedTo") or {}, operation.get("syncResult") or {}):
-        sources = group.get("sources", [])
-        if len(sources) > 1 and sources[1] == with_default:
-            del sources[1]["directory"]["jsonnet"]
-    return item
 
 
 def verify_main(expected):
@@ -350,7 +331,7 @@ def verify_bootstrap_pull(expected, publication_run, talosconfig, execute=False,
     reference = bootstrap_reference(expected, publication_run)
     digest = reference.rsplit("@", 1)[1]
     declared_image = core_image()
-    image = verify_application_spec(read_for_verification("argocd", "application", "harbor"), declared_image)
+    image = verify_application_spec(read("argocd", "application", "harbor"), declared_image)
     if declared_image == CORE_CHANNEL:
         verify_core_updater(image)
     core = read("harbor", "deployment", "harbor-core")
@@ -425,7 +406,7 @@ def preflight(expected):
     verify_main(expected)
     context = kube_context()
     declared_image = core_image()
-    app = read_for_verification("argocd", "application", "harbor")
+    app = read("argocd", "application", "harbor")
     image = contract(app, expected, declared_image)
     operation = app["status"]["operationState"]
     require(operation["phase"] == "Failed" and operation.get("finishedAt") and operation.get("startedAt")
@@ -445,8 +426,8 @@ def preflight(expected):
 
 
 def postflight(expected, before):
-    receipt = VERIFY.verify("harbor", expected, DEPLOYMENTS, read_for_verification)
-    app = read_for_verification("argocd", "application", "harbor")
+    receipt = VERIFY.verify("harbor", expected, DEPLOYMENTS, read)
+    app = read("argocd", "application", "harbor")
     image = contract(app, expected, before["declared_image"])
     require(image == before["image"], "core_image_override_changed")
     if before["updater"] is not None:
