@@ -714,8 +714,12 @@ The [local pilot route check](../../docs/repo-rules.md#cilium-route-preflight)
 accounts for the single kernel route owned by the acer pilot. The protected
 initial check still rejects an installed agent. An explicit pilot marker
 selects a separate read-only check requiring an enforcing, manual-sync
-pilot at the reviewed revision. Verify its own private receipt and reader
-cleanup. Keep overlay sync on hold pending the remaining network checks.
+pilot at the reviewed revision. The [route check](../../scripts/cilium-route-preflight.py)
+generates stacks from the IaC root before rendering Cilium. A clean runner
+needs the generated DNS dependency even though it only compares Cilium
+sources. Generation and rendering do not apply either unit. Verify the
+private receipt and reader cleanup. Keep overlay sync on hold pending the
+remaining network checks.
 
 The read-only [NetworkPolicy inventory](../../scripts/network-policy-inventory.py)
 compares normalized ingress and egress rules with rendered source and hashes
