@@ -14,7 +14,7 @@ spec:
         - alert: HarborScanCollectorStale
           expr: |
             absent_over_time(harbor_vulnerability_collector_last_successful_timestamp_seconds[11m])
-            or time() - max_over_time(harbor_vulnerability_collector_last_successful_timestamp_seconds[30m]) > 660
+            or time() - max(max_over_time(harbor_vulnerability_collector_last_successful_timestamp_seconds[30m])) > 660
           for: 1m
           labels:
             severity: warning

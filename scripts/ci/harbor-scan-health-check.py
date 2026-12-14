@@ -154,6 +154,23 @@ tests = [
         },
     ),
     case(
+        "a fresh replacement exporter supersedes the retired pod timestamp",
+        [
+            metric('harbor_vulnerability_collector_last_successful_timestamp_seconds{pod="old"}',
+                   "0 60 120 180 240 stale"),
+            metric('harbor_vulnerability_collector_last_successful_timestamp_seconds{pod="new"}',
+                   "_ _ _ _ _ " + rising(300, 60, 36)),
+            *base, grafana_ok,
+        ],
+        "20m",
+        {
+            "HarborScanCollectorStale": [],
+            "HarborExpectedProjectMetricsMissing": [],
+            "HarborUnscannedManifestsPersistent": [],
+            "GrafanaRuleEvaluationFailures": [],
+        },
+    ),
+    case(
         "collector freshness returns before the stale hold elapses",
         [metric("harbor_vulnerability_collector_last_successful_timestamp_seconds", " ".join(
             ["100"] * 14 + [str(60 * index) for index in range(14, 41)]
