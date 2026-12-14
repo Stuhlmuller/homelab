@@ -36,6 +36,15 @@ def nested_yaml(source):
     ).stdout)
 
 
+def kagent_resources():
+    rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "kagent")])
+    resources = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+    policies = {(item["kind"], item["metadata"]["name"]): item["spec"]
+                for item in resources if item["metadata"].get("namespace") == "kagent"
+                and item["kind"] in ("AuthorizationPolicy", "NetworkPolicy", "PeerAuthentication")}
+    return resources, policies
+
+
 def policy(app, name):
     return next(item["spec"] for item in documents(APPS / app / "networkpolicy.yaml")
                 if item["metadata"]["name"] == name)
@@ -224,41 +233,77 @@ class PeerTests(unittest.TestCase):
         kustomization = (APPS / "homepage/kustomization.yaml").read_text()
         self.assertNotIn("homepage-policy.yaml", kustomization)
 
-    def test_kagent_allows_traefik_only_on_ui(self):
-        policies = {item["kind"]: item["spec"]
-                    for item in documents(APPS / "kagent" / "network-policy.yaml")
-                    if item["metadata"]["name"] == "kagent-ui-traefik"}
-        ui = {"matchLabels": {"app.kubernetes.io/name": "kagent",
-                              "app.kubernetes.io/instance": "kagent",
-                              "app.kubernetes.io/component": "ui"}}
-        auth = policies["AuthorizationPolicy"]
-        self.assertEqual(auth["selector"], ui)
-        self.assertEqual(auth["action"], "ALLOW")
-        self.assertEqual(auth["rules"], [{
-            "from": [{"source": {"principals": ["cluster.local/ns/traefik/sa/traefik"]}}],
-            "to": [{"operation": {"ports": ["8080"]}}],
-        }])
-        network = policies["NetworkPolicy"]
-        self.assertEqual(network["podSelector"], ui)
-        self.assertEqual(network["ingress"], [{
-            "from": [peer("traefik", {"app.kubernetes.io/name": "traefik"})],
-            "ports": [{"protocol": "TCP", "port": 8080}, {"protocol": "TCP", "port": 15008}],
-        }])
+    def test_kagent_ui_requires_traefik_identity_and_hbone(self):
+        resources, policies = kagent_resources()
+
+        # The UI and controller labels come from the separate upstream Helm source.
+        chart_labels = {"app.kubernetes.io/name": "kagent", "app.kubernetes.io/instance": "kagent"}
+        ui = {**chart_labels, "app.kubernetes.io/component": "ui"}
+        controller = {**chart_labels, "app.kubernetes.io/component": "controller"}
+        traefik = "cluster.local/ns/traefik/sa/traefik"
+
+        self.assertEqual(policies["PeerAuthentication", "kagent-ui-strict-mtls"], {
+            "selector": {"matchLabels": ui},
+            "mtls": {"mode": "STRICT"},
+        })
+        self.assertEqual(policies["AuthorizationPolicy", "kagent-ui-traefik"], {
+            "selector": {"matchLabels": ui},
+            "action": "ALLOW",
+            "rules": [{
+                "from": [{"source": {"principals": [traefik]}}],
+                "to": [{"operation": {"ports": ["8080"]}}],
+            }],
+        })
+        # Both mismatches must be independently denied ahead of the broader ALLOW.
+        self.assertEqual(policies["AuthorizationPolicy", "kagent-ui-deny"], {
+            "selector": {"matchLabels": ui},
+            "action": "DENY",
+            "rules": [
+                {"from": [{"source": {"notPrincipals": [traefik]}}]},
+                {"to": [{"operation": {"notPorts": ["8080"]}}]},
+            ],
+        })
+
+        ui_network_policies = {name: spec for (kind, name), spec in policies.items()
+                               if kind == "NetworkPolicy"
+                               and inventory.selector_matches(spec["podSelector"], ui)}
+        self.assertEqual(ui_network_policies, {"kagent-ui-traefik": {
+            "podSelector": {"matchLabels": ui},
+            "policyTypes": ["Ingress", "Egress"],
+            "ingress": [
+                {"from": [peer("traefik", {"app.kubernetes.io/name": "traefik"})],
+                 "ports": [{"protocol": "TCP", "port": 15008}]},
+                {"from": [{"ipBlock": {"cidr": "169.254.7.127/32"}}],
+                 "ports": [{"protocol": "TCP", "port": 8080}]},
+            ],
+            "egress": [
+                {"to": [{"podSelector": {"matchLabels": controller}}],
+                 "ports": [{"protocol": "TCP", "port": 15008}]},
+                {"to": [peer("kube-system", {"k8s-app": "kube-dns"})],
+                 "ports": [{"protocol": "UDP", "port": 53}, {"protocol": "TCP", "port": 53}]},
+            ],
+        }})
+
+        private_network = policies["NetworkPolicy", "kagent-private"]
+        self.assertEqual(private_network["policyTypes"], ["Ingress"])
+        self.assertEqual(private_network["ingress"], [{"from": [{"podSelector": {}}]}])
+        self.assertTrue(inventory.selector_matches(private_network["podSelector"], controller))
+        self.assertTrue(inventory.selector_matches(private_network["podSelector"], {}))
+        for item in resources:
+            if item["kind"] != "Deployment" or item["metadata"].get("namespace") != "kagent":
+                continue
+            name = item["metadata"]["name"]
+            labels = item["spec"]["template"]["metadata"]["labels"]
+            with self.subTest(deployment=name):
+                self.assertEqual(inventory.selector_matches(private_network["podSelector"], labels),
+                                 name not in ("kagent-alert-adapter", "kagent-postgres"))
 
     def test_kagent_postgres_requires_controller_identity_and_hbone(self):
-        rendered = subprocess.check_output(
-            ["kubectl", "kustomize", str(APPS / "kagent")], text=True)
-        with tempfile.TemporaryDirectory() as directory:
-            manifest = Path(directory) / "kagent.yaml"
-            manifest.write_text(rendered)
-            resources = documents(manifest)
+        resources, policies = kagent_resources()
         postgres = next(item for item in resources if item["kind"] == "Deployment"
                         and item["metadata"]["name"] == "kagent-postgres")
         labels = postgres["spec"]["template"]["metadata"]["labels"]
         postgres_selector = {"matchLabels": {"app.kubernetes.io/name": "kagent-postgres"}}
-        policies = {(item["kind"], item["metadata"]["name"]): item["spec"]
-                    for item in resources if item["metadata"].get("namespace") == "kagent"
-                    and item["kind"] in ("AuthorizationPolicy", "NetworkPolicy", "PeerAuthentication")}
         self.assertEqual(policies["PeerAuthentication", "kagent-postgres-strict-mtls"], {
             "selector": postgres_selector,
             "mtls": {"mode": "STRICT"},

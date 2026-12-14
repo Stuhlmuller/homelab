@@ -9,8 +9,15 @@ Connect to Tailscale and open [the kagent UI](https://kagent.stinkyboi.com).
 The UI has no separate login. Tailnet members and tagged clients granted access
 to the shared HTTPS ingress can administer agents and view sessions. Traefik
 routes only to `kagent-ui:8080`. The UI proxies API requests to the controller
-inside the namespace. Istio authorizes the Traefik service account on the UI
-port, and the NetworkPolicy selects the same source and destination workloads.
+inside the namespace on TCP 8083. The UI requires ambient mTLS. Istio allows
+only the Traefik service account on TCP 8080. Explicit deny rules take
+precedence over the namespace-wide Istio allow for Kagent peers.
+
+The [UI NetworkPolicy](../clusters/homelab/apps/kagent/network-policy.yaml)
+declares Traefik ingress and controller egress over HBONE TCP 15008, kubelet
+probes from `169.254.7.127/32` on TCP 8080, and CoreDNS egress on TCP and UDP
+53. The current Flannel CNI does not enforce NetworkPolicy. Istio enforces the
+UI's workload identity and port restrictions.
 
 For local troubleshooting, run `kubectl -n kagent port-forward svc/kagent-ui 8080:8080`
 and open `http://localhost:8080`.
@@ -35,8 +42,11 @@ path, and verify that a fresh TCP connection from a different ambient
 workload identity in the same namespace cannot reach the database on 5432.
 
 After Argo CD syncs, verify both ExternalSecrets and the controller, UI,
-database, and generated agent deployments are Ready. Open the tailnet URL, select
-`homelab-assistant`, and ask it to explain a Kubernetes readiness probe.
+database, and generated agent deployments are Ready. After a UI policy change,
+check that its pod UID and restart count are unchanged and that ztunnel
+rejects a direct request to `kagent-ui:8080` from a different ambient workload
+in the `kagent` namespace. Open the tailnet URL, select `homelab-assistant`,
+and ask it to explain a Kubernetes readiness probe.
 Confirm the reply and the corresponding LiteLLM generation attributed to
 `kagent`. LiteLLM imports the dedicated caller key on gateway startup. The
 LiteLLM app-identity rollout revision causes a fresh startup when that import
