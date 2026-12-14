@@ -47,12 +47,13 @@ retain rollback images and backups.
 
 The [Harbor-only image policy](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/image-policy/README.md)
 uses Kubernetes native admission to report public references in regular, init,
-and ephemeral containers. Its `Warn, Audit` binding has no system or namespace
-exceptions, so it observes future Pod writes rather than existing Pods. Use the
-separate static and live inventory for existing references. Promote it to `Deny`
-only after catalog publication, private node-pull acceptance, and clean
-inventories. It does not replace Istio egress controls or node-level Harbor
-routing.
+and ephemeral containers. Its cluster-wide `Warn, Audit` binding has no system
+or namespace exceptions, so it observes future Pod writes rather than existing
+Pods. A separate `Deny, Audit` binding currently covers `nofx`, `sure`, and the
+single-app `home-assistant` namespace. Use the separate static and live inventory
+for existing references. Expand enforcement only after catalog publication,
+private node-pull acceptance, and clean inventories. Admission does not replace
+Istio egress controls or node-level Harbor routing.
 
 ## Read-only findings, 2026-10-10
 

@@ -10,4 +10,4 @@ spec:
       matchExpressions:
         - key: kubernetes.io/metadata.name
           operator: In
-          values: [nofx, sure]
+          values: [home-assistant, nofx, sure]

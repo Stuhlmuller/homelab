@@ -749,9 +749,12 @@ approve a worker rollout.
 The `image-policy` job in the same workflow runs a disposable Kind admission
 check. It verifies that the shipped `Warn, Audit` binding admits public images
 with warnings across regular, init, and ephemeral containers, then separately
-tests an isolated temporary `Deny` binding. The temporary binding is fixture
-only. Live audit inventory and authenticated Harbor/node-pull proof remain
-required before a reviewed production `Deny` change.
+tests the checked-in `Deny, Audit` binding for `nofx`, `sure`, and
+`home-assistant`. That scoped test covers Pod create, init containers, updates,
+and ephemeral containers, plus a non-Pod resource and an unselected namespace.
+It finally tests an isolated temporary full-cluster `Deny` binding; that binding
+is fixture only. Live audit inventory and authenticated Harbor/node-pull proof
+remain required before expanding production enforcement.
 
 The earlier ingress cutover utilities have focused static tests for DNS ownership,
 Mac credential/profile preservation, bounded same-profile reconnect and carrier
