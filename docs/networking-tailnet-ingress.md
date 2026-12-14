@@ -117,7 +117,7 @@ client DNS adoption, application authentication or service availability.
 Run `python3 -I scripts/tailscale-private-dns-check.py --check` for an ordinary
 read-only mesh route check. During a reviewed capacity pause,
 Traefik can return 502 or 503 for Bazarr, Cleanuparr, Dispatcharr,
-Maintainerr or Immich. The checker reports a paused backend only when the
+Maintainerr, Immich or Radarr. The checker reports a paused backend only when the
 source and observed Deployment agree on zero replicas, no matching Pods
 remain, the route and Service match the app, and the Service owns only
 empty EndpointSlices. It checks TLS even during a pause. A paused result

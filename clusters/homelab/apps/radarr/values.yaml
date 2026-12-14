@@ -2,6 +2,7 @@ serviceAccount:
   radarr: {}
 controllers:
   radarr:
+    replicas: 0
     serviceAccount:
       identifier: radarr
     pod:
