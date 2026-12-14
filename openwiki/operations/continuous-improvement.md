@@ -83,6 +83,30 @@ organization-policy blocker is tracked below.
 
 ## Open Findings
 
+- **Status:** Open. Independent restore and a supported migration target
+  remain unverified.
+- **Area:** Prometheus TSDB storage and monitoring continuity.
+- **Evidence:** On 2026-12-14, one Prometheus replica on `zimaboard-0`
+  used `nfs-default` with 15-day retention and no remote write. Instant
+  TSDB metrics accounted for 10.36 GiB of blocks, 0.27 GiB of WAL and
+  0.07 GiB of head chunks. The roughly 10.7 GiB total is a lower bound.
+  Sizing also needs room for growth, compaction and restore. The worker had
+  11.53 GiB free on its shared system filesystem. The other workers had
+  less space. Talos found no spare data device. Acer had 366 GiB free and
+  its storage-integrity finding remains open.
+- **Risk:** [Prometheus excludes NFS for TSDB storage](https://prometheus.io/docs/prometheus/latest/storage/#operational-aspects).
+  The live claim can suffer unrecoverable corruption. A copy on the same
+  NAS shares its failure domain.
+- **Next step:** Keep monitoring active and preserve all metrics and the
+  original claim. Verify an independent checkpoint and isolated restore,
+  including replay and historical query checks. Require overlapping
+  collection and alert evaluation before any cutover. Within the existing
+  hardware and without iSCSI, require a verified local target with measured
+  headroom before changing placement or storage. Follow the
+  [NFS runbook](../../docs/storage-nfs.md#backup-coverage),
+  [#867](https://github.com/Stuhlmuller/homelab/issues/867), and
+  [#2467](https://github.com/Stuhlmuller/homelab/issues/2467).
+
 - **Status:** PostgreSQL move superseded. The November 1 credential finding
   predates the December CI transport cutover.
 - **Area:** Langfuse / CI access and storage recovery.
