@@ -1143,6 +1143,12 @@ check requires these fields so API defaulting keeps the live resource aligned
 with Argo CD's desired state.
 [Historical ECR cold-pull recovery](../../docs/harbor-image-mirroring.md#verify-a-historical-ecr-cold-core-pull).
 
+The dedicated `harbor-core` ServiceAccount stages Harbor registry access for
+Core. It has no API token and uses only the existing `harbor-pull` Secret for
+kubelet pulls. Argo CD applies the Secret provider before the account and the
+account before the Deployment. The chart still selects the separate ECR
+bootstrap account. [Core pull identity](../../clusters/homelab/apps/harbor/core-pull.yaml)
+
 ### Cloudflared 2026.9.3 prerequisite (HOME-17)
 
 [PR #1128](https://github.com/Stuhlmuller/homelab/pull/1128) at

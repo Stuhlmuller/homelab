@@ -36,6 +36,8 @@ NATIVE_RECEIPT_IMPORT_SPEC = importlib.util.spec_from_file_location(
 NATIVE_RECEIPT_IMPORT = importlib.util.module_from_spec(NATIVE_RECEIPT_IMPORT_SPEC)
 NATIVE_RECEIPT_IMPORT_SPEC.loader.exec_module(NATIVE_RECEIPT_IMPORT)
 HARBOR_PULL_SECRET = "harbor-pull"
+CORE_ACCOUNT = "harbor-core"
+CORE_REPOSITORY = "harbor.stinkyboi.com/homelab/homelab-harbor-core"
 DOCKERHUB_READER_NAME = "harbor-proxy-dockerhub-pull"
 ECR_READER = "harbor-core-ecr-reader"
 ECR_PULL = "harbor-core-ecr-pull"
@@ -428,6 +430,32 @@ def bootstrap_auth_errors(resources):
     return []
 
 
+def core_harbor_pull_errors(resources):
+    objects = {identity(resource): resource for resource in resources}
+    account = objects.get(("ServiceAccount", NAMESPACE, CORE_ACCOUNT))
+    if (not account or account.get("automountServiceAccountToken") is not False or account.get("secrets")
+            or account.get("imagePullSecrets") != [{"name": HARBOR_PULL_SECRET}]):
+        return ["Harbor Core requires its tokenless ServiceAccount with only the harbor-pull kubelet Secret"]
+    account_order = sync_order(account)
+    if account_order != (PHASES["Sync"], -2):
+        return ["Harbor Core's Harbor pull ServiceAccount must reconcile at sync wave -2"]
+
+    core = objects.get(("Deployment", NAMESPACE, CORE_ACCOUNT))
+    if not core:
+        return []
+    pod = pod_spec(core)
+    if not any(image_repository(image) == CORE_REPOSITORY for image in _images(pod)):
+        return []
+
+    if (pod.get("serviceAccountName") != CORE_ACCOUNT or pod.get("imagePullSecrets")
+            or pod.get("automountServiceAccountToken") is not False):
+        return ["Harbor-hosted Core must use its dedicated tokenless ServiceAccount for image pulls"]
+    core_order = sync_order(core)
+    if core_order is None or core_order <= account_order:
+        return ["Harbor-hosted Core must start after its Harbor pull ServiceAccount reconciles"]
+    return []
+
+
 def native_harbor_pull_errors(resources, repositories):
     errors = []
     for resource in resources:
@@ -547,6 +575,7 @@ def main():
     errors.extend(batch_placement_errors(resources))
     errors.extend(harbor_pull_secret_errors(resources))
     errors.extend(bootstrap_auth_errors(resources))
+    errors.extend(core_harbor_pull_errors(resources))
     errors.extend(proxy_pull_errors(resources))
     errors.extend(proxy_cache_adapter_errors(resources))
     errors.extend(receipt_errors(resources, options.automation_config, options.automation_state))
