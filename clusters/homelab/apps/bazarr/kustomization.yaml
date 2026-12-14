@@ -6,6 +6,7 @@ components:
 resources:
   - backup-cronjob.yaml
   - backup-job.yaml
+  - backup-serviceaccounts.yaml
   - backup-pvc.yaml
   - qnap-storage.yaml
   - local-storage.yaml

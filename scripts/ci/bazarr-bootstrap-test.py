@@ -2,21 +2,25 @@
 """Exercise credential handling, profile preservation and consistent SQLite backup."""
 
 import contextlib
+from functools import partial
 import hashlib
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import sqlite3
+import subprocess
 import tarfile
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SPEC = importlib.util.spec_from_file_location(
-    "bazarr_bootstrap", ROOT / "clusters/homelab/apps/bazarr/bootstrap.py")
+APP = ROOT / "clusters/homelab/apps/bazarr"
+SPEC = importlib.util.spec_from_file_location("bazarr_bootstrap", APP / "bootstrap.py")
 BOOTSTRAP = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(BOOTSTRAP)
 
@@ -162,6 +166,50 @@ class BootstrapTests(unittest.TestCase):
                     self.assertEqual(restored_db.execute("SELECT value FROM sample").fetchall(), [("committed",)])
                     self.assertEqual(restored_db.execute("PRAGMA integrity_check").fetchone(), ("ok",))
 
+    def test_backup_commands_apply_retention_only_to_scheduled_backups(self):
+        for command in ("backup", "initial-backup"):
+            with self.subTest(command=command), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                config = root / "config"
+                (config / "db").mkdir(parents=True)
+                (config / "config").mkdir()
+                (config / "config/config.yaml").write_text("synthetic: true")
+                with contextlib.closing(sqlite3.connect(config / "db/bazarr.db")) as database:
+                    database.execute("CREATE TABLE sample (value INTEGER)")
+                destination = root / "backups"
+                destination.mkdir()
+                old = destination / "20260601T044500Z.tar.gz"
+                recent = destination / "20260618T044500Z.tar.gz"
+                unrelated = destination / "manual.tar.gz"
+                now = time.time()
+                for path, age in ((old, 15), (recent, 13), (unrelated, 15)):
+                    path.write_bytes(b"prior backup")
+                    os.utime(path, (now - age * 86400,) * 2)
+
+                with patch.object(BOOTSTRAP, "backup", partial(BOOTSTRAP.backup, config, destination)), \
+                        patch.object(BOOTSTRAP.sys, "argv", ["bootstrap.py", command]), \
+                        patch.object(BOOTSTRAP.os, "umask"), \
+                        patch.object(BOOTSTRAP.time, "strftime", return_value="20260630T044500Z"), \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    BOOTSTRAP.main()
+                    archive = destination / "20260630T044500Z.tar.gz"
+                    with tarfile.open(archive) as tar:
+                        self.assertEqual(set(tar.getnames()), {"db/bazarr.db", "config/config.yaml"})
+                    if command == "initial-backup":
+                        previous = archive.read_bytes()
+                        with self.assertRaises(SystemExit) as failure:
+                            BOOTSTRAP.main()
+                        self.assertEqual(failure.exception.code, 1)
+                        self.assertEqual(archive.read_bytes(), previous)
+
+                self.assertEqual(old.exists(), command == "initial-backup")
+                if old.exists():
+                    self.assertEqual(old.read_bytes(), b"prior backup")
+                self.assertEqual(recent.read_bytes(), b"prior backup")
+                self.assertEqual(unrelated.read_bytes(), b"prior backup")
+                self.assertFalse(list(destination.glob("*.partial")))
+                self.assertFalse(list(destination.glob(".bazarr-*")))
+
     def test_backup_closes_connections_before_snapshot_cleanup(self):
         real_connect = sqlite3.connect
         real_directory = tempfile.TemporaryDirectory
@@ -249,6 +297,68 @@ class BootstrapTests(unittest.TestCase):
         with patch.object(BOOTSTRAP, "request", side_effect=api):
             with self.assertRaises(RuntimeError):
                 BOOTSTRAP.search_missing("private-key", timeout=0)
+
+
+class BackupManifestTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(APP)], text=True)
+        cls.documents = json.loads(subprocess.check_output(
+            ["yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=rendered, text=True))
+
+    def resource(self, kind, name):
+        resource, = (doc for doc in self.documents if doc["kind"] == kind and doc["metadata"]["name"] == name)
+        return resource
+
+    def test_backup_pods_use_dedicated_tokenless_identities_and_deny_policy(self):
+        cron = self.resource("CronJob", "bazarr-config-backup")
+        job = self.resource("Job", "bazarr-initial-backup")
+        policy = self.resource("NetworkPolicy", "bazarr-config-backup")["spec"]
+        self.assertEqual(set(policy["policyTypes"]), {"Ingress", "Egress"})
+        self.assertFalse(policy.get("ingress"))
+        self.assertFalse(policy.get("egress"))
+        self.assertFalse(any(doc["kind"] in {"Role", "RoleBinding", "ClusterRole", "ClusterRoleBinding"}
+                             for doc in self.documents))
+
+        cron_template = cron["spec"]["jobTemplate"]["spec"]["template"]
+        for resource, template, mode in ((cron, cron_template, "backup"),
+                                         (job, job["spec"]["template"], "initial-backup")):
+            name = resource["metadata"]["name"]
+            with self.subTest(name=name):
+                account = self.resource("ServiceAccount", name)
+                self.assertEqual(account["metadata"]["namespace"], "media")
+                self.assertEqual(account["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"], "-2")
+                self.assertIs(account["automountServiceAccountToken"], False)
+                pod = template["spec"]
+                self.assertEqual(pod["serviceAccountName"], name)
+                self.assertIs(pod["automountServiceAccountToken"], False)
+                self.assertEqual(pod["containers"][0]["command"],
+                                 ["/lsiopy/bin/python3", "/bootstrap/bootstrap.py", mode])
+                for key, value in policy["podSelector"]["matchLabels"].items():
+                    self.assertEqual(template["metadata"]["labels"][key], value)
+
+    def test_backup_schedule_and_postsync_ordering(self):
+        cron = self.resource("CronJob", "bazarr-config-backup")
+        self.assertEqual(cron["spec"]["schedule"], "45 4 * * *")
+        self.assertEqual(cron["spec"]["timeZone"], "America/Los_Angeles")
+        self.assertEqual(cron["spec"]["concurrencyPolicy"], "Forbid")
+        self.assertFalse(cron["spec"].get("suspend"))
+        job = self.resource("Job", "bazarr-initial-backup")
+        annotations = job["metadata"]["annotations"]
+        self.assertEqual(annotations["argocd.argoproj.io/hook"], "PostSync")
+        self.assertEqual(annotations["argocd.argoproj.io/sync-wave"], "1")
+        self.assertEqual(annotations["argocd.argoproj.io/hook-delete-policy"], "BeforeHookCreation")
+
+        cron_template = cron["spec"]["jobTemplate"]["spec"]["template"]
+        for template in (cron_template, job["spec"]["template"]):
+            spec = template["spec"]
+            self.assertEqual(spec["nodeSelector"], {"kubernetes.io/hostname": "zimaboard-0"})
+            batch_label = "homelab.stuhlmuller.dev/batch"
+            self.assertEqual(template["metadata"]["labels"][batch_label], "exclusive")
+            required = spec["affinity"]["podAntiAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"]
+            self.assertIn({"topologyKey": "kubernetes.io/hostname",
+                           "namespaceSelector": {},
+                           "labelSelector": {"matchLabels": {batch_label: "exclusive"}}}, required)
 
 
 if __name__ == "__main__":
