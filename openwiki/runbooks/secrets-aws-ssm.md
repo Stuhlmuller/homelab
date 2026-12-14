@@ -70,7 +70,7 @@ after the repository-managed bootstrap secret is available.
 
 ## Renovate App transfer and role retirement
 
-The [Renovate runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/renovate/README.md) declares
+The [Renovate runbook](../../docs/renovate.md) declares
 two fixed SSM parameters for the existing GitHub App issuer and private key.
 The [2026-10-19 operator receipt](../../docs/operator-infrastructure.md#renovate-app-credential-transfer-and-role-retirement)
 records a successful companion transfer: both parameters reached version 2,
@@ -120,13 +120,15 @@ The [binder source](../../scripts/openclaw-enterprise-bind-installation.py)
 reads a private bootstrap-key file, verifies `GET /installation` and both Ready
 Pods, and patches only the Secret annotation with a guarded readback. The standalone binding workflow has been retired.
 
-## Protected Talos upgrade inputs
+## Protected Talos access
 
-The fixed platform upgrade stages read `OCE_CONTROLPLANE_CONFIG_B64` and
-`OCE_WORKER_CONFIG_B64` from protected workflow secrets, decode private
-role-specific Talos configs, and pass them to strict validation and ordered
-execution. `activationEnabled` remains false; accepted placement, recovery,
-and publication receipts are still required before a live upgrade.
+The Cilium preflight uses a one-hour Talos `os:reader` client in the
+`homelab-production` environment secret `CILIUM_TALOSCONFIG_B64`.
+The [operator procedure](../../docs/repo-rules.md#cilium-route-preflight)
+covers issuance and cleanup for each run.
+The former platform upgrade workflow used separate control-plane and worker
+configs. Use the [Talos operator runbook](../../docs/talos-control-plane-maintenance.md#operator-talos-access)
+for current human access and upgrade procedures.
 
 ## Harbor native receipt prerequisite
 

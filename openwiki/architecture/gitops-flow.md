@@ -106,7 +106,11 @@ state write. The root Terragrunt `before_hook` repeats the check for every unit
 in a multi-unit apply. A later unit stops if `main` advances while the workflow
 runs. The Argo CD install unit installs its root registration release after the
 controller release becomes ready. The registration release rechecks `main`
-before submitting the root resources.
+before submitting the root resources. The
+[bootstrap Helm module](../../IaC/terragrunt-catalog/modules/helm-release/main.tf)
+exposes the settings used by the controller release and retains `helm_release.this`
+as its state address. The bootstrap unit declares the root registration release
+separately.
 
 `IaC/homelab/us-west-2/operator` owns bootstrap permissions outside the
 GitHub OIDC role's scope. An administrator applies those units using reviewed
@@ -127,9 +131,26 @@ Renovate owns unenrolled workload image updates through reviewed pull requests.
 Explicit `image_update` enrollment instead keeps an operator-selected mutable tag
 in Git and lets native ImageUpdater own only runtime image overrides. Exact
 package/file Renovate exceptions and Harbor provenance checks enforce that
-boundary. Terraform preserves those fields with lifecycle and computed-field
-handling. Source edits use the paused `image_update_handoff` procedure without
+boundary. The shared Application module preserves enrolled runtime overrides
+with provider computed fields. Source edits use the paused `image_update_handoff` procedure without
 copying a hash into code; see the [operator guide](../../docs/argocd-image-updater.md).
+For private Harbor proxy images, its optional reader flag is restricted to
+valid OCI paths in the `proxy-ghcr`, `proxy-quay`, or `proxy-dockerhub` project.
+It derives the matching local Secret name in the controller's `argocd`
+namespace. The secret must be delivered separately; module enrollment creates
+no credential or ExternalSecret.
+
+The [curl canary chart](../../clusters/homelab/apps/argocd-image-updater/canary/Chart.yaml)
+tracks the Docker Hub stable release tag through Harbor and requires native
+Image Updater digest write-back before Helm renders its Deployment. Until then,
+bootstrap renders its dedicated service account and [strict ambient policy](../../clusters/homelab/apps/argocd-image-updater/canary/templates/networkpolicy.yaml)
+without a workload. The chart rejects non-digest or unrelated image overrides.
+Kustomize derives the updater's pull reference from the matching controller
+ExternalSecret target name.
+Check both the binary and mesh enrollment before scheduling maintenance.
+CPU throttling can prevent exec probes
+from finishing even after the controller successfully updates the digest.
+See the [rolling migration gates](../../docs/exec-plans/active/workload-isolation.md).
 
 Cordium's parent Application owns normal network, secret, and host
 prerequisites. At Sync wave 1 it creates the `cordium-bootstrap` child
@@ -162,26 +183,25 @@ The Cordium Application prunes removed repository-owned Kubernetes manifests;
 Cordium and Octelium resources generated through their native APIs remain
 outside Argo CD's tracking and are unaffected by that setting.
 
-Bazarr's retained legacy Octelium Service uses the single-Service recovery
-pattern: `scripts/octelium-bazarr-reconcile.py` previews read-only by
-default and requires a clean checkout matching reviewed current `main` for
-`--execute`. It applies only `bazarr.default`, verifies unchanged human-only
-authorization and public routing, and requires a second apply with no changes.
-The Kubernetes application follows protected Terragrunt registration and Argo CD.
-Current ingress uses the guarded private DNS/Traefik cutover; the recovery helper
-does not authorize restoring public DNS or the deleted restoration workflow.
+The retained Octelium catalog still contains a legacy Bazarr Service
+declaration. Current [Bazarr rollout and recovery](../../docs/argocd-app-onboarding.md#bazarr-rollout-and-recovery)
+uses protected Terragrunt registration, Argo CD and private DNS/Traefik.
 
 ## Tailscale ingress foundation
 
-The staged migration adds the `traefik` Application and the administrator-owned
-`operator/tailscale-access` unit. The latter adopts the existing full policy,
-DNS, tailnet settings, and contacts into encrypted state before applying reviewed
-changes. It also owns three scoped CI auth keys. A separate private OAuth client
-authenticates this unit; the Kubernetes operator client remains limited to its
-runtime scopes, and CI cannot administer its own tailnet grants.
-Committed generation changes drive 60-day rotation of the scoped auth keys,
-which expire after 90 days.
-Follow its [private saved-plan runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/IaC/terragrunt-catalog/modules/tailscale-access/README.md).
+The administrator-owned `operator/tailscale-access` unit manages the full
+policy, DNS, settings and contacts in encrypted state. A private administrator
+OAuth client authenticates the provider. The SSM-backed Kubernetes operator
+client has separate runtime scopes.
+
+Trusted Terragrunt plans and production jobs that use the Tailscale Action
+enroll with their own environment's `TS_OIDC_CLIENT_ID`, audience and CI tag.
+[Harbor Mirror](../../docs/harbor-tailscale-production.md) uses the signed
+production `TAILSCALE_AUTH_KEY`. Terraform still declares plan, apply and
+Cordium auth-key resources with a reviewed generation and 90-day expiry. The
+plan and Cordium static keys have no current hosted workflow consumer. Follow the
+[CI credential contract](../../docs/secrets-aws-ssm.md#tailscale-ci-credentials)
+and [CI access checks](../../docs/ci-cd.md#kubernetes-ci-access).
 
 Publish the pinned Traefik image before merging its consuming runtime source.
 Apply the operator policy before registering Traefik, then use protected
@@ -318,8 +338,9 @@ The scoped path skips bootstrap and requires existing AppProject permissions,
 Synced/Healthy platform dependencies, established CRDs, Ready secret store and
 storage class before any repair/import/apply. It selects only the exact
 Langfuse Application; it does not widen the Terragrunt filter or advance the
-full-apply checkpoint. The full bootstrap sequence remains unchanged. See the
-[deployment and readiness gates](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/langfuse/README.md#validation).
+full-apply checkpoint. The full bootstrap sequence remains unchanged. Follow
+the [Langfuse private plan and apply procedure](../../docs/ci-cd.md#langfuse-targeted-apply)
+and the [runtime readiness checks](../../docs/argocd-app-onboarding.md#langfuse-readiness).
 
 Pull request previews for deleted units use temporary configurations at the
 original backend paths. They inherit AES-GCM state and saved-plan encryption

@@ -50,6 +50,59 @@ FRONTEND_EGRESS = [
      "ports": [{"protocol": "TCP", "port": 8080}, {"protocol": "TCP", "port": 15008}]},
 ]
 BACKEND_HBONE_INGRESS = {"ports": [{"protocol": "TCP", "port": 15008}]}
+FRONTEND_SELECTOR = {
+    "matchLabels": {
+        "app.kubernetes.io/name": "nofx",
+        "app.kubernetes.io/component": "frontend",
+    }
+}
+BACKEND_SELECTOR = {
+    "matchLabels": {
+        "app.kubernetes.io/name": "nofx",
+        "app.kubernetes.io/component": "backend",
+    }
+}
+EXPECTED_AUTHORIZATIONS = {
+    "nofx-frontend-allow-required-clients": {
+        "selector": FRONTEND_SELECTOR,
+        "action": "ALLOW",
+        "rules": [{
+            "from": [{"source": {"principals": [
+                "cluster.local/ns/istio-system/sa/istio-ingressgateway",
+                "cluster.local/ns/traefik/sa/traefik",
+            ]}}],
+            "to": [{"operation": {"ports": ["80"]}}],
+        }],
+    },
+    "nofx-backend-allow-frontend": {
+        "selector": BACKEND_SELECTOR,
+        "action": "ALLOW",
+        "rules": [{
+            "from": [{"source": {"principals": ["cluster.local/ns/nofx/sa/nofx-frontend"]}}],
+            "to": [{"operation": {"ports": ["8080"]}}],
+        }],
+    },
+    "uptime-kuma-8080": {
+        "selector": BACKEND_SELECTOR,
+        "action": "ALLOW",
+        "rules": [{
+            "from": [{"source": {"principals": ["cluster.local/ns/monitoring/sa/uptime-kuma"]}}],
+            "to": [{"operation": {"ports": ["8080"]}}],
+        }],
+    },
+    "uptime-kuma-80": {
+        "selector": FRONTEND_SELECTOR,
+        "action": "ALLOW",
+        "rules": [{
+            "from": [{"source": {"principals": ["cluster.local/ns/monitoring/sa/uptime-kuma"]}}],
+            "to": [{"operation": {"ports": ["80"]}}],
+        }],
+    },
+}
+EXPECTED_PEER_AUTHENTICATION = {
+    "selector": {"matchLabels": {"app.kubernetes.io/name": "nofx"}},
+    "mtls": {"mode": "STRICT"},
+}
 
 
 def deployment(resources, component="backend"):
@@ -189,8 +242,8 @@ def litellm_routing_errors(resources, pod, container, active):
     if not active and "serviceAccountName" in pod:
         errors.append("staged backend must not change its ServiceAccount")
     frontend_pod, _ = deployment(resources, "frontend")
-    if frontend_pod.get("serviceAccountName", "default") != "default":
-        errors.append("frontend must retain the default ServiceAccount")
+    if frontend_pod.get("serviceAccountName") != "nofx-frontend":
+        errors.append("frontend must use its dedicated nofx-frontend ServiceAccount")
 
     configmaps = [item for item in resources if item.get("kind") == "ConfigMap"
                   and item.get("metadata", {}).get("name", "").startswith(LITELLM_CONFIG_PREFIX)
@@ -290,11 +343,45 @@ def frontend_egress_errors(resources):
     return errors
 
 
+def frontend_identity_errors(resources):
+    """Keep frontend/backend principals, port grants, and mesh strictness exact."""
+    errors = []
+    frontend_accounts = [item for item in resources if item.get("kind") == "ServiceAccount"
+                         and item.get("metadata", {}).get("name") == "nofx-frontend"
+                         and item["metadata"].get("namespace") == "nofx"]
+    if (len(frontend_accounts) != 1
+            or frontend_accounts[0].get("automountServiceAccountToken") is not False):
+        errors.append("frontend requires one tokenless nofx-frontend ServiceAccount")
+
+    actual_names = {item.get("metadata", {}).get("name") for item in resources
+                    if item.get("kind") == "AuthorizationPolicy"
+                    and item.get("metadata", {}).get("namespace") == "nofx"}
+    if actual_names != set(EXPECTED_AUTHORIZATIONS):
+        errors.append("NOFX AuthorizationPolicies must remain the four explicit client grants")
+    for name, expected in EXPECTED_AUTHORIZATIONS.items():
+        policies = [item for item in resources if item.get("kind") == "AuthorizationPolicy"
+                    and item.get("metadata", {}).get("name") == name
+                    and item["metadata"].get("namespace") == "nofx"]
+        if len(policies) != 1 or policies[0].get("spec") != expected:
+            errors.append(f"{name} must retain its exact identity and destination port grant")
+
+    peers = [item for item in resources if item.get("kind") == "PeerAuthentication"
+             and item.get("metadata", {}).get("name") == "nofx-strict-mtls"
+             and item["metadata"].get("namespace") == "nofx"]
+    all_peer_auths = [item for item in resources if item.get("kind") == "PeerAuthentication"
+                      and item.get("metadata", {}).get("namespace") == "nofx"]
+    if (len(peers) != 1 or len(all_peer_auths) != 1
+            or peers[0].get("spec") != EXPECTED_PEER_AUTHENTICATION):
+        errors.append("NOFX workloads require one app-selected STRICT PeerAuthentication")
+    return errors
+
+
 def validate(resources, active=False):
     pod, container = deployment(resources)
     errors = registry_errors(resources)
     errors += litellm_routing_errors(resources, pod, container, active)
     errors += frontend_egress_errors(resources)
+    errors += frontend_identity_errors(resources)
     if container.get("securityContext", {}).get("readOnlyRootFilesystem") is not True:
         errors.append("backend must keep readOnlyRootFilesystem: true")
     if container.get("command") != ["/app/nofx"]:
@@ -336,7 +423,10 @@ def negative_checks(resources):
              "harbor-refresh", "harbor-env", "harbor-init-env", "harbor-ephemeral-env",
              "harbor-mount", "harbor-projected-mount", "harbor-committed-secret",
              "litellm-service-account", "litellm-config", "litellm-token-mount", "litellm-token-env",
-             "frontend-service-token", "frontend-http-probe", "frontend-egress-wildcard",
+             "frontend-default-identity", "frontend-token-mount", "frontend-service-token",
+             "frontend-http-probe", "frontend-ingress-unbounded", "backend-frontend-unbounded",
+             "uptime-kuma-frontend-grant", "uptime-kuma-backend-grant",
+             "peer-auth-permissive", "peer-auth-unselected", "frontend-egress-wildcard",
              "frontend-egress-no-hbone", "backend-ingress-no-hbone")
     for case in cases:
         changed = copy.deepcopy(resources)
@@ -435,12 +525,43 @@ def negative_checks(resources):
             next(item for item in container["volumeMounts"] if item["name"] == "litellm-token")["readOnly"] = False
         elif case == "litellm-token-env":
             container["envFrom"].append({"secretRef": {"name": LITELLM_SECRET_NAME}})
+        elif case == "frontend-default-identity":
+            frontend_pod, _ = deployment(changed, "frontend")
+            frontend_pod["serviceAccountName"] = "default"
+        elif case == "frontend-token-mount":
+            frontend_account = next(item for item in changed if item.get("kind") == "ServiceAccount"
+                                    and item.get("metadata", {}).get("name") == "nofx-frontend")
+            frontend_account["automountServiceAccountToken"] = True
         elif case == "frontend-service-token":
             frontend_pod, _ = deployment(changed, "frontend")
             frontend_pod.pop("automountServiceAccountToken", None)
         elif case == "frontend-http-probe":
             _, frontend = deployment(changed, "frontend")
             frontend["readinessProbe"] = {"httpGet": {"path": "/health", "port": "http"}}
+        elif case == "frontend-ingress-unbounded":
+            policy = next(item for item in changed if item.get("kind") == "AuthorizationPolicy"
+                          and item.get("metadata", {}).get("name") == "nofx-frontend-allow-required-clients")
+            policy["spec"]["rules"][0].pop("to")
+        elif case == "backend-frontend-unbounded":
+            policy = next(item for item in changed if item.get("kind") == "AuthorizationPolicy"
+                          and item.get("metadata", {}).get("name") == "nofx-backend-allow-frontend")
+            policy["spec"]["rules"][0].pop("to")
+        elif case == "uptime-kuma-frontend-grant":
+            policy = next(item for item in changed if item.get("kind") == "AuthorizationPolicy"
+                          and item.get("metadata", {}).get("name") == "uptime-kuma-80")
+            policy["spec"]["rules"][0]["to"][0]["operation"]["ports"] = ["8080"]
+        elif case == "uptime-kuma-backend-grant":
+            policy = next(item for item in changed if item.get("kind") == "AuthorizationPolicy"
+                          and item.get("metadata", {}).get("name") == "uptime-kuma-8080")
+            policy["spec"]["rules"][0]["from"][0]["source"]["principals"] = ["cluster.local/ns/monitoring/sa/default"]
+        elif case == "peer-auth-permissive":
+            policy = next(item for item in changed if item.get("kind") == "PeerAuthentication"
+                          and item.get("metadata", {}).get("name") == "nofx-strict-mtls")
+            policy["spec"]["mtls"]["mode"] = "PERMISSIVE"
+        elif case == "peer-auth-unselected":
+            policy = next(item for item in changed if item.get("kind") == "PeerAuthentication"
+                          and item.get("metadata", {}).get("name") == "nofx-strict-mtls")
+            policy["spec"].pop("selector")
         elif case in ("frontend-egress-wildcard", "frontend-egress-no-hbone"):
             policy = next(item for item in changed if item.get("kind") == "NetworkPolicy"
                           and item.get("metadata", {}).get("name") == "nofx-frontend")

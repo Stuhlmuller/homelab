@@ -55,8 +55,9 @@ measured repeated-command overhead; production latency improvement is unverified
 `scripts/ci/openclaw-config-check.py` executes the actual shell with a narrow
 CLI test double, checking conditional credentials, ordering, unrelated config
 preservation, repeat runs, failure stops, and temporary-file cleanup. The separate
-`OpenClaw native config` CI job uses the exact digest-pinned image and synthetic,
-disposable state to verify vendor batch behavior. It checks typed edits,
+`OpenClaw native config` CI job pulls the digest shared by the committed
+Harbor-mirrored app and bootstrap images from public GHCR. It uses synthetic,
+disposable state to verify vendor batch behavior, including typed edits,
 SecretRefs, ordered duplicate paths, one write versus sequential writes,
 dry-run behavior and rejected-batch atomicity.
 It starts no gateway and does not access a cluster, credentials, or backups.

@@ -1,0 +1,45 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: homepage-isolation
+  namespace: monitoring
+spec:
+  endpointSelector:
+    matchLabels:
+      io.cilium.k8s.policy.serviceaccount: homepage
+      k8s:io.kubernetes.pod.namespace: monitoring
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-system
+            io.cilium.k8s.policy.serviceaccount: istio-ingressgateway
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            io.cilium.k8s.policy.serviceaccount: traefik
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+    # Istio ambient source-NATs kubelet health probes to this link-local IP.
+    - fromCIDR:
+        - 169.254.7.127/32
+      toPorts:
+        - ports:
+            - {port: "3000", protocol: TCP}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: coredns
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - {port: "6443", protocol: TCP}
+  enableDefaultDeny:
+    ingress: true
+    egress: true

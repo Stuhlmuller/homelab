@@ -41,7 +41,7 @@ exceeded 35 seconds. Worker CPU was 86–95% in snapshots; the app was throttled
 These checks establish a health-client false negative, not a damaged catalog.
 The wider worker pressure and earlier restarts remain separate findings.
 
-The [daemon-status helper](../../clusters/homelab/apps/deluge/daemon-status.py)
+The [daemon-status helper](../../projects/deluge-metrics/daemon-status.py)
 uses the installed Deluge client to authenticate with the mounted local
 credential and request only torrent states. Startup, liveness and cached
 metrics share it; callers retain their 25/20-second deadlines, recovery
@@ -123,7 +123,10 @@ Sequential reads, health probes, and diagnostic overhead limit exact attribution
 This supports profiling the Go process; it does not establish its busy function
 or demonstrate a current functional outage.
 
-## Next Step
+## Historical profiling proposal
+
+The temporary capture tooling was retired before activation. The image default
+keeps profiling disabled. The following describes the original proposal.
 
 Keep the 300m cap while identifying the busy path. The diagnostic change keeps
 Gluetun's existing pprof listener disabled, commits its loopback-only address,

@@ -20,6 +20,7 @@ spec:
         app.kubernetes.io/name: policy-bot
         app.kubernetes.io/part-of: homelab-automation
     spec:
+      serviceAccountName: policy-bot
       automountServiceAccountToken: false
       securityContext:
         runAsGroup: 65532

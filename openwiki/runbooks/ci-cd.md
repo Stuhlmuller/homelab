@@ -111,6 +111,12 @@ On failure, [Terragrunt Apply](../../.github/workflows/terragrunt-apply.yml)
 reports the last recognized phase from a fixed list. The underlying CLI
 output stays private and the runner deletes it on step exit.
 
+The full apply checkpoint advances after a successful `Full apply @ <sha>`
+dispatch. Earlier runs still provide a baseline when their workflow proves
+they covered the full scope. The `Existing Argo CD @ <sha>` layout mode stays
+scoped to registered Applications. New registrations require the reviewed
+targeted dispatch before the full apply can include them in its checkpoint.
+
 Terragrunt uses GitHub OIDC to enroll in Tailscale. Kubernetes impersonates
 the job's scoped identity through the operator API proxy. The plan verifies
 read and dry-run access plus the live-write admission denial. Protected apply
@@ -133,13 +139,13 @@ Policy Bot automatically approves PRs through `requires.count: 0` in
 
 The pull-request `Lint` job reports its own conclusion without commit-status
 write permission. The static gate rejects that permission in any PR workflow;
-the trusted-base native Chainguard receipt workflow alone sets its provenance
-status after checking the current main and PR head. Its tightly pinned
-`pull_request_target` exception checks only the event PR head after confirming
-it remains in the open `main` PR list. On `main` pushes it compares exact
-base/head native receipt entries and rechecks changed entries; unreadable state
-or an absent receipts map also requires verification. Unrelated heads keep
-their prior status.
+the [native Chainguard receipt verifier](../../.github/workflows/harbor-native-chainguard-receipt-provenance.yml)
+uses trusted `main` code to publish its provenance status. When a
+pull-request `Terragrunt Plan` run completes, the verifier checks its exact head
+if that SHA still belongs to an open PR targeting `main`. On `main` pushes it
+compares each open head's receipt entries against current `main`. Changed
+entries and unreadable or missing receipt maps require verification. Unchanged
+heads keep their prior status.
 Required GitHub checks and explicit Stuhlmuller organization-member disapproval
 still block merges. The policy takes effect from the target branch after merge;
 revert `.policy.yml` to restore review requirements.
@@ -254,6 +260,7 @@ at main `c3181b5adf867ae52c8f80733f7bf3fed67d89eb` passed authenticated
 Kubernetes API and Grafana readiness checks. Operator logout succeeded and
 the temporary home and transport were removed. No production apply ran.
 
-Follow the [canonical rotation procedure](../../docs/ci-cd.md); the next 21-day
-rotation is due October 17, 2026. Do not infer rollout completion from
-credential recovery or read-only diagnostics.
+The next planned rotation was October 17, 2026, under the old 21-day
+schedule. The clientless credential path retired in December.
+See the [current CI access procedure](../../docs/ci-cd.md#kubernetes-ci-access)
+for the Tailscale identity and authenticated verification.

@@ -30,6 +30,33 @@ blobs, then confirm the artifact is listed in Harbor. Migrate workloads using
 the current `mirror` prefix once the workload has pull authorization and the
 cache path has been verified.
 
+Harbor PostSync reconciles a separate pull-only robot for each proxy project
+and reads back the native daily vulnerability scan schedule at midnight UTC.
+The daily run revisits retained scannable images. Project auto-scan covers
+fresh cached artifacts and the historical backfill continues to fill missing
+reports and SBOMs for the private `homelab` project.
+
+The existing critical-CVE exporter includes all three proxy projects. The
+Security Overview dashboard also shows scannable platform images without a
+successful report. A stale or failed scrape is visible separately from an
+empty project. [Harbor Configure Proxy Cache](https://goharbor.io/docs/main/administration/configure-proxy-cache/)
+
+Homepage uses the GHCR proxy with the same approved digest. The kubelet
+checks Harbor on each Pod start with `imagePullPolicy: Always`. The monitoring
+namespace can reference only the exact GHCR reader parameter among proxy
+credentials. Tests reject similar keys, sibling projects and unrelated namespaces.
+
+Before merging the route, verify the reader and Harbor configuration. Use the
+[pilot quickstart](../specs/20261202-192813-scan-workload-caches/quickstart.md)
+to confirm the tag and digest are absent from the cache. If already cached,
+select another approved candidate. After rollout, match the authenticated pull
+and running platform digest to the Trivy report. Findings feed monitoring.
+
+To roll back, restore the mirror path at the same digest and remove the
+Deployment’s pull Secret reference through GitOps. Once all old Pods are gone,
+remove the ExternalSecret from Kustomize and verify its owned Secret is gone.
+Retire the exact parameter allowance when no remaining consumer needs it.
+
 ## Helm charts
 
 `scripts/config/harbor-helm-charts.json` pins the package SHA-256 for every
@@ -56,18 +83,19 @@ and re-run the protected publication workflow before asking Argo CD to sync.
 
 `scripts/config/harbor-chainguard-images.json` is the reviewed, digest-pinned
 public Chainguard source catalog. The protected `harbor-mirror.yml`
-`chainguard` scope copies its thirteen tagged sources and one retained digest to
-`mirror/cgr.dev/chainguard/<image>`. That proves source provenance and Harbor
-custody only; it does not make an artifact deployment-eligible or move a
-consumer to the public `mirror` project.
+`chainguard` scope copies every row in the catalog to
+`mirror/cgr.dev/chainguard/<image>`. It includes the reviewed upstream tags and
+retained digest-only Python and curl versions. Public publication proves source
+provenance and Harbor custody. Consumers still pass their deployment admission
+checks. Migration to the private native import requires a separate receipt.
 
-Python retains one digest-only catalog entry for the staged network-policy
-canary. Its existing Harbor reference uses the digest hex as both tag and
-pinned digest. A request for upstream `python:latest@<old-digest>` still maps
-to that immutable mirror reference. `python:latest` maps to the current
-reviewed digest. A direct Harbor `:latest@<old-digest>` reference is outside
-the admission allowlist after the alias moves. Use the retained digest-tagged
-reference for that version. Only the current tagged rows select native imports.
+A retained Harbor version uses the digest hex as both tag and pinned digest.
+An upstream `python:latest@<old-digest>` request can still map to its immutable
+mirror reference when the digest is retained. `python:latest` maps to the
+current reviewed digest. A direct Harbor `:latest@<old-digest>` reference is
+outside the admission allowlist after the alias moves. Use the retained
+digest-tagged reference for that version. Only the current tagged Python and
+curl rows select native imports.
 
 Native Harbor replication is currently limited to
 `cgr.dev/chainguard/python:latest` and `cgr.dev/chainguard/curl:latest`, which
@@ -77,7 +105,10 @@ those rules, the protected
 `harbor-native-chainguard-receipt.yml` workflow must run from exact current
 `main`. Its receipt is bound to the per-image native import contract: the
 source and private destination mapping, catalog pin, required platforms and
-fixed replication rule. Unrelated consumer or automation-state changes do not
+fixed replication rule. If an upstream `latest` tag moves, refresh its
+reviewed catalog digest and retain the previous digest-only row before
+repeating public publication and private receipt verification. Unrelated
+consumer or automation-state changes do not
 invalidate that contract. The receipt proves that the source root index,
 private destination root index, and a complete authenticated
 `robot$homelab+pull` download have identical bytes; that the required
@@ -111,12 +142,11 @@ digest-pinned private reference such as
 `harbor.stinkyboi.com/homelab/chainguard/python@sha256:<verified-index-digest>`.
 The image gate requires that reference in the declared target of a migrated
 consumer, with the exact receipt-backed digest.
-The trusted workflow checks the event PR when its head changes. On each `main`
-push, it rechecks only open PR heads whose native receipt entries differ from
-the exact `main` state; unreadable state or a missing receipt map is rechecked
-and fails closed. Unchanged heads keep their prior status. This bounds repeated
-status writes for unrelated long-lived PRs while preserving base-revision
-checks for receipt imports.
+The trusted workflow checks the exact head from a completed pull-request
+`Terragrunt Plan` run while that SHA is still the head of an open PR targeting
+`main`. On a `main` push, it compares the open heads' native receipt entries
+against current `main` and rechecks changed, unreadable or missing receipt maps.
+Unchanged heads keep their prior status on the push path.
 Before any receipt-state import or migration, the provenance context must first
 run successfully on `main` and be required by the production GitHub ruleset.
 The bootstrap workflow alone does not unlock a consumer.
@@ -744,11 +774,12 @@ Add new image digests to the catalog in a prerequisite PR, publish/verify them,
 then merge the consuming image or chart upgrade. Never combine first publication
 and a new consuming reference in one rollout: Argo follows `main` immediately.
 
-### Verify a cold Core pull
+### Verify a historical ECR cold Core pull
 
-After the private Core publication succeeds and both `harbor-core-ecr-*`
-ExternalSecrets report `Ready`, use the successful publication run ID on a
-clean checkout of current `main`.
+Use this recovery check only with a retained ECR publication run and its
+`harbor-core-ecr-*` ExternalSecrets. The normal Harbor publication workflow
+does not publish to ECR. Existing ECR images and receipts remain available for
+manual disaster recovery.
 
 ```sh
 nix develop --command python3 -I scripts/harbor-full-sync.py \
@@ -779,6 +810,30 @@ charts, generated-image settings or Talos versions. Include live Pod images and
 Talos system images; images created dynamically outside declared configuration
 must be inventoried before use. Strict mirrors intentionally reject missing
 artifacts instead of silently contacting upstream.
+
+## Read-only namespace admission preflight
+
+Before adding a namespace to the Harbor-only admission binding, capture a
+read-only namespaced inventory of current Pods and workload templates, retained
+ReplicaSets and ControllerRevisions, and scheduled CronJobs. Replace
+`home-assistant` in both commands with the target namespace.
+
+```sh
+set -o pipefail
+kubectl get pods,deployments,replicasets,daemonsets,statefulsets,controllerrevisions,jobs,cronjobs,replicationcontrollers \
+  --namespace home-assistant -o json |
+python3 -I scripts/harbor-image-inventory.py \
+  --admission-namespace home-assistant \
+  --admission-inventory -
+```
+
+The opt-in mode checks container, init-container, and ephemeral-container image
+references without printing whole Kubernetes objects. It exits nonzero for
+public/non-Harbor references, malformed or missing recognized templates, an
+empty list, or objects outside the requested namespace. This is a point-in-time
+inventory of the listed API objects. It does not prove that images can be pulled,
+cover chart defaults not materialized in these objects, or guarantee the
+namespace stays unchanged after capture.
 
 Resolve source digests anonymously with `skopeo inspect --raw --no-creds` and
 hash the exact manifest bytes. Pass direct `repo@sha256` addresses to Skopeo;
@@ -867,31 +922,70 @@ During the November 30 recovery, Harbor Core ran on `zimaboard-0` using the
 custom image already in its CRI cache. The independent ECR image allows Core
 to start on an amd64 worker after a cache loss or a worker outage.
 
-### Independent private Core publication
+### Private Harbor Core publication
 
-The `harbor-core-registry` operator unit declares one private ECR repository
-with immutable tags in `us-west-2`. The workflow's publisher role can publish
-only to that repository. The runtime reader has pull access to the same
-repository. Apply the operator unit and the shared SSM reader grants before
-activating any Kubernetes consumers of the new credentials.
+Every protected `main` push checks the
+[Core publication inputs](../scripts/ci/harbor-core-scope.py) against earlier
+successful runs. The check uses public GitHub metadata without registry
+access. It requires a full checkout, an ancestor with matching inputs and
+a completed scope check plus either both publication jobs successful or
+both skipped. An unchanged run can carry the earlier result forward. With
+no matching evidence in the last 20 successful runs, build again. A metadata
+error fails the check. The scope step retries transport failures and HTTP
+502, 503 and 504 twice unless GitHub signals a retry delay or exhausted quota.
+Check the reported failure category before rerunning the current revision.
+For a rate limit, wait for the [GitHub API limit](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)
+to reset. For checkout or push context errors, verify the exact main commit
+and workflow ref. Never use a missing response as evidence to skip a build.
 
-Publish Core through the existing protected build and scan workflow, using its
-independent registry input.
+A newer push can supersede a build. That push checks all inputs again, so
+an unrelated merge can pick up a missed publication. A skipped publisher
+produces no new artifact. The `homelab-production` environment is restricted
+to `main`. Verify that rule before release.
+
+Core shares a publishing queue. Another image publisher can displace a
+pending job. If no newer push has taken over, confirm the cancelled run's
+SHA still equals `main`, wait for the queue to drain and rerun the entire
+original push with `gh run rerun <run-id>`. Verify both publication jobs
+and the encrypted receipt. Never dispatch a recovery build from CI.
+
+Before AWS credentials are configured, the workflow verifies that the event
+is the exact current `main` revision, builds and tests the source, checks the
+pinned signer, runs publication regression tests, and audits the exact built
+runtime with zero-match policy. The job then uses OIDC, joins the
+private network, publishes to the fixed Harbor Core repository, authenticates
+a full pull, and signs and verifies the digest.
+
+The publisher checks the digest-qualified reference against the exact
+revision and encrypts it for the enrolled operator before it leaves the
+publishing step. The public Actions artifact contains ciphertext only.
+An operator with that key can verify a successful publication locally.
 
 ```sh
-gh workflow run harbor-core-images.yml --ref main \
-  -f expected_sha="<reviewed-current-main-sha>" -f bootstrap_registry=true
+umask 077
+receipt_dir="$(mktemp -d)"
+gh run download "$publication_run" --repo Stuhlmuller/homelab \
+  --name "harbor-core-published-image-$reviewed_sha" --dir "$receipt_dir"
+gpg --decrypt "$receipt_dir/harbor-core-published-image.gpg" |
+  grep -Ex "harbor[.]stinkyboi[.]com/homelab/homelab-harbor-core:homelab-$reviewed_sha@sha256:[0-9a-f]{64}"
 ```
 
-The job downloads the complete ECR image, checks its digest and the config
-against the scanned build, and signs and verifies it using the exact workflow
-identity and source commit. Use the receipt's pinned reference for the later
-GitOps cutover. Confirm External Secrets has generated a rotating ECR pull
-Secret, then prove a fresh authenticated cold pull before changing the running
-Core reference. Verify Core readiness, the HTTP 401 registry challenge and a
-complete authenticated Harbor pull after the cutover.
-If the node is reset or its cache is removed, the custom image must be restored
-through an independent recovery path before this placement can work.
+Keep the decrypted reference private. Check the registry digest and signature
+before consumption. Publication alone leaves running Core unchanged. If
+publication fails, preserve the deployed image and last good signed digest.
+Repair the failing input through review. To roll back a publisher regression,
+restore the last verified push-only workflow and its matching policy checks
+through a protected PR. For the initial rollout, disable the affected workflow
+if needed until corrected. Keep bootstrap outside CI in either case.
+
+For a fresh recovery image follow the
+[manual Core procedure](repo-rules.md#harbor-core-bootstrap-and-disaster-recovery).
+The independent ECR repository and its runtime reader remain for manual
+bootstrap and disaster recovery. Keep their existing images and publication
+receipts. `scripts/harbor-full-sync.py --bootstrap-pull-run` continues to verify
+those historical ECR receipts and can perform the scoped cold-pull proof. It
+does not publish images. Do not use a Harbor publication artifact as an ECR
+receipt.
 
 For an unavailable Harbor, the reviewed rollback patch restores direct upstream
 endpoints without requiring Harbor or a successful publication run:
@@ -1085,3 +1179,9 @@ inventory and verifies each image with an authenticated pull from Harbor.
 gh workflow run harbor-mirror.yml --ref main \
   -f expected_sha="<reviewed-current-main-sha>" -f image_scope=maintainerr
 ```
+
+## Sure
+
+Use `image_scope=sure` to publish the pinned Sure, PostgreSQL, and Redis
+images. The publisher compares the three entries against the full catalog
+before copying and verifies fresh authenticated pulls.

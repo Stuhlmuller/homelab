@@ -50,18 +50,18 @@ openclaw_startup_fixture := {
 	"true": {"workflow_dispatch": {"inputs": {"expected_sha": {"required": true}}}},
 	"jobs": {
 		"static-policy": {"runs-on": "ubuntu-24.04", "permissions": {"contents": "read"}, "steps": [
-			{"name": "Verify Dispatch Commit", "env": {"ACTUAL_REF": "${{ github.ref }}", "ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}"}, "run": `test "${ACTUAL_REF}" = refs/heads/main; test "${ACTUAL_SHA}" = "${EXPECTED_SHA}"`},
+			{"name": "Verify Dispatch Commit", "env": {"ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}"}, "run": `test "${ACTUAL_SHA}" = "${EXPECTED_SHA}"`},
 			{"name": "Check Out Repository"},
 			{"name": "Install Nix"},
 			{"name": "Run Static Checks", "run": "nix develop --command bash scripts/ci/static-checks.sh --offline-verified"},
 		]},
 		"startup": {
 			"needs": ["static-policy"],
-			"if": "github.repository == 'Stuhlmuller/homelab' && github.ref == 'refs/heads/main'",
+			"if": "github.repository == 'Stuhlmuller/homelab'",
 			"environment": {"name": "homelab-production"},
 			"permissions": {"contents": "read"},
 			"steps": [
-				{"name": "Verify Current Main Before Credentials", "env": {"ACTUAL_REF": "${{ github.ref }}", "ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}, "run": openclaw_startup_main_check},
+				{"name": "Verify Current Main Before Credentials", "env": {"ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}, "run": openclaw_startup_main_check},
 				{"name": "Check Out Repository"},
 				{"name": "Install Nix"},
 				{"name": "Create Or Attest Fixed Startup Secret", "env": {"EXPECTED_SHA": "${{ inputs.expected_sha }}", "OCTELIUM_AUTH_TOKEN": "${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}"}, "run": openclaw_startup_private_run},
@@ -130,7 +130,7 @@ test_rejects_unreviewed_platform_stage_helper if {
 	steps := platform_maintenance_fixture.jobs.maintenance.steps
 	changed := object.union(steps[5], {"run": replace(
 		platform_maintenance_private_run,
-		"736c7a5154846d7312755f87142e6dd8f14a690bf1cb204e5a876269a27d7586",
+		"468df9b77286fa524c11cc589354db8758cfe8c847b848cf6ce7a438ce38f81c",
 		"0000000000000000000000000000000000000000000000000000000000000000",
 	)})
 	candidate_steps := [steps[0], steps[1], steps[2], steps[3], steps[4], changed]
@@ -199,7 +199,7 @@ platform_maintenance_fixture := {
 	}}},
 	"jobs": {
 		"static-policy": {"name": "Validate Platform Stage Source", "permissions": {"actions": "read", "contents": "read"}, "runs-on": "ubuntu-24.04", "steps": [
-			{"name": "Verify Dispatch Commit", "env": {"ACTUAL_REF": "${{ github.ref }}", "ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "RUN_STAGE": "${{ inputs.stage }}"}, "run": platform_maintenance_dispatch_check},
+			{"name": "Verify Dispatch Commit", "env": {"ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "RUN_STAGE": "${{ inputs.stage }}"}, "run": platform_maintenance_dispatch_check},
 			platform_maintenance_static_checkout,
 			platform_maintenance_install_nix,
 			{"name": "Run Static Checks", "env": platform_maintenance_static_env, "run": platform_maintenance_static_checks},
@@ -212,7 +212,7 @@ platform_maintenance_fixture := {
 			"environment": {"name": "homelab-production"},
 			"concurrency": {"group": "platform-maintenance-production", "cancel-in-progress": false},
 			"permissions": {"contents": "read", "id-token": "write"},
-			"if": "github.repository == 'Stuhlmuller/homelab' && github.ref == 'refs/heads/main'",
+			"if": "github.repository == 'Stuhlmuller/homelab'",
 			"steps": [
 				{"name": "Verify Current Main Commit Before Credentials", "env": platform_maintenance_owner_main_check_env, "run": platform_maintenance_owner_main_check},
 				platform_maintenance_private_checkout,
@@ -227,8 +227,8 @@ platform_maintenance_fixture := {
 	},
 }
 
-platform_maintenance_main_check_env := {"ACTUAL_REF": "${{ github.ref }}", "ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}
-platform_maintenance_owner_main_check_env := {"ACTUAL_REF": "${{ github.ref }}", "ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "RUN_STAGE": "${{ inputs.stage }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}
+platform_maintenance_main_check_env := {"ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}
+platform_maintenance_owner_main_check_env := {"ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "RUN_STAGE": "${{ inputs.stage }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}
 
 test_allows_exact_openclaw_legacy_operation if {
 	candidate := workflow_with_openclaw_legacy_operation(
@@ -447,7 +447,7 @@ workflow_with_openclaw_legacy_operation(run, permissions) := {
 	}}},
 	"jobs": {
 	"static-policy": {"permissions": {"contents": "read"}, "steps": [
-		{"name": "Verify Dispatch Commit", "env": {"ACTUAL_REF": "${{ github.ref }}", "ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "LEGACY_STAGE": "${{ inputs.legacy_stage }}", "ENTERPRISE_STAGE": "${{ inputs.enterprise_stage }}", "BASELINE_REF": "${{ inputs.baseline_ref }}", "ARCHIVE_REF": "${{ inputs.archive_ref }}", "CACHE_REF": "${{ inputs.cache_ref }}"}, "run": openclaw_dispatch_guard},
+		{"name": "Verify Dispatch Commit", "env": {"ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "LEGACY_STAGE": "${{ inputs.legacy_stage }}", "ENTERPRISE_STAGE": "${{ inputs.enterprise_stage }}", "BASELINE_REF": "${{ inputs.baseline_ref }}", "ARCHIVE_REF": "${{ inputs.archive_ref }}", "CACHE_REF": "${{ inputs.cache_ref }}"}, "run": openclaw_dispatch_guard},
 		{"name": "Check Out Repository"},
 		{"name": "Install Nix"},
 		{"name": "Run Static Checks", "run": "nix develop --command bash scripts/ci/static-checks.sh --offline-verified"},
@@ -459,7 +459,7 @@ workflow_with_openclaw_legacy_operation(run, permissions) := {
 		"concurrency": {"group": "openclaw-enterprise-operations-production", "cancel-in-progress": false, "queue": "max"},
 		"timeout-minutes": 360,
 		"permissions": permissions,
-		"if": "github.repository == 'Stuhlmuller/homelab' && github.ref == 'refs/heads/main' && inputs.legacy_stage != 'none' && inputs.enterprise_stage == 'none'",
+		"if": "github.repository == 'Stuhlmuller/homelab' && inputs.legacy_stage != 'none' && inputs.enterprise_stage == 'none'",
 		"steps": [
 			{"name": "Verify Current Main Commit Before Credentials", "env": platform_maintenance_main_check_env, "run": platform_maintenance_main_check},
 			{"name": "Check Out Repository", "uses": "chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505", "with": {"fetch-depth": 0, "persist-credentials": false}},
@@ -477,22 +477,22 @@ workflow_with_openclaw_legacy_operation(run, permissions) := {
 		"runs-on": "ubuntu-24.04",
 		"timeout-minutes": 150,
 		"needs": ["static-policy"],
-		"if": "github.repository == 'Stuhlmuller/homelab' && github.ref == 'refs/heads/main' && inputs.legacy_stage == 'none' && inputs.enterprise_stage != 'none' && inputs.enterprise_stage != 'bind-installation'",
+		"if": "github.repository == 'Stuhlmuller/homelab' && inputs.legacy_stage == 'none' && inputs.enterprise_stage != 'none' && inputs.enterprise_stage != 'bind-installation'",
 		"concurrency": {"group": "openclaw-enterprise-operations-production", "cancel-in-progress": false, "queue": "max"},
 		"environment": {"name": "homelab-production"},
 		"permissions": {"contents": "read"},
 		"steps": [
-			{"name": "Verify Current Main Commit Before Credentials", "env": {"ACTUAL_REF": "${{ github.ref }}", "ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}, "run": platform_maintenance_main_check},
+			{"name": "Verify Current Main Commit Before Credentials", "env": {"ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}, "run": platform_maintenance_main_check},
 			{"name": "Check Out Repository", "uses": "chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505", "with": {"fetch-depth": 0, "persist-credentials": false}},
 			{"name": "Install Nix", "uses": "chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909", "with": {"enable_kvm": false, "github_access_token": "${{ secrets.GITHUB_TOKEN }}"}},
-			{"name": "Recheck Current Main Commit Before Enterprise Stage", "env": {"ACTUAL_REF": "${{ github.ref }}", "ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}, "run": platform_maintenance_main_check},
+			{"name": "Recheck Current Main Commit Before Enterprise Stage", "env": {"ACTUAL_SHA": "${{ github.sha }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}, "run": platform_maintenance_main_check},
 			{"name": "Run Fixed Enterprise Stage", "env": {"RUN_STAGE": "${{ inputs.enterprise_stage }}", "EXPECTED_SHA": "${{ inputs.expected_sha }}", "OCTELIUM_AUTH_TOKEN": "${{ secrets.OCTELIUM_CI_AUTH_TOKEN }}", "GH_REPO": "${{ github.repository }}", "GH_TOKEN": "${{ github.token }}"}, "run": openclaw_enterprise_stage_run},
 		],
 	},
 	"binding": {
 		"runs-on": "ubuntu-24.04",
 		"needs": ["static-policy"],
-		"if": "github.repository == 'Stuhlmuller/homelab' && github.ref == 'refs/heads/main' && inputs.legacy_stage == 'none' && inputs.enterprise_stage == 'bind-installation'",
+		"if": "github.repository == 'Stuhlmuller/homelab' && inputs.legacy_stage == 'none' && inputs.enterprise_stage == 'bind-installation'",
 		"timeout-minutes": 30,
 		"concurrency": {"group": "openclaw-enterprise-operations-production", "cancel-in-progress": false, "queue": "max"},
 		"environment": {"name": "homelab-production"},
@@ -1069,7 +1069,7 @@ test_rejects_modified_harbor_mirror_status if {
 		replace(harbor_mirror_private_run, `trap 'rm -f "$private_log" "$public_status"' EXIT`, `trap 'rm -f "$private_log"' EXIT`),
 		replace(harbor_mirror_private_run, "sha256sum --check --status", "true"),
 		replace(harbor_mirror_private_run, "&& sha256sum", "|| sha256sum"),
-		replace(harbor_mirror_private_run, "e29d6a28f2d2e8cd34d7e7e2a99fb101b83a98bc58014a3c7822c0c273e39d19", "0000000000000000000000000000000000000000000000000000000000000000"),
+		replace(harbor_mirror_private_run, "c2ab94e1e8e40838ddbf1e16a9bfd5b1d23d21b582f0f99c93beb15a3e228057", "0000000000000000000000000000000000000000000000000000000000000000"),
 		replace(harbor_mirror_private_run, "scripts/ci/harbor-publish.sh'", "scripts/ci/other.sh'"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror", "harbor-publish.sh publish"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-dns", "harbor-publish.sh mirror-other"),
@@ -1078,6 +1078,7 @@ test_rejects_modified_harbor_mirror_status if {
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-uptime-kuma", "harbor-publish.sh mirror-other"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-adguard", "harbor-publish.sh mirror-other"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-maintainerr", "harbor-publish.sh mirror-other"),
+		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-sure", "harbor-publish.sh mirror-other"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-cilium", "harbor-publish.sh mirror-other"),
 		replace(harbor_mirror_private_run, "harbor-publish.sh mirror-image-updater-canary", "harbor-publish.sh mirror-other"),
 		replace(harbor_mirror_private_run, `>"$private_log" 2>&1`, ""),
@@ -1399,8 +1400,8 @@ test_rejects_octelium_catalog_tailnet_credential_override if {
 	"Private Kubernetes catalog requires the exact tailnet enrollment and cleanup steps" in deny with input as candidate
 }
 
-test_rejects_tailnet_enrollment_outside_exact_kubernetes_workflow if {
-	every name in ["Terragrunt Plan", "Terragrunt Apply", "AFFiNE Paired Checkpoint", "Langfuse PostgreSQL Checkpoint", "n8n Paired Checkpoint"] {
+test_rejects_tailnet_enrollment_outside_exact_reviewed_workflow if {
+	every name in ["Terragrunt Plan", "Terragrunt Apply", "AFFiNE Paired Checkpoint", "Langfuse PostgreSQL Checkpoint", "n8n Paired Checkpoint", "AgentBox Runtime Image"] {
 		candidate := {"name": name, "on": {"pull_request_target": {}}, "jobs": {"plan": {"steps": [
 			{"uses": "tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd", "with": {
 				"oauth-client-id": "${{ secrets.TS_OIDC_CLIENT_ID }}",

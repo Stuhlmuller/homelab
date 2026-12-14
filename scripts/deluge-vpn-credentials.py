@@ -82,7 +82,7 @@ def validate_bundle(raw):
     profile_text = bundle['airvpn_profile']
     if not isinstance(profile_text, str) or not 1 <= len(profile_text.encode()) <= 4096:
         raise ValueError('Invalid AirVPN profile length')
-    parse_profile = runpy.run_path(str(ROOT / 'builds/deluge-vpn/network.py'))['read_airvpn_profile']
+    parse_profile = runpy.run_path(str(ROOT / 'projects/deluge-vpn/network.py'))['read_airvpn_profile']
     with private_file(profile_text) as path:
         profile, airvpn_private, preshared = parse_profile(path)
     wireguard_key(profile.public_key)

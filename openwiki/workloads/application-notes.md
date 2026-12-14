@@ -38,19 +38,29 @@ platform state lives under `clusters/homelab/platform/<service>`. Register both
 through `IaC/homelab/us-west-2/apps/<name>` and deliver runtime changes through Argo
 CD rather than direct cluster mutation.
 
-Human application access normally uses Octelium clientless `WEB` Services.
-AFFiNE and Harbor use anonymous Octelium transport and delegate authentication
-to the application. Both disable public signup; Harbor passes native OCI
-Authorization headers and keeps its `homelab` project private.
-NOFX requires Octelium human browser authentication before its own login.
-Reviewed callback hosts use the public Octelium tunnel with explicit path
-restrictions.
-Tailscale is secondary LAN and egress infrastructure, not the primary app
-access plane. `cloudflared` loads its mounted hostname map only at pod startup,
-so every `octelium-public/configmap.yaml` routing change must also advance the
-Deployment's `homelab.rst.io/cloudflared-config-revision` annotation. Without
-that rollout trigger, a new public hostname reaches the tunnel but falls through
-to the edge HTTP 404.
+Human access to AFFiNE, Bazarr, Harbor, and NOFX uses their existing HTTPS
+names through the Tailscale private Traefik listener. AFFiNE, Harbor, and
+NOFX handle their own sign-in. Bazarr relies on the private network boundary.
+Harbor's separate registry listener forwards OCI authorization to Harbor,
+which keeps its `homelab` project private. See the
+[declared Traefik routes](../../clusters/homelab/apps/traefik/route-config/routes.yaml).
+
+Policy Bot runs under a dedicated tokenless `policy-bot` ServiceAccount. Its
+selector-scoped STRICT ambient mTLS policy and Istio ALLOW rule admit only the
+`istio-ingressgateway` and `traefik` service accounts on TCP 8080. The existing
+NetworkPolicy still admits the declared ingress peers and HBONE transport; its
+other rules and callback routes are unchanged. Roll back through Git by
+reverting the identity commit, which restores the prior Deployment and policy
+set together. After rollout, verify both callback routes and a fresh signed
+delivery using the existing [Policy Bot callback gate](../../docs/networking-tailnet-ingress.md#policy-bot-webhook-callback).
+
+The Traefik Funnel listener carries the dedicated n8n, Policy Bot, Bulldozer,
+and Codex Signer callback names with path restrictions. The shared Cloudflare `public-tunnel`
+Application carries the retained Cloudflare callback hostnames and Mastodon
+federation routes. Update `homelab.rst.io/cloudflared-config-revision` on the
+shared connector Deployment when changing its mounted hostname map so both
+replicas load the new configuration. See the
+[shared tunnel manifests](../../clusters/homelab/apps/public-tunnel/README.md).
 
 Persistent state, migration, backup, and restore behavior belong in each
 workload README and [Storage And State](../architecture/storage-and-state.md). Secret values stay
@@ -63,6 +73,10 @@ The Compass Application deploys [Homepage](../../clusters/homelab/apps/homepage/
 from the `apps/homepage` source. Compare the live Deployment and Application
 image summary with the digest in the
 [Homepage Deployment](../../clusters/homelab/apps/homepage/deployment.yaml).
+The [mounted service catalog](../../clusters/homelab/apps/homepage/config/services.yaml)
+links Deluge through private Tailscale access. Dispatcharr and OpenClaw are
+paused at zero app replicas, so their cards identify the retained recovery
+links. The retired Cordium route is removed from the catalog.
 
 ## Kiali retirement
 
@@ -300,10 +314,8 @@ source manifests before changing an application.
 
 The September 6 [Deluge CPU Audit — 2026-09-05](../operations/deluge-cpu-audit-2026-09-05.md) isolates Gluetun's
 sustained 300m use mostly to its main process while VPN and RPC health remain
-good. Its disabled file-configured loopback profiler and bounded private
-capture helper support diagnosis before changing the cap. Current saturation
-must be revalidated before activation. Activation and
-removal require separate reviewed Recreate rollouts; live profiling is unverified.
+good. The temporary profiler was retired before activation. Re-measure the
+current load before changing the CPU cap.
 
 ## Prometheus
 
@@ -332,14 +344,13 @@ the cluster's remaining failover-capacity deficit remains open.
 
 ## Sonarr
 
-Sonarr runs behind Octelium with `AuthenticationMethod=External` and
-`AuthenticationRequired=DisabledForLocalAddresses`. Its startup path mirrors the
-Radarr auth recovery pattern: active config is on `sonarr-config-local` on
-`zimaboard-0`; init containers normalize the local `config.xml`, remove legacy
-auth tags, and pass matching `SONARR__AUTH__*` environment settings while the
-linuxserver default config init script stays disabled. The validated one-time
-NFS migration resources are removed. Keep the legacy NFS claim as the nightly
-archive and rollback target; only the backup CronJob mounts it.
+Sonarr uses `AuthenticationMethod=External` and
+`AuthenticationRequired=DisabledForLocalAddresses`. Like Radarr, its init
+containers normalize `config.xml` under the private QNAP `active/` directory,
+which the app mounts at `/config`. The Sonarr backup CronJob writes archives
+to the separate `sonarr-config` claim. The previous local claim is retained.
+Follow the [config recovery procedure](../../docs/storage-nfs.md#radarr-and-sonarr-configuration-recovery)
+to restore the active configuration and verify integrations.
 
 Sonarr requests `192Mi` and permits `512Mi` of memory. Two October 29 OOM
 restarts at the former `256Mi` limit interrupted compatibility repairs; one
@@ -381,24 +392,23 @@ Actual Roku playback remains an acceptance check after settings converge.
 ## Bazarr
 
 [Bazarr's runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/bazarr/README.md) owns the
-English subtitle policy, Sonarr/Radarr bootstrap, provider setup, and acceptance
-checks. Both media roots match their source applications, so no path mapping is
-needed. The app shares `zimaboard-0` with the local source config claims; its
-resource reservations need validation against live library scans.
+historical English subtitle policy, Sonarr/Radarr bootstrap, provider setup,
+and acceptance. Both media roots match their source applications, so no path
+mapping is needed. The app runs on `zimaboard-0` with its retained local
+Bazarr config claim. Its resource reservations need validation against live
+library scans.
 
 The first rollout on 2026-10-05 confirmed the same
 [Talos subPath mount boundary](../operations/openclaw-runtime-state.md#direct-mount-identity)
-seen with OpenClaw: host and Arr pods had regular XML files, but kubelet's
-isolated overlay exposed directories at those paths. Bazarr now mounts the
-whole source config claims read-only in its configure init container, with no
-source mounts in the main container. No host config or permissions repair is
-needed for this failure.
+seen with OpenClaw. Host and Arr pods had regular XML files, but kubelet's
+isolated overlay exposed directories at the individual file mount paths. The
+current configure init container mounts each Arr QNAP claim's `active`
+directory read-only and reads `config.xml` within it. Source mounts are
+limited to that init container. See the
+[Bazarr values](../../clusters/homelab/apps/bazarr/values.yaml).
 
-Its UI at `https://bazarr.stinkyboi.com` is a public Octelium WEB Service using
-the existing human-only policy, with anonymous access disabled.
-The guarded `scripts/octelium-bazarr-reconcile.py` helper reconciles only that
-catalog Service from a clean checkout at reviewed current `main`. Publish its
-digest through the existing exact-main `harbor-mirror.yml`
+Use `https://bazarr.stinkyboi.com` on the private Traefik listener. Publish
+the Bazarr image digest through the existing exact-main `harbor-mirror.yml`
 `image_scope=bazarr` path before application registration, because Talos disables
 upstream fallback. The PostSync initial-backup hook proves the first archive
 after configuration; nightly backups follow at 04:45 Pacific. The separate

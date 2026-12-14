@@ -11,14 +11,17 @@ The journal persists one recovery attempt before any ref movement, so restart
 cannot create a second revert. Resume requires reviewed resolution and a new
 healthy baseline.
 
-The offline contract can be exercised with:
+Run the [offline CI fixture](../scripts/ci/image-automation-test.py) from the
+repository root.
 
 ```sh
-python3 -I scripts/ci/image-automation.py gate \\
-  --application exporter --operation update
-python3 -I scripts/ci/image-automation.py recover \\
-  --application exporter --data-safety safe
+python3 -I scripts/ci/image-automation-test.py
 ```
+
+The fixture uses synthetic deployment records. It checks that the gate blocks
+updates for a paused application, that recovery accepts one safe attempt, and
+that a second attempt or unknown data safety is rejected. A successful run exits
+with status 0 and leaves the repository journal untouched.
 
 This is a **staged implementation, not operational recovery proof**. Source was
 revalidated at `32dc911c8f86638ae2e2012afbe7f80c4d3f17b3` on 2026-09-29.
@@ -34,52 +37,55 @@ Targets below are proposals, not achieved service levels or accepted data loss.
 RPO is measured from the recovered source capture time, never the upload time.
 RTO begins at disaster declaration and includes infrastructure, secrets and app
 startup, not merely `pg_restore`. Owner approval of each loss budget is pending.
-For all rows, AWS SSM/etcd/identity recovery must be available independently of
-Octelium and the NAS. Etcd snapshots do not contain PVC contents.
+For all rows, AWS SSM, etcd and identity recovery must be available when the
+cluster or NAS is down. Etcd snapshots contain Kubernetes state. PVC contents
+require their own copies.
 
 <!-- markdownlint-disable MD013 -->
 
 | State and source | Current source-declared coverage | Proposed RPO / RTO | Remaining recovery requirement |
 | --- | --- | --- | --- |
-| Octelium PostgreSQL (`apps/octelium-storage`) | Daily consistent custom dump + password-free globals, 14 days on same QNAP; this PR can publish those complete sets independently | 24h / 4h | Retrieve a named S3 set; PostgreSQL 14 restore and Octelium startup/resource/decryption checks; recover DB auth, external root/encryption keys and identity bootstrap privately |
-| Octelium Redis AOF and Enterprise package storage | Retained PVCs; dormant rscstore whole-PVC S3 capture candidate, not yet activated; neither is included in the PostgreSQL dump | No loss accepted / 4h | Inventory runtime PVCs and Redis durability semantics; fence writers, capture AOF and packages, determine whether sessions/queues may be discarded; PostgreSQL coverage is not whole-Octelium coverage |
 | Media PostgreSQL (`apps/media-postgres`) | Six nightly DB dumps + globals to QNAP; active data on Acer | 24h / 8h | All six are required by publisher; separate `pg_dump` snapshots do not establish cross-database atomicity. Fence all media writers for coordinated app/config recovery |
 | AFFiNE (`apps/affine`) | NFS PostgreSQL 16/pgvector, blobs and config; dormant [protected paired checkpoint](affine-checkpoint.md) | 24h / 8h | Paired publication adapter accepts `globals.sql`, `affine.dump`, `blobs.tar`, `config.tar`, `capture.json`; fence all writers and verify the fence live, then capture one window; preserve ECDSA signing key and extensions. Ephemeral Redis/queued work loss needs approval |
 | Multica backend (`apps/multica`) | NFS pgvector PostgreSQL and uploads, no automatic independent capture | 24h / 8h | Paired adapter requires `globals.sql`, `multica.dump`, `uploads.tar`, `capture.json`; fence API/workers, retain JWT/DB secret dependencies; prove records refer to recovered uploads |
 | Multica runtime (`apps/multica`, runtime manifests) | Node-local runtime PVC, PAT and native OAuth/session material | No loss accepted / 8h | Stop runtime before capture; separately approve recovery or re-enrollment of credentials; never export OAuth to SSM to make backup easier |
 | n8n (`apps/n8n`, `apps/n8n-postgres`) | NFS DB, config and file-backed state; no independent scheduled set | 24h / 8h | Quiesce workflows/webhook writers, pair dump and files, retain the exact credential encryption key; disable outbound workflows during drill |
-| Harbor (`apps/harbor`) | Local DB with logical backups to QNAP, NFS registry blobs | 24h / 8h | Fence pushes/GC and pair DB/blobs; restore encryption key and signing Secret separately; retain public verification key. DB dump excludes private signing key |
+| Harbor (`apps/harbor`) | Active DB (`harbor-postgres-qnap`), logical backups and registry blobs use separate claims on the same QNAP; Acer claim is retained from the prior layout | 24h / 8h | Fence pushes/GC and pair a verified DB dump with matching blobs. Keep independent copies outside QNAP, restore the encryption key and signing Secret separately, and retain the public verification key. DB dump excludes the private signing key. See [Harbor storage and recovery](storage-nfs.md#harbor-oci-registry) |
 | Langfuse (`apps/langfuse`) | NFS PostgreSQL/ClickHouse/Valkey; S3 raw events expire after 30d; protected one-shot PostgreSQL checkpoint and isolated restore [passed on October 25, 2026](https://github.com/Stuhlmuller/homelab/actions/runs/40178714316) | 24h / 8h | Before a move or retirement, coordinate fresh stopped-writer PostgreSQL, ClickHouse, Valkey and raw-object-version captures; independently restore them with the application encryption/salt secrets and verify startup/ingestion. Decide queue losses. The PostgreSQL-only receipt and lifecycle-managed raw-event bucket do not establish whole-service recovery |
 | Dispatcharr (`apps/dispatcharr`) | NFS PostgreSQL and runtime files; paired publication contract is dormant | 24h / 8h | Capture `globals.sql`, `dispatcharr.dump`, `data.tar` and a reviewed writer-fence attestation from one stopped state; independently restore with private provider credentials. No producer, offsite receipt or restore drill exists |
-| OpenClaw, NOFX (`apps/openclaw`, `apps/nofx`) | Runtime/config PVCs; NOFX SQLite and simulation state; sensitive tokens/API keys | 24h / 8h | Stop writers or use SQLite online backup API; preserve DB/WAL consistency. Disable agents, trading and callbacks before a drill; no raw live-PVC tar advertised as consistent |
+| OpenClaw (legacy, stopped; `apps/openclaw`) | Three retained local mounts on one node, NAS workspace/config and an independently verified versioned off-NAS retirement archive | Original proposal 24h / 8h; current retained-recovery target unconfirmed | Keep original writers fenced and claims read-only. Recover exact archive versions into isolated scratch and verify all roots and both SQLite databases. See the [legacy acceptance record](evidence/openclaw-enterprise-acceptance.md) |
+| NOFX (`apps/nofx`) | Runtime/config PVC, SQLite and simulation state, and sensitive API keys | 24h / 8h | Stop writers or use SQLite online backup API and preserve DB/WAL consistency. Disable trading and callbacks during a drill |
 
 <!-- markdownlint-enable MD013 -->
-| Sonarr/Radarr/Prowlarr/Deluge config, downloads and media | Some nightly config archives on same QNAP; media on QNAP `/media` | Config 24h / 8h; bulk-media loss undecided | Pair config with media DB window. Owner must identify irreplaceable uploads/media vs reproducible downloads; do not silently exclude bulk media |
-| Grafana, LiteLLM and other app-owned DB/config | NFS or chart-configured state; Git captures only declarative config | 24h / 8h | Verify actual PVC inventory and SQLite/DB engines; capture non-Git dashboards/config and private keys consistently |
+| Sonarr and Radarr config, downloads and media | Nightly config archives on separate claims on the same QNAP; media on QNAP `/media` | Config 24h / 8h; bulk-media loss undecided | Restore to each QNAP claim's `active/` directory using the [config recovery procedure](storage-nfs.md#radarr-and-sonarr-configuration-recovery) and pair with the media DB recovery point |
+| Prowlarr and Deluge config and shared media | Deluge config archives on QNAP; media on QNAP `/media` | Config 24h / 8h; bulk-media loss undecided | Follow [storage coverage](storage-nfs.md#backup-coverage). Identify which media and downloads need independent retention |
+| Grafana and other app-owned DB/config | NFS or chart-configured state; Git captures only declarative config | 24h / 8h | Verify actual PVC inventory and SQLite/DB engines; capture non-Git dashboards/config and private keys consistently |
+| LiteLLM (`apps/litellm`) | Dedicated NFS PostgreSQL for native caller keys and encrypted provider credentials; Git-managed routing and SSM-backed bootstrap credentials | 24h / 8h | Restore the complete database with its [credential and import-marker contract](secrets-aws-ssm.md#litellm-native-key-and-provider-recovery). Check caller authorization and revocation before reopening traffic |
 | Prometheus / Alertmanager (`apps/prometheus`) | NFS, source-declared monitoring data; HOME-4 owns migration | History-loss budget undecided / alerting 1h proposed | HOME-4 must use native TSDB snapshot or stopped-writer copy and stopped Alertmanager data copy, verified independently before cutover; preserve old claims; this publisher's DB adapters do not cover monitoring |
 | Talos etcd, IaC state, SSM and bootstrap identities | Existing etcd S3 tooling, encrypted IaC state, SSM declarations | Confirm existing targets | Maintain private recovery material and independent AWS/operator access; test credentials without exposing them; do not assume repository declarations contain secret values |
 
 Paths abbreviated `apps/…` above mean `clusters/homelab/apps/…`. See
 [storage coverage](storage-nfs.md), the workload READMEs and
 [knowledge-base inventory](../openwiki/workloads/inventory.md) for source
-ownership. Automatic **capture** beyond existing Octelium/media jobs remains a
-gap. The [AFFiNE checkpoint](affine-checkpoint.md) provides a staged writer fence, capture and isolated restore. Other generic paired adapters accept completed captures. Do not enable them until that capture change is reviewed.
-
-The dormant [rscstore capture stage](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/octelium-enterprise/README.md#dormant-resource-store-capture-stage)
-adds a source-owned stopped-writer whole-PVC path to the existing versioned
-application backup bucket. It needs separate inspector and fence activation,
-exact-version readback, and isolated file extraction before an off-NAS archive
-can be claimed. It does not reopen DuckDB or repair the WAL.
+ownership. Media PostgreSQL has scheduled capture.
+Langfuse's hosted PostgreSQL checkpoint pulls the deployment's exact pgvector
+image digest from Docker Hub before taking the dump. Its separate exact S3
+object restore uses the same digest. Both start PostgreSQL in networkless
+containers with further image pulls disabled.
+The [AFFiNE checkpoint](affine-checkpoint.md) provides a staged writer fence,
+capture and isolated restore. Other paired adapters accept completed captures
+from a reviewed capture procedure. See [retained Octelium archives](#retained-octelium-archives)
+for data from the retired workloads.
 
 ## Publication and retention design
 
 `scripts/application-backup.py` reads only allowlisted, checksummed members
 from a complete UTC-named directory (`YYYYMMDDTHHMMSSZ`). It refuses partial
 directories, symlinks, missing files, malformed manifests, and future/stale
-captures. Most sets are capped at 5 GiB; the two-part rscstore archive is
-bounded at 10 GiB plus its receipt, with each S3 object at most 5 GiB. Media
-sets require all six dumps. PostgreSQL dumps originate from the
-existing `pg_dump` jobs; that gives each individual DB a consistent snapshot.
+captures. Most sets are capped at 5 GiB. The retained two-part rscstore format
+allows 10 GiB plus its receipt, with each S3 object at most 5 GiB. Media sets
+require all six dumps. Each `pg_dump` gives an individual database a consistent
+snapshot.
 The publisher does not execute SQL, `pg_restore`, or tar extraction.
 
 For paired captures, keep application writers fenced across **both** DB dump and
@@ -132,35 +138,67 @@ separately from retained S3 versions.
 The shared S3 destination is defined in the
 [operator stack configuration](../IaC/homelab/us-west-2/operator/application-backup-storage.hcl).
 Use a scoped file-backed AWS profile and read-only access to completed dumps.
-For Octelium resource-store captures, follow the
-[resource-store capture runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/octelium-enterprise/README.md#dormant-resource-store-capture-stage)
-and verify that the operator profiles cover the resource-store S3 prefix.
 
-Prepare one newly completed source with private scratch directories pre-created
-mode 0700 and the selected read-only source mounted:
+For media PostgreSQL, mount a newly completed backup set read-only from its
+retained NFS backup claim. Pre-create the workspace in mode 0700 outside Git
+and create the metrics directory. Replace `YYYYMMDDTHHMMSSZ` with the
+selected backup directory and `CAPTURE-CONTENT-ID` with the ID from `prepare`.
 
 ```sh
-python3 -I scripts/application-backup.py prepare --app octelium \
-  --source /srv/application-backup-sources/octelium/logical-backups/20260929T023000Z \
-  --workspace /var/lib/application-backups/octelium
-# Use the actual ID printed by prepare, not the placeholder below.
-python3 -I scripts/application-backup.py publish --app octelium \
-  --workspace /var/lib/application-backups/octelium --id CAPTURE-CONTENT-ID \
+python3 -I scripts/application-backup.py prepare --app media-postgres \
+  --source /srv/application-backup-sources/media-postgres/logical-backups/YYYYMMDDTHHMMSSZ \
+  --workspace /var/lib/application-backups/media-postgres
+python3 -I scripts/application-backup.py publish --app media-postgres \
+  --workspace /var/lib/application-backups/media-postgres --id CAPTURE-CONTENT-ID \
   --aws-cli /usr/local/bin/aws --profile application-backup
-python3 -I scripts/application-backup.py check --app octelium \
-  --workspace /var/lib/application-backups/octelium \
+python3 -I scripts/application-backup.py check --app media-postgres \
+  --workspace /var/lib/application-backups/media-postgres \
   --aws-cli /usr/local/bin/aws --profile application-backup-reader \
-  --metrics /var/lib/application-backups/metrics/octelium.prom
-python3 -I scripts/application-backup.py retrieve --app octelium \
-  --workspace /var/lib/application-backups/octelium --id CAPTURE-CONTENT-ID \
+  --metrics /var/lib/application-backups/metrics/media-postgres.prom
+python3 -I scripts/application-backup.py retrieve --app media-postgres \
+  --workspace /var/lib/application-backups/media-postgres --id CAPTURE-CONTENT-ID \
   --aws-cli /usr/local/bin/aws --profile application-backup-reader
 ```
 
-The historical timestamp above illustrates shape only: use a current set or the
-freshness gate correctly refuses publication. Repeat for `media-postgres`.
-Expected: only a fully verified set has `complete.json`; `check` exits zero and
-reports the capture timestamp, not now. Keep IDs/version metadata in a private
-recovery index outside the NAS. A `retention-plan` command is advisory only.
+Publication requires a fresh set. The publisher writes `complete.json` after
+verifying all objects. A successful `check` reports the source capture time.
+Keep IDs and version metadata in a private recovery index outside the NAS.
+The `retention-plan` command produces an advisory list.
+
+## Retained Octelium archives
+
+The Octelium PostgreSQL backup CronJob, resource-store capture workflow and
+inspector were retired. The dedicated resource-store publisher grant was
+revoked. Any retained S3 objects or QNAP backing data are historical recovery
+sources. Confirm a specific archive and its private recovery metadata before
+relying on it. [Runtime removal](https://github.com/Stuhlmuller/homelab/pull/2365) ·
+[Workflow retirement](https://github.com/Stuhlmuller/homelab/pull/2348) ·
+[Publisher grant](https://github.com/Stuhlmuller/homelab/pull/2362)
+
+For approved access to a previously published set, select its recorded capture
+ID. Use an authorized read-only file-backed profile and an existing private
+workspace in mode 0700. Use `--app octelium` for a PostgreSQL set or
+`--app octelium-rscstore` for a resource-store archive.
+
+```sh
+python3 -I scripts/application-backup.py retrieve --app octelium-rscstore \
+  --workspace /var/lib/application-backups/octelium-archives --id RECORDED-CAPTURE-ID \
+  --aws-cli /usr/local/bin/aws --profile application-backup-reader
+```
+
+The retriever pins the completion marker version returned by S3 and downloads
+each member by the version listed in that marker. Compare the retrieved
+`retrieval.json` marker version and the `complete.json` member versions with
+the private recovery record before using the data. Stop on a version mismatch.
+Use `retrieve` for historical sets. The `check` command tests freshness for
+active backups.
+
+The [resource-store verifier](../scripts/octelium-rscstore-capture.py) can
+validate the archive and produce a file-extraction receipt. The receipt records
+file extraction only. DuckDB reopening and WAL recovery require separate proof.
+A PostgreSQL dump excludes Redis AOF and Enterprise package data. Access to a
+dump also leaves database credentials, external encryption keys and identity
+bootstrap material to recover separately.
 
 ## Isolated restore and acceptance record
 
@@ -190,10 +228,12 @@ boundary and transfer only the verified selected set.
 After HOME-3 containment proof and explicit real-data approval, retrieve a
 **specific** independently stored ID on the downloader, verify all versions and
 checksums, transfer it into the isolated boundary, and invoke the reviewed
-application-specific restore entry point. Reuse the existing Octelium candidate
-SQL invariants, adapted to accept only that selected set; do not mount its normal
-production backup PVC into the drill. Match PostgreSQL 14 and required extensions
-for Octelium; AFFiNE/Multica require their chart versions and pgvector.
+application-specific restore entry point. For an approved historical Octelium
+PostgreSQL drill, use PostgreSQL 14 and the required extensions. The
+[archived drill](https://github.com/Stuhlmuller/homelab/tree/830a6d7716d8e2bc0d48c44c028949ef52dcf649/clusters/homelab/apps/octelium-storage/restore-drill-candidate)
+records the original SQL invariants. Review any adaptation to accept only the
+verified set in private scratch. AFFiNE and Multica require their chart versions
+and pgvector.
 
 A private acceptance record must include capture UTC, object IDs/versions,
 retrieval UTC, hashes, containment proof, database version, record/key/blob

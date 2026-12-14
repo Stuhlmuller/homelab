@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the actual apply shell offline; no cloud CLI is on the fixture PATH."""
 import copy
+import importlib.util
 import json
 import os
 import shutil
@@ -13,6 +14,10 @@ from pathlib import Path
 
 SOURCE = Path(__file__).parent
 FIXTURE_SHA = "f" * 40
+REGISTRATION_PLAN_SPEC = importlib.util.spec_from_file_location(
+    "argocd_registration_plan_check", SOURCE / "argocd-registration-plan-check.py")
+REGISTRATION_PLAN_CHECK = importlib.util.module_from_spec(REGISTRATION_PLAN_SPEC)
+REGISTRATION_PLAN_SPEC.loader.exec_module(REGISTRATION_PLAN_CHECK)
 OIDC_ENVIRONMENT = {
     "ARM_CLIENT_ID": "fixture", "ARM_TENANT_ID": "fixture", "ARM_USE_OIDC": "true",
     "ARM_USE_CLI": "false", "ARM_USE_MSI": "false",
@@ -89,7 +94,7 @@ def unexpected():
 
 def plan(path):
     path.parent.mkdir(parents=True, exist_ok=True)
-    actions = (["no-op"] if config.get("existing_only_noop") else
+    actions = (["no-op"] if config.get("existing_only_noop") or config.get("full_reconcile_noop") else
                ["delete", "create"] if config.get("replacement") else ["create"])
     if unit == "apps" and "registration_changes" in config:
         path.write_text(json.dumps({"unit": unit, "resource_changes": config["registration_changes"]}))
@@ -243,7 +248,7 @@ elif tool == "terragrunt":
     command = [arg for arg in args if arg != "--log-disable"]
     if command == ["stack", "generate"] and cwd == "IaC":
         event("generate")
-        for name in ("langfuse", "fleet", "mastodon", "traefik", "nofx", "codex-cloud-signer", "adguard", *([config["target"]] if config["target"] in {"immich", "uptime-kuma", "public-tunnel"} else [])):
+        for name in ("langfuse", "fleet", "mastodon", "traefik", "nofx", "codex-cloud-signer", "adguard", *([config["target"]] if config["target"] in {"immich", "sure", "uptime-kuma", "public-tunnel"} else [])):
             if name != config.get("missing_target"):
                 path = root / "IaC/homelab/us-west-2/apps" / name / "argocd/terragrunt.hcl"
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -273,7 +278,15 @@ elif tool == "terragrunt":
         event("ssm.import")
     elif command == ["run", "--", "untaint", "-no-color", "kubernetes_manifest.this"]:
         event("repair.untaint")
-    elif command[:2] == ["plan", "-out"] and command[3:] == ["-no-color"]:
+    elif command[:2] == ["plan", "-out"] and command[3] == "-no-color":
+        if unit == "ssm" and config["target"] == "sure":
+            assert command[4:] == [
+                '-target=aws_ssm_parameter.generated["/homelab/sure/postgres-admin-password"]',
+                '-target=aws_ssm_parameter.generated["/homelab/sure/postgres-app-password"]',
+                '-target=aws_ssm_parameter.generated["/homelab/sure/secret-key-base"]',
+            ]
+        else:
+            assert command[4:] == []
         event(unit + ".plan")
         plan(Path(command[2]))
     elif command[:2] == ["show", "-json"] and len(command) == 3:
@@ -377,6 +390,10 @@ class TerragruntApplyTest(unittest.TestCase):
                 {"group": "storage.k8s.io", "kind": "StorageClass"},
             ]
             app_names = [*APPS, "traefik", "tailnet-dns"]
+        elif target == "sure":
+            project["spec"]["destinations"][0]["namespace"] = target
+            project["spec"]["sourceRepos"] = project["spec"]["sourceRepos"][:1]
+            app_names = [*APPS, "traefik", "tailnet-dns"]
         elif target == "uptime-kuma":
             project["spec"]["destinations"][0]["namespace"] = "monitoring"
             project["spec"]["sourceRepos"].append("https://bjw-s-labs.github.io/helm-charts")
@@ -398,6 +415,7 @@ class TerragruntApplyTest(unittest.TestCase):
             crds = ["certificates.cert-manager.io", "clusterissuers.cert-manager.io",
                     "authorizationpolicies.security.istio.io"]
         config = {"target": target, "sha": FIXTURE_SHA, "project": project,
+                  "full_reconcile_noop": not target and overrides.get("existing_argocd_only") != "true",
                   "live_apps": ["langfuse", "fleet", "mastodon", "traefik", "nofx", "codex-cloud-signer", "adguard"],
                   "traefik_deployment": {"metadata": {"generation": 4}, "spec": {"replicas": 1},
                       "status": {"observedGeneration": 4, "updatedReplicas": 1,
@@ -726,22 +744,30 @@ class TerragruntApplyTest(unittest.TestCase):
                     self.assertNotIn(stage + ".apply", events)
 
     @staticmethod
-    def registration_transition(action="delete", app_action="update", clear=False):
+    def proxy_reader_reference(project, namespace="argocd"):
+        return ":".join(("pullsecret", f"{namespace}/harbor-{project}-pull"))
+
+    @classmethod
+    def registration_transition(cls, action="delete", app_action="update", clear=False, proxy_project=None):
         app = {"apiVersion": "argoproj.io/v1alpha1", "kind": "Application",
                "metadata": {"name": "fixture", "namespace": "argocd"},
                "spec": {"source": {"helm": {}}}}
         after = copy.deepcopy(app)
         if clear:
             after["spec"]["source"]["helm"]["parameters"] = []
+        image = {"alias": "app", "imageName": "example/app:mutable",
+                 "manifestTargets": {"helm": {"spec": "image", "name": None, "tag": None},
+                                     "kustomize": {"name": None}}}
+        if proxy_project:
+            image["imageName"] = f"harbor.stinkyboi.com/{proxy_project}/org/image:mutable"
+            image["commonUpdateSettings"] = {"pullSecret": cls.proxy_reader_reference(proxy_project)}
         updater = {"apiVersion": "argocd-image-updater.argoproj.io/v1alpha1",
                    "kind": "ImageUpdater", "metadata": app["metadata"], "spec": {
                        "writeBackConfig": {"method": "argocd"},
                        "commonUpdateSettings": {"updateStrategy": "digest", "ignoreTags": ["*"]},
                        "applicationRefs": [{"namePattern": "fixture", "useAnnotations": False,
                                             "commonUpdateSettings": None,
-                                            "images": [{"alias": "app", "imageName": "example/app:mutable",
-                                                        "manifestTargets": {"helm": {"spec": "image", "name": None, "tag": None},
-                                                                            "kustomize": {"name": None}}}]}]}}
+                                            "images": [image]}]}}
         return [{"address": "kubernetes_manifest.this", "type": "kubernetes_manifest", "mode": "managed",
                  "change": {"actions": [app_action], "before": {"manifest": app},
                             "after": {"manifest": after}}},
@@ -765,6 +791,15 @@ class TerragruntApplyTest(unittest.TestCase):
             result, events = self.run_apply(target="", existing_argocd_only="true", registration_changes=changes)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("apps.apply", events)
+        changes = self.registration_transition("create", proxy_project="proxy-ghcr")
+        changes[1]["change"]["before"] = None
+        result, events = self.run_apply(target="", existing_argocd_only="true", registration_changes=changes)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("apps.apply", events)
+        changes = self.registration_transition("delete", proxy_project="proxy-ghcr")
+        result, events = self.run_apply(target="nofx", registration_changes=changes)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("apps.apply", events)
 
     def test_native_registration_invalid_transitions_stop_before_apply(self):
         mutations = {
@@ -811,6 +846,54 @@ class TerragruntApplyTest(unittest.TestCase):
             result, events = self.run_apply(target="", existing_argocd_only="true", registration_changes=changes)
             self.assertNotEqual(result.returncode, 0)
             self.assertNotIn("apps.apply", events)
+
+    def test_proxy_reader_registration_rejects_unmatched_settings(self):
+        for project in ("proxy-dockerhub", "proxy-ghcr", "proxy-quay"):
+            other_project = next(item for item in ("proxy-dockerhub", "proxy-ghcr", "proxy-quay") if item != project)
+            mutations = {
+                "mismatched project": lambda image, other=other_project: image.update(
+                    imageName=f"harbor.stinkyboi.com/{other}/org/image:mutable"),
+                "non-proxy image": lambda image: image.update(imageName="example/app:mutable"),
+                "lookalike project": lambda image: image.update(
+                    imageName="harbor.stinkyboi.com/proxy-ghcrish/org/image:mutable"),
+                "lookalike host": lambda image: image.update(
+                    imageName="harbor.stinkyboi.com.evil/proxy-ghcr/org/image:mutable"),
+                "traversal": lambda image: image.update(
+                    imageName="harbor.stinkyboi.com/proxy-ghcr/org/../image:mutable"),
+                "dot component": lambda image: image.update(
+                    imageName="harbor.stinkyboi.com/proxy-quay/org/./image:mutable"),
+                "empty component": lambda image: image.update(
+                    imageName="harbor.stinkyboi.com/proxy-dockerhub/org//image:mutable"),
+                "wrong namespace": lambda image: image["commonUpdateSettings"].update(
+                    pullSecret=self.proxy_reader_reference(project, "monitoring")),
+                "wrong project secret": lambda image, other=other_project: image["commonUpdateSettings"].update(
+                    pullSecret=self.proxy_reader_reference(other)),
+                "wrong access type": lambda image: image["commonUpdateSettings"].update(
+                    pullSecret=self.proxy_reader_reference(project).replace("pullsecret:", "secret:")),
+                "trailing path": lambda image: image["commonUpdateSettings"].update(
+                    pullSecret=self.proxy_reader_reference(project) + "/other"),
+                "extra per-image setting": lambda image: image["commonUpdateSettings"].update(ignoreTags=[]),
+            }
+            for action in ("create", "delete"):
+                with self.subTest(project=project, action=action, name="valid"):
+                    changes = self.registration_transition(action, proxy_project=project)
+                    if action == "create":
+                        changes[1]["change"]["before"] = None
+                    REGISTRATION_PLAN_CHECK.validate(
+                        {"resource_changes": changes}, existing_only=action == "create")
+                for name, mutate in mutations.items():
+                    with self.subTest(project=project, action=action, name=name):
+                        changes = self.registration_transition(action, proxy_project=project)
+                        image_paths = ([changes[1]["change"]["before"][side]["spec"]["applicationRefs"][0]["images"][0]
+                                        for side in ("manifest", "object")] if action == "delete" else [
+                                            changes[1]["change"]["after"]["manifest"]["spec"]["applicationRefs"][0]["images"][0]])
+                        for image in image_paths:
+                            mutate(image)
+                        if action == "create":
+                            changes[1]["change"]["before"] = None
+                        with self.assertRaises(ValueError):
+                            REGISTRATION_PLAN_CHECK.validate(
+                                {"resource_changes": changes}, existing_only=action == "create")
 
     def test_application_replacement_is_rejected(self):
         result, events = self.run_apply(replacement=True)
@@ -1001,6 +1084,18 @@ class TerragruntApplyTest(unittest.TestCase):
                 self.assertTrue(all(e == "generate" or e.startswith("preflight.")
                                     for e in events), events)
 
+    def test_sure_checks_store_scope_and_applies_ssm_before_registration(self):
+        result, events = self.run_apply(target="sure")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertLess(events.index("preflight.store_scope"), events.index("ssm.plan"))
+        self.assertNotIn("ssm.lookup", events)
+        self.assertLess(events.index("ssm.policy"), events.index("ssm.apply"))
+        self.assertLess(events.index("ssm.apply"), events.index("apps.plan"))
+        result, events = self.run_apply(target="sure", fail="preflight.store_scope")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("ssm.plan", events)
+        self.assertNotIn("apps.plan", events)
+
     def test_uptime_kuma_checks_monitoring_then_saved_ssm_and_application(self):
         result, events = self.run_apply(target="uptime-kuma", without_azuread=True)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -1169,6 +1264,17 @@ class TerragruntApplyTest(unittest.TestCase):
         self.assertIn("would create an Application", result.stderr)
         self.assertNotIn("apps.apply", events)
 
+    def test_full_apply_requires_targeted_activation_for_new_registration(self):
+        result, events = self.run_apply(
+            target="", affected_units=["IaC/homelab/us-west-2/apps/nofx/argocd"],
+            full_reconcile_noop=False, without_azuread=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("would create an Application", result.stderr)
+        self.assertNotIn("apps.apply", events)
+        targeted, targeted_events = self.run_apply(target="nofx", without_azuread=True)
+        self.assertEqual(targeted.returncode, 0, targeted.stderr)
+        self.assertIn("apps.apply", targeted_events)
+
     def test_existing_only_rejects_backup_scope(self):
         result, events = self.run_apply(target="", scope="true", existing_argocd_only="true")
         self.assertNotEqual(result.returncode, 0)
@@ -1221,6 +1327,86 @@ class AzureADCredentialsTest(unittest.TestCase):
                     self.assertEqual(result.returncode == 0, expected, result.stderr)
                     self.assertEqual(result.stdout, "")
                     self.assertEqual(result.stderr, "")
+
+
+class ApplyCheckpointTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.workflow = Path(".github/workflows/terragrunt-apply.yml")
+        source = (SOURCE.parents[1] / self.workflow).read_text()
+        self.resolve = textwrap.dedent(source.split(
+            "      - name: Resolve Last Successful Apply\n", 1
+        )[1].split("        run: |\n", 1)[1].split("\n      - name:", 1)[0])
+        self.environment = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull,
+                            "GIT_CONFIG_NOSYSTEM": "1", "GITHUB_REPOSITORY": "Stuhlmuller/homelab",
+                            "GITHUB_ENV": str(self.root / "github.env")}
+        self.git("init", "-qb", "main")
+        (self.root / self.workflow.parent).mkdir(parents=True)
+        self.legacy = self.commit("on: workflow_dispatch\n")
+        self.ambiguous = self.commit("on:\n  workflow_dispatch:\n    inputs:\n      existing_argocd_only: {}\n")
+        self.head = self.commit(source)
+        self.environment["GITHUB_SHA"] = self.head
+        gh = self.root / "gh"
+        gh.write_text("#!/bin/bash\n"
+                      '[[ "$1 $2 $3" = "api --paginate --slurp" ]] || exit 22\n'
+                      'printf "%s\\n" "$FIXTURE_RUN_PAGES"\n')
+        gh.chmod(0o700)
+        self.environment["PATH"] = f"{self.root}{os.pathsep}{os.environ['PATH']}"
+
+    def git(self, *arguments):
+        return subprocess.check_output(
+            ["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+             "-c", "commit.gpgsign=false", *arguments], cwd=self.root, env=self.environment,
+            text=True).strip()
+
+    def commit(self, workflow):
+        (self.root / self.workflow).write_text(workflow)
+        self.git("add", str(self.workflow))
+        self.git("commit", "-qm", "fixture")
+        return self.git("rev-parse", "HEAD")
+
+    def run_record(self, number, sha, title="Full", **changes):
+        return {"path": str(self.workflow), "head_branch": "main", "status": "completed",
+                "conclusion": "success", "event": "workflow_dispatch", "head_sha": sha,
+                "display_title": f"{title} @ {sha}", "run_number": number, **changes}
+
+    def checkpoint(self, *pages, expected=None):
+        count = sum(len(page) for page in pages)
+        response = [{"workflow_runs": page, "total_count": count} for page in pages]
+        output = Path(self.environment["GITHUB_ENV"])
+        output.unlink(missing_ok=True)
+        result = subprocess.run(
+            ["bash", "-euo", "pipefail", "-c", self.resolve], cwd=self.root,
+            env={**self.environment, "FIXTURE_RUN_PAGES": json.dumps(response)},
+            capture_output=True, text=True, timeout=10, check=False,
+        )
+        if expected is None:
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(output.exists())
+        else:
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(output.read_text(), f"APPLY_BASE_SHA={expected}\n")
+
+    def test_ambiguous_legacy_dispatch_cannot_hide_older_checkpoint_on_next_page(self):
+        self.checkpoint([self.run_record(3, self.ambiguous)],
+                        [self.run_record(1, self.legacy)], expected=self.legacy)
+
+    def test_latest_confirmed_full_dispatch_wins_over_scoped_and_mismatched_titles(self):
+        prior = self.run_record(1, self.legacy)
+        scope = [self.run_record(6, self.head, "Existing Argo CD"),
+                 self.run_record(5, self.head, "Targeted app"),
+                 self.run_record(4, self.head, display_title=f"Full apply @ {self.legacy}")]
+        confirmed = self.run_record(3, self.ambiguous, "Full apply")
+        self.checkpoint([confirmed, *scope], [prior], expected=self.ambiguous)
+
+    def test_historical_push_and_missing_or_unreachable_checkpoint(self):
+        self.checkpoint([self.run_record(2, self.legacy, "Historical title", event="push")],
+                        expected=self.legacy)
+        self.checkpoint([self.run_record(2, self.ambiguous)])
+        self.checkpoint([self.run_record(2, "f" * 40, "Full apply")],
+                        [self.run_record(1, self.legacy)])
 
 
 class ApplyDiagnosticsTest(unittest.TestCase):

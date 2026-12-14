@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts/ci/langfuse-postgres-checkpoint.sh"
 IMAGE = re.search(r"harbor\.stinkyboi\.com/mirror/docker\.io/pgvector/pgvector:[^@\s]+@sha256:[0-9a-f]{64}",
                   (ROOT / "clusters/homelab/apps/langfuse/datastores.yaml").read_text()).group()
+RESTORE_IMAGE = "docker.io/pgvector/pgvector@" + IMAGE.rsplit("@", 1)[1]
 PODS_PATH = ("/api/v1/namespaces/langfuse/pods?labelSelector="
              "app.kubernetes.io%2Fname%3Dlangfuse%2C"
              "app.kubernetes.io%2Finstance%3Dlangfuse%2C"
@@ -139,11 +140,13 @@ elif name == "aws":
     else:
         raise SystemExit("unexpected aws command")
 elif name == "docker":
-    if args[0] == "volume":
+    if args[0] == "pull":
+        if mode == "restore-image-unavailable":
+            raise SystemExit("image pull failed")
+    elif args[0] == "volume":
         print("volume-1")
     elif args[0] == "run":
         assert "none" == args[args.index("--network") + 1]
-        assert image == args[-1]
         print("container-1")
     elif args[0] == "exec":
         if "psql" in args:
@@ -215,8 +218,22 @@ class CheckpointTests(unittest.TestCase):
         self.assertEqual(pod_reads, [["get", "--raw", PODS_PATH]] * 2)
         self.assertTrue(any(name == "aws" and "--if-none-match" in args
                             for name, args in commands))
-        self.assertTrue(any(name == "docker" and args[0] == "run" and "--network" in args
-                            for name, args in commands))
+        self.assertIn(["docker", ["pull", RESTORE_IMAGE]], commands)
+        pull = commands.index(["docker", ["pull", RESTORE_IMAGE]])
+        dump = next(index for index, (name, args) in enumerate(commands)
+                    if name == "kubectl" and "pg_dump" in args)
+        self.assertLess(pull, dump)
+        run, = (args for name, args in commands if name == "docker" and args[0] == "run")
+        self.assertEqual(run[run.index("--network") + 1], "none")
+        self.assertEqual(run[run.index("--pull") + 1], "never")
+        self.assertEqual(run[-1], RESTORE_IMAGE)
+
+    def test_restore_image_pull_failure_prevents_dump_and_upload(self):
+        result, commands, receipt = self.run_case("restore-image-unavailable")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(receipt, "")
+        self.assertEqual([args for name, args in commands if name == "docker"], [["pull", RESTORE_IMAGE]])
+        self.assertFalse(any("pg_dump" in args or "put-object" in args for _, args in commands))
 
     def test_restore_readiness_uses_tcp_loopback(self):
         result, commands, _ = self.run_case()

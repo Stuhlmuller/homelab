@@ -64,6 +64,7 @@ nix develop
 - **Set up a cluster** with the [Talos onboarding guide](ONBOARDING.md) and
   [Argo CD bootstrap guide](docs/argocd-bootstrap.md).
 - **Add a workload** with the [application onboarding guide](docs/argocd-app-onboarding.md).
+- **Write custom code** for the homelab in [`projects/`](projects/README.md).
 - **Explore the architecture or find a runbook** through the
   [OpenWiki quickstart](openwiki/quickstart.md).
 

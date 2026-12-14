@@ -20,6 +20,24 @@
       ]
     },
     {
+      "id": "agentbox-foundation",
+      "lifecycle": "active",
+      "source": "IaC/homelab/us-west-2/apps/agentbox-foundation/stack.hcl",
+      "reason": "Operator-managed AgentBox on acer. The foundation enforces its namespace and admission boundary.",
+      "monitorIds": [
+        "agentbox-foundation-workloads"
+      ]
+    },
+    {
+      "id": "agentbox-local-path-provisioner",
+      "lifecycle": "active",
+      "source": "clusters/homelab/apps/agentbox-foundation/local-path-application.yaml",
+      "reason": "Dedicated local storage controller for the AgentBox pilot on acer.",
+      "monitorIds": [
+        "agentbox-local-path-provisioner-workloads"
+      ]
+    },
+    {
       "id": "argocd-image-updater",
       "lifecycle": "active",
       "source": "clusters/homelab/apps/argocd-image-updater/values.yaml",
@@ -147,9 +165,10 @@
       "id": "descheduler",
       "lifecycle": "active",
       "source": "IaC/homelab/us-west-2/apps/descheduler/stack.hcl",
-      "reason": "Current source-owned running service; exact workload readiness is covered with fresh source metrics.",
+      "reason": "Track successful half-hourly runs and retain the paused Deployment monitor for historical results.",
       "monitorIds": [
-        "descheduler-workloads"
+        "descheduler-workloads",
+        "descheduler-freshness"
       ]
     },
     {
@@ -221,6 +240,15 @@
       "reason": "Declared private Immich workload. Check the server, Valkey and dedicated PostgreSQL replicas.",
       "monitorIds": [
         "immich-workloads"
+      ]
+    },
+    {
+      "id": "sure",
+      "lifecycle": "active",
+      "source": "IaC/homelab/us-west-2/apps/sure/stack.hcl",
+      "reason": "Declared private Sure workload. Check Rails, Redis, and PostgreSQL replica readiness.",
+      "monitorIds": [
+        "sure-workloads"
       ]
     },
     {
@@ -436,6 +464,13 @@
       "monitorIds": []
     },
     {
+      "id": "platform-agentbox-kata",
+      "lifecycle": "staged",
+      "source": "IaC/homelab/us-west-2/apps/platform-agentbox-kata/stack.hcl",
+      "reason": "Automatic sync disabled until the worker, Talos Kata extension, storage and network are qualified.",
+      "monitorIds": []
+    },
+    {
       "id": "platform-crossplane",
       "lifecycle": "suspended",
       "source": "IaC/homelab/us-west-2/apps/platform-crossplane/stack.hcl",
@@ -476,10 +511,12 @@
     },
     {
       "id": "platform-cilium",
-      "lifecycle": "staged",
+      "lifecycle": "active",
       "source": "IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl",
-      "reason": "Automatic sync is disabled while the initial Cilium overlay awaits qualified activation.",
-      "monitorIds": []
+      "reason": "Cilium agent and operator serving the AgentBox primary network on acer.",
+      "monitorIds": [
+        "platform-cilium-workloads"
+      ]
     },
     {
       "id": "platform-istio-egress",
@@ -1009,7 +1046,7 @@
     "target": {
       "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
       "method": "POST",
-      "body": "query=vector((scalar(count(kube_deployment_spec_replicas{deployment%3D\"compass\",namespace%3D\"monitoring\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"compass\",namespace%3D\"monitoring\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"compass\",namespace%3D\"monitoring\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"compass\",namespace%3D\"monitoring\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"compass\",namespace%3D\"monitoring\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"compass\",namespace%3D\"monitoring\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"compass\",namespace%3D\"monitoring\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"compass\",namespace%3D\"monitoring\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"compass\",namespace%3D\"monitoring\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"compass\",namespace%3D\"monitoring\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"compass\",namespace%3D\"monitoring\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"compass\",namespace%3D\"monitoring\"}))+>%3D+bool+0)+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"compass\",namespace%3D\"monitoring\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"compass\",namespace%3D\"monitoring\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"compass\",namespace%3D\"monitoring\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"compass\",namespace%3D\"monitoring\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"compass\",namespace%3D\"monitoring\"})))",
+      "body": "query=vector((scalar(count(kube_deployment_spec_replicas{deployment%3D\"homepage\",namespace%3D\"monitoring\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"homepage\",namespace%3D\"monitoring\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"homepage\",namespace%3D\"monitoring\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"homepage\",namespace%3D\"monitoring\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"homepage\",namespace%3D\"monitoring\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"homepage\",namespace%3D\"monitoring\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"homepage\",namespace%3D\"monitoring\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"homepage\",namespace%3D\"monitoring\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"homepage\",namespace%3D\"monitoring\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"homepage\",namespace%3D\"monitoring\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"homepage\",namespace%3D\"monitoring\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"homepage\",namespace%3D\"monitoring\"}))+>%3D+bool+0)+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"homepage\",namespace%3D\"monitoring\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"homepage\",namespace%3D\"monitoring\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"homepage\",namespace%3D\"monitoring\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"homepage\",namespace%3D\"monitoring\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"homepage\",namespace%3D\"monitoring\"})))",
       "headers": {
         "Content-Type": "application/x-www-form-urlencoded"
       }
@@ -1028,13 +1065,13 @@
     "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
     "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
     "sourceSignals": [
-      {"metric":"kube_deployment_spec_replicas","labels":{"namespace":"monitoring","deployment":"compass"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"monitoring","deployment":"compass"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_metadata_generation","labels":{"namespace":"monitoring","deployment":"compass"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_deployment_status_observed_generation","labels":{"namespace":"monitoring","deployment":"compass"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"}
+      {"metric":"kube_deployment_spec_replicas","labels":{"namespace":"monitoring","deployment":"homepage"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"monitoring","deployment":"homepage"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_metadata_generation","labels":{"namespace":"monitoring","deployment":"homepage"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_status_observed_generation","labels":{"namespace":"monitoring","deployment":"homepage"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"}
     ],
     "workloads": [
-      {"kind":"deployment","namespace":"monitoring","name":"compass"}
+      {"kind":"deployment","namespace":"monitoring","name":"homepage"}
     ]
   },
   {
@@ -1162,8 +1199,68 @@
     ]
   },
   {
+    "key": "descheduler-freshness",
+    "name": "Descheduler scheduled runs",
+    "ownerAppIds": [
+      "descheduler"
+    ],
+    "kind": "json-query",
+    "target": {
+      "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
+      "method": "POST",
+      "body": "query=vector%28%28scalar%28count%28kube_cronjob_spec_suspend%7Bcronjob%3D%22descheduler%22%2Cnamespace%3D%22kube-system%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_cronjob_spec_suspend%7Bcronjob%3D%22descheduler%22%2Cnamespace%3D%22kube-system%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_cronjob_spec_suspend%7Bcronjob%3D%22descheduler%22%2Cnamespace%3D%22kube-system%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_cronjob_status_last_successful_time%7Bcronjob%3D%22descheduler%22%2Cnamespace%3D%22kube-system%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_cronjob_status_last_successful_time%7Bcronjob%3D%22descheduler%22%2Cnamespace%3D%22kube-system%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_cronjob_status_last_successful_time%7Bcronjob%3D%22descheduler%22%2Cnamespace%3D%22kube-system%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28kube_cronjob_spec_suspend%7Bcronjob%3D%22descheduler%22%2Cnamespace%3D%22kube-system%22%7D%29+%3D%3D+bool+0%29+%2A+%28scalar%28kube_cronjob_status_last_successful_time%7Bcronjob%3D%22descheduler%22%2Cnamespace%3D%22kube-system%22%7D%29+%3E+bool+0%29+%2A+%28time%28%29+-+scalar%28kube_cronjob_status_last_successful_time%7Bcronjob%3D%22descheduler%22%2Cnamespace%3D%22kube-system%22%7D%29+%3C%3D+bool+3600%29%29",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      }
+    },
+    "expected": {
+      "statusCodes": [
+        200
+      ],
+      "jsonPath": "(status = \"success\" and $count(data.result) = 1 and data.result[0].value[1] = \"1\") ? \"1\" : \"0\"",
+      "value": "1"
+    },
+    "intervalSeconds": 60,
+    "timeoutSeconds": 10,
+    "retries": 1,
+    "enabled": true,
+    "meaning": "The half-hourly CronJob is enabled and succeeded within the last hour.",
+    "limitations": "A successful run can make zero evictions. Inspect the Job logs and replacement Pods to verify balancing.",
+    "sourceSignals": [
+      {
+        "metric": "kube_cronjob_spec_suspend",
+        "labels": {
+          "namespace": "kube-system",
+          "cronjob": "descheduler"
+        },
+        "periodSeconds": 30,
+        "maxAgeSeconds": 60,
+        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+      },
+      {
+        "metric": "kube_cronjob_status_last_successful_time",
+        "labels": {
+          "namespace": "kube-system",
+          "cronjob": "descheduler"
+        },
+        "periodSeconds": 30,
+        "maxAgeSeconds": 60,
+        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+      }
+    ],
+    "workloads": [
+      {
+        "kind": "cronjob",
+        "namespace": "kube-system",
+        "name": "descheduler"
+      }
+    ],
+    "schedule": "*/30 * * * *",
+    "successAgeSeconds": 3600
+  },
+  {
     "key": "descheduler-workloads",
-    "name": "descheduler \u2014 workload health",
+    "name": "descheduler \u2014 paused workload monitor",
     "ownerAppIds": [
       "descheduler"
     ],
@@ -1186,9 +1283,9 @@
     "intervalSeconds": 60,
     "timeoutSeconds": 10,
     "retries": 1,
-    "enabled": true,
-    "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
-    "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
+    "enabled": false,
+    "meaning": "Retained history for the former Descheduler Deployment.",
+    "limitations": "The separate scheduled run monitor covers the CronJob.",
     "sourceSignals": [
       {"metric":"kube_deployment_spec_replicas","labels":{"namespace":"kube-system","deployment":"descheduler"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
       {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"kube-system","deployment":"descheduler"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
@@ -1779,6 +1876,164 @@
       {"kind":"deployment","namespace":"istio-system","name":"istiod"},
       {"kind":"daemonset","namespace":"istio-system","name":"istio-cni-node"},
       {"kind":"daemonset","namespace":"istio-system","name":"ztunnel"}
+    ]
+  },
+  {
+    "key": "sure-workloads",
+    "name": "sure — workload health",
+    "ownerAppIds": [
+      "sure"
+    ],
+    "kind": "json-query",
+    "target": {
+      "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
+      "method": "POST",
+      "body": "query=vector%28%28scalar%28count%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_statefulset_status_replicas_ready%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_status_replicas_ready%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_status_replicas_ready%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_statefulset_status_replicas_updated%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_status_replicas_updated%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_status_replicas_updated%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29+%3E+bool+0%29+%2A+%28scalar%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29+%3E%3D+bool+scalar%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%2A+%28scalar%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29+%3E%3D+bool+scalar%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%2A+%28scalar%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29+%3E+bool+0%29+%2A+%28scalar%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29+%3E%3D+bool+scalar%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%2A+%28scalar%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29+%3E%3D+bool+scalar%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%2A+%28scalar%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29+%3E+bool+0%29+%2A+%28scalar%28kube_statefulset_status_replicas_ready%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29+%3E%3D+bool+scalar%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%2A+%28scalar%28kube_statefulset_status_replicas_updated%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29+%3E%3D+bool+scalar%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29%29",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      }
+    },
+    "expected": {
+      "statusCodes": [
+        200
+      ],
+      "jsonPath": "(status = \"success\" and $count(data.result) = 1 and data.result[0].value[1] = \"1\") ? \"1\" : \"0\"",
+      "value": "1"
+    },
+    "intervalSeconds": 60,
+    "timeoutSeconds": 10,
+    "retries": 1,
+    "enabled": true,
+    "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
+    "limitations": "Kubernetes readiness and current generation. Private HTTPS, sign-in, and backup recovery require separate checks.",
+    "sourceSignals": [
+      {
+        "metric": "kube_deployment_spec_replicas",
+        "labels": {
+          "namespace": "sure",
+          "deployment": "sure"
+        },
+        "periodSeconds": 30,
+        "maxAgeSeconds": 60,
+        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+      },
+      {
+        "metric": "kube_deployment_status_replicas_available",
+        "labels": {
+          "namespace": "sure",
+          "deployment": "sure"
+        },
+        "periodSeconds": 30,
+        "maxAgeSeconds": 60,
+        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+      },
+      {
+        "metric": "kube_deployment_metadata_generation",
+        "labels": {
+          "namespace": "sure",
+          "deployment": "sure"
+        },
+        "periodSeconds": 30,
+        "maxAgeSeconds": 60,
+        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+      },
+      {
+        "metric": "kube_deployment_status_observed_generation",
+        "labels": {
+          "namespace": "sure",
+          "deployment": "sure"
+        },
+        "periodSeconds": 30,
+        "maxAgeSeconds": 60,
+        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+      },
+      {
+        "metric": "kube_deployment_spec_replicas",
+        "labels": {
+          "namespace": "sure",
+          "deployment": "sure-redis"
+        },
+        "periodSeconds": 30,
+        "maxAgeSeconds": 60,
+        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+      },
+      {
+        "metric": "kube_deployment_status_replicas_available",
+        "labels": {
+          "namespace": "sure",
+          "deployment": "sure-redis"
+        },
+        "periodSeconds": 30,
+        "maxAgeSeconds": 60,
+        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+      },
+      {
+        "metric": "kube_deployment_metadata_generation",
+        "labels": {
+          "namespace": "sure",
+          "deployment": "sure-redis"
+        },
+        "periodSeconds": 30,
+        "maxAgeSeconds": 60,
+        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+      },
+      {
+        "metric": "kube_deployment_status_observed_generation",
+        "labels": {
+          "namespace": "sure",
+          "deployment": "sure-redis"
+        },
+        "periodSeconds": 30,
+        "maxAgeSeconds": 60,
+        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+      },
+      {
+        "metric": "kube_statefulset_replicas",
+        "labels": {
+          "namespace": "sure",
+          "statefulset": "sure-postgres"
+        },
+        "periodSeconds": 30,
+        "maxAgeSeconds": 60,
+        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+      },
+      {
+        "metric": "kube_statefulset_status_replicas_ready",
+        "labels": {
+          "namespace": "sure",
+          "statefulset": "sure-postgres"
+        },
+        "periodSeconds": 30,
+        "maxAgeSeconds": 60,
+        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+      },
+      {
+        "metric": "kube_statefulset_status_replicas_updated",
+        "labels": {
+          "namespace": "sure",
+          "statefulset": "sure-postgres"
+        },
+        "periodSeconds": 30,
+        "maxAgeSeconds": 60,
+        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+      }
+    ],
+    "workloads": [
+      {
+        "kind": "deployment",
+        "namespace": "sure",
+        "name": "sure"
+      },
+      {
+        "kind": "deployment",
+        "namespace": "sure",
+        "name": "sure-redis"
+      },
+      {
+        "kind": "statefulset",
+        "namespace": "sure",
+        "name": "sure-postgres"
+      }
     ]
   },
   {
@@ -3727,7 +3982,7 @@
       "target": {
         "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
         "method": "POST",
-        "body": "query=vector%28%28scalar%28count%28kube_deployment_spec_replicas%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_spec_replicas%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_spec_replicas%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_status_replicas_available%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_replicas_available%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_replicas_available%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_metadata_generation%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_metadata_generation%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_metadata_generation%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_status_observed_generation%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_observed_generation%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_observed_generation%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28kube_deployment_spec_replicas%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29+%3E+bool+0%29+%2A+%28scalar%28kube_deployment_status_replicas_available%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29+%3E%3D+bool+scalar%28kube_deployment_spec_replicas%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29+%2A+%28scalar%28kube_deployment_status_observed_generation%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29+%3E%3D+bool+scalar%28kube_deployment_metadata_generation%7Bdeployment%3D%22argocd-image-updater%22%2Cnamespace%3D%22argocd%22%7D%29%29%29",
+        "body": "query=vector%28%28scalar%28count%28kube_deployment_spec_replicas%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_spec_replicas%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_spec_replicas%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_status_replicas_available%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_replicas_available%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_replicas_available%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_metadata_generation%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_metadata_generation%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_metadata_generation%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_status_observed_generation%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_observed_generation%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_observed_generation%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28kube_deployment_spec_replicas%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29+%3E+bool+0%29+%2A+%28scalar%28kube_deployment_status_replicas_available%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29+%3E%3D+bool+scalar%28kube_deployment_spec_replicas%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29+%2A+%28scalar%28kube_deployment_status_observed_generation%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29+%3E%3D+bool+scalar%28kube_deployment_metadata_generation%7Bdeployment%3D%22argocd-image-updater-controller%22%2Cnamespace%3D%22argocd%22%7D%29%29%29",
         "headers": {
           "Content-Type": "application/x-www-form-urlencoded"
         }
@@ -3750,7 +4005,7 @@
           "metric": "kube_deployment_spec_replicas",
           "labels": {
             "namespace": "argocd",
-            "deployment": "argocd-image-updater"
+            "deployment": "argocd-image-updater-controller"
           },
           "periodSeconds": 30,
           "maxAgeSeconds": 60,
@@ -3760,7 +4015,7 @@
           "metric": "kube_deployment_status_replicas_available",
           "labels": {
             "namespace": "argocd",
-            "deployment": "argocd-image-updater"
+            "deployment": "argocd-image-updater-controller"
           },
           "periodSeconds": 30,
           "maxAgeSeconds": 60,
@@ -3770,7 +4025,7 @@
           "metric": "kube_deployment_metadata_generation",
           "labels": {
             "namespace": "argocd",
-            "deployment": "argocd-image-updater"
+            "deployment": "argocd-image-updater-controller"
           },
           "periodSeconds": 30,
           "maxAgeSeconds": 60,
@@ -3780,7 +4035,7 @@
           "metric": "kube_deployment_status_observed_generation",
           "labels": {
             "namespace": "argocd",
-            "deployment": "argocd-image-updater"
+            "deployment": "argocd-image-updater-controller"
           },
           "periodSeconds": 30,
           "maxAgeSeconds": 60,
@@ -3791,7 +4046,266 @@
         {
           "kind": "deployment",
           "namespace": "argocd",
-          "name": "argocd-image-updater"
+          "name": "argocd-image-updater-controller"
+        }
+      ]
+    },
+    {
+      "key": "agentbox-foundation-workloads",
+      "name": "agentbox-foundation — workload health",
+      "ownerAppIds": [
+        "agentbox-foundation"
+      ],
+      "kind": "json-query",
+      "target": {
+        "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
+        "method": "POST",
+        "body": "query=vector((scalar(count(kube_statefulset_replicas{namespace%3D%22agentbox-pilot-a%22,statefulset%3D%22abx-acer-653a2b45%22}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_statefulset_replicas{namespace%3D%22agentbox-pilot-a%22,statefulset%3D%22abx-acer-653a2b45%22}))+%3C%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_statefulset_replicas{namespace%3D%22agentbox-pilot-a%22,statefulset%3D%22abx-acer-653a2b45%22}))+%3E%3D+bool+0)+%2A+(scalar(count(kube_statefulset_status_replicas_ready{namespace%3D%22agentbox-pilot-a%22,statefulset%3D%22abx-acer-653a2b45%22}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_ready{namespace%3D%22agentbox-pilot-a%22,statefulset%3D%22abx-acer-653a2b45%22}))+%3C%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_ready{namespace%3D%22agentbox-pilot-a%22,statefulset%3D%22abx-acer-653a2b45%22}))+%3E%3D+bool+0)+%2A+(scalar(count(kube_statefulset_status_replicas_updated{namespace%3D%22agentbox-pilot-a%22,statefulset%3D%22abx-acer-653a2b45%22}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_updated{namespace%3D%22agentbox-pilot-a%22,statefulset%3D%22abx-acer-653a2b45%22}))+%3C%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_updated{namespace%3D%22agentbox-pilot-a%22,statefulset%3D%22abx-acer-653a2b45%22}))+%3E%3D+bool+0)+%2A+(scalar(kube_statefulset_replicas{namespace%3D%22agentbox-pilot-a%22,statefulset%3D%22abx-acer-653a2b45%22})+%3E+bool+0)+%2A+(scalar(kube_statefulset_status_replicas_ready{namespace%3D%22agentbox-pilot-a%22,statefulset%3D%22abx-acer-653a2b45%22})+%3E%3D+bool+scalar(kube_statefulset_replicas{namespace%3D%22agentbox-pilot-a%22,statefulset%3D%22abx-acer-653a2b45%22}))+%2A+(scalar(kube_statefulset_status_replicas_updated{namespace%3D%22agentbox-pilot-a%22,statefulset%3D%22abx-acer-653a2b45%22})+%3E%3D+bool+scalar(kube_statefulset_replicas{namespace%3D%22agentbox-pilot-a%22,statefulset%3D%22abx-acer-653a2b45%22})))",
+        "headers": {
+          "Content-Type": "application/x-www-form-urlencoded"
+        }
+      },
+      "expected": {
+        "statusCodes": [
+          200
+        ],
+        "jsonPath": "(status = \"success\" and $count(data.result) = 1 and data.result[0].value[1] = \"1\") ? \"1\" : \"0\"",
+        "value": "1"
+      },
+      "intervalSeconds": 60,
+      "timeoutSeconds": 10,
+      "retries": 1,
+      "enabled": true,
+      "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
+      "limitations": "Checks workload readiness and rollout. Verify AgentBox traffic and persistence separately.",
+      "sourceSignals": [
+        {
+          "metric": "kube_statefulset_replicas",
+          "labels": {
+            "namespace": "agentbox-pilot-a",
+            "statefulset": "abx-acer-653a2b45"
+          },
+          "periodSeconds": 30,
+          "maxAgeSeconds": 60,
+          "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+        },
+        {
+          "metric": "kube_statefulset_status_replicas_ready",
+          "labels": {
+            "namespace": "agentbox-pilot-a",
+            "statefulset": "abx-acer-653a2b45"
+          },
+          "periodSeconds": 30,
+          "maxAgeSeconds": 60,
+          "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+        },
+        {
+          "metric": "kube_statefulset_status_replicas_updated",
+          "labels": {
+            "namespace": "agentbox-pilot-a",
+            "statefulset": "abx-acer-653a2b45"
+          },
+          "periodSeconds": 30,
+          "maxAgeSeconds": 60,
+          "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+        }
+      ],
+      "workloads": [
+        {
+          "kind": "statefulset",
+          "namespace": "agentbox-pilot-a",
+          "name": "abx-acer-653a2b45"
+        }
+      ]
+    },
+    {
+      "key": "agentbox-local-path-provisioner-workloads",
+      "name": "agentbox-local-path-provisioner — workload health",
+      "ownerAppIds": [
+        "agentbox-local-path-provisioner"
+      ],
+      "kind": "json-query",
+      "target": {
+        "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
+        "method": "POST",
+        "body": "query=vector((scalar(count(kube_deployment_spec_replicas{deployment%3D%22agentbox-local-path-provisioner%22,namespace%3D%22agentbox-storage%22}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D%22agentbox-local-path-provisioner%22,namespace%3D%22agentbox-storage%22}))+%3C%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D%22agentbox-local-path-provisioner%22,namespace%3D%22agentbox-storage%22}))+%3E%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D%22agentbox-local-path-provisioner%22,namespace%3D%22agentbox-storage%22}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D%22agentbox-local-path-provisioner%22,namespace%3D%22agentbox-storage%22}))+%3C%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D%22agentbox-local-path-provisioner%22,namespace%3D%22agentbox-storage%22}))+%3E%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D%22agentbox-local-path-provisioner%22,namespace%3D%22agentbox-storage%22}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D%22agentbox-local-path-provisioner%22,namespace%3D%22agentbox-storage%22}))+%3C%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D%22agentbox-local-path-provisioner%22,namespace%3D%22agentbox-storage%22}))+%3E%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D%22agentbox-local-path-provisioner%22,namespace%3D%22agentbox-storage%22}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D%22agentbox-local-path-provisioner%22,namespace%3D%22agentbox-storage%22}))+%3C%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D%22agentbox-local-path-provisioner%22,namespace%3D%22agentbox-storage%22}))+%3E%3D+bool+0)+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D%22agentbox-local-path-provisioner%22,namespace%3D%22agentbox-storage%22})+%3E+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D%22agentbox-local-path-provisioner%22,namespace%3D%22agentbox-storage%22})+%3E%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D%22agentbox-local-path-provisioner%22,namespace%3D%22agentbox-storage%22}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D%22agentbox-local-path-provisioner%22,namespace%3D%22agentbox-storage%22})+%3E%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D%22agentbox-local-path-provisioner%22,namespace%3D%22agentbox-storage%22})))",
+        "headers": {
+          "Content-Type": "application/x-www-form-urlencoded"
+        }
+      },
+      "expected": {
+        "statusCodes": [
+          200
+        ],
+        "jsonPath": "(status = \"success\" and $count(data.result) = 1 and data.result[0].value[1] = \"1\") ? \"1\" : \"0\"",
+        "value": "1"
+      },
+      "intervalSeconds": 60,
+      "timeoutSeconds": 10,
+      "retries": 1,
+      "enabled": true,
+      "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
+      "limitations": "Checks workload readiness and rollout. Verify AgentBox traffic and persistence separately.",
+      "sourceSignals": [
+        {
+          "metric": "kube_deployment_spec_replicas",
+          "labels": {
+            "namespace": "agentbox-storage",
+            "deployment": "agentbox-local-path-provisioner"
+          },
+          "periodSeconds": 30,
+          "maxAgeSeconds": 60,
+          "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+        },
+        {
+          "metric": "kube_deployment_status_replicas_available",
+          "labels": {
+            "namespace": "agentbox-storage",
+            "deployment": "agentbox-local-path-provisioner"
+          },
+          "periodSeconds": 30,
+          "maxAgeSeconds": 60,
+          "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+        },
+        {
+          "metric": "kube_deployment_metadata_generation",
+          "labels": {
+            "namespace": "agentbox-storage",
+            "deployment": "agentbox-local-path-provisioner"
+          },
+          "periodSeconds": 30,
+          "maxAgeSeconds": 60,
+          "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+        },
+        {
+          "metric": "kube_deployment_status_observed_generation",
+          "labels": {
+            "namespace": "agentbox-storage",
+            "deployment": "agentbox-local-path-provisioner"
+          },
+          "periodSeconds": 30,
+          "maxAgeSeconds": 60,
+          "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+        }
+      ],
+      "workloads": [
+        {
+          "kind": "deployment",
+          "namespace": "agentbox-storage",
+          "name": "agentbox-local-path-provisioner"
+        }
+      ]
+    },
+    {
+      "key": "platform-cilium-workloads",
+      "name": "platform-cilium — workload health",
+      "ownerAppIds": [
+        "platform-cilium"
+      ],
+      "kind": "json-query",
+      "target": {
+        "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
+        "method": "POST",
+        "body": "query=vector((scalar(count(kube_daemonset_status_desired_number_scheduled{daemonset%3D%22cilium%22,namespace%3D%22kube-system%22}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_desired_number_scheduled{daemonset%3D%22cilium%22,namespace%3D%22kube-system%22}))+%3C%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_desired_number_scheduled{daemonset%3D%22cilium%22,namespace%3D%22kube-system%22}))+%3E%3D+bool+0)+%2A+(scalar(count(kube_daemonset_status_number_ready{daemonset%3D%22cilium%22,namespace%3D%22kube-system%22}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_number_ready{daemonset%3D%22cilium%22,namespace%3D%22kube-system%22}))+%3C%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_number_ready{daemonset%3D%22cilium%22,namespace%3D%22kube-system%22}))+%3E%3D+bool+0)+%2A+(scalar(count(kube_daemonset_status_updated_number_scheduled{daemonset%3D%22cilium%22,namespace%3D%22kube-system%22}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_updated_number_scheduled{daemonset%3D%22cilium%22,namespace%3D%22kube-system%22}))+%3C%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_daemonset_status_updated_number_scheduled{daemonset%3D%22cilium%22,namespace%3D%22kube-system%22}))+%3E%3D+bool+0)+%2A+(scalar(count(kube_deployment_spec_replicas{deployment%3D%22cilium-operator%22,namespace%3D%22kube-system%22}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D%22cilium-operator%22,namespace%3D%22kube-system%22}))+%3C%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D%22cilium-operator%22,namespace%3D%22kube-system%22}))+%3E%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D%22cilium-operator%22,namespace%3D%22kube-system%22}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D%22cilium-operator%22,namespace%3D%22kube-system%22}))+%3C%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D%22cilium-operator%22,namespace%3D%22kube-system%22}))+%3E%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D%22cilium-operator%22,namespace%3D%22kube-system%22}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D%22cilium-operator%22,namespace%3D%22kube-system%22}))+%3C%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D%22cilium-operator%22,namespace%3D%22kube-system%22}))+%3E%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D%22cilium-operator%22,namespace%3D%22kube-system%22}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D%22cilium-operator%22,namespace%3D%22kube-system%22}))+%3C%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D%22cilium-operator%22,namespace%3D%22kube-system%22}))+%3E%3D+bool+0)+%2A+(scalar(kube_daemonset_status_desired_number_scheduled{daemonset%3D%22cilium%22,namespace%3D%22kube-system%22})+%3E+bool+0)+%2A+(scalar(kube_daemonset_status_number_ready{daemonset%3D%22cilium%22,namespace%3D%22kube-system%22})+%3E%3D+bool+scalar(kube_daemonset_status_desired_number_scheduled{daemonset%3D%22cilium%22,namespace%3D%22kube-system%22}))+%2A+(scalar(kube_daemonset_status_updated_number_scheduled{daemonset%3D%22cilium%22,namespace%3D%22kube-system%22})+%3E%3D+bool+scalar(kube_daemonset_status_desired_number_scheduled{daemonset%3D%22cilium%22,namespace%3D%22kube-system%22}))+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D%22cilium-operator%22,namespace%3D%22kube-system%22})+%3E+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D%22cilium-operator%22,namespace%3D%22kube-system%22})+%3E%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D%22cilium-operator%22,namespace%3D%22kube-system%22}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D%22cilium-operator%22,namespace%3D%22kube-system%22})+%3E%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D%22cilium-operator%22,namespace%3D%22kube-system%22})))",
+        "headers": {
+          "Content-Type": "application/x-www-form-urlencoded"
+        }
+      },
+      "expected": {
+        "statusCodes": [
+          200
+        ],
+        "jsonPath": "(status = \"success\" and $count(data.result) = 1 and data.result[0].value[1] = \"1\") ? \"1\" : \"0\"",
+        "value": "1"
+      },
+      "intervalSeconds": 60,
+      "timeoutSeconds": 10,
+      "retries": 1,
+      "enabled": true,
+      "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
+      "limitations": "Checks workload readiness and rollout. Verify AgentBox traffic and persistence separately.",
+      "sourceSignals": [
+        {
+          "metric": "kube_daemonset_status_desired_number_scheduled",
+          "labels": {
+            "namespace": "kube-system",
+            "daemonset": "cilium"
+          },
+          "periodSeconds": 30,
+          "maxAgeSeconds": 60,
+          "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+        },
+        {
+          "metric": "kube_daemonset_status_number_ready",
+          "labels": {
+            "namespace": "kube-system",
+            "daemonset": "cilium"
+          },
+          "periodSeconds": 30,
+          "maxAgeSeconds": 60,
+          "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+        },
+        {
+          "metric": "kube_daemonset_status_updated_number_scheduled",
+          "labels": {
+            "namespace": "kube-system",
+            "daemonset": "cilium"
+          },
+          "periodSeconds": 30,
+          "maxAgeSeconds": 60,
+          "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+        },
+        {
+          "metric": "kube_deployment_spec_replicas",
+          "labels": {
+            "namespace": "kube-system",
+            "deployment": "cilium-operator"
+          },
+          "periodSeconds": 30,
+          "maxAgeSeconds": 60,
+          "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+        },
+        {
+          "metric": "kube_deployment_status_replicas_available",
+          "labels": {
+            "namespace": "kube-system",
+            "deployment": "cilium-operator"
+          },
+          "periodSeconds": 30,
+          "maxAgeSeconds": 60,
+          "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+        },
+        {
+          "metric": "kube_deployment_metadata_generation",
+          "labels": {
+            "namespace": "kube-system",
+            "deployment": "cilium-operator"
+          },
+          "periodSeconds": 30,
+          "maxAgeSeconds": 60,
+          "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+        },
+        {
+          "metric": "kube_deployment_status_observed_generation",
+          "labels": {
+            "namespace": "kube-system",
+            "deployment": "cilium-operator"
+          },
+          "periodSeconds": 30,
+          "maxAgeSeconds": 60,
+          "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
+        }
+      ],
+      "workloads": [
+        {
+          "kind": "daemonset",
+          "namespace": "kube-system",
+          "name": "cilium"
+        },
+        {
+          "kind": "deployment",
+          "namespace": "kube-system",
+          "name": "cilium-operator"
         }
       ]
     }

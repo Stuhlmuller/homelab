@@ -2,13 +2,16 @@
 """Small offline checks for the reviewed chart publication contract."""
 
 import gzip
+import hashlib
 import importlib.util
 import io
 import json
 import subprocess
+import sys
 import tarfile
 import tempfile
 from pathlib import Path
+from unittest.mock import call, patch
 
 
 script = Path(__file__).with_name("harbor-chart-publish.py")
@@ -38,14 +41,72 @@ except ValueError as error:
 else:
     raise AssertionError("OCI pin absent from Argo CD inventory was accepted")
 
+
+def chart_declaration(row):
+    if "revision" in row:
+        return {"chart": "git:" + row["path"], "targetRevision": row["revision"], "repoURL": row["repository"]}
+    return {"chart": row["chart"], "targetRevision": row.get("oci_digest", row["version"]),
+            "repoURL": row["repository"]}
+
+
+git_chart = next(row for row in manifest["charts"] if "revision" in row)
+http_chart = next(row for row in manifest["charts"] if set(row) == {"chart", "version", "repository", "sha256"}
+                  and row["repository"].startswith("https://"))
+other_repository = "https://other.example/charts"
+for row in (http_chart, git_chart, oci_pin):
+    current = chart_declaration(row)
+    competing = {**current, "repoURL": other_repository}
+    package = {**manifest, "charts": [row]}
+    assert publisher.validate(package, [current]) == [row]
+    try:
+        publisher.validate(package, [current, competing])
+    except ValueError as error:
+        assert "Argo CD chart lacks a Harbor package" in str(error) and other_repository in str(error)
+    else:
+        raise AssertionError("another upstream repository received coverage from the same package")
+
+for row in (http_chart, git_chart):
+    alias = {"chart": row["chart"], "targetRevision": row["version"], "repoURL": publisher.DESTINATION}
+    package = {**manifest, "charts": [row]}
+    assert publisher.validate(package, [alias]) == [row]
+    assert publisher.validate(package, [chart_declaration(row), alias]) == [row]
+
+
+def fixture_upstream(row, directory, _):
+    assert directory.is_dir()
+    return directory / f"{row['chart']}-{row['version']}.tgz"
+
+
+with tempfile.TemporaryDirectory() as temporary:
+    fixture = Path(temporary)
+    first_version = {**http_chart, "chart": "test-chart", "version": "1.2.3"}
+    versions = [first_version, {**first_version, "version": "1.2.4"}]
+    chart_manifest = fixture / "charts.json"
+    chart_manifest.write_text(json.dumps({**manifest, "charts": versions}))
+    chart_sources = fixture / "sources.json"
+    chart_sources.write_text(json.dumps([chart_declaration(row) for row in versions]))
+    command = [str(script), "--publish", "reader", "reader-helm", "publisher-helm"]
+    with (patch.object(publisher, "MANIFEST", chart_manifest),
+          patch.object(publisher, "SOURCES", chart_sources),
+          patch.object(sys, "argv", command),
+          patch.dict("os.environ"),
+          patch.object(publisher, "upstream_package", side_effect=fixture_upstream) as upstream,
+          patch.object(publisher, "publish") as publish):
+        publisher.main()
+    assert [call.args[0] for call in publish.call_args_list] == versions
+    staging = [call.args[2] for call in publish.call_args_list]
+    assert len(set(staging)) == len(versions)
+    assert staging == [call.args[1] for call in upstream.call_args_list]
+
 assert publisher.missing_harbor_artifact(
     "unknown: repository mirror/helm/example not found", "example")
 assert not publisher.missing_harbor_artifact(
     "unknown: repository mirror/helm/other not found", "example")
 assert not publisher.missing_harbor_artifact("unauthorized: authentication required", "example")
 
-def fixture_package(path, timestamp, payload):
-    files = {"test/Chart.yaml": b"apiVersion: v2\nname: test\nversion: 1.2.3\n",
+
+def fixture_package(path, timestamp, payload, version="1.2.3"):
+    files = {"test/Chart.yaml": f"apiVersion: v2\nname: test\nversion: {version}\n".encode(),
              "test/templates/deployment.yaml": payload}
     with path.open("wb") as output:
         with gzip.GzipFile(fileobj=output, mode="wb", filename=path.name, mtime=timestamp) as compressed:
@@ -77,6 +138,82 @@ with tempfile.TemporaryDirectory() as temporary:
         assert [member.name for member in archive] == list(expected)
         assert all(member.mtime == 0 for member in archive.getmembers())
         assert {member.name: archive.extractfile(member).read() for member in archive.getmembers()} == expected
+
+
+for version, tag, lookup_error in (
+    ("1.2.3", "1.2.3", ""),
+    ("v1.20.3", "v1.20.3", ""),
+    ("v1.9.2", "v1.9.2", ""),
+    ("01.2.3", "01.2.3", ""),
+    ("1.2.3-rc.1", "1.2.3-rc.1", ""),
+    ("1.2.3+build.4", "1.2.3_build.4", "manifest unknown"),
+    ("1.2.3-rc.1+build.4", "1.2.3-rc.1_build.4", "unknown: repository mirror/helm/test not found"),
+    ("1.2.3-rc.1+build.4", "1.2.3-rc.1_build.4", ""),
+    ("v1.2.3-rc.01a+01", "v1.2.3-rc.01a_01", ""),
+    ("1.2.3+" + "a" * 122, "1.2.3_" + "a" * 122, ""),
+):
+    with tempfile.TemporaryDirectory() as temporary:
+        directory = Path(temporary)
+        package = directory / f"test-{version}.tgz"
+        fixture_package(package, 0, b"", version)
+        contents = package.read_bytes()
+        row = {**http_chart, "chart": "test", "version": version,
+               "sha256": hashlib.sha256(contents).hexdigest()}
+        assert publisher.validate({**manifest, "charts": [row]}, [chart_declaration(row)]) == [row]
+
+        def helm(*args):
+            if args[1] == "pull":
+                (directory / "receipt" / package.name).write_bytes(contents)
+
+        probe = subprocess.CompletedProcess([], 1 if lookup_error else 0, stderr=lookup_error)
+        with (patch.object(publisher.subprocess, "run", return_value=probe) as inspect,
+              patch.object(publisher, "run", side_effect=helm) as helm_run):
+            publisher.publish(row, package, directory, "reader-auth", "reader-helm", "publisher-helm")
+
+        destination = publisher.DESTINATION
+        inspect.assert_called_once_with(
+            ["skopeo", "inspect", "--raw", "--authfile", "reader-auth", f"docker://{destination}/test:{tag}"],
+            capture_output=True, text=True,
+        )
+        expected_calls = []
+        if lookup_error:
+            expected_calls.append(call("helm", "push", str(package), f"oci://{destination}",
+                                       "--registry-config", "publisher-helm"))
+        expected_calls.append(call("helm", "pull", f"oci://{destination}/test", "--version", version,
+                                   "--destination", str(directory / "receipt"), "--registry-config", "reader-helm"))
+        assert helm_run.call_args_list == expected_calls
+        assert publisher.package_identity(package) == ("test", version)
+        assert package.read_bytes() == contents
+
+
+with tempfile.TemporaryDirectory() as temporary:
+    directory = Path(temporary)
+    version = "1.2.3-rc.1+build.4"
+    row = {**http_chart, "chart": "test", "version": version}
+    package = directory / f"test-{version}.tgz"
+    for lookup_error in ("invalid reference format", "unauthorized: authentication required", "404 page not found"):
+        probe = subprocess.CompletedProcess([], 1, stderr=lookup_error)
+        with (patch.object(publisher.subprocess, "run", return_value=probe),
+              patch.object(publisher, "run") as helm_run):
+            try:
+                publisher.publish(row, package, directory, "reader-auth", "reader-helm", "publisher-helm")
+            except RuntimeError as error:
+                assert str(error) == f"Harbor lookup failed for test {version}"
+            else:
+                raise AssertionError(f"continued publication after unexpected lookup failure: {lookup_error}")
+            helm_run.assert_not_called()
+
+
+for version in ("1.2", "1.2.3-rc.01", "1.2.3-rc..1", "1.2.3+build.", "1.2.3+build.4+again",
+                "1.2.3_build.4", "1.2.3+" + "a" * 123, "18446744073709551616.2.3"):
+    row = {**http_chart, "chart": "test", "version": version}
+    try:
+        publisher.validate({**manifest, "charts": [row]}, [chart_declaration(row)])
+    except ValueError as error:
+        assert str(error) == "Harbor chart name or version is invalid"
+    else:
+        raise AssertionError(f"invalid chart version accepted: {version}")
+
 
 duplicate = {**manifest, "charts": manifest["charts"] + [manifest["charts"][0]]}
 try:

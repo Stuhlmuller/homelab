@@ -248,7 +248,7 @@ sys.stdout.buffer.write(chunk)
             for stage, overrides in (
                     ('full-sync', {}), ('reconcile', {}), ('stop', {}),
                     ('verification', {}), ('restore', {}), ('acceptance', {}),
-                    ('full-sync', {'GITHUB_REF': 'refs/heads/feature',
+                    ('full-sync', {'GITHUB_SHA': 'b' * 40,
                                    'FAKE_MAIN_SHA': sha}),
                     ('full-sync', {'GITHUB_REPOSITORY': 'foreign/homelab',
                                    'FAKE_MAIN_SHA': sha})):

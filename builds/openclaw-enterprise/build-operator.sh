@@ -39,7 +39,7 @@ elf_headers="$("$operator_tools/bin/readelf" -l "$operator_tools/bin/yq")"
   exit 1
 }
 cp -L "$operator_tools/bin/yq" "$context/bin/yq"
-cp scripts/openclaw-enterprise.py "$context/scripts/openclaw-enterprise.py"
+cp projects/openclaw-enterprise/openclaw-enterprise.py "$context/scripts/openclaw-enterprise.py"
 cp clusters/homelab/apps/openclaw-enterprise/installation.yaml \
   clusters/homelab/apps/openclaw-enterprise/values.yaml \
   "$context/clusters/homelab/apps/openclaw-enterprise/"

@@ -171,7 +171,8 @@ def load(directory, target, require_files=True):
                 or not 0 < expected["bytes"] <= 5 * 1024 ** 3
                 or not re.fullmatch(r"[0-9a-f]{64}", expected["sha256"])):
             raise ValueError("invalid publication object digest")
-        if require_files and expected != digest(directory / name):
+        # The snapshot's whole-file and embedded digests are checked together below.
+        if require_files and name != backup.SNAPSHOT and expected != digest(directory / name):
             raise ValueError("publication file changed since the receipt was created")
         version = item.get("version_id")
         if version is not None and (not isinstance(version, str) or not version or version == "null"):
@@ -238,13 +239,19 @@ def prepare(source, destination_path, target):
         sync_file(publication / name)
     if backup.verify(publication) != original:
         raise ValueError("working copy differs from the verified original")
+    snapshot_digest = {key: original["integrity"][key] for key in ("bytes", "sha256")}
     identifier = uuid.uuid4().hex
     value = {
         "format": 1, "id": identifier, "destination": target,
         "prefix": f"etcd/{original['integrity']['sha256']}/{identifier}",
         "source_integrity": original["integrity"], "status": "incomplete",
-        "objects": {name: {"digest": digest(publication / name), "version_id": None}
-                    for name in FILES},
+        "objects": {
+            name: {
+                "digest": snapshot_digest if name == backup.SNAPSHOT else digest(publication / name),
+                "version_id": None,
+            }
+            for name in FILES
+        },
     }
     save(publication / RECEIPT, value)
     backup.sync_directory(publication.parent)

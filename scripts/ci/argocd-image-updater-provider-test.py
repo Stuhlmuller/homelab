@@ -179,9 +179,8 @@ def main():
     parser.add_argument('--plugin-dir', type=Path, help='Optional existing signed-provider installation directory')
     args = parser.parse_args()
     modules = args.module_root / 'IaC/terragrunt-catalog/modules'
-    opted = modules / 'argocd-application-image-updater'
-    default = modules / 'argocd-application-kubernetes'
-    assert 'resource "kubernetes_manifest" "this"' in (opted / 'main.tf').read_text(), 'Application resource not implemented'
+    shared = modules / 'argocd-application-kubernetes'
+    assert 'resource "kubernetes_manifest" "this"' in (shared / 'main.tf').read_text(), 'Application resource not implemented'
     assert shutil.which('tofu'), 'Run in the repository Nix development shell'
     with tempfile.TemporaryDirectory(prefix='image-updater-provider-') as directory:
         scratch = Path(directory)
@@ -192,7 +191,7 @@ def main():
             for multi, renderer in ((False, 'helm'), (True, 'helm'), (False, 'kustomize'), (True, 'kustomize')):
                 case = scratch / (('multi' if multi else 'single') + '-' + renderer)
                 case.mkdir()
-                install_module(case, opted)
+                install_module(case, shared)
                 (case / 'provider.tf').write_text('provider "kubernetes" {\n'
                     f'  host = "http://127.0.0.1:{api.server_port}"\n'
                     '}\n')
@@ -246,6 +245,20 @@ def main():
                 save()
                 run('apply', '-auto-approve', '-input=false')
                 assert app_path in api.objects and updater_path in api.objects
+                subprocess.run(['tofu', 'state', 'mv', '-no-color',
+                                'kubernetes_manifest.image_updater[0]', 'kubernetes_manifest.image_updater'],
+                               cwd=case, env=env, capture_output=True, text=True, check=True)
+                run('plan', '-input=false', '-out=module-move.plan')
+                migration = json.loads(subprocess.check_output(
+                    ['tofu', 'show', '-json', 'module-move.plan'], cwd=case, env=env, text=True))
+                assert {change['address']: change['change']['actions'] for change in migration['resource_changes']} == {
+                    'kubernetes_manifest.this': ['no-op'], 'kubernetes_manifest.image_updater[0]': ['no-op'],
+                }
+                moved = next(change for change in migration['resource_changes']
+                             if change['address'] == 'kubernetes_manifest.image_updater[0]')
+                assert moved['previous_address'] == 'kubernetes_manifest.image_updater'
+                check_registration(migration, existing_only=True)
+                run('apply', '-input=false', 'module-move.plan')
                 live = api.objects[app_path]
                 digest_b = 'example.invalid/app:stable@sha256:' + 'b' * 64
                 set_runtime_image(live, digest_b)
@@ -291,7 +304,6 @@ def main():
                 save()
                 run('apply', '-auto-approve', '-input=false')
                 assert api.objects[updater_path]['spec']['commonUpdateSettings']['ignoreTags'] == ['*']
-                install_module(case, default)
                 config.pop('image_update')
                 # An override never present in configuration can remain in
                 # object state during a paused source-edit handoff. Inspect
@@ -308,7 +320,6 @@ def main():
                 assert effective_image(api.objects[app_path]) == digest_c, api.requests[-1]
                 assert updater_path not in api.objects
                 assert render_source(api.objects[app_path])['targetRevision'] == 'release'
-                install_module(case, opted)
                 config['image_update'] = enrollment
                 save()
                 run('plan', '-input=false', '-out=reenroll.plan')
@@ -317,7 +328,6 @@ def main():
                 run('apply', '-input=false', 'reenroll.plan')
                 assert effective_image(api.objects[app_path]) == digest_c
                 assert updater_path in api.objects
-                install_module(case, default)
                 config.pop('image_update')
                 source[renderer][collection] = []
                 source[renderer][setting] = after
@@ -327,14 +337,13 @@ def main():
                 planned = json.loads(subprocess.check_output(['tofu', 'show', '-json', 'handoff.plan'], cwd=case, env=env, text=True))
                 changes = {change['address']: change['change']['actions'] for change in planned['resource_changes']}
                 assert changes['kubernetes_manifest.this'] == ['update'], changes
-                assert changes['kubernetes_manifest.image_updater'] == ['delete'], changes
+                assert changes['kubernetes_manifest.image_updater[0]'] == ['delete'], changes
                 check_registration(planned)
                 run('apply', '-input=false', 'handoff.plan')
                 assert images(api.objects[app_path]) == [] and updater_path not in api.objects
                 assert render_source(api.objects[app_path])['targetRevision'] == 'release'
                 # Recreate a missing Application from mutable bootstrap configuration.
                 api.objects.pop(app_path)
-                install_module(case, opted)
                 config['image_update'] = enrollment
                 source[renderer].pop(collection)
                 save()

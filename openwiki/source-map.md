@@ -108,6 +108,7 @@ desired state.
 | --- | --- | --- |
 | `README.md` | [Homelab Knowledge Base](quickstart.md) | Project overview, repository map, and first-read navigation |
 | `AGENTS.md` | [Continuous Improvement](operations/continuous-improvement.md) | Agent workflow, safety boundaries, ownership, ongoing stewardship |
+| [`projects/`](../projects/README.md) | [App onboarding](runbooks/argocd-app-onboarding.md) | Custom application and service source code |
 | `ONBOARDING.md` | [Homelab Onboarding](runbooks/homelab-onboarding.md) | Talos and cluster onboarding |
 
 ## Runbooks
@@ -116,6 +117,7 @@ desired state.
 | --- | --- |
 | `docs/argocd-bootstrap.md` | [Argo CD Bootstrap](runbooks/argocd-bootstrap.md) |
 | `docs/argocd-app-onboarding.md` | [Argo CD App Onboarding](runbooks/argocd-app-onboarding.md) |
+| `docs/agentbox-kata.md`, `scripts/agentbox-kata-check.py`, and `clusters/homelab/platform/agentbox-kata/` | [Dormant AgentBox Kata pilot](runbooks/agentbox-kata.md), [inspection and acceptance gates](operations/validation-gates.md#agentbox-kata-pilot) |
 | `docs/image-automation.md` | [Image Automation](runbooks/image-automation.md) |
 | `docs/ci-cd.md` | [CI/CD](runbooks/ci-cd.md) |
 | `scripts/cordium-ci-retire.py` | [Native Cordium CI identity retirement](operations/validation-gates.md#cordium-remote-repository-gate) |
@@ -128,10 +130,11 @@ desired state.
 | `clusters/homelab/apps/traefik/CUTOVER.md` | [Ordered DNS, Mac, callback and CI acceptance](runbooks/tailnet-ingress.md#cutover-utilities) |
 | `scripts/talos-harbor-mirrors.py` | [Private node registry path](operations/harbor-oci.md#private-node-registry-foundation) |
 | `.github/workflows/harbor-native-chainguard-receipt.yml` and `scripts/ci/harbor-native-chainguard-receipt.py` | [Native Chainguard receipt](operations/harbor-oci.md), [validation gates](operations/validation-gates.md#harbor-oci-rollout) |
+| `clusters/homelab/apps/prometheus/harbor-scan-health-prometheusrules.yaml` and `scripts/ci/harbor-scan-health-check.py` | [Harbor scan observability](operations/harbor-oci.md#scan-observability), [validation gates](operations/validation-gates.md#harbor-oci-rollout) |
 | `docs/networking-tailnet-ingress.md` | [Tailnet And App Ingress](runbooks/tailnet-ingress.md) |
 | `docs/octelium.md` | [Octelium](runbooks/octelium.md) |
 | `scripts/octelium-rscstore-capture.py` and `scripts/ci/octelium-rscstore-capture-test.py` | [Retained resource-store archive validation](architecture/storage-and-state.md) |
-| `docs/examples/octelium/homelab-services.yaml`, `scripts/openclaw-enterprise-access.py`, and `scripts/ci/openclaw-enterprise-access-test.py` | [Staged Enterprise console and redirect catalog](runbooks/octelium.md#openclaw-enterprise-access-staging), [private native routes](runbooks/tailnet-ingress.md#route-boundaries) |
+| `docs/examples/octelium/homelab-services.yaml`, `scripts/openclaw-enterprise-access.py`, and `scripts/ci/openclaw-enterprise-access-test.py` | [Former Octelium Enterprise console and redirect](runbooks/octelium.md#openclaw-enterprise-access-staging), [private native routes](runbooks/tailnet-ingress.md#route-boundaries) |
 | `scripts/octelium-entra-oidc.sh` | [Immutable Entra identity bindings](architecture/secrets-and-identity.md) |
 | `IaC/terragrunt-catalog/modules/entra-owner-mail/` | [Retired owner-mail PATCH](architecture/secrets-and-identity.md) |
 | `clusters/homelab/apps/fleet/FREE-ENTRA.md` | [Retired Platform SSO boundary and historical identity evidence](architecture/secrets-and-identity.md#fleet-free-identity-boundaries) |
@@ -139,8 +142,9 @@ desired state.
 | `docs/runtime-isolation.md` | [Runtime Isolation](runbooks/runtime-isolation.md) |
 | `docs/secrets-aws-ssm.md` | [AWS SSM Secret References](runbooks/secrets-aws-ssm.md) |
 | `docs/storage-nfs.md` | [NFS Storage](runbooks/storage-nfs.md) |
+| `scripts/nfs-latency.py` and `scripts/ci/nfs-latency-test.py` | [Read-only QNAP NFS latency triage and capacity incident](architecture/storage-and-state.md#qnap-latency-and-capacity-incident-2026-12-14), [operator guide](../docs/storage-nfs.md#read-only-nfs-latency-triage) |
 | `scripts/langfuse-valkey-recovery.py` | [Valkey offline capture](architecture/storage-and-state.md) |
-| `clusters/homelab/apps/litellm/native_keys.py` | [Native service-key migration](architecture/ai-observability.md) |
+| `projects/litellm-gateway/native_keys.py` | [Native service-key migration](architecture/ai-observability.md) |
 | `docs/talos-control-plane-maintenance.md` | [Talos Control-Plane Maintenance](runbooks/talos-control-plane-maintenance.md) |
 | `docs/validation-runbook.md` | [Validation](runbooks/validation.md) |
 
@@ -159,17 +163,16 @@ desired state.
 | `builds/openclaw-enterprise/build-operator.sh`, `builds/openclaw-enterprise/operator.Dockerfile`, and `scripts/ci/openclaw-enterprise-operator-image-test.py` | [Clean-source non-root operator image recipe, offline checks and signed exact-source digest from run `40056484158`](operations/validation-gates.md#openclaw-enterprise-replacement-gates); activation remains disabled pending placement and bootstrap-key proof |
 | `scripts/ci/openclaw-enterprise-full-sync.sh` and `scripts/ci/openclaw-enterprise-full-sync-test.py` | [Protected full-sync helper with a final current-main guard and forced-race fixture](operations/validation-gates.md#openclaw-enterprise-replacement-gates); the committed `unselected` installation phase blocks sync before Kubernetes access |
 | `scripts/ci/openclaw-enterprise-chart-hooks-test.py`, `scripts/ci/openclaw-enterprise-startup-test.py`, and `scripts/ci/openclaw-enterprise-quiesce-test.py` | [Dormant chart and lifecycle fixtures](operations/validation-gates.md#openclaw-enterprise-replacement-gates) |
-| `scripts/openclaw-enterprise.py`, `scripts/ci/openclaw-enterprise-foundation-test.py`, `scripts/ci/openclaw-enterprise-postgres-test.py`, `scripts/ci/openclaw-enterprise-test.py`, `scripts/ci/openclaw-enterprise-active-test.py`, and `scripts/ci/openclaw-enterprise-recovery-test.py` | [Dormant PostgreSQL, guarded inactive reconciliation, and source-only native-origin generation-2, stop and recovery fixtures](operations/validation-gates.md#openclaw-enterprise-replacement-gates); activation remains disabled |
-| `clusters/homelab/apps/deluge/daemon-status.py` | [Daemon health incident](operations/deluge-cpu-audit-2026-09-05.md#october-8-daemon-health-failure), [health verification](operations/validation-gates.md#deluge-daemon-health) |
+| `projects/openclaw-enterprise/openclaw-enterprise.py`, `scripts/ci/openclaw-enterprise-foundation-test.py`, `scripts/ci/openclaw-enterprise-postgres-test.py`, `scripts/ci/openclaw-enterprise-test.py`, `scripts/ci/openclaw-enterprise-active-test.py`, and `scripts/ci/openclaw-enterprise-recovery-test.py` | [Dormant PostgreSQL, guarded inactive reconciliation, and source-only native-origin generation-2, stop and recovery fixtures](operations/validation-gates.md#openclaw-enterprise-replacement-gates); activation remains disabled |
+| `projects/deluge-metrics/daemon-status.py` | [Daemon health incident](operations/deluge-cpu-audit-2026-09-05.md#october-8-daemon-health-failure), [health verification](operations/validation-gates.md#deluge-daemon-health) |
 | `clusters/homelab/platform/` | [Application Notes](workloads/application-notes.md) |
 | `IaC/homelab/us-west-2/apps/` | [Argo CD App Onboarding](runbooks/argocd-app-onboarding.md) |
 
-Mastodon source ownership: [workload runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/mastodon/README.md),
+Mastodon source ownership: [current application and recovery guidance](workloads/inventory.md#mastodon),
 [registration](../IaC/homelab/us-west-2/apps/mastodon/stack.hcl),
 [secret declarations](../IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl),
 and [protected SMTP injection](../.github/workflows/mastodon-smtp-credential.yml).
-See the [inventory](workloads/inventory.md),
-[credential boundary](architecture/secrets-and-identity.md#mastodon-credential-boundary)
+See the [credential boundary](architecture/secrets-and-identity.md#mastodon-credential-boundary)
 and [activation gates](operations/validation-gates.md#mastodon-activation-gates).
 Database role provisioning: [SQL and initial extensions](../clusters/homelab/apps/mastodon/initdb-configmap.yaml),
 [ordered role hook](../clusters/homelab/apps/mastodon/database-role-job.yaml), and
@@ -197,6 +200,6 @@ diagnosis, size and codec limits, and playback acceptance.
 
 ## Runtime image ownership
 
-The opt-in module `IaC/terragrunt-catalog/modules/argocd-application-image-updater`,
-`scripts/ci/argocd-image-updater-*.py` and the matching CI workflow implement
+The shared Application module accepts an optional `image_update` input.
+`scripts/ci/argocd-image-updater-*.py` and the matching CI workflow validate
 [runtime digest ownership and validation](../docs/argocd-image-updater.md).

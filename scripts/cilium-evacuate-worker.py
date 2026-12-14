@@ -12,6 +12,7 @@ REPOSITORY = "Stuhlmuller/homelab"
 WORKER = "zimaboard-2"
 NODES = {"acer", "zimaboard-0", "zimaboard-1", WORKER}
 APP = "platform-cilium"
+ROUTER_SELECTOR = "tailscale.com/parent-resource=homelab-exit-node,tailscale.com/parent-resource-type=connector"
 
 
 def run(*args, timeout=30):
@@ -31,7 +32,7 @@ def check_main(sha):
         raise ValueError("main moved before worker evacuation")
 
 
-def require_overlay(app, nodes, daemonsets):
+def require_overlay(app, nodes, daemonsets, sha):
     status = app["status"]
     if status["sync"]["status"] != "Synced" or status["health"]["status"] != "Healthy":
         raise ValueError("Cilium coexistence Application must be Synced and Healthy")
@@ -39,8 +40,8 @@ def require_overlay(app, nodes, daemonsets):
     if sync["enabled"] is not True:
         raise ValueError("Cilium coexistence overlay is not enabled")
     revisions = status["sync"].get("revisions", [])
-    if len(revisions) != 2 or revisions[0] != "1.20.5" or not re.fullmatch(r"[0-9a-f]{40}", revisions[1]):
-        raise ValueError("Cilium Application has not observed the reviewed chart and Git sources")
+    if revisions != ["1.20.5", sha]:
+        raise ValueError("Cilium Application has not observed the reviewed chart and exact main revision")
     if any(resource["kind"] == "CiliumNodeConfig" for resource in status.get("resources", [])):
         raise ValueError("Node cutover configuration is already tracked")
     if {node["metadata"]["name"] for node in nodes} != NODES:
@@ -72,7 +73,6 @@ def main():
     sha = parser.parse_args().expected_sha
     if (not re.fullmatch(r"[0-9a-f]{40}", sha)
             or os.environ.get("GITHUB_ACTIONS") != "true"
-            or os.environ.get("GITHUB_REF") != "refs/heads/main"
             or os.environ.get("GITHUB_SHA") != sha
             or run("git", "rev-parse", "HEAD") != sha):
         raise SystemExit("The exact-main protected workflow is required")
@@ -83,6 +83,7 @@ def main():
         get("nodes")["items"],
         [get("daemonset", name, "-n", "kube-system")
          for name in ("cilium", "cilium-envoy", "kube-flannel", "kube-multus-ds")],
+        sha,
     )
     config = get("configmap", "cilium-config", "-n", "kube-system")["data"]
     if config.get("enable-policy") != "never" or config.get("custom-cni-conf") != "true":
@@ -96,7 +97,11 @@ def main():
     check_main(sha)
     if not ready_elsewhere("harbor", "component=core"):
         raise SystemExit("Verify Harbor core Ready on a surviving node before evacuation")
+    if not ready_elsewhere("tailscale", ROUTER_SELECTOR):
+        raise SystemExit("Verify the homelab-exit-node proxy Ready on a surviving node before evacuation")
     kube(*options, timeout=310)
+    if not ready_elsewhere("tailscale", ROUTER_SELECTOR):
+        raise SystemExit("The homelab-exit-node proxy is not Ready on a surviving node after evacuation")
     kube("-n", "harbor", "rollout", "status", "deployment/harbor-core", "--timeout=300s", timeout=310)
     if not ready_elsewhere("harbor", "component=core"):
         raise SystemExit("Harbor core is not Ready on a surviving node")

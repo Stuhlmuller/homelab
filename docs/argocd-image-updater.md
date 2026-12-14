@@ -10,18 +10,54 @@ watches explicit `ImageUpdater` resources in that namespace.
 
 ## Native write-back canary
 
-The controller Application syncs one canary ApplicationSet and one ImageUpdater.
-The canary tracks the Harbor mirror's curl `8.22.0` tag with the native `digest`
-strategy. Its Deployment starts from a reviewed curl `8.21.0` digest. The
-ApplicationSet ignores the generated Application's Kustomize image override so
-the controller can write the resolved digest through Argo CD. The canary runs
-one sleeping container in `automation` with inbound and outbound traffic denied.
+The controller Application owns one canary ApplicationSet and one ImageUpdater.
+The updater follows Harbor's Docker Hub proxy for `curlimages/curl:latest`, a
+mutable channel that the publisher updates from its latest stable release, and
+uses the native `digest` strategy with direct Argo CD write-back. Git and
+Terraform contain no deployed version or digest. The ApplicationSet ignores
+the generated Application's Helm parameter override so controller updates
+persist. The [manifest checks](../scripts/ci/conftest-policies.sh) run
+Conftest on the initial resources and again on a fully rendered Deployment
+with a synthetic digest.
+
+The Helm chart renders a dedicated ServiceAccount and strict network policies
+at bootstrap, but omits the Deployment until Image Updater writes a resolved
+digest. Any non-empty `image.ref` must match the exact Docker Hub Harbor proxy
+curl repository and a sha256 digest. A digest write-back therefore creates the
+Deployment with a resolved image; a mutable or unrelated image fails rendering.
+The `automation` ServiceAccount uses the project-scoped pull Secret. Verify the
+ExternalSecret and a cold Harbor pull before changing the canary source or
+allowing the Deployment to start. The root Kustomization derives the
+ImageUpdater credential reference from the matching `argocd` ExternalSecret
+target name, giving the reader Secret one name source. There is no mounted API
+token and the sleeping workload has no allowed application connections,
+including DNS.
+Require Cilium policy verdicts before claiming network enforcement.
+
+The canary remains a validation target, not proof by itself. Check the Pod's
+ambient redirection annotation, its service account and the policy status. A
+failed connection to a sleeping container proves nothing about ingress. Check a
+listening target in the disposable network trial.
+
+```sh
+kubectl -n automation get pods -l app.kubernetes.io/name=image-updater-canary \
+  -o jsonpath='{range .items[*]}{.metadata.annotations.ambient\.istio\.io/redirection}{" "}{.spec.serviceAccountName}{"\n"}{end}'
+kubectl -n automation get authorizationpolicy image-updater-canary -o yaml
+```
+
+The exec probes share the container CPU quota. At 25m the canary hit its
+quota in 663 of 698 measured periods and both probes exceeded their one-second
+deadline. Allow 100m for bursts and five seconds per probe. Check the curl
+binary every ten seconds and the sleeping process every thirty seconds.
+After rollout, require a Ready Pod with an unchanged restart count for at
+least three liveness periods. Check Pod events and CPU throttling if the
+controller reports success while the Deployment stays unready.
 
 Verify the controller result, generated Application override and live image:
 
 ```sh
 kubectl -n argocd get imageupdater image-updater-canary -o jsonpath='{.status}'
-kubectl -n argocd get application image-updater-canary -o jsonpath='{.spec.source.kustomize.images}'
+kubectl -n argocd get application image-updater-canary -o jsonpath='{.spec.source.helm.parameters}'
 kubectl -n automation get pods -l app.kubernetes.io/name=image-updater-canary \
   -o custom-columns='READY:.status.containerStatuses[0].ready,IMAGE:.spec.containers[0].image,IMAGE_ID:.status.containerStatuses[0].imageID'
 ```
@@ -47,6 +83,34 @@ image_update = {
 }
 ```
 
+Images from the Docker Hub, GHCR, and Quay Harbor proxy projects may set
+`use_proxy_reader = true`. The shared module accepts it only for valid tagged
+OCI repositories in those three exact projects. It derives the local Secret
+name as `harbor-<project>-pull` in the controller's `argocd` namespace. Image
+Updater cannot reference a workload namespace pull Secret. This flag selects
+the project-matched Secret. The corresponding ExternalSecret and
+project-scoped pull-only Harbor robot must be Ready before enrollment. The
+Image Updater Application provisions all three controller Secrets; this does
+not enroll a workload. The module emits the upstream v1.3.0
+`commonUpdateSettings.pullSecret` field.
+
+The updater Application owns three ExternalSecrets in `argocd`, each reading
+one approved SSM parameter and creating the matching
+`harbor-<project>-pull` Docker config Secret. The pinned chart's namespaced
+Role grants its controller service account `get`, `list`, and `watch` on
+Secrets in `argocd`; it does not need access to workload-namespace Secrets.
+These controller credentials are separate from `monitoring/homepage-harbor-pull`,
+which kubelet uses for Homepage's GHCR image pull. Neither ExternalSecret
+enrolls a workload. Advance its `homelab.stuhlmuller.dev/generated-secret-revision`
+annotation after changing the corresponding SSM value so `OnChange` refreshes
+the target Secret.
+
+The updater Application also stages a separate Docker Hub proxy pull Secret in
+`automation` for the curl canary, using the same approved pull-only robot
+parameter. Its ExternalSecret sync wave materializes the kubelet credential
+before the canary ApplicationSet. Verify a cold Harbor pull with that Secret
+before changing the canary source or enabling its Deployment.
+
 For a chart with one combined image field use `helm = { spec = "image" }`.
 For Kustomize use `kustomize = { name = "ORIGINAL_IMAGE_NAME" }` instead.
 Set the same mutable tag in the referenced workload file. Each source path must
@@ -60,8 +124,8 @@ The Application must have one Helm or Kustomize renderer at `spec.source` or
 hydrators, other renderer positions, and mixed owners are rejected. Keep the
 Application's `helm.parameters` or `kustomize.images` collection **absent** from
 Git, including empty arrays. Put ordinary chart settings in values files. Existing
-configured override arrays must first be removed through the default module's
-normal reviewed reconciliation before enrollment; this is not automatic migration.
+configured override arrays must be removed through reviewed reconciliation
+before enrollment.
 
 Add one exact Renovate rule for each owned repository/file pair:
 
@@ -86,19 +150,18 @@ together. Do not commit the resolved digest. Set `paused = true` and let that
 change reconcile to pause the native CR. Metadata and destination edits retain
 ordinary Terraform ownership.
 
-The opt-in module retains the same `kubernetes_manifest.this` address. Literal
-`ignore_changes` paths and provider `computed_fields` preserve runtime overrides;
-other Application fields remain managed. Kubernetes treats multi-source arrays
-atomically, so concurrent source edits may fail with a field ownership conflict.
-The enrolled module uses `force_conflicts = false`: resolve the conflict through
-the following declared handoff, never by forcing an apply or patching the cluster.
+The shared module retains the `kubernetes_manifest.this` address. During
+enrollment, provider `computed_fields` preserve runtime overrides and
+`force_conflicts = false` protects the updater's field ownership. Other
+Application fields remain managed. Kubernetes treats multi-source arrays
+atomically, so concurrent source edits can require the declared handoff below.
 
 1. Reconcile `image_update.paused = true` before editing the source.
 2. Move the same mapping to `image_update_handoff` with `paused = true`, removing
    `image_update`. Keep override collections absent and make the intended source
-   edit. The default module retains the current runtime digest while removing the
-   updater CR. The default module uses its existing forced ownership only after
-   this declared pause and ownership transfer. Keep the exact Renovate rules and workload tag unchanged unless
+   edit. Removing enrollment restores forced ownership for source edits and
+   deletes the updater CR. The Application retains the current runtime digest.
+   Keep the exact Renovate rules and workload tag unchanged unless
    intentionally changing that selector. Handoff metadata keeps policy ownership.
 3. Restore `image_update`, remove `image_update_handoff`, and reconcile before
    resuming. Reenrollment preserves the current digest. No hash is copied to code.
@@ -118,7 +181,7 @@ runtime collections were absent throughout enrolled desired configuration.
 
 Permanent removal is different from temporary handoff: pause and reconcile,
 remove both ownership inputs, explicitly clear or replace the override collection
-through the default module, and restore the ordinary workload/Renovate policy
+through the shared module, and restore the ordinary workload/Renovate policy
 (including removing its marked exception). Omission alone preserves runtime data
 and therefore is not permanent removal. Review the resulting plan for no
 Application replacement. Recreation uses the declared bootstrap selector until
@@ -152,9 +215,10 @@ canary because the [image coverage check](../scripts/ci/harbor-images-check.py)
 accepts the exact mutable alias on this path only when the selected BusyBox
 digest exists in the reviewed mirror catalog.
 
-Require the successful alias
-and digest receipt before scaling to one replica and unpausing enrollment
-through a protected change. Once the baseline runs, advance the inventory to B
+Follow the [staged isolation runbook](../openwiki/runbooks/image-automation.md)
+before activating the canary. Require the successful alias and digest receipt
+before scaling to one replica and unpausing enrollment through a protected
+change. Once the baseline runs, advance the inventory to B
 through a separate reviewed change, publish on current `main`, then verify the
 same selector, new Application and running image digests, and retention after
 a targeted unrelated Application metadata apply.

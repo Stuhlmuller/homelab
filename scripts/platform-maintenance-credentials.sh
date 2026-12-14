@@ -15,14 +15,15 @@ octelium_credential="homelab-platform-talos-ci"
 usage() {
   cat <<'USAGE'
 Usage: scripts/platform-maintenance-credentials.sh octelium-client
-       scripts/platform-maintenance-credentials.sh talos-client --operator-talosconfig ABSOLUTE_PATH
+       scripts/platform-maintenance-credentials.sh {talos-client|cilium-route-reader} --operator-talosconfig ABSOLUTE_PATH
 
 Run from an exact, clean main checkout. The first mode needs an authenticated
 Octelium administrator and creates or rotates only the dedicated CLIENT
 credential for the protected Talos TCP service. The second uses a valid local
 Talos os:admin client to issue a distinct 30-day os:admin client, verifies it
-with a read-only Talos call, and publishes it. Both write only their fixed
-homelab-production GitHub environment secret. Neither prints credential data.
+with a read-only Talos call, and publishes it. The Cilium mode issues a one-hour
+os:reader client for the route check. Each mode publishes to its own fixed
+homelab-production secret.
 USAGE
 }
 
@@ -31,7 +32,7 @@ case "$mode" in
   octelium-client)
     [[ $# -eq 1 ]] || { usage >&2; exit 2; }
     ;;
-  talos-client)
+  talos-client|cilium-route-reader)
     [[ $# -eq 3 && "$2" == "--operator-talosconfig" && "$3" == /* ]] || {
       usage >&2
       exit 2
@@ -167,6 +168,13 @@ publish_octelium_client() {
 
 publish_talos_client() {
   local operator_cert client_cert operator_key client_key
+  local role=os:admin ttl=720h secret=OCE_TALOSCONFIG_B64 endpoint="$talos_endpoint"
+  if [[ "$mode" == cilium-route-reader ]]; then
+    role=os:reader
+    ttl=1h
+    secret=CILIUM_TALOSCONFIG_B64
+    endpoint="$talos_node"
+  fi
   [[ -f "$operator_talosconfig" && -s "$operator_talosconfig" && ! -L "$operator_talosconfig" ]] || {
     echo 'error: operator Talos client config must be a nonempty regular file' >&2
     return 1
@@ -181,13 +189,13 @@ publish_talos_client() {
 
   talosctl --talosconfig "$operator_talosconfig" --endpoints "$talos_node" \
     --nodes "$talos_node" config new "$work/talosconfig" \
-    --roles os:admin --crt-ttl 720h >/dev/null
+    --roles "$role" --crt-ttl "$ttl" >/dev/null
   chmod 0600 "$work/talosconfig"
-  talosctl --talosconfig "$work/talosconfig" config endpoint "$talos_endpoint" >/dev/null
+  talosctl --talosconfig "$work/talosconfig" config endpoint "$endpoint" >/dev/null
   talosctl --talosconfig "$work/talosconfig" config node "$talos_node" >/dev/null
   talosctl --talosconfig "$work/talosconfig" config info -o json >"$work/client-info.json"
-  jq -e --arg endpoint "$talos_endpoint" --arg node "$talos_node" '
-    .roles == ["os:admin"] and .endpoints == [$endpoint] and
+  jq -e --arg endpoint "$endpoint" --arg node "$talos_node" --arg role "$role" '
+    .roles == [$role] and .endpoints == [$endpoint] and
     .nodes == [$node] and (.certNotAfter | type == "string" and length > 0)
   ' "$work/client-info.json" >/dev/null || {
     echo 'error: generated Talos client does not match the protected CI contract' >&2
@@ -208,13 +216,17 @@ publish_talos_client() {
   unset operator_cert client_cert operator_key client_key
   talosctl --talosconfig "$work/talosconfig" --endpoints "$talos_node" \
     --nodes "$talos_node" version --short >/dev/null
+  if [[ "$mode" == cilium-route-reader ]]; then
+    talosctl --talosconfig "$work/talosconfig" --endpoints "$endpoint" \
+      --nodes "$talos_node" get routes -o json >/dev/null
+  fi
   base64 <"$work/talosconfig" | tr -d '\n' |
-    gh secret set OCE_TALOSCONFIG_B64 --repo "$repo" --env "$environment" >/dev/null
-  verify_secret OCE_TALOSCONFIG_B64
-  echo 'Distinct 30-day Talos CI client published and secret name verified.'
+    gh secret set "$secret" --repo "$repo" --env "$environment" >/dev/null
+  verify_secret "$secret"
+  echo "Published $role Talos client ($ttl) and verified the environment secret name."
 }
 
 case "$mode" in
   octelium-client) publish_octelium_client ;;
-  talos-client) publish_talos_client ;;
+  talos-client|cilium-route-reader) publish_talos_client ;;
 esac

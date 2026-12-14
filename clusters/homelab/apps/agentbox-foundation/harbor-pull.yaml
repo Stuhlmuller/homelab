@@ -1,0 +1,63 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: harbor-pull
+  namespace: agentbox-pilot-a
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  refreshPolicy: Periodic
+  refreshInterval: 5m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: aws-ssm
+  target:
+    name: harbor-pull
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    template:
+      engineVersion: v2
+      mergePolicy: Replace
+      type: kubernetes.io/dockerconfigjson
+      data:
+        .dockerconfigjson: >-
+          {"auths":{"harbor.stinkyboi.com":{"auth":"{{ printf "robot$agentbox+pull:%s" .password | b64enc }}"}}}
+  data:
+    - secretKey: password
+      remoteRef:
+        key: /homelab/harbor/agentbox-robot-pull-password
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: harbor-pull
+  namespace: agentbox-pilot-b
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  refreshPolicy: Periodic
+  refreshInterval: 5m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: aws-ssm
+  target:
+    name: harbor-pull
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    template:
+      engineVersion: v2
+      mergePolicy: Replace
+      type: kubernetes.io/dockerconfigjson
+      data:
+        .dockerconfigjson: >-
+          {"auths":{"harbor.stinkyboi.com":{"auth":"{{ printf "robot$agentbox+pull:%s" .password | b64enc }}"}}}
+  data:
+    - secretKey: password
+      remoteRef:
+        key: /homelab/harbor/agentbox-robot-pull-password
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None

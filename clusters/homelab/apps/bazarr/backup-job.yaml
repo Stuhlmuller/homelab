@@ -11,6 +11,7 @@ metadata:
   labels:
     app.kubernetes.io/name: bazarr-config-backup
     app.kubernetes.io/part-of: homelab-media
+    homelab.stuhlmuller.dev/batch: exclusive
 spec:
   activeDeadlineSeconds: 120
   backoffLimit: 1
@@ -19,6 +20,7 @@ spec:
       labels:
         app.kubernetes.io/name: bazarr-config-backup
         app.kubernetes.io/part-of: homelab-media
+        homelab.stuhlmuller.dev/batch: exclusive
     spec:
       automountServiceAccountToken: false
       nodeSelector:

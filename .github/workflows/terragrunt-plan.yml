@@ -47,8 +47,8 @@ jobs:
           requires_runtime_check=false
           while IFS= read -r -d '' changed_path; do
             case "${changed_path}" in
-              clusters/homelab/apps/mastodon/*.md|IaC/*/mastodon/*.md|clusters/homelab/apps/litellm/*.md|IaC/*/litellm/*.md|clusters/homelab/apps/descheduler/*.md|IaC/*/descheduler/*.md) ;;
-              clusters/homelab/apps/mastodon/*|IaC/*/mastodon/*|clusters/homelab/apps/litellm/*|IaC/*/litellm/*|scripts/ci/litellm-release-check.py|scripts/ci/litellm-release-check-test.py|scripts/ci/litellm-runtime-hardening-check.py|clusters/homelab/apps/descheduler/*|IaC/*/descheduler/*|scripts/ci/descheduler-release-check.py|scripts/ci/descheduler-release-check-test.py|scripts/ci/descheduler-policy-check.py|scripts/ci/descheduler-cadence-check.sh|scripts/network-policy-candidate-report.py|.github/workflows/terragrunt-plan.yml)
+              clusters/homelab/apps/mastodon/*.md|IaC/*/mastodon/*.md|clusters/homelab/apps/litellm/*.md|projects/litellm-gateway/*.md|IaC/*/litellm/*.md|clusters/homelab/apps/descheduler/*.md|IaC/*/descheduler/*.md) ;;
+              clusters/homelab/apps/mastodon/*|IaC/*/mastodon/*|clusters/homelab/apps/litellm/*|projects/litellm-gateway/*|IaC/*/litellm/*|scripts/ci/litellm-release-check.py|scripts/ci/litellm-release-check-test.py|scripts/ci/litellm-runtime-hardening-check.py|clusters/homelab/apps/descheduler/*|IaC/*/descheduler/*|scripts/ci/descheduler-release-check.py|scripts/ci/descheduler-release-check-test.py|scripts/ci/descheduler-policy-check.py|scripts/ci/descheduler-cadence-check.sh|scripts/network-policy-candidate-report.py|.github/workflows/terragrunt-plan.yml)
                 requires_live_plan=true
                 requires_runtime_check=true
                 ;;
@@ -76,6 +76,7 @@ jobs:
   terragrunt-plan:
     name: Terragrunt Plan
     if: >-
+      github.base_ref == 'main' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       needs.plan-scope.outputs.requires-live-plan == 'true'
     needs:
@@ -126,7 +127,7 @@ jobs:
           test -n "${AWS_PLAN_ROLE_ARN}" || { echo "AWS_ROLE_TO_ASSUME_HOMELAB must be set as a repository or homelab-plan environment variable or secret."; exit 1; }
 
       - name: Join Tailnet as Terragrunt Plan
-        uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4
+        uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4.2.0
         with:
           oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
           audience: https://github.com/Stuhlmuller/homelab/tailscale/plan
@@ -203,7 +204,7 @@ jobs:
           RUNTIME_CHECK_REQUIRED: ${{ needs.plan-scope.outputs.requires-runtime-check }}
           LIVE_PLAN_RESULT: ${{ needs.terragrunt-plan.result }}
           SCOPE_RESULT: ${{ needs.plan-scope.result }}
-          TRUSTED_HEAD: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+          TRUSTED_HEAD: ${{ github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository }}
         run: |
           set -euo pipefail
 

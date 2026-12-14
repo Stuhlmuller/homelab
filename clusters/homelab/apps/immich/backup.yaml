@@ -3,6 +3,8 @@ kind: CronJob
 metadata:
   namespace: immich
   name: immich-postgres-backup
+  labels:
+    homelab.stuhlmuller.dev/batch: exclusive
 spec:
   schedule: '20 10 * * *'
   timeZone: Etc/UTC
@@ -18,6 +20,8 @@ spec:
           labels:
             app.kubernetes.io/name: immich-backup
         spec:
+          nodeSelector:
+            homelab.stuhlmuller.dev/batch-memory: 6gi-plus
           serviceAccountName: immich-backup
           automountServiceAccountToken: false
           restartPolicy: Never
@@ -36,15 +40,51 @@ spec:
                 - -ec
                 - |
                   umask 077
+                  if ! PGPASSWORD="$(cat /run/immich-secrets/admin-password 2>/dev/null)" ||
+                    [ -z "$PGPASSWORD" ]; then
+                    echo 'Immich backup database credential is unavailable.' >&2
+                    exit 1
+                  fi
+                  export PGPASSWORD
+                  attempt=1
+                  until PGCONNECT_TIMEOUT=3 timeout -k 1s 4s psql \
+                    -XAtqw --host=immich-postgres --username=postgres --dbname=immich \
+                    -v ON_ERROR_STOP=1 --command='SELECT 1' </dev/null >/dev/null 2>&1; do
+                    if [ "$attempt" -eq 5 ]; then
+                      echo 'Immich backup could not establish an authenticated database connection.' >&2
+                      exit 1
+                    fi
+                    sleep "$attempt"
+                    attempt=$((attempt + 1))
+                  done
+
                   mkdir -p /library/postgres-dumps
                   timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
                   backup="/library/postgres-dumps/immich-${timestamp}.dump"
                   temporary="$(mktemp "${backup}.XXXXXX")"
                   trap 'rm -f "$temporary"' EXIT
-                  export PGPASSWORD="$(cat /run/immich-secrets/admin-password)"
                   pg_dump --host=immich-postgres --username=postgres --no-password \
                     --format=custom --file="$temporary" immich
-                  pg_restore --list "$temporary" >/dev/null
+                  # Immich v3 creates these tables during migration, before setup.
+                  # Data entries are present even when the tables have no rows.
+                  contents="$(LC_ALL=C pg_restore --list --schema=public \
+                    --table=user --table=asset --table=album --table=kysely_migrations "$temporary")"
+                  if ! printf '%s\n' "$contents" | awk '
+                    $1 ~ /^[0-9]+;$/ && $4 == "TABLE" {
+                      if ($5 == "public") tables[$6]++
+                      if ($5 == "DATA" && $6 == "public") data[$7]++
+                    }
+                    END {
+                      count = split("user asset album kysely_migrations", expected)
+                      for (i = 1; i <= count; i++) {
+                        name = expected[i]
+                        if (tables[name] != 1 || data[name] != 1) exit 1
+                      }
+                    }
+                  '; then
+                    echo 'Immich backup lacks expected application table definitions or data entries.' >&2
+                    exit 1
+                  fi
                   mv "$temporary" "$backup"
                   find /library/postgres-dumps -maxdepth 1 -type f -name 'immich-*.dump' -mtime +14 -delete
               securityContext:

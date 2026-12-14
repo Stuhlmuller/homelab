@@ -51,7 +51,7 @@ inputs = {
       },
       {
         name  = "ingress"
-        value = "private app access is through the Octelium service catalog with Istio SNI backend routing"
+        value = "Grafana is available at https://grafana.stinkyboi.com through private Traefik on Tailscale"
       }
     ]
   }

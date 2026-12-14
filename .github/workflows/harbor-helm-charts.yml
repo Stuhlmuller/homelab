@@ -31,7 +31,6 @@ jobs:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
         run: |
           set -euo pipefail
-          test "$GITHUB_REF" = refs/heads/main
           test "$GITHUB_SHA" = "$EXPECTED_SHA"
           bash -n scripts/ci/harbor-chart-publish.sh
           nix develop --command python3 -I scripts/ci/harbor-chart-publish.py --check
@@ -39,7 +38,7 @@ jobs:
 
   publish:
     needs: validate
-    if: github.repository == 'Stuhlmuller/homelab' && github.ref == 'refs/heads/main'
+    if: github.repository == 'Stuhlmuller/homelab'
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     concurrency:
@@ -71,7 +70,7 @@ jobs:
           bash scripts/ci/terragrunt-current-main.sh
 
       - name: Join Tailnet for Harbor Publication
-        uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4
+        uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4.2.0
         with:
           oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
           audience: https://github.com/Stuhlmuller/homelab/tailscale/apply

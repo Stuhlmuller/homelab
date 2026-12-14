@@ -3,7 +3,16 @@
 import argparse
 import json
 from pathlib import Path
+import re
 import sys
+
+REPOSITORY_COMPONENT = r"[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*"
+PROXY_IMAGE = re.compile(
+    rf"^harbor\.stinkyboi\.com/(?P<project>proxy-ghcr|proxy-quay|proxy-dockerhub)/"
+    rf"{REPOSITORY_COMPONENT}(?:/{REPOSITORY_COMPONENT})*:"
+    r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$",
+    re.ASCII,
+)
 
 
 def identity(document, kind, api):
@@ -51,11 +60,20 @@ def native(document, paused=False):
         return None
     for image in images:
         if (not isinstance(image, dict)
-                or set(image) != {"alias", "imageName", "manifestTargets"}
+                or not {"alias", "imageName", "manifestTargets"} <= set(image)
+                or set(image) - {"alias", "imageName", "manifestTargets", "commonUpdateSettings"}
                 or not isinstance(image["alias"], str) or not image["alias"]
                 or not isinstance(image["imageName"], str) or not image["imageName"]
                 or not isinstance(image["manifestTargets"], dict)):
             return None
+        if "commonUpdateSettings" in image:
+            image_settings = image["commonUpdateSettings"]
+            project_match = PROXY_IMAGE.fullmatch(image["imageName"])
+            if not isinstance(image_settings, dict) or not project_match:
+                return None
+            project = project_match.group("project")
+            if image_settings != {"pullSecret": f"pullsecret:argocd/harbor-{project}-pull"}:
+                return None
         targets = image["manifestTargets"]
         if set(targets) == {"helm"}:
             mapping = targets["helm"]
@@ -98,8 +116,9 @@ def validate(plan, existing_only=False):
         if not deleting and not creating:
             continue
         name = None
-        exact = (resource.get("mode") == "managed"
-                 and resource.get("address") == "kubernetes_manifest.image_updater")
+        exact = (resource.get("mode") == "managed" and resource.get("address") in {
+            "kubernetes_manifest.image_updater", "kubernetes_manifest.image_updater[0]",
+        })
         if exact and actions == ["delete"]:
             before = change.get("before") or {}
             name = native(before.get("manifest"), paused=True)

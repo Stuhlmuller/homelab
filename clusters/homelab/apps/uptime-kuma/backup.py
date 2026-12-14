@@ -57,7 +57,7 @@ def allowed_files(source):
     return files
 
 
-def snapshot(source, destination, catalog, retain=14, scratch_directory=None):
+def snapshot(source, destination, catalog, *, scratch_directory=None):
     source, destination = Path(source), Path(destination)
     if source.is_symlink() or (source / "kuma.db").is_symlink():
         raise ValueError("unsafe-source")
@@ -129,7 +129,7 @@ def snapshot(source, destination, catalog, retain=14, scratch_directory=None):
             finally:
                 os.close(fd)
             bundles = sorted(p for p in destination.glob("snapshot-*") if p.is_dir() and not p.is_symlink())
-            for old in bundles[:-retain]:
+            for old in bundles[:-14]:
                 shutil.rmtree(old)
             return {
                 "ok": True,

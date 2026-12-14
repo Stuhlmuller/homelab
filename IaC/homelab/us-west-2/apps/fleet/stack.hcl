@@ -31,7 +31,7 @@ inputs = {
       },
       {
         name  = "storage"
-        value = "https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/fleet/README.md"
+        value = "https://github.com/Stuhlmuller/homelab/blob/main/openwiki/architecture/storage-and-state.md#durable-storage"
       }
     ]
   }

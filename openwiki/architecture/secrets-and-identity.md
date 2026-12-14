@@ -4,8 +4,6 @@ title: "Secrets And Identity"
 description: "SSM and External Secrets ownership, credential boundaries, Entra and Cordium identities, and application recovery access."
 tags: [architecture, secrets, identity]
 sources:
-  - id: openwiki-source-36db39acd9400bc022704939
-    resource: repo://.github/workflows/cordium-runner-credentials.yml
   - id: openwiki-source-23ac5bc03d1cee79a72b06af
     resource: repo://.github/workflows/mastodon-smtp-credential.yml
   - id: openwiki-source-664c834cf8c51093d63fbef4
@@ -109,7 +107,7 @@ sources:
   - id: openwiki-source-b4d9581a96236cc288a1836f
     resource: repo://scripts/talos-harbor-mirrors.py
   - id: openwiki-source-a44b67b396abfe9ddff04314
-    resource: repo://specs/004-run-renovate-in-cluster/tasks.md
+    resource: repo://docs/exec-plans/active/renovate-in-cluster.md
   - id: openwiki-source-111e7fc5206f50a28e4daf9c
     resource: repo://specs/005-retire-public-app-dns/contracts/cutover.md
 generated: { by: "codex", at: "2026-10-30T00:29:31.345Z" }
@@ -131,12 +129,13 @@ identities; an existing federated administrator applies the operator unit.
 
 ## Boundary
 
-After foreground deletion of the Octelium client, native, and storage
-Applications, their three namespaces lose Argo CD destination access and use
-of the shared SSM ClusterSecretStore. The legacy public registration keeps
-its existing project destination while Mastodon still declares it as a
-dependency. The public connector and Cordium runner retain their namespace
-access. The SSM parameters and backup objects stay in their existing stores.
+The retired Octelium client, native, and storage namespaces lost Argo CD
+destination access and use of the shared SSM ClusterSecretStore. The legacy
+public registration keeps its existing project destination while Mastodon
+still declares it as a dependency. The `public-tunnel` and `cordium-runners`
+namespaces remain on the shared-store allowlist. The Cordium runner workload
+and its ExternalSecret are retired. The SSM parameters and backup objects
+stay in their existing stores.
 
 The SSM reader module reserves the previous policy positions of the four
 retired Octelium and Cordium grants. Revocation removes their ARNs while
@@ -162,11 +161,11 @@ recovery archive retention.
 
 ## Tailscale provider foundation
 
-The operator-only [Tailscale access module](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/IaC/terragrunt-catalog/modules/tailscale-access/README.md)
-owns complete policy, DNS, settings, contacts and scoped CI auth keys through
-provider 0.29.2. Review the complete policy so an apply preserves unrelated
-access. Funnel permission is limited to `tag:homelab-funnel`; CI tags receive
-only explicit grants.
+The operator-only [Tailscale access module](../../IaC/terragrunt-catalog/modules/tailscale-access/main.tf)
+owns policy, DNS, settings, contacts, and scoped CI identities and auth keys
+through provider 0.29.2. Review the complete policy so an apply preserves
+unrelated access. Funnel permission is limited to `tag:homelab-funnel`.
+CI tags receive explicit grants.
 
 A private administrator OAuth client authenticates the local provider. The
 Kubernetes operator's SSM-backed client remains separate and has no tailnet
@@ -174,14 +173,14 @@ administration scopes. Encrypted state and private saved plans retain their
 existing KMS boundary. Personal devices and controller-generated Kubernetes
 device IDs are not owned by this module.
 
-Three reusable, ephemeral, preauthorized auth keys carry separate plan, apply
-and Cordium tags and expire after 90 days. Committed generation changes drive
-60-day rotation; invalid keys are not silently recreated. The protected plan
-and production environments each hold `TAILSCALE_AUTH_KEY`; Cordium uses the
-repository `TAILSCALE_CORDIUM_AUTH_KEY` without Kubernetes RBAC. Keep raw keys
-private. GitHub exposes secret metadata, so actual enrollment must be verified
-by CI. Exact-main and trusted-PR gates remain necessary because auth keys do not
-encode GitHub OIDC subject or workflow claims.
+Hosted Tailscale Action jobs use separate plan and production OIDC audiences,
+tags, and environment values of `TS_OIDC_CLIENT_ID`. The operator module
+declares their trust contract and retains the older plan, apply and Cordium
+auth-key resources. The current consumer of the signed production
+`TAILSCALE_AUTH_KEY` is [Harbor Mirror](../../docs/harbor-tailscale-production.md).
+The old plan and Cordium auth keys have no current hosted workflow consumer.
+Use the [CI access runbook](../../docs/ci-cd.md#kubernetes-ci-access) to verify
+enrollment and authenticated access on the intended job.
 
 The Tailscale operator API proxy maps node tags to Kubernetes groups. Plan can
 read resources, including Helm release Secrets, and submit Argo Application
@@ -190,16 +189,13 @@ Apply retains cluster administration for bootstrap and RBAC ownership;
 Cordium has no Kubernetes binding. Verify authenticated plan/apply and denial
 checks over the declared operator proxy.
 
-The tailnet resolver watches approved Kubernetes Services and needs no DNS write
-token. The guarded public-record retirement helper reads the scoped cert-manager
-Cloudflare token and limits A/AAAA/CNAME deletion to the 26 non-apex names from
-its fixed inventory. Require tailnet DNS configuration and ordinary client
-acceptance first. Preserve public apex, mail, DNS-01 validation and unrelated
-names; see the [cutover contract](../../specs/005-retire-public-app-dns/contracts/cutover.md).
-The helper has no record-publication or restoration mode. Preserve existing
-Tunnel credentials, Octelium identities and native carrier recovery until their
-independent application, callback, CI and Cordium acceptance is complete.
-Changing DNS alone does not authorize deleting credentials.
+The tailnet resolver uses the declared `traefik-private` hostname annotation.
+Routine verification follows the [current ingress runbook](../../docs/networking-tailnet-ingress.md#direct-resolver-verification).
+The earlier public DNS retirement used the scoped cert-manager Cloudflare
+token and the fixed 26-name non-apex inventory. The
+[cutover contract](../../specs/005-retire-public-app-dns/contracts/cutover.md)
+records that procedure and its preservation of public apex, mail and DNS-01.
+
 
 ## AWS SSM Pattern
 
@@ -220,37 +216,13 @@ Changing DNS alone does not authorize deleting credentials.
   retains only exact KMS-key permissions and is updated after the managed
   policies are attached.
 
-The [Renovate runner](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/renovate/README.md)
-reuses its existing GitHub App. IaC declared two SecureString placeholders for
-the App issuer and private key. The [2026-10-19 transfer receipt](../../docs/operator-infrastructure.md#renovate-app-credential-transfer-and-role-retirement)
-records both parameters at version 2 and a later `Ready=True` refresh of the
-`automation/renovate` ExternalSecret. It projects both credentials as files
-every five minutes. Current IAM source removes the temporary exact-scope
-companion writer role. After [#1390](https://github.com/Stuhlmuller/homelab/pull/1390)
-merged, the operator applied the private, un-targeted saved plan with only the
-role and inline-policy deletions. A read-only IAM lookup returned
-`NoSuchEntity`, and a fresh full-unit plan had no changes. The CronJob is now
-scheduled hourly in UTC and remains in full dry-run mode. Its earlier
-19:00 and 20:00 UTC Jobs each finished all eight eligible repositories and
-logged the same public release cache-key hit on separate Pods. After the
-protected companion canary published `v0.0.2` at 20:20 UTC, the 21:00 scheduled
-dry run hit that key and selected the new public canary branch proposal. The
-durable aggregate receipt closes T022. Cache-fault recovery, full parity, and
-writer cutover remain open. The legacy GitHub Action remains the only writer. The App
-lacks repository Administration read, a recorded migration exception whose
-first write-enabled outcome still needs policy review.
-The local-cache initializer runs as root only to set mount-root ownership and
-mode. It mounts the cache and its non-secret script, never the App Secret or a
-Kubernetes token; the Renovate process remains UID 12021. Both containers share
-Pod networking. See the [cache contract](storage-and-state.md#renovate-cache).
-After dry-run parity and removal of the entire legacy workflow, a guarded
-companion script retires the repository Actions private key only after checking
-the SSM versions, later ExternalSecret projection, absence of same-name
-organization or environment secrets, and drained old runs. Cluster writes then
-require a separate reviewed GitOps change. Rollback first suspends and drains
-cluster Jobs; the guarded companion restore script can restore the repository
-Actions key from SSM before a reviewed PR restores the old workflow. This
-writer cutover has not occurred.
+Renovate reuses its existing GitHub App. External Secrets projects the two
+SSM SecureStrings as files every five minutes. The initial transfer's temporary
+exact-scope OIDC role was retired after verification. Use the [credential
+procedure](../../docs/operator-infrastructure.md#renovate-app-credential-transfer-and-role-retirement)
+for rotation and the [Renovate runbook](../../docs/renovate.md) for current
+recovery steps. The [migration plan](../../docs/exec-plans/active/renovate-in-cluster.md)
+records the App permission exception, transfer evidence and writer cutover.
 
 The dormant [hosted Renovate relay](../../clusters/homelab/apps/traefik/renovate-registry-candidate/README.md)
 proposes separate Tailnet Lock-signed enrollment for an ephemeral hosted
@@ -273,11 +245,10 @@ administrator applied the reviewed single-update plan from
 `IaC/homelab/us-west-2/operator/github-actions-role-policy`; Cordium's scheduled refresh succeeded
 at `2026-08-30T16:56:48Z`. The native policy regression checks all four direct
 and forwarded request contexts, retaining direct temporary-credential denial.
-Only Cordium refreshes periodically (every five minutes); the other 23 live
-ExternalSecrets use `OnChange`. Their existing Ready conditions and the global
-store's Ready status do not prove that a new decryption works under the current
-boundary. After repair, verify a controlled repository-driven refresh before
-rotating dependent credentials.
+The current repair procedure uses a new periodic refresh of
+`public-tunnel/public-tunnel-cloudflared-credentials` through the same shared
+store. Require a Ready condition and refresh time after the apply, as shown in
+the [operator runbook](../../docs/operator-infrastructure.md#full-unit-reconciliation).
 See [AWS forward access sessions](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_forward_access_sessions.html)
 and [ViaAWSService](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-viaawsservice).
 
@@ -329,8 +300,10 @@ gate remains disabled; these permissions are source intent, not live access.
   passwords, Redis password, a stable 32-byte server encryption key and initial
   administrator password. Namespace `fleet` has a scoped store/policy contract.
   Separate mounted Secrets keep the root password out of Fleet and the admin
-  password exclusively in its one-time bootstrap Job. The initial account uses
-  `rodman@stuhlmuller.net`; subsequent syncs preserve user changes. APNs and
+  password in the [manual setup Job](../../clusters/homelab/apps/fleet/bootstrap-job.yaml).
+  Follow the [operator procedure](../../docs/repo-rules.md#fleet-first-administrator)
+  with the current [setup code](../../clusters/homelab/apps/fleet/bootstrap.py).
+  Routine syncs run the backup hook without invoking account setup. APNs and
   platform signing identities still require their provider setup. Preserve them
   with the database and server key. See the [Fleet runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/fleet/README.md).
   The repository-owned `scripts/fleet-download-apple-csr.py` prepares Apple's
@@ -373,20 +346,28 @@ gate remains disabled; these permissions are source intent, not live access.
   `/homelab/harbor/mirror-robot-pull-password` to authenticate OCI Helm pulls
   from `harbor.stinkyboi.com/mirror/helm`. Keep it Ready before switching chart
   sources; `OnChange` rotation requires a reviewed manifest change.
-- Argo CD Image Updater is restored as a paused, zero-replica chart. The
+- [Argo CD Image Updater](../../docs/argocd-image-updater.md) runs one replica
+  with native Argo CD write-back. The
   proposer/promoter GitHub App credential lane remains unprovisioned; no private
   key is committed and no runtime Secret is enabled. When provisioned, proposer
   access is limited to the proposal branch and promoter access is limited to the
   reviewed production workflow. Existing tombstone SSM paths remain separate
-  until the fresh identities and reader grants are reviewed. See
+  until the fresh identities and reader grants are reviewed. Private Harbor
+  proxy lookup derives the project-matched Secret name in `argocd` for the
+  three exact proxy projects. The Image Updater Application owns three
+  SSM-backed ExternalSecrets there; its pinned chart grants the controller
+  service account Secret reads through a namespace-scoped Role. These
+  controller credentials do not enroll workloads or replace a workload's own
+  pull Secret. See
   [Image Automation](../runbooks/image-automation.md) and
   [AWS SSM Secret References](../runbooks/secrets-aws-ssm.md).
 - Grafana Microsoft Entra SSO is managed through
-  `IaC/homelab/us-west-2/apps/grafana/azuread`. Grafana and Octelium passwords expire
-  one year after creation, but their current resources have no rotation trigger;
-  an unchanged apply does not rotate them. Coordinate a reviewed
-  `rotate_when_changed` revision with the Grafana `OnChange` ExternalSecret and
-  the Octelium native-secret sync before either expiry.
+  `IaC/homelab/us-west-2/apps/grafana/azuread`. Before its one-year credential
+  expires, follow the [Grafana rotation runbook](../../docs/secrets-aws-ssm.md#rotate-the-grafana-entra-client-secret).
+  Keep both Entra credentials valid while a reviewed ExternalSecret metadata
+  change refreshes the `OnChange` Secret and a subsequent chart Pod annotation
+  change restarts Grafana. Verify a fresh Entra sign-in before credential
+  retirement.
 - Entra provider identities are operator-owned Terraform resources under
   `IaC/homelab/us-west-2/operator/azuread-ci-identities`. Separate plan/apply applications trust
   only their exact protected GitHub environments; no client secret, paid license
@@ -421,55 +402,46 @@ gate remains disabled; these permissions are source intent, not live access.
   operator client through the Tailscale keys API using a separate Owner/Admin
   API key file, verifies its `devices:core`, `auth_keys`, `services` scopes and
   `tag:k8s-operator`, then stores the pair in the existing SSM SecureStrings.
-  Its private receipt makes partial SSM writes resumable. Because this
-  ExternalSecret uses `OnChange`, a reviewed metadata revision must refresh the
-  target Secret before a separate reviewed operator pod-annotation revision
-  restarts the chart's mounted-Secret consumer. The staged ingress canary's
-  `tag:homelab-ingress-canary` still needs a reviewed tailnet policy ownership
-  delegation to `tag:k8s-operator` before activation. See
+  Its private receipt makes partial SSM writes resumable from current `main`
+  when the original commit is an ancestor and the rotation helper, consumer
+  manifests, tailnet policy, and SSM authority still match. Receipts from the
+  original helper can also resume if the exact AWS and Tailscale operation
+  is unchanged. Preserve the original receipt when a contract changed or the
+  creation result is uncertain. Review the owning change and reconcile the
+  incomplete credential pair before refreshing the
+  Kubernetes Secret. This ExternalSecret uses `OnChange`, so a reviewed
+  metadata revision must refresh the target Secret before a separate operator
+  pod-annotation revision restarts the chart's mounted-Secret consumer.
+  The staged ingress canary's `tag:homelab-ingress-canary` still needs a
+  reviewed tailnet policy ownership delegation to `tag:k8s-operator` before
+  activation. See
   [the rotation runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/tailscale/README.md).
-- Cordium uses the `cordium-agent-auth` ExternalSecret in `octelium`, sourced
-  from `/homelab/cordium/agent-auth-token`, for the policy-bound
-  `homelab-cordium-agent` Workload User. The PostSync configuration hook uses
-  that token only to apply the repository-owned Cordium ClusterConfig. This
-  ExternalSecret polls the current SSM version every five minutes so bootstrap
-  can replace the declared placeholder without a follow-up git change. The
-  production apply adopts a pre-populated Cordium parameter before planning.
-- Cordium genesis uses a separate temporary Kubernetes ServiceAccount and
-  cluster RBAC. A failed Argo cleanup hook can strand those privileged objects.
-  The cleanup Job uses the mounted in-cluster identity and has a 120-second
-  deadline. Static checks enforce the exact kubectl invocation.
-  The [Cordium recovery runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/cordium/README.md)
-  requires a clean exact-main checkout, matched live UIDs, a finished failed
-  child sync and no active bootstrap workload before a reviewed one-shot,
-  UID-preconditioned deletion. The child auto-sync is paused in source and must
-  be observed paused live before recovery; a full child sync reruns genesis and
-  is not the retirement procedure.
+- The former Cordium configuration hook read `/homelab/cordium/agent-auth-token`
+  through `cordium-agent-auth`. The reader and hook are retired. Leave the
+  retained token slot unseeded on fresh installs. The [historical Cordium runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/cordium/README.md)
+  records the former genesis identity and UID-guarded cleanup.
 - The retired GitHub Actions runner no longer consumes an SSM registration
   token. `/homelab/github-actions-runner/registration-token` remains declared
   and adoptable only as an OpenTofu state tombstone because the production
   policy rejects SSM parameter deletion. It is excluded from the External
   Secrets reader IAM policy. Remove it only with a reviewed
   repository-owned state and secret-retirement workflow.
-- Bazarr reads Sonarr/Radarr API keys from their existing local `config.xml`
-  files through read-only whole config-claim mounts in the configure init
-  container. Whole mounts avoid Talos kubelet resolving file `subPath` mounts
-  against empty directories in its isolated filesystem. The init container can
-  read each source config volume, but its script reads only `config.xml`.
-  It retains credentials only in
-  its private config volume; no new SSM parameter or direct environment-variable
-  secret injection is introduced. The main container never mounts either source
-  config claim. The public `bazarr.default` Octelium WEB Service at
-  `https://bazarr.stinkyboi.com` requires `homelab-human-web-access` and disables
-  anonymous access. Cloudflare Tunnel forwards to the Octelium ingress dataplane;
-  Bazarr's internal upstream remains unchanged. Config backups contain these
-  credentials and must remain private.
-- Cleanuparr's PostSync job reads Arr API keys from read-only local config
-  claims. A bounded read-only PostgreSQL query retrieves the single enabled
-  Deluge client's password, which Sonarr's HTTP API masks. Credentials pass
-  through a private memory-backed volume; the application never mounts source
-  claims. Its generated administrator credentials persist in the private config
-  claim and backups. The private Traefik route blocks first-account setup.
+- Bazarr's configure init container reads `config.xml` from the `active`
+  directories of the `sonarr-config-qnap` and `radarr-config-qnap` claims.
+  Both mounts are read-only and confined to that init container. The directory
+  mounts preserve the earlier Talos workaround for individual file mounts.
+  Bazarr retains the keys in its private local config volume, and its config
+  backups contain the keys. Keep those backups private. The browser UI at
+  `https://bazarr.stinkyboi.com` relies on the Tailscale private Traefik listener
+  for access. See the [Bazarr mounts](../../clusters/homelab/apps/bazarr/values.yaml)
+  and [configure script](../../clusters/homelab/apps/bazarr/bootstrap.py).
+- Cleanuparr's PostSync init container uses QNAP guest UID 65534 to read the
+  two active Arr config files through read-only mounts. A bounded read-only
+  PostgreSQL query retrieves the single enabled Deluge client's password,
+  which Sonarr's HTTP API masks. The UID/GID 1000 reconciler mounts only the
+  two API keys and Deluge password from a memory-backed volume. Its generated
+  administrator credentials persist in the private config claim and backups.
+  The private Traefik route blocks first-account setup.
   See the [Cleanuparr runbook](../../clusters/homelab/apps/cleanuparr/README.md).
 - Dispatcharr's dedicated PostgreSQL password is generated at
   `/homelab/media-postgres/dispatcharr-app-password` and rendered by
@@ -493,13 +465,11 @@ gate remains disabled; these permissions are source intent, not live access.
   role on an initialized PVC. Preserve the target Secret and PostgreSQL PVC
   during rollback unless intentionally rebuilding the instance. The backend
   uses `APP_ENV=development` to accept the private fixed code without email
-  delivery; the code-entry screen remains. Octelium gates access, but code
-  holders with access can impersonate existing Multica users. Keep this limited
-  to trusted operators; restore production mode and a real email/OAuth provider
-  before regular multi-user use. See the [Multica runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/multica/README.md).
-  Native desktop access requires an authenticated Octelium CLIENT session;
-  exposing Multica auth or API paths outside Octelium would make the shared code
-  an unsafe public credential.
+  delivery. The browser and desktop use the canonical HTTPS host through
+  [private Traefik](../../clusters/homelab/apps/traefik/route-config/routes.yaml).
+  Anyone with route access and the fixed code can impersonate existing Multica
+  users. Keep the route limited to trusted operators and restore production
+  authentication before regular multi-user use.
   The server runtime uses only the fixed-code key in an init container to
   bootstrap a 90-day Rodman PAT, then retains that PAT privately on its own
   local PVC. The pinned daemon asks the backend to renew that token in place
@@ -530,89 +500,44 @@ gate remains disabled; these permissions are source intent, not live access.
   and a fresh successful Secret refresh. Bootstrap
   PR #1031 retained upstream images while establishing this credential path;
   see the [private-image runbook](../../docs/nofx-private-images.md).
-- Octelium client bridge auth uses the `octelium-client-auth` ExternalSecret in
-  `octelium-client`, sourced from `/homelab/octelium/client-auth-token` and
-  rendered to the versioned target Secret `octelium-client-auth-v5`. The token
-  belongs to the Octelium workload User `homelab-octelium-client` and is
-  created outside git with `octeliumctl`.
-  Public Octelium control-plane access uses the
+- The former Octelium client bridge read `/homelab/octelium/client-auth-token`
+  through `octelium-client-auth` and rendered a versioned target Secret. The
+  bridge and reader are retired. Leave the retained token slot unseeded on
+  fresh installs.
+  Before the public connector handoff, Octelium access used the
   `octelium-public-cloudflared-credentials` ExternalSecret in
   `octelium-public`, sourced from
   `/homelab/octelium/cloudflare-tunnel-credentials-json` and
   `/homelab/octelium/cloudflare-tunnel-id`. The Cloudflare Tunnel credential
-  JSON and UUID are created outside git with `cloudflared tunnel create
-homelab-octelium-public`. This retained tunnel supports legacy callers only
-  until the staged replacement gates pass. Its public DNS writer and restoration
-  workflow are removed. The canonical mesh DNS helper reuses the scoped
-  cert-manager token; n8n and Policy Bot external registrations move to Funnel
-  through their fixed helpers, preserving credentials and requiring fresh signed
-  delivery receipts. Native carrier and CI secrets remain until separate
-  acceptance. Token values never enter git or workflow output.
+  and UUID were provisioned outside Git. The canonical mesh DNS helper uses the scoped
+  cert-manager token. The n8n and Policy Bot Funnel registrations keep their
+  existing credentials and require fresh delivery evidence when changed.
+  Token values stay outside Git and workflow output.
   The [shared public connector](../../clusters/homelab/apps/public-tunnel/README.md)
-  stages its own SSM credential pair under `/homelab/public-tunnel/`. The
-  protected targeted Terragrunt apply copies the existing tunnel identity
-  through ephemeral reads and write-only SecureStrings. Its ExternalSecret
-  reads the new paths while the legacy connector continues using the originals.
+  reads its credential pair through the `public-tunnel-cloudflared-credentials`
+  ExternalSecret. The handoff copied the tunnel identity to write-only
+  SecureStrings under `/homelab/public-tunnel/` before the legacy connector
+  was removed. A fresh install creates the destination slots and provisions
+  the matching credential and UUID directly. Existing installs preserve the
+  stored values by keeping write-only version `1`.
   Octelium portal login previously used Microsoft Entra OIDC. Its existing
   `IaC/homelab/us-west-2/apps/octelium/azuread` unit retires the dedicated
   application and password after native retirement. Four SecureString
   parameters keep their state addresses and values for retention.
-  GitHub Actions uses a separate Octelium workload credential for User
-  `homelab-ci`, Policy `homelab-ci-kubernetes-api-access`, and Service
-  `kubernetes-api-ci`. Store the credential only as GitHub environment
-  secret `OCTELIUM_CI_AUTH_TOKEN` for `homelab-plan` and
-  `homelab-production`. PR plans use `homelab-plan` without a required
-  environment reviewer. The production environment
-  permits only `main` and releases credentials without another approval;
-  main-only diagnostics also use production. Review the pull request plan and
-  exact code before merge because that job assumes the environment-bound AWS
-  OIDC identity. Repository Actions policy rejects mutable action tags, and the
-  `main` ruleset requires signed, squash-only pull requests with strict
-  always-on checks and no force pushes. The CI connector does not pass Octelium
-  `--scope` flags on v0.35. Its Session policy requires the exact WORKLOAD User,
-  CLIENTLESS Session, `kubernetes-api-ci.default` Service, and KUBERNETES mode;
-  it must not grant the bearer access to other public Services. The User owns
-  matching 30-day clientless-session and access-token lifetimes. Rotate it every
-  21 days with
-  `scripts/octelium-ci-credential.sh`; routine rotation first verifies the
-  existing User, Policy, Service, and credential binding without applying the
-  full catalog. It rejects unknown or duplicate Service policy attachments;
-  only the primary CI policy and optional staged plan policy are accepted, and
-  it checks all three staged plan rules when that policy is attached.
-  The helper deletes the dedicated User's Sessions so Octelium
-  cannot retain an older Session expiry, then retries each GitHub environment
-  write up to five times. Bootstrap catalog application is explicit with
-  `--apply-catalog`.
-  Octelium Secret `homelab-ci-kubeconfig` stores the upstream credential shared
-  by `kubernetes-api-ci` and private Service `kubernetes-api.homelab`; clients
-  receive only Octelium-generated kubeconfigs. The
-  [staging helper](../../scripts/octelium-ci-kubeconfig-secret.sh) validates and
-  minifies the selected context, verifies TLS and authenticated access, then
-  creates a new Secret without overwriting an existing one. Rotation stages a
-  timestamped replacement before a separate reviewed Service/helper cutover;
-  retain the previous binding for rollback and verify CI, operator, and Cordium
-  access before retirement. Source tests do not certify a live rotation.
-  The protected Talos maintenance lane has a separate CLIENT authentication
-  token, `OCE_OCTELIUM_CLIENT_AUTH_TOKEN`, limited by
-  `homelab-platform-talos-ci-access` to the private TCP
-  `talos-api-ci.homelab` Service. Its repository helper
-  [`platform-maintenance-credentials.sh`](../../scripts/platform-maintenance-credentials.sh)
-  runs only from an exact, clean `main` checkout; it verifies the reviewed
-  Octelium WORKLOAD User, policy, and Service before creating or rotating the
-  dedicated Credential. It does not delete the User's CLIENTLESS Kubernetes
-  sessions. The same helper issues a separate 30-day Talos `os:admin` client
-  from a valid operator identity, proves its certificate and key differ from
-  the operator's, tests read-only direct access, and publishes only the encoded
-  client as `OCE_TALOSCONFIG_B64` in `homelab-production`. It never uploads the
-  operator's client config. Protected inspect run `39362087271` stopped at the
-  Talos connection setup with both inputs empty. The helper has only local
-  tests; Octelium admin authentication, CI issuance, tunnel access, and a
-  complete protected inspection receipt remain outstanding. See the
-  [Talos maintenance runbook](../../docs/talos-control-plane-maintenance.md).
-  The fixed upgrade stages also read private role-specific control-plane and
-  worker configs from protected workflow secrets. This path remains inactive
-  while `activationEnabled` is false and its placement, recovery, and image
-  publication receipts are missing.
+  Before December 2026, GitHub Actions used `OCTELIUM_CI_AUTH_TOKEN` for the
+  clientless `homelab-ci` and `kubernetes-api-ci` binding. The
+  `homelab-ci-kubeconfig` Secret also backed the former private
+  `kubernetes-api.homelab` Service. The production Talos inspect job had a
+  separate `OCE_OCTELIUM_CLIENT_AUTH_TOKEN` for `talos-api-ci.homelab`.
+  Run `39362087271` stopped before Talos connection with missing inputs.
+  These transports and the standalone upgrade workflow are retired. The old
+  role-specific upgrade configs remain in historical script paths.
+
+  The Cilium route preflight uses the production Tailscale identity for
+  Kubernetes and a locally issued, one-hour Talos `os:reader` client over
+  the verified subnet route. The operator provisions and removes
+  `CILIUM_TALOSCONFIG_B64` for each [protected run](../../docs/repo-rules.md#cilium-route-preflight).
+  Operator access remains in the [Talos runbook](../../docs/talos-control-plane-maintenance.md#operator-talos-access).
   The dormant firewall cleanup lane keeps capture, approval, attempt, and
   completion evidence in the private versioned maintenance bucket. The owner
   reviews the full capture outside public logs and supplies its exact digest
@@ -621,29 +546,15 @@ homelab-octelium-public`. This retained tunnel supports legacy callers only
   inventory, and current `main` before writing an
   immutable receipt under the capture run ID. Partial deletion needs a new
   capture and approval, including when no owned objects remain.
-- Focused reconciliation of `homelab-private-kubernetes-access` and
-  `kubernetes-api.homelab` uses the separate `homelab-catalog-ci` workload User
-  and `homelab-private-kubernetes-ci` AUTH_TOKEN Credential. The Credential is
-  limited to one authentication, expires after 30 minutes, auto-deletes on
-  login, and copies a highest-priority, fail-closed six-method Policy/Service
-  API policy into a 15-minute client Session. Its helper-only template is kept
-  outside the general Octelium catalog with an already-expired timestamp; only
-  the lifecycle helper replaces that timestamp and applies it. The
-  protected `homelab-production` secret
-  `OCTELIUM_CATALOG_AUTH_TOKEN` exists only between provisioning and the
-  mandatory revoke step. Octelium v0.35 cannot scope these methods by object
-  name; the fixed helper, reviewed hashes, exact `main` SHA, and production
-  approval provide that boundary. See `docs/ci-cd.md`.
-  The self-hosted Octelium Cluster storage layer uses generated
-  `/homelab/octelium/postgres-password` and
-  `/homelab/octelium/redis-password` values materialized by
-  `octelium-storage-auth`; `scripts/octelium-cluster-bootstrap.sh` reads those
-  Kubernetes Secret values into a temporary `octops init` bootstrap file that is
-  never committed.
-  After Cordium and Octelium runtime retirement, the existing parameter-reader
-  policy drops the Cordium agent token, Octelium connector token and both
-  datastore passwords. The parameters remain in encrypted state for authorized
-  recovery. Cloudflare Tunnel and Bazel cache keep separate active grants.
+- The retired private catalog dispatch used `OCTELIUM_CATALOG_AUTH_TOKEN`
+  for the focused `homelab-catalog-ci` identity, with one authentication and
+  explicit revocation. The [retirement record](https://github.com/Stuhlmuller/homelab/issues/2307)
+  tracks the credential and legacy Service cleanup.
+  The former `octelium-storage-auth` reader materialized the generated
+  Octelium PostgreSQL and Redis passwords. The shared reader policy excludes
+  both passwords, the Cordium agent token and the Octelium connector token.
+  Retain the parameters and encrypted state for authorized recovery.
+  Cloudflare Tunnel and Bazel cache keep separate active grants.
   Octelium Enterprise license material, if required for commercial or
   production use, also stays outside git; add only a safe SSM or
   ExternalSecret contract in a future change if the package needs one.
@@ -697,27 +608,24 @@ homelab-octelium-public`. This retained tunnel supports legacy callers only
   refresh. This additional grant has no IAM write, tag, wildcard, or other-user
   permission. Future Langfuse IAM lifecycle or credential-rotation changes
   remain operator-owned through the same saved-plan path.
-- LiteLLM caller keys are generated separately for NOFX, Multica and n8n at
-  dedicated SSM paths. The prepared database-key migration adds separate
-  `/homelab/litellm/postgres-{admin,app}-password` parameters: admin is database
-  only; the client Secret exposes just the nonsuperuser database-owner password.
-  The native cutover imports existing caller values once in a locked database
-  transaction, with a durable `homelab-native-key-import-v1` marker. Native
-  authentication replaces the file-only bypass; startup does not recreate
-  deleted keys or undo UI blocks. Subsequent rotation must coordinate the
-  database value and the caller's SSM refresh. Live UI/revocation acceptance
-  remains pending until deployed and exercised.
-  Existing caller paths remain
-  `/homelab/<app>/litellm-token`; OpenClaw uses
-  `/homelab/openclaw/litellm-app-token`. The prior OpenClaw `litellm-token`
-  remains a retired master-key alias with no workload consumer. LiteLLM alone
-  receives the existing `/homelab/litellm/openai-api-key` provider credential
-  and Langfuse project keys. Its pre-auth guard prevents callers from choosing
-  a provider, collector, or identity. See [AI observability](ai-observability.md) for acceptance
-  evidence and accounting scope. External OpenRouter key injection uses
-  `.github/workflows/litellm-provider-credential.yml`: a temporary production
-  GitHub secret, scoped AWS OIDC write, then a separate GitOps `OnChange`
-  revision bump. See the [SSM runbook](../../docs/secrets-aws-ssm.md#ai-gateway-contract).
+- LiteLLM's dedicated PostgreSQL database uses separate generated admin and
+  app passwords. The client Secret exposes only the nonsuperuser database-owner
+  password. Initial caller values are imported into the native key database.
+  Each import commits its own marker, so later starts preserve UI revocations,
+  blocks and rotations. Coordinate native key rotation with the caller's SSM
+  refresh. Existing caller paths use `/homelab/<app>/litellm-token`; the retained
+  OpenClaw native caller key uses `/homelab/openclaw/litellm-app-token`. Its
+  earlier `litellm-token` master-key alias has no workload consumer.
+  LiteLLM alone receives the OpenRouter bootstrap credential and Langfuse
+  project keys. The [SSM workflow](../../docs/secrets-aws-ssm.md#ai-gateway-contract)
+  refreshes the bootstrap slot through scoped AWS OIDC and a separate GitOps
+  `OnChange` update. Once the provider import marker exists, the active key is
+  the encrypted native credential. Rotate it through LiteLLM's UI or API and
+  preserve the [database and matching secrets](../../docs/secrets-aws-ssm.md#litellm-native-key-and-provider-recovery)
+  for recovery. See [AI observability](ai-observability.md) for attribution.
+- The [AgentBox operator key](../../docs/agentbox-pilot.md#opencode-through-litellm)
+  is a revocable LiteLLM virtual key for free chat. The client file lives
+  in the pilot account's private home. Revoke the key before claim reuse.
 - LiteLLM's Bedrock IAM identity can invoke only the declared US profiles
   and Oregon's DeepSeek V3.2 foundation model.
   The operator Terragrunt unit writes its AWS credentials to
@@ -737,6 +645,10 @@ homelab-octelium-public`. This retained tunnel supports legacy callers only
   key, preshared key, and first IPv4 interface address, while Gluetun's native
   AirVPN provider selects the server. The profile's endpoint and server key are
   not used, avoiding custom-provider DNS resolution during sidecar recovery.
+- The kagent PR publisher uses a separate GitHub App installed only on homelab.
+  Its two SSM slots belong to the publisher in `automation`. Register and
+  verify the App with the [operator helper](../../scripts/github-app-bootstrap.py)
+  using `--app kagent-pr-resolver`. The App requests Contents write and Pull requests read.
 - kagent reads a dedicated LiteLLM caller key and PostgreSQL password from
   ExternalSecrets in `kagent`. The controller reads its database URL from a
   mounted Secret file. See the [kagent runbook](../../docs/kagent.md).
@@ -781,7 +693,9 @@ homelab-octelium-public`. This retained tunnel supports legacy callers only
   `https://policy-bot-hook.tail67beb.ts.net/api/github/hook` through the guarded
   callback helper after Funnel routing and negative-path preflights pass;
   require a fresh signed delivery before retiring the legacy route. Keep the webhook secret in
-  `/homelab/policy-bot/github-app/webhook-secret`.
+  `/homelab/policy-bot/github-app/webhook-secret`. The workload uses a
+  dedicated tokenless ServiceAccount, STRICT ambient mTLS, and allows only the
+  Istio ingress gateway and Traefik identities on TCP 8080.
 
 ## Source Files
 
@@ -798,14 +712,17 @@ does not prune these three live objects. The
 [Cordium CI retirement procedure](../../docs/cordium-ci.md#rollback) verifies
 absence through the existing TLS carrier.
 
-## NOFX native reconciliation boundary
+## NOFX access boundary
 
-NOFX anonymous-access removal is applied by the fixed repository operator
-command, independently from Kubernetes Argo CD. It requires an exact reviewed
-main commit, selects only `nofx.default`, proves a second apply is empty, and
-verifies the human-access policy. Existing operator credentials stay private;
-the temporary native transport changes no saved host or client settings.
-See [NOFX reconciliation](../../docs/octelium-nofx-reconciliation.md).
+NOFX serves its existing HTTPS host through private Traefik and owns its own
+sign-in. The [former native reconciliation runbook](../../docs/octelium-nofx-reconciliation.md)
+records the old `nofx.default` Octelium policy change. Use the
+[current application route](../../clusters/homelab/apps/traefik/route-config/routes.yaml)
+and GitOps for routine reconciliation. The backend retains the tokenless `nofx`
+ServiceAccount; the frontend uses a separate tokenless `nofx-frontend` identity.
+Strict ambient mTLS covers both workloads. Istio allows only the frontend
+identity to backend port 8080, ingressgateway/Traefik to frontend port 80, and
+Uptime Kuma to those same respective ports.
 
 ## Fleet Free identity boundaries
 
@@ -942,8 +859,8 @@ any new Fleet login.
 [Harbor](../operations/harbor-oci.md) uses generated SSM secrets under
 `/homelab/harbor/`, file-mounted bootstrap credentials, a private project, and
 separate project robots for pull and publication. NOFX receives only the pull
-credential through `/homelab/nofx/harbor-pull-password`. Octelium passes native
-Authorization headers; Harbor authenticates OCI clients. Registration is
+credential through `/homelab/nofx/harbor-pull-password`. Traefik passes native
+Authorization headers and Harbor authenticates OCI clients. Registration is
 disabled and project creation is admin-only. Public upstream copies remain in
 the public-read `mirror` project until node authentication succeeds. Its
 `robot$mirror+publisher` is scoped to writes and its separate
@@ -951,6 +868,17 @@ the public-read `mirror` project until node authentication succeeds. Its
 registry-auth candidate; workloads do not receive either credential. Bootstrap
 and Harbor recovery use the reviewed upstream transport rollback; see [the image
 mirror runbook](../../docs/harbor-image-mirroring.md).
+
+The Harbor bootstrap takes distinct generated passwords for the Docker Hub,
+GHCR and Quay proxy reader robots. The Image Updater has a Docker config Secret
+in `argocd` for each project and uses its namespaced Role to read those
+credentials. Homepage separately uses only the GHCR project's password through
+its `monitoring/homepage-harbor-pull` ExternalSecret; Kubernetes uses that
+namespace-local Secret for the Pod image pull. The curl canary has a separate
+`automation/harbor-proxy-dockerhub-pull` kubelet reader. The
+[SSM allowlist](../../policy/kubernetes.rego) binds this access to the exact
+ExternalSecret, target name, Docker config type and Docker Hub proxy key. See
+[Harbor generated credentials](../../docs/secrets-aws-ssm.md).
 
 The reviewed Stage A saved plan created and metadata-verified the generated
 `/homelab/harbor/mirror-robot-pull-password` without reading its value. The
@@ -976,13 +904,16 @@ execution intentionally do not use reader auth. This rollout gate does not make
 the `mirror` project private.
 
 The active Harbor Kustomization stages `harbor/harbor-pull` from the existing
-`/homelab/harbor/robot-pull-password`. The vulnerability exporter references
-it only for kubelet image pulls, without an app-container mount. The held
+`/homelab/harbor/robot-pull-password`. The held
 [private-core candidate](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/private-core-candidate/README.md)
-uses the same prerequisite. That pull-secret path adds no SSM parameter or IAM grant.
+uses that Secret as a prerequisite.
 Native-image activation waits for publication/scans, recovery clearance and
 ExternalSecret readiness. An `OnChange` annotation advance is required after
 credential rotation; upstream cold recovery remains.
+
+The [vulnerability exporter](../../clusters/homelab/apps/harbor/vulnerability-exporter.yaml)
+uses a dedicated tokenless ServiceAccount with the namespace-local
+`harbor/harbor-proxy-dockerhub-pull` kubelet reader.
 
 The native receipt scan robot separately needs
 `/homelab/harbor/robot-scan-password` and its exact-ARN reader grant. The
@@ -1000,6 +931,23 @@ No AWS signing resource or public transparency log is used. Namespace Pod
 creators and cluster administrators can access the key: keep those permissions
 restricted, back up etcd to encrypted off-node storage, and retain trusted public
 keys independently. See [Harbor Private OCI Registry](../operations/harbor-oci.md) for rollout acceptance.
+
+## AgentBox registry credential prerequisite
+
+The [shared SSM declarations](../../IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl)
+generate `/homelab/harbor/agentbox-robot-pull-password` and
+`/homelab/harbor/agentbox-robot-push-password` independently. Their intended
+Harbor robots are restricted to the private `agentbox` project: the reader
+pulls images; the publisher provides registry access for publication and
+signing. Neither identity grants access to other Harbor projects.
+
+The [consumer contract](../../docs/secrets-aws-ssm.md) reserves both credentials
+for Harbor bootstrap/signing, while `agentbox-pilot-a/harbor-pull` and
+`agentbox-pilot-b/harbor-pull` receive only the reader Docker configuration.
+Developers must not receive the publisher credential. These declarations are
+prerequisites; parameter creation alone does not establish robot policies or
+namespace access. Follow the separate
+[apply, bootstrap and pilot stages](../operations/harbor-oci.md#agentbox-credential-rollout).
 
 ## Independent application recovery credentials
 
@@ -1031,7 +979,8 @@ mounts the generated administrator password; repeat bootstrap preserves the
 existing account. `OnChange` and subPath consumers need declared secret/runtime
 revisions after rotation. Preserve stable keys with the database. Source
 registration and credential storage do not prove deployment, owner login or
-email delivery; see the [workload runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/mastodon/README.md).
+email delivery. See the [current application guidance](../workloads/inventory.md#mastodon)
+and the [SMTP transfer procedure](../../docs/secrets-aws-ssm.md#mastodon-secret-contract).
 
 ## Uptime Kuma identities
 
@@ -1059,3 +1008,11 @@ parameters. External Secrets projects separate files for the PostgreSQL
 administrator and the database owner. The web server mounts only the database
 owner credential. The administrator credential is scoped to PostgreSQL
 initialization and the logical backup job.
+
+## Sure
+
+[Sure](../../clusters/homelab/apps/sure/README.md) uses generated SSM credentials
+for the Rails encryption key and for dedicated database owner and administrator
+roles. External Secrets can read only the declared names for the Sure namespace.
+The database administrator credential is mounted for PostgreSQL initialization
+and logical backups. Rails and Sidekiq read their mounted credentials at startup.
