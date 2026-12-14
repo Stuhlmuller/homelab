@@ -10,24 +10,32 @@ watches explicit `ImageUpdater` resources in that namespace.
 
 ## Native write-back canary
 
-The controller Application syncs one canary ApplicationSet and one ImageUpdater.
-The canary tracks the Harbor mirror's curl `8.22.0` tag with the native `digest`
-strategy. Its Deployment starts from a reviewed curl `8.21.0` digest. The
-ApplicationSet ignores the generated Application's Kustomize image override so
-the controller can write the resolved digest through Argo CD. The canary runs
-one sleeping container in `automation` with a dedicated service account and
-no mounted API token. Only the controller and kubelet need registry access.
-There are no allowed application connections, including DNS. The
-[workload policies](../clusters/homelab/apps/argocd-image-updater/canary/networkpolicy.yaml)
-require strict ambient mTLS, allow no inbound callers and select both
-directions for Kubernetes network isolation. Istio alone cannot establish
-egress isolation. Require Cilium policy verdicts before claiming enforcement.
+The controller Application owns one canary ApplicationSet and one ImageUpdater.
+The updater follows Harbor's Docker Hub proxy for `curlimages/curl:latest`, a
+mutable channel that the publisher updates from its latest stable release, and
+uses the native `digest` strategy with direct Argo CD write-back. Git and
+Terraform contain no deployed version or digest. The ApplicationSet ignores
+the generated Application's Helm parameter override so controller updates
+persist.
 
-Check the Pod annotation for `enabled`, the service account and the policy
-status. A failed connection to a sleeping container proves nothing about
-ingress. Check a listening target in the disposable network trial. If mesh
-enrollment fails, revert this workload change and verify the prior Pod and
-image override. Leave the namespace and other workloads unchanged.
+The Helm chart renders a dedicated ServiceAccount and strict network policies
+at bootstrap, but omits the Deployment until Image Updater writes a resolved
+digest. Any non-empty `image.ref` must match the exact Docker Hub Harbor proxy
+curl repository and a sha256 digest. A digest write-back therefore creates the
+Deployment with a resolved image; a mutable or unrelated image fails rendering.
+The `automation` ServiceAccount uses the project-scoped pull Secret. Verify the
+ExternalSecret and a cold Harbor pull before changing the canary source or
+allowing the Deployment to start. The root Kustomization derives the
+ImageUpdater credential reference from the matching `argocd` ExternalSecret
+target name, giving the reader Secret one name source. There is no mounted API
+token and the sleeping workload has no allowed application connections,
+including DNS.
+Require Cilium policy verdicts before claiming network enforcement.
+
+The canary remains a validation target, not proof by itself. Check the Pod's
+ambient redirection annotation, its service account and the policy status. A
+failed connection to a sleeping container proves nothing about ingress. Check a
+listening target in the disposable network trial.
 
 ```sh
 kubectl -n automation get pods -l app.kubernetes.io/name=image-updater-canary \
@@ -47,7 +55,7 @@ Verify the controller result, generated Application override and live image:
 
 ```sh
 kubectl -n argocd get imageupdater image-updater-canary -o jsonpath='{.status}'
-kubectl -n argocd get application image-updater-canary -o jsonpath='{.spec.source.kustomize.images}'
+kubectl -n argocd get application image-updater-canary -o jsonpath='{.spec.source.helm.parameters}'
 kubectl -n automation get pods -l app.kubernetes.io/name=image-updater-canary \
   -o custom-columns='READY:.status.containerStatuses[0].ready,IMAGE:.spec.containers[0].image,IMAGE_ID:.status.containerStatuses[0].imageID'
 ```

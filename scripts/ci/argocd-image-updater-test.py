@@ -232,6 +232,117 @@ def proxy_reader_secret_cases():
     print("Proxy reader ExternalSecrets: three namespace-local dockerconfigjson Secrets and the Homepage GHCR contract passed")
 
 
+def canary_cases():
+    path = ROOT / "clusters/homelab/apps/argocd-image-updater"
+    kustomization = json.loads(subprocess.run(
+        ["yq", "-o=json", ".", str(path / "kustomization.yaml")],
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout)
+    replacement = kustomization["replacements"][0]
+    assert replacement["source"] == {
+        "kind": "ExternalSecret", "name": "harbor-proxy-dockerhub-pull",
+        "namespace": "argocd", "fieldPath": "spec.target.name",
+    }
+    target = replacement["targets"][0]
+    assert target["select"] == {"kind": "ImageUpdater", "name": "image-updater-canary"}
+    assert target["fieldPaths"] == [
+        "spec.applicationRefs.0.images.0.commonUpdateSettings.pullSecret",
+    ]
+    assert target["options"] == {"delimiter": "/", "index": 1}
+
+    source_manifest = json.loads(subprocess.run(
+        ["yq", "ea", "-o=json", "-I=0", "[.]", str(path / "canary-enrollment.yaml")],
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout)
+    source_updater = next(item for item in source_manifest if item["kind"] == "ImageUpdater")
+    source_image = source_updater["spec"]["applicationRefs"][0]["images"][0]
+    assert source_image["commonUpdateSettings"]["pullSecret"] == "pullsecret:argocd/x"
+
+    rendered = subprocess.run(["kubectl", "kustomize", str(path)], text=True,
+                              capture_output=True, check=True, timeout=30).stdout
+    objects = json.loads(subprocess.run(
+        ["yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=rendered,
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout)
+    appset = next(item for item in objects if item["kind"] == "ApplicationSet"
+                  and item["metadata"]["name"] == "image-updater-canary")
+    template = appset["spec"]["template"]["spec"]
+    assert appset["spec"]["ignoreApplicationDifferences"] == [{
+        "jsonPointers": ["/spec/source/helm/parameters"]}]
+    assert template["syncPolicy"] == {"automated": {"prune": True, "selfHeal": True}}
+    assert template["source"]["path"] == "clusters/homelab/apps/argocd-image-updater/canary"
+    assert template["source"]["helm"] == {"releaseName": "image-updater-canary"}
+    assert "kustomize" not in template["source"]
+
+    updater = next(item for item in objects if item["kind"] == "ImageUpdater"
+                   and item["metadata"]["name"] == "image-updater-canary")
+    spec = updater["spec"]
+    assert spec["writeBackConfig"] == {"method": "argocd"}
+    assert len(spec["applicationRefs"]) == 1
+    ref = spec["applicationRefs"][0]
+    assert ref["namePattern"] == "image-updater-canary"
+    assert len(ref["images"]) == 1
+    image = ref["images"][0]
+    assert image["alias"] == "curl"
+    assert image["imageName"] == "harbor.stinkyboi.com/proxy-dockerhub/curlimages/curl:latest"
+    dockerhub_reader = next(item for item in objects if item["kind"] == "ExternalSecret"
+                            and item["metadata"]["name"] == "harbor-proxy-dockerhub-pull"
+                            and item["metadata"]["namespace"] == "argocd")
+    expected_pull_secret = f"pullsecret:argocd/{dockerhub_reader['spec']['target']['name']}"
+    assert image["commonUpdateSettings"] == {
+        "updateStrategy": "digest", "forceUpdate": True,
+        "pullSecret": expected_pull_secret,
+    }
+    assert image["manifestTargets"] == {"helm": {"spec": "image.ref"}}
+
+    chart = path / "canary"
+    bootstrap = subprocess.run(["helm", "template", "image-updater-canary", str(chart),
+                                "--namespace", "automation"], text=True,
+                               capture_output=True, check=True, timeout=30).stdout
+    bootstrap_objects = json.loads(subprocess.run(
+        ["yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=bootstrap,
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout)
+    bootstrap_objects = [item for item in bootstrap_objects if item is not None]
+    assert {item["kind"] for item in bootstrap_objects} == {
+        "ServiceAccount", "NetworkPolicy", "PeerAuthentication", "AuthorizationPolicy",
+    }
+    assert not any(item["kind"] == "Deployment" for item in bootstrap_objects)
+    candidate = ("harbor.stinkyboi.com/proxy-dockerhub/curlimages/curl:latest@sha256:"
+                 + "a" * 64)
+    ready = subprocess.run(["helm", "template", "image-updater-canary", str(chart),
+                            "--namespace", "automation", "--set-string", "image.ref=" + candidate],
+                           text=True, capture_output=True, check=True, timeout=30).stdout
+    manifests = json.loads(subprocess.run(
+        ["yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=ready,
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout)
+    deployment = next(item for item in manifests if item["kind"] == "Deployment")
+    assert deployment["spec"]["replicas"] == 1
+    containers = deployment["spec"]["template"]["spec"]["containers"]
+    assert len(containers) == 1 and containers[0]["image"] == candidate
+    assert all("@sha256:" in container["image"] for container in containers)
+    service_account = next(item for item in manifests if item["kind"] == "ServiceAccount")
+    assert service_account["imagePullSecrets"] == [{"name": "harbor-proxy-dockerhub-pull"}]
+    no_tag = ("harbor.stinkyboi.com/proxy-dockerhub/curlimages/curl@sha256:" + "b" * 64)
+    accepted = subprocess.run(["helm", "template", "image-updater-canary", str(chart),
+                               "--namespace", "automation", "--set-string", "image.ref=" + no_tag],
+                              text=True, capture_output=True, check=True, timeout=30).stdout
+    assert no_tag in accepted
+    for invalid in (
+        "harbor.stinkyboi.com/proxy-dockerhub/curlimages/curl:latest",
+        "harbor.stinkyboi.com/proxy-ghcr/curlimages/curl:latest@sha256:" + "c" * 64,
+        "harbor.stinkyboi.com/proxy-dockerhub/curlimages/other:latest@sha256:" + "d" * 64,
+        "harbor.stinkyboi.com/proxy-dockerhub/curlimages/curl:stable@sha256:" + "e" * 64,
+        "harbor.stinkyboi.com/proxy-dockerhub/curlimages/curl:latest@sha256:bad",
+    ):
+        result = subprocess.run(["helm", "template", "image-updater-canary", str(chart),
+                                 "--namespace", "automation", "--set-string", "image.ref=" + invalid],
+                                text=True, capture_output=True, timeout=30)
+        assert result.returncode != 0, invalid
+    print("Curl canary: exact proxy digest, kubelet pull Secret, and fail-closed bootstrap passed")
+
+
 def validate_schema(value, schema, path="root"):
     """Validate our small native CR payload against the chart's OpenAPI shape."""
     kind = schema.get("type")
@@ -379,6 +490,7 @@ def main():
     args = parser.parse_args()
     outputs = hcl_cases()
     proxy_reader_secret_cases()
+    canary_cases()
     if args.unit:
         unit_cases()
         handoff_cases()
