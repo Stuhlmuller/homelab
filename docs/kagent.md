@@ -23,6 +23,17 @@ before the controller. After PostgreSQL pod replacement, increment the
 controller’s database migration revision in Git so that the controller
 initializes the new database on startup.
 
+PostgreSQL requires ambient mTLS from the `kagent-controller` service account
+on TCP 5432. The native NetworkPolicy declares controller-only ingress on
+HBONE TCP 15008 and denies PostgreSQL-initiated egress when an enforcing CNI
+manages the pod. The database probes run on loopback. Keep the database pod in
+place during policy rollout because its session store is disposable.
+
+After a policy sync, confirm the database pod UID and restart count are
+unchanged. Start a new session in the UI to exercise the controller's database
+path, and verify that a fresh TCP connection from a different ambient
+workload identity in the same namespace cannot reach the database on 5432.
+
 After Argo CD syncs, verify both ExternalSecrets and the controller, UI,
 database, and generated agent deployments are Ready. Open the tailnet URL, select
 `homelab-assistant`, and ask it to explain a Kubernetes readiness probe.

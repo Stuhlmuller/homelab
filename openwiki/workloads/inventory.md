@@ -681,6 +681,11 @@ namespaces. The source of truth is `docs/runtime-isolation.md` plus the
   so Argo CD can finish syncing without load-balancer status for catalog
   links. The Prometheus operator
   remains unselected until its webhook/control-plane paths are modeled.
+- `kagent` requires strict ambient mTLS for PostgreSQL and allows only the
+  controller service account to reach it on TCP 5432. The
+  [database NetworkPolicy](../../clusters/homelab/apps/kagent/network-policy.yaml)
+  declares controller-only HBONE ingress and denies database-initiated egress
+  for a CNI that enforces Kubernetes NetworkPolicy.
 - `media` stays out of ambient while Deluge Gluetun/WireGuard and the media app
   ingress model need a repo-owned waypoint or equivalent policy design.
 
