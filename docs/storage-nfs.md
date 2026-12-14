@@ -144,6 +144,17 @@ unchanged. Both probe Pods use a dedicated tokenless ServiceAccount and a
 deny-all NetworkPolicy. See the [canary record](../openwiki/architecture/storage-and-state.md#qnap-pvc-canary)
 for current worker and claim details.
 
+The nondefault retained `qnap-nfs41-retain` class applies
+`nfsvers=4.1`, `hard`, and `local_lock=none` to the isolated
+`media-postgres-restore-nfs41` claim. The scheduled restore verifier checks
+that `/target` has exactly one effective NFS mount record with NFSv4.1, `hard`,
+and explicit `local_lock=none` before creating restore data or publishing a
+receipt. A mismatch fails the Job without writing to the target. The active
+database remains on `media-postgres-local`; the pre-existing retained
+`media-postgres-qnap` claim and nightly backup claim remain separate and
+unchanged. The verifier's private `.restore-verification` receipt now belongs
+to `media-postgres-restore-nfs41`.
+
 The pinned [NFS subdir provisioner](https://github.com/kubernetes-sigs/nfs-subdir-external-provisioner/blob/nfs-subdir-external-provisioner-4.0.18/README.md#nfs-provisioner-limitationspitfalls)
 does not enforce requested PVC sizes or support resize. A claim's requested
 capacity neither reserves NAS space nor limits that claim's usage. Restore a
@@ -175,14 +186,17 @@ exceptions are:
   [Renovate runbook](renovate.md).
 - `media-postgres-local`, a retained static `hostPath` PV pinned to `acer` and
   backed by `/var/lib/media-postgres` on the Talos `EPHEMERAL` filesystem.
-  `media-postgres-qnap` stages a separate retained restore target for a
-  PostgreSQL rehearsal. Preserve the existing `data-media-postgres-0` backup
-  claim and verify PostgreSQL write durability and latency on the new claim
-  before switching the active writer. The daily `media-postgres-restore-verification`
-  Job reports completion through Kubernetes and writes its private
-  `.restore-verification` receipt at the root of the rehearsal claim. Match
-  its UTC backup ID and completion time to the Job. Use a Git revert to stop
-  the daily verifier while retaining the claim and last receipt.
+  The retained `media-postgres-qnap` claim remains an NFSv3 rehearsal target.
+  The separate retained `media-postgres-restore-nfs41` claim is used only by
+  the daily isolated restore verifier under the
+  `qnap-nfs41-retain` class. Keep both claims and the
+  `data-media-postgres-0` backup claim. The verifier fails before writing if
+  `/target` does not have one effective hard NFSv4.1 mount with remote locking.
+  It reports completion through Kubernetes and writes its private
+  `.restore-verification` receipt at the root of the NFSv4.1 rehearsal claim.
+  Match the UTC backup ID and completion time to the Job. Use a Git revert to
+  stop the daily verifier while retaining both target claims and the last
+  receipt.
 - `deluge-config-local`, a retained static `hostPath` PV on `zimaboard-0`
   for active Deluge configuration. Deluge writes archives to its NFS claim.
 - `radarr-config-local` and `sonarr-config-local` are retained static

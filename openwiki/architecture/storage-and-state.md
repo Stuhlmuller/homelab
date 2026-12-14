@@ -316,7 +316,11 @@ creates the backup target independently of the active StatefulSet.
 
 The backup CronJob connects to the `media-postgres` Service over authenticated
 TCP. It writes to `data-media-postgres-0` from any eligible node. The separate
-`media-postgres-qnap` claim stages a fresh 20 GiB restore target.
+`media-postgres-qnap` claim remains a retained NFSv3 restore target. The daily
+restore verifier uses the isolated retained `media-postgres-restore-nfs41`
+claim on the nondefault `qnap-nfs41-retain` class. This reusable class uses
+the verified QNAP provisioner with `nfsvers=4.1`, `hard`, `local_lock=none`, and
+`Retain`; it does not change the default NFSv3 class or either existing claim.
 
 The backup verifies each dump and its checksum in a hidden staging directory
 before renaming the set to its final timestamp. A failed check leaves earlier
@@ -326,7 +330,10 @@ before loading it.
 
 The `media-postgres-restore-verification` CronJob restores today's six
 logical dumps from the read-only backup claim into a private directory on
-`media-postgres-qnap` at 04:45 America/Los_Angeles. It tests bounded
+`media-postgres-restore-nfs41` at 04:45 America/Los_Angeles. Before writing,
+the verifier requires exactly one `/target` mount record with NFSv4.1, `hard`,
+and explicit `local_lock=none`; a missing, ambiguous, or mismatched mount
+fails closed. It tests bounded
 synchronous commits, verifies the committed rows after a PostgreSQL
 process crash and restart, and checks the restored heaps and indexes. The
 job publishes a private `.restore-verification` receipt on the rehearsal
@@ -342,7 +349,7 @@ the restore container has not started. Check the rendered volume reference
 before diagnosing the backup or QNAP mount.
 
 Keep the backup claim mounted read-only during rehearsal. Verify startup and
-logical restore as UID/GID 65534 on the new claim, then measure write and
+logical restore as UID/GID 65534 on the isolated NFSv4.1 claim, then measure write and
 checkpoint latency under representative traffic before fencing the active
 writer for cutover. Confirm the effective hard client mount and server-side
 write durability for the `/homelab` export.
