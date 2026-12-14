@@ -45,7 +45,7 @@ def evaluate(scratch, values, expected_computed=None):
     planned = json.loads(shown.stdout)["planned_values"]["outputs"]
     expected_application = copy.deepcopy(values["manifest"])
     sources = expected_application["spec"].get("sources", [])
-    if len(sources) == 3:
+    if len(sources) == 3 and "directory" in sources[1]:
         sources[1]["directory"]["jsonnet"] = {}
     assert planned["application"]["value"] == expected_application
     source = values["manifest"]["spec"].get("source")
@@ -227,6 +227,8 @@ def hcl_cases(harbor_values=None):
             ("companion repository mismatch", lambda src: src[2].update(repoURL="https://example.invalid/other")),
             ("companion revision mismatch", lambda src: src[2].update(targetRevision="other")),
             ("unrelated companion", lambda src: src[2].update(path="clusters/homelab/apps/other")),
+            ("missing values directory", lambda src: src[1].pop("directory")),
+            ("missing values path", lambda src: src[1].pop("path")),
             ("overbroad values directory", lambda src: src[1]["directory"].update(recurse=True)),
             ("non-placeholder glob", lambda src: src[1]["directory"].update(include="*.yaml")),
             ("unbound values reference", lambda src: src[1].update(ref="other")),
@@ -514,7 +516,10 @@ def harbor_core_case(scratch, inputs):
     assert source_values["image"]["repository"] + ":" + source_values["image"]["tag"] == enrollment["images"][0]["image_name"]
     assert source_values["serviceAccountName"] == "harbor-core"
     spec = inputs["manifest"]["spec"]
-    assert spec["syncPolicy"]["automated"]["enabled"] is False
+    assert spec["syncPolicy"]["automated"]["enabled"] is True
+    assert spec["sources"][1] == {
+        "repoURL": spec["sources"][2]["repoURL"], "targetRevision": "main", "ref": "values",
+    }
     assert "parameters" not in spec["sources"][0]["helm"]
     updater, error = evaluate(scratch, inputs, [
         "metadata.annotations", "metadata.labels", "spec.destination.name",

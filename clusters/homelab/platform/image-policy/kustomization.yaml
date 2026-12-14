@@ -6,6 +6,7 @@ resources:
   - policy.yaml
   - binding.yaml
   - enforced-namespaces.yaml
+  - harbor-core.yaml
   - image-rewrite.yaml
 configMapGenerator:
   - name: image-rewrite
