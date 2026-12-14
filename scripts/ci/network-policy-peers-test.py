@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Keep source NetworkPolicy peers aligned with the declared routes."""
 
+import copy
 import json
 from pathlib import Path
 import shutil
@@ -43,7 +44,88 @@ def peer(namespace, labels=None, expression=None):
     return result
 
 
+def policy_bot_identity_errors(resources):
+    """Require the Policy Bot identity and its exact ambient ingress grants."""
+    errors = []
+    accounts = [item for item in resources if item.get("kind") == "ServiceAccount"
+                and item.get("metadata", {}).get("name") == "policy-bot"
+                and item.get("metadata", {}).get("namespace") == "automation"]
+    if len(accounts) != 1 or accounts[0].get("automountServiceAccountToken") is not False:
+        errors.append("Policy Bot requires one tokenless policy-bot ServiceAccount")
+
+    deployments = [item for item in resources if item.get("kind") == "Deployment"
+                   and item.get("metadata", {}).get("name") == "policy-bot"]
+    if (len(deployments) != 1
+            or deployments[0].get("spec", {}).get("template", {}).get("spec", {}).get(
+                "serviceAccountName") != "policy-bot"):
+        errors.append("Policy Bot Deployment must use the dedicated policy-bot identity")
+
+    expected_selector = {"matchLabels": {"app.kubernetes.io/name": "policy-bot"}}
+    expected_auth = {
+        "selector": expected_selector,
+        "action": "ALLOW",
+        "rules": [{
+            "from": [{"source": {"principals": [
+                "cluster.local/ns/istio-system/sa/istio-ingressgateway",
+                "cluster.local/ns/traefik/sa/traefik",
+            ]}}],
+            "to": [{"operation": {"ports": ["8080"]}}],
+        }],
+    }
+    authorizations = [item for item in resources if item.get("kind") == "AuthorizationPolicy"
+                      and item.get("metadata", {}).get("namespace") == "automation"]
+    if (len(authorizations) != 1
+            or authorizations[0].get("metadata", {}).get("name") != "policy-bot-allow-required-clients"
+            or authorizations[0].get("spec") != expected_auth):
+        errors.append("Policy Bot ALLOW must admit only the gateway and Traefik on TCP 8080")
+
+    expected_peer_auth = {"selector": expected_selector, "mtls": {"mode": "STRICT"}}
+    peer_auths = [item for item in resources if item.get("kind") == "PeerAuthentication"
+                  and item.get("metadata", {}).get("namespace") == "automation"]
+    if (len(peer_auths) != 1
+            or peer_auths[0].get("metadata", {}).get("name") != "policy-bot-strict-mtls"
+            or peer_auths[0].get("spec") != expected_peer_auth):
+        errors.append("Policy Bot requires one workload-selected STRICT PeerAuthentication")
+    return errors
+
+
 class PeerTests(unittest.TestCase):
+    def test_policy_bot_identity_has_exact_clients_port_and_strict_mtls(self):
+        rendered = subprocess.check_output(
+            ["kubectl", "kustomize", str(APPS / "policy-bot")], text=True)
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = Path(directory) / "policy-bot.yaml"
+            manifest.write_text(rendered)
+            resources = documents(manifest)
+        self.assertEqual(policy_bot_identity_errors(resources), [])
+
+        mutations = []
+        default_identity = copy.deepcopy(resources)
+        next(item for item in default_identity if item.get("kind") == "Deployment"
+             and item.get("metadata", {}).get("name") == "policy-bot")[
+                 "spec"]["template"]["spec"]["serviceAccountName"] = "default"
+        mutations.append(default_identity)
+        token_mounted = copy.deepcopy(resources)
+        next(item for item in token_mounted if item.get("kind") == "ServiceAccount"
+             and item.get("metadata", {}).get("name") == "policy-bot")[
+                 "automountServiceAccountToken"] = True
+        mutations.append(token_mounted)
+        broad_clients = copy.deepcopy(resources)
+        next(item for item in broad_clients if item.get("kind") == "AuthorizationPolicy")[
+            "spec"]["rules"][0].pop("from")
+        mutations.append(broad_clients)
+        broad_port = copy.deepcopy(resources)
+        next(item for item in broad_port if item.get("kind") == "AuthorizationPolicy")[
+            "spec"]["rules"][0].pop("to")
+        mutations.append(broad_port)
+        permissive_mtls = copy.deepcopy(resources)
+        next(item for item in permissive_mtls if item.get("kind") == "PeerAuthentication")[
+            "spec"]["mtls"]["mode"] = "PERMISSIVE"
+        mutations.append(permissive_mtls)
+        for changed in mutations:
+            with self.subTest(resources=changed):
+                self.assertTrue(policy_bot_identity_errors(changed))
+
     def test_homepage_has_exact_mesh_ingress_dns_and_api_egress(self):
         rendered = subprocess.check_output(
             ["kubectl", "kustomize", str(APPS / "homepage")], text=True)

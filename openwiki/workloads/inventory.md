@@ -218,16 +218,20 @@ and all-repository merge behavior.
 
 ## Platform And Support Applications
 
-The [AgentBox Kubernetes pilot](../../docs/agentbox-pilot.md) stages namespaces
-`agentbox-pilot-a`, `agentbox-pilot-b` and `agentbox-storage` with a dedicated
-`agentbox-pilot` AppProject. Its foundation and separate pinned local-path
-provisioner remain manually synced, with automation, pruning and self-healing
-disabled. The developer namespace is the management boundary; admission
-requires `agentbox-kata` and `agentbox-local`. No worker is labeled or runtime
-image consumed. Kata installation, capacity, POSIX/subPath storage, actual CNI
-enforcement, private Harbor publication/reader scope, and native account plus
-connector tests remain activation gates. The companion Kata proposal owns the
-runtime and qualification path; this staged source is not deployed acceptance.
+The [AgentBox Kubernetes pilot](../../docs/agentbox-pilot.md) runs one
+operator-managed container on acer in `agentbox-pilot-a`; `agentbox-pilot-b`
+remains closed. Its dedicated AppProject, manually synced foundation and
+local-path provisioner retain automation, pruning and self-healing disabled.
+The pilot uses Flannel, Multus, Cilium and Istio ambient on its own primary
+attachment. The operator-applied Cilium policy denies ingress and egress across
+the namespace, then grants DNS and dynamic public IPv4 TCP 443 only to
+`agentbox-runtime`. The [inference proxy](../../docs/agentbox-pilot.md#opencode-through-litellm)
+adds one peer for that identity and accepts only LiteLLM chat completions.
+The pilot stays operator-only. The four-node migration
+remains gated on route, workspace and maintenance checks. Pod egress policy
+does not control node-side containerd image pulls. Separate admission requires
+the exact digest-pinned Harbor image, and a project-scoped credential supplies
+its pull access; this does not establish node-level egress restriction.
 
 Fleet Free adds family device management in namespace `fleet`, registered by
 `IaC/homelab/us-west-2/apps/fleet/argocd` from `clusters/homelab/apps/fleet`. It depends on
@@ -407,7 +411,7 @@ checks those source declarations; it does not prove rollout.
 | `deluge`               | `media`            | `clusters/homelab/apps/deluge`                  | `IaC/homelab/us-west-2/apps/deluge/argocd`               | active config on a retained local volume pinned to `zimaboard-0`, with nightly verified NFS archives; shared downloads on QNAP `/media`; SSM-backed WireGuard profile via `deluge-vpn`; guarded recovery for libtorrent session state, the torrent catalog, and already-complete target files; readiness gated by both Gluetun health and the Deluge Web listener on `8112`; direct authenticated RPC for startup, liveness and cached metrics, with 30-minute recovery windows; `127.0.0.1` Web-to-daemon host compatibility for Sonarr; Prometheus health for the Gluetun VPN and Deluge daemon                                                                                                                                                                                                                                                                                 | cert-manager, istio, platform-storage                                                                               |
 | `dispatcharr`          | `media`            | `clusters/homelab/apps/dispatcharr`             | `IaC/homelab/us-west-2/apps/dispatcharr/argocd`          | App Deployment paused at zero replicas for Acer capacity; one PostgreSQL replica and both PVCs retained; Kuma monitors PostgreSQL; restore the app replica and full workload monitor together; modular IPTV/EPG manager with ephemeral Redis; IPTV-org USA daily refresh, 1,451 manual channels, Auto Channel Sync off; Sports profile has 65 channels and placeholder XMLTV; NAS-only NodePort 31991 with app pinned to acer; a4d5dc78 Synced/Healthy October 7 UTC; QNAP exports, access restrictions and CBS Sports Golazo (1168) playback through Plex verified; alternate Golazo (889) returns upstream 403; Jellyfin remains deliberately stopped pending operator choice; actual event guide data and other-feed playback unverified; credentials stay outside git                                                                                                                                                                                                | external-secrets, cert-manager, istio, platform-storage                                                             |
 | `prowlarr`             | `media`            | `clusters/homelab/apps/prowlarr`                | `IaC/homelab/us-west-2/apps/prowlarr/argocd`             | persistent config on `nfs-default`; indexer state in local `media-postgres`; single-tag Postgres config normalization; `/initialize.json` readiness and 30-minute NFS-aware startup and liveness windows                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | cert-manager, istio, media-postgres, platform-storage                                                               |
-| `cleanuparr` | `media` | `clusters/homelab/apps/cleanuparr` | `IaC/homelab/us-west-2/apps/cleanuparr/argocd` | Dry-run Sonarr/Radarr/Deluge queue observation, private Tailscale/Traefik UI, retained local SQLite state and daily NFS backups; no media mounts or automatic deletion | platform-storage, radarr, sonarr, deluge |
+| `cleanuparr` | `media` | `clusters/homelab/apps/cleanuparr` | `IaC/homelab/us-west-2/apps/cleanuparr/argocd` | Dry-run Sonarr/Radarr/Deluge queue observation, private Tailscale/Traefik UI, retained local SQLite state and daily NFS backups at 05:22 Pacific in the shared exclusive-batch group; no media mounts or automatic deletion | platform-storage, radarr, sonarr, deluge |
 | `maintainerr` | `media` | `clusters/homelab/apps/maintainerr` | `IaC/homelab/us-west-2/apps/maintainerr/argocd` | Media review with DO_NOTHING actions; private Tailscale/Traefik access, retained local SQLite state and daily NFS backup. Authorized tailnet ingress principals can administer the app; no separate application login. Plex authentication is completed privately in the UI; no rules are created without library selection. | platform-storage, radarr, sonarr |
 | `bazarr`               | `media`            | `clusters/homelab/apps/bazarr`                  | `IaC/homelab/us-west-2/apps/bazarr/argocd`               | English subtitles for existing and new Sonarr/Radarr items; retained local SQLite/config on `zimaboard-0`, retained NFS backup claim, and shared `/tv` and `/movies` libraries; private Traefik route at `bazarr.stinkyboi.com`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | platform-storage, radarr, sonarr                                                                                    |
 | `radarr`               | `media`            | `clusters/homelab/apps/radarr`                  | `IaC/homelab/us-west-2/apps/radarr/argocd`               | Active config on `radarr-config-qnap` under `active/`, with nightly checked archives on the separate `radarr-config` claim. Local config retained for recovery. Application and log databases use `media-postgres`. Movies and downloads use QNAP `/media`. [Config recovery](../../docs/storage-nfs.md#radarr-and-sonarr-configuration-recovery). | cert-manager, istio, deluge, media-postgres, prowlarr, platform-storage                                             |
@@ -418,9 +422,9 @@ checks those source declarations; it does not prove rollout.
 | `multica`              | `ai`               | `clusters/homelab/apps/multica`                 | `IaC/homelab/us-west-2/apps/multica/argocd`              | Multica `v0.4.29` self-host chart with frontend, backend API/WebSocket server, dedicated pgvector PostgreSQL, generated JWT, database, and private fixed sign-in code secrets; development-mode fixed-code sign-in through private Traefik without email delivery; Postgres and uploads PVCs on `nfs-default`; UI at `https://multica.stinkyboi.com`; persistent OpenCode daemon on acer uses LiteLLM with its dedicated caller key, max one task.                                                                                                                                                                                                                                                                                                                                                                                        | external-secrets, cert-manager, istio, platform-storage                                                             |
 | `openclaw` | `ai` | `clusters/homelab/apps/openclaw` | `IaC/homelab/us-west-2/apps/openclaw/argocd` | Legacy gateway and backup writer stopped by GitOps; node-local SQLite, NAS workspace, snapshots, and four PVC/PV identities retained. Post-shutdown inventory, off-NAS archive publication, and separate multi-root restore verification passed; compatible old-image boot remains pending. No Discord or LiteLLM state moves to Enterprise. | platform-storage, external-secrets (retained recovery only) |
 | `n8n`                  | `automation`       | `clusters/homelab/apps/n8n`                     | `IaC/homelab/us-west-2/apps/n8n/argocd`                  | persistent workflows, credential metadata, users, and execution history in n8n-postgres; instance settings and file-backed runtime data on PVC; SSM key bootstraps fresh PVCs only; a dedicated LiteLLM token supplies an internal OpenAI credential override without serializing it in workflows; path-limited Funnel callbacks use `https://n8n-webhook.tail67beb.ts.net`; preserve existing registrations and keep the unsigned Emergency Bot path blocked pending its [signed replacement](../runbooks/tailnet-ingress.md#pending-n8n-signed-emergency-callback); authenticated self-API calls use the plain-HTTP in-cluster Service and are limited to the n8n workload identity; database-aware readiness and liveness recycle n8n when a PostgreSQL interruption leaves its connection pool stale; restricted runtime uses app UID/GID 1000, init UID/GID 65534, RuntimeDefault seccomp, no escalation or capabilities                                            | external-secrets, cert-manager, istio, platform-storage, n8n-postgres, litellm                                      |
-| `nofx`                 | `nofx`             | `clusters/homelab/apps/nofx`                    | `IaC/homelab/us-west-2/apps/nofx/argocd`                 | trading app at `https://nofx.stinkyboi.com` through private Traefik with NOFX-owned login; backend SQLite data, backtest runs, and logs on the retained `nofx-data` NFS claim; absolute binary runs from `/app/data` so relative writes preserve the read-only image root; private maintained derivative in `builds/nofx` with published, signed OKX US cash-spot images and per-agent ledger ownership (runtime acceptance pending), declared by digest from Harbor with `harbor-pull` references; rollout requires authenticated pulls, fresh Secret readiness, stopped traders, and inactive simulations; allocations require explicit operator amounts; generated JWT, data-encryption, and RSA transport-encryption keys from `/homelab/nofx/*` SSM parameters                                  | external-secrets, harbor, istio, traefik, platform-storage, litellm (after gateway image rollout) |
+| `nofx`                 | `nofx`             | `clusters/homelab/apps/nofx`                    | `IaC/homelab/us-west-2/apps/nofx/argocd`                 | trading app at `https://nofx.stinkyboi.com` through private Traefik with NOFX-owned login; tokenless dedicated frontend identity, strict ambient mTLS, and port-scoped frontend/backend/Uptime Kuma grants; backend SQLite data, backtest runs, and logs on the retained `nofx-data` NFS claim; absolute binary runs from `/app/data` so relative writes preserve the read-only image root; private maintained derivative in `builds/nofx` with published, signed OKX US cash-spot images and per-agent ledger ownership (runtime acceptance pending), declared by digest from Harbor with `harbor-pull` references; rollout requires authenticated pulls, fresh Secret readiness, stopped traders, and inactive simulations; allocations require explicit operator amounts; generated JWT, data-encryption, and RSA transport-encryption keys from `/homelab/nofx/*` SSM parameters                                  | external-secrets, harbor, istio, traefik, platform-storage, litellm (after gateway image rollout) |
 | `renovate` | `automation` | `clusters/homelab/apps/renovate` | `IaC/homelab/us-west-2/apps/renovate/stack.hcl` | Hourly full-dry-run CronJob with retained local cache. [Operate Renovate](../../docs/renovate.md) · [Migration status](../../docs/exec-plans/active/renovate-in-cluster.md) | aws-ssm-parameters, external-secrets, platform-storage, traefik, istio, harbor |
-| `policy-bot`           | `automation`       | `clusters/homelab/apps/policy-bot`              | `IaC/homelab/us-west-2/apps/policy-bot/argocd`           | stateless GitHub App policy evaluator; one replica after SSM placeholders are replaced; keeps the GitHub App webhook at `https://policy-bot-hook.tail67beb.ts.net/api/github/hook` through Funnel. Preserve the existing signing secret and delivery settings. Separately reviewed changes require a fresh naturally occurring [signed delivery](../../docs/networking-tailnet-ingress.md#policy-bot-webhook-callback)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | external-secrets, cert-manager, istio                                                                               |
+| `policy-bot`           | `automation`       | `clusters/homelab/apps/policy-bot`              | `IaC/homelab/us-west-2/apps/policy-bot/argocd`           | stateless GitHub App policy evaluator under a dedicated tokenless ServiceAccount with STRICT ambient mTLS and Istio ingress limited to gateway/Traefik identities on TCP 8080; one replica after SSM placeholders are replaced; keeps the GitHub App webhook at `https://policy-bot-hook.tail67beb.ts.net/api/github/hook` through Funnel. Preserve the existing signing secret and delivery settings. Separately reviewed changes require a fresh naturally occurring [signed delivery](../../docs/networking-tailnet-ingress.md#policy-bot-webhook-callback)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | external-secrets, cert-manager, istio                                                                               |
 
 Merged [PR #1436](https://github.com/Stuhlmuller/homelab/pull/1436) declares a
 protected `prepare-restore` stage for stopped legacy OpenClaw. Its first
@@ -662,7 +666,9 @@ namespaces. The source of truth is `docs/runtime-isolation.md` plus the
   and n8n's own service account for authenticated self-API calls. The retained
   Cloudflare n8n and Policy Bot callbacks use `public-tunnel` and the shared
   Istio gateway. The separately declared Funnel callbacks use Traefik's isolated
-  listener. `n8n-postgres` has a NetworkPolicy that documents n8n-only
+  listener. Policy Bot uses a dedicated tokenless ServiceAccount, STRICT
+  ambient mTLS, and an Istio ALLOW rule for only the gateway and Traefik on TCP
+  8080. `n8n-postgres` has a NetworkPolicy that documents n8n-only
   database access, but the current flannel CNI does not enforce NetworkPolicy
   yet. The namespace is not default-denied because callback traffic and
   database source-identity validation still need live validation after rollout.
@@ -735,7 +741,11 @@ Harbor owns private `homelab` custom images and the public upstream-only
 `mirror` project. Its in-cluster vulnerability collector exports aggregate
 completed-scan critical-CVE counts per project for Grafana; it is read-only,
 uses the existing file-mounted Harbor administrator credential, and emits no
-artifact, digest, or CVE labels. The [Talos mirror rollout](../../docs/harbor-image-mirroring.md)
+artifact, digest, or CVE labels.
+Prometheus also watches collector freshness, the five expected project metric
+sets, persistent unscanned manifests, and Grafana rule-evaluation failures; see
+the [scan observability notes](../operations/harbor-oci.md#scan-observability).
+The [Talos mirror rollout](../../docs/harbor-image-mirroring.md)
 covers Helm/operator-generated workloads and system images; publication must
 precede node cutover or new consumer versions.
 New builds use a local signing Job and the cert-manager-owned
@@ -745,6 +755,10 @@ Its active PostgreSQL, registry blobs and logical backups use
 share the QNAP failure domain. The former `harbor-postgres-local` claim on
 `acer` is retained. See [Harbor Private OCI Registry](../operations/harbor-oci.md)
 for recovery, secret, networking, publication and acceptance boundaries.
+The recurring PostgreSQL backup and scan-backfill jobs use the shared
+exclusive-batch component and require `6gi-plus` nodes; their required
+cross-namespace anti-affinity keeps them on separate hosts from other
+participating batch jobs.
 The staged native Chainguard receipt targets private Python and curl imports;
 it neither publishes them nor moves consumers until protected receipt and
 provenance gates pass.
@@ -902,11 +916,13 @@ Checks run every 60 seconds, reconciliation every 300 seconds and retention is
 30 days. Stable ownership keys preserve IDs/history and leave unowned monitors
 alone. Storage and recovery are documented in
 [the state contract](../architecture/storage-and-state.md#uptime-kuma-state).
+The daily backup runs at 04:42 Pacific on its Acer-local source PVC and uses
+the shared exclusive-batch placement rule; scheduling delay can still miss a
+snapshot, so the documented RPO includes that delay.
 The protected apply lane supplies SSM before registration and checks existing
 External Secrets, cert-manager, Istio, storage, Prometheus and Traefik.
 [Validation](../operations/validation-gates.md#uptime-kuma-validation) separates
 local executable proof from exact-revision live acceptance.
-
 
 ## AdGuard tailnet filtering
 AdGuard requests 512 MiB of memory and can use up to 1 GiB. The request

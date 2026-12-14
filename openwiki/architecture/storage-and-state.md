@@ -75,6 +75,9 @@ The reconciliation Job reads the Arr API keys from the read-only `active`
 subdirectories of their QNAP config claims.
 Verify actual Arr integrations and a verified SQLite snapshot beyond Job exit
 status; a successful Job with empty logs is insufficient.
+The nightly 05:56 backup and PostSync backup share the exclusive-batch
+component. Both stay pinned to `zimaboard-0` because the source config claim is
+node-local; their Pods wait when another enrolled exclusive job uses that host.
 
 The retained [Maintainerr QNAP config claim](../../clusters/homelab/apps/maintainerr/qnap-storage.yaml)
 stages an empty destination while the app and backup jobs keep using the local
@@ -224,6 +227,26 @@ AirVPN key; protect those backups as credential-bearing data.
 
 Kubernetes persistent storage is backed by a QNAP NFS export.
 
+### QNAP latency and capacity incident (2026-12-14)
+
+At 03:13:18 UTC, a Talos node recorded 13 NFS writes averaging 4,246 ms RPC RTT
+with no new retransmissions. Application probes also timed out across three
+nodes. QTS then reported a Pool 1 warning: 88.74 GB unallocated (1.6%), while
+the `homelab` share showed 645.95 GB logical free against 516.04 GB
+oversubscribed and 556.06 GB snapshot reserve. Sampled IO wait reached 58.4%,
+swap was 881.99 MB, and bay 2 peaked at 3,520 ms versus 31–233 ms on other
+bays; SMART remained Good. These observations establish a storage capacity and
+latency incident, not a proven disk fault.
+
+QTS reported the pool warning from 03:15–19 UTC. Hold storage cutovers until
+off-pool backup coverage, physical pool capacity,
+and latency are verified. Do not prune snapshots or shrink volumes
+opportunistically; follow [QNAP's free-space recovery order](https://www.qnap.com/en-us/how-to/faq/article/correct-order-operations-recover-free-space-read-delete-mode)
+with the NAS operator. Use the read-only
+[NFS latency triage](../../docs/storage-nfs.md#read-only-nfs-latency-triage)
+on affected Talos nodes and correlate its host-wide counters with application
+latency. It cannot identify an individual PVC or NAS disk.
+
 ### QNAP PVC canary
 
 The [QNAP PVC canary](../../clusters/homelab/platform/storage/qnap-pvc-canary.yaml)
@@ -355,6 +378,13 @@ name in the `media` namespace. If kubelet reports a missing script ConfigMap,
 the restore container has not started. Check the rendered volume reference
 before diagnosing the backup or QNAP mount.
 
+The [future writer claim](../../clusters/homelab/apps/media-postgres/qnap-writer-nfs41-storage.yaml)
+uses a separate retained NFSv4.1 directory. Both the application and recovery
+overlays leave it unmounted. The active writer stays on `acer` until a fresh
+isolated restore, NAS capacity and durability checks, client and writer fencing,
+data verification and rollback tests pass. Preserve the local volume for
+rollback after the cutover.
+
 Keep the backup claim mounted read-only during rehearsal. Verify startup and
 logical restore as UID/GID 65534 on the isolated NFSv4.1 claim, then measure write and
 checkpoint latency under representative traffic before fencing the active
@@ -420,7 +450,9 @@ Its [bootstrap](../../clusters/homelab/apps/cleanuparr/bootstrap.py) enforces
 dry-run before enabling hourly public stalled-download observation. It mounts
 no media directories and leaves download/orphan cleanup disabled. Initial and
 daily backups use SQLite online snapshots, preserve account and data-protection
-files, and retain 14 days of archives on NFS. This is source intent; the
+files, and retain 14 days of archives on NFS. The initial PostSync and 05:22
+Pacific daily jobs join the shared exclusive-batch component; the daily slot
+starts seven minutes after Bazarr's 30-minute 04:45 backup window. This is source intent; the
 [runbook](../../clusters/homelab/apps/cleanuparr/README.md) defines live acceptance
 and recovery. A shared media mount/hardlink migration remains separate work.
 
@@ -987,6 +1019,30 @@ identity and worker-only placement. The original local claim on Acer is
 retained for recovery. Registry blobs and logical backups use separate
 retained NFS claims. These claims share the QNAP failure domain.
 
+The recurring logical-backup and scan-backfill CronJobs select nodes labeled
+`homelab.stuhlmuller.dev/batch-memory=6gi-plus` and use the shared
+[exclusive-batch component](../../clusters/homelab/components/exclusive-batch/kustomization.yaml).
+Their Pods cannot share a hostname with another participating batch job, even
+across namespaces. This narrows scheduling to eligible nodes and can leave a
+job pending during node loss or when all eligible nodes run exclusive work.
+Check node eligibility and each CronJob's last successful run after scheduling
+or node-maintenance changes; preserve the existing backup deadline and report
+missed runs rather than weakening the placement guards. After reconciliation,
+check eligible nodes and both rendered templates:
+
+```sh
+kubectl get nodes -l homelab.stuhlmuller.dev/batch-memory=6gi-plus -o wide
+kubectl get cronjobs -n harbor harbor-postgres-backup harbor-scan-backfill -o yaml
+```
+
+After their next schedules, verify completed Jobs and Pod nodes:
+
+```sh
+kubectl get jobs,pods -n harbor -l homelab.stuhlmuller.dev/batch=exclusive -o wide
+```
+
+A pending or failed job needs investigation before the next run.
+
 Before switching an existing installation, fence registry writers and drain
 their jobs. Verify a fresh logical backup, stop the source writer cleanly,
 and checksum the physical copy before publishing it to the destination claim.
@@ -1087,8 +1143,15 @@ boundary; the hostPath capacity is not an enforced quota. NFS is only the
 uses SQLite's online backup through a read-only source mount, integrity checks,
 a bounded local scratch volume and atomic checksummed archive/manifest bundles.
 It excludes mounted secrets and rejects unsafe paths/symlinks. The initial Job
-waits for catalog coverage and nonempty history; the CronJob runs at 04:20
-`America/Los_Angeles`, forbids overlap and retains 14 successful bundles.
+waits for catalog coverage and nonempty history; the CronJob runs at 04:42
+`America/Los_Angeles`, forbids overlap and retains 14 successful bundles. It
+joins the shared exclusive-batch placement rule while retaining the `acer`
+selector required by its local source PVC. The 04:42 start follows Renovate's
+04:00 Pacific hourly run and its 40-minute hard deadline, with two minutes of
+nominal separation; it also leaves 18 minutes before the next hourly run. A
+controller outage or scheduling delay can still make a daily snapshot miss its
+15-minute Job deadline or contend with a later run. The backup remains a
+24-hour nominal RPO plus scheduling delay, not a guaranteed completion time.
 
 Restore verification reads an unchanged archive into emptyDir and records
 original identity/history evidence. Before native startup it transactionally

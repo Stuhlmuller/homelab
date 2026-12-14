@@ -381,7 +381,10 @@ before adding the label. Recheck the live policy and capacity before activation.
 
 Before enabling the CronJob, the protected Terragrunt Apply runs the
 live-capacity check against fresh node, Pod, lease, Job and kubelet evidence. The check includes the rendered job
-that activation will schedule. It rejects unsettled placements, stale
+that activation will schedule. Its 256 MiB Pod requires an eligible
+`homelab.stuhlmuller.dev/batch-memory=6gi-plus` node. Only those hosts
+reserve the Job budget. The small worker still needs capacity for an
+incoming portable Pod. The check rejects unsettled placements, stale
 metrics and insufficient destination headroom. Rolling back the override to
 suspended requires no capacity check. After activation, verify two scheduled
 cycles without profile errors. Zero evictions is expected when no nodes have
@@ -625,6 +628,10 @@ Verify public callback admin and root denial off mesh. Require fresh signed
 delivery for the affected enabled GitHub callbacks under their
 [acceptance gates](../../docs/networking-tailnet-ingress.md#policy-bot-webhook-callback),
 including the separate activation gate for n8n's signed replacement.
+The network peer gate also checks Policy Bot's dedicated tokenless identity,
+exact gateway/Traefik principal grants on TCP 8080, strict mTLS, and negative
+cases for default identity, widened source/port, and permissive mTLS. A local
+render pass does not replace the fresh signed-delivery rollout gate.
 
 Verify affected protected CI workflows through the [Tailscale Kubernetes API
 proxy](../../docs/ci-cd.md#kubernetes-ci-access). Check scoped OIDC identity,
@@ -697,6 +704,13 @@ TCP/UDP port 53 peers to select only `kube-system` Pods labeled
 CoreDNS Deployment Pod selector contain exactly that label. These source checks
 do not qualify DNS traffic on the isolated enforcement canary.
 
+The [Cilium migration trial](../../scripts/ci/cilium-migration-check.py)
+tests ambient traffic across Flannel and Cilium in disposable Kind, then
+repeats the checks after worker rollback. Require the Multus attachment,
+positive probes, and destination ztunnel rejections for plaintext and an
+unlisted identity. The [cutover runbook](../../clusters/homelab/platform/cilium/README.md)
+covers live route, capacity and secondary network checks.
+
 The read-only [NetworkPolicy inventory](../../scripts/network-policy-inventory.py)
 compares normalized ingress and egress rules with rendered source and hashes
 both directions for private review. `--fail-on-findings` flags live-only,
@@ -749,9 +763,13 @@ approve a worker rollout.
 The `image-policy` job in the same workflow runs a disposable Kind admission
 check. It verifies that the shipped `Warn, Audit` binding admits public images
 with warnings across regular, init, and ephemeral containers, then separately
-tests an isolated temporary `Deny` binding. The temporary binding is fixture
-only. Live audit inventory and authenticated Harbor/node-pull proof remain
-required before a reviewed production `Deny` change.
+tests the checked-in `Deny, Audit` binding for `home-assistant`, `immich`,
+`nofx`, and `sure`. That scoped test covers Pod create, init containers, updates,
+and ephemeral containers, plus a non-Pod resource in every selected namespace
+and an unselected namespace.
+It finally tests an isolated temporary full-cluster `Deny` binding; that binding
+is fixture only. Live audit inventory and authenticated Harbor/node-pull proof
+remain required before expanding production enforcement.
 
 The earlier ingress cutover utilities have focused static tests for DNS ownership,
 Mac credential/profile preservation, bounded same-profile reconnect and carrier
@@ -1623,6 +1641,15 @@ Do not mutate live cluster, Talos, cloud, Argo CD, or secret-manager state until
 the relevant validation has passed or the unavailable validation is recorded
 with the risk. Desired state must be represented in the repo before applying it.
 
+For suspected QNAP stalls, run the
+[read-only NFS latency triage](../../docs/storage-nfs.md#read-only-nfs-latency-triage)
+on each affected Talos node and correlate its version-separated RPC RTT,
+execute, retransmission, and timeout counters with application and NAS evidence.
+It deduplicates bind mounts by device ID and cannot attribute latency to a PVC
+or physical disk. Its synthetic parser and reset/mount-change cases run through
+`python3 -I scripts/ci/nfs-latency-test.py`; those tests do not establish live
+storage health.
+
 ## Source Files
 
 - `docs/validation-runbook.md`
@@ -2028,7 +2055,9 @@ The static gate also renders the NOFX workload and runs
 against the effective working directory and most-specific mount, preserving
 the existing SQLite path and claim while requiring an absolute executable and
 read-only image root. A running health endpoint does not test these writes;
-live acceptance additionally requires a short simulated Backtest Lab run.
+it also rejects a default frontend identity, broad Istio ports, missing strict
+mTLS, or lost Uptime Kuma grants. A running health endpoint does not test these
+writes; live acceptance additionally requires a short simulated Backtest Lab run.
 
 Changes under `builds/nofx` also require `bash builds/nofx/test.sh` and
 `bash builds/nofx/build.sh` on a Linux Docker host. The tests exercise the actual
@@ -2214,6 +2243,13 @@ readback. The [capacity receipt](../../docs/evidence/acer-cordium-capacity-2026-
 is a projection, not rollout acceptance.
 
 ## Harbor OCI rollout
+
+The Harbor scan-health rules are rendered with the Prometheus app and use real
+PromQL in the offline suite. Run
+`python3 -I scripts/ci/harbor-scan-health-check.py` inside `nix develop` to
+verify collector staleness, missing project metrics, delayed scans, Grafana
+evaluation-failure persistence and recovery. The check includes positive,
+transient and negative cases and leaves Grafana's CVE rule unchanged.
 
 The core compatibility candidate adds `scripts/ci/harbor-core-source-test.py`
 to offline fixtures. It checks verified source preparation, patch validation,
@@ -2516,6 +2552,7 @@ Renovate/Harbor ownership policy. The
 cover digest preservation, conflicts, temporary handoff, and permanent removal.
 See the [operator guide](../../docs/argocd-image-updater.md) for enrollment and
 live workload acceptance.
+
 ## Uptime Kuma validation
 
 Run from repository root in the pinned Nix environment (it supplies `promtool`):
@@ -2536,6 +2573,9 @@ compares the controller monitor with the rendered Deployment. Prometheus
 evaluation tests the 15-second source boundary at ages 30 and 31 seconds.
 Native adapter tests cover ownership, duplicate preflight, uncertain adds,
 settings retention and serialized repeatability.
+The backup test also renders the app overlay to verify the active CronJob's
+exclusive-batch affinity, preserved Acer source PVC and deadlines, and that the
+one-shot initial backup and staged restore Job remain outside the component.
 
 Source discovery combines Terragrunt app stacks with the
 [checker's explicit owning-source registry](../../scripts/ci/uptime-kuma-check.py)
@@ -2626,6 +2666,14 @@ intermittently failed Kubernetes OpenAPI discovery through the CI API proxy
 (connection resets and deadlines across different units). This reduces discovery
 pressure while preserving every selected unit, plan policy, and failure status.
 AzureAD planning retains its separate concurrency limit.
+
+### AgentBox inference
+
+Run `python3 -I scripts/ci/agentbox-foundation-test.py` in the development
+shell and the gateway tests in the validation workflow. The
+[live check](../../docs/agentbox-pilot.md#opencode-through-litellm)
+requires a real client generation, matching Langfuse attribution and denied
+private traffic. The proxy must reject non-chat requests.
 
 ### AgentBox Kata pilot
 

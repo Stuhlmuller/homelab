@@ -141,6 +141,7 @@ spec:
         app.kubernetes.io/component: frontend
         app.kubernetes.io/part-of: homelab-ai
     spec:
+      serviceAccountName: nofx-frontend
       automountServiceAccountToken: false
       imagePullSecrets:
         - name: harbor-pull

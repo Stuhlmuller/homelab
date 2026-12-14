@@ -10,14 +10,31 @@ AgentBox overlay last. The [operator runbook](../../../../docs/agentbox-pilot.md
 owns attachment, admission and verification. Keep the primary network
 and policy outside automatic sync.
 
-The manual operator applies [runtime policy](agentbox-isolation.yaml), which
-retains DNS and public TLS egress for the staged `agentbox-runtime` identity.
-The disposable trial separately applies
-[identity-policy fixture](agentbox-policy-trial.yaml) in a second namespace:
-namespace-wide ingress/egress default deny and cluster DNS on UDP/TCP 53 only
-for `agentbox-client`. It proves denied DNS for the default ServiceAccount
-without changing the operator's policy. Neither fixture is part of automatic
-Argo sync; the runtime policy is applied only through the operator runbook.
+The manual operator applies [runtime policy](agentbox-isolation.yaml) as two
+policies: namespace-wide ingress/egress default deny, and DNS plus public IPv4
+TCP 443 only for the `agentbox-runtime` service account. The public TLS grant
+supports native login, provider APIs, public connectors, HTTPS Git, and
+arbitrary public sites whose destinations change. It is not an FQDN allowlist;
+private, loopback, link-local, carrier-grade NAT, benchmark and reserved IPv4
+ranges remain excluded. IPv6, SSH Git and private connectors are not allowed.
+
+Pod policy does not control containerd image downloads, which use the node
+network before a Pod endpoint exists. The pilot uses a project-scoped Harbor
+pull credential and a digest-pinned image. Its separate admission policy
+requires that exact Harbor image, so it currently denies direct-registry image
+references. Keep that admission check enabled; Cilium egress policy does not
+provide the image-source guarantee.
+
+The disposable trial applies
+[identity-policy fixture](agentbox-policy-trial.yaml) in a second namespace.
+It retains namespace-wide default deny, proves DNS-only access for
+`agentbox-client`, public DNS and certificate-verified HTTPS for
+`agentbox-runtime`, and denial of public TLS for both the default and
+DNS-only identities. It checks ingress denial for each identity and Cilium
+policy-drop counters. Before creating Kind, the trial requires its default-deny
+and runtime CNP specs to match the operator source. Neither fixture is part of
+automatic Argo sync; the runtime policy is applied only through the operator
+runbook.
 
 Multus can regenerate `00-multus.conf` ahead of the Istio chain. The
 [pilot delegate](agentbox-primary.yaml) runs Istio directly after Cilium,
@@ -164,10 +181,13 @@ both installers restart.
 ## Rollout checkpoints
 
 1. Run the disposable [Cilium coexistence trial](../../../../scripts/ci/cilium-migration-check.py)
-   for Flannel, thick Multus, and Cilium. It verifies cross-overlay Pod and
+   for Flannel, thick Multus, Istio ambient and Cilium. It verifies cross-overlay Pod and
    Service connectivity, DNS, and the interface and IP of a synthetic Multus
-   secondary attachment. It repeats the attachment and connectivity checks
-   after restoring Flannel as the primary network.
+   secondary attachment. On the migrated worker and again after rollback,
+   a fresh ambient Pod must accept all three clients before policy. Require
+   inbound ztunnel policy rejections for plaintext under strict mTLS and
+   for an unlisted identity under the workload allowlist. Verify the allowed
+   identity and reverse DNS-backed Service path still work.
 2. Publish and admit the exact chart images through the Harbor image pipeline.
    Register the suspended Application through GitOps, then implement the protected
    node-by-node cutover and rollback. Include eviction feasibility and retain
@@ -180,8 +200,8 @@ both installers restart.
    cluster, qualify Multus primary delegation, Istio ambient enrollment, and
    any approved secondary attachments in a trial that reflects production.
    Rehearse rollback and verify Pod, Service, and DNS connectivity on the
-   restored network. The disposable coexistence trial covers the Flannel and
-   Multus portion of this qualification.
+   restored network. The disposable trial uses a bridge fixture. Verify the
+   real secondary interfaces and Talos host CNI state separately.
 
 3. Inventory effective egress and install explicit workload grants for DNS,
    API access, internal peers and approved external destinations. Verify

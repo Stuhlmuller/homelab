@@ -623,6 +623,9 @@ gate remains disabled; these permissions are source intent, not live access.
   the encrypted native credential. Rotate it through LiteLLM's UI or API and
   preserve the [database and matching secrets](../../docs/secrets-aws-ssm.md#litellm-native-key-and-provider-recovery)
   for recovery. See [AI observability](ai-observability.md) for attribution.
+- The [AgentBox operator key](../../docs/agentbox-pilot.md#opencode-through-litellm)
+  is a revocable LiteLLM virtual key for free chat. The client file lives
+  in the pilot account's private home. Revoke the key before claim reuse.
 - LiteLLM's Bedrock IAM identity can invoke only the declared US profiles
   and Oregon's DeepSeek V3.2 foundation model.
   The operator Terragrunt unit writes its AWS credentials to
@@ -690,7 +693,9 @@ gate remains disabled; these permissions are source intent, not live access.
   `https://policy-bot-hook.tail67beb.ts.net/api/github/hook` through the guarded
   callback helper after Funnel routing and negative-path preflights pass;
   require a fresh signed delivery before retiring the legacy route. Keep the webhook secret in
-  `/homelab/policy-bot/github-app/webhook-secret`.
+  `/homelab/policy-bot/github-app/webhook-secret`. The workload uses a
+  dedicated tokenless ServiceAccount, STRICT ambient mTLS, and allows only the
+  Istio ingress gateway and Traefik identities on TCP 8080.
 
 ## Source Files
 
@@ -713,7 +718,11 @@ NOFX serves its existing HTTPS host through private Traefik and owns its own
 sign-in. The [former native reconciliation runbook](../../docs/octelium-nofx-reconciliation.md)
 records the old `nofx.default` Octelium policy change. Use the
 [current application route](../../clusters/homelab/apps/traefik/route-config/routes.yaml)
-and GitOps for routine reconciliation.
+and GitOps for routine reconciliation. The backend retains the tokenless `nofx`
+ServiceAccount; the frontend uses a separate tokenless `nofx-frontend` identity.
+Strict ambient mTLS covers both workloads. Istio allows only the frontend
+identity to backend port 8080, ingressgateway/Traefik to frontend port 80, and
+Uptime Kuma to those same respective ports.
 
 ## Fleet Free identity boundaries
 

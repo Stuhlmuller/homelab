@@ -44,6 +44,9 @@ ECR_REGISTRY = "716182248480.dkr.ecr.us-west-2.amazonaws.com"
 ECR_DOCKER_CONFIG = ('{"auths":{"' + ECR_REGISTRY + '":{"auth":"'
                      '{{ printf "%s:%s" .username .password | b64enc }}"}}}')
 HARBOR_PULL_PARAMETER = "/homelab/harbor/robot-pull-password"
+EXCLUSIVE_BATCH_LABEL = "homelab.stuhlmuller.dev/batch"
+BATCH_MEMORY_LABEL = "homelab.stuhlmuller.dev/batch-memory"
+HARBOR_BATCH_CRONJOBS = {"harbor-postgres-backup", "harbor-scan-backfill"}
 HARBOR_PULL_TEMPLATE = (
     '{"auths":{"harbor.stinkyboi.com":{"username":"robot$homelab+pull",'
     '"password":{{ .password | toJson }},"auth":"'
@@ -187,6 +190,36 @@ def postgres_storage_errors(resources):
     if any(security.get(field) != 65534 for field in ("runAsUser", "runAsGroup", "fsGroup")):
         return ["Harbor PostgreSQL must use the QNAP guest UID and GID"]
     return []
+
+
+def batch_placement_errors(resources):
+    expected_rule = {
+        "topologyKey": "kubernetes.io/hostname",
+        "namespaceSelector": {},
+        "labelSelector": {"matchLabels": {EXCLUSIVE_BATCH_LABEL: "exclusive"}},
+    }
+    expected_affinity = {"podAntiAffinity": {
+        "requiredDuringSchedulingIgnoredDuringExecution": [expected_rule],
+    }}
+    errors = []
+    for name in sorted(HARBOR_BATCH_CRONJOBS):
+        key = ("CronJob", NAMESPACE, name)
+        matches = [resource for resource in resources if identity(resource) == key]
+        if len(matches) != 1:
+            errors.append(f"Harbor requires exactly one {label(key)}")
+            continue
+        cronjob = matches[0]
+        if cronjob.get("metadata", {}).get("labels", {}).get(EXCLUSIVE_BATCH_LABEL) != "exclusive":
+            errors.append(f"{label(key)} must join the shared exclusive batch")
+        pod = pod_spec(cronjob)
+        if pod.get("nodeSelector") != {BATCH_MEMORY_LABEL: "6gi-plus"}:
+            errors.append(f"{label(key)} must target 6gi-plus batch-memory nodes")
+        template = cronjob.get("spec", {}).get("jobTemplate", {}).get("spec", {}).get("template", {})
+        if template.get("metadata", {}).get("labels", {}).get(EXCLUSIVE_BATCH_LABEL) != "exclusive":
+            errors.append(f"{label(key)} Pod template must carry the shared exclusive batch label")
+        if pod.get("affinity") != expected_affinity:
+            errors.append(f"{label(key)} must use the shared cross-namespace hostname anti-affinity")
+    return errors
 
 
 def maintenance_fence_errors(resources):
@@ -510,6 +543,7 @@ def main():
     resources = json.loads(source)
     errors = validate(resources)
     errors.extend(postgres_storage_errors(resources))
+    errors.extend(batch_placement_errors(resources))
     errors.extend(harbor_pull_secret_errors(resources))
     errors.extend(bootstrap_auth_errors(resources))
     errors.extend(proxy_pull_errors(resources))

@@ -76,6 +76,15 @@ candidates unverified; do not change reservations from an instantaneous sample.
 
 ## Caller inventory
 
+### AgentBox operator pilot
+
+[OpenCode](../../clusters/homelab/apps/agentbox-foundation/acer/opencode.json)
+uses only `litellm/openrouter/free` through the dedicated chat proxy.
+The [gateway hook](../../projects/litellm-gateway/app_identity.py)
+requires the native key alias and user ID to match `agentbox`. There is no
+startup key import for this caller. Confirm a real streaming generation
+using the [operator procedure](../../docs/agentbox-pilot.md#opencode-through-litellm).
+
 ### Native key ownership and October 2026 rollout
 
 LiteLLM uses dedicated PostgreSQL for native caller authorization and encrypted
