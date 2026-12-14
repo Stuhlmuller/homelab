@@ -381,7 +381,10 @@ before adding the label. Recheck the live policy and capacity before activation.
 
 Before enabling the CronJob, the protected Terragrunt Apply runs the
 live-capacity check against fresh node, Pod, lease, Job and kubelet evidence. The check includes the rendered job
-that activation will schedule. It rejects unsettled placements, stale
+that activation will schedule. Its 256 MiB Pod requires an eligible
+`homelab.stuhlmuller.dev/batch-memory=6gi-plus` node. Only those hosts
+reserve the Job budget. The small worker still needs capacity for an
+incoming portable Pod. The check rejects unsettled placements, stale
 metrics and insufficient destination headroom. Rolling back the override to
 suspended requires no capacity check. After activation, verify two scheduled
 cycles without profile errors. Zero evictions is expected when no nodes have

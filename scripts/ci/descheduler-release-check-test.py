@@ -409,6 +409,32 @@ class Activation(unittest.TestCase):
         data[5]["zimaboard-0"]["node"]["memory"]["availableBytes"] = 512 * MIB
         self.check(data)
 
+    def test_runner_placement_keeps_small_node_in_destination_budget(self):
+        data = cron_fixture()
+        cron = data[3][0]
+        cron["kind"] = "CronJob"
+        cron["metadata"].update(namespace="kube-system", name="descheduler")
+        cron["spec"].update(schedule="*/30 * * * *", startingDeadlineSeconds=120)
+        runner = cron["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+        for selector in ({}, {"kubernetes.io/hostname": "acer"}):
+            runner["nodeSelector"] = selector
+            with self.assertRaisesRegex(ValueError, "unexpected_descheduler_placement"):
+                release.check_cron([cron], False)
+        runner["nodeSelector"] = {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"}
+        release.check_cron([cron], False)
+        with self.assertRaisesRegex(ValueError, "no_eligible_descheduler_host"):
+            self.check(data)
+        for node in data[0]:
+            if node["metadata"]["name"] != "zimaboard-2":
+                node["metadata"]["labels"].update(runner["nodeSelector"])
+        # Only the incoming 256 MiB portable Pod needs room on the small node.
+        small = data[5]["zimaboard-2"]["node"]["memory"]
+        small["availableBytes"] = 256 * MIB
+        self.check(data)
+        small["availableBytes"] -= 1
+        with self.assertRaisesRegex(ValueError, "insufficient_physical_headroom"):
+            self.check(data)
+
     def test_cron_limits_overlap_and_unclassified_jobs(self):
         for change in (
             lambda d: d[3][0]["spec"].update(concurrencyPolicy="Allow"),
