@@ -449,6 +449,13 @@ the supervisor, provisioner, Cilium agent and operator. Traffic tests still
 verify isolation separately. Track live acceptance in
 [#2451](https://github.com/Stuhlmuller/homelab/issues/2451).
 
+The [inference endpoint](../../clusters/homelab/apps/agentbox-foundation/acer/inference.yaml)
+is a second AgentBox-specific Cilium endpoint on acer, in `ai`. Cilium
+groups the Flannel LiteLLM Pod with unmanaged workloads. Only the trusted
+proxy can reach that group on the ambient transport. Its fixed upstream
+and path limit the pilot to chat completions. Istio checks the service
+account and port at each hop.
+
 The [acer StatefulSet](../../clusters/homelab/apps/agentbox-foundation/acer/box.yaml)
 enables DNS capture only for its own Pod. In the live pilot, ztunnel sent
 TCP DNS to a CoreDNS Pod while UDP DNS succeeded via the Service. Check

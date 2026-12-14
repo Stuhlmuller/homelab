@@ -63,7 +63,7 @@ kubectl apply --server-side -f "$pilot/runtime.yaml"
 kubectl apply --server-side -f "$pilot/box.yaml"
 ```
 
-4. Require exactly one managed endpoint. Match its owner UID, IP and Ready
+4. Require exactly one managed endpoint in `agentbox-pilot-a`. Match its owner UID, IP and Ready
    state to the initializing Pod. Require ambient redirection, a ztunnel
    registration for that UID, and both directions of Cilium enforcement.
    Resolve a cluster name over both UDP and TCP from the initializer, then
@@ -115,6 +115,61 @@ removal and retain the PVC. Withdraw the operator RuntimeClass and pilot
 attachment before removing policy. Keep unrelated networks intact. Do not
 remove shared CRDs, restart other workloads or modify node CNI files. Check
 normal traffic again before any further change.
+
+### OpenCode through LiteLLM
+
+Run OpenCode from the pilot shell. Prompts and responses go to OpenRouter
+and the homelab Langfuse project. Keep private data out of prompts.
+
+```sh
+kubectl -n agentbox-pilot-a exec -it abx-acer-653a2b45-0 -c agent -- bash
+opencode models
+opencode run --pure --title "Pilot check" "Reply with exactly PILOT_OK. Do not use tools."
+```
+
+The only model should be `litellm/openrouter/free`. The selected free model
+can vary. Check for a Langfuse generation with caller `agentbox`, matching
+input and output and token usage. Repeat the isolation checks above.
+Direct access to LiteLLM, the API and unrelated Pods must remain blocked.
+
+#### Operator setup and recovery
+
+1. Verify two-Pod capacity before rolling LiteLLM. If necessary, pause only
+   the pilot and retain both claims. Wait for the reviewed gateway revision.
+   Apply the network owner and primary attachment above, then the
+   [inference endpoint](../clusters/homelab/apps/agentbox-foundation/acer/inference.yaml).
+   These are operator resources. Recreate only the proxy after a proxy
+   ConfigMap change.
+
+```sh
+kubectl apply --server-side --dry-run=server -f "$pilot/inference.yaml"
+kubectl apply --server-side -f "$pilot/inference.yaml"
+kubectl -n ai rollout status deployment/agentbox-inference
+kubectl -n ai get cep -l app.kubernetes.io/name=agentbox-inference
+```
+
+2. Check Cilium manages the box and its dedicated proxy. Only the proxy
+   identity receives the pilot's extra TCP 15008 grant. Istio requires
+   the pilot principal over mTLS on port 4000. Nginx accepts only POST to
+   the fixed LiteLLM chat path. Confirm a management path returns 404
+   and unauthenticated chat fails.
+3. Issue one native LiteLLM virtual key with user ID and alias `agentbox`,
+   models `["openrouter/free"]` and allowed routes
+   `["/v1/chat/completions"]` through the authenticated operator interface.
+   Send only the virtual key by private standard input to
+   `/home/vscode/.config/opencode/agentbox-key` in the container, mode
+   0600, directory mode 0700. Never pass keys as arguments. Processes
+   running as the pilot user can read this limited key.
+4. Install OpenCode under the non-root user's home. The pilot uses
+   `opencode-ai@1.19.6`. Install the [settings](../clusters/homelab/apps/agentbox-foundation/acer/opencode.json)
+   as `/home/vscode/.config/opencode/opencode.json` and verify the model
+   list and live request above. Keep sharing and fallback providers disabled.
+
+For rollback, block the key in LiteLLM and verify rejection. Revoke before
+claim reuse. Delete the pilot's `agentbox-inference` Cilium grant before
+withdrawing the proxy. Remove its Deployment before its policies and Service.
+Restore the previous network owner, attachment and gateway policy through
+reviewed changes. Retain the workspace and existing pilot isolation.
 
 ## Earlier developer pilot design
 

@@ -746,6 +746,17 @@ async def check():
         operator_alias = UserAPIKeyAuth(key_alias="operator")
         await denied(identity.attribution.async_pre_call_hook(
             operator_alias, None, {"model": "bedrock/nova-lite"}, "acompletion"), 403)
+        pilot = UserAPIKeyAuth(key_alias="agentbox", user_id="agentbox")
+        for user, model, method in (
+            (UserAPIKeyAuth(key_alias="agentbox", user_id="other"), "openrouter/free", "acompletion"),
+            (pilot, "bedrock/nova-lite", "acompletion"),
+            (pilot, "openrouter/free", "aresponses"),
+        ):
+            await denied(identity.attribution.async_pre_call_hook(
+                user, None, {"model": model}, method), 403)
+        chat = await identity.attribution.async_pre_call_hook(
+            pilot, None, {"model": "openrouter/free", "metadata": {"trace_user_id": "other"}}, "acompletion")
+        assert chat["metadata"]["trace_user_id"] == "agentbox" and chat["api_key"] == trusted_provider
         for app in identity.APPS:
             token = (fixture_key_directory / app).read_text()
             user = UserAPIKeyAuth(api_key=sha256(token.encode()).hexdigest(), key_alias=app, user_id=app)

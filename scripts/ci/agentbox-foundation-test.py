@@ -54,6 +54,51 @@ class FoundationContract(unittest.TestCase):
                             "limit = 0", 'project = "agentbox-pilot"'):
             self.assertIn(declaration, stack)
 
+    def test_inference_is_a_single_authenticated_chat_route(self):
+        manifests = documents((FOUNDATION / "acer/inference.yaml").read_text())
+        specs = {(m["metadata"]["namespace"], m["kind"]): m.get("spec", {}) for m in manifests}
+        self.assertEqual(len(specs), len(manifests))
+        cnp = "CiliumNetworkPolicy"
+        grant = specs[PILOTS[0], cnp]
+        account = "io.cilium.k8s.policy.serviceaccount"
+        self.assertEqual(grant["endpointSelector"]["matchLabels"][account], "agentbox-runtime")
+        peer = "agentbox-inference"
+        tunnel = [{"ports": [{"port": "15008", "protocol": "TCP"}]}]
+        self.assertEqual(grant["egress"], [{
+            "toEndpoints": [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": "ai",
+                                              account: peer, "app.kubernetes.io/name": peer}}],
+            "toPorts": tunnel,
+        }])
+        self.assertNotIn("ingress", grant)
+        proxy = specs["ai", cnp]
+        self.assertEqual(proxy["ingress"], [{
+            "fromEndpoints": [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": PILOTS[0],
+                                                account: "agentbox-runtime"}}],
+            "toPorts": tunnel,
+        }])
+        self.assertEqual(proxy["egress"][1:], [{"toEntities": ["unmanaged"], "toPorts": tunnel}])
+        self.assertEqual(specs["ai", "PeerAuthentication"]["mtls"]["mode"], "STRICT")
+        self.assertEqual(specs["ai", "AuthorizationPolicy"]["rules"], [{
+            "from": [{"source": {"principals": ["cluster.local/ns/agentbox-pilot-a/sa/agentbox-runtime"]}}],
+            "to": [{"operation": {"ports": ["4000"]}}],
+        }])
+        pod = specs["ai", "Deployment"]["template"]["spec"]
+        self.assertEqual(pod["serviceAccountName"], peer)
+        self.assertFalse(pod["automountServiceAccountToken"])
+        conf = next(m["data"]["nginx.conf"] for m in manifests if m["kind"] == "ConfigMap")
+        self.assertEqual(conf.count("proxy_pass "), 1)
+        self.assertIn("proxy_pass http://litellm.ai.svc.cluster.local:4000/v1/chat/completions;", conf)
+        self.assertIn("proxy_pass_request_headers off;", conf)
+        self.assertIn("if ($request_method != POST)", conf)
+        self.assertIn("if ($request_uri != /v1/chat/completions)", conf)
+        client = json.loads((FOUNDATION / "acer/opencode.json").read_text())
+        self.assertEqual(client["enabled_providers"], ["litellm"])
+        self.assertEqual(client["model"], "litellm/openrouter/free")
+        self.assertEqual(client["small_model"], client["model"])
+        opts = client["provider"]["litellm"]["options"]
+        self.assertEqual(opts["baseURL"], "http://agentbox-inference.ai.svc.cluster.local:4000/v1")
+        self.assertEqual(opts["apiKey"], "{file:~/.config/opencode/agentbox-key}")
+
     def test_acer_pilot_is_separate_and_fails_closed(self):
         objects = documents((FOUNDATION / "acer/box.yaml").read_text())
         self.assertEqual([o["kind"] for o in objects], ["PersistentVolumeClaim", "Service", "StatefulSet"])

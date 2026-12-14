@@ -50,8 +50,9 @@ uses Kubernetes native admission to report public references in regular, init,
 and ephemeral containers. Its cluster-wide `Warn, Audit` binding has no system
 or namespace exceptions, so it observes future Pod writes rather than existing
 Pods. A separate `Deny, Audit` binding currently covers `nofx`, `sure`, and the
-single-app `home-assistant` namespace. Use the separate static and live inventory
-for existing references. Expand enforcement only after catalog publication,
+`home-assistant` and `immich` namespaces. Their current and retained Pod
+templates use Harbor images. Use the separate static and live inventory for
+existing references. Expand enforcement only after catalog publication,
 private node-pull acceptance, and clean inventories. Admission does not replace
 Istio egress controls or node-level Harbor routing.
 
