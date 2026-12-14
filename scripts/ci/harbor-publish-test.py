@@ -365,11 +365,13 @@ class HarborPublicationGates(unittest.TestCase):
                         "status": {"containerStatuses": [{"name": "public-key", "state": {"terminated": {
                             "exitCode": 0, "message": "test public key\\n"}}}]}}]}))
                 elif "port-forward" in args:
-                    # Cleanup can interrupt startup; never expose a partial PID file.
+                    # Mock curl treats the atomic rename as readiness. A rejected
+                    # main check can stop the forward immediately after that.
+                    # Close the launch record before publishing the ready PID.
                     (root / "forward-pid.tmp").write_text(str(os.getpid()))
-                    (root / "forward-pid.tmp").replace(root / "forward-pid")
                     with (root / "forward-pids").open("a") as recorded:
                         recorded.write(str(os.getpid()) + "\\n")
+                    (root / "forward-pid.tmp").replace(root / "forward-pid")
                     if FIXTURE["failure"] == "forward":
                         print("x" * 70000 + "private port-forward fixture", file=sys.stderr)
                         raise SystemExit(13)
