@@ -10,7 +10,6 @@ resources:
 - backup-cronjob.yaml
 - backup-job.yaml
 - networkpolicy.yaml
-- reconcile-job.yaml
 configMapGenerator:
 - name: maintainerr-bootstrap
   files:
