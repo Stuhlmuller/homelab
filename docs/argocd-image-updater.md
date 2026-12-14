@@ -76,12 +76,47 @@ Renovate excludes this repository only in the Homepage values file.
 
 The Helm chart omits the Deployment until `image.ref` contains a digest
 from the exact repository. The updater uses `forceUpdate` to resolve the
-first image even when Argo CD lists no running image. Schedule the renderer
-handoff for a maintenance window because Argo can prune the old Deployment
-before the first write. Verify cold and repeat tagged responses,
-including the manifest digest header, and verify the platform image with
-both readers. Keep the last working digest in private rollout evidence.
-After reconciliation, check the override and the running image.
+first image even when Argo CD lists no running image. Verify cold and repeat
+tagged responses, including the manifest digest header, and verify the
+platform image with both readers. Keep the last working digest in private
+rollout evidence.
+
+### Kustomize-to-Helm handoff
+
+Use a single-workload maintenance window. Review the scoped registration
+plan and render. Keep the updater paused or defer enrollment until Argo CD
+recognizes the intended Helm source and its stable channel is verified.
+For an already enrolled Application, use the
+[paused source handoff](#change-selectors-pause-and-edit-sources). Require
+that the first updater write targets Helm only.
+
+Before merging the renderer change, retain the current Deployment and the
+hashed ConfigMap it consumes. Add `Prune=false` to each object's
+`argocd.argoproj.io/sync-options` annotation, preserving other options.
+Save the previous values privately. Test the object UID, resource version
+and observed annotations in the patch, run a server dry run and verify the
+live result. These two temporary exceptions keep the old service available
+while the new chart waits for a digest.
+
+In [Compass #2513](https://github.com/Stuhlmuller/homelab/pull/2513), the
+first write left the same digest in `spec.sources[0].helm.parameters` and
+`spec.sources[0].kustomize.images`. Argo CD reported
+`multiple application sources defined`. If this recurs:
+
+1. Pause competing writes and take a fresh Application readback. Verify its
+   original UID, intended Helm renderer and enrolled channel. Compare the
+   complete sources list with the reviewed registration and privately
+   verified Harbor candidate. Proceed only if the sole Helm override is the
+   intended `image.ref`, the stale Kustomize member contains only the single
+   matching image override, and both resolve to that exact candidate.
+2. Use a JSON Patch that tests the UID, current resource version and
+   complete `spec.sources` list before removing only
+   `/spec/sources/0/kustomize`. Run the patch as a server dry run first,
+   then apply the guarded patch without forcing ownership. Stop and
+   investigate any other settings, mismatched values or failed tests.
+3. Verify Argo CD recognizes Helm, syncs the expected revision and uses the
+   intended `image.ref`. Check readiness, the dashboard health endpoint and
+   the running image ID against the verified index or its platform manifest.
 
 ```sh
 kubectl -n argocd get imageupdater compass -o jsonpath='{.status}'
@@ -92,13 +127,25 @@ kubectl -n monitoring get pods -l app.kubernetes.io/name=homepage \
 curl -fsS https://compass.stinkyboi.com/api/healthcheck
 ```
 
-Match the override to the Harbor index and verify the runtime ID against
-the index or its platform manifest. Repeat after an Application hard refresh
-and the next infrastructure reconciliation. If validation fails, reconcile
-`paused = true` first. Set the Application's `image.ref` Helm parameter to
+After the replacement is healthy at the expected digest and the old
+ConfigMap has no live consumers, restore normal pruning with the same
+annotation guards. Verify Argo CD prunes the obsolete ConfigMap, retains
+the intended Deployment and keeps the dashboard healthy. Review the
+follow-up Terragrunt plan for the single Compass unit. In #2513 the plan
+proposed only restoration of the missing empty `ignoreTags` list. Apply
+only the reviewed scoped correction, then require a no-change plan.
+After a hard refresh and another updater cycle, verify the same Application,
+a Helm-only override and the expected running image.
+
+If validation fails, keep the prune protection and reconcile
+`paused = true` before recovery. With Helm still intended, restore
+`image.ref` to the last verified
 `harbor.stinkyboi.com/proxy-ghcr/gethomepage/homepage@sha256:<previous-digest>`
-and verify health before resuming updates. Use the digest without a release
-tag so the override also works when rolling back the original Kustomize image.
+through a scoped, guarded runtime patch. Keep the reference digest-only
+for compatibility with the previous Kustomize source. If the renderer
+itself fails, restore the previous registration and manifests through a
+reviewed revert with pruning still protected. Verify the old service and
+its config before restoring pruning and resuming updates.
 
 ## Enroll a workload
 

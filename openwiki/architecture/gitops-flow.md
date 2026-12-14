@@ -135,8 +135,10 @@ boundary. The shared Application module preserves enrolled runtime overrides
 with provider computed fields. For a Helm-first Application with a root values
 reference and a companion app source, Image Updater owns the first Helm source's
 parameter collection for explicitly referenced values files. Source edits use
-the paused `image_update_handoff` procedure. See the
-[operator guide](../../docs/argocd-image-updater.md).
+the paused `image_update_handoff` procedure. For a renderer change, retain the
+old resources through first sync and verify the new renderer before enabling
+write-back. The [Compass handoff](../../docs/argocd-image-updater.md#kustomize-to-helm-handoff)
+records the guarded recovery for duplicate overrides and the prune checks.
 For private Harbor proxy images, its optional reader flag is restricted to
 valid OCI paths in the `proxy-ghcr`, `proxy-quay`, or `proxy-dockerhub` project.
 It derives the matching local Secret name in the controller's `argocd`
