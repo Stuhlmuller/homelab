@@ -142,39 +142,43 @@ class PeerTests(unittest.TestCase):
             with self.subTest(resources=changed):
                 self.assertTrue(policy_bot_identity_errors(changed))
 
-    def test_radarr_storage_jobs_have_dedicated_tokenless_identities_and_policies(self):
-        rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "radarr")])
-        resources = json.loads(subprocess.check_output(
-            ["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
-        by_type_name = {(item["kind"], item["metadata"]["name"]): item for item in resources}
-        api_groups = {item["apiVersion"].partition("/")[0] for item in resources}
-        self.assertNotIn("rbac.authorization.k8s.io", api_groups)
-        for kind, name in (("CronJob", "radarr-config-backup"), ("Job", "media-movies-directories")):
-            with self.subTest(kind=kind, name=name):
-                account = by_type_name["ServiceAccount", name]
-                workload = by_type_name[kind, name]
-                network = by_type_name["NetworkPolicy", name]
-                for item in (account, workload, network):
-                    self.assertEqual(item["metadata"]["namespace"], "media")
-                self.assertIs(account["automountServiceAccountToken"], False)
-                self.assertFalse(account.get("imagePullSecrets"))
-                self.assertFalse(account.get("secrets"))
-                wave = "argocd.argoproj.io/sync-wave"
-                self.assertLess(int(account["metadata"]["annotations"][wave]),
-                                int(workload["metadata"]["annotations"][wave]))
-                template_spec = workload["spec"]
-                if kind == "CronJob":
-                    template_spec = template_spec["jobTemplate"]["spec"]
-                template = template_spec["template"]
-                self.assertEqual(template["spec"]["serviceAccountName"], name)
-                self.assertIs(template["spec"]["automountServiceAccountToken"], False)
-                self.assertFalse(template["spec"].get("imagePullSecrets"))
-                selector = {"matchLabels": {"app.kubernetes.io/name": name,
-                                            "app.kubernetes.io/part-of": "homelab-media"}}
-                self.assertEqual(network["spec"], {
-                    "podSelector": selector, "policyTypes": ["Ingress", "Egress"],
-                })
-                self.assertTrue(inventory.selector_matches(selector, template["metadata"]["labels"]))
+    def test_arr_storage_jobs_have_dedicated_tokenless_identities_and_policies(self):
+        for app, directory_job in (("radarr", "media-movies-directories"), ("sonarr", "media-tv-directories")):
+            with self.subTest(app=app):
+                rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / app)])
+                resources = json.loads(subprocess.check_output(
+                    ["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+                by_type_name = {(item["kind"], item["metadata"]["name"]): item for item in resources}
+                api_groups = {item["apiVersion"].partition("/")[0] for item in resources}
+                self.assertNotIn("rbac.authorization.k8s.io", api_groups)
+                for kind, name in (("CronJob", f"{app}-config-backup"), ("Job", directory_job)):
+                    with self.subTest(kind=kind, name=name):
+                        account = by_type_name["ServiceAccount", name]
+                        workload = by_type_name[kind, name]
+                        network = by_type_name["NetworkPolicy", name]
+                        for item in (account, workload, network):
+                            self.assertEqual(item["metadata"]["namespace"], "media")
+                        self.assertIs(account["automountServiceAccountToken"], False)
+                        self.assertFalse(account.get("imagePullSecrets"))
+                        self.assertFalse(account.get("secrets"))
+                        wave = "argocd.argoproj.io/sync-wave"
+                        self.assertLess(int(account["metadata"]["annotations"][wave]),
+                                        int(workload["metadata"]["annotations"][wave]))
+                        self.assertLess(int(network["metadata"]["annotations"][wave]),
+                                        int(workload["metadata"]["annotations"][wave]))
+                        template_spec = workload["spec"]
+                        if kind == "CronJob":
+                            template_spec = template_spec["jobTemplate"]["spec"]
+                        template = template_spec["template"]
+                        self.assertEqual(template["spec"]["serviceAccountName"], name)
+                        self.assertIs(template["spec"]["automountServiceAccountToken"], False)
+                        self.assertFalse(template["spec"].get("imagePullSecrets"))
+                        selector = {"matchLabels": {"app.kubernetes.io/name": name,
+                                                    "app.kubernetes.io/part-of": "homelab-media"}}
+                        self.assertEqual(network["spec"], {
+                            "podSelector": selector, "policyTypes": ["Ingress", "Egress"],
+                        })
+                        self.assertTrue(inventory.selector_matches(selector, template["metadata"]["labels"]))
 
     def test_homepage_has_exact_mesh_ingress_dns_and_api_egress(self):
         rendered = subprocess.check_output(
