@@ -608,6 +608,30 @@ alias must return the catalog's exact manifest bytes after a successful copy
 workflow for the same
 publication bundle. Rollout still requires a clean checkout of exact current `main`.
 
+### Read back the full catalog without publishing
+
+From a clean checkout of current `main`, use the existing owner-only mirror
+reader file from [the reader prerequisite](#mirror-reader-prerequisite).
+Run from a workstation that can reach the Harbor TLS hostname using its
+normal resolver. The command uses no Kubernetes API or Talos connection.
+
+```sh
+python3 -I scripts/talos-harbor-mirrors.py --verify-catalog \
+  --expected-sha "$(git rev-parse HEAD)" \
+  --registry-auth-file /absolute/private/harbor-mirror-reader.json
+```
+
+This downloads the full catalog serially from `harbor.stinkyboi.com` using
+HTTPS GET requests. It hashes every index, child manifest, config and layer
+and checks both the digest-named tag and any reviewed source tag. Run one
+readback at a time to limit full-image registry traffic. The command refuses
+redirects, including blob redirects, so Harbor must serve the complete image
+through its registry route.
+Keep the success summary with private operator evidence. It includes only the
+reviewed revision, catalog and verifier hashes, and image count. A failed or
+interrupted run emits no summary. This readback does not publish images,
+create a protected publication receipt, or authorize Talos changes.
+
 ## Private Talos registry route
 
 Talos nodes do not join the tailnet. Before moving Harbor's public DNS to the

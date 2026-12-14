@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Validate or apply the reviewed Harbor mirror patch or registry pre-pull."""
+"""Verify the Harbor mirror catalog or manage reviewed Talos mirror configuration."""
 import argparse
 import base64
 import copy
 import hashlib
+import http.client
 import json
 import os
 from pathlib import Path
@@ -24,6 +25,21 @@ REPOSITORY = "Stuhlmuller/homelab"
 TALOSCTL = "talosctl"
 REGISTRY_HOST = "harbor.stinkyboi.com"
 REGISTRY_USERNAME = "robot$mirror+pull"
+MIRROR_CATALOG = Path("scripts/config/harbor-images.json")
+SHA256 = re.compile(r"sha256:[0-9a-f]{64}")
+CATALOG_SOURCE = re.compile(
+    r"(?P<repository>[a-z0-9.-]+(?:/[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*)+)"
+    r"(?::(?P<tag>[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}))?@(?P<digest>sha256:[0-9a-f]{64})"
+)
+INDEX_TYPES = (
+    "application/vnd.oci.image.index.v1+json",
+    "application/vnd.docker.distribution.manifest.list.v2+json",
+)
+MANIFEST_TYPES = (
+    "application/vnd.oci.image.manifest.v1+json",
+    "application/vnd.docker.distribution.manifest.v2+json",
+)
+MAX_MANIFEST_BYTES = 4 * 1024 * 1024
 PRIVATE_REGISTRY_HOST = {"ip": "10.96.0.50", "aliases": [REGISTRY_HOST]}
 BOOTSTRAP_WORKLOADS = {
     "kube-system": ("daemonset/kube-flannel", "daemonset/kube-multus-ds", "daemonset/kube-proxy", "deployment/coredns"),
@@ -42,6 +58,10 @@ _UNCHANGED = object()
 
 class BootstrapRouteError(RuntimeError):
     """A safe-to-report rejection of a Harbor-dependent boot image route."""
+
+
+class CatalogVerificationError(RuntimeError):
+    """A safe-to-report rejection of full-catalog readback."""
 
 
 def run(*command, binary=False):
@@ -235,6 +255,145 @@ def write_private_json(path, value):
         json.dump(value, stream, separators=(",", ":"))
 
 
+def catalog_targets(raw):
+    entries = json.loads(raw)["images"]
+    if not isinstance(entries, list) or not entries:
+        raise CatalogVerificationError("Mirror catalog must contain images")
+    targets = {}
+    aliases = {}
+    for entry in entries:
+        match = CATALOG_SOURCE.fullmatch(entry["source"])
+        if match is None:
+            raise CatalogVerificationError("Mirror catalog contains an invalid pinned image")
+        repository, tag, digest = match.groups()
+        target = (f"mirror/{repository}", tag, digest)
+        if target in targets:
+            raise CatalogVerificationError("Mirror catalog contains a duplicate image")
+        targets[target] = None
+        for alias in (digest[7:], tag) if tag else (digest[7:],):
+            if aliases.setdefault((target[0], alias), digest) != digest:
+                raise CatalogVerificationError("Mirror catalog assigns conflicting digests to the same tag")
+    return list(targets)
+
+
+def registry_get(connection, path, authorization, accept):
+    # http.client connects to the fixed TLS host without proxy settings and
+    # returns redirects as responses. Never follow a redirect or OCI descriptor URL.
+    connection.request("GET", path, headers={"Authorization": authorization, "Accept": accept})
+    response = connection.getresponse()
+    if response.status != 200:
+        response.close()
+        raise CatalogVerificationError("Harbor did not return HTTP 200 for a required object")
+    return response
+
+
+def registry_manifest(connection, base, authorization, reference, digest, size=None, media_type=None):
+    path = f"{base}/manifests/{reference}"
+    accept = ", ".join((*INDEX_TYPES, *MANIFEST_TYPES))
+    with registry_get(connection, path, authorization, accept) as response:
+        body = response.read(MAX_MANIFEST_BYTES + 1)
+        content_type = response.headers.get_content_type()
+    if (len(body) > MAX_MANIFEST_BYTES or (size is not None and len(body) != size)
+            or "sha256:" + hashlib.sha256(body).hexdigest() != digest):
+        raise CatalogVerificationError("Harbor manifest does not match its required digest or size")
+    if content_type not in (*INDEX_TYPES, *MANIFEST_TYPES) or (media_type is not None and content_type != media_type):
+        raise CatalogVerificationError("Harbor returned an unsupported or unexpected manifest media type")
+    return body, content_type
+
+
+def mirror_descriptor(descriptor):
+    digest, size, media_type = (descriptor[key] for key in ("digest", "size", "mediaType"))
+    if SHA256.fullmatch(digest) is None or type(size) is not int or size < 0 or not isinstance(media_type, str):
+        raise CatalogVerificationError("Harbor returned an invalid OCI descriptor")
+    return digest, size, media_type
+
+
+def verify_mirror_target(connection, basic, repository, tag, digest):
+    query = urllib.parse.urlencode({"service": "harbor-registry", "scope": f"repository:{repository}:pull"})
+    with registry_get(connection, "/service/token?" + query, basic, "application/json") as response:
+        body = response.read(32769)
+    if len(body) > 32768:
+        raise CatalogVerificationError("Harbor pull token response is too large")
+    token = json.loads(body)["token"]
+    if not isinstance(token, str) or not 1 <= len(token) <= 16384 or not re.fullmatch(r"[A-Za-z0-9._~+/-]+=*", token):
+        raise CatalogVerificationError("Harbor returned an invalid pull token")
+    authorization = f"Bearer {token}"
+    base = "/v2/" + urllib.parse.quote(repository, safe="/")
+    pending = [(digest, None, None)]
+    manifests = {}
+    blobs = {}
+    while pending:
+        child, size, media_type = pending.pop()
+        if child in manifests:
+            if manifests[child] != (size, media_type):
+                raise CatalogVerificationError("Harbor index contains conflicting manifest descriptors")
+            continue
+        body, content_type = registry_manifest(connection, base, authorization, child, child, size, media_type)
+        manifests[child] = (len(body), content_type)
+        document = json.loads(body)
+        if document["schemaVersion"] != 2 or document.get("mediaType", content_type) != content_type:
+            raise CatalogVerificationError("Harbor returned an invalid manifest document")
+        if content_type in INDEX_TYPES:
+            children = document["manifests"]
+            if not isinstance(children, list) or not children:
+                raise CatalogVerificationError("Harbor index does not contain image manifests")
+            pending.extend(mirror_descriptor(item) for item in children)
+            continue
+        layers = document["layers"]
+        if not isinstance(layers, list):
+            raise CatalogVerificationError("Harbor image manifest has invalid layers")
+        for item in [document["config"], *layers]:
+            blob, size, _ = mirror_descriptor(item)
+            if blob in blobs:
+                if blobs[blob] != size:
+                    raise CatalogVerificationError("Harbor manifest contains conflicting blob sizes")
+                continue
+            path = f"{base}/blobs/{blob}"
+            remaining = size
+            digest_hash = hashlib.sha256()
+            with registry_get(connection, path, authorization, "application/octet-stream") as response:
+                while chunk := response.read(min(1024 * 1024, remaining + 1)):
+                    remaining -= len(chunk)
+                    if remaining < 0:
+                        break
+                    digest_hash.update(chunk)
+            if remaining != 0 or "sha256:" + digest_hash.hexdigest() != blob:
+                raise CatalogVerificationError("Harbor blob does not match its required digest or size")
+            blobs[blob] = size
+    for alias in dict.fromkeys((digest[7:], tag) if tag else (digest[7:],)):
+        registry_manifest(connection, base, authorization, alias, digest)
+
+
+def verify_catalog(expected, registry_auth_file):
+    verify_main(expected)
+    registry_auth = read_registry_auth(registry_auth_file)
+    secret = f"{REGISTRY_USERNAME}:{registry_auth['password']}".encode()
+    basic = "Basic " + base64.b64encode(secret).decode()
+    catalog = (ROOT / MIRROR_CATALOG).read_bytes()
+    verifier = Path(__file__).read_bytes()
+    targets = catalog_targets(catalog)
+    # One connection and one catalog entry at a time. No Kubernetes API or
+    # port-forward traffic is involved.
+    connection = http.client.HTTPSConnection(REGISTRY_HOST, timeout=60)
+    try:
+        for number, target in enumerate(targets, 1):
+            try:
+                verify_mirror_target(connection, basic, *target)
+            except CatalogVerificationError as error:
+                raise CatalogVerificationError(f"Harbor catalog entry {number} of {len(targets)}: {error}") from None
+            except (OSError, ValueError, TypeError, KeyError, http.client.HTTPException):
+                raise CatalogVerificationError(f"Harbor catalog verification failed at entry {number} of {len(targets)}") from None
+    finally:
+        connection.close()
+    verify_main(expected)
+    if catalog != (ROOT / MIRROR_CATALOG).read_bytes() or verifier != Path(__file__).read_bytes():
+        raise CatalogVerificationError("Mirror catalog or verifier changed during readback")
+    print(json.dumps({"kind": "harbor-mirror-catalog-readback-v1", "main_sha": expected,
+                      "catalog_sha256": hashlib.sha256(catalog).hexdigest(),
+                      "verifier_sha256": hashlib.sha256(verifier).hexdigest(),
+                      "verified_images": len(targets)}, sort_keys=True))
+
+
 def verify_copies(expected, registry_auth=None):
     pages = json.loads(run("gh", "api", "--paginate", "--slurp",
                            f"repos/{REPOSITORY}/actions/workflows/harbor-mirror.yml/runs"
@@ -262,7 +421,7 @@ def verify_copies(expected, registry_auth=None):
             break
     if not published:
         raise RuntimeError("No successful full-catalog Harbor mirror workflow for this publication bundle")
-    images = json.loads((ROOT / "scripts/config/harbor-images.json").read_text())["images"]
+    images = json.loads((ROOT / MIRROR_CATALOG).read_text())["images"]
     if not images:
         raise RuntimeError("Mirror inventory is empty")
     curl = ("curl", "--disable", "--fail", "--silent", "--show-error", "--noproxy", "*",
@@ -716,7 +875,10 @@ def reconcile(node, execute, expected, rollback, talosconfig=None, registry_host
 def main():
     global TALOSCTL
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--node", required=True, choices=NODES)
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("--node", choices=NODES)
+    target.add_argument("--verify-catalog", action="store_true",
+                        help="Read and verify every cataloged mirror image through Harbor without using Talos")
     parser.add_argument("--talosconfig", type=Path, default=ROOT / ".talos/talosconfig",
                         help="Private Talos client config (default: repository .talos/talosconfig)")
     parser.add_argument("--talosctl", default="talosctl", help="Talos 1.11.3 executable (default: talosctl on PATH)")
@@ -740,6 +902,14 @@ def main():
     TALOSCTL = args.talosctl
     os.umask(0o077)
     signal.signal(signal.SIGTERM, lambda signum, _: sys.exit(128 + signum))
+    if args.verify_catalog:
+        if not args.expected_sha or not args.registry_auth_file:
+            parser.error("--verify-catalog requires --expected-sha and --registry-auth-file")
+        if any((args.execute, args.audit, args.rollback, args.registry_host_only, args.prepull_registry_runtime,
+                args.prepull_active_harbor_runtime, args.prepull_maintenance_runtime)):
+            parser.error("--verify-catalog cannot be combined with node operations")
+        verify_catalog(args.expected_sha, args.registry_auth_file)
+        return
     if args.prepull_registry_runtime or args.prepull_active_harbor_runtime or args.prepull_maintenance_runtime:
         if args.audit or args.rollback or args.registry_host_only or args.registry_auth_file:
             raise RuntimeError("Registry pre-pull cannot be combined with mirror operations")
@@ -759,7 +929,7 @@ if __name__ == "__main__":
         raise SystemExit("Run this operator command with python3 -I")
     try:
         main()
-    except BootstrapRouteError as error:
+    except (BootstrapRouteError, CatalogVerificationError) as error:
         raise SystemExit(str(error)) from None
     except (RuntimeError, ValueError, KeyError, TypeError, IndexError, subprocess.SubprocessError, OSError):
         raise SystemExit("Talos Harbor mirror operation failed; private command output withheld") from None

@@ -773,9 +773,15 @@ each consuming Renovate PR still needs its own validation and live acceptance.
 Run titles record the selected scope and full revision. Full-catalog Talos
 mirror verification requires `Mirror all @ <run head SHA>` and the unchanged
 publication bundle. Scoped, untitled and mismatched-revision receipts fail
-before registry checks; dispatch `image_scope=all` when full-catalog evidence
-is absent. See `scripts/talos-harbor-mirrors.py` and the
+before registry checks. Without eligible publication evidence, the cutover
+stays blocked. See `scripts/talos-harbor-mirrors.py` and the
 [publication runbook](../../docs/harbor-image-mirroring.md).
+
+The [operator readback](../../docs/harbor-image-mirroring.md#read-back-the-full-catalog-without-publishing)
+can independently check the full catalog through Harbor. It validates all
+listed platforms and their blob bytes using the existing mirror reader and
+reports a revision-bound summary after every image passes. The protected
+publication receipt and independent bootstrap checks still gate Talos changes.
 
 The full-inventory workflow has no verified successful run as of October 3.
 Run `36511537440` failed after 75 minutes copying an unrelated Python image
