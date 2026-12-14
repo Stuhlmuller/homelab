@@ -10,6 +10,7 @@ resources:
   - harbor-pull-secret.yaml
   - proxy-pull.yaml
   - core-bootstrap-pull.yaml
+  - core-pull.yaml
   - token-certificate.yaml
   - image-signing-certificate.yaml
   - local-storage.yaml
