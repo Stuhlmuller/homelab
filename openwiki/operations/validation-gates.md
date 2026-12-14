@@ -704,6 +704,13 @@ TCP/UDP port 53 peers to select only `kube-system` Pods labeled
 CoreDNS Deployment Pod selector contain exactly that label. These source checks
 do not qualify DNS traffic on the isolated enforcement canary.
 
+The [Cilium migration trial](../../scripts/ci/cilium-migration-check.py)
+tests ambient traffic across Flannel and Cilium in disposable Kind, then
+repeats the checks after worker rollback. Require the Multus attachment,
+positive probes, and destination ztunnel rejections for plaintext and an
+unlisted identity. The [cutover runbook](../../clusters/homelab/platform/cilium/README.md)
+covers live route, capacity and secondary network checks.
+
 The read-only [NetworkPolicy inventory](../../scripts/network-policy-inventory.py)
 compares normalized ingress and egress rules with rendered source and hashes
 both directions for private review. `--fail-on-findings` flags live-only,

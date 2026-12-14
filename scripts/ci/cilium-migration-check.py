@@ -44,8 +44,10 @@ def apply(kubectl, obj):
     run(*kubectl, "apply", "-f", "-", input=json.dumps(obj))
 
 
-def endpoint(kubectl, name, node, attachment=False, ports=(8080,)):
+def endpoint(kubectl, name, node, attachment=False, ports=(8080,), *, ambient=False):
     metadata = {"name": name, "labels": {"fixture": name}}
+    if ambient:
+        metadata["labels"]["istio.io/dataplane-mode"] = "ambient"
     if attachment:
         metadata["annotations"] = {"k8s.v1.cni.cncf.io/networks": "secondary"}
     apply(kubectl, {
@@ -54,6 +56,7 @@ def endpoint(kubectl, name, node, attachment=False, ports=(8080,)):
         "metadata": metadata,
         "spec": {
             "nodeName": node,
+            "serviceAccountName": name if ambient else "default",
             "automountServiceAccountToken": False,
             "containers": [{
                 "name": f"http-{port}",
@@ -153,6 +156,100 @@ def wait_for_multus_default(node):
         time.sleep(1)
 
 
+def ambient_endpoint(kubectl, name, node):
+    run(*kubectl, "create", "serviceaccount", name)
+    address = endpoint(kubectl, name, node, attachment=node == WORKER, ambient=True)
+    run(*kubectl, "wait", f"pod/{name}", "--timeout=60s",
+        r"--for=jsonpath={.metadata.annotations.ambient\.istio\.io/redirection}=enabled")
+    return address
+
+
+def verify_ambient_worker(kubectl, stage, plain_ip, pool):
+    for resource in ("deploy/istiod", "ds/istio-cni-node", "ds/ztunnel"):
+        run(*kubectl, "-n", "istio-system", "rollout", "status", resource, "--timeout=180s")
+    wait_for_multus_default(WORKER)
+    server = "mesh-" + stage
+    address = ambient_endpoint(kubectl, server, WORKER)
+    if address not in ipaddress.ip_network(pool):
+        raise AssertionError(f"{server} outside expected overlay: {address}")
+    if stage == "migrated":
+        run(*kubectl, "get", "ciliumendpoint/" + server)
+
+    def allow(client, destination=address, port=8080):
+        deadline = time.monotonic() + 60
+        while True:
+            try:
+                probe(kubectl, client, destination, port)
+                return
+            except RuntimeError:
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(1)
+
+    tunnel = run(*kubectl, "-n", "istio-system", "get", "pods", "-l", "app=ztunnel",
+                 "--field-selector", "spec.nodeName=" + WORKER, "-o", "name").strip()
+
+    def inbound():
+        logs = run(*kubectl, "-n", "istio-system", "logs", tunnel, "--since=90s")
+        return [line for line in logs.splitlines() if f'dst.workload="{server}"' in line
+                and 'direction="inbound"' in line]
+
+    def deny(client, source):
+        # Require a policy rejection for the same source seen by the destination.
+        deadline = time.monotonic() + 60
+        while time.monotonic() < deadline:
+            try:
+                require_blocked(kubectl, client, address, 8080)
+            except RuntimeError as error:
+                if not any(line.endswith("unexpected response from blocked destination")
+                           for line in str(error).splitlines()):
+                    raise
+            else:
+                if any(source in line and "policy rejection" in line for line in inbound()):
+                    return
+            time.sleep(1)
+        raise AssertionError(f"No inbound policy rejection for {client} to {server}")
+
+    # The Flannel client can be masqueraded at the overlay boundary. Establish
+    # its observed address before sending any meshed requests to this fresh Pod.
+    allow("legacy")
+    deadline = time.monotonic() + 30
+    while True:
+        sources = {ipaddress.ip_address(match[1]) for line in inbound()
+                   if f"dst.addr={address}:8080 " in line and "src.identity=" not in line
+                   and "error=" not in line and re.search(r"bytes_recv=[1-9]", line)
+                   and (match := re.search(r"src\.addr=([0-9.]+):", line))}
+        if sources or time.monotonic() >= deadline:
+            break
+        time.sleep(1)
+    if len(sources) != 1:
+        raise AssertionError(f"Expected a unique plaintext control source, saw {sources}")
+    observed = sources.pop()
+    print(f"Plaintext control {plain_ip} arrived as {observed} at {server}", flush=True)
+    for client in ("mesh-client", "mesh-other"):
+        allow(client)
+    selector = {"matchLabels": {"fixture": server}}
+    apply(kubectl, {
+        "apiVersion": "security.istio.io/v1", "kind": "PeerAuthentication",
+        "metadata": {"name": server}, "spec": {"selector": selector, "mtls": {"mode": "STRICT"}},
+    })
+    deny("legacy", f"src.addr={observed}:")
+    allow("mesh-other")
+    apply(kubectl, {
+        "apiVersion": "security.istio.io/v1", "kind": "AuthorizationPolicy",
+        "metadata": {"name": server},
+        "spec": {"selector": selector, "action": "ALLOW", "rules": [{
+            "from": [{"source": {"principals": ["cluster.local/ns/default/sa/mesh-client"]}}],
+            "to": [{"operation": {"ports": ["8080"]}}],
+        }]},
+    })
+    deny("mesh-other", 'src.identity="spiffe://cluster.local/ns/default/sa/mesh-other"')
+    allow("mesh-client")
+    allow(server, "mesh-client.default.svc.cluster.local", 80)
+    print(f"{stage}: ambient Multus, strict mTLS, identity allow and rejection, Service DNS passed", flush=True)
+    run(*kubectl, "delete", "pod/" + server, "--wait=true", "--timeout=90s")
+
+
 def qualify(kubectl, chart, flannel):
     run(*kubectl, "apply", "-f", str(flannel))
     run(*kubectl, "-n", "kube-flannel", "rollout", "status", "ds/kube-flannel-ds", "--timeout=180s")
@@ -163,6 +260,11 @@ def qualify(kubectl, chart, flannel):
     worker_ip = endpoint(kubectl, "worker", WORKER, attachment=True)
     probe(kubectl, "legacy", worker_ip, 8080)
 
+    install_ambient(kubectl, chart.parent)
+    check_primary_chain(["multus-shim", "istio-cni"])
+    for client in ("mesh-client", "mesh-other"):
+        ambient_endpoint(kubectl, client, CONTROL)
+    run(*kubectl, "expose", "pod/mesh-client", "--port=80", "--target-port=8080")
     install_cilium(kubectl, chart)
     run(*kubectl, "wait", "--for=condition=Established", "crd/ciliumnodeconfigs.cilium.io", "--timeout=30s")
     apply(kubectl, {
@@ -202,6 +304,7 @@ def qualify(kubectl, chart, flannel):
     probe(kubectl, "migrated", "legacy.default.svc.cluster.local", 80)
     print("Passed mixed-overlay pod traffic, DNS-backed Service access and Multus attachments", flush=True)
 
+    verify_ambient_worker(kubectl, "migrated", flannel_ip, "10.245.0.0/16")
     run(*kubectl, "delete", "pod/migrated", "--wait=true", "--timeout=90s")
     run(*kubectl, "label", "node", WORKER, SELECTOR + "-")
     primary_config = "/etc/cni/net.d/05-cilium.conflist"
@@ -228,6 +331,7 @@ def qualify(kubectl, chart, flannel):
     probe(kubectl, "legacy", restored, 8080)
     probe(kubectl, "restored", flannel_ip, 8080)
     probe(kubectl, "restored", "legacy.default.svc.cluster.local", 80)
+    verify_ambient_worker(kubectl, "restored", flannel_ip, flannel_pool)
     print("Passed rollback to Flannel with Multus and restored connectivity", flush=True)
 
 
@@ -721,6 +825,7 @@ def run_trial(trial):
                      "-c", "kube-flannel", "--prefix", "--tail=80"),
                     ("-n", "kube-system", "logs", "-l", "name=multus",
                      "-c", "kube-multus", "--prefix", "--tail=80"),
+                    ("-n", "istio-system", "logs", "-l", "app=ztunnel", "--prefix", "--tail=40"),
                     ("-n", "istio-system", "logs", "-l", "k8s-app=istio-cni-node",
                      "--prefix", "--tail=20"),
                     ("-n", "kube-system", "logs", "-l", "k8s-app=cilium",
