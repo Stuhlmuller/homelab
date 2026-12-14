@@ -25,6 +25,12 @@ spec:
               "istio.io/dataplane-mode": "ambient"
             }},
             "podSelector": {}
+          }, {
+            "namespaceSelector": {"matchLabels": {
+              "kubernetes.io/metadata.name": "ai",
+              "istio.io/dataplane-mode": "ambient"
+            }},
+            "podSelector": {"matchLabels": {"app.kubernetes.io/name": "agentbox-inference"}}
           }]
         }
       ]

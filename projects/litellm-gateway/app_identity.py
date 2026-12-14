@@ -15,7 +15,12 @@ class AppAttribution(CustomLogger):
         is_admin = user_api_key_dict.user_role == LitellmUserRoles.PROXY_ADMIN
         if is_admin:
             app = "operator"
-        if app not in (*APPS, "operator"):
+        # This pilot uses a revocable native virtual key, never a startup import.
+        elif app == "agentbox":
+            if (user_api_key_dict.user_id != app or call_type != "acompletion"
+                    or data.get("model") != FREE_MODEL):
+                raise HTTPException(403, "AgentBox requires its own free chat identity")
+        elif app not in APPS:
             raise HTTPException(403, "Missing authenticated app identity")
         # The caller cannot disable telemetry or replace its authenticated identity.
         if LOGGING_OVERRIDES.intersection(data):

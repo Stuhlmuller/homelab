@@ -2653,6 +2653,14 @@ intermittently failed Kubernetes OpenAPI discovery through the CI API proxy
 pressure while preserving every selected unit, plan policy, and failure status.
 AzureAD planning retains its separate concurrency limit.
 
+### AgentBox inference
+
+Run `python3 -I scripts/ci/agentbox-foundation-test.py` in the development
+shell and the gateway tests in the validation workflow. The
+[live check](../../docs/agentbox-pilot.md#opencode-through-litellm)
+requires a real client generation, matching Langfuse attribution and denied
+private traffic. The proxy must reject non-chat requests.
+
 ### AgentBox Kata pilot
 
 The [Kata runbook](../../docs/agentbox-kata.md) separates dormant declarations
