@@ -452,6 +452,10 @@ gates for an operator-controlled worker canary.
 
 The [workload isolation and portability plan](../../docs/exec-plans/active/workload-isolation.md)
 records the capacity prerequisites and acceptance checks for the cluster rollout.
+The [capacity holds and recovery steps](../../docs/exec-plans/active/workload-isolation.md#capacity-holds-and-recovery)
+cover six temporarily paused services on `zimaboard-0`. Recheck actual
+headroom including restartable init containers and scheduled Jobs before
+moving another Pod or resuming a service.
 
 The [AgentBox qualification](../../clusters/homelab/platform/cilium/README.md#agentbox-network-qualification)
 exercises a separate container-only path on a disposable control-plane node.
