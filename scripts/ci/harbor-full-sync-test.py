@@ -668,17 +668,14 @@ class RecoveryTests(unittest.TestCase):
                 with self.assertRaises(RECOVER.Failure):
                     RECOVER.postflight(SHA, before)
 
-    def test_empty_values_jsonnet_default_can_differ_across_argo_receipts(self):
-        before = RECOVER.preflight(SHA)
-        self.cluster.succeed()
-        app = self.cluster.app
-        values = app["spec"]["sources"][1]["directory"]
-        compared = app["status"]["sync"]["comparedTo"]["sources"][1]["directory"]
-        values["jsonnet"] = compared["jsonnet"] = {}
-        self.assertTrue(RECOVER.postflight(SHA, before)["controller_verified"])
-        values["jsonnet"] = compared["jsonnet"] = {"extVars": [{"name": "example", "value": "true"}]}
-        with self.assertRaisesRegex(RECOVER.Failure, "stale_operation_sources"):
-            RECOVER.postflight(SHA, before)
+    def test_values_reference_cannot_gain_a_renderer(self):
+        for extra in ({"path": "."}, {"directory": {"jsonnet": {}}},
+                      {"directory": {"jsonnet": {"extVars": [{"name": "example", "value": "true"}]}}}):
+            with self.subTest(extra=extra):
+                app = copy.deepcopy(self.cluster.app)
+                app["spec"]["sources"][1].update(extra)
+                with self.assertRaisesRegex(RECOVER.Failure, "application_contract"):
+                    RECOVER.verify_application_spec(app, RECOVER.ECR_CORE)
 
     def test_cli_withholds_subprocess_credentials_and_requires_isolation(self):
         output = io.StringIO()
