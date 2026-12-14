@@ -12,6 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 FOUNDATION = ROOT / "clusters/homelab/apps/agentbox-foundation"
+KATA_NETWORK = ROOT / "clusters/homelab/platform/agentbox-kata/network"
 PILOTS = ("agentbox-pilot-a", "agentbox-pilot-b")
 
 
@@ -226,20 +227,125 @@ class FoundationContract(unittest.TestCase):
         policies = [item for item in self.objects if item["kind"] == "ValidatingAdmissionPolicy"]
         self.assertEqual({item["metadata"]["name"] for item in policies}, {
             "agentbox-pilot-workloads", "agentbox-pilot-claims", "agentbox-pilot-services",
-            "agentbox-pilot-replicas"})
+            "agentbox-pilot-replicas", "agentbox-provider-workloads"})
         for policy in policies:
             name = policy["metadata"]["name"]
             self.assertEqual(policy["spec"]["failurePolicy"], "Fail")
             binding = self.resource("ValidatingAdmissionPolicyBinding", name)["spec"]
+            namespaces = {
+                "agentbox-pilot-workloads": [PILOTS[0]],
+                "agentbox-provider-workloads": [PILOTS[1]],
+            }.get(name, list(PILOTS))
             self.assertEqual(binding, {
                 "policyName": name, "validationActions": ["Deny"],
                 "matchResources": {"namespaceSelector": {"matchExpressions": [{
-                    "key": "kubernetes.io/metadata.name", "operator": "In", "values": list(PILOTS),
+                    "key": "kubernetes.io/metadata.name", "operator": "In", "values": namespaces,
                 }]}},
             })
-        rules = self.resource("ValidatingAdmissionPolicy", "agentbox-pilot-workloads")
-        self.assertEqual({resource for rule in rules["spec"]["matchConstraints"]["resourceRules"]
-                          for resource in rule["resources"]}, {"pods", "pods/ephemeralcontainers", "statefulsets"})
+        for name in ("agentbox-pilot-workloads", "agentbox-provider-workloads"):
+            rules = self.resource("ValidatingAdmissionPolicy", name)
+            self.assertEqual({resource for rule in rules["spec"]["matchConstraints"]["resourceRules"]
+                              for resource in rule["resources"]},
+                             {"pods", "pods/ephemeralcontainers", "statefulsets"})
+
+    def test_provider_access_stays_closed_until_operator_activation(self):
+        label = "agentbox.dev/provider-test"
+        self.assertNotIn(label, self.resource("Namespace", PILOTS[0])["metadata"]["labels"])
+        labels = self.resource("Namespace", PILOTS[1])["metadata"]["labels"]
+        self.assertEqual(labels[label], "disabled")
+        self.assertFalse({"istio.io/dataplane-mode", "istio-injection", "istio.io/rev"} & labels.keys())
+        policy = self.resource("ValidatingAdmissionPolicy", "agentbox-provider-workloads")
+        expressions = " ".join(rule["expression"] for rule in policy["spec"]["validations"])
+        self.assertIn(f"namespaceObject.metadata.labels['{label}'] == 'enabled'", expressions)
+        self.assertIn("request.namespace == 'agentbox-pilot-b'", expressions)
+        self.assertIn("runtimeClassName == 'agentbox-kata'", expressions)
+        self.assertIn("serviceAccountName == 'agentbox-runtime'", expressions)
+        self.assertIn("automountServiceAccountToken == false", expressions)
+        self.assertIn("['v1.multus-cni.io/default-network'] == 'agentbox-kata-primary'", expressions)
+        self.assertIn("!('k8s.v1.cni.cncf.io/networks' in variables.podMeta.annotations)", expressions)
+        self.assertIn("!('istio.io/dataplane-mode' in namespaceObject.metadata.labels)", expressions)
+        self.assertIn("!('ambient.istio.io/redirection' in variables.podMeta.annotations)", expressions)
+        pin = json.loads((ROOT / "scripts/config/agentbox-acer.json").read_text())["runtimeImage"]
+        self.assertIn(f"c.image == '{pin}'", expressions)
+        self.assertIn("imagePullSecrets[0].name == 'harbor-pull'", expressions)
+        self.assertIn("variables.podSpec.volumes.all(v, has(v.persistentVolumeClaim))", expressions)
+        self.assertNotIn("'agentbox-runc'", expressions)
+        self.assertNotIn("abx-acer-653a2b45", expressions)
+        role = self.resource("Role", "agentbox-developer", PILOTS[1])
+        self.assertFalse({"namespaces", "validatingadmissionpolicies", "validatingadmissionpolicybindings"}
+                         & {resource for rule in role["rules"] for resource in rule["resources"]})
+
+    def test_provider_denial_is_installed_before_operator_binding_is_split(self):
+        def wave(kind, name):
+            return int(self.resource(kind, name)["metadata"].get("annotations", {})
+                       .get("argocd.argoproj.io/sync-wave", "0"))
+
+        policy = wave("ValidatingAdmissionPolicy", "agentbox-provider-workloads")
+        binding = wave("ValidatingAdmissionPolicyBinding", "agentbox-provider-workloads")
+        old_binding = wave("ValidatingAdmissionPolicyBinding", "agentbox-pilot-workloads")
+        self.assertLess(wave("Namespace", PILOTS[1]), policy)
+        self.assertLess(policy, binding)
+        self.assertLess(binding, old_binding)
+
+    def test_provider_network_is_separate_and_not_automatically_activated(self):
+        staged = documents(subprocess.check_output(
+            ["kubectl", "kustomize", str(KATA_NETWORK)], text=True))
+        by_kind = {}
+        for item in staged:
+            by_kind.setdefault(item["kind"], []).append(item)
+        self.assertEqual({kind: len(items) for kind, items in by_kind.items()}, {
+            "NetworkAttachmentDefinition": 1, "CiliumNetworkPolicy": 2,
+            "ValidatingAdmissionPolicy": 1, "ValidatingAdmissionPolicyBinding": 1,
+        })
+        self.assertFalse({item["kind"] for item in self.objects}
+                         & {"NetworkAttachmentDefinition", "CiliumNetworkPolicy"})
+        runtime = documents(subprocess.check_output(
+            ["kubectl", "kustomize", str(KATA_NETWORK.parent)], text=True))
+        self.assertEqual([item["kind"] for item in runtime], ["RuntimeClass"])
+
+        attachment = by_kind["NetworkAttachmentDefinition"][0]
+        self.assertEqual(attachment["metadata"]["name"], "agentbox-kata-primary")
+        self.assertEqual(attachment["metadata"]["namespace"], "kube-system")
+        config = json.loads(attachment["spec"]["config"])
+        self.assertEqual(config["name"], "cbr0")
+        self.assertEqual([plugin["type"] for plugin in config["plugins"]],
+                         ["flannel", "portmap", "cilium-cni"])
+        self.assertEqual(config["plugins"][0]["delegate"], {
+            "hairpinMode": True, "isDefaultGateway": True})
+        self.assertEqual(config["plugins"][2]["chaining-mode"], "generic-veth")
+
+        policies = by_kind["CiliumNetworkPolicy"]
+        self.assertTrue(all(item["metadata"]["namespace"] == PILOTS[1] for item in policies))
+        deny = next(item["spec"] for item in policies if item["spec"]["endpointSelector"] == {})
+        self.assertEqual(deny, {
+            "endpointSelector": {}, "enableDefaultDeny": {"ingress": True, "egress": True},
+            "ingress": [{"fromEntities": ["none"]}], "egress": [{"toEntities": ["none"]}],
+        })
+        grant = next(item["spec"] for item in policies if item["spec"]["endpointSelector"] != {})
+        self.assertEqual(grant["endpointSelector"], {
+            "matchLabels": {"io.cilium.k8s.policy.serviceaccount": "agentbox-runtime"}})
+        self.assertEqual(grant["enableDefaultDeny"], {"ingress": True, "egress": True})
+        self.assertNotIn("ingress", grant)
+        operator_policies = documents(
+            (ROOT / "clusters/homelab/platform/cilium/agentbox-isolation.yaml").read_text())
+        operator_grant = next(item["spec"] for item in operator_policies
+                              if item["kind"] == "CiliumNetworkPolicy"
+                              and item["metadata"]["name"] == "agentbox-runtime-egress")
+        self.assertEqual(grant["egress"], operator_grant["egress"])
+
+        owner = by_kind["ValidatingAdmissionPolicy"][0]
+        self.assertEqual(owner["spec"]["failurePolicy"], "Fail")
+        binding = by_kind["ValidatingAdmissionPolicyBinding"][0]
+        self.assertEqual(binding["spec"]["policyName"], owner["metadata"]["name"])
+        self.assertEqual(binding["spec"]["validationActions"], ["Deny"])
+        self.assertNotIn("matchResources", binding["spec"])
+        owner_expressions = " ".join(rule["expression"] for rule in owner["spec"]["validations"])
+        for expression in ("request.namespace == 'agentbox-pilot-b'",
+                           "runtimeClassName == 'agentbox-kata'",
+                           "serviceAccountName == 'agentbox-runtime'",
+                           "automountServiceAccountToken == false",
+                           "['agentbox.dev/provider-test'] == 'enabled'"):
+            self.assertIn(expression, owner_expressions)
 
     def test_replica_checks_cover_scale_and_exclude_pods(self):
         rule = self.resource("ValidatingAdmissionPolicy", "agentbox-pilot-replicas")["spec"]

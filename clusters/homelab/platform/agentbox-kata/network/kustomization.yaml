@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Explicit operator reconciliation after worker/Cilium qualification.
+# The parent Kata Application does not include this network.
+resources:
+  - owner.yaml
+  - isolation.yaml
+  - primary.yaml

@@ -227,6 +227,11 @@ attachment. The operator-applied Cilium policy denies ingress and egress across
 the namespace, then grants DNS and dynamic public IPv4 TCP 443 only to
 `agentbox-runtime`. The [inference proxy](../../docs/agentbox-pilot.md#opencode-through-litellm)
 adds one peer for that identity and accepts only LiteLLM chat completions.
+The separate [provider smoke-test profile](../../docs/agentbox-provider-test.md)
+keeps namespace B disabled by default. Its staged Kata primary delegate and
+Cilium policies are outside active Applications. Activation requires a
+qualified worker, aligned storage/Cilium coverage and an explicit namespace
+label change; it does not enroll B in the operator pilot's mesh.
 The pilot stays operator-only. The four-node migration
 remains gated on route, workspace and maintenance checks. Pod egress policy
 does not control node-side containerd image pulls. Separate admission requires

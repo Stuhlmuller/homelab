@@ -7,4 +7,5 @@ resources:
   - limits.yaml
   - networkpolicy.yaml
   - admission.yaml
+  - provider-admission.yaml
   - local-path-application.yaml

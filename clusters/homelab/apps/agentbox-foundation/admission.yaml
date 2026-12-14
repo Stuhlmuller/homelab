@@ -113,6 +113,10 @@ apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
 metadata:
   name: agentbox-pilot-workloads
+  annotations:
+    # The fail-closed provider policy and binding are installed before B leaves
+    # this operator-only binding. Namespace A keeps the same workload policy.
+    argocd.argoproj.io/sync-wave: "0"
 spec:
   policyName: agentbox-pilot-workloads
   validationActions: [Deny]
@@ -121,7 +125,7 @@ spec:
       matchExpressions:
         - key: kubernetes.io/metadata.name
           operator: In
-          values: [agentbox-pilot-a, agentbox-pilot-b]
+          values: [agentbox-pilot-a]
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy

@@ -22,6 +22,9 @@ metadata:
     argocd.argoproj.io/sync-wave: "-10"
   labels:
     agentbox.dev/developer-boundary: pilot
+    # Enable only after the selected worker, Kata, storage and Cilium path pass
+    # the provider test runbook. Developer RBAC cannot change namespace labels.
+    agentbox.dev/provider-test: disabled
     pod-security.kubernetes.io/enforce: baseline
     pod-security.kubernetes.io/enforce-version: latest
     pod-security.kubernetes.io/audit: restricted
