@@ -1703,3 +1703,19 @@ receive only the AgentBox reader, never the broad private `homelab` reader.
 Generated SSM parameters are a separately applied prerequisite for merging the
 Harbor consumers. The pilot remains unselected and no publication success or
 live account/Kata acceptance is implied by these source declarations.
+
+## Harbor job pulls
+
+The [Docker Hub proxy reader](../../clusters/homelab/apps/harbor/proxy-pull.yaml)
+uses the existing pull-only project parameter in an OnChange ExternalSecret.
+Advance its revision when rotating the reader.
+The post-sync configuration Job, scan backfill and PostgreSQL backups use
+the same project reader with separate tokenless identities. The initial
+and scheduled backups share the backup identity. These jobs pull Python
+and PostgreSQL through Harbor once it is healthy. If a hook fails to pull,
+check the reader, project cache and registry health before retrying sync.
+Keep direct registry access disabled.
+On an empty installation the normal hook depends on the project it creates.
+Use the [manual first-project procedure](../../docs/repo-rules.md#harbor-first-project-and-reader)
+to run the same reconciler once from a verified node-local Python digest
+before enabling routine sync.

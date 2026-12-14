@@ -220,6 +220,34 @@ class HarborRenderPrerequisites(unittest.TestCase):
             '"docker-registry"', '"quay"')
         self.assertIn("rendered allowlists: quay", CHECK.proxy_cache_adapter_errors(resources)[0])
 
+    def test_proxy_reader_precedes_tokenless_jobs(self):
+        root = Path(__file__).resolve().parents[2] / "clusters/homelab/apps/harbor"
+        sources = ("proxy-pull", "bootstrap-job", "backup-job", "backup-cronjob", "scan-backfill-cronjob")
+        resources = json.loads(subprocess.check_output(
+            ["yq", "ea", "-o=json", "[.]", *(str(root / (s + ".yaml")) for s in sources)], timeout=10))
+        secret = resources[0]
+
+        def errors():
+            return CHECK.proxy_pull_errors(resources)
+
+        self.assertEqual(errors(), [])
+        for job in (r for r in resources if r["kind"] in {"Job", "CronJob"}):
+            spec = CHECK.pod_spec(job)
+            original = spec["containers"][0]["image"]
+            spec["containers"][0]["image"] = original.replace("harbor.stinkyboi.com/proxy-dockerhub", "docker.io")
+            self.assertTrue(errors())
+            spec["containers"][0]["image"] = original
+            spec["containers"][0]["imagePullPolicy"] = "Always"
+            self.assertTrue(errors())
+            spec["containers"][0]["imagePullPolicy"] = "IfNotPresent"
+            account = spec["serviceAccountName"]
+            spec["serviceAccountName"] = "harbor"
+            self.assertTrue(errors())
+            spec["serviceAccountName"] = account
+        self.assertEqual(errors(), [])
+        secret["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] = "1"
+        self.assertTrue(errors())
+
     def test_required_volume_resources_must_exist(self):
         for kind in CHECK.PREREQUISITES:
             with self.subTest(kind=kind):
