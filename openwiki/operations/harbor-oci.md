@@ -1750,3 +1750,7 @@ and scheduled backups share the backup identity. These jobs pull Python
 and PostgreSQL through Harbor once it is healthy. If a hook fails to pull,
 check the reader, project cache and registry health before retrying sync.
 Keep direct registry access disabled.
+On an empty installation the normal hook depends on the project it creates.
+Use the [manual first-project procedure](../../docs/repo-rules.md#harbor-first-project-and-reader)
+to run the same reconciler once from a verified node-local Python digest
+before enabling routine sync.

@@ -155,3 +155,91 @@ and rollback evidence outside Git. Restore the declared Harbor image as
 soon as the registry serves verified pulls. Confirm the PVC identity,
 successful snapshot, registry health and scan queue before resuming work.
 Never add this recovery exception to a pipeline or a default mirror.
+
+## Harbor first project and reader
+
+The regular PostSync Job pulls Python through the private Docker Hub proxy.
+On a new database or after loss of the project or reader, an empty node
+cannot run that Job. Use this manual procedure once, only for bootstrap or
+disaster recovery. Never run it from CI or add an upstream mirror fallback.
+
+- Work from reviewed main. Verify the Kubernetes and Talos targets and
+   hold automated Harbor sync. Start the core services using the manual
+   [cold-start path](harbor-image-mirroring.md) and Valkey procedure above.
+   Use selective sync for prerequisites so no PostSync hooks run. Require
+   a healthy Harbor API, the reviewed `harbor-bootstrap` ServiceAccount and
+   ConfigMap, `harbor-chainguard-replication` ConfigMap and Ready ExternalSecrets
+   for `harbor-secrets` and the proxy reader. These password parameters are
+   seeded independently of robot creation. Preserve any existing database
+   and verify its recovery point first. Ensure no other reconciler Job is
+   active. Do not interrupt a running writer.
+- Choose one healthy node with registry access for manual recovery. In Bash,
+   replace the hostname below. Build an in-memory copy of the reviewed Job,
+   preserving the script, tokenless identity, network labels and secret
+   mounts. Remove the Argo hook annotations. Use the identical upstream
+   digest from the node cache with pulls disabled. Stop on any failed check.
+
+```bash
+set -euo pipefail
+node=REPLACE_WITH_READY_HOSTNAME
+kubectl wait --for=condition=Ready "node/$node" --timeout=30s
+job=$(kubectl kustomize clusters/homelab/apps/harbor |
+  yq ea -o=json '[.]' - |
+  jq -ce --arg node "$node" '
+    map(select(.kind == "Job" and .metadata.name == "harbor-bootstrap")) |
+    select(length == 1) | .[0] |
+    select(.metadata.namespace == "harbor") |
+    del(.metadata.annotations) |
+    .metadata.name = "harbor-initial-projects" |
+    .spec.template.spec |= (
+      select(.serviceAccountName == "harbor-bootstrap" and
+             .automountServiceAccountToken == false and
+             (.containers | length) == 1 and
+             .containers[0].name == "bootstrap") |
+      .nodeSelector["kubernetes.io/hostname"] = $node |
+      .containers[0] |= (
+        .image |= (split("@") | select(length == 2 and
+          (.[0] | startswith("harbor.stinkyboi.com/proxy-dockerhub/" +
+            "library/python:")) and
+          (.[1] | test("^sha256:[0-9a-f]{64}$"))) |
+          "docker.io/library/python@" + .[1]) |
+        .imagePullPolicy = "Never"
+      )
+    ) |
+    select(.spec.template.spec.containers[0].image != null)')
+image=$(jq -er '.spec.template.spec.containers[0].image' <<<"$job")
+jq -e --arg image "$image" '
+  any(.images[].source; startswith("docker.io/library/python:") and
+    endswith("@" + ($image | split("@")[1])))' scripts/config/harbor-images.json
+kubectl -n harbor create --dry-run=server -o json -f - <<<"$job" |
+  jq -e --arg image "$image" '
+    .spec.template.spec.containers[0] |
+    .image == $image and .imagePullPolicy == "Never"'
+```
+
+- Confirm the digest against the reviewed image inventory. In the same
+   shell, pre-pull it on that node only and check the exact CRI reference.
+   Run the one-off Job to reconcile the projects and scoped robot accounts.
+
+```bash
+address=$(kubectl get node "$node" -o json |
+  jq -er '[.status.addresses[] | select(.type=="InternalIP") | .address] |
+    select(length==1) | first')
+talosctl -n "$address" image pull "$image"
+talosctl -n "$address" image list |
+  awk -v ref="$image" 'BEGIN {split(ref,a,"@")}
+    $2==ref && $3==a[2] {ok=1} END {exit !ok}'
+kubectl -n harbor create -f - <<<"$job"
+kubectl -n harbor wait --for=condition=complete --timeout=11m job/harbor-initial-projects
+kubectl -n harbor delete job harbor-initial-projects --ignore-not-found --wait=true
+```
+
+- If the Job fails, keep sync on hold. Check admission, image identity,
+   mounted prerequisites and sanitized Job status. Preserve private
+   evidence. After the Job terminates, remove only that recovery Job before
+   retrying. Do not delete projects or reset the database to retry.
+- Verify authenticated pulls of the declared Python and PostgreSQL images
+   through Harbor using the scoped robot. Warm the Valkey digest. Restore
+   normal Argo sync and confirm both PostSync hooks succeed at the reviewed
+   revision. Verify scheduled backups, scan coverage and registry health.
+   No manual Job, alternate registry setting or recovery pin should remain.
