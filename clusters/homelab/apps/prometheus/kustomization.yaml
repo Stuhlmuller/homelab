@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - argocd-prometheusrules.yaml
   - job-prometheusrules.yaml
+  - harbor-scan-health-prometheusrules.yaml
   - renovate-prometheusrules.yaml
   - memory-prometheusrules.yaml
   - talos-filesystem-prometheusrules.yaml

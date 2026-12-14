@@ -601,11 +601,12 @@ The postflight comparison accepts Argo CD's omission of an empty
 `directory.jsonnet` default on the fixed values-reference source.
 
 Grafana receives `harbor_vulnerability_critical_total` from the repository-owned
-Harbor vulnerability collector. It queries only completed scan summaries for the
-`homelab` and `mirror` projects and emits aggregate counts per project, without
-artifact names, digests, CVE IDs, or credentials in metrics. The Grafana rule
-alerts at critical severity after five minutes for a nonzero count; absent data
-and evaluation errors also alert. The collector attempts refreshes every five minutes with one active inventory.
+Harbor vulnerability collector. It queries completed scan summaries for all
+five expected projects and emits aggregate counts per project, without artifact
+names, digests, CVE IDs, or credentials in metrics. The Grafana rule alerts at
+critical severity after five minutes for a nonzero count; absent data and
+evaluation errors also alert. The collector attempts refreshes every five minutes
+with one active inventory.
 The 156-repository mirror inventory took 545 seconds under concurrent load;
 a 30-second read timeout accommodates scan-summary assembly. A live inventory
 failed after three successful reads on a transient connection error; ten later
@@ -630,6 +631,32 @@ Harbor, then rebuild and roll out a
 remediated image through GitOps. Source: `projects/harbor-vulnerability-exporter/vulnerability-exporter.py`,
 `clusters/homelab/apps/harbor/vulnerability-exporter.yaml`, and
 `clusters/homelab/apps/grafana/values.yaml`.
+
+### Scan observability
+
+The Prometheus `harbor-scan-health` rule group covers monitoring gaps without
+duplicating Grafana's critical-CVE alert or affecting image pulls. It warns when
+the collector is missing or its last successful inventory is older than the
+11-minute cache, after a minute of persistent absence/staleness, when expected
+critical/unscanned series are absent while the collector is fresh, or when
+unscanned manifests persist for 25 minutes.
+The unscanned hold allows the observed 545-second inventory plus a scan and
+collector refresh window. A separate warning observes sustained increases in
+`grafana_alerting_rule_evaluation_failures_total` for ten minutes, including the
+SQLite-backed Grafana evaluation failures seen on QNAP.
+
+For a collector alert, inspect the Prometheus target and exporter logs for
+Harbor API, cache-expiry, or pagination errors. For missing project telemetry,
+compare emitted series with the fixed `PROJECTS` list in the exporter. For an
+unscanned alert, check Harbor scan status and the bounded historical backfill;
+the metric includes pending/failed reports and is not a CVE count. For Grafana
+evaluation failures, inspect Grafana's evaluator logs and SQLite lock errors;
+this Prometheus warning remains independent of Grafana's own alert state.
+
+Rollback is a reviewed revert of
+`clusters/homelab/apps/prometheus/harbor-scan-health-prometheusrules.yaml` and
+its Prometheus Kustomize entry. This removes only the new warning coverage; it
+does not change Harbor, Grafana, retained data, existing CVE alerts, or pulls.
 
 Grafana's `Security Overview` dashboard uses the same aggregate metric to show
 critical-CVE totals and trend by project, affected-project count, collector
