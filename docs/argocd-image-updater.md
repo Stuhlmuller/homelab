@@ -132,15 +132,20 @@ Application reconciliation. On verification failure pause the enrollment,
 keep the last verified override and check the publisher and public key.
 Remove the reader only after all enrolled consumers have been retired.
 
-Harbor stages only the `core` alias with enrollment paused and Application
-auto-sync disabled. Hold the live Application before this stage reaches `main`.
-Before any workload sync, seed both live Helm parameters from a verified
-immutable Harbor Core receipt. Use `core.image.repository` for the repository
-and `core.image.tag=stable@sha256:<verified-digest>` for the image tag. Verify
-the rendered digest and the `harbor-core` pull identity before the manual sync.
-Keep the hold through the bootstrap rollout. Resume updates separately and
-verify a subsequent signed write-back before restoring automatic sync. See
-[First signed Core rollout](repo-rules.md#first-signed-core-rollout).
+Harbor enables signed updates for `core` while Application auto-sync stays
+disabled. The first rollout must already have a verified immutable pair.
+For installation or recovery follow the
+[first signed Core rollout](repo-rules.md#first-signed-core-rollout)
+with the updater paused before enabling this stage.
+
+Compare `ImageUpdater/harbor` status with the latest protected receipt in
+private. Require the observed generation to match, one matched Application,
+a Ready condition and a `recentUpdates` entry for `core` at the new digest.
+Check that `core.image.repository` still names the Core repository and
+`core.image.tag` contains `stable@sha256:<verified-digest>`. The Deployment
+stays on the prior image while held. Require a no-change registration plan
+and the expected rendered Core diff before restoring automatic sync.
+If verification fails, pause the updater again and retain the hold.
 
 For a chart with one combined image field use `helm = { spec = "image" }`.
 For Kustomize use `kustomize = { name = "ORIGINAL_IMAGE_NAME" }` instead.
@@ -158,6 +163,21 @@ the implicit app manifest source. The last two sources must use the same
 repository and revision. Enrollment covers only chart-listed values files
 under the companion app path. Image Updater v1.3.0 chooses the first supported
 renderer in source order, so this layout delegates `spec.sources[0].helm.parameters`.
+
+In this three-source layout, the module emits an empty `directory.jsonnet`
+on the values reference. The Argo client wrote this default during a sync.
+[Kubernetes treats the sources list as a unit](https://kubernetes.io/docs/reference/using-api/server-side-apply/#custom-resources-and-server-side-apply).
+Omitting the empty object then caused a field conflict even when both image
+parameters survived the plan. Keep the placeholder filter in the stack.
+The module adds only the empty default for this layout. The enrollment
+check rejects a different filter or nonempty Jsonnet options.
+
+If a registration apply conflicts, keep the sync hold and inspect the
+current source list privately. Compare the rendered parameters and values
+reference with the server dry run. Never force ownership to clear a conflict.
+Exercise the provider locally with
+`nix develop --command python3 -I scripts/ci/argocd-image-updater-provider-test.py`.
+After reconciliation confirm the same immutable pair and a no-change plan.
 
 Keep the Application's `helm.parameters` or `kustomize.images` collection
 **absent** from Git, including empty arrays. Put ordinary chart settings in

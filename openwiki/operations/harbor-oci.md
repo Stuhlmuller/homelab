@@ -1148,12 +1148,15 @@ CD applies the Secret provider before the account and the account before the
 Deployment. The independent ECR identity remains available for recovery.
 [Core pull identity](../../clusters/homelab/apps/harbor/core-pull.yaml)
 
-The [Harbor stack](../../IaC/homelab/us-west-2/apps/harbor/stack.hcl) stages the
-signed Core `stable` channel with the updater paused and automatic sync
-disabled. The live Application must be held before the stage merges. A
-verified immutable receipt supplies the first `stable@sha256:` Helm override
-before a manual sync. Subsequent acceptance requires a signed updater write
-and the same digest in the Application and running Pods.
+The [Harbor stack](../../IaC/homelab/us-west-2/apps/harbor/stack.hcl) enables
+signed Core `stable` updates with automatic sync held. The first immutable
+override comes from the [manual bootstrap](../../docs/repo-rules.md#first-signed-core-rollout).
+Verify a subsequent signed write against the protected receipt and confirm
+that the runtime override survives reconciliation before releasing the hold.
+Then verify the same digest in the Application and running Pods.
+The [registration module](../../IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf)
+retains the empty Jsonnet default on the values reference. Omitting it can
+conflict with Argo's ownership of the source list during an unrelated apply.
 [Core enrollment](../../docs/argocd-image-updater.md#enroll-a-workload)
 
 ### Cloudflared 2026.9.3 prerequisite (HOME-17)
