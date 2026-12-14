@@ -38,13 +38,17 @@ Application uses `IaC/homelab/us-west-2/apps/nofx/stack.hcl` registration inputs
 The [declared frontend policy](../../clusters/homelab/apps/nofx/networkpolicy.yaml)
 allows egress only to CoreDNS on TCP/UDP 53 and the NOFX backend on TCP
 8080/15008. The [deployment](../../clusters/homelab/apps/nofx/deployment.yaml)
-uses local `wget` health probes so they do not depend on network-policy ingress;
-the backend allows ambient HBONE on 15008 while its Istio AuthorizationPolicy
-checks frontend identity. The [runtime check](../../scripts/ci/nofx-runtime-check.py)
-rejects broader egress and missing HBONE. These are declared rules, not proven
-isolation: [enforcement](../../docs/image-egress-hardening.md) remains held
-until the staged firewall-only kube-router canary validates allow and deny
-paths on an isolated live node. No node currently meets that admission gate.
+uses a dedicated tokenless `nofx-frontend` ServiceAccount and local `wget`
+health probes so they do not depend on network-policy ingress. Istio allows
+Traefik and the ingress gateway to reach frontend port 80, the frontend
+identity to reach backend port 8080, and Uptime Kuma to check both ports. One
+selector-scoped strict PeerAuthentication covers both NOFX workloads. The
+[runtime check](../../scripts/ci/nofx-runtime-check.py) rejects default
+identity, broad ports, lost monitors, and missing strict mTLS. These are
+declared rules; [NetworkPolicy enforcement](../../docs/image-egress-hardening.md)
+remains held until the staged firewall-only kube-router canary validates allow
+and deny paths on an isolated live node. No node currently meets that admission
+gate.
 
 The deployment declares maintained Harbor backend and frontend images derived from
 `github.com/NoFxAiOS/nofx`. The backend stores SQLite data under `/app/data` on

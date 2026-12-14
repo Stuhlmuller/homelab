@@ -168,6 +168,32 @@ os.execv({shutil.which("sha256sum")!r}, [{shutil.which("sha256sum")!r}] + sys.ar
             ["yq", "-o=json", ".", str(APP / "backup-cronjob.yaml")], text=True))
         self.assertEqual(job["metadata"]["annotations"]["argocd.argoproj.io/hook"], "PostSync")
         self.assertEqual(job["spec"]["template"], cron["spec"]["jobTemplate"]["spec"]["template"])
+        self.assertEqual(job["spec"]["template"]["spec"]["nodeSelector"],
+                         {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"})
+
+        rendered_yaml = subprocess.check_output(["kubectl", "kustomize", str(APP)], text=True)
+        rendered = json.loads(subprocess.check_output(
+            ["yq", "eval-all", "-o=json", "[.]", "-"], input=rendered_yaml, text=True))
+        scheduled, = [item for item in rendered if item.get("kind") == "CronJob"
+                      and item["metadata"]["name"] == "fleet-mysql-backup"]
+        initial, = [item for item in rendered if item.get("kind") == "Job"
+                    and item["metadata"]["name"] == "fleet-mysql-backup-initial"]
+        self.assertEqual(scheduled["metadata"]["labels"]["homelab.stuhlmuller.dev/batch"], "exclusive")
+        self.assertEqual(scheduled["spec"]["schedule"], "45 3 * * *")
+        self.assertEqual(scheduled["spec"]["timeZone"], "America/Los_Angeles")
+        self.assertEqual(scheduled["spec"]["concurrencyPolicy"], "Forbid")
+        self.assertEqual(scheduled["spec"]["startingDeadlineSeconds"], 3600)
+        self.assertEqual(scheduled["spec"]["jobTemplate"]["spec"]["activeDeadlineSeconds"], 600)
+        cron_template = scheduled["spec"]["jobTemplate"]["spec"]["template"]
+        self.assertEqual(cron_template["metadata"]["labels"]["homelab.stuhlmuller.dev/batch"], "exclusive")
+        self.assertEqual(cron_template["spec"]["affinity"], {
+            "podAntiAffinity": {"requiredDuringSchedulingIgnoredDuringExecution": [{
+                "topologyKey": "kubernetes.io/hostname", "namespaceSelector": {},
+                "labelSelector": {"matchLabels": {"homelab.stuhlmuller.dev/batch": "exclusive"}},
+            }]},
+        })
+        self.assertEqual(initial["metadata"]["labels"]["homelab.stuhlmuller.dev/batch"], "exclusive")
+        self.assertEqual(cron_template, initial["spec"]["template"])
 
 
 if __name__ == "__main__":

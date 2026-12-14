@@ -9,6 +9,7 @@ metadata:
   labels:
     app.kubernetes.io/name: deluge-config-backup
     app.kubernetes.io/part-of: homelab-media
+    homelab.stuhlmuller.dev/batch: exclusive
 spec:
   schedule: "30 3 * * *"
   timeZone: America/Los_Angeles

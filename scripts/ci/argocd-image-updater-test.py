@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-MODULE = ROOT / "IaC/terragrunt-catalog/modules/argocd-application-image-updater"
+MODULE = ROOT / "IaC/terragrunt-catalog/modules/argocd-application-kubernetes"
 
 
 def fixture(kind="helm", multi=False):
@@ -43,9 +43,6 @@ def evaluate(scratch, values):
 
 def hcl_cases():
     source = (MODULE / "main.tf").read_text()
-    default_module = ROOT / "IaC/terragrunt-catalog/modules/argocd-application-kubernetes"
-    assert source.split("\nlocals {", 1)[0].strip() == (default_module / "versions.tf").read_text().strip(), "provider/encryption settings diverged"
-    assert (MODULE / "variables.tf").read_text().split('variable "manifest"', 1)[0].strip() == (default_module / "variables.tf").read_text().split('variable "manifest"', 1)[0].strip(), "KMS contract diverged"
     blocks = re.findall(r"(?ms)^locals \{.*?^\}", source)
     assert blocks, "module must expose its actual native CR locals"
     with tempfile.TemporaryDirectory(prefix="image-updater-hcl-") as directory:
@@ -65,6 +62,7 @@ def hcl_cases():
                 assert ref["namePattern"] == "fixture" and ref["useAnnotations"] is False
                 assert ref["images"][0]["imageName"] == "registry.example/app:stable"
                 assert ref["images"][0]["manifestTargets"] == {kind: values["image_update"]["images"][0][kind]}
+                assert "commonUpdateSettings" not in ref["images"][0]
                 outputs.append(actual)
                 same, error = evaluate(scratch, values)
                 assert not error and same == actual
@@ -88,6 +86,21 @@ def hcl_cases():
         assert not error, error
         assert actual["spec"]["applicationRefs"][0]["images"][0]["manifestTargets"] == {"helm": {"spec": "container.image"}}
         outputs.append(actual)
+        for project in ("proxy-ghcr", "proxy-quay", "proxy-dockerhub"):
+            values = fixture("kustomize")
+            image = values["image_update"]["images"][0]
+            image["image_name"] = f"harbor.stinkyboi.com/{project}/org/image:latest"
+            image["use_proxy_reader"] = True
+            if project == "proxy-ghcr":
+                image["pull_secret_name"] = "untrusted-reader-name"
+            actual, error = evaluate(scratch, values)
+            assert not error, error
+            image_config = actual["spec"]["applicationRefs"][0]["images"][0]
+            access, separator, target = image_config["commonUpdateSettings"]["pullSecret"].partition(":")
+            namespace = values["manifest"]["metadata"]["namespace"]
+            secret_name = f"harbor-{project}-pull"
+            assert access == "pullsecret" and separator and target == f"{namespace}/{secret_name}"
+            outputs.append(actual)
         negatives = []
         def bad(label, mutate):
             values = fixture()
@@ -112,6 +125,30 @@ def hcl_cases():
         bad("empty Helm overrides", lambda x: x["manifest"]["spec"]["source"]["helm"].update(parameters=[]))
         bad("seeded Helm overrides", lambda x: x["manifest"]["spec"]["source"]["helm"].update(parameters=[{"name": "image.tag", "value": "stable"}]))
         bad("active and handoff", lambda x: x.update(image_update_handoff={**x["image_update"], "paused": True}))
+        bad("non-proxy Harbor reader", lambda x: x["image_update"]["images"][0].update(
+            image_name="harbor.stinkyboi.com/mirror/gethomepage/homepage:latest",
+            use_proxy_reader=True))
+        bad("adjacent Harbor project name", lambda x: x["image_update"]["images"][0].update(
+            image_name="harbor.stinkyboi.com/proxy-ghcrish/gethomepage/homepage:latest",
+            use_proxy_reader=True))
+        bad("non-Harbor reader", lambda x: x["image_update"]["images"][0].update(
+            image_name="registry.example/app:stable",
+            use_proxy_reader=True))
+        bad("spoofed Harbor host", lambda x: x["image_update"]["images"][0].update(
+            image_name="harbor.stinkyboi.com.evil/proxy-ghcr/org/image:latest",
+            use_proxy_reader=True))
+        bad("repository traversal", lambda x: x["image_update"]["images"][0].update(
+            image_name="harbor.stinkyboi.com/proxy-ghcr/org/../image:latest",
+            use_proxy_reader=True))
+        bad("dot path component", lambda x: x["image_update"]["images"][0].update(
+            image_name="harbor.stinkyboi.com/proxy-quay/org/./image:latest",
+            use_proxy_reader=True))
+        bad("empty repository component", lambda x: x["image_update"]["images"][0].update(
+            image_name="harbor.stinkyboi.com/proxy-dockerhub/org//image:latest",
+            use_proxy_reader=True))
+        bad("uppercase repository component", lambda x: x["image_update"]["images"][0].update(
+            image_name="harbor.stinkyboi.com/proxy-ghcr/Org/image:latest",
+            use_proxy_reader=True))
         for seeded in ([], ["registry.example/app:stable"]):
             values = fixture("kustomize")
             values["manifest"]["spec"]["source"]["kustomize"]["images"] = seeded
@@ -121,6 +158,189 @@ def hcl_cases():
             assert error and actual is None, f"accepted invalid enrollment: {label}"
         print(f"Image Updater: 4 native HCL source forms, transitions, and {len(negatives)} invalid enrollments passed")
         return outputs
+
+
+def proxy_reader_secret_cases():
+    path = ROOT / "clusters/homelab/apps/argocd-image-updater"
+    rendered = subprocess.run(["kubectl", "kustomize", str(path)], text=True,
+                              capture_output=True, check=True, timeout=30).stdout
+    objects = json.loads(subprocess.run(
+        ["yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=rendered,
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout)
+    secrets = [item for item in objects if item["kind"] == "ExternalSecret"]
+    projects = ("proxy-dockerhub", "proxy-ghcr", "proxy-quay")
+    assert len(secrets) == len(projects) + 1
+    controller_secrets = [item for item in secrets if item["metadata"]["namespace"] == "argocd"]
+    assert len(controller_secrets) == len(projects)
+    for project in projects:
+        name = f"harbor-{project}-pull"
+        resource = next(item for item in controller_secrets if item["metadata"]["name"] == name)
+        assert resource["metadata"]["namespace"] == "argocd"
+        assert resource["metadata"]["annotations"][
+            "homelab.stuhlmuller.dev/generated-secret-revision"] == "v1"
+        spec = resource["spec"]
+        assert spec["refreshPolicy"] == "OnChange"
+        assert spec["secretStoreRef"] == {"kind": "ClusterSecretStore", "name": "aws-ssm"}
+        assert "dataFrom" not in spec
+        assert spec["data"] == [{"secretKey": "password", "remoteRef": {
+            "key": f"/homelab/harbor/{project}-pull-password",
+            "conversionStrategy": "Default", "decodingStrategy": "None", "metadataPolicy": "None",
+        }}]
+        target = spec["target"]
+        assert target["name"] == name
+        assert target["creationPolicy"] == "Owner"
+        assert target["deletionPolicy"] == "Retain"
+        assert target["template"] == {
+            "engineVersion": "v2", "type": "kubernetes.io/dockerconfigjson",
+            "data": {".dockerconfigjson": (
+                '{"auths":{"harbor.stinkyboi.com/' + project + '":{"username":"robot$' + project
+                + '+pull","password":{{ .password | toJson }},"auth":"{{ printf "robot$' + project
+                + '+pull:%s" .password | b64enc }}"}}}')},
+        }
+    kubelet_secret = next(item for item in secrets if item["metadata"]["namespace"] == "automation")
+    assert kubelet_secret["metadata"]["name"] == "harbor-proxy-dockerhub-pull"
+    assert kubelet_secret["metadata"]["annotations"] == {
+        "argocd.argoproj.io/sync-wave": "-5",
+        "homelab.stuhlmuller.dev/generated-secret-revision": "v1",
+    }
+    assert kubelet_secret["spec"]["refreshPolicy"] == "OnChange"
+    assert kubelet_secret["spec"]["secretStoreRef"] == {"kind": "ClusterSecretStore", "name": "aws-ssm"}
+    assert kubelet_secret["spec"]["data"] == [{"secretKey": "password", "remoteRef": {
+        "key": "/homelab/harbor/proxy-dockerhub-pull-password",
+        "conversionStrategy": "Default", "decodingStrategy": "None", "metadataPolicy": "None",
+    }}]
+    assert kubelet_secret["spec"]["target"]["name"] == "harbor-proxy-dockerhub-pull"
+    assert kubelet_secret["spec"]["target"]["creationPolicy"] == "Owner"
+    assert kubelet_secret["spec"]["target"]["deletionPolicy"] == "Retain"
+    assert kubelet_secret["spec"]["target"]["template"]["type"] == "kubernetes.io/dockerconfigjson"
+    assert "proxy-dockerhub" in kubelet_secret["spec"]["target"]["template"]["data"][".dockerconfigjson"]
+    store = json.loads(subprocess.run(
+        ["yq", "-o=json", ".", str(ROOT / "clusters/homelab/apps/external-secrets/cluster-secret-store.yaml")],
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout)
+    assert {"argocd", "automation", "monitoring"} <= set(store["spec"]["conditions"][0]["namespaces"])
+    homepage = json.loads(subprocess.run(
+        ["yq", "-o=json", ".", str(ROOT / "clusters/homelab/apps/homepage/harbor-pull-secret.yaml")],
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout)
+    assert homepage["metadata"]["namespace"] == "monitoring"
+    assert homepage["spec"]["data"] == [{"secretKey": "password", "remoteRef": {
+        "key": "/homelab/harbor/proxy-ghcr-pull-password",
+        "conversionStrategy": "Default", "decodingStrategy": "None", "metadataPolicy": "None",
+    }}]
+    print("Proxy reader ExternalSecrets: three namespace-local dockerconfigjson Secrets and the Homepage GHCR contract passed")
+
+
+def canary_cases():
+    path = ROOT / "clusters/homelab/apps/argocd-image-updater"
+    kustomization = json.loads(subprocess.run(
+        ["yq", "-o=json", ".", str(path / "kustomization.yaml")],
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout)
+    replacement = kustomization["replacements"][0]
+    assert replacement["source"] == {
+        "kind": "ExternalSecret", "name": "harbor-proxy-dockerhub-pull",
+        "namespace": "argocd", "fieldPath": "spec.target.name",
+    }
+    target = replacement["targets"][0]
+    assert target["select"] == {"kind": "ImageUpdater", "name": "image-updater-canary"}
+    assert target["fieldPaths"] == [
+        "spec.applicationRefs.0.images.0.commonUpdateSettings.pullSecret",
+    ]
+    assert target["options"] == {"delimiter": "/", "index": 1}
+
+    source_manifest = json.loads(subprocess.run(
+        ["yq", "ea", "-o=json", "-I=0", "[.]", str(path / "canary-enrollment.yaml")],
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout)
+    source_updater = next(item for item in source_manifest if item["kind"] == "ImageUpdater")
+    source_image = source_updater["spec"]["applicationRefs"][0]["images"][0]
+    assert source_image["commonUpdateSettings"]["pullSecret"] == "pullsecret:argocd/x"
+
+    rendered = subprocess.run(["kubectl", "kustomize", str(path)], text=True,
+                              capture_output=True, check=True, timeout=30).stdout
+    objects = json.loads(subprocess.run(
+        ["yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=rendered,
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout)
+    appset = next(item for item in objects if item["kind"] == "ApplicationSet"
+                  and item["metadata"]["name"] == "image-updater-canary")
+    template = appset["spec"]["template"]["spec"]
+    assert appset["spec"]["ignoreApplicationDifferences"] == [{
+        "jsonPointers": ["/spec/source/helm/parameters"]}]
+    assert template["syncPolicy"] == {"automated": {"prune": True, "selfHeal": True}}
+    assert template["source"]["path"] == "clusters/homelab/apps/argocd-image-updater/canary"
+    assert template["source"]["helm"] == {"releaseName": "image-updater-canary"}
+    assert "kustomize" not in template["source"]
+
+    updater = next(item for item in objects if item["kind"] == "ImageUpdater"
+                   and item["metadata"]["name"] == "image-updater-canary")
+    spec = updater["spec"]
+    assert spec["writeBackConfig"] == {"method": "argocd"}
+    assert len(spec["applicationRefs"]) == 1
+    ref = spec["applicationRefs"][0]
+    assert ref["namePattern"] == "image-updater-canary"
+    assert len(ref["images"]) == 1
+    image = ref["images"][0]
+    assert image["alias"] == "curl"
+    assert image["imageName"] == "harbor.stinkyboi.com/proxy-dockerhub/curlimages/curl:latest"
+    dockerhub_reader = next(item for item in objects if item["kind"] == "ExternalSecret"
+                            and item["metadata"]["name"] == "harbor-proxy-dockerhub-pull"
+                            and item["metadata"]["namespace"] == "argocd")
+    expected_pull_secret = f"pullsecret:argocd/{dockerhub_reader['spec']['target']['name']}"
+    assert image["commonUpdateSettings"] == {
+        "updateStrategy": "digest", "forceUpdate": True,
+        "pullSecret": expected_pull_secret,
+    }
+    assert image["manifestTargets"] == {"helm": {"spec": "image.ref"}}
+
+    chart = path / "canary"
+    bootstrap = subprocess.run(["helm", "template", "image-updater-canary", str(chart),
+                                "--namespace", "automation"], text=True,
+                               capture_output=True, check=True, timeout=30).stdout
+    bootstrap_objects = json.loads(subprocess.run(
+        ["yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=bootstrap,
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout)
+    bootstrap_objects = [item for item in bootstrap_objects if item is not None]
+    assert {item["kind"] for item in bootstrap_objects} == {
+        "ServiceAccount", "NetworkPolicy", "PeerAuthentication", "AuthorizationPolicy",
+    }
+    assert not any(item["kind"] == "Deployment" for item in bootstrap_objects)
+    candidate = ("harbor.stinkyboi.com/proxy-dockerhub/curlimages/curl:latest@sha256:"
+                 + "a" * 64)
+    ready = subprocess.run(["helm", "template", "image-updater-canary", str(chart),
+                            "--namespace", "automation", "--set-string", "image.ref=" + candidate],
+                           text=True, capture_output=True, check=True, timeout=30).stdout
+    manifests = json.loads(subprocess.run(
+        ["yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=ready,
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout)
+    deployment = next(item for item in manifests if item["kind"] == "Deployment")
+    assert deployment["spec"]["replicas"] == 1
+    containers = deployment["spec"]["template"]["spec"]["containers"]
+    assert len(containers) == 1 and containers[0]["image"] == candidate
+    assert all("@sha256:" in container["image"] for container in containers)
+    service_account = next(item for item in manifests if item["kind"] == "ServiceAccount")
+    assert service_account["imagePullSecrets"] == [{"name": "harbor-proxy-dockerhub-pull"}]
+    no_tag = ("harbor.stinkyboi.com/proxy-dockerhub/curlimages/curl@sha256:" + "b" * 64)
+    accepted = subprocess.run(["helm", "template", "image-updater-canary", str(chart),
+                               "--namespace", "automation", "--set-string", "image.ref=" + no_tag],
+                              text=True, capture_output=True, check=True, timeout=30).stdout
+    assert no_tag in accepted
+    for invalid in (
+        "harbor.stinkyboi.com/proxy-dockerhub/curlimages/curl:latest",
+        "harbor.stinkyboi.com/proxy-ghcr/curlimages/curl:latest@sha256:" + "c" * 64,
+        "harbor.stinkyboi.com/proxy-dockerhub/curlimages/other:latest@sha256:" + "d" * 64,
+        "harbor.stinkyboi.com/proxy-dockerhub/curlimages/curl:stable@sha256:" + "e" * 64,
+        "harbor.stinkyboi.com/proxy-dockerhub/curlimages/curl:latest@sha256:bad",
+    ):
+        result = subprocess.run(["helm", "template", "image-updater-canary", str(chart),
+                                 "--namespace", "automation", "--set-string", "image.ref=" + invalid],
+                                text=True, capture_output=True, timeout=30)
+        assert result.returncode != 0, invalid
+    print("Curl canary: exact proxy digest, kubelet pull Secret, and fail-closed bootstrap passed")
 
 
 def validate_schema(value, schema, path="root"):
@@ -157,6 +377,17 @@ def chart_cases(rendered, outputs):
     assert config["data"]["log.level"] == "info"
     assert not set(config["data"]) & {"applicationsAPI", "gitWriteBackMethod", "gitBranch", "updateStrategy", "logLevel", "interval"}
     deployment = next(d for d in documents if d["kind"] == "Deployment")
+    service_account = deployment["spec"]["template"]["spec"]["serviceAccountName"]
+    roles = [d for d in documents if d["kind"] == "Role" and d["metadata"].get("namespace") == "argocd"]
+    role = next(role for role in roles if any(
+        "secrets" in rule.get("resources", []) and {"get", "list", "watch"} <= set(rule.get("verbs", []))
+        for rule in role.get("rules", [])))
+    binding = next(d for d in documents if d["kind"] == "RoleBinding"
+                   and d["metadata"].get("namespace") == "argocd"
+                   and d["roleRef"].get("kind") == "Role"
+                   and d["roleRef"].get("name") == role["metadata"]["name"])
+    assert binding["subjects"] == [{"kind": "ServiceAccount", "name": service_account,
+                                    "namespace": "argocd"}]
     catalog = json.loads((ROOT / "clusters/homelab/apps/uptime-kuma/monitors.json").read_text())
     monitor = next(m for m in catalog["monitors"] if m["key"] == "argocd-image-updater-workloads")
     assert monitor["workloads"] == [{
@@ -203,8 +434,7 @@ def unit_cases():
                 assert ("sources" in actual) == (form != "single"), actual
                 if form == "default":
                     assert actual["sources"] == [{"repoURL": defaults["repo_url"], "targetRevision": "main", "path": "clusters/homelab/apps/fixture"}]
-                expected_module = "argocd-application-image-updater" if enrolled else "argocd-application-kubernetes"
-                assert rendered["terraform"]["source"].endswith("/" + expected_module)
+                assert Path(rendered["terraform"]["source"]).resolve() == MODULE
                 assert ("image_update" in rendered["inputs"]) == enrolled
         # Handoff stays visible to policy, while ordinary registration owns the resource.
         values = {"defaults": defaults, "spec": fixture()["manifest"]["spec"],
@@ -216,12 +446,22 @@ def unit_cases():
         assert rendered["terraform"]["source"].endswith("/argocd-application-kubernetes")
         assert rendered["inputs"]["image_update_handoff"]["paused"] is True
         assert "image_update" not in rendered["inputs"]
-    print("Shared unit: 7 actual renders preserve default/single/multi forms and paused handoff metadata")
+        values = {"defaults": defaults, "spec": fixture()["manifest"]["spec"],
+                  "image_update": fixture()["image_update"]}
+        values["image_update"]["images"][0].update(
+            image_name="harbor.stinkyboi.com/proxy-ghcr/gethomepage/homepage:latest",
+            use_proxy_reader=True)
+        (scratch / "terragrunt.values.hcl").write_text("\n".join(f"{key} = {json.dumps(value)}" for key, value in values.items()) + "\n")
+        result = subprocess.run(["terragrunt", "render", "--json", "--write=false", "--no-color"],
+                                cwd=scratch, capture_output=True, text=True, timeout=60, check=True)
+        rendered = json.loads(result.stdout)
+        image = rendered["inputs"]["image_update"]["images"][0]
+        assert image["use_proxy_reader"] is True
+    print("Shared unit: 8 actual renders preserve default/single/multi forms, paused handoff, and proxy reader metadata")
 
 
 def handoff_cases():
-    default_module = ROOT / "IaC/terragrunt-catalog/modules/argocd-application-kubernetes"
-    variables = 'variable "manifest"' + (default_module / "variables.tf").read_text().split('variable "manifest"', 1)[1]
+    variables = (MODULE / "variables.tf").read_text()
     with tempfile.TemporaryDirectory(prefix="image-handoff-") as directory:
         scratch = Path(directory)
         (scratch / "main.tf").write_text(variables + '\noutput "manifest" { value = var.manifest }\n')
@@ -249,6 +489,8 @@ def main():
     parser.add_argument("--unit", action="store_true")
     args = parser.parse_args()
     outputs = hcl_cases()
+    proxy_reader_secret_cases()
+    canary_cases()
     if args.unit:
         unit_cases()
         handoff_cases()

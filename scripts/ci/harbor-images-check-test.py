@@ -11,6 +11,32 @@ from pathlib import Path
 spec = importlib.util.spec_from_file_location("check", Path(__file__).with_name("harbor-images-check.py"))
 check = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(check)
+# Manual first-account setup must still be covered by the Fleet publication scope.
+bootstrap = check.ROOT / "clusters/homelab/apps/fleet/bootstrap-job.yaml"
+manual, _ = check.declared_images(check.yaml_documents([bootstrap]))
+assert len(manual) == 1 and manual < check.rendered_fleet_images()
+
+# Private AgentBox builds are bound to one receipt and one operator manifest.
+with tempfile.TemporaryDirectory() as directory:
+    real_root = check.ROOT
+    check.ROOT = Path(directory)
+    pin = check.ROOT / "scripts/config/agentbox-acer.json"
+    pin.parent.mkdir(parents=True)
+    runtime = "harbor.stinkyboi.com/agentbox/agentbox-runtime:homelab-" + "b" * 40 + "@sha256:" + "a" * 64
+    pin.write_text(json.dumps({"runtimeImage": runtime,
+                               "publication": "https://github.com/Stuhlmuller/homelab/actions/runs/1234"}))
+    pilot = check.ROOT / check.AGENTBOX_BOX
+    pilot.parent.mkdir(parents=True)
+    pilot.write_text("image: " + runtime)
+    assert not check.runtime_unmirrored([pilot], set(), set(), set(), {})
+    other = pilot.with_name("other.yaml")
+    other.write_text(pilot.read_text())
+    assert check.runtime_unmirrored([other], set(), set(), set(), {})
+    for invalid in (runtime.replace("a" * 64, "c" * 64), runtime.split("@")[0], runtime.replace("homelab-", "dev-")):
+        pilot.write_text("image: " + invalid)
+        assert check.runtime_unmirrored([pilot], set(), set(), set(), {})
+    check.ROOT = real_root
+
 real_yaml_documents = check.yaml_documents
 sha = "a" * 64
 images, _ = check.declared_images({"image": {"registry": "harbor.stinkyboi.com",

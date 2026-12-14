@@ -33,6 +33,15 @@ done < <(
     -exec dirname {} \; | sort
 )
 
+# This local Helm chart no longer has a Kustomize overlay. Exercise both
+# sides of the first digest write-back with a synthetic, never-pulled hash.
+canary=clusters/homelab/apps/argocd-image-updater/canary
+helm template image-updater-canary "$canary" --namespace automation >"$rendered_dir/curl-bootstrap.yaml"
+helm template image-updater-canary "$canary" --namespace automation \
+  --set-string "image.ref=harbor.stinkyboi.com/proxy-dockerhub/curlimages/curl:latest@sha256:$(printf '%064d' 0)" \
+  >"$rendered_dir/curl-deployment.yaml"
+rendered_files+=("$rendered_dir/curl-bootstrap.yaml" "$rendered_dir/curl-deployment.yaml")
+
 if ((${#rendered_files[@]} > 0)); then
   conftest test --policy policy --output github "${rendered_files[@]}"
 fi

@@ -39,9 +39,24 @@ class MediaRestoreTests(unittest.TestCase):
         rendered = subprocess.check_output(['kubectl', 'kustomize', str(overlay)], timeout=20)
         documents = json.loads(subprocess.check_output(['yq', 'ea', '-o=json', '[.]', '-'], input=rendered, timeout=15))
         job, = (document for document in documents if document['kind'] == 'Job')
+        cls.recovery_resources = documents
+        cls.restore_job = job
         cls.command = job['spec']['template']['spec']['containers'][0]['command']
         assert cls.command[:2] == ['/bin/sh', '-ec']
         assert any(item['name'] == 'RESTORE_ID' for item in job['spec']['template']['spec']['containers'][0]['env'])
+        app_render = subprocess.check_output(
+            ['kubectl', 'kustomize', str(ROOT / 'clusters/homelab/apps/media-postgres')], timeout=20
+        )
+        cls.app_resources = json.loads(subprocess.check_output(
+            ['yq', 'ea', '-o=json', '[.]', '-'], input=app_render, timeout=15
+        ))
+        storage_render = subprocess.check_output(
+            ['kubectl', 'kustomize', str(ROOT / 'clusters/homelab/platform/storage')], timeout=20
+        )
+        cls.storage_resources = json.loads(subprocess.check_output(
+            ['yq', 'ea', '-o=json', '[.]', '-'], input=storage_render, timeout=15
+        ))
+        cls.verifier_script = (ROOT / 'clusters/homelab/apps/media-postgres/verify-restore.sh').read_text()
         temp = tempfile.TemporaryDirectory(prefix='media-pg-fixture-')
         cls.addClassCleanup(temp.cleanup)
         cls.source = Path(temp.name)
@@ -61,6 +76,128 @@ class MediaRestoreTests(unittest.TestCase):
             cls.dump(socket, 'empty_fixture', cls.source / 'empty.dump')
         finally:
             cls.stop(cls.source_data)
+
+    def test_scheduled_verifier_uses_retained_nfs41_target_only(self):
+        resources = {(item['kind'], item['metadata']['name']): item for item in self.app_resources}
+        cronjob = resources[('CronJob', 'media-postgres-restore-verification')]
+        pod = cronjob['spec']['jobTemplate']['spec']['template']['spec']
+        claims = {volume['name']: volume['persistentVolumeClaim']
+                  for volume in pod['volumes'] if 'persistentVolumeClaim' in volume}
+        self.assertEqual(claims['backup'], {
+            'claimName': 'data-media-postgres-0', 'readOnly': True,
+        })
+        self.assertEqual(claims['target']['claimName'], 'media-postgres-restore-nfs41')
+        self.assertIs(pod['automountServiceAccountToken'], False)
+        restore_claim = resources[('PersistentVolumeClaim', 'media-postgres-restore-nfs41')]
+        self.assertEqual(restore_claim['spec']['storageClassName'], 'qnap-nfs41-retain')
+        self.assertEqual(restore_claim['spec']['resources']['requests']['storage'], '20Gi')
+        self.assertIn('Prune=false,Delete=false', restore_claim['metadata']['annotations']
+                      ['argocd.argoproj.io/sync-options'])
+        preserved = resources[('PersistentVolumeClaim', 'media-postgres-qnap')]
+        self.assertEqual(preserved['spec']['storageClassName'], 'nfs-default')
+        self.assertEqual(preserved['spec']['resources']['requests']['storage'], '20Gi')
+        writer_target = resources[('PersistentVolumeClaim', 'media-postgres-data-nfs41')]
+        self.assertEqual(writer_target['spec']['storageClassName'], 'qnap-nfs41-retain')
+        self.assertEqual(writer_target['spec']['accessModes'], ['ReadWriteOnce'])
+        self.assertEqual(writer_target['spec']['resources']['requests']['storage'], '20Gi')
+        self.assertEqual(writer_target['metadata']['labels'], preserved['metadata']['labels'])
+        self.assertIn('Prune=false,Delete=false', writer_target['metadata']['annotations']
+                      ['argocd.argoproj.io/sync-options'])
+        self.assertEqual(writer_target['metadata']['annotations']['argocd.argoproj.io/sync-wave'], '-2')
+        for resource in self.app_resources + self.recovery_resources:
+            spec = resource.get('spec', {})
+            if resource['kind'] == 'CronJob':
+                spec = spec['jobTemplate']['spec']
+            pod_spec = spec.get('template', {}).get('spec', spec)
+            claims_in_use = {v['persistentVolumeClaim']['claimName']
+                             for v in pod_spec.get('volumes', []) if 'persistentVolumeClaim' in v}
+            self.assertNotIn(writer_target['metadata']['name'], claims_in_use, resource['metadata']['name'])
+        statefulset = resources[('StatefulSet', 'media-postgres-local')]
+        recovery_volumes = {volume['name']: volume for volume in
+                            self.restore_job['spec']['template']['spec']['volumes']}
+        self.assertNotEqual(recovery_volumes['local-data']['persistentVolumeClaim']['claimName'],
+                            'media-postgres-restore-nfs41')
+        self.assertEqual(recovery_volumes['backup']['persistentVolumeClaim'], {
+            'claimName': 'data-media-postgres-0', 'readOnly': True,
+        })
+        storage_class = next(item for item in self.storage_resources
+                             if item['kind'] == 'StorageClass'
+                             and item['metadata']['name'] == 'qnap-nfs41-retain')
+        self.assertEqual(storage_class['provisioner'], 'k8s-sigs.io/qnap-nfs')
+        self.assertEqual(storage_class['mountOptions'], ['nfsvers=4.1', 'hard', 'local_lock=none'])
+        self.assertEqual(storage_class['reclaimPolicy'], 'Retain')
+        self.assertFalse(storage_class['allowVolumeExpansion'])
+        self.assertIn('Prune=false,Delete=false', storage_class['metadata']['annotations']
+                      ['argocd.argoproj.io/sync-options'])
+        qualification = next(item for item in self.storage_resources
+                             if item['kind'] == 'StorageClass'
+                             and item['metadata']['name'] == 'qnap-nfs41-qualification')
+        self.assertEqual(qualification['mountOptions'], ['nfsvers=4.1', 'hard'])
+        guard = self.verifier_script.index('verify_nfs41_target /target')
+        first_target_write = self.verifier_script.index('mktemp -d /target/rehearsal.')
+        self.assertLess(guard, first_target_write)
+        verifier_config = next(item for item in self.app_resources
+                               if item['kind'] == 'ConfigMap'
+                               and item['metadata']['name'].startswith('media-postgres-restore-verification-'))
+        verifier_script_volume = next(volume for volume in pod['volumes'] if volume['name'] == 'script')
+        self.assertEqual(verifier_script_volume['configMap']['name'], verifier_config['metadata']['name'])
+        statefulset_volumes = statefulset['spec']['template']['spec']['volumes']
+        self.assertFalse(any(volume.get('configMap', {}).get('name') == verifier_config['metadata']['name']
+                             for volume in statefulset_volumes))
+
+    def test_scheduled_restore_separates_scheduling_lag_from_transaction_time(self):
+        config = next(item for item in self.app_resources if item['kind'] == 'ConfigMap'
+                      and item['metadata']['name'].startswith('media-postgres-restore-verification-'))
+        script = config['data']['transaction-times.awk']
+        self.assertIn('-f /scripts/transaction-times.awk', config['data']['verify-restore.sh'])
+        rows = '0 1 10000 0 1765000000 0 9000\n1 2 8000 0 1765000000 10 500\n'
+        cmd = ('awk', '-v', 'count=2', script)
+        result = run(*cmd, input=rows, check=True)
+        self.assertEqual(result.stdout.splitlines(), [
+            'scheduled_latency_average_ms=9.000', 'scheduled_latency_max_ms=10.000',
+            'schedule_lag_average_ms=4.750', 'schedule_lag_max_ms=9.000',
+            'transaction_average_ms=4.250', 'transaction_max_ms=7.500',
+        ])
+        for bad in ('', rows.splitlines()[0], rows + rows, rows.replace(' 9000', ''),
+                    rows.replace('9000', '10001'), rows.replace('9000', 'bad'),
+                    rows.replace('10000', 'skipped'), rows.replace('500\n', '-1\n')):
+            with self.subTest(bad=bad):
+                rejected = run(*cmd, input=bad)
+                self.assertNotEqual(rejected.returncode, 0)
+                self.assertEqual(rejected.stdout, '')
+
+    def test_nfs41_mount_guard_requires_unique_effective_remote_locking_mount(self):
+        function = self.verifier_script.split('# BEGIN NFSv4.1 mount contract\n', 1)[1]
+        function = function.split('# END NFSv4.1 mount contract', 1)[0]
+        command = function + '\nverify_nfs41_target "$1" "$2"'
+        with tempfile.TemporaryDirectory(prefix='media-pg-mounts-') as directory:
+            mounts = Path(directory) / 'mounts'
+            valid = '10.1.0.2:/homelab /target nfs4 rw,vers=4.1,hard,local_lock=none 0 0\n'
+
+            def check(contents):
+                mounts.write_text(contents)
+                return run('/bin/sh', '-c', command, 'mount-guard', '/target', str(mounts))
+
+            self.assertEqual(check(valid).returncode, 0)
+            rejected = (
+                valid.replace('vers=4.1', 'vers=3'),
+                valid.replace(',hard,', ',soft,'),
+                valid.replace(',hard,', ',hard,softerr,'),
+                valid.replace(',hard,', ',hard,softreval,'),
+                valid.replace(',local_lock=none', ''),
+                valid.replace('local_lock=none', 'local_lock=all'),
+                valid.replace(',local_lock=none', ',local_lock=none,nolock'),
+                valid.replace('rw,vers', 'ro,rw,vers'),
+                valid.replace('rw,vers', 'ro,vers'),
+                valid.replace('rw,vers', 'rw,rw,vers'),
+                valid.replace('nfs4', 'ext4'),
+                valid.replace('vers=4.1', 'vers=4.1,nfsvers=4.1'),
+                valid + valid,
+            )
+            for contents in rejected:
+                with self.subTest(mounts=contents):
+                    result = check(contents)
+                    self.assertNotEqual(result.returncode, 0)
 
     @classmethod
     def start(cls, data, socket):

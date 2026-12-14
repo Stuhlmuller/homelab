@@ -54,6 +54,48 @@ class FoundationContract(unittest.TestCase):
                             "limit = 0", 'project = "agentbox-pilot"'):
             self.assertIn(declaration, stack)
 
+    def test_acer_pilot_is_separate_and_fails_closed(self):
+        objects = documents((FOUNDATION / "acer/box.yaml").read_text())
+        self.assertEqual([o["kind"] for o in objects], ["PersistentVolumeClaim", "Service", "StatefulSet"])
+        claim, service, box = objects
+        self.assertTrue(all(o["metadata"]["namespace"] == PILOTS[0] for o in objects))
+        self.assertEqual(claim["spec"]["storageClassName"], "agentbox-local")
+        self.assertEqual(service["spec"]["clusterIP"], "None")
+        self.assertEqual(box["spec"]["replicas"], 1)
+        template = box["spec"]["template"]
+        self.assertEqual(template["metadata"]["annotations"], {
+            "v1.multus-cni.io/default-network": "agentbox-primary",
+            "ambient.istio.io/dns-capture": "true",
+        })
+        spec = template["spec"]
+        runtime = documents((FOUNDATION / "acer/runtime.yaml").read_text())[0]
+        self.assertEqual(runtime["handler"], "runc")
+        self.assertEqual(spec["runtimeClassName"], runtime["metadata"]["name"])
+        self.assertEqual(runtime["scheduling"]["nodeSelector"], {"kubernetes.io/hostname": "acer"})
+        self.assertEqual(spec["nodeSelector"], runtime["scheduling"]["nodeSelector"])
+        self.assertFalse(spec["automountServiceAccountToken"])
+        self.assertEqual(spec["serviceAccountName"], "agentbox-runtime")
+        self.assertEqual(spec["volumes"][0]["persistentVolumeClaim"]["claimName"], claim["metadata"]["name"])
+        pin = json.loads((ROOT / "scripts/config/agentbox-acer.json").read_text())["runtimeImage"]
+        rules = self.resource("ValidatingAdmissionPolicy", "agentbox-pilot-workloads")["spec"]
+        expressions = " ".join(rule["expression"] for rule in rules["validations"])
+        self.assertIn(f"claimName == '{claim['metadata']['name']}'", expressions)
+        self.assertEqual(claim["metadata"]["name"], "abx-acer-653a2b45-workspace")
+        for key in (pin, box["metadata"]["name"], json.dumps(spec["initContainers"][0]["command"][2])):
+            self.assertIn(key, expressions)
+        self.assertIn("trap \"approved=1\" USR1", spec["initContainers"][0]["command"][2])
+        self.assertEqual(spec["containers"][0]["command"][-2:], ["/usr/local/bin/agentbox-ctl", "daemon"])
+        for key in ("initContainers", "containers"):
+            self.assertEqual(len(spec[key]), 1)
+            container = spec[key][0]
+            self.assertEqual(container["image"], pin)
+            context = container["securityContext"]
+            self.assertEqual(context["capabilities"], {"drop": ["ALL"]})
+            self.assertFalse(context["allowPrivilegeEscalation"])
+            self.assertTrue(context["readOnlyRootFilesystem"])
+            self.assertTrue(context["runAsNonRoot"])
+            self.assertEqual(context["runAsUser"], 10001)
+
     def test_each_identity_has_only_its_developer_namespace(self):
         expected_rules = [
             {"apiGroups": [""], "resources": ["pods"], "verbs": ["get", "list", "watch"]},
@@ -138,7 +180,8 @@ class FoundationContract(unittest.TestCase):
     def test_admission_cannot_be_avoided_by_workload_labels(self):
         policies = [item for item in self.objects if item["kind"] == "ValidatingAdmissionPolicy"]
         self.assertEqual({item["metadata"]["name"] for item in policies}, {
-            "agentbox-pilot-workloads", "agentbox-pilot-claims", "agentbox-pilot-services"})
+            "agentbox-pilot-workloads", "agentbox-pilot-claims", "agentbox-pilot-services",
+            "agentbox-pilot-replicas"})
         for policy in policies:
             name = policy["metadata"]["name"]
             self.assertEqual(policy["spec"]["failurePolicy"], "Fail")
@@ -153,16 +196,26 @@ class FoundationContract(unittest.TestCase):
         self.assertEqual({resource for rule in rules["spec"]["matchConstraints"]["resourceRules"]
                           for resource in rule["resources"]}, {"pods", "pods/ephemeralcontainers", "statefulsets"})
 
-    def test_quota_fits_two_boxes_with_kata_overhead(self):
+    def test_replica_checks_cover_scale_and_exclude_pods(self):
+        rule = self.resource("ValidatingAdmissionPolicy", "agentbox-pilot-replicas")["spec"]
+        self.assertEqual(rule["matchConstraints"]["resourceRules"], [{
+            "apiGroups": ["apps"], "apiVersions": ["v1"], "operations": ["CREATE", "UPDATE"],
+            "resources": ["statefulsets", "statefulsets/scale"],
+        }])
+        self.assertEqual(rule["validations"][0]["expression"], "!has(object.spec.replicas) || object.spec.replicas <= 1")
+        shared = self.resource("ValidatingAdmissionPolicy", "agentbox-pilot-workloads")["spec"]
+        self.assertFalse(any("spec.replicas" in item["expression"] for item in shared["validations"]))
+
+    def test_quota_limits_the_acer_pilot_to_one_container_box(self):
         for namespace in PILOTS:
             quota = self.resource("ResourceQuota", "agentbox-pilot", namespace)["spec"]["hard"]
-            self.assertGreaterEqual(float(quota["requests.cpu"]), 2 * (1 + 0.25))
-            self.assertGreaterEqual(int(quota["requests.memory"].removesuffix("Gi")) * 1024,
-                                    2 * (2048 + 130))
+            self.assertEqual(quota["requests.cpu"], "3")
+            self.assertEqual(quota["requests.memory"], "5Gi")
             self.assertEqual(quota["limits.cpu"], quota["requests.cpu"])
             self.assertEqual(quota["limits.memory"], quota["requests.memory"])
             for resource in ("pods", "persistentvolumeclaims", "services", "count/statefulsets.apps"):
-                self.assertEqual(quota[resource], "2")
+                single = namespace == PILOTS[0] and resource in ("pods", "count/statefulsets.apps")
+                self.assertEqual(quota[resource], "1" if single else "2")
             self.assertEqual(quota["requests.storage"], "10Gi")
             self.assertEqual(quota["services.loadbalancers"], "0")
             self.assertEqual(quota["services.nodeports"], "0")
@@ -211,8 +264,11 @@ class FoundationContract(unittest.TestCase):
         existing_values = documents(existing["helm"]["values"])[0]
         for key in ("image", "helperImage"):
             self.assertEqual(values[key], existing_values[key])
-        self.assertEqual(values["nodePathMap"], [{"node": "DEFAULT_PATH_FOR_NON_LISTED_NODES", "paths": []}])
-        self.assertEqual(values["nodeSelector"], {"agentbox.dev/kata-pilot": "qualified"})
+        self.assertEqual(values["nodePathMap"], [
+            {"node": "acer", "paths": ["/var/lib/kubelet/agentbox-workspaces"]},
+            {"node": "DEFAULT_PATH_FOR_NON_LISTED_NODES", "paths": []},
+        ])
+        self.assertEqual(values["nodeSelector"], {"kubernetes.io/hostname": "acer"})
         storage = values["storageClass"]
         self.assertEqual(storage["name"], "agentbox-local")
         self.assertEqual(storage["provisionerName"], "homelab.stuhlmuller.dev/agentbox-local")
@@ -220,7 +276,7 @@ class FoundationContract(unittest.TestCase):
         self.assertEqual(storage["volumeBindingMode"], "WaitForFirstConsumer")
         self.assertEqual(storage["reclaimPolicy"], "Delete")
         self.assertEqual(storage["allowedTopologies"], [{"matchLabelExpressions": [{
-            "key": "agentbox.dev/kata-pilot", "values": ["qualified"],
+            "key": "kubernetes.io/hostname", "values": ["acer"],
         }]}])
         self.assertEqual(values["configmap"]["helperPod"]["priorityClassName"], "")
 

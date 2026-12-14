@@ -32,10 +32,19 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unclassified"):
             CHECK.validate(self.catalog, live_names=["newly-added-live-app"])
 
-    def test_staged_child_is_accepted_in_live_source_union(self):
-        app = next(a for a in self.catalog["apps"] if a["id"] == "agentbox-local-path-provisioner")
-        self.assertEqual(app["lifecycle"], "staged")
-        self.assertEqual(app["monitorIds"], [])
+    def test_operator_pilot_coverage_in_live_source_union(self):
+        for owner, targets in {
+            "agentbox-local-path-provisioner": [("deployment", "agentbox-storage", "agentbox-local-path-provisioner")],
+            "platform-cilium": [("daemonset", "kube-system", "cilium"), ("deployment", "kube-system", "cilium-operator")],
+            "agentbox-foundation": [("statefulset", "agentbox-pilot-a", "abx-acer-653a2b45")],
+        }.items():
+            app = next(a for a in self.catalog["apps"] if a["id"] == owner)
+            self.assertEqual(app["lifecycle"], "active")
+            self.assertEqual(app["monitorIds"], [owner + "-workloads"])
+            monitor = next(m for m in self.catalog["monitors"] if m["key"] == app["monitorIds"][0])
+            self.assertTrue(monitor["enabled"])
+            self.assertEqual(monitor["workloads"], [
+                {"kind": kind, "namespace": ns, "name": name} for kind, ns, name in targets])
         live_names = ["agentbox-foundation", "agentbox-local-path-provisioner"]
         self.assertEqual(CHECK.validate(self.catalog, live_names=live_names), self.original_counts)
         with self.assertRaisesRegex(ValueError, "unclassified"):

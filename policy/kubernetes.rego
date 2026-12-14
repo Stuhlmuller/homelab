@@ -394,8 +394,8 @@ external_secret_allowed_prefixes := {
 	"agentbox-pilot-a": {"/homelab/harbor/agentbox-robot-pull-password"},
 	"agentbox-pilot-b": {"/homelab/harbor/agentbox-robot-pull-password"},
 	"mastodon": {"/homelab/mastodon/"},
-	"argocd": {"/homelab/argocd/", "/homelab/harbor/mirror-robot-pull-password"},
-	"automation": {"/homelab/n8n/", "/homelab/policy-bot/", "/homelab/bulldozer/github-app/", "/homelab/renovate/github-app/issuer-id", "/homelab/renovate/github-app/private-key"},
+	"argocd": {"/homelab/argocd/", "/homelab/harbor/mirror-robot-pull-password", "/homelab/harbor/proxy-dockerhub-pull-password", "/homelab/harbor/proxy-ghcr-pull-password", "/homelab/harbor/proxy-quay-pull-password"},
+	"automation": {"/homelab/kagent-pr-resolver/github-app/issuer-id", "/homelab/kagent-pr-resolver/github-app/private-key", "/homelab/n8n/", "/homelab/policy-bot/", "/homelab/bulldozer/github-app/", "/homelab/renovate/github-app/issuer-id", "/homelab/renovate/github-app/private-key"},
 	"cert-manager": {"/homelab/cert-manager/"},
 	"fleet": {"/homelab/fleet/"},
 	"harbor": {"/homelab/harbor/"},
@@ -404,7 +404,7 @@ external_secret_allowed_prefixes := {
 	"kagent": {"/homelab/kagent/litellm-token", "/homelab/kagent/postgres-password"},
 	"langfuse": {"/homelab/langfuse/"},
 	"media": {"/homelab/deluge/", "/homelab/media-postgres/"},
-	"monitoring": {"/homelab/grafana/", "/homelab/uptime-kuma/admin-password"},
+	"monitoring": {"/homelab/grafana/", "/homelab/uptime-kuma/admin-password", "/homelab/harbor/proxy-ghcr-pull-password"},
 	"nofx": {"/homelab/nofx/"},
 	"octelium": {"/homelab/cordium/"},
 	"openclaw-agents": {"/homelab/openclaw-enterprise/model-api-key"},
@@ -421,12 +421,23 @@ deny contains msg if {
 	input.kind == "ExternalSecret"
 	metadata := object.get(input, "metadata", {})
 	namespace := object.get(metadata, "namespace", "default")
-	allowed := external_secret_allowed_prefixes[namespace]
+	# Keep workload pull keys out of the namespace-wide prefix list.
+	name := object.get(metadata, "name", "<unknown>")
+	pull_keys := {"/homelab/harbor/proxy-dockerhub-pull-password" |
+		namespace == "automation"
+		name == "harbor-proxy-dockerhub-pull"
+		input.spec.target.name == name
+		input.spec.target.template.type == "kubernetes.io/dockerconfigjson"
+		input.spec.secretStoreRef == {"kind": "ClusterSecretStore", "name": "aws-ssm"}
+		count(input.spec.data) == 1
+		input.spec.data[0].secretKey == "password"
+		count(object.get(input.spec, "dataFrom", [])) == 0
+	}
+	allowed := external_secret_allowed_prefixes[namespace] | pull_keys
 	key := external_secret_remote_keys(input)[_]
 	not remote_ref_key_allowed(key, allowed)
 	not codex_signer_secret_key(key)
 	not adguard_secret_key(key)
-	name := object.get(metadata, "name", "<unknown>")
 	msg := sprintf("ExternalSecret %q in namespace %q references SSM key %q outside its allowed application prefixes", [name, namespace, key])
 }
 

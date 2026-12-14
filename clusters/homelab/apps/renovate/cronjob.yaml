@@ -7,6 +7,7 @@ metadata:
     checkov.io/skip1: CKV_K8S_22=Renovate installs package-manager tools under image-managed paths at runtime; durable caches stay on the PVC.
     checkov.io/skip2: CKV_K8S_25=Only the cache-root ownership init container adds CHOWN and FOWNER; it mounts no credentials and Renovate drops all capabilities.
   labels:
+    homelab.stuhlmuller.dev/batch: exclusive
     app.kubernetes.io/name: renovate
     app.kubernetes.io/part-of: homelab-automation
 spec:

@@ -131,9 +131,26 @@ Renovate owns unenrolled workload image updates through reviewed pull requests.
 Explicit `image_update` enrollment instead keeps an operator-selected mutable tag
 in Git and lets native ImageUpdater own only runtime image overrides. Exact
 package/file Renovate exceptions and Harbor provenance checks enforce that
-boundary. Terraform preserves those fields with lifecycle and computed-field
-handling. Source edits use the paused `image_update_handoff` procedure without
+boundary. The shared Application module preserves enrolled runtime overrides
+with provider computed fields. Source edits use the paused `image_update_handoff` procedure without
 copying a hash into code; see the [operator guide](../../docs/argocd-image-updater.md).
+For private Harbor proxy images, its optional reader flag is restricted to
+valid OCI paths in the `proxy-ghcr`, `proxy-quay`, or `proxy-dockerhub` project.
+It derives the matching local Secret name in the controller's `argocd`
+namespace. The secret must be delivered separately; module enrollment creates
+no credential or ExternalSecret.
+
+The [curl canary chart](../../clusters/homelab/apps/argocd-image-updater/canary/Chart.yaml)
+tracks the Docker Hub stable release tag through Harbor and requires native
+Image Updater digest write-back before Helm renders its Deployment. Until then,
+bootstrap renders its dedicated service account and [strict ambient policy](../../clusters/homelab/apps/argocd-image-updater/canary/templates/networkpolicy.yaml)
+without a workload. The chart rejects non-digest or unrelated image overrides.
+Kustomize derives the updater's pull reference from the matching controller
+ExternalSecret target name.
+Check both the binary and mesh enrollment before scheduling maintenance.
+CPU throttling can prevent exec probes
+from finishing even after the controller successfully updates the digest.
+See the [rolling migration gates](../../docs/exec-plans/active/workload-isolation.md).
 
 Cordium's parent Application owns normal network, secret, and host
 prerequisites. At Sync wave 1 it creates the `cordium-bootstrap` child

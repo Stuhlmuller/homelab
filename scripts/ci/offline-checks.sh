@@ -48,16 +48,17 @@ node --test scripts/ci/renovate-repository-test.js
 python3 -I scripts/ci/renovate-registry-relay-test.py
 python3 -I scripts/ci/verify-gitops-test.py
 python3 -I projects/kagent-alert-adapter/kagent-alert-adapter-test.py
+python3 -I projects/kagent-pr-resolver/test_resolver.py
 ruby scripts/ci/mastodon-launch-test.rb
 ruby scripts/ci/mastodon-bootstrap-test.rb
 python3 -I scripts/ci/mastodon-database-role-test.py
 python3 -I scripts/ci/mastodon-routes-test.py
 python3 -I scripts/ci/terragrunt-app-equivalence-test.py
 python3 -I scripts/ci/mastodon-release-check-test.py
-python3 -I scripts/ci/media-postgres-cutover-check-test.py
 python3 -I scripts/ci/litellm-release-check-test.py
 python3 -I scripts/ci/descheduler-release-check-test.py
 python3 -I scripts/ci/qnap-pvc-canary-test.py
+python3 -I scripts/ci/nfs-latency-test.py
 python3 -I scripts/ci/mastodon-smtp-credential-test.py
 python3 -I scripts/ci/mastodon-public-dns-test.py
 python3 -I scripts/ci/openwiki-check.py
@@ -177,6 +178,7 @@ python3 -I scripts/ci/octelium-rscstore-backup-receipt-test.py
 python3 -I scripts/ci/application-backup-restore-test.py
 python3 scripts/ci/job-alert-recovery-check.py
 python3 scripts/ci/renovate-alert-check.py
+python3 -I scripts/ci/harbor-scan-health-check.py
 python3 -I scripts/ci/grafana-postgres-alert-check.py
 python3 -I scripts/ci/grafana-target-node-alert-check.py
 python3 -I scripts/ci/memory-overcommit-check.py
@@ -196,8 +198,47 @@ kubectl kustomize clusters/homelab/apps/deluge |
   yq ea -o=json -I=0 '[.]' - |
   jq -e '
     [.[] | select(.metadata.name == "deluge-config-restore-verification")] as $objects |
-    ($objects[] | select(.kind == "CronJob") | .spec.jobTemplate.spec.template.spec) as $pod |
+    [.[] | select(.kind == "CronJob" and .metadata.name == "deluge-config-backup")] as $backups |
+    [.[] | select(.kind == "CronJob" and .metadata.name == "deluge-config-restore-verification")] as $restore_jobs |
+    $backups[0].spec.jobTemplate.spec.template as $backup_template |
+    $backup_template.spec as $backup_pod |
+    $restore_jobs[0].spec.jobTemplate.spec.template as $restore_template |
+    $restore_template.spec as $pod |
     ($objects[] | select(.kind == "NetworkPolicy") | .spec) as $policy |
+    ($backups | length) == 1 and
+    ($restore_jobs | length) == 1 and
+    $backups[0].metadata.labels == {
+      "app.kubernetes.io/name": "deluge-config-backup",
+      "app.kubernetes.io/part-of": "homelab-media",
+      "homelab.stuhlmuller.dev/batch": "exclusive"
+    } and
+    $backup_template.metadata.labels == {
+      "app.kubernetes.io/name": "deluge-config-backup",
+      "app.kubernetes.io/part-of": "homelab-media",
+      "homelab.stuhlmuller.dev/batch": "exclusive"
+    } and
+    $backup_pod.nodeSelector == {"kubernetes.io/hostname": "zimaboard-0"} and
+    $restore_jobs[0].metadata.labels == {
+      "app.kubernetes.io/name": "deluge-config-restore-verification",
+      "app.kubernetes.io/part-of": "homelab-media",
+      "homelab.stuhlmuller.dev/batch": "exclusive"
+    } and
+    $restore_template.metadata.labels == {
+      "app.kubernetes.io/name": "deluge-config-restore-verification",
+      "app.kubernetes.io/part-of": "homelab-media",
+      "homelab.stuhlmuller.dev/batch": "exclusive"
+    } and
+    $pod.nodeSelector == {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"} and
+    $backup_pod.affinity == {
+      "podAntiAffinity": {
+        "requiredDuringSchedulingIgnoredDuringExecution": [{
+          "topologyKey": "kubernetes.io/hostname",
+          "namespaceSelector": {},
+          "labelSelector": {"matchLabels": {"homelab.stuhlmuller.dev/batch": "exclusive"}}
+        }]
+      }
+    } and
+    $pod.affinity == $backup_pod.affinity and
     $pod.automountServiceAccountToken == false and
     ($pod.hostNetwork // false) == false and
     ($pod.initContainers | map(.name)) == ["isolate-network", "restore-archive", "deluge"] and
@@ -216,6 +257,45 @@ kubectl kustomize clusters/homelab/apps/deluge |
       all(.name != "archive")) and
     ($policy.policyTypes | sort) == ["Egress", "Ingress"] and
     ($policy | (has("egress") or has("ingress")) | not)
+  ' >/dev/null
+kubectl kustomize clusters/homelab/apps/sonarr |
+  yq ea -o=json -I=0 '[.]' - |
+  jq -e '
+    [.[] | select(.kind == "CronJob" and .metadata.name == "sonarr-config-backup")] as $backups |
+    $backups[0].spec.jobTemplate.spec.template as $template |
+    $template.spec as $pod |
+    ($backups | length) == 1 and
+    $backups[0].metadata.labels == {
+      "app.kubernetes.io/name": "sonarr-config-backup",
+      "app.kubernetes.io/part-of": "homelab-media",
+      "homelab.stuhlmuller.dev/batch": "exclusive"
+    } and
+    $template.metadata.labels == {
+      "app.kubernetes.io/name": "sonarr-config-backup",
+      "app.kubernetes.io/part-of": "homelab-media",
+      "homelab.stuhlmuller.dev/batch": "exclusive"
+    } and
+    $pod.nodeSelector == {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"} and
+    $pod.affinity == {
+      "podAntiAffinity": {
+        "requiredDuringSchedulingIgnoredDuringExecution": [{
+          "topologyKey": "kubernetes.io/hostname",
+          "namespaceSelector": {},
+          "labelSelector": {"matchLabels": {"homelab.stuhlmuller.dev/batch": "exclusive"}}
+        }]
+      }
+    } and
+    $backups[0].spec.schedule == "15 4 * * *" and
+    $backups[0].spec.timeZone == "America/Los_Angeles" and
+    $backups[0].spec.concurrencyPolicy == "Forbid" and
+    $pod.containers[0].resources == {
+      "requests": {"cpu": "10m", "memory": "16Mi"},
+      "limits": {"cpu": "250m", "memory": "128Mi"}
+    } and
+    ($pod.volumes | map(.persistentVolumeClaim // empty)) == [
+      {"claimName": "sonarr-config-qnap", "readOnly": true},
+      {"claimName": "sonarr-config"}
+    ]
   ' >/dev/null
 python3 scripts/ci/langfuse-staging-check.py
 python3 scripts/ci/openclaw-config-check.py
@@ -508,23 +588,49 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
   yq ea -o=json -I=0 '[.]' - |
   jq -e '
     [.[] | select(.kind == "PersistentVolumeClaim" and .metadata.name == "data-media-postgres-0")] as $claims |
+    [.[] | select(.kind == "PersistentVolumeClaim" and .metadata.name == "media-postgres-restore-nfs41")] as $targets |
     [.[] | select(.kind == "CronJob" and .metadata.name == "media-postgres-backup")] as $backups |
     [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "media-postgres-backup")] as $backup_policies |
     [.[] | select(.kind == "CronJob" and .metadata.name == "media-postgres-restore-verification")] as $restores |
     [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "media-postgres-restore-verification")] as $policies |
     [.[] | select(.kind == "ConfigMap" and (.metadata.name | startswith("media-postgres-restore-verification-")))] as $scripts |
-    $backups[0].spec.jobTemplate.spec.template.spec as $backup |
+    $backups[0].spec.jobTemplate.spec.template as $backup_template |
+    $backup_template.spec as $backup |
     $restores[0].spec.jobTemplate.spec.template as $restore |
-    (.[] | select(.kind == "StatefulSet" and .metadata.name == "media-postgres-local")
-      | .spec.template.spec) as $database |
     ($claims | length) == 1 and
     ($backups | length) == 1 and
     ($backup_policies | length) == 1 and
     $claims[0].metadata.annotations["argocd.argoproj.io/sync-options"] == "Prune=false,Delete=false" and
     $claims[0].spec.storageClassName == "nfs-default" and
+    ($targets | length) == 1 and
+    $targets[0].metadata.annotations["argocd.argoproj.io/sync-options"] == "Prune=false,Delete=false" and
+    $targets[0].spec.storageClassName == "qnap-nfs41-retain" and
+    $targets[0].spec.accessModes == ["ReadWriteOnce"] and
     $claims[0].spec.resources.requests.storage == "20Gi" and
     [$backup.volumes[].persistentVolumeClaim.claimName | select(. != null)] == ["data-media-postgres-0"] and
-    $backup.nodeSelector == null and
+    $backup.nodeSelector == {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"} and
+    $backups[0].metadata.labels["homelab.stuhlmuller.dev/batch"] == "exclusive" and
+    $restores[0].metadata.labels["homelab.stuhlmuller.dev/batch"] == "exclusive" and
+    $backup_template.metadata.labels == {
+      "app.kubernetes.io/name": "media-postgres-backup",
+      "app.kubernetes.io/part-of": "homelab-media",
+      "homelab.stuhlmuller.dev/batch": "exclusive"
+    } and
+    $restore.metadata.labels == {
+      "app.kubernetes.io/name": "media-postgres-restore-verification",
+      "app.kubernetes.io/part-of": "homelab-media",
+      "homelab.stuhlmuller.dev/batch": "exclusive"
+    } and
+    $backup.affinity == {
+      "podAntiAffinity": {
+        "requiredDuringSchedulingIgnoredDuringExecution": [{
+          "topologyKey": "kubernetes.io/hostname",
+          "namespaceSelector": {},
+          "labelSelector": {"matchLabels": {"homelab.stuhlmuller.dev/batch": "exclusive"}}
+        }]
+      }
+    } and
+    $restore.spec.affinity == $backup.affinity and
     any($backup.volumes[]; .secret.secretName == "media-postgres-auth") and
     any($backup.volumes[]; .name == "work" and .emptyDir.medium == "Memory") and
     ($backup.containers[0].command[2] | contains("host=media-postgres.media.svc.cluster.local")) and
@@ -544,7 +650,7 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
     $restore.spec.automountServiceAccountToken == false and
     $restore.spec.securityContext.runAsUser == 65534 and
     $restore.spec.securityContext.runAsGroup == 65534 and
-    $restore.spec.nodeSelector["kubernetes.io/hostname"] == "zimaboard-1" and
+    $restore.spec.nodeSelector == {"kubernetes.io/hostname": "zimaboard-1"} and
     $restore.spec.securityContext.seccompProfile == {"type": "RuntimeDefault"} and
     ($restore.spec.containers | map(.name)) == ["verify"] and
     ($restore.spec.initContainers // []) == [] and
@@ -558,18 +664,8 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
     ($restore.spec.volumes | all(has("secret") | not)) and
     ([$restore.spec.volumes[] | .persistentVolumeClaim // empty] | sort_by(.claimName)) == [
       {"claimName": "data-media-postgres-0", "readOnly": true},
-      {"claimName": "media-postgres-restore-scratch"}
+      {"claimName": "media-postgres-restore-nfs41"}
     ] and
-    ($database.volumes | map(.persistentVolumeClaim // empty) | sort_by(.claimName)) == [
-      {"claimName": "media-postgres-local", "readOnly": true},
-      {"claimName": "media-postgres-qnap"}
-    ] and
-    [$database.containers[].volumeMounts[].name] == ["auth", "qnap-data"] and
-    ($database.containers[0].args | index("unix_socket_directories=/var/run/postgresql")) != null and
-    any($database.initContainers[];
-      .name == "import-stopped-database" and
-      any(.volumeMounts[]; .name == "retired-data" and .mountPath == "/source" and .readOnly == true)
-    ) and
     $policies[0].spec.podSelector.matchLabels["app.kubernetes.io/name"] ==
       $restore.metadata.labels["app.kubernetes.io/name"] and
     ($policies[0].spec.policyTypes | sort) == ["Egress", "Ingress"] and
@@ -578,16 +674,10 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
 kubectl kustomize clusters/homelab/apps/media-postgres-recovery |
   yq ea -o=json -I=0 '[.]' - |
   jq -e '
-    (.[] | select(.kind == "Job" and (.metadata.name | startswith("media-postgres-restore-")))
-      | .spec.template.spec) as $recovery |
-    (.[] | select(.kind == "StatefulSet" and .metadata.name == "media-postgres-local") | .spec.replicas) == 0 and
-    ([.[] | select(.kind == "CronJob" and .spec.suspend == true) | .metadata.name] | sort) ==
-      ["media-postgres-backup", "media-postgres-restore-verification"] and
-    ($recovery.initContainers // []) == [] and
-    ($recovery.volumes | map(.persistentVolumeClaim // empty) | sort_by(.claimName)) == [
-      {"claimName": "data-media-postgres-0", "readOnly": true},
-      {"claimName": "media-postgres-qnap"}
-    ]
+    any(.[];
+      .kind == "CronJob" and .metadata.name == "media-postgres-restore-verification" and
+      .spec.suspend == true
+    )
   ' >/dev/null
 python3 -I scripts/ci/media-postgres-recovery-test.py
 echo "::endgroup::"
@@ -1061,7 +1151,7 @@ while read -r workflow expected_hash; do
 done <<'EOF'
 .github/workflows/agentbox-images.yml ee0e40dd4576b8ada10a7ea89e751b9d6d5b54c3ff0f5f6286e9d0d787e438e5
 .github/workflows/affine-paired-checkpoint.yml 664a3c5b9fa3413bb534e5b8c83e1cd6c81f8323a6e817953b3ee8145ffc1d13
-.github/workflows/cilium-migration-check.yml 66f12ef4ce9e168c9e29988dfe076407cd911fcdcbb636e271214dfefa42a706
+.github/workflows/cilium-migration-check.yml 2504b1fcda4cf3ee895d845cb1ecff88a731e04ad625b07470656e047e61dc3b
 .github/workflows/codex-review-gate.yml 8169b12c7d6ea1a3ecfcefff9c32cbbb50d1f123cde2af6afc949f685defece1
 .github/workflows/bulldozer-credential.yml 438d91af9ba8e9153d01e41db8d514260dc1ad3cd785a9428a9ff72c01d3ceae
 .github/workflows/deluge-vpn-credentials.yml 781bcfdaec6eddd5cc3ae7b95a798da0668ed4153ad32a6f20767a7f26a34347

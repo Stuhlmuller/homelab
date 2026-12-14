@@ -51,7 +51,34 @@ to confirm sign-in and queue a job from the UI.
 
 The retained PVCs store PostgreSQL, Redis AOF, uploads, and backups separately.
 The nightly CronJob saves a PostgreSQL custom-format logical dump and the
-upload archive, then rotates backups older than 14 days. The backups share the
+upload archive, then rotates backups older than 14 days. It schedules only on
+nodes labeled `homelab.stuhlmuller.dev/batch-memory=6gi-plus`. It shares the
+[exclusive placement rule](../../../../openwiki/architecture/cluster-topology.md#workload-scheduling)
+with Immich, whose backup runs at the same time. Check the two backup Pods
+for different hostnames if their execution overlaps. The backup account
+needs only DNS and the Sure PostgreSQL service. Istio checks the caller on
+port 5432. The network policy also allows ambient transport to that database.
+The Job tries an authenticated query up to five times as networking starts.
+Each attempt has a four-second timeout and a one-second kill grace period.
+It checks the dump for table definitions and data entries for accounts,
+families, users and migrations, then lists the compressed upload archive.
+Failure before publication preserves the previous backups.
+
+Verify the latest scheduled Job independently of Argo health.
+
+```sh
+kubectl -n sure get cronjob sure-postgres-backup \
+  -o custom-columns='SCHEDULED:.status.lastScheduleTime,SUCCEEDED:.status.lastSuccessfulTime'
+kubectl -n sure get jobs --sort-by=.metadata.creationTimestamp
+```
+
+Require a completed Job for the latest schedule. A missing success time
+blocks upgrades. For a failed connection inspect mesh enrollment, the
+backup service account, database endpoints and secret readiness. Keep the
+allowlist in place. Revert a failing Job template through Git and verify a
+fresh backup before continuing.
+
+The backups share the
 NAS with the primary volumes. Copy them to a protected off-NAS destination for
 NAS failure recovery. Keep the original Rails `SECRET_KEY_BASE` in the secret
 store, since it supplies the derived Active Record encryption keys.

@@ -5,6 +5,7 @@ components:
 resources:
   - policy.yaml
   - binding.yaml
+  - enforced-namespaces.yaml
   - image-rewrite.yaml
 configMapGenerator:
   - name: image-rewrite

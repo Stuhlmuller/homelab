@@ -19,10 +19,12 @@ metadata:
   namespace: storage
 data:
   probe.py: |
+    from contextlib import closing
     from datetime import datetime, timezone
     from hashlib import sha256
     import os
     from pathlib import Path
+    import sqlite3
     from stat import S_IMODE
     from sys import argv
     from tempfile import TemporaryDirectory
@@ -38,6 +40,95 @@ data:
         expected = f"{writer}\n{hour}\n".encode()
         if writer == reader or sha256(content).digest() != sha256(expected).digest():
             raise RuntimeError("Cross-worker payload verification failed")
+
+    def validate_mount_options(filesystem, options, expected_version="4.1"):
+        keyed = [option.split("=", 1) for option in options if "=" in option]
+        if len({key for key, _ in keyed}) != len(keyed):
+            raise RuntimeError("NFS canary mount has ambiguous options")
+        values = dict(keyed)
+        flags = set(options) - set(values)
+        version = values.get("vers", values.get("nfsvers"))
+        if filesystem not in {"nfs", "nfs4"} or version != expected_version:
+            raise RuntimeError("NFS canary mount has the wrong filesystem or protocol version")
+        if "hard" not in flags or "soft" in flags or "nolock" in flags:
+            raise RuntimeError("NFS canary mount is not hard with remote locking enabled")
+        if values.get("local_lock") != "none":
+            raise RuntimeError("NFS canary mount requests local-only locking")
+
+    def verify_mount_contract(path, expected_version="4.1", mounts_file=Path("/proc/mounts")):
+        target = str(path.absolute())
+        matches = []
+        for line in mounts_file.read_text().splitlines():
+            fields = line.split()
+            if len(fields) < 4:
+                continue
+            mountpoint = fields[1].replace("\\040", " ")
+            if target == mountpoint:
+                matches.append((len(mountpoint), fields[2], fields[3].split(",")))
+        if len(matches) != 1:
+            raise RuntimeError("NFS canary claim must have exactly one /probe mount record")
+        _, filesystem, options = max(matches)
+        validate_mount_options(filesystem, options, expected_version)
+
+    def wait_for_file(path, timeout=180):
+        until = monotonic() + timeout
+        while not path.exists():
+            if monotonic() >= until:
+                raise TimeoutError(f"Missing canary file: {path.name}")
+            sleep(1)
+
+    def write_probe(path, content):
+        db = path.with_suffix(".sqlite")
+        db.touch(exist_ok=False)
+        writer = sqlite3.connect(db)
+        if writer.execute("PRAGMA journal_mode=DELETE").fetchone() != ("delete",):
+            raise RuntimeError("Could not start a rollback journal")
+        writer.execute("PRAGMA synchronous=FULL")
+        writer.execute("PRAGMA cache_size=1")
+        writer.execute("CREATE TABLE probe (value TEXT, payload BLOB)")
+        writer.execute("INSERT INTO probe VALUES ('committed', zeroblob(65536))")
+        writer.commit()
+        writer.execute("BEGIN IMMEDIATE")
+        writer.execute("UPDATE probe SET value='interrupted', payload=randomblob(65536)")
+        if db.with_suffix(".sqlite-journal").stat().st_size <= 4096:
+            raise RuntimeError("Rollback journal has no page data")
+
+        pending = path.with_suffix(".pending")
+        with pending.open("xb") as output:
+            output.write(content)
+            output.flush()
+            os.fsync(output.fileno())
+        pending.replace(path)
+        wait_for_file(path.with_suffix(".lock-ok"))
+        # Leave a rollback journal for the peer and release this process's locks.
+        os._exit(0)
+
+    def verify_lock_probe(path, timeout=180):
+        db = path.with_suffix(".sqlite")
+        uri = db.as_uri() + "?mode=rw"
+        with closing(sqlite3.connect(uri, uri=True, timeout=0)) as reader:
+            try:
+                reader.execute("BEGIN IMMEDIATE")
+            except sqlite3.OperationalError as error:
+                if error.sqlite_errorcode != sqlite3.SQLITE_BUSY:
+                    raise
+            else:
+                raise RuntimeError("Peer acquired a second SQLite write lock")
+        ack = path.with_suffix(".lock-ok")
+        ack.touch(exist_ok=False)
+        with closing(sqlite3.connect(uri, uri=True, timeout=timeout)) as reader:
+            reader.execute("PRAGMA synchronous=FULL")
+            reader.execute("BEGIN IMMEDIATE")
+            if (reader.execute("PRAGMA integrity_check").fetchone() != ("ok",)
+                    or reader.execute("SELECT value FROM probe").fetchone() != ("committed",)):
+                raise RuntimeError("Interrupted SQLite transaction did not recover")
+            reader.execute("UPDATE probe SET value='recovered'")
+            reader.commit()
+        with closing(sqlite3.connect(uri, uri=True)) as reader:
+            if reader.execute("SELECT value FROM probe").fetchone() != ("recovered",):
+                raise RuntimeError("SQLite recovery write did not persist")
+        db.unlink()
+        ack.unlink()
 
     def sync_directory(path):
         descriptor = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
@@ -61,29 +152,35 @@ data:
 
     if __name__ == "__main__":
         os.umask(0o077)
+        from argparse import ArgumentParser
+        parser = ArgumentParser()
+        parser.add_argument("mode", choices=("write", "read"))
+        parser.add_argument("writer", nargs="?")
+        parser.add_argument("--expected-nfs-version")
+        args = parser.parse_args()
         node = os.environ["NODE_NAME"]
         # Both jobs are scheduled at minute 17 and have bounded start and run times.
         hour = datetime.now(timezone.utc).strftime("%Y%m%d%H")
         path = Path("/probe") / hour
-        if argv[1] == "write":
-            pending = path.with_suffix(".pending")
-            with pending.open("xb") as output:
-                output.write(f"{node}\n{hour}\n".encode())
-                output.flush()
-                os.fsync(output.fileno())
-            pending.replace(path)
+        if args.expected_nfs_version:
+            verify_mount_contract(Path("/probe"), args.expected_nfs_version)
+            print(f"Verified effective NFS {args.expected_nfs_version} hard mount with remote locking",
+                  flush=True)
+        if args.mode == "write":
             verify_private_directory(path.parent)
-            print(f"Verified private QNAP directory creation, ownership, sync and rename on {node}")
+            print(f"Verified private QNAP directory creation, ownership, sync and rename on {node}",
+                  flush=True)
+            write_probe(path, f"{node}\n{hour}\n".encode())
         else:
-            until = monotonic() + 180
-            while not path.exists():
-                if monotonic() >= until:
-                    raise TimeoutError("Missing payload from writer")
-                sleep(1)
-            writer = argv[2]
+            if not args.writer:
+                parser.error("read mode requires the writer node name")
+            wait_for_file(path)
+            writer = args.writer
             verify_payload(path.read_bytes(), path.stat(), writer, node, hour)
+            verify_lock_probe(path)
             path.unlink()
             print(f"Verified QNAP PVC write on {writer} and read on {node}")
+            print("Verified cross-worker SQLite write lock and rollback recovery")
 ---
 apiVersion: batch/v1
 kind: CronJob
@@ -110,6 +207,7 @@ spec:
             descheduler.alpha.kubernetes.io/prefer-no-eviction: "true"
         spec:
           automountServiceAccountToken: false
+          serviceAccountName: qnap-pvc-canary
           restartPolicy: Never
           securityContext:
             runAsNonRoot: true
@@ -123,7 +221,7 @@ spec:
             - name: probe
               image: harbor.stinkyboi.com/mirror/docker.io/library/python:3.14.7-alpine3.23@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d
               imagePullPolicy: IfNotPresent
-              command: [python3, /opt/canary/probe.py, write]
+              command: [python3, /opt/canary/probe.py, write, --expected-nfs-version, "4.1"]
               env:
                 - name: NODE_NAME
                   valueFrom:
@@ -153,7 +251,7 @@ spec:
                 name: qnap-pvc-canary
             - name: probe
               persistentVolumeClaim:
-                claimName: qnap-pvc-canary
+                claimName: qnap-pvc-canary-nfs41
 ---
 apiVersion: batch/v1
 kind: CronJob
@@ -180,6 +278,7 @@ spec:
             descheduler.alpha.kubernetes.io/prefer-no-eviction: "true"
         spec:
           automountServiceAccountToken: false
+          serviceAccountName: qnap-pvc-canary
           restartPolicy: Never
           securityContext:
             runAsNonRoot: true
@@ -193,7 +292,7 @@ spec:
             - name: probe
               image: harbor.stinkyboi.com/mirror/docker.io/library/python:3.14.7-alpine3.23@sha256:218761489de417a6eb0808e264cbdd7043ec6659fe5a61898815e9848536541d
               imagePullPolicy: IfNotPresent
-              command: [python3, /opt/canary/probe.py, read, zimaboard-0]
+              command: [python3, /opt/canary/probe.py, read, zimaboard-0, --expected-nfs-version, "4.1"]
               env:
                 - name: NODE_NAME
                   valueFrom:
@@ -223,4 +322,4 @@ spec:
                 name: qnap-pvc-canary
             - name: probe
               persistentVolumeClaim:
-                claimName: qnap-pvc-canary
+                claimName: qnap-pvc-canary-nfs41

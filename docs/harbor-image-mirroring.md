@@ -30,6 +30,33 @@ blobs, then confirm the artifact is listed in Harbor. Migrate workloads using
 the current `mirror` prefix once the workload has pull authorization and the
 cache path has been verified.
 
+Harbor PostSync reconciles a separate pull-only robot for each proxy project
+and reads back the native daily vulnerability scan schedule at midnight UTC.
+The daily run revisits retained scannable images. Project auto-scan covers
+fresh cached artifacts and the historical backfill continues to fill missing
+reports and SBOMs for the private `homelab` project.
+
+The existing critical-CVE exporter includes all three proxy projects. The
+Security Overview dashboard also shows scannable platform images without a
+successful report. A stale or failed scrape is visible separately from an
+empty project. [Harbor Configure Proxy Cache](https://goharbor.io/docs/main/administration/configure-proxy-cache/)
+
+Homepage uses the GHCR proxy with the same approved digest. The kubelet
+checks Harbor on each Pod start with `imagePullPolicy: Always`. The monitoring
+namespace can reference only the exact GHCR reader parameter among proxy
+credentials. Tests reject similar keys, sibling projects and unrelated namespaces.
+
+Before merging the route, verify the reader and Harbor configuration. Use the
+[pilot quickstart](../specs/20261202-192813-scan-workload-caches/quickstart.md)
+to confirm the tag and digest are absent from the cache. If already cached,
+select another approved candidate. After rollout, match the authenticated pull
+and running platform digest to the Trivy report. Findings feed monitoring.
+
+To roll back, restore the mirror path at the same digest and remove the
+Deployment’s pull Secret reference through GitOps. Once all old Pods are gone,
+remove the ExternalSecret from Kustomize and verify its owned Secret is gone.
+Retire the exact parameter allowance when no remaining consumer needs it.
+
 ## Helm charts
 
 `scripts/config/harbor-helm-charts.json` pins the package SHA-256 for every

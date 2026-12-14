@@ -1,0 +1,50 @@
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: qnap-nfs41-qualification
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+provisioner: k8s-sigs.io/qnap-nfs
+parameters:
+  archiveOnDelete: "true"
+reclaimPolicy: Retain
+allowVolumeExpansion: false
+volumeBindingMode: Immediate
+mountOptions:
+  - nfsvers=4.1
+  - hard
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: qnap-pvc-canary
+  namespace: storage
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: qnap-pvc-canary-nfs41
+  namespace: storage
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+  labels:
+    app.kubernetes.io/name: qnap-pvc-canary
+    app.kubernetes.io/part-of: homelab-platform
+spec:
+  storageClassName: qnap-nfs41-qualification
+  accessModes: [ReadWriteMany]
+  resources:
+    requests:
+      storage: 1Mi
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: qnap-pvc-canary
+  namespace: storage
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: qnap-pvc-canary
+  policyTypes: [Ingress, Egress]

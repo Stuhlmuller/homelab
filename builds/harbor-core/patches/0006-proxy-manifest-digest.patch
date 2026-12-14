@@ -1,0 +1,107 @@
+diff --git a/src/server/middleware/repoproxy/proxy.go b/src/server/middleware/repoproxy/proxy.go
+index 0000000..0000000 100644
+--- a/src/server/middleware/repoproxy/proxy.go
++++ b/src/server/middleware/repoproxy/proxy.go
+@@ -24,3 +24,5 @@
+ 	"time"
+
++	"github.com/opencontainers/go-digest"
++
+ 	"github.com/goharbor/harbor/src/common/security"
+@@ -294,2 +296,6 @@ func proxyManifestGet(ctx context.Context, w http.ResponseWriter, ctl proxy.Controller, _ *proModels.Project, art lib.ArtifactInfo, remote proxy.RemoteInterface) error {
+-	setHeaders(w, int64(len(payload)), ct, art.Digest)
++	manifestDigest := art.Digest
++	if manifestDigest == "" {
++		manifestDigest = digest.FromBytes(payload).String()
++	}
++	setHeaders(w, int64(len(payload)), ct, manifestDigest)
+ 	if _, err = w.Write(payload); err != nil {
+diff --git a/src/server/middleware/repoproxy/proxy_manifest_digest_test.go b/src/server/middleware/repoproxy/proxy_manifest_digest_test.go
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/src/server/middleware/repoproxy/proxy_manifest_digest_test.go
+@@ -0,0 +1,83 @@
++package repoproxy
++
++import (
++	"context"
++	"net/http/httptest"
++	"testing"
++
++	"github.com/distribution/distribution/v3"
++	"github.com/goharbor/harbor/src/controller/proxy"
++	"github.com/goharbor/harbor/src/lib"
++	"github.com/opencontainers/go-digest"
++)
++
++type proxyManifestDigestController struct {
++	proxy.Controller
++	manifest distribution.Manifest
++}
++
++func (c proxyManifestDigestController) ProxyManifest(context.Context, lib.ArtifactInfo, proxy.RemoteInterface) (distribution.Manifest, error) {
++	return c.manifest, nil
++}
++
++func TestProxyManifestGetDigest(t *testing.T) {
++	const mediaType = "application/vnd.docker.distribution.manifest.v2+json"
++	const document = `{"schemaVersion":2,"mediaType":"application/vnd.docker.distribution.manifest.v2+json","config":{"mediaType":"application/vnd.docker.container.image.v1+json","size":0,"digest":"sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},"layers":[]}`
++
++	manifest, _, err := distribution.UnmarshalManifest(mediaType, []byte(document))
++	if err != nil {
++		t.Fatalf("unmarshal test manifest: %v", err)
++	}
++	_, payload, err := manifest.Payload()
++	if err != nil {
++		t.Fatalf("get test payload: %v", err)
++	}
++
++	tests := []struct {
++		name           string
++		requestDigest  string
++		responseDigest digest.Digest
++	}{
++		{
++			name:           "tagged cold response uses canonical payload digest",
++			responseDigest: digest.FromBytes(payload),
++		},
++		{
++			name:           "digest-pinned sha256 response preserves requested value",
++			requestDigest:  digest.SHA256.FromBytes(payload).String(),
++			responseDigest: digest.SHA256.FromBytes(payload),
++		},
++		{
++			name:           "digest-pinned sha384 response preserves requested algorithm and value",
++			requestDigest:  digest.SHA384.FromBytes(payload).String(),
++			responseDigest: digest.SHA384.FromBytes(payload),
++		},
++		{
++			name:           "digest-pinned sha512 response preserves requested algorithm and value",
++			requestDigest:  digest.SHA512.FromBytes(payload).String(),
++			responseDigest: digest.SHA512.FromBytes(payload),
++		},
++	}
++	for _, test := range tests {
++		t.Run(test.name, func(t *testing.T) {
++			response := httptest.NewRecorder()
++			controller := proxyManifestDigestController{manifest: manifest}
++			art := lib.ArtifactInfo{Repository: "library/curl", Tag: "8.23.0", Digest: test.requestDigest}
++			if err := proxyManifestGet(context.Background(), response, controller, nil, art, nil); err != nil {
++				t.Fatalf("proxy manifest GET: %v", err)
++			}
++			if response.Code != 200 {
++				t.Fatalf("status = %d, want 200", response.Code)
++			}
++			if got := response.Header().Get(dockerContentDigest); got != test.responseDigest.String() {
++				t.Errorf("Docker-Content-Digest = %q, want %q", got, test.responseDigest)
++			}
++			if got := response.Header().Get(etag); got != test.responseDigest.String() {
++				t.Errorf("ETag = %q, want %q", got, test.responseDigest)
++			}
++			if got := test.responseDigest.Algorithm().FromBytes(response.Body.Bytes()); got != test.responseDigest {
++				t.Errorf("body digest = %q, want %q", got, test.responseDigest)
++			}
++		})
++	}
++}

@@ -21,6 +21,7 @@ metadata:
   labels:
     app.kubernetes.io/name: media-postgres-restore-verification
     app.kubernetes.io/part-of: homelab-media
+    homelab.stuhlmuller.dev/batch: exclusive
 spec:
   schedule: "45 4 * * *"
   timeZone: America/Los_Angeles
@@ -95,7 +96,7 @@ spec:
                 readOnly: true
             - name: target
               persistentVolumeClaim:
-                claimName: media-postgres-restore-scratch
+                claimName: media-postgres-restore-nfs41
             - name: work
               emptyDir:
                 sizeLimit: 1Gi

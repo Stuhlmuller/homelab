@@ -2,7 +2,6 @@
 """Validate Descheduler configuration and gate activation on live capacity."""
 
 import argparse
-from collections import Counter
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -17,6 +16,7 @@ APP_VALUES = Path("clusters/homelab/apps/descheduler")
 CAPACITY = runpy.run_path(str(ROOT / "scripts/network-policy-candidate-report.py"))
 POLICY = runpy.run_path(str(Path(__file__).with_name("descheduler-policy-check.py")))
 NODES = {"acer", "zimaboard-0", "zimaboard-1", "zimaboard-2"}
+JOB_SELECTOR = {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"}
 
 
 def require(value, category):
@@ -136,10 +136,26 @@ def eligible(spec, node):
     return True
 
 
-def demand(pod):
+BATCH_LABEL = "homelab.stuhlmuller.dev/batch"
+BATCH_AFFINITY = {"podAntiAffinity": {"requiredDuringSchedulingIgnoredDuringExecution": [{
+    "topologyKey": "kubernetes.io/hostname",
+    "namespaceSelector": {},
+    "labelSelector": {"matchLabels": {BATCH_LABEL: "exclusive"}},
+}]}}
+
+
+def exclusive_batch(pod):
+    return pod.get("metadata", {}).get("labels", {}).get(BATCH_LABEL) == "exclusive"
+
+
+def demand(pod, *, recurring=False):
     spec = pod["spec"]
+    if recurring and exclusive_batch(pod):
+        require(spec.get("affinity") == BATCH_AFFINITY, "invalid_batch_anti_affinity")
+    else:
+        require(not spec.get("affinity"), "unsupported_placement_or_resources")
     require(spec.get("schedulerName", "default-scheduler") == "default-scheduler"
-            and not any(spec.get(key) for key in ("affinity", "topologySpreadConstraints", "schedulingGates",
+            and not any(spec.get(key) for key in ("topologySpreadConstraints", "schedulingGates",
                                                   "resources", "ephemeralContainers", "hostNetwork")),
             "unsupported_placement_or_resources")
     request = CAPACITY["pod_memory_request"](pod)
@@ -160,20 +176,44 @@ def demand(pod):
     return request, limit
 
 
-def candidate(pod, owner_counts):
+def portable_claims(volumes, claims):
+    """Match both sides of a live binding, including the UID after claim recreation."""
+    by_name = {pv["metadata"]["name"]: pv for pv in volumes}
+    result = set()
+    for claim in claims:
+        meta = claim["metadata"]
+        pv = by_name.get(claim["spec"].get("volumeName"))
+        if not pv or any(obj["metadata"].get("deletionTimestamp") or obj["status"]["phase"] != "Bound"
+                         for obj in (pv, claim)):
+            continue
+        spec = pv["spec"]
+        if (spec.get("nfs", {}).get("server") == "10.1.0.2" and not spec.get("nodeAffinity")
+                and "ReadWriteMany" in claim["spec"].get("accessModes", [])
+                and all(spec.get("claimRef", {}).get(key) == meta[key] for key in ("namespace", "name", "uid"))):
+            result.add((meta["namespace"], meta["name"]))
+    return result
+
+
+def candidate(pod, portable):
     meta, spec = pod["metadata"], pod["spec"]
     annotations = meta.get("annotations", {})
     if "descheduler.alpha.kubernetes.io/evict" in annotations:
         raise ValueError("forced_eviction_bypasses_guards")
-    owners = meta.get("ownerReferences", [])
-    if ("kubernetes.io/config.mirror" in annotations or not owners
-            or any(ref.get("kind") == "DaemonSet" for ref in owners)
-            or spec.get("priority", 0) >= 2000000000
-            or any(any(key in volume for key in ("persistentVolumeClaim", "hostPath", "emptyDir"))
-                   for volume in spec.get("volumes", []))):
+    if meta.get("labels", {}).get(POLICY["PORTABLE_LABEL"]) != "portable":
         return False
-    # Native minReplicas counts cached Pods by owner UID, including terminal Pods.
-    return len(owners) != 1 or owner_counts[owners[0]["uid"]] >= 2
+    owners = meta.get("ownerReferences", [])
+    require(len(owners) == 1 and owners[0].get("controller") is True and owners[0]["kind"] == "ReplicaSet"
+            and "kubernetes.io/config.mirror" not in annotations and spec.get("priority", 0) < 2000000000
+            and meta["namespace"] != "kube-system" and not spec.get("nodeSelector"),
+            "unsafe_portable_workload")
+    for volume in spec.get("volumes", []):
+        if "persistentVolumeClaim" in volume:
+            require((meta["namespace"], volume["persistentVolumeClaim"]["claimName"]) in portable,
+                    "unverified_portable_claim")
+        else:
+            require(set(volume) - {"name"} <= {"configMap", "secret", "projected", "downwardAPI"},
+                    "unsupported_portable_volume")
+    return True
 
 
 def check_nodes(nodes, leases, now):
@@ -195,15 +235,19 @@ def check_nodes(nodes, leases, now):
         fresh(lease[0]["spec"]["renewTime"], now, 90)
 
 
-def check(nodes, leases, pods, crons, jobs, summaries, now):
+def check(nodes, leases, pods, crons, jobs, summaries, now, portable=frozenset()):
     check_nodes(nodes, leases, now)
     live = [pod for pod in pods if pod["status"]["phase"] not in {"Succeeded", "Failed"}]
     require(all(pod["status"]["phase"] == "Running" and pod["spec"].get("nodeName") in NODES
                 and not pod["metadata"].get("deletionTimestamp")
                 and any(row.get("type") == "Ready" and row.get("status") == "True"
                         for row in pod["status"].get("conditions", [])) for pod in live), "unsettled_placement")
-    owners = Counter(ref["uid"] for pod in pods for ref in pod["metadata"].get("ownerReferences", []))
-    candidates = [(pod, demand(pod)) for pod in live if candidate(pod, owners)]
+    candidates = [(pod, demand(pod)) for pod in live if candidate(pod, portable)]
+    for cron in crons:
+        meta = cron["metadata"]
+        if (meta["namespace"], meta["name"]) == ("kube-system", "descheduler") and not cron["spec"].get("suspend"):
+            runner = cron["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+            require(any(eligible(runner, node) for node in nodes), "no_eligible_descheduler_host")
     classified = set()
     for node in nodes:
         name = node["metadata"]["name"]
@@ -231,6 +275,8 @@ def check(nodes, leases, pods, crons, jobs, summaries, now):
             if pod["spec"]["nodeName"] == name:
                 require(measured(pod) <= limit, "candidate_exceeds_bound")
         reserved_request = reserved_limit = 0
+        exclusive_request = exclusive_limit = 0
+        require(sum(exclusive_batch(pod) for pod in bound) <= 1, "overlapping_exclusive_jobs")
         for cron in crons:
             require(type(cron["spec"].get("suspend", False)) is bool, "invalid_cron_suspend")
             current = [job for job in jobs if active(job) and owned(job, cron, "CronJob")]
@@ -251,15 +297,27 @@ def check(nodes, leases, pods, crons, jobs, summaries, now):
                 require(type(template.get("parallelism", 1)) is int and template.get("parallelism", 1) == 1
                         and type(template.get("completions", 1)) is int and template.get("completions", 1) == 1
                         and template.get("completionMode", "NonIndexed") == "NonIndexed", "unsupported_job_placement")
-                demands.append(demand(template["template"]))
+                demands.append(demand(template["template"], recurring=True))
             require(len(present) <= 1, "overlapping_job_pods")
-            demands.extend(demand(pod) for pod in present)
+            demands.extend(demand(pod, recurring=True) for pod in present)
             used = sum(measured(pod) for pod in present)
             maximum = max(limit for _, limit in demands)
             require(used <= maximum, "job_exceeds_bound")
-            reserved_request += max(0, max(request for request, _ in demands)
-                                    - sum(CAPACITY["pod_memory_request"](pod) for pod in present))
-            reserved_limit += maximum - used
+            request = max(size for size, _ in demands)
+            # Count a transitioning CronJob separately until every version
+            # (including the admitted Pod) has the same mutual exclusion.
+            versions = [item["template"] for item in templates] + present
+            if all(exclusive_batch(version) for version in versions):
+                require(node["metadata"]["labels"].get("kubernetes.io/hostname") == name,
+                        "invalid_batch_topology")
+                # No credit for a running member. Keep a full slot available.
+                exclusive_request = max(exclusive_request, request)
+                exclusive_limit = max(exclusive_limit, maximum)
+            else:
+                reserved_request += max(0, request - sum(CAPACITY["pod_memory_request"](pod) for pod in present))
+                reserved_limit += maximum - used
+        reserved_request += exclusive_request
+        reserved_limit += exclusive_limit
         moving = [size for pod, size in candidates if pod["spec"]["nodeName"] != name and eligible(pod["spec"], node)]
         wanted_request = max((request for request, _ in moving), default=0) + reserved_request
         wanted_limit = max((limit for _, limit in moving), default=0) + reserved_limit
@@ -315,6 +373,8 @@ def check_cron(objects, suspended, *, check_schedule=True):
     if check_schedule:
         require(spec["schedule"] == "*/30 * * * *" and spec["startingDeadlineSeconds"] == 120,
                 "unexpected_rendered_schedule")
+        runner = spec["jobTemplate"]["spec"]["template"]["spec"]
+        require(runner.get("nodeSelector") == JOB_SELECTOR, "unexpected_descheduler_placement")
     return cron
 
 
@@ -339,12 +399,14 @@ def collect_live_capacity_evidence(desired_cron=None):
         crons = prospective_crons(crons, desired_cron)
     jobs = items(read_json("get", "--raw", "/apis/batch/v1/jobs?limit=0"), "Job")
     summaries = {name: read_json("get", "--raw", f"/api/v1/nodes/{name}/proxy/stats/summary") for name in sorted(NODES)}
+    volumes = items(read_json("get", "--raw", "/api/v1/persistentvolumes?limit=0"), "PersistentVolume")
+    claims = items(read_json("get", "--raw", "/api/v1/persistentvolumeclaims?limit=0"), "PersistentVolumeClaim")
     after = items(read_json("get", "--raw", "/api/v1/nodes?limit=0"), "Node")
     def identities(rows):
         return sorted((row["metadata"]["name"], row["metadata"]["uid"],
                        row["status"]["nodeInfo"]["bootID"]) for row in rows)
     require(identities(nodes) == identities(after) and time.monotonic() - started <= 60, "inventory_changed")
-    check(after, leases, pods, crons, jobs, summaries, datetime.now(timezone.utc))
+    check(after, leases, pods, crons, jobs, summaries, datetime.now(timezone.utc), portable_claims(volumes, claims))
     print("Descheduler one-eviction activation evidence passed; N-1 capacity remains unproven.")
 
 

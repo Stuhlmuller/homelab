@@ -1,6 +1,124 @@
 # AgentBox Kubernetes pilot
 
-This is a staged, CLI-only pilot. Merging its foundation registers disabled Argo
+## Container-only pilot on acer
+
+The current pilot is one operator-managed AgentBox in `agentbox-pilot-a`.
+Keep `agentbox-pilot-b` closed and leave the Kata Application disabled.
+The earlier worker qualification and developer onboarding plan below is
+historical. It does not authorize another box or a VM.
+
+The [box](../clusters/homelab/apps/agentbox-foundation/acer/box.yaml) uses
+the [published build](../scripts/config/agentbox-acer.json), one CPU,
+2 GiB of memory and a 5 GiB local claim. Run the packaged supervisor
+directly with `agentbox-ctl daemon`. The provider's default bootstrap needs
+root and sudo. This operator pilot uses authenticated Kubernetes exec,
+a read-only root filesystem, no added capabilities and no service-account
+token. It has no developer credentials, external listener or relay.
+
+The initializer creates private workspace directories and maps the image's
+`vscode` account to UID and GID 10001. Only the initializer mounts the
+volume root. The supervisor sees its writable subdirectories and read-only
+account files. On each Pod sandbox creation the initializer waits for an
+operator signal. No approval file survives replacement. Keep access to
+exec, the workspace and the developer service accounts restricted to the
+operator. Re-evaluate these assumptions before granting developer access.
+
+The Talos kubelet runs in its own mount namespace. On acer the writable
+`/var/lib/kubelet` bind lets kubelet and containerd resolve the same
+`subPath` files. A host-only path under `/var/lib/agentbox-workspaces`
+left kubelet seeing empty directories where the initializer had created
+files. A bound PVC keeps its original path even after a provisioner update.
+Keep the original `abx-acer-653a2b45-data` claim offline. The pilot uses
+`abx-acer-653a2b45-workspace`. Together the claims use the namespace's
+two-claim, 10 GiB request allowance. These are planning allocations on
+node-local storage. Watch node disk usage.
+
+### Bring up the operator pilot
+
+1. Verify the [scoped chain](../clusters/homelab/platform/cilium/README.md#agentbox-network-qualification),
+   route receipt, agent images, node headroom, existing Multus delegation,
+   ambient node-agent health and ordinary workload traffic. Require no
+   other Cilium rollout, no existing unrelated endpoints and no drain.
+   Use the reviewed `platform-cilium` Terragrunt unit. Check the manual
+   Application uses the pilot overlay last before syncing. One agent and
+   one operator must run on acer. Retain kube-proxy and Flannel everywhere.
+2. Verify the foundation revision, including admission, namespace enrollment,
+   quotas and both synced Harbor targets. Manually sync the dedicated
+   local-path Application. Only acer can provision a directory under
+   `/var/lib/kubelet/agentbox-workspaces`. Check the live
+   `agentbox-local-path-config` node path before creating a claim. Never
+   mount the parent kubelet directory into a Pod. Retain the claim on
+   shutdown.
+3. Apply the operator resources from reviewed main in the order below.
+   Use server-side dry runs first and inspect the admission policy status
+   for errors before making the attachment selectable.
+
+```sh
+net=clusters/homelab/platform/cilium
+pilot=clusters/homelab/apps/agentbox-foundation/acer
+kubectl apply --server-side -f "$net/agentbox-network-owner.yaml"
+kubectl apply --server-side -f "$net/agentbox-isolation.yaml"
+kubectl apply --server-side -f "$net/agentbox-primary.yaml"
+kubectl apply --server-side -f "$pilot/runtime.yaml"
+kubectl apply --server-side -f "$pilot/box.yaml"
+```
+
+4. Require exactly one managed endpoint. Match its owner UID, IP and Ready
+   state to the initializing Pod. Require ambient redirection, a ztunnel
+   registration for that UID, and both directions of Cilium enforcement.
+   Resolve a cluster name over both UDP and TCP from the initializer, then
+   verify an external HTTPS response with certificate validation. The pilot
+   opts into [Istio DNS capture](https://istio.io/latest/docs/ops/configuration/traffic-management/dns-proxy/).
+   Without capture, ztunnel can send TCP DNS to a CoreDNS Pod address
+   outside the Service IP allowed by Cilium. Keep private Pod ranges closed.
+   Confirm private and host requests cannot return data, including the API
+   by service and node address. Compare Cilium policy drop counters around
+   each request. Verify ingress denial with a controlled client. A TCP
+   connection to the local proxy alone cannot prove upstream reachability.
+   Fail closed on missing evidence. Repeat after every replacement.
+
+The Cilium policy keeps namespace-wide ingress and egress denied. Only the
+`agentbox-runtime` service account receives DNS and public IPv4 TCP 443. The
+runtime needs changing public destinations for native account login, provider
+APIs, connectors and HTTPS Git; this is general public HTTPS, not an FQDN
+allowlist. Private and reserved IPv4 ranges remain blocked. IPv6, SSH Git and
+private connectors need separate review.
+
+Cilium Pod egress policy does not restrict containerd image pulls, which occur
+over the node network before the Pod endpoint exists. The pilot uses a
+project-scoped Harbor pull credential, and its separate admission policy
+requires the exact digest-pinned Harbor image; it currently denies direct
+registry references. Keep that admission policy enabled. This is not evidence
+of node-level network restriction.
+
+```sh
+ns=agentbox-pilot-a
+pod=abx-acer-653a2b45-0
+kubectl -n "$ns" get pod,cep -o wide
+kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg endpoint list
+kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg bpf metrics list
+```
+
+5. Once the checks pass for this Pod, signal its waiting initializer.
+   Check the process identity, supervisor status, workspace persistence
+   across replacement and ordinary same-node and cross-node connectivity.
+
+```sh
+kubectl -n "$ns" exec "$pod" -c initialize-data -- bash -c 'kill -USR1 1'
+kubectl -n "$ns" wait --for=condition=Ready "pod/$pod" --timeout=120s
+kubectl -n "$ns" exec "$pod" -c agent -- id
+kubectl -n "$ns" exec "$pod" -c agent -- agentbox-ctl status --json
+```
+
+Stop on failed checks. Scale the named StatefulSet to zero, check endpoint
+removal and retain the PVC. Withdraw the operator RuntimeClass and pilot
+attachment before removing policy. Keep unrelated networks intact. Do not
+remove shared CRDs, restart other workloads or modify node CNI files. Check
+normal traffic again before any further change.
+
+## Earlier developer pilot design
+
+This was a staged, CLI-only pilot. Merging its foundation registers disabled Argo
 applications; it does not install Kata, label a worker, start a box, publish an
 image, or grant a person access. Live acceptance is still required.
 
@@ -74,7 +192,7 @@ developers together, host services, helpers and image storage before use.
 ## Storage and networking
 
 After worker qualification, `agentbox-local` dynamically allocates a fresh
-node-local directory per PVC under `/var/lib/agentbox-workspaces`. Its current
+node-local directory per PVC under `/var/lib/kubelet/agentbox-workspaces`. Its current
 node-path allowlist is empty: the owner must add only the qualified worker and
 that dedicated path through review. An unknown node is always rejected, even
 if a developer forges a PVC's selected-node annotation. Remove the node-path
@@ -107,16 +225,16 @@ internet, SSH Git and private connectors need a separately reviewed exception.
 There is no Ingress, external Service or dashboard. Native interaction uses
 the user's authenticated Kubernetes exec/port-forward path.
 
-**Network isolation is not accepted yet.** The repository's staged Cilium
-configuration has `policyEnforcementMode: never`; declaring these policies
-does not enforce them. Before issuing developer access, complete the existing
+**The wider developer network is not accepted for fleet access.** The
+operator-only AgentBox pilot has a separate acer Cilium overlay, but the
+coexistence migration values keep enforcement disabled and do not protect the
+other nodes. Before expanding beyond the pilot, complete the existing
 [network-policy qualification](runtime-isolation.md#staged-networkpolicy-enforcement)
-for the actual data plane
-and test denial of other developer Pods, cluster/private addresses and metadata
-addresses while DNS, required public HTTPS and port-forward still work. Include
-the node/host traffic behavior and externally routed homelab addresses in that
-review; standard NetworkPolicy alone is not a host firewall or a universal
-destination-identity boundary.
+for the actual data plane and test denial of other developer Pods,
+cluster/private addresses and metadata addresses while DNS, required public
+HTTPS and port-forward still work. Include node/host traffic and externally
+routed homelab addresses; standard NetworkPolicy alone is not a host firewall
+or a universal destination-identity boundary.
 
 ## Private image and credentials
 
@@ -208,7 +326,7 @@ separately; pull and signature verification are not a vulnerability scan.
    node configuration separately and verify those prerequisites. No worker is
    selected by this PR; the label does not itself prove workload acceptance.
 3. Review the explicit local-path node entry for the qualified worker and
-   `/var/lib/agentbox-workspaces`; the committed empty allowlist provisions
+   `/var/lib/kubelet/agentbox-workspaces`; the committed empty allowlist provisions
    nothing. Apply the reviewed node label while developer access remains
    withheld, then manually sync the foundation, Kata RuntimeClass and local-path
    Applications. Do not issue developer credentials

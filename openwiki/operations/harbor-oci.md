@@ -24,6 +24,8 @@ sources:
     resource: repo://builds/harbor-core/csrf-compat_test.go
   - id: openwiki-source-8ab7fab142e4f564e8f17f97
     resource: repo://builds/harbor-core/Dockerfile
+  - id: openwiki-source-7f3d62c5274e4d54f118326a
+    resource: repo://builds/harbor-core/patches/0006-proxy-manifest-digest.patch
   - id: openwiki-source-8867139a733ec283c1c15d63
     resource: repo://builds/harbor-core/patches/0002-identical-reference-relations.patch
   - id: openwiki-source-06f6e19e20cbeda12ce6f3b0
@@ -194,6 +196,13 @@ robot. Run it on current `main` before moving any Argo CD chart source to
 Harbor. The repository credential is owned by Argo CD self-management and
 reads only the mirror pull robot password. Terraform's Argo CD bootstrap chart
 remains upstream for a cold-cluster restore.
+
+The main-only pilot workflow issues evidence for an authorized cache miss,
+an authenticated pull and a completed scan for the running platform. The
+required Lint check verifies the promotion against protected Actions
+artifacts before enabling explicitly enrolled fleet proxies.
+[Pull-through cache runbook](../../docs/harbor-image-mirroring.md#pull-through-cache-projects)
+
 
 ## Ownership And Access
 
@@ -559,6 +568,11 @@ finish before starting the next. Serial retries recovered all four reports on
 December 6, and the [protected receipt](https://github.com/Stuhlmuller/homelab/actions/runs/47626390537)
 verified the complete authenticated pulls, vulnerability reports, and SBOMs.
 Keep the scan policy and receipt credential permissions in place.
+The bootstrap also reconciles a midnight UTC native scan-all schedule for
+retained artifacts. The vulnerability exporter includes the three proxy
+projects alongside `homelab` and `mirror`. Its per-project coverage gauge
+counts scannable platform manifests without a successful report, including
+pending and failed scans. [Pull-through cache runbook](../../docs/harbor-image-mirroring.md#pull-through-cache-projects)
 
 Backfill traverses the complete repository/artifact inventory, including histories
 over 1,000 artifacts, bounded at 1,000 repositories and 10,000 total artifacts
@@ -587,11 +601,12 @@ The postflight comparison accepts Argo CD's omission of an empty
 `directory.jsonnet` default on the fixed values-reference source.
 
 Grafana receives `harbor_vulnerability_critical_total` from the repository-owned
-Harbor vulnerability collector. It queries only completed scan summaries for the
-`homelab` and `mirror` projects and emits aggregate counts per project, without
-artifact names, digests, CVE IDs, or credentials in metrics. The Grafana rule
-alerts at critical severity after five minutes for a nonzero count; absent data
-and evaluation errors also alert. The collector attempts refreshes every five minutes with one active inventory.
+Harbor vulnerability collector. It queries completed scan summaries for all
+five expected projects and emits aggregate counts per project, without artifact
+names, digests, CVE IDs, or credentials in metrics. The Grafana rule alerts at
+critical severity after five minutes for a nonzero count; absent data and
+evaluation errors also alert. The collector attempts refreshes every five minutes
+with one active inventory.
 The 156-repository mirror inventory took 545 seconds under concurrent load;
 a 30-second read timeout accommodates scan-summary assembly. A live inventory
 failed after three successful reads on a transient connection error; ten later
@@ -616,6 +631,32 @@ Harbor, then rebuild and roll out a
 remediated image through GitOps. Source: `projects/harbor-vulnerability-exporter/vulnerability-exporter.py`,
 `clusters/homelab/apps/harbor/vulnerability-exporter.yaml`, and
 `clusters/homelab/apps/grafana/values.yaml`.
+
+### Scan observability
+
+The Prometheus `harbor-scan-health` rule group covers monitoring gaps without
+duplicating Grafana's critical-CVE alert or affecting image pulls. It warns when
+the collector is missing or its last successful inventory is older than the
+11-minute cache, after a minute of persistent absence/staleness, when expected
+critical/unscanned series are absent while the collector is fresh, or when
+unscanned manifests persist for 25 minutes.
+The unscanned hold allows the observed 545-second inventory plus a scan and
+collector refresh window. A separate warning observes sustained increases in
+`grafana_alerting_rule_evaluation_failures_total` for ten minutes, including the
+SQLite-backed Grafana evaluation failures seen on QNAP.
+
+For a collector alert, inspect the Prometheus target and exporter logs for
+Harbor API, cache-expiry, or pagination errors. For missing project telemetry,
+compare emitted series with the fixed `PROJECTS` list in the exporter. For an
+unscanned alert, check Harbor scan status and the bounded historical backfill;
+the metric includes pending/failed reports and is not a CVE count. For Grafana
+evaluation failures, inspect Grafana's evaluator logs and SQLite lock errors;
+this Prometheus warning remains independent of Grafana's own alert state.
+
+Rollback is a reviewed revert of
+`clusters/homelab/apps/prometheus/harbor-scan-health-prometheusrules.yaml` and
+its Prometheus Kustomize entry. This removes only the new warning coverage; it
+does not change Harbor, Grafana, retained data, existing CVE alerts, or pulls.
 
 Grafana's `Security Overview` dashboard uses the same aggregate metric to show
 critical-CVE totals and trend by project, affected-project count, collector
@@ -805,12 +846,16 @@ annotation metadata fails before any DAO write. The artifact digest and
 descriptor list remain intact; this repair changes no registry index bytes or
 database schema.
 
-The recipe verifies the archive before safe extraction and checks all three committed
-patches. Native tests reproduce the unpatched unique-reference failure, then
-require the repaired manager suite and complete core compilation. API bindings
-use upstream's pinned Swagger v0.33.1 and templates. Image build tests run
-without networking after dependency download; the runtime preserves the
-upstream payload, user and entrypoint and declares its loopback health probe.
+The recipe verifies the archive before safe extraction and applies all six
+committed patches. Native tests reproduce the unpatched unique-reference
+failure, then require the repaired manager suite, proxy-manifest digest
+regressions and complete core compilation. A cold tagged manifest GET computes
+the canonical digest from the exact payload bytes when upstream metadata has no
+digest; digest-pinned requests retain their requested supported algorithm. Both
+`Docker-Content-Digest` and ETag must match the response body. API bindings use
+upstream's pinned Swagger v0.33.1 and templates. Image build tests run without
+networking after dependency download; the runtime preserves the upstream
+payload, user and entrypoint and declares its loopback health probe.
 
 The [disposable registry fixture](../../builds/harbor-core/registry-test.py)
 then prepares pinned v2.15.4 services with this candidate core. It publishes no
@@ -1053,6 +1098,12 @@ access scoped to one repository. Core uses the signed ECR digest and a
 short-lived pull credential refreshed by External Secrets. Kubernetes can
 schedule Core on an amd64 worker when a worker is unavailable.
 [Signed Core publication](https://github.com/Stuhlmuller/homelab/actions/runs/46864007892).
+
+The December 13 Core image carries the Photon fixes from #2405 and the Go
+fixes from #2398. The protected ECR publication passed the zero-match audit,
+full image download, and signature verification. A cold pull on
+`zimaboard-1` verified the published digest before the GitOps cutover.
+[December 13 publication](https://github.com/Stuhlmuller/homelab/actions/runs/49155421579).
 
 The [ECR reader](../../clusters/homelab/apps/harbor/core-bootstrap-pull.yaml)
 declares the API's `Retain` deletion policy and its default conversion,
@@ -1299,8 +1350,8 @@ See the [acceptance ledger](../../docs/evidence/openclaw-enterprise-acceptance.m
 
 The [full catalog](../../scripts/config/harbor-images.json) contains digest-pinned
 Image Updater v1.3.0 and the older Kubernetes SIG Network
-`kube-network-policies` v1.1.2 source. Image Updater stays paused at zero
-replicas. The [staged enforcer](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/network-policy/README.md)
+`kube-network-policies` v1.1.2 source. The [Image Updater canary](../../docs/argocd-image-updater.md)
+uses direct Argo CD write-back. The [staged enforcer](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/network-policy/README.md)
 instead uses pinned firewall-only kube-router; its Argo Application is dormant
 and selects no node. Flannel remains the CNI and kube-proxy the service proxy.
 Cataloging an image does not activate enforcement. Activation needs published
@@ -1314,12 +1365,30 @@ The pinned Cordium `ws-main` and Octelium `svc-upstream` generators still allow
 public IPv4/IPv6 traffic on every port; another NetworkPolicy cannot narrow
 those rules. Generator corrections and isolated-canary traffic remain open.
 
-The staged `harbor-only-images` ValidatingAdmissionPolicy audits Pod create and
-update, including init and ephemeral containers, across namespaces. Its binding
-uses `Warn, Audit`, so public image references remain admitted while inventory
-and mirror coverage are measured. A later `Deny` promotion requires clean
-static and live inventory, protected Harbor publication, and authenticated
-node-pull acceptance. See the [policy source](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/image-policy/README.md).
+The native [Harbor policy](../../clusters/homelab/platform/image-policy/policy.yaml)
+checks Pod create and update, including init and ephemeral containers.
+Keep the cluster-wide [warning binding](../../clusters/homelab/platform/image-policy/binding.yaml).
+The [enforcement binding](../../clusters/homelab/platform/image-policy/enforced-namespaces.yaml)
+adds Deny and Audit for `nofx`, `sure`, and `home-assistant` using immutable
+namespace names. Home Assistant is the only application in its namespace, and
+its app and init containers use Harbor images. The binding remains Pod-scoped;
+other resource kinds in the namespace are not subject to this image check.
+For Sure, compare the [published set](../../scripts/config/harbor-sure-images.json)
+with the server, worker, PostgreSQL, Redis and backup images, including retained
+revisions. The binding checks the registry in each Pod reference. Check node
+pulls and network egress separately.
+
+Before adding a namespace, inventory rendered and live Pod templates, including
+Jobs, hooks, injected containers and rollback images. Require protected
+publication or verified proxy coverage and a successful node pull with the
+workload's credentials. Exercise both bindings with
+`python3 -I scripts/ci/image-policy-check.py` in the development shell with Docker.
+After sync, server dry-run the current Pod template and an external image in
+the selected namespace. Require admission and policy denial respectively.
+Verify a namespace outside the list still receives a warning and exercise
+the service. To roll back, revert the namespace addition through a protected PR.
+Remove the enforcement binding if the last namespace leaves. An empty selector
+matches every namespace.
 
 The Cordium runner publisher was retired with the optional CI workflows.
 

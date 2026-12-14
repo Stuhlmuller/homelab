@@ -403,9 +403,10 @@ key also occupies an IAM key slot.
 | Uptime Kuma | `monitoring/uptime-kuma-admin` | `uptime-kuma-admin` / `admin-password` | `/homelab/uptime-kuma/admin-password` (generated) |
 | argocd | `argocd-oidc-sso` | `argocd-oidc-sso` | `/homelab/argocd/oidc/issuer`, `/homelab/argocd/oidc/client-id`, `/homelab/argocd/oidc/client-secret` |
 | argocd | `harbor-helm-repository` | `harbor-helm-repository` | `/homelab/harbor/mirror-robot-pull-password` |
+| Argo CD Image Updater | `harbor-proxy-dockerhub-pull`, `harbor-proxy-ghcr-pull`, `harbor-proxy-quay-pull` | matching Docker config Secrets / `.dockerconfigjson` in `argocd` | `/homelab/harbor/proxy-dockerhub-pull-password`, `/homelab/harbor/proxy-ghcr-pull-password`, `/homelab/harbor/proxy-quay-pull-password` |
 | Harbor AgentBox bootstrap and signing | `harbor/harbor-secrets` | `harbor-secrets` / `agentbox-robot-pull-password`, `agentbox-robot-push-password`, `agentbox-dockerconfigjson` | `/homelab/harbor/agentbox-robot-pull-password`, `/homelab/harbor/agentbox-robot-push-password` (independently generated) |
 | AgentBox pilot developers | `agentbox-pilot-a/harbor-pull`, `agentbox-pilot-b/harbor-pull` | `harbor-pull` / `.dockerconfigjson` in each namespace | `/homelab/harbor/agentbox-robot-pull-password` (private `agentbox` project reader only) |
-| argocd-image-updater | retired; no ExternalSecret consumer | none | `/homelab/argocd-image-updater/github-app/id`, `/homelab/argocd-image-updater/github-app/installation-id`, `/homelab/argocd-image-updater/github-app/private-key` state tombstones |
+| Retired Image Updater GitHub App lane | no ExternalSecret consumer | none | `/homelab/argocd-image-updater/github-app/id`, `/homelab/argocd-image-updater/github-app/installation-id`, `/homelab/argocd-image-updater/github-app/private-key` state tombstones |
 | affine | `affine-secrets` | `affine-secrets` | `/homelab/affine/postgres-password`, `/homelab/affine/redis-password`, `/homelab/affine/private-key` |
 | cert-manager | `cert-manager-cloudflare-api-token` | `cloudflare-api-token` | `/homelab/cert-manager/cloudflare-api-token` |
 | cordium | Retired cluster configuration reader | none | `/homelab/cordium/agent-auth-token` state tombstone |
@@ -437,6 +438,7 @@ key also occupies an IAM key slot.
 | langfuse | `langfuse-secrets` | `langfuse-secrets` | `/homelab/langfuse/*`, including app keys and S3 runtime credentials |
 | n8n-postgres | `n8n-postgres-auth`, `n8n-postgres-client` | `n8n-postgres-auth`, `n8n-postgres-client` | `/homelab/n8n/postgres-admin-password`, `/homelab/n8n/postgres-app-password` |
 | openclaw | `openclaw-secrets` | `openclaw-secrets` | `/homelab/openclaw/app-secret`, `/homelab/openclaw/litellm-app-token`, `/homelab/openclaw/discord-bot-token`, `/homelab/openclaw/grafana/username`, `/homelab/openclaw/grafana/password` |
+| kagent PR publisher (automation) | `kagent-pr-publisher` | Mounted files | `/homelab/kagent-pr-resolver/github-app/issuer-id`, `/homelab/kagent-pr-resolver/github-app/private-key` |
 | kagent | `kagent-litellm`, `kagent-postgres` | Same as ExternalSecrets | `/homelab/kagent/litellm-token`, `/homelab/kagent/postgres-password` |
 | n8n | `n8n-secrets` | `n8n-secrets` | `/homelab/n8n/encryption-key`, `/homelab/n8n/litellm-token`, plus `n8n-postgres-client` from `n8n-postgres` |
 | policy-bot | `policy-bot-config` | `policy-bot-config` | `/homelab/policy-bot/github-app/integration-id`, `/homelab/policy-bot/github-app/webhook-secret`, `/homelab/policy-bot/github-app/private-key`, `/homelab/policy-bot/oauth/client-id`, `/homelab/policy-bot/oauth/client-secret`, `/homelab/policy-bot/sessions-key` |
@@ -903,10 +905,11 @@ The GitOps cutover uses External Secrets to refresh the 12-hour ECR token in a
 namespace-local image pull Secret. Core only uses that Secret for kubelet
 pulls. See the [independent publication path](harbor-image-mirroring.md#independent-private-core-publication).
 
-`/homelab/harbor/proxy-dockerhub-pull-password` declares a dedicated generated
-password for the Docker Hub proxy cache's pull-only robot. Apply the shared SSM
-plan before adding its ExternalSecret and Harbor project-scoped robot. The
-parameter is independent of the mirror and private-image credentials.
+The Docker Hub, GHCR and Quay proxy readers use separate generated SSM
+parameters. Harbor's ExternalSecret projects them into its bootstrap Secret;
+the PostSync bootstrap maintains a pull-only robot scoped to each private proxy
+project. These same approved parameters feed the Image Updater's distinct
+controller-namespace pull Secrets below.
 
 The generated `/homelab/harbor/` contract owns administrator, encryption,
 internal-service, PostgreSQL and project-robot passwords. External Secrets
@@ -923,6 +926,34 @@ Harbor robot, grant a workload registry access, or change a node; wait for the
 Harbor PostSync bootstrap and the separately reviewed Talos path. See the
 [reader prerequisite](harbor-image-mirroring.md#mirror-reader-prerequisite) and
 [Harbor contract](../openwiki/operations/harbor-oci.md).
+
+The three private proxy projects have distinct generated
+`/homelab/harbor/proxy-dockerhub-pull-password`,
+`/homelab/harbor/proxy-ghcr-pull-password`, and
+`/homelab/harbor/proxy-quay-pull-password` parameters. Apply and verify all
+three parameters before merging the Harbor ExternalSecret and bootstrap changes.
+After External Secrets refreshes `harbor-secrets`, the Harbor PostSync bootstrap
+reconciles the project-scoped pull robots.
+The Homepage pilot reads only the GHCR parameter through the
+`monitoring/homepage-harbor-pull` ExternalSecret. Its Docker configuration
+uses the Harbor GHCR project path as the auth key.
+
+The curl canary uses the same project-scoped Docker Hub reader through
+`automation/harbor-proxy-dockerhub-pull`. The [existing SSM allowlist](../policy/kubernetes.rego)
+matches the namespace, ExternalSecret name, target name, Docker config type
+and exact parameter. This leaves other readers in `automation` denied.
+Rotate the controller and kubelet Secrets together and verify an authenticated
+pull from a worker without the candidate digest before enrollment.
+
+The Image Updater uses one `argocd`-namespace ExternalSecret per proxy project,
+targeting `harbor-proxy-dockerhub-pull`, `harbor-proxy-ghcr-pull`, and
+`harbor-proxy-quay-pull`. Each produces a Docker config Secret containing only
+that project's pull-only Harbor robot. The controller's pinned chart grants its
+service account Secret reads through a namespaced Role; these credentials are
+not mounted into workload Pods. The separate `monitoring/homepage-harbor-pull`
+Secret remains for kubelet image pulls by Homepage. OnChange rotation requires
+advancing each ExternalSecret's generated-secret revision annotation after the
+SSM parameter changes.
 
 The protected native Chainguard receipt workflow has an inline AWS session
 policy for only `/homelab/harbor/robot-pull-password` and

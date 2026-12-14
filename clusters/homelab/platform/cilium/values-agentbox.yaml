@@ -23,3 +23,10 @@ extraConfig:
 l7Proxy: false
 envoy:
   enabled: false
+# The pilot uses Cilium BPF counters. No Hubble server certificates or secret replication.
+hubble:
+  enabled: false
+tls:
+  readSecretsOnlyFromSecretsNamespace: true
+  secretSync:
+    enabled: false

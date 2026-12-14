@@ -21,6 +21,45 @@
 - Operators perform bootstrap, local Terragrunt runs, and manual apply steps on a trusted LAN machine or via approved manual `terraform apply` commands.
 - All operational dispatches must be documented in `docs/repo-rules.md` with owner, purpose, and authorization requirements.
 
+### Fleet first administrator
+
+Only the authorized Fleet operator runs this on a new, empty installation
+from a trusted workstation at reviewed `main`. Confirm the Kubernetes context
+and database identity first. Restore the original database and server key
+during recovery. Never initialize a replacement database to work around a
+failed restore. The public setup routes stay blocked.
+
+From the repository root, run these commands in order and stop on any error.
+The Job uses the private Fleet Service and a mounted generated credential.
+Do not replace a pre-existing Job or ConfigMap. Inspect it first.
+
+```sh
+kubectl config current-context
+kubectl -n fleet rollout status deployment/fleet --timeout=180s
+kubectl -n fleet wait --for=condition=Ready externalsecret/fleet-admin --timeout=120s
+kubectl -n fleet create configmap fleet-bootstrap \
+  --from-file=clusters/homelab/apps/fleet/bootstrap.py --dry-run=client -o json |
+  jq '.immutable = true' | kubectl -n fleet create -f -
+kubectl -n fleet create -f clusters/homelab/apps/fleet/bootstrap-job.yaml
+kubectl -n fleet wait --for=condition=complete job/fleet-bootstrap --timeout=660s
+kubectl -n fleet logs job/fleet-bootstrap
+```
+
+Require successful administrator authentication and session revocation or
+confirmation Fleet was already initialized. On failure, check the Job events,
+service readiness and Secret synchronization before retrying. Preserve
+accounts. After verification remove only the resources created above.
+
+```sh
+kubectl -n fleet delete job fleet-bootstrap --ignore-not-found --wait
+kubectl -n fleet delete configmap fleet-bootstrap --ignore-not-found
+```
+
+Both the normal PostSync backup and nightly Fleet backup require the
+[batch memory label](../openwiki/architecture/cluster-topology.md#workload-scheduling).
+Verify eligible nodes before sync. If scheduling fails, restore the verified
+label or revert both selectors together. Keep account setup manual.
+
 ## 5. Plan artifacts
 - **Encrypted plan.out** files are stored as **private GitHub Actions artifacts** (not in PRs) using `opentofu` encryption with the custom AWS KMS key.
 - Artifacts are **never** committed to the repository; they exist only for the lifetime of the workflow run.
@@ -56,12 +95,21 @@
 
 ### Cilium route preflight
 
+The [AgentBox maintenance hold](../clusters/homelab/platform/cilium/README.md#protect-agentbox-during-overlay-migration)
+is a local operator action. Install and verify it before any change that
+disables pilot policy. Retain it through coexistence and rollback until an
+enforcing network is qualified. Keep it outside CI and preserve both claims.
+
 The network rollout operator requests a preflight on a reviewed Cilium
 merge as described in the [migration runbook](../clusters/homelab/platform/cilium/README.md#protected-route-preflight).
 After merging, from the clean merged revision on the trusted LAN, issue the
 one-hour `os:reader` certificate before the production job starts. The
 helper verifies route access and publishes only the new client. Keep one
 operator responsible for the secret throughout the run.
+
+Only the Tailscale join step receives the existing `TS_OIDC_CLIENT_ID`
+as a step-local variable. The CLI uses GitHub OIDC for the apply audience
+and requests an ephemeral node with subnet routes disabled.
 
 ```bash
 nix develop --command bash scripts/platform-maintenance-credentials.sh \

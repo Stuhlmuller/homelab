@@ -28,6 +28,8 @@ sources:
     resource: repo://builds/harbor-core/csrf-compat_test.go
   - id: openwiki-source-8ab7fab142e4f564e8f17f97
     resource: repo://builds/harbor-core/Dockerfile
+  - id: openwiki-source-7f3d62c5274e4d54f118326a
+    resource: repo://builds/harbor-core/patches/0006-proxy-manifest-digest.patch
   - id: openwiki-source-06f6e19e20cbeda12ce6f3b0
     resource: repo://builds/harbor-core/patches/0003-security-dependencies.patch
   - id: openwiki-source-4809fcf6b821691d424ca089
@@ -371,12 +373,18 @@ For Descheduler changes, run `bash scripts/ci/descheduler-cadence-check.sh`.
 The pinned chart must render a 30-minute CronJob with no overlap and a
 two-minute deadline to start missed runs. The values source tracks `main`
 and defaults to suspended. Only the Terragrunt-owned Application override
-can enable the CronJob. The rendered policy preserves PVC, replica count,
-system-critical Pod and node-fit guards, with at most one eviction per run.
+can enable the CronJob. The rendered policy permits at most one eviction per run, uses native
+node-fit checks and excludes system-critical Pods. Only a Pod template
+labeled `homelab.stuhlmuller.dev/descheduler: portable` opts in. Use the
+[enrollment checks](../../clusters/homelab/apps/descheduler/README.md)
+before adding the label. Recheck the live policy and capacity before activation.
 
 Before enabling the CronJob, the protected Terragrunt Apply runs the
 live-capacity check against fresh node, Pod, lease, Job and kubelet evidence. The check includes the rendered job
-that activation will schedule. It rejects unsettled placements, stale
+that activation will schedule. Its 256 MiB Pod requires an eligible
+`homelab.stuhlmuller.dev/batch-memory=6gi-plus` node. Only those hosts
+reserve the Job budget. The small worker still needs capacity for an
+incoming portable Pod. The check rejects unsettled placements, stale
 metrics and insufficient destination headroom. Rolling back the override to
 suspended requires no capacity check. After activation, verify two scheduled
 cycles without profile errors. Zero evictions is expected when no nodes have
@@ -744,9 +752,12 @@ approve a worker rollout.
 The `image-policy` job in the same workflow runs a disposable Kind admission
 check. It verifies that the shipped `Warn, Audit` binding admits public images
 with warnings across regular, init, and ephemeral containers, then separately
-tests an isolated temporary `Deny` binding. The temporary binding is fixture
-only. Live audit inventory and authenticated Harbor/node-pull proof remain
-required before a reviewed production `Deny` change.
+tests the checked-in `Deny, Audit` binding for `nofx`, `sure`, and
+`home-assistant`. That scoped test covers Pod create, init containers, updates,
+and ephemeral containers, plus a non-Pod resource and an unselected namespace.
+It finally tests an isolated temporary full-cluster `Deny` binding; that binding
+is fixture only. Live audit inventory and authenticated Harbor/node-pull proof
+remain required before expanding production enforcement.
 
 The earlier ingress cutover utilities have focused static tests for DNS ownership,
 Mac credential/profile preservation, bounded same-profile reconnect and carrier
@@ -1618,6 +1629,15 @@ Do not mutate live cluster, Talos, cloud, Argo CD, or secret-manager state until
 the relevant validation has passed or the unavailable validation is recorded
 with the risk. Desired state must be represented in the repo before applying it.
 
+For suspected QNAP stalls, run the
+[read-only NFS latency triage](../../docs/storage-nfs.md#read-only-nfs-latency-triage)
+on each affected Talos node and correlate its version-separated RPC RTT,
+execute, retransmission, and timeout counters with application and NAS evidence.
+It deduplicates bind mounts by device ID and cannot attribute latency to a PVC
+or physical disk. Its synthetic parser and reset/mount-change cases run through
+`python3 -I scripts/ci/nfs-latency-test.py`; those tests do not establish live
+storage health.
+
 ## Source Files
 
 - `docs/validation-runbook.md`
@@ -2023,7 +2043,9 @@ The static gate also renders the NOFX workload and runs
 against the effective working directory and most-specific mount, preserving
 the existing SQLite path and claim while requiring an absolute executable and
 read-only image root. A running health endpoint does not test these writes;
-live acceptance additionally requires a short simulated Backtest Lab run.
+it also rejects a default frontend identity, broad Istio ports, missing strict
+mTLS, or lost Uptime Kuma grants. A running health endpoint does not test these
+writes; live acceptance additionally requires a short simulated Backtest Lab run.
 
 Changes under `builds/nofx` also require `bash builds/nofx/test.sh` and
 `bash builds/nofx/build.sh` on a Linux Docker host. The tests exercise the actual
@@ -2107,7 +2129,9 @@ readback, Argo health and source tests do not establish live acceptance.
 Fleet adds bootstrap API regression tests for closed first-admin setup,
 administrator identity validation, token revocation and credential redaction.
 Backup tests cover dump and checksum failures, atomic publication, collision
-handling, retention and matching scheduled/PostSync Pod contracts. The MySQL
+handling, retention and matching scheduled/PostSync Pod contracts. Rendered
+backup checks preserve the `6gi-plus` selector and verify required cross-namespace
+anti-affinity on both the nightly CronJob and the PostSync Job. The MySQL
 server and dump client both permit 512 MiB packets for stored MDM packages.
 
 The targeted protected apply validates existing platform readiness before shared
@@ -2208,15 +2232,25 @@ is a projection, not rollout acceptance.
 
 ## Harbor OCI rollout
 
+The Harbor scan-health rules are rendered with the Prometheus app and use real
+PromQL in the offline suite. Run
+`python3 -I scripts/ci/harbor-scan-health-check.py` inside `nix develop` to
+verify collector staleness, missing project metrics, delayed scans, Grafana
+evaluation-failure persistence and recovery. The check includes positive,
+transient and negative cases and leaves Grafana's CVE rule unchanged.
+
 The core compatibility candidate adds `scripts/ci/harbor-core-source-test.py`
 to offline fixtures. It checks verified source preparation, patch validation,
 retained original-manager baseline, hash mismatch refusal, unexpected archive
 roots, escaping symlinks and nonempty-context refusal without network access.
 The Linux `harbor-core-compatibility` job declares read-only contents and uses a
 checkout without persisted credentials. It builds the pinned candidate: original
-repeated-child failure must precede repaired manager tests, upstream API generation,
-and complete core compilation. Networking is disabled for tests/build after
-dependency download. No production inputs are mounted.
+repeated-child failure must precede repaired manager tests, proxy-manifest digest
+regressions, upstream API generation, and complete core compilation. The proxy
+regression checks a cold tagged response against the canonical digest of its exact
+body and verifies digest-pinned SHA-256, SHA-384, and SHA-512 responses retain the
+requested digest in both `Docker-Content-Digest` and ETag. Networking is disabled
+for tests/build after dependency download. No production inputs are mounted.
 The candidate also runs the complete CSRF middleware suite and ten browser/session
 compatibility cases against the replacement library. They require valid same-origin
 requests and legacy response headers, reject cross-site/same-site browser requests,
@@ -2437,12 +2471,16 @@ production database or credential mounts. The verifier checks the dump checksum,
 restored schema, owner and media catalog; failures cannot report success.
 
 The protected Terragrunt live plan runs the [database release
-check](../../scripts/ci/mastodon-release-check.py). It requires a Synced/Healthy
-Mastodon Application, an unsuspended backup schedule, a successful latest
-scheduled backup within 24 hours and a successful isolated restore started
-after that backup. The required gate fails when the baseline is OutOfSync,
-even if the database evidence passes. Preserve an intentional client pause
-while its owner reconciles the reviewed desired state.
+check](../../scripts/ci/mastodon-release-check.py). It requires an unsuspended
+backup schedule, a successful latest scheduled backup within 24 hours and a
+successful isolated restore started after that backup. Runtime changes require
+a Synced/Healthy Mastodon Application.
+
+The check also supports recording an existing pause in Git. The only manifest
+changes may set the web, Sidekiq, and streaming replicas to zero. Each live
+Deployment must already be stopped at its observed generation. The Application
+must be healthy with manual sync idle, with drift limited to those Deployments.
+Both database recovery checks and the live Terragrunt plan still run.
 
 A completed restore Job records a database rehearsal. Verify media files and
 stable application keys independently. Verify login and streaming through the
@@ -2502,6 +2540,7 @@ Renovate/Harbor ownership policy. The
 cover digest preservation, conflicts, temporary handoff, and permanent removal.
 See the [operator guide](../../docs/argocd-image-updater.md) for enrollment and
 live workload acceptance.
+
 ## Uptime Kuma validation
 
 Run from repository root in the pinned Nix environment (it supplies `promtool`):
@@ -2522,6 +2561,9 @@ compares the controller monitor with the rendered Deployment. Prometheus
 evaluation tests the 15-second source boundary at ages 30 and 31 seconds.
 Native adapter tests cover ownership, duplicate preflight, uncertain adds,
 settings retention and serialized repeatability.
+The backup test also renders the app overlay to verify the active CronJob's
+exclusive-batch affinity, preserved Acer source PVC and deadlines, and that the
+one-shot initial backup and staged restore Job remain outside the component.
 
 Source discovery combines Terragrunt app stacks with the
 [checker's explicit owning-source registry](../../scripts/ci/uptime-kuma-check.py)

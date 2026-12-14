@@ -300,8 +300,10 @@ gate remains disabled; these permissions are source intent, not live access.
   passwords, Redis password, a stable 32-byte server encryption key and initial
   administrator password. Namespace `fleet` has a scoped store/policy contract.
   Separate mounted Secrets keep the root password out of Fleet and the admin
-  password exclusively in its one-time bootstrap Job. The initial account uses
-  `rodman@stuhlmuller.net`; subsequent syncs preserve user changes. APNs and
+  password in the [manual setup Job](../../clusters/homelab/apps/fleet/bootstrap-job.yaml).
+  Follow the [operator procedure](../../docs/repo-rules.md#fleet-first-administrator)
+  with the current [setup code](../../clusters/homelab/apps/fleet/bootstrap.py).
+  Routine syncs run the backup hook without invoking account setup. APNs and
   platform signing identities still require their provider setup. Preserve them
   with the database and server key. See the [Fleet runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/fleet/README.md).
   The repository-owned `scripts/fleet-download-apple-csr.py` prepares Apple's
@@ -344,12 +346,19 @@ gate remains disabled; these permissions are source intent, not live access.
   `/homelab/harbor/mirror-robot-pull-password` to authenticate OCI Helm pulls
   from `harbor.stinkyboi.com/mirror/helm`. Keep it Ready before switching chart
   sources; `OnChange` rotation requires a reviewed manifest change.
-- Argo CD Image Updater is restored as a paused, zero-replica chart. The
+- [Argo CD Image Updater](../../docs/argocd-image-updater.md) runs one replica
+  with native Argo CD write-back. The
   proposer/promoter GitHub App credential lane remains unprovisioned; no private
   key is committed and no runtime Secret is enabled. When provisioned, proposer
   access is limited to the proposal branch and promoter access is limited to the
   reviewed production workflow. Existing tombstone SSM paths remain separate
-  until the fresh identities and reader grants are reviewed. See
+  until the fresh identities and reader grants are reviewed. Private Harbor
+  proxy lookup derives the project-matched Secret name in `argocd` for the
+  three exact proxy projects. The Image Updater Application owns three
+  SSM-backed ExternalSecrets there; its pinned chart grants the controller
+  service account Secret reads through a namespace-scoped Role. These
+  controller credentials do not enroll workloads or replace a workload's own
+  pull Secret. See
   [Image Automation](../runbooks/image-automation.md) and
   [AWS SSM Secret References](../runbooks/secrets-aws-ssm.md).
 - Grafana Microsoft Entra SSO is managed through
@@ -633,6 +642,10 @@ gate remains disabled; these permissions are source intent, not live access.
   key, preshared key, and first IPv4 interface address, while Gluetun's native
   AirVPN provider selects the server. The profile's endpoint and server key are
   not used, avoiding custom-provider DNS resolution during sidecar recovery.
+- The kagent PR publisher uses a separate GitHub App installed only on homelab.
+  Its two SSM slots belong to the publisher in `automation`. Register and
+  verify the App with the [operator helper](../../scripts/github-app-bootstrap.py)
+  using `--app kagent-pr-resolver`. The App requests Contents write and Pull requests read.
 - kagent reads a dedicated LiteLLM caller key and PostgreSQL password from
   ExternalSecrets in `kagent`. The controller reads its database URL from a
   mounted Secret file. See the [kagent runbook](../../docs/kagent.md).
@@ -700,7 +713,11 @@ NOFX serves its existing HTTPS host through private Traefik and owns its own
 sign-in. The [former native reconciliation runbook](../../docs/octelium-nofx-reconciliation.md)
 records the old `nofx.default` Octelium policy change. Use the
 [current application route](../../clusters/homelab/apps/traefik/route-config/routes.yaml)
-and GitOps for routine reconciliation.
+and GitOps for routine reconciliation. The backend retains the tokenless `nofx`
+ServiceAccount; the frontend uses a separate tokenless `nofx-frontend` identity.
+Strict ambient mTLS covers both workloads. Istio allows only the frontend
+identity to backend port 8080, ingressgateway/Traefik to frontend port 80, and
+Uptime Kuma to those same respective ports.
 
 ## Fleet Free identity boundaries
 
@@ -846,6 +863,17 @@ the public-read `mirror` project until node authentication succeeds. Its
 registry-auth candidate; workloads do not receive either credential. Bootstrap
 and Harbor recovery use the reviewed upstream transport rollback; see [the image
 mirror runbook](../../docs/harbor-image-mirroring.md).
+
+The Harbor bootstrap takes distinct generated passwords for the Docker Hub,
+GHCR and Quay proxy reader robots. The Image Updater has a Docker config Secret
+in `argocd` for each project and uses its namespaced Role to read those
+credentials. Homepage separately uses only the GHCR project's password through
+its `monitoring/homepage-harbor-pull` ExternalSecret; Kubernetes uses that
+namespace-local Secret for the Pod image pull. The curl canary has a separate
+`automation/harbor-proxy-dockerhub-pull` kubelet reader. The
+[SSM allowlist](../../policy/kubernetes.rego) binds this access to the exact
+ExternalSecret, target name, Docker config type and Docker Hub proxy key. See
+[Harbor generated credentials](../../docs/secrets-aws-ssm.md).
 
 The reviewed Stage A saved plan created and metadata-verified the generated
 `/homelab/harbor/mirror-robot-pull-password` without reading its value. The

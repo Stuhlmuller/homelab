@@ -1,14 +1,13 @@
 # NFS Storage
 
-Stateful apps use a default QNAP-backed NFS StorageClass named `nfs-default`
-unless an app-specific exception is documented here.
+Stateful apps use the default QNAP-backed NFS StorageClass named `nfs-default`
+unless an app-specific exception is documented here. The default class stays
+on NFSv3. The isolated cross-worker storage canary uses the nondefault,
+retained `qnap-nfs41-qualification` class with `nfsvers=4.1,hard`.
 
-`media-postgres` uses its retained `media-postgres-qnap` claim for active
-PostgreSQL data. The stopped pre-cutover source remains on the retained static
-`media-postgres-local` volume on `acer`; `data-media-postgres-0` stores verified
-nightly logical backups, and `media-postgres-restore-scratch` is reserved for
-the daily isolated restore verifier. Backups run at 03:00
-`America/Los_Angeles` with 14-day retention.
+`media-postgres` is the first database exception: its active PostgreSQL data is
+on a static node-local volume on `acer`. The retained NFS claim stores verified
+nightly logical backups at 03:00 `America/Los_Angeles` with 14-day retention.
 The nominal RPO is 24 hours, but the actual RPO is the age of the newest
 verified set and can exceed that. The Grafana backup-age alert covers
 Deluge, Radarr and Sonarr configuration backups and media PostgreSQL dumps
@@ -47,11 +46,14 @@ provides neither recurring backups nor an independent failure domain.
 | Media NFS export path | `/media` |
 
 NFS is enabled from QTS at Control Panel > Network & File Services >
-Win/Mac/NFS/WebDAV > NFS Service. Kubernetes mounts the export with
-`nfsvers=3`.
+Win/Mac/NFS/WebDAV > NFS Service. Kubernetes' default class mounts the export
+with `nfsvers=3`. A read-only QNAP check on 2026-12-13 verified the NAS
+advertises NFSv3, NFSv4.0, and NFSv4.1. This canary change does not modify the
+existing NFSv3 StorageClass or PVs.
 
 Security audit note from 2026-05-25: read-only `rpcinfo -p 10.1.0.2` showed
-the NAS advertising both NFSv2 and NFSv3. Kubernetes does not need NFSv2.
+the NAS advertising both NFSv2 and NFSv3. The newer QNAP check also found
+NFSv4.0 and NFSv4.1. Kubernetes does not need NFSv2.
 NFSv2 retirement remains open in [#868](https://github.com/Stuhlmuller/homelab/issues/868).
 First inventory all clients and establish a reviewed, repository-owned QNAP
 management path through Octelium or a documented emergency recovery route.
@@ -59,9 +61,10 @@ Include verification and rollback before any authorized protocol change.
 Renovate's separate [NAS setup](../AGENTS.md#safety-rules) covers its dedicated
 volume and export.
 
-Retain before/after `rpcinfo -p 10.1.0.2` evidence privately. Completion requires
-only the needed NFS versions advertised and all Kubernetes NFS workloads
-verified to mount, read and write through NFSv3 after the reviewed change.
+Retain before/after `rpcinfo -p 10.1.0.2` evidence privately. Protocol
+retirement requires a complete client inventory and a reviewed management
+path. Existing workloads stay on NFSv3 unless separately migrated through
+reviewed changes.
 
 The `homelab` shared folder grants NFS read/write access only to the Talos node
 addresses. The `Media` shared folder uses the same node allow-list:
@@ -126,6 +129,58 @@ Important settings:
 | `reclaimPolicy` | `Retain` | Protects workload data from accidental PVC deletion |
 | `allowVolumeExpansion` | `false` | The provisioner cannot resize PVCs |
 
+The [pinned 4.0.18 provisioner](https://github.com/kubernetes-sigs/nfs-subdir-external-provisioner/blob/nfs-subdir-external-provisioner-4.0.18/cmd/nfs-subdir-external-provisioner/provisioner.go)
+copies each StorageClass's mount options to generated PVs; the
+[chart documentation](https://github.com/kubernetes-sigs/nfs-subdir-external-provisioner/blob/nfs-subdir-external-provisioner-4.0.18/charts/nfs-subdir-external-provisioner/README.md)
+documents NFS mount options. The nondefault
+`qnap-nfs41-qualification` class applies `nfsvers=4.1` and `hard` only to the
+disposable canary claim. The probe first
+checks the effective mounted filesystem and rejects wrong versions, soft
+mounts, `nolock`, missing `local_lock=none`, or local-only locking. It requires
+exactly one mount record for `/probe`. It then runs the existing cross-worker
+SQLite lock, interrupted-transaction recovery, integrity, and persistence
+checks. The default `nfs-default` class and retained v3 canary claim remain
+unchanged. Both probe Pods use a dedicated tokenless ServiceAccount and a
+deny-all NetworkPolicy. See the [canary record](../openwiki/architecture/storage-and-state.md#qnap-pvc-canary)
+for current worker and claim details.
+
+The nondefault retained `qnap-nfs41-retain` class applies
+`nfsvers=4.1`, `hard`, and `local_lock=none` to the isolated
+`media-postgres-restore-nfs41` claim. The scheduled restore verifier checks
+that `/target` has exactly one effective NFS mount record with NFSv4.1, `hard`,
+and explicit `local_lock=none` before creating restore data or publishing a
+receipt. A mismatch fails the Job without writing to the target. The active
+database remains on `media-postgres-local`; the pre-existing retained
+`media-postgres-qnap` claim and nightly backup claim remain separate and
+unchanged. The verifier's private `.restore-verification` receipt now belongs
+to `media-postgres-restore-nfs41`.
+
+The media backup and isolated verifier use the shared exclusive-batch
+component, which prevents their Pods from sharing a worker across namespaces.
+Only the backup selects nodes labeled `batch-memory=6gi-plus`; the verifier
+keeps its required `zimaboard-1` selector and Localhost seccomp profile. The
+Pod labels and anti-affinity are checked in the rendered manifests.
+
+Read the average and maximum times in milliseconds. With
+[rate-limited pgbench](https://www.postgresql.org/docs/14/pgbench.html),
+`scheduled_latency` includes the time waiting to start (`schedule_lag`).
+The [report](../clusters/homelab/apps/media-postgres/transaction-times.awk)
+subtracts that delay for each row to calculate `transaction`, the time from
+actual start to completion. This includes client and database work as well
+as storage. Older receipts named the combined times `commit_average_ms`
+and `commit_max_ms`. Compare those with scheduled latency. Missing samples
+or impossible timings fail the verifier before it replaces the last receipt.
+
+The `media-postgres-data-nfs41` claim reserves a distinct name for the future
+writer on `qnap-nfs41-retain`. No workload mounts it. The active database stays
+on `acer`, and the existing backup, NFSv3 and isolated restore claims stay intact.
+
+Before loading data, verify NAS capacity, latency, mount behavior and durability.
+Verify a fresh backup through an isolated restore, then fence and stop all
+clients and the writer. Check the copied data and test rollback before switching
+the writer. Preserve both copies. After cutover, keep the local volume for
+rollback and verify placement without a permanent node selector.
+
 The pinned [NFS subdir provisioner](https://github.com/kubernetes-sigs/nfs-subdir-external-provisioner/blob/nfs-subdir-external-provisioner-4.0.18/README.md#nfs-provisioner-limitationspitfalls)
 does not enforce requested PVC sizes or support resize. A claim's requested
 capacity neither reserves NAS space nor limits that claim's usage. Restore a
@@ -135,6 +190,37 @@ not restore free space.
 The parent `platform-storage` Application auto-syncs by default. Treat it as a
 readiness gate anyway: verify the QNAP export is visible and the child
 provisioner Application is healthy before relying on stateful workload PVCs.
+
+## Read-only NFS latency triage
+
+Capture a short interval on each Talos node during a slowdown:
+
+```sh
+python3 -I scripts/nfs-latency.py \
+  --endpoint <talos-api-endpoint> --node <talos-node-address> \
+  --interval-seconds 10
+```
+
+The helper reads `/proc/1/mountinfo` and `/proc/1/mountstats` twice through
+`talosctl`, keeps snapshots in memory, and prints aggregate counters without
+mount paths or NFS export names. It groups NFSv3 and NFSv4.1 separately and
+counts shared RPC counters once per mountinfo device ID, even when bind mounts
+expose the same filesystem repeatedly. RPCs can finish between bind-mount
+records. The helper takes the last reading for each device and rejects
+decreasing counters or mismatched operations. Repeat on affected nodes near the same
+time; discard failed samples and retry after mount changes, counter resets, or
+intervals with no operations.
+
+Compare average RPC RTT with execute time. RTT is measured from request send to
+reply and includes network transit plus time waiting for the NFS server's
+response. Execute time includes RTT plus client-side queuing or scheduling
+effects, so neither metric alone proves physical disk latency. Retransmissions
+are transmissions beyond completed operations; major timeouts indicate RPC
+recovery events.
+These are node-wide aggregates, not per-PVC attribution. Correlate them with
+application write latency and independent NAS capacity, pool, and device health
+evidence before resuming a storage cutover. Talos does not include `nfsiostat`;
+the helper uses only Python's standard library and `talosctl`.
 
 ## Static And Local Volume Exceptions
 
@@ -156,13 +242,18 @@ exceptions are:
   continues to use `nfs-default` but is no longer the active runner cache. See
   [Renovate runbook](renovate.md).
 - `media-postgres-local`, a retained static `hostPath` PV pinned to `acer` and
-  backed by `/var/lib/media-postgres` on the Talos `EPHEMERAL` filesystem, keeps
-  the stopped pre-cutover source for rollback. `media-postgres-qnap` is the
-  active retained PostgreSQL claim. The separate
-  `media-postgres-restore-scratch` claim holds the daily isolated verifier's
-  restored data and private `.restore-verification` receipt. Match the receipt's
-  UTC backup ID and completion time to the controller-owned Job before relying
-  on it. Keep the old source, backup claim, active claim, and scratch claim.
+  backed by `/var/lib/media-postgres` on the Talos `EPHEMERAL` filesystem.
+  The retained `media-postgres-qnap` claim remains an NFSv3 rehearsal target.
+  The separate retained `media-postgres-restore-nfs41` claim is used only by
+  the daily isolated restore verifier under the
+  `qnap-nfs41-retain` class. Keep both claims and the
+  `data-media-postgres-0` backup claim. The verifier fails before writing if
+  `/target` does not have one effective hard NFSv4.1 mount with remote locking.
+  It reports completion through Kubernetes and writes its private
+  `.restore-verification` receipt at the root of the NFSv4.1 rehearsal claim.
+  Match the UTC backup ID and completion time to the Job. Use a Git revert to
+  stop the daily verifier while retaining both target claims and the last
+  receipt.
 - `deluge-config-local`, a retained static `hostPath` PV on `zimaboard-0`
   for active Deluge configuration. Deluge writes archives to its NFS claim.
 - `radarr-config-local` and `sonarr-config-local` are retained static
@@ -195,6 +286,11 @@ on separate NFS claims in the `media` namespace.
 | --- | --- | --- |
 | Radarr | `radarr-config` | `radarr-config-qnap`, `active/` |
 | Sonarr | `sonarr-config` | `sonarr-config-qnap`, `active/` |
+
+The [Sonarr backup](../clusters/homelab/apps/sonarr/backup-cronjob.yaml) joins
+the cross-namespace exclusive batch group and selects nodes labeled
+`batch-memory=6gi-plus`. It reads the active QNAP config claim read-only and
+writes the separate archive claim. The Sonarr application keeps its placement.
 
 1. Select a completed UTC-named `.tar.gz` archive from `local-backups/`. For
    recovery after NAS loss, first retrieve an independently retained copy.
@@ -306,7 +402,7 @@ coverage and identifies retained recovery data for retired workloads.
 | affine | PostgreSQL/pgvector database, uploaded blobs, instance config; ephemeral Redis cache/jobs | `nfs-default` for durable state; node-local `emptyDir` for Redis; former Redis AOF claim retained but unmounted | Coordinated NFS backup plus `pg_dump` before upgrades; Redis is excluded | Restore PostgreSQL and blob/config claims from one recovery point; Redis rebuilds empty and queued work may be lost | Preserve durable claims and the ECDSA signing key; preserve the inactive former Redis AOF claim during the tuning rollback window |
 | deluge | active config on `deluge-config-local`, retained NFS config/archive claim, shared downloads on `media-downloads` backed by `/media` | static local config PV plus retained `nfs-default` and static `/media` PV | Nightly verified config archive to NFS with 14-day retention plus `/media/downloads` backup | Stop Deluge, restore one validated config archive into the local claim through a reviewed Job, then verify `/media/downloads` before app sync | Preserve the local PV, retained NFS claim, and `/media/downloads` |
 | dispatcharr | file-backed runtime data plus dedicated `dispatcharr-postgres` database | `nfs-default` | NFS backup for data PVC and `dispatcharr-postgres` PVC plus PostgreSQL logical dump | Restore data PVC and `dispatcharr-postgres` PVC or logical dump before app sync | Preserve PVCs and database unless intentionally resetting IPTV state |
-| media-postgres | Sonarr, Radarr, and Prowlarr PostgreSQL databases | Active retained `media-postgres-qnap`; stopped source on retained `media-postgres-local`; separate NFS backup and restore-scratch claims | Nightly verified role globals plus six logical dumps and checksums on retained NFS; 14-day retention; daily isolated restore drill with a private receipt | Keep clients paused through cutover acceptance; preserve the local source for pre-cutover rollback. After clients resume, restore later writes from a verified logical backup to QNAP | Preserve active, source, backup, and scratch claims; the local source becomes stale after clients write to QNAP |
+| media-postgres | Sonarr, Radarr, and Prowlarr PostgreSQL databases | static `media-postgres-local` on `acer`; retained `nfs-default` backup claim | Nightly role globals without password hashes, six custom-format dumps, and checksums on retained NFS; 14-day retention; nominal 24-hour RPO, but actual RPO is the newest verified set; Grafana warns after 30 hours without a verified success | Fence the writer with the repository recovery overlay, restore globals plus all six matching dumps, then restart the media apps | Preserve both claims; the NFS physical copy is stale after local writes begin |
 | multica backend | pgvector PostgreSQL database and backend uploads | `nfs-default` | NFS backup plus PostgreSQL logical dump before upgrades | Restore database and uploads PVCs from the same recovery point before app sync | Preserve PVCs unless intentionally rebuilding the Multica instance |
 | multica runtime | CLI identity, agent state and workspaces | Retained static `multica-runtime-local` on `acer`; staged QNAP workspace target | Capture local state independently with the runtime stopped | Restore runtime files and separately approve recovery or re-enrollment of private credentials. Follow the [runtime recovery contract](application-recovery.md#inventory-and-recovery-contracts) | Preserve local state and the retained workspace claim |
 | Octelium (retired) | Former PostgreSQL, Redis AOF and Enterprise package state | Retained QNAP backing data | PostgreSQL capture has ended | Follow the [retained archive procedure](application-recovery.md#retained-octelium-archives) for an approved historical recovery | Preserve retained data and S3 archive versions |

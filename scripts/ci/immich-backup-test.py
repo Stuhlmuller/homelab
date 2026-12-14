@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test the Immich CronJob's publication check on synthetic PostgreSQL listings."""
+"""Test Immich and Sure CronJob publication checks on synthetic PostgreSQL listings."""
 
 import json
 import os
@@ -11,8 +11,7 @@ import time
 import unittest
 
 
-MANIFEST = Path(__file__).resolve().parents[2] / "clusters/homelab/apps/immich/backup.yaml"
-TABLES = ("user", "asset", "album", "kysely_migrations")
+APPS = Path(__file__).resolve().parents[2] / "clusters/homelab/apps"
 
 
 def listing(entries):
@@ -21,19 +20,30 @@ def listing(entries):
 
 
 class ImmichBackupTests(unittest.TestCase):
+    app = "immich"
+    tables = ("user", "asset", "album", "kysely_migrations")
+    destination = "/library/postgres-dumps"
+    secret_path = "/run/immich-secrets/admin-password"
+
     @classmethod
     def setUpClass(cls):
-        manifest = subprocess.check_output(["yq", "-o=json", ".", str(MANIFEST)], text=True, timeout=10)
+        manifest = subprocess.check_output(["yq", "-o=json", ".", str(APPS / cls.app / "backup.yaml")], text=True, timeout=10)
         cls.command = json.loads(manifest)["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]["command"]
 
     def setUp(self):
-        fixture = TemporaryDirectory(prefix="immich-backup-test-")
+        fixture = TemporaryDirectory(prefix=f"{self.app}-backup-test-")
         self.addCleanup(fixture.cleanup)
         self.root = Path(fixture.name)
         self.backups = self.root / "dumps"
         self.backups.mkdir()
-        self.expired = self.backups / "immich-20000101T000000Z.dump"
-        self.expired.write_text("old complete archive", encoding="utf-8")
+        self.expired = self.backups / f"{self.app}-20000101T000000Z.dump"
+        self.storage = self.root / "uploads"
+        self.storage.mkdir()
+        self.expired_file = self.expired
+        if self.app == "sure":
+            self.expired.mkdir()
+            self.expired_file = self.expired / "database.dump"
+        self.expired_file.write_text("old complete archive", encoding="utf-8")
         old = time.time() - (20 * 86400)
         os.utime(self.expired, (old, old))
         self.password = self.root / "fixture-password"
@@ -42,7 +52,7 @@ class ImmichBackupTests(unittest.TestCase):
         self.delays = self.root / "delays"
         self.dumps = self.root / "dumps-attempted"
         self.configure_database(0)
-        self.entries = [(kind, "public", table) for table in TABLES for kind in ("TABLE", "TABLE DATA")]
+        self.entries = [(kind, "public", table) for table in self.tables for kind in ("TABLE", "TABLE DATA")]
         self.configure_dump(0)
 
     def fake(self, name, script):
@@ -56,7 +66,7 @@ class ImmichBackupTests(unittest.TestCase):
 test "$PGCONNECT_TIMEOUT" = 3
 test "$PGPASSWORD" = synthetic-password
 test "$#" -eq 7
-test "$1 $2 $3 $4 $5 $6 $7" = "-XAtqw --host=immich-postgres --username=postgres --dbname=immich -v ON_ERROR_STOP=1 --command=SELECT 1"
+test "$1 $2 $3 $4 $5 $6 $7" = "-XAtqw --host={self.app}-postgres --username=postgres --dbname={self.app} -v ON_ERROR_STOP=1 --command=SELECT 1"
 printf 'probe\\n' >>{probe_log}
 test "$(wc -l <{probe_log})" -gt {failed_probes}
 """)
@@ -69,12 +79,12 @@ exit {exit_status}
 """)
 
     def run_job(self, toc, *, list_status=0):
-        pg_restore_args = "--list --schema=public " + " ".join(f"--table={table}" for table in TABLES)
+        pg_restore_args = "--list --schema=public " + " ".join(f"--table={table}" for table in self.tables)
         self.fake("pg_restore", f'test "$1 $2 $3 $4 $5 $6" = "{pg_restore_args}"\n'
                   f"printf '%s' {shlex.quote(toc)}\nexit {list_status}")
-        script = self.command[-1].replace("/library/postgres-dumps", str(self.backups)).replace(
-            "/run/immich-secrets/admin-password", str(self.password)
-        )
+        script = self.command[-1].replace(self.destination, str(self.backups)).replace(
+            self.secret_path, str(self.password)
+        ).replace("tar -C /storage ", f"tar -C {shlex.quote(str(self.storage))} ")
         # A shell builtin can bypass a sleep executable on PATH.
         sleep_stub = f'sleep() {{ printf "%s\\n" "$1" >>{shlex.quote(str(self.delays))}; }}'
         return subprocess.run(
@@ -126,7 +136,7 @@ exit {exit_status}
         self.assertEqual(self.probes.read_text().splitlines(), ["probe"])
         self.assertEqual(self.dumps.read_text().splitlines(), ["dump"])
         self.assertEqual(list(self.backups.iterdir()), [self.expired])
-        self.assertEqual(self.expired.read_text(encoding="utf-8"), "old complete archive")
+        self.assertEqual(self.expired_file.read_text(encoding="utf-8"), "old complete archive")
 
     def test_invalid_application_archives_never_publish_or_prune(self):
         for label, entries, status in (
@@ -140,7 +150,28 @@ exit {exit_status}
                 result = self.run_job(listing(entries), list_status=status)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(list(self.backups.iterdir()), [self.expired])
-                self.assertEqual(self.expired.read_text(encoding="utf-8"), "old complete archive")
+                self.assertEqual(self.expired_file.read_text(encoding="utf-8"), "old complete archive")
+
+
+class SureBackupTests(ImmichBackupTests):
+    app = "sure"
+    tables = ("accounts", "families", "users", "schema_migrations")
+    destination = "/backups"
+    secret_path = "/run/sure-secrets/password"
+
+    def test_initialized_library_including_empty_tables_can_publish(self):
+        result = self.run_job(listing(self.entries))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        [published] = list(self.backups.iterdir())
+        self.assertRegex(published.name, r"^sure-\d{8}T\d{6}Z$")
+        self.assertEqual((published / "database.dump").read_text(), "fixture")
+        self.assertTrue((published / "storage.tar.gz").is_file())
+
+    def test_invalid_upload_archive_never_publishes_or_prunes(self):
+        self.fake("tar", 'if [ "$1" = -tzf ]; then exit 1; fi')
+        result = self.run_job(listing(self.entries))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(list(self.backups.iterdir()), [self.expired])
 
 
 if __name__ == "__main__":

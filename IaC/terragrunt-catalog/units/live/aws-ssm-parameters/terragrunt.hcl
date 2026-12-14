@@ -303,6 +303,22 @@ inputs = {
         prefix  = "Aa1"
       }
     }
+    "/homelab/harbor/proxy-ghcr-pull-password" = {
+      description = "Read-only Harbor robot credential for the private GHCR proxy cache."
+      generated = {
+        length  = 32
+        special = false
+        prefix  = "Aa1"
+      }
+    }
+    "/homelab/harbor/proxy-quay-pull-password" = {
+      description = "Read-only Harbor robot credential for the private Quay proxy cache."
+      generated = {
+        length  = 32
+        special = false
+        prefix  = "Aa1"
+      }
+    }
     "/homelab/nofx/harbor-pull-password" = {
       description = "Namespace-scoped copy of the read-only Harbor homelab project robot credential."
       generated = {
@@ -527,6 +543,14 @@ inputs = {
     }
     "/homelab/litellm/openai-api-key" = {
       description   = "LiteLLM OpenAI provider API key."
+      initial_value = local.placeholder
+    }
+    "/homelab/kagent-pr-resolver/github-app/issuer-id" = {
+      description   = "GitHub App issuer for the homelab PR conflict publisher."
+      initial_value = local.placeholder
+    }
+    "/homelab/kagent-pr-resolver/github-app/private-key" = {
+      description   = "GitHub App signing key for the homelab PR conflict publisher."
       initial_value = local.placeholder
     }
     "/homelab/kagent/litellm-token" = {

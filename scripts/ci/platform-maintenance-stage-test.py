@@ -155,7 +155,7 @@ class PlatformStageTests(unittest.TestCase):
             ("shared Talos credential", "secrets.CILIUM_TALOSCONFIG_B64", "secrets.OCE_TALOSCONFIG_B64"),
             ("missing source checks", "needs: preflight-checks", "needs: []"),
             ("mutable stage", "RUN_STAGE: cilium-route-preflight", "RUN_STAGE: cilium-evacuate-worker"),
-            ("wrong Tailnet identity", "tags: tag:homelab-ci-apply", "tags: tag:homelab-ci-plan"),
+            ("wrong Tailnet identity", "--advertise-tags=tag:homelab-ci-apply", "--advertise-tags=tag:homelab-ci-plan"),
             ("unscoped subnet routes", "--accept-dns=false --accept-routes=false",
              "--accept-dns=false --accept-routes=true"),
         )
@@ -168,6 +168,28 @@ class PlatformStageTests(unittest.TestCase):
                     result = subprocess.run([*command, candidate], cwd=ROOT, capture_output=True, text=True)
                     self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                     self.assertIn("Cilium route preflight requires the exact reviewed", result.stdout)
+
+    def test_cilium_join_passes_one_route_setting_to_the_client(self):
+        workflow = ROOT / ".github/workflows/cilium-migration-check.yml"
+        join = subprocess.check_output([
+            "yq", "-er", '.jobs.route-preflight.steps[] | select(.name == "Join Tailnet for Protected Route Preflight") | .run',
+            workflow,
+        ], text=True)
+        with tempfile.TemporaryDirectory() as directory:
+            trace = Path(directory) / "args"
+            env = dict(os.environ, TRACE=str(trace), TS_OIDC_CLIENT_ID="test-client",
+                       ACTIONS_ID_TOKEN_REQUEST_URL="test-url", ACTIONS_ID_TOKEN_REQUEST_TOKEN="test-token",
+                       GITHUB_RUN_ID="123", GITHUB_RUN_ATTEMPT="2")
+            subprocess.run(["bash", "-c", 'sudo() { printf "%s\\n" "$@" >"$TRACE"; }\n' + join],
+                           env=env, check=True)
+            args = trace.read_text().splitlines()
+        self.assertEqual(args[:3], ["--preserve-env=ACTIONS_ID_TOKEN_REQUEST_URL,ACTIONS_ID_TOKEN_REQUEST_TOKEN",
+                                    "/usr/local/bin/tailscale", "up"])
+        self.assertEqual([arg for arg in args if arg.startswith("--accept-routes")], ["--accept-routes=false"])
+        self.assertIn("--accept-dns=false", args)
+        self.assertIn("--client-id=test-client?preauthorized=true&ephemeral=true", args)
+        self.assertIn("--audience=https://github.com/Stuhlmuller/homelab/tailscale/apply", args)
+        self.assertNotIn("test-token", " ".join(args))
 
     def test_cilium_route_preflight_reaches_read_only_entry_before_activation(self):
         result, external = self.run_stage("cilium-route-preflight")
@@ -278,7 +300,7 @@ cleanup() { touch "$work/cleaned"; }
     def test_cilium_route_preflight_identifies_inventory_failure_without_recording_stderr(self):
         source = STAGE.read_text()
         functions = []
-        for start in ("connect_cilium_preflight() {", "finish_cilium_preflight() {"):
+        for start in ("connect_cilium_preflight() {", "finish_cilium_preflight() {", "read_cilium_api() {"):
             functions.append(start + source.split(start, 1)[1].split("\n}\n", 1)[0] + "\n}")
         body = source.split("  cilium-route-preflight)\n", 1)[1].split("    ;;", 1)[0]
         fixture = """
@@ -297,8 +319,15 @@ if [[ "$fixture_phase" != transport-inputs ]]; then
   connect_cilium_preflight() { :; }
 fi
 kubectl() {
+  [[ "$1" == "--request-timeout=15s" ]]
+  shift
   case "$*" in
-    *"get daemonset cilium"*) return 0;;
+    *"get daemonset cilium"*)
+      case "$fixture_phase" in
+        present) echo daemonset.apps/cilium;;
+        dns) echo 'lookup sensitive-fixture: no such host' >&2; return 49;;
+      esac
+      return 0;;
     "get nodes -o json")
       if [[ "$fixture_phase" != kubernetes-node-inventory ]]; then printf '{}\\n'; return 0; fi;;
   esac
@@ -306,21 +335,26 @@ kubectl() {
   return 49
 }
 """
-        for phase, status in (("transport-inputs", 1), ("kubernetes-node-inventory", 49),
-                              ("kubernetes-service-cidr-inventory", 49)):
-            with self.subTest(phase=phase), tempfile.TemporaryDirectory() as directory:
+        for case, phase, status, detail in (
+                ("transport-inputs", "transport-inputs", 1, ""),
+                ("present", "cilium-daemonset-check", 1, "daemonset-present\n"),
+                ("dns", "cilium-daemonset-check", 49, "dns\n"),
+                ("kubernetes-node-inventory", "kubernetes-node-inventory", 49, "unclassified\n"),
+                ("kubernetes-service-cidr-inventory", "kubernetes-service-cidr-inventory", 49, "unclassified\n")):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
                 result = subprocess.run(
-                    ["bash", "-c", "\n".join([*functions, fixture, body]), "test", directory, SHA, phase],
+                    ["bash", "-c", "\n".join([*functions, fixture, body]), "test", directory, SHA, case],
                     capture_output=True, text=True, timeout=10, check=False,
                 )
                 self.assertEqual(result.returncode, status, result.stderr)
                 receipt = json.loads(result.stdout)
                 self.assertEqual((receipt["phase"], receipt["exitCode"], receipt["detail"]),
-                                 (phase, status, ""))
+                                 (phase, status, detail))
 
     def test_cilium_preflight_verifies_kubernetes_before_accepting_subnet_route(self):
-        start = "connect_cilium_preflight() {"
-        helper = start + STAGE.read_text().split(start, 1)[1].split("\n}\n", 1)[0] + "\n}"
+        source = STAGE.read_text()
+        helper = "\n".join(start + source.split(start, 1)[1].split("\n}\n", 1)[0] + "\n}"
+                           for start in ("connect_cilium_preflight() {", "scope_cilium_api_dns() {"))
         fixture = """
 set -euo pipefail
 work="$1"
@@ -328,6 +362,22 @@ identity_status="$2"
 reader_role="$3"
 reader_dates="$4"
 CILIUM_TALOSCONFIG_B64=Zml4dHVyZQ==
+sudo() {
+  case "$*" in
+    "resolvectl default-route tailscale0 false") echo scoped >"$work/default";;
+    "resolvectl domain tailscale0 ~tail67beb.ts.net") echo scoped >"$work/domain";;
+    "resolvectl dns tailscale0 100.100.100.100") echo scoped >"$work/dns";;
+    *) return 1;;
+  esac
+}
+resolvectl() {
+  [[ "$*" == "query --interface=tailscale0 --cache=no --type=A homelab-tailscale-operator.tail67beb.ts.net" ]]
+  [[ -f "$work/default" && -f "$work/domain" && -f "$work/dns" ]]
+}
+getent() {
+  [[ "$*" == "ahostsv4 homelab-tailscale-operator.tail67beb.ts.net" ]]
+  [[ -f "$work/dns" ]]
+}
 talosctl() { printf '{"roles":["%s"]}' "$reader_role"; }
 yq() { printf Zml4dHVyZQ==; }
 openssl() { printf '%s\\n' "$reader_dates"; }
@@ -335,11 +385,16 @@ bash() { [[ "$*" == "scripts/ci/install-kubeconfig.sh --tailscale" ]]; }
 python3() {
   if [[ "$1 $2" == "-I -c" ]]; then command python3 "$@"; return; fi
   [[ "$*" == "-I scripts/ci/tailscale-access-check.py apply" ]]
+  [[ -f "$work/dns" ]]
   printf '%s\\n' identity
   return "$identity_status"
 }
-enable_cilium_gateway_route() { printf '%s\\n' route; }
+enable_cilium_gateway_route() {
+  rm "$work/default" "$work/domain" "$work/dns"
+  printf '%s\\n' route
+}
 connect_cilium_preflight
+[[ -f "$work/default" && -f "$work/domain" && -f "$work/dns" ]]
 """
         now = int(time.time())
         for status, role, start, end, expected, trace in (

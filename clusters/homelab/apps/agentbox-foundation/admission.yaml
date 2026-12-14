@@ -18,11 +18,65 @@ spec:
     - name: podSpec
       expression: >-
         object.kind == 'StatefulSet' ? object.spec.template.spec : object.spec
+    - name: podMeta
+      expression: >-
+        object.kind == 'StatefulSet' ? object.spec.template.metadata : object.metadata
+    - name: oldSpec
+      expression: >-
+        request.operation == 'UPDATE' ?
+        (object.kind == 'StatefulSet' ? oldObject.spec.template.spec : oldObject.spec) :
+        variables.podSpec
+    - name: allContainers
+      expression: >-
+        variables.podSpec.containers + variables.podSpec.initContainers
   validations:
     - expression: >-
+        request.namespace == 'agentbox-pilot-a' &&
+        namespaceObject.metadata.labels['istio.io/dataplane-mode'] == 'ambient' &&
+        (object.kind == 'StatefulSet' ?
+         object.metadata.name == 'abx-acer-653a2b45' :
+         object.metadata.name == 'abx-acer-653a2b45-0')
+      message: Only one named operator pilot is authorized in the enrolled namespace.
+    - expression: >-
         has(variables.podSpec.runtimeClassName) &&
-        variables.podSpec.runtimeClassName == 'agentbox-kata'
-      message: AgentBox pilot workloads require RuntimeClass agentbox-kata.
+        variables.podSpec.runtimeClassName == 'agentbox-runc' &&
+        variables.podSpec.nodeSelector['kubernetes.io/hostname'] == 'acer'
+      message: Use the AgentBox runc container runtime on acer.
+    - expression: >-
+        has(variables.podMeta.annotations) &&
+        variables.podMeta.annotations['v1.multus-cni.io/default-network'] == 'agentbox-primary' &&
+        !('k8s.v1.cni.cncf.io/networks' in variables.podMeta.annotations) &&
+        !('istio.io/dataplane-mode' in variables.podMeta.labels) &&
+        !('sidecar.istio.io/status' in variables.podMeta.annotations) &&
+        (!('ambient.istio.io/redirection' in variables.podMeta.annotations) ||
+         (request.operation == 'UPDATE' && object.kind == 'Pod' &&
+          variables.podMeta.annotations['ambient.istio.io/redirection'] == 'enabled'))
+      message: Require the pilot primary network and ambient enrollment without secondary interfaces.
+    - expression: >-
+        variables.podSpec.initContainers[0].name == 'initialize-data' &&
+        variables.podSpec.initContainers[0].command == [
+          '/bin/bash', '-ec',
+          "umask 077\napproved=0\ntrap \"approved=1\" USR1\nuntil test \"$approved\" = 1; do sleep 2; done\ncd /var/lib/agentbox-data\nsed -E 's/^vscode:x:[0-9]+:[0-9]+:/vscode:x:10001:10001:/' /etc/passwd > passwd\nsed -E 's/^vscode:x:[0-9]+:/vscode:x:10001:/' /etc/group > group\ngrep -q '^vscode:x:10001:10001:' passwd\ngrep -q '^vscode:x:10001:' group\nmkdir -p home workspace run state config log tmp\nif ! test -f home/.agentbox-k8s-home-initialized; then\n  cp -Rn /usr/local/share/agentbox-k8s/home/. home/\n  touch home/.agentbox-k8s-home-initialized\nfi\n"
+        ] &&
+        variables.podSpec.containers[0].command == [
+          '/usr/bin/tini', '-g', '--', '/usr/local/bin/agentbox-ctl', 'daemon'
+        ] &&
+        size(variables.podSpec.containers) == 1 &&
+        size(variables.podSpec.initContainers) == 1 &&
+        (!has(variables.podSpec.ephemeralContainers) || size(variables.podSpec.ephemeralContainers) == 0) &&
+        variables.podSpec.securityContext.seccompProfile.type == 'RuntimeDefault' &&
+        variables.allContainers.all(c,
+          c.image == 'harbor.stinkyboi.com/agentbox/agentbox-runtime:homelab-33f385179bae899e8cdbe945a984e73d1b48a864@sha256:58c1fe4e246c82b7c2f1a3b157cc21e033a22e775dcab00ed9125d3621fbc49e' &&
+          c.securityContext.allowPrivilegeEscalation == false &&
+          c.securityContext.runAsUser == 10001 && c.securityContext.runAsNonRoot &&
+          c.securityContext.readOnlyRootFilesystem &&
+          'ALL' in c.securityContext.capabilities.drop &&
+          (!has(c.securityContext.capabilities.add) || size(c.securityContext.capabilities.add) == 0))
+      message: Require the pinned non-root AgentBox supervisor and gated initializer.
+    - expression: >-
+        size(variables.podSpec.volumes) == 1 &&
+        variables.podSpec.volumes[0].persistentVolumeClaim.claimName == 'abx-acer-653a2b45-workspace'
+      message: The box may mount only its own claim.
     - expression: >-
         has(variables.podSpec.serviceAccountName) &&
         variables.podSpec.serviceAccountName == 'agentbox-runtime'
@@ -34,8 +88,8 @@ spec:
     - expression: >-
         !has(variables.podSpec.nodeName) || variables.podSpec.nodeName == '' ||
         (request.operation == 'UPDATE' && object.kind == 'Pod' &&
-         has(oldObject.spec.nodeName) &&
-         variables.podSpec.nodeName == oldObject.spec.nodeName)
+         has(variables.oldSpec.nodeName) &&
+         variables.podSpec.nodeName == variables.oldSpec.nodeName)
       message: Use RuntimeClass scheduling; direct node assignment is forbidden.
     - expression: >-
         !has(variables.podSpec.schedulerName) ||
@@ -137,6 +191,40 @@ metadata:
   name: agentbox-pilot-services
 spec:
   policyName: agentbox-pilot-services
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: [agentbox-pilot-a, agentbox-pilot-b]
+---
+# Only these requests carry spec.replicas. The scale endpoint must enforce
+# the same bound as a direct StatefulSet update.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: agentbox-pilot-replicas
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [statefulsets, statefulsets/scale]
+  validations:
+    # Scale omits the field for zero. A StatefulSet without replicas defaults to one.
+    - expression: >-
+        !has(object.spec.replicas) || object.spec.replicas <= 1
+      message: The AgentBox operator pilot permits at most one replica.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: agentbox-pilot-replicas
+spec:
+  policyName: agentbox-pilot-replicas
   validationActions: [Deny]
   matchResources:
     namespaceSelector:

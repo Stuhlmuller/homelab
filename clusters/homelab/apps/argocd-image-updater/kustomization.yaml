@@ -3,3 +3,19 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - canary-enrollment.yaml
+  - proxy-readers-externalsecrets.yaml
+replacements:
+  - source:
+      kind: ExternalSecret
+      name: harbor-proxy-dockerhub-pull
+      namespace: argocd
+      fieldPath: spec.target.name
+    targets:
+      - select:
+          kind: ImageUpdater
+          name: image-updater-canary
+        fieldPaths:
+          - spec.applicationRefs.0.images.0.commonUpdateSettings.pullSecret
+        options:
+          delimiter: /
+          index: 1

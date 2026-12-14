@@ -70,8 +70,8 @@ owns which entry points serve traffic.
 | `grafana` | `monitoring` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Retained gateway grant. |
 | `grafana` | `monitoring` | `cluster.local/ns/traefik/sa/traefik` | Private Traefik access. |
 | `grafana` | `monitoring` | `cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-prometheus` | Prometheus scrapes Grafana metrics. |
-| Homepage (`compass` Service) | `monitoring` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Retained gateway grant. |
-| Homepage (`compass` Service) | `monitoring` | `cluster.local/ns/traefik/sa/traefik` | Tailnet browser access through Traefik. |
+| Homepage (`compass` Service) | `monitoring` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Gateway path, constrained to application TCP 3000 by AuthorizationPolicy. |
+| Homepage (`compass` Service) | `monitoring` | `cluster.local/ns/traefik/sa/traefik` | Tailnet browser path, constrained to application TCP 3000 by AuthorizationPolicy. |
 | `prometheus` | `monitoring` | `cluster.local/ns/monitoring/sa/grafana` | Grafana Prometheus datasource queries. |
 | `prometheus` | `monitoring` | `cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-prometheus` | Prometheus self-scrape and in-stack access. |
 | `alertmanager` | `monitoring` | `cluster.local/ns/monitoring/sa/grafana` | Grafana Alertmanager datasource and contact point. |
@@ -81,7 +81,14 @@ owns which entry points serve traffic.
 
 These policies are inbound controls on selected destination workloads. They do
 not replace egress controls, and they do not make Kubernetes `NetworkPolicy`
-effective on flannel. Keep new service-to-service paths out of the mesh until
+effective on flannel. Homepage now declares both native ingress and egress
+policy; its Cilium-specific counterpart remains outside active sources until
+the Cilium CRDs and policy reconciliation path are installed. The observed
+Traefik connection reaches the pod on TCP 15008. The Istio ingress gateway
+uses the same allowlisted transport. Both native policies select those exact source workloads, while
+Istio AuthorizationPolicy also enforces their service account principals.
+The egress rules allow only CoreDNS and Kubernetes API access. Keep new
+service-to-service paths out of the mesh until
 the source service account, destination selector, and rollback path are
 documented in the same change.
 

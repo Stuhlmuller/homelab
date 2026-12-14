@@ -191,13 +191,52 @@ enable_cilium_gateway_route() {
     done
 }
 
+scope_cilium_api_dns() {
+    sudo resolvectl default-route tailscale0 false
+    sudo resolvectl domain tailscale0 '~tail67beb.ts.net'
+    sudo resolvectl dns tailscale0 100.100.100.100
+    # Require a fresh lookup through the link, then verify the host resolver used by kubectl.
+    resolvectl query --interface=tailscale0 --cache=no --type=A \
+      homelab-tailscale-operator.tail67beb.ts.net >/dev/null
+    getent ahostsv4 homelab-tailscale-operator.tail67beb.ts.net >/dev/null
+}
+
+read_cilium_api() {
+    local status reason diagnostic="$work/kubernetes-read.stderr"
+    if kubectl --request-timeout=15s "$@" 2>"$diagnostic"; then
+      return 0
+    else
+      status=$?
+    fi
+    if grep -Eiq 'no such host|temporary failure in name resolution|lookup .*server misbehaving' "$diagnostic"; then
+      reason=dns
+    elif grep -Eiq 'unauthorized|forbidden|provide credentials' "$diagnostic"; then
+      reason=authorization
+    elif grep -Eiq 'x509:|tls:' "$diagnostic"; then
+      reason=tls
+    elif grep -Eiq 'timed out|deadline exceeded|timeout' "$diagnostic"; then
+      reason=timeout
+    elif grep -Eiq 'connection refused|connection reset|no route to host|dial tcp' "$diagnostic"; then
+      reason=connection
+    else
+      reason=unclassified
+    fi
+    printf '%s\n' "$reason" >"$work/cilium-route-check.log"
+    return "$status"
+}
+
 connect_cilium_preflight() {
     [[ -n "${CILIUM_TALOSCONFIG_B64:-}" ]] || exit 1
+    preflight_phase=tailnet-initial-dns
+    scope_cilium_api_dns
     preflight_phase=kubeconfig-install
     bash scripts/ci/install-kubeconfig.sh --tailscale
     preflight_phase=kubernetes-identity
     python3 -I scripts/ci/tailscale-access-check.py apply
     enable_cilium_gateway_route
+    # Tailscale reconfigures DNS when the kernel routes change.
+    preflight_phase=tailnet-routed-dns
+    scope_cilium_api_dns
     preflight_phase=talosconfig-decode
     printf %s "$CILIUM_TALOSCONFIG_B64" | base64 --decode >"$work/talosconfig"
     chmod 600 "$work/talosconfig"
@@ -266,12 +305,15 @@ case "$stage" in
     trap 'finish_cilium_preflight "$?"' EXIT
     connect_cilium_preflight
     preflight_phase=cilium-daemonset-check
-    current_cilium="$(kubectl -n kube-system get daemonset cilium --ignore-not-found -o name)"
-    [[ -z "$current_cilium" ]]
+    current_cilium="$(read_cilium_api -n kube-system get daemonset cilium --ignore-not-found -o name)"
+    if [[ -n "$current_cilium" ]]; then
+      printf '%s\n' daemonset-present >"$work/cilium-route-check.log"
+      exit 1
+    fi
     preflight_phase=kubernetes-node-inventory
-    kubectl get nodes -o json >"$work/nodes.json"
+    read_cilium_api get nodes -o json >"$work/nodes.json"
     preflight_phase=kubernetes-service-cidr-inventory
-    kubectl get servicecidrs -o json >"$work/services.json"
+    read_cilium_api get servicecidrs -o json >"$work/services.json"
     preflight_phase=reviewed-route-inputs
     endpoint="$(jq -er .expectedStart.nodes.acer.address "$config")"
     pool="$(yq -o=json '.ipam.operator.clusterPoolIPv4PodCIDRList' \
