@@ -3,6 +3,7 @@
 import contextlib
 import copy
 import base64
+from email.message import Message
 import hashlib
 import importlib.util
 import io
@@ -11,6 +12,7 @@ import os
 from pathlib import Path
 import tempfile
 import subprocess
+import sys
 import unittest
 import urllib.parse
 from unittest.mock import patch
@@ -800,6 +802,134 @@ class RolloutTest(unittest.TestCase):
                         self.assertFalse(Path(call[-1]).exists(), "Private temporary config must be removed")
                         if call[5].startswith("@"):
                             self.assertFalse(Path(call[5][1:]).exists(), "Private JSON patch must be removed")
+
+
+class MirrorResponse(io.BytesIO):
+    def __init__(self, body, media_type, status=200):
+        super().__init__(body)
+        self.status = status
+        self.headers = Message()
+        self.headers["Content-Type"] = media_type
+
+
+class CatalogReadbackTest(unittest.TestCase):
+    repository = "mirror/registry.example/team/image"
+
+    def setUp(self):
+        self.connection = unittest.mock.Mock()
+        self.routes = {}
+        self.connection.request.side_effect = self.record_request
+        self.connection.getresponse.side_effect = lambda: MirrorResponse(*self.routes[self.last_path])
+        self.index_type, self.nested_type = rollout.INDEX_TYPES
+        self.image_type, self.second_image_type = rollout.MANIFEST_TYPES
+        query = urllib.parse.urlencode({"service": "harbor-registry", "scope": f"repository:{self.repository}:pull"})
+        self.token_path = "/service/token?" + query
+        self.bearer = "fixture-token"
+        self.routes[self.token_path] = (json.dumps({"token": self.bearer}).encode(), "application/json")
+
+        self.config, self.config_path = self.add_object(b"config", "application/octet-stream", "blobs")
+        self.layer, self.layer_path = self.add_object(b"layer", "application/octet-stream", "blobs")
+        self.second_layer, self.second_layer_path = self.add_object(b"arm64", "application/octet-stream", "blobs")
+        child, self.child_path = self.add_manifest(self.image_type, config=self.config, layers=[self.layer])
+        second, self.second_child_path = self.add_manifest(self.second_image_type, config=self.config,
+                                                           layers=[self.second_layer])
+        nested, _ = self.add_manifest(self.nested_type, manifests=[second])
+        self.root, self.root_path = self.add_manifest(self.index_type, manifests=[child, nested])
+        self.digest_alias = self.add_alias(self.root["digest"][7:])
+        self.version_alias = self.add_alias("v1")
+
+    def add_object(self, body, media_type, kind):
+        digest = "sha256:" + hashlib.sha256(body).hexdigest()
+        path = f"/v2/{self.repository}/{kind}/{digest}"
+        self.routes[path] = (body, media_type)
+        return {"digest": digest, "size": len(body), "mediaType": media_type,
+                "urls": ["https://upstream.invalid/object"]}, path
+
+    def add_manifest(self, media_type, **fields):
+        body = json.dumps({"schemaVersion": 2, "mediaType": media_type, **fields}).encode()
+        return self.add_object(body, media_type, "manifests")
+
+    def add_alias(self, alias):
+        path = f"/v2/{self.repository}/manifests/{alias}"
+        self.routes[path] = self.routes[self.root_path]
+        return path
+
+    def record_request(self, method, path, headers):
+        self.assertEqual(method, "GET")
+        self.assertIn(path, self.routes)
+        self.assertEqual(headers["Authorization"], "Basic fixture" if path == self.token_path else f"Bearer {self.bearer}")
+        self.last_path = path
+
+    def verify(self):
+        rollout.verify_mirror_target(self.connection, "Basic fixture", self.repository, "v1", self.root["digest"])
+
+    def test_traverses_nested_indexes_and_checks_every_object_and_alias(self):
+        self.verify()
+        observed = [call.args[1] for call in self.connection.request.call_args_list]
+        self.assertCountEqual(observed, self.routes)
+
+    def test_required_failures_and_redirects_are_rejected_without_fallback(self):
+        for path in (self.child_path, self.second_child_path, self.config_path, self.layer_path,
+                     self.second_layer_path, self.digest_alias, self.version_alias):
+            for status in (302, 404):
+                with self.subTest(path=path, status=status), patch.dict(self.routes, {path: (b"", "text/plain", status)}):
+                    with self.assertRaisesRegex(rollout.CatalogVerificationError, "HTTP 200"):
+                        self.verify()
+        for path, replacement in ((self.version_alias, self.routes[self.child_path]),
+                                  (self.second_layer_path, (b"wrong", "application/octet-stream"))):
+            with self.subTest(path=path), patch.dict(self.routes, {path: replacement}):
+                with self.assertRaisesRegex(rollout.CatalogVerificationError, "digest or size"):
+                    self.verify()
+
+    def test_exact_catalog_and_no_partial_output(self):
+        targets = rollout.catalog_targets((ROOT / rollout.MIRROR_CATALOG).read_bytes())
+        self.assertTrue(targets)
+        self.assertTrue(all(repo.startswith("mirror/") for repo, _, _ in targets))
+        one = {"source": f"example.org/first:v1@{self.root['digest']}"}
+        two = {"source": f"example.org/second@{self.root['digest']}"}
+        invalid = {"source": f"https://example.org/invalid:v1@{self.root['digest']}"}
+        conflict = {"source": "example.org/first:v1@sha256:" + "f" * 64}
+        for entries in ([], [one, one], [one, invalid], [one, conflict]):
+            with self.subTest(entries=entries), self.assertRaises(rollout.CatalogVerificationError):
+                rollout.catalog_targets(json.dumps({"images": entries}))
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            catalog = root / rollout.MIRROR_CATALOG
+            catalog.parent.mkdir(parents=True)
+            catalog.write_text(json.dumps({"images": [one, two]}))
+            output = io.StringIO()
+            with (patch.object(rollout, "ROOT", root), patch.object(rollout, "verify_main") as verify_main,
+                  patch.object(rollout, "read_registry_auth", return_value={"password": "fixture"}),
+                  patch.object(rollout.http.client, "HTTPSConnection", return_value=self.connection) as tls,
+                  patch.object(rollout, "verify_mirror_target") as verify_target, contextlib.redirect_stdout(output)):
+                verify_target.side_effect = [None, OSError("private remote response")]
+                with self.assertRaisesRegex(rollout.CatalogVerificationError, r"entry 2 of 2$"):
+                    rollout.verify_catalog(SHA, Path("/unused"))
+                self.assertEqual(output.getvalue(), "")
+                verify_target.side_effect = None
+                verify_main.reset_mock()
+                rollout.verify_catalog(SHA, Path("/unused"))
+                self.assertEqual(verify_main.call_args_list, [unittest.mock.call(SHA)] * 2)
+                tls.assert_called_with(rollout.REGISTRY_HOST, timeout=60)
+                summary = json.loads(output.getvalue())
+                self.assertEqual(summary["main_sha"], SHA)
+                self.assertEqual(summary["verified_images"], 2)
+                self.assertEqual(summary["catalog_sha256"], hashlib.sha256(catalog.read_bytes()).hexdigest())
+
+    def test_cli_selects_readback_without_node_operations(self):
+        args = ["talos-harbor-mirrors.py", "--verify-catalog", "--expected-sha", SHA,
+                "--registry-auth-file", "/private/readback.json"]
+        with patch.object(rollout, "verify_catalog") as verify, patch.object(rollout, "reconcile") as reconcile:
+            with patch.object(sys, "argv", args), patch.object(rollout.signal, "signal"), patch.object(rollout.os, "umask"):
+                rollout.main()
+            verify.assert_called_once_with(SHA, Path("/private/readback.json"))
+            reconcile.assert_not_called()
+        for option in ([], ["--execute"], ["--node", "10.1.0.199"], ["--prepull-registry-runtime"]):
+            invalid = args[:-2] if not option else args + option
+            with (self.subTest(option=option), patch.object(sys, "argv", invalid), patch.object(rollout.signal, "signal"),
+                  patch.object(rollout.os, "umask"), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit)):
+                rollout.main()
 
 
 class RegistryPrepullTest(unittest.TestCase):
