@@ -1187,6 +1187,12 @@ registry credentials remain outside artifacts. The live-job artifact upload ban
 is unchanged. See the [NOFX build recipe](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/builds/nofx/README.md#publish-update-and-revert)
 for the artifact name and CLI retrieval command.
 
+Private multi-image publication starts a fresh Kubernetes port-forward for
+each later image. A recognized transport failure can retry once after a fresh
+Harbor TLS challenge and current-main verification. Both NOFX images still need
+digest readback, a complete authenticated pull and signature verification before
+the publisher issues a receipt. [Publication diagnostics](../../docs/harbor-image-mirroring.md#publication-failure-diagnostics)
+
 At the pre-cutover inspection on 2026-09-19, NOFX still used upstream images.
 The initial maintained Harbor rollout then merged in PR #1036 at `78ca869` and
 was verified Synced/Healthy with both `f76c278` images ready. See

@@ -843,7 +843,43 @@ if [[ "$mode" == mirror ]]; then
   exit 0
 fi
 
-for name in "${publish_names[@]}"; do
+is_current_main() {
+  local current_main_ref
+  current_main_ref="$(git ls-remote --exit-code https://github.com/Stuhlmuller/homelab.git refs/heads/main)" &&
+    [[ "$current_main_ref" == "$GITHUB_SHA"$'\trefs/heads/main' ]]
+}
+
+push_private_image() {
+  local reference="$1" status log="$scratch/docker-push.log"
+  if docker --config "$scratch/docker" push "$reference" >"$log" 2>&1; then
+    return 0
+  else
+    status=$?
+  fi
+  # Docker output may contain private request details. Classify its final error.
+  if grep -Eiq 'denied|unauthorized|forbidden|authentication required|x509|certificate|quota|no space left|too many requests|digest mismatch|manifest invalid|blob unknown|HTTP status|status code' "$log" ||
+     ! tail -n 1 "$log" |
+       grep -Eiq 'connection reset by peer|broken pipe|connection refused|TLS handshake timeout|timeout awaiting response headers|i/o timeout|(^|: )(unexpected )?EOF[[:space:]]*$'; then
+    echo 'Private Harbor image push failed without a retryable transport error.' >&2
+    return "$status"
+  fi
+
+  echo 'Retrying the private Harbor image push on a fresh forward.' >&2
+  stop_private_forward
+  start_private_forward
+  if ! is_current_main; then
+    echo 'Private Harbor image push retry stopped because current main could not be verified.' >&2
+    return 1
+  fi
+  docker --config "$scratch/docker" push "$reference" >"$log" 2>&1 || {
+    status=$?
+    echo 'Private Harbor image push failed after one transport retry.' >&2
+    return "$status"
+  }
+}
+
+for index in "${!publish_names[@]}"; do
+  name="${publish_names[index]}"
   tag="homelab-${GITHUB_SHA}"
   destination="harbor.stinkyboi.com/homelab/${name}"
   if "$agentbox_publication"; then
@@ -851,7 +887,15 @@ for name in "${publish_names[@]}"; do
   fi
   publish_phase="push-${name#homelab-oce-}"
   docker tag "${name}:build" "${destination}:${tag}"
-  docker --config "$scratch/docker" push "${destination}:${tag}"
+  if ((${#publish_names[@]} > 1)); then
+    if ((index > 0)); then
+      stop_private_forward
+      start_private_forward
+    fi
+    push_private_image "${destination}:${tag}"
+  else
+    docker --config "$scratch/docker" push "${destination}:${tag}"
+  fi
   publish_phase="upload-verify-${name#homelab-oce-}"
   source_digest="$(docker image inspect --format '{{json .RepoDigests}}' "${destination}:${tag}" |
     jq --raw-output --arg prefix "${destination}@" '.[] | select(startswith($prefix)) | split("@")[1]')"
@@ -934,8 +978,7 @@ if [[ "$mode" == publish ]]; then
     # Promote the exact manifest that passed the pull and signature checks.
     stable_reference="${signing_references[0]%@*}:stable"
     stable_digest="${signing_references[0]##*@}"
-    current_main_ref="$(git ls-remote --exit-code https://github.com/Stuhlmuller/homelab.git refs/heads/main)"
-    [[ "$current_main_ref" == "$GITHUB_SHA"$'\trefs/heads/main' ]]
+    is_current_main
     skopeo copy --all --preserve-digests \
       --src-authfile "$publish_pull_auth" --dest-authfile "$scratch/auth.json" \
       "docker://${signing_references[0]}" "docker://$stable_reference"

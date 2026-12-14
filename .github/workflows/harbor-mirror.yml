@@ -268,7 +268,7 @@ jobs:
           esac
           EOF
           then
-            if [[ -f "$public_status" ]] && sha256sum --check --status <<<'f9c65c95bf24e7f2635fdf6ff8506200f027731608a5948a1681402f504d999d  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+            if [[ -f "$public_status" ]] && sha256sum --check --status <<<'06541e22f2501724667bc85867a9de1ec14d735b9956d4daa61619417f9261ab  scripts/ci/harbor-publish.sh' 2>/dev/null; then
               cat "$public_status"
             fi
             echo "::error::Harbor mirror failed; private transport and registry output withheld."

@@ -248,7 +248,7 @@ class HarborPublicationGates(unittest.TestCase):
         if agentbox:
             names = ["agentbox-runtime"]
             self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/agentbox-images.yml@refs/heads/main"
-        if core or agentbox:
+        if not mirror:
             (self.root / "scripts/ci/tailscale-access-check.py").write_text(
                 "import sys\nassert sys.argv[1:] == ['apply']\n")
         published_manifests = {name: json.dumps({"schemaVersion": 2, "current_build": name,
@@ -381,6 +381,8 @@ class HarborPublicationGates(unittest.TestCase):
                 time.sleep(FIXTURE["forward_start_delay"])
                 os.execv(args[3], args[3:])
             elif command == "curl":
+                if FIXTURE["failure"] == "push-retry-readiness" and (root / "push-transport-failed").exists():
+                    raise SystemExit(7)
                 if FIXTURE["failure"] == "forward":
                     print("private readiness fixture", file=sys.stderr)
                     time.sleep(0.2)
@@ -687,6 +689,28 @@ class HarborPublicationGates(unittest.TestCase):
                 elif "push" in args:
                     reference = args[-1]
                     name = reference.rsplit("/", 1)[1].split(":", 1)[0]
+                    if name.startswith("homelab-nofx-"):
+                        forward = (root / "forward-pid").read_text()
+                        os.kill(int(forward), 0)
+                        with (root / "push-forwards").open("a") as recorded:
+                            recorded.write(f"{name} {forward}\\n")
+                    failure = FIXTURE["failure"]
+                    if name == "homelab-nofx-frontend":
+                        marker = root / "push-transport-failed"
+                        if failure == "push-denied":
+                            print("denied: connection reset by peer during previous attempt", file=sys.stderr)
+                            raise SystemExit(24)
+                        if failure == "push-ambiguous":
+                            print("connection reset by peer during previous attempt", file=sys.stderr)
+                            print("unknown registry failure", file=sys.stderr)
+                            raise SystemExit(24)
+                        if failure in ("push-reset", "push-eof", "push-reset-always", "push-retry-readiness") and (
+                                not marker.exists() or failure == "push-reset-always"):
+                            marker.touch()
+                            print("private-test-credential-must-never-appear", file=sys.stderr)
+                            error = "EOF" if failure == "push-eof" else "connection reset by peer"
+                            print(f'Put "https://{reference}": {error}', file=sys.stderr)
+                            raise SystemExit(25)
                     path = root / "published-images.json"
                     published = json.loads(path.read_text()) if path.exists() else {}
                     assert reference not in published, "current build was published twice"
@@ -2463,6 +2487,84 @@ fi
         ])
         self.assert_cleaned()
 
+    def nofx_transport_mocks(self, failure=None):
+        for name in ("push-forwards", "forward-pids", "push-transport-failed", "published-images.json",
+                     "external-calls", "outputs", "summary"):
+            (self.root / name).unlink(missing_ok=True)
+        self.transport_mocks(failure=failure)
+        self.env["GITHUB_EVENT_NAME"] = "push"
+        self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/nofx-images.yml@refs/heads/main"
+
+    def assert_nofx_push_forwards(self, frontend_attempts, launches=None):
+        pushes = [line.split() for line in (self.root / "push-forwards").read_text().splitlines()]
+        forwards = (self.root / "forward-pids").read_text().splitlines()
+        self.assertEqual(len(forwards), launches if launches is not None else 1 + frontend_attempts)
+        self.assertEqual(pushes, [list(pair) for pair in zip(
+            ["homelab-nofx-backend"] + ["homelab-nofx-frontend"] * frontend_attempts, forwards)])
+        self.assertEqual(len(set(forwards)), len(forwards))
+        self.assert_cleaned()
+
+    def test_second_private_push_recovers_once_on_a_fresh_forward(self):
+        for failure in ("push-reset", "push-eof"):
+            with self.subTest(failure=failure):
+                self.nofx_transport_mocks(failure=failure)
+                result = self.run_helper(tailnet_kubernetes=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("on a fresh forward", result.stderr)
+                self.assertNotIn(SHA, result.stdout + result.stderr)
+                self.assert_nofx_push_forwards(frontend_attempts=2)
+                pulls = [args for args in self.calls_for("skopeo") if args[0] == "copy"]
+                self.assertEqual(len(pulls), 2)
+                self.assertEqual(len(self.calls_for("cosign")), 2)
+                output = (self.root / "outputs").read_text().splitlines()
+                self.assertEqual([row.split("=", 1)[0] for row in output], ["backend", "frontend"])
+
+    def test_private_push_hard_error_or_repeated_reset_withholds_receipt(self):
+        for failure, status, frontend_attempts in (
+            ("push-denied", 24, 1), ("push-ambiguous", 24, 1), ("push-reset-always", 25, 2),
+        ):
+            with self.subTest(failure=failure):
+                self.nofx_transport_mocks(failure=failure)
+                result = self.run_helper(tailnet_kubernetes=True)
+                self.assertEqual(result.returncode, status, result.stderr)
+                self.assert_nofx_push_forwards(frontend_attempts)
+                self.assertFalse(self.calls_for("cosign"))
+                self.assertFalse((self.root / "outputs").exists())
+                self.assertFalse((self.root / "summary").exists())
+
+    def test_private_push_retry_requires_current_main_even_if_git_prints_a_ref(self):
+        for ref, status in (("0" * 40, 0), (SHA, 1)):
+            with self.subTest(ref=ref, status=status):
+                self.nofx_transport_mocks(failure="push-reset")
+                self.executable("git", f"""if [ "$1" = ls-remote ]; then
+  if [ "$2" = --exit-code ]; then
+    test -f '{self.root / "push-transport-failed"}' || exit 97
+    printf '%s\\trefs/heads/main\\n' {ref}
+    exit {status}
+  fi
+  printf '%s\\trefs/heads/main\\n' {SHA}
+else
+  printf '%s\\n' {SHA}
+fi
+""")
+                result = self.run_helper(tailnet_kubernetes=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("current main could not be verified", result.stderr)
+                self.assert_nofx_push_forwards(frontend_attempts=1, launches=3)
+                self.assertFalse(self.calls_for("cosign"))
+                self.assertFalse((self.root / "outputs").exists())
+                self.assertFalse((self.root / "summary").exists())
+
+    def test_private_push_retry_requires_fresh_tls_challenge(self):
+        self.nofx_transport_mocks(failure="push-retry-readiness")
+        result = self.run_helper(tailnet_kubernetes=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("private registry challenge are not ready", result.stderr)
+        self.assert_nofx_push_forwards(frontend_attempts=1, launches=5)
+        self.assertFalse(self.calls_for("cosign"))
+        self.assertFalse((self.root / "outputs").exists())
+        self.assertFalse((self.root / "summary").exists())
+
     def test_publisher_digest_failure_withholds_outputs(self):
         self.transport_mocks(failure="digest")
         result = self.run_helper(mode="publish")
@@ -2925,18 +3027,18 @@ PYMOCK
         self.assert_cleaned()
 
     def test_publisher_uses_private_traefik_transport(self):
-        self.transport_mocks()
-        result = self.run_helper()
+        self.nofx_transport_mocks()
+        result = self.run_helper(tailnet_kubernetes=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         forwards = [args for args in self.calls_for("kubectl") if "port-forward" in args]
-        self.assertEqual(len(forwards), 1)
-        self.assertIn("--namespace", forwards[0])
-        self.assertEqual(forwards[0][forwards[0].index("--namespace") + 1], "traefik")
-        self.assertIn("service/traefik-private", forwards[0])
-        self.assertEqual(forwards[0][forwards[0].index("--address") + 1], "127.0.0.1")
-        self.assertIn("443:443", forwards[0])
-        self.assertNotIn("istio-ingressgateway", forwards[0])
-        self.assert_cleaned()
+        self.assertEqual(len(forwards), 2)
+        for forward in forwards:
+            self.assertEqual(forward[forward.index("--namespace") + 1], "traefik")
+            self.assertIn("service/traefik-private", forward)
+            self.assertEqual(forward[forward.index("--address") + 1], "127.0.0.1")
+            self.assertIn("443:443", forward)
+            self.assertNotIn("istio-ingressgateway", forward)
+        self.assert_nofx_push_forwards(frontend_attempts=1)
 
 
 class PublishedDigestReport(unittest.TestCase):
