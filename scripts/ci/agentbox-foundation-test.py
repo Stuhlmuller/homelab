@@ -79,6 +79,8 @@ class FoundationContract(unittest.TestCase):
         pin = json.loads((ROOT / "scripts/config/agentbox-acer.json").read_text())["runtimeImage"]
         rules = self.resource("ValidatingAdmissionPolicy", "agentbox-pilot-workloads")["spec"]
         expressions = " ".join(rule["expression"] for rule in rules["validations"])
+        self.assertIn(f"claimName == '{claim['metadata']['name']}'", expressions)
+        self.assertEqual(claim["metadata"]["name"], "abx-acer-653a2b45-workspace")
         for key in (pin, box["metadata"]["name"], json.dumps(spec["initContainers"][0]["command"][2])):
             self.assertIn(key, expressions)
         self.assertIn("trap \"approved=1\" USR1", spec["initContainers"][0]["command"][2])
@@ -252,7 +254,7 @@ class FoundationContract(unittest.TestCase):
         for key in ("image", "helperImage"):
             self.assertEqual(values[key], existing_values[key])
         self.assertEqual(values["nodePathMap"], [
-            {"node": "acer", "paths": ["/var/lib/agentbox-workspaces"]},
+            {"node": "acer", "paths": ["/var/lib/kubelet/agentbox-workspaces"]},
             {"node": "DEFAULT_PATH_FOR_NON_LISTED_NODES", "paths": []},
         ])
         self.assertEqual(values["nodeSelector"], {"kubernetes.io/hostname": "acer"})
