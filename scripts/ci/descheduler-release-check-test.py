@@ -180,18 +180,25 @@ class Activation(unittest.TestCase):
             ("sure", "sure-postgres-backup", large),
             ("sonarr", "sonarr-config-backup", large),
             ("renovate", "renovate", {"kubernetes.io/hostname": "acer"}),
+            ("bazarr", "bazarr-config-backup", {"kubernetes.io/hostname": "zimaboard-0"}),
         ):
-            with self.subTest(app=app, job=job):
-                output = subprocess.check_output(["kubectl", "kustomize", f"clusters/homelab/apps/{app}"],
-                                                 cwd=release.ROOT, text=True, timeout=30)
-                query = f'select(.kind=="CronJob" and .metadata.name=="{job}")'
-                cron = json.loads(subprocess.check_output(["yq", "-o=json", query], input=output, text=True, timeout=10))
-                template = cron["spec"]["jobTemplate"]["spec"]["template"]
-                self.assertEqual(cron["spec"]["concurrencyPolicy"], "Forbid")
-                self.assertTrue(release.exclusive_batch(template))
-                self.assertEqual(template["spec"]["nodeSelector"], placement)
-                self.assertEqual(template["spec"]["affinity"], release.BATCH_AFFINITY)
-                release.demand(template, recurring=True)
+            self.check_batch_placement(app, "CronJob", job, placement)
+        self.check_batch_placement("bazarr", "Job", "bazarr-initial-backup", {"kubernetes.io/hostname": "zimaboard-0"})
+
+    def check_batch_placement(self, app, kind, name, placement):
+        with self.subTest(app=app, kind=kind, name=name):
+            output = subprocess.check_output(["kubectl", "kustomize", f"clusters/homelab/apps/{app}"],
+                                             cwd=release.ROOT, text=True, timeout=30)
+            query = f'select(.kind=="{kind}" and .metadata.name=="{name}")'
+            resource = json.loads(subprocess.check_output(["yq", "-o=json", query], input=output, text=True, timeout=10))
+            template = (resource["spec"]["jobTemplate"]["spec"]["template"]
+                        if kind == "CronJob" else resource["spec"]["template"])
+            if kind == "CronJob":
+                self.assertEqual(resource["spec"]["concurrencyPolicy"], "Forbid")
+            self.assertTrue(release.exclusive_batch(template))
+            self.assertEqual(template["spec"]["nodeSelector"], placement)
+            self.assertEqual(template["spec"]["affinity"], release.BATCH_AFFINITY)
+            release.demand(template, recurring=True)
 
     def test_only_exact_exclusion_can_share_physical_headroom(self):
         data = exclusive_fixture()
