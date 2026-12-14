@@ -63,7 +63,10 @@ class FoundationContract(unittest.TestCase):
         self.assertEqual(service["spec"]["clusterIP"], "None")
         self.assertEqual(box["spec"]["replicas"], 1)
         template = box["spec"]["template"]
-        self.assertEqual(template["metadata"]["annotations"], {"v1.multus-cni.io/default-network": "agentbox-primary"})
+        self.assertEqual(template["metadata"]["annotations"], {
+            "v1.multus-cni.io/default-network": "agentbox-primary",
+            "ambient.istio.io/dns-capture": "true",
+        })
         spec = template["spec"]
         runtime = documents((FOUNDATION / "acer/runtime.yaml").read_text())[0]
         self.assertEqual(runtime["handler"], "runc")

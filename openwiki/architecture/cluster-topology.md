@@ -399,6 +399,12 @@ policy and Istio ambient enrollment. The [operator pilot](../../docs/agentbox-pi
 uses a dedicated primary network and a gated non-root supervisor on acer. Track live acceptance in
 [#2451](https://github.com/Stuhlmuller/homelab/issues/2451).
 
+The [acer StatefulSet](../../clusters/homelab/apps/agentbox-foundation/acer/box.yaml)
+enables DNS capture only for its own Pod. In the live pilot, ztunnel sent
+TCP DNS to a CoreDNS Pod while UDP DNS succeeded via the Service. Check
+both transports before releasing the initializer. Keep the [Cilium policy](../../clusters/homelab/platform/cilium/agentbox-isolation.yaml)
+independent of changing CoreDNS Pod addresses.
+
 The [platform-cilium Terragrunt stack](../../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)
 declares the Cilium 1.20.5 Argo CD Application in `kube-system`, after
 `platform-dns`. Automatic sync is disabled. The coexistence values
