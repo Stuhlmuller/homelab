@@ -191,17 +191,34 @@ class CorePublicationScopeTest(unittest.TestCase):
         for status, headers, attempts in (
             (403, {}, 1), (429, {}, 1), (503, {}, 3), (503, {"Retry-After": "90"}, 1),
         ):
-            with self.subTest(status=status), patch.object(scope, "urlopen") as http, patch("time.sleep"):
+            with self.subTest(status=status), patch.object(scope, "urlopen") as http, patch("time.sleep"), \
+                    patch.dict(os.environ, {"GH_TOKEN": "fixture"}):
                 http.side_effect = HTTPError("private", status, "private", headers, None)
                 with self.assertRaises(HTTPError):
                     scope.github_rows("/runs", "jobs")
                 self.assertEqual(http.call_count, attempts)
 
     def test_transient_transport_retry_uses_real_response(self):
-        with patch.object(scope, "urlopen") as http, patch("time.sleep") as sleep:
+        with patch.object(scope, "urlopen") as http, patch("time.sleep") as sleep, \
+                patch.dict(os.environ, {"GH_TOKEN": "fixture"}):
             http.side_effect = [URLError("private"), io.BytesIO(b'{"jobs":[{"id":42}]}')]
             self.assertEqual(scope.github_rows("/runs", "jobs"), [{"id": 42}])
             sleep.assert_called_once_with(1)
+            request = http.call_args.args[0]
+            self.assertEqual(request.get_header("Authorization"), "Bearer fixture")
+            self.assertNotIn("Authorization", request.headers)
+            self.assertEqual(request.full_url, scope.ACTIONS_URL + "/runs")
+
+    def test_history_refuses_anonymous_requests(self):
+        with patch.dict(os.environ, {}, clear=True), patch.object(scope, "urlopen") as http:
+            with self.assertRaisesRegex(scope.ScopeError, "Actions read token"):
+                scope.github_rows("/runs", "jobs")
+            http.assert_not_called()
+
+    def test_git_does_not_inherit_actions_token(self):
+        with patch.dict(os.environ, {"GH_TOKEN": "fixture"}), patch.object(scope.subprocess, "run") as run:
+            scope.git("rev-parse", "HEAD")
+            self.assertNotIn("GH_TOKEN", run.call_args.kwargs["env"])
 
 
 if __name__ == "__main__":

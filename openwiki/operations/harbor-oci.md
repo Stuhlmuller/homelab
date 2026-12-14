@@ -1110,7 +1110,9 @@ publisher checks for zero matches before uploading it.
 
 A superseding push rechecks the
 [full input set](../../scripts/ci/harbor-core-scope.py) against successful
-ancestor runs, even when the last commit changed unrelated files. The
+ancestor runs, even when the last commit changed unrelated files. Only
+the comparison step receives the temporary `actions: read` token. This
+avoids the shared anonymous request quota and grants no publish access. The
 publisher verifies the current `main` commit, builds and tests the source,
 checks signer compatibility, audits the exact image for zero matches, then
 uses OIDC to publish, pull, sign, and verify the private Harbor reference. The
