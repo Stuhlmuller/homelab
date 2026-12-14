@@ -30,6 +30,7 @@ spec:
             homelab.stuhlmuller.dev/batch: exclusive
         spec:
           automountServiceAccountToken: false
+          serviceAccountName: maintainerr-config-backup
           nodeSelector:
             kubernetes.io/hostname: zimaboard-0
           restartPolicy: Never

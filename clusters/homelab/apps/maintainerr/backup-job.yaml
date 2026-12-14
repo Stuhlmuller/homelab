@@ -24,6 +24,7 @@ spec:
         homelab.stuhlmuller.dev/batch: exclusive
     spec:
       automountServiceAccountToken: false
+      serviceAccountName: maintainerr-initial-backup
       nodeSelector:
         kubernetes.io/hostname: zimaboard-0
       restartPolicy: Never
@@ -39,7 +40,7 @@ spec:
         command:
         - node
         - /bootstrap/bootstrap.mjs
-        - backup
+        - initial-backup
         resources:
           requests:
             cpu: 10m
