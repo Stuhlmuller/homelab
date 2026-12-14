@@ -215,9 +215,10 @@ canary because the [image coverage check](../scripts/ci/harbor-images-check.py)
 accepts the exact mutable alias on this path only when the selected BusyBox
 digest exists in the reviewed mirror catalog.
 
-Require the successful alias
-and digest receipt before scaling to one replica and unpausing enrollment
-through a protected change. Once the baseline runs, advance the inventory to B
+Follow the [staged isolation runbook](../openwiki/runbooks/image-automation.md)
+before activating the canary. Require the successful alias and digest receipt
+before scaling to one replica and unpausing enrollment through a protected
+change. Once the baseline runs, advance the inventory to B
 through a separate reviewed change, publish on current `main`, then verify the
 same selector, new Application and running image digests, and retention after
 a targeted unrelated Application metadata apply.

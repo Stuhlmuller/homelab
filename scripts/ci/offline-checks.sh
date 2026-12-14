@@ -256,11 +256,30 @@ kubectl kustomize clusters/homelab/apps/deluge |
     ($policy.policyTypes | sort) == ["Egress", "Ingress"] and
     ($policy | (has("egress") or has("ingress")) | not)
   ' >/dev/null
-echo "::group::Paused BusyBox canary isolation"
+echo "::group::Paused BusyBox canary and staged isolation"
+busybox_canary=clusters/homelab/apps/image-updater-busybox-canary
 terragrunt --working-dir IaC/homelab/us-west-2/apps/image-updater-busybox-canary/argocd \
   render --json --write=false |
-  jq -e '.inputs.image_update.paused == true' >/dev/null
-kubectl kustomize clusters/homelab/apps/image-updater-busybox-canary |
+  jq -e --arg source "$busybox_canary" '
+    .inputs.image_update.paused == true and
+    (.inputs.manifest.spec.sources | map(.path)) == [$source]
+  ' >/dev/null
+kubectl kustomize "$busybox_canary" |
+  yq ea -o=json -I=0 '[.]' - |
+  jq -e '
+    length == 1 and
+    (.[0] |
+      .kind == "Deployment" and
+      .metadata.name == "image-updater-busybox-canary" and
+      .metadata.namespace == "automation" and
+      .spec.replicas == 0 and
+      .spec.template.metadata.labels["istio.io/dataplane-mode"] == null and
+      .spec.template.spec.serviceAccountName == null and
+      .spec.template.spec.automountServiceAccountToken == false and
+      .spec.template.spec.imagePullSecrets == null and
+      .spec.template.spec.containers[0].image == "harbor.stinkyboi.com/mirror/docker.io/library/busybox:issue-1846-canary")
+  ' >/dev/null
+kubectl kustomize "${busybox_canary}-staged" |
   yq ea -o=json -I=0 '[.]' - |
   jq -e '
     [.[] | select(.kind == "Deployment" and .metadata.name == "image-updater-busybox-canary")] as $deployments |
@@ -268,6 +287,8 @@ kubectl kustomize clusters/homelab/apps/image-updater-busybox-canary |
     [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "image-updater-busybox-canary")] as $policies |
     [.[] | select(.kind == "PeerAuthentication" and .metadata.name == "image-updater-busybox-canary")] as $peers |
     [.[] | select(.kind == "AuthorizationPolicy" and .metadata.name == "image-updater-busybox-canary")] as $authorizations |
+    length == 5 and
+    all(.[]; .metadata.namespace == "automation") and
     ($deployments | length) == 1 and
     ($accounts | length) == 1 and
     ($policies | length) == 1 and
