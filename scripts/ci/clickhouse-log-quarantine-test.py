@@ -21,6 +21,10 @@ TABLES = (
     "error_log", "histogram_metric_log", "opentelemetry_span_log",
     "part_log", "query_log", "text_log",
 )
+BATCHED_LOGS = (
+    "asynchronous_metric_log", "metric_log", "trace_log", "processors_profile_log",
+)
+FLUSH_INTERVAL_MILLISECONDS = "60000"
 SQL_TABLES = ", ".join(f"'{name}'" for name in TABLES)
 MOUNT = "/etc/clickhouse-server/config.d/log-quarantine.xml"
 PASSWORD = "test"
@@ -78,10 +82,18 @@ def static_check():
     source = (APP / XML).read_text()
     root = ET.fromstring(source)
     assert root.tag == "clickhouse" and not root.attrib
-    assert [child.tag for child in root] == list(TABLES), "No SQL startup hook may load corrupt metadata"
+    assert [child.tag for child in root] == [*TABLES, *BATCHED_LOGS], (
+        "Only quarantined tables and the four approved batching overrides may appear"
+    )
     for table in TABLES:
         child = root.find(table)
         assert child.attrib == {"remove": "1"} and len(child) == 0
+    for table in BATCHED_LOGS:
+        child = root.find(table)
+        assert not child.attrib and [item.tag for item in child] == [
+            "flush_interval_milliseconds"
+        ]
+        assert child.findtext("flush_interval_milliseconds") == FLUSH_INTERVAL_MILLISECONDS
     command("/bin/sh", "-n", str(APP / SCRIPT))
     name, image, actual = contract(render(APP))
     assert actual == {"log-quarantine.xml": source, SCRIPT: (APP / SCRIPT).read_text()}
@@ -95,7 +107,7 @@ def static_check():
             changed_name, changed_image, _ = contract(render(copy))
             assert name != changed_name and image == changed_image, "Config edit must change pod volume reference"
             target.write_text(original)
-    print("ClickHouse quarantine XML, init container, mount, image pin, wave and rollout hash checks passed")
+    print("ClickHouse quarantine and scoped log batching XML, mount, image pin, wave and hash checks passed")
     return image
 
 
@@ -117,6 +129,23 @@ def runtime_check(image):
     def sql(name, query):
         return command(*docker, "exec", name, "clickhouse-client", "--password", PASSWORD,
                        "--multiquery", "--query", query)
+
+    def verify_effective_log_config(name):
+        for table in BATCHED_LOGS:
+            def extract(key):
+                return command(*docker, "exec", name, "clickhouse", "extract-from-config",
+                               "--config-file=/etc/clickhouse-server/config.xml",
+                               f"--key={table}.{key}")
+
+            assert extract("flush_interval_milliseconds") == FLUSH_INTERVAL_MILLISECONDS
+            assert extract("flush_on_crash") == "false", table
+            assert extract("max_size_rows") == "1048576", table
+            assert extract("reserved_size_rows") == "8192", table
+            assert extract("buffer_size_rows_flush_threshold") == "524288", table
+        assert command(*docker, "exec", name, "clickhouse", "extract-from-config",
+                       "--config-file=/etc/clickhouse-server/config.xml",
+                       "--key=metric_log.collect_interval_milliseconds") == "1000"
+        assert sql(name, "SELECT version()").startswith("26.4.5.143")
 
     def volume(suffix):
         name = prefix + "-" + suffix
@@ -157,6 +186,7 @@ def runtime_check(image):
                                    capture_output=True, text=True, timeout=10)
             if ready.returncode == 0 and server.stdout.strip() == "/usr/bin/clickhouse":
                 assert not corrupt, "Unquarantined overlapping parts unexpectedly allowed startup"
+                verify_effective_log_config(name)
                 return name
             if command(*docker, "inspect", "--format", "{{.State.Running}}", name) != "true":
                 if corrupt:
@@ -267,7 +297,7 @@ def runtime_check(image):
             if result.returncode:
                 failures.append(name)
         assert not failures, f"Fixture cleanup failed: {failures}"
-    print("ClickHouse runtime: corrupt startup rejected; init quarantine retained data and sentinel; repeat/fresh boots passed")
+    print("ClickHouse runtime: merged batching config, quarantine, retained data, and repeat/fresh boots passed")
 
 
 if __name__ == "__main__":

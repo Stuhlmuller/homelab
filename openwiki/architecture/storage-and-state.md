@@ -683,6 +683,35 @@ and permanently detaches them without deleting their files. Repeated merge
 failures caused shared-NAS metadata pressure; application tables remain attached.
 See [QNAP Plex Recovery](../operations/plex-recovery-2026-10-05.md) and the Langfuse README for rollout
 acceptance and the separate repair required before reattachment.
+
+### ClickHouse diagnostic log batching candidate (2026-12-14)
+
+A 240-second read-only QNAP sample counted level-zero parts and merged output
+sizes in `system.asynchronous_metric_log`, `metric_log`, `trace_log`, and
+`processors_profile_log`: 31/28/29/6 parts and about 36.32/5.18/2.74/6.03 MiB,
+respectively. No Langfuse application-table parts appeared in that sample.
+This is evidence of diagnostic-log write/merge activity during the broader NAS
+latency event, not proof that these logs were its sole cause.
+
+The source-only candidate changes only these four logs' native
+`flush_interval_milliseconds` to 60,000, preserving their collection/sampling
+settings, size thresholds, crash-flush defaults, existing quarantine entries,
+and all application tables. This batches diagnostic writes but delays their
+visibility by up to roughly one minute. ClickHouse 26.4.5.143 keeps
+`flush_on_crash=false` for these logs, so a process crash can lose buffered
+diagnostic rows. The pinned [upstream configuration](https://raw.githubusercontent.com/ClickHouse/ClickHouse/v26.4.5.143-stable/programs/server/config.xml)
+sets the original flush intervals and these defaults.
+
+Hold activation pending NAS capacity/latency review and recovery readiness. The
+ConfigMap content hash changes the single-replica `Recreate` Deployment, so
+applying the candidate restarts ClickHouse. After an approved restart, require
+the replacement Pod Ready and read-only checks of representative Langfuse
+application tables before acceptance. If it fails, stop further reconciliation
+and preserve the PVC and detached log files. Reverting only the four interval
+overrides restores their prior flush cadence; it does not reattach quarantined
+tables. Keep the existing recovery hold: do not prune data or reattach old
+diagnostic logs without the separate reviewed recovery procedure.
+
 The retained 1Gi `langfuse-migration-recovery` claim holds private recovery
 artifacts. Keep it independently of application rollout; it is not an automatic
 backup or an independently verified restore.

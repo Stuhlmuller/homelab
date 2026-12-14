@@ -1623,6 +1623,17 @@ Do not mutate live cluster, Talos, cloud, Argo CD, or secret-manager state until
 the relevant validation has passed or the unavailable validation is recorded
 with the risk. Desired state must be represented in the repo before applying it.
 
+## ClickHouse diagnostic log batching
+
+The static regression in `scripts/ci/clickhouse-log-quarantine-test.py` checks
+that only four approved `system` log flush intervals change to 60 seconds and
+that all six quarantine entries remain intact. Its `--runtime docker` fixture
+uses the pinned ClickHouse image, extracts merged effective config, verifies
+preserved size/crash-flush settings and metric collection interval, and checks
+retained diagnostic data plus application sentinel rows. This validates an
+isolated candidate config; it does not authorize a live restart or establish
+QNAP health. Keep activation on hold until NAS and recovery gates pass.
+
 ## Source Files
 
 - `docs/validation-runbook.md`
