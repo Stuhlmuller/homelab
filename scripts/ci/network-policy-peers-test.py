@@ -2,6 +2,7 @@
 """Keep source NetworkPolicy peers aligned with the declared routes."""
 
 import copy
+import importlib.util
 import json
 from pathlib import Path
 import shutil
@@ -13,6 +14,12 @@ from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[2]
 APPS = ROOT / "clusters/homelab/apps"
+
+INVENTORY_SPEC = importlib.util.spec_from_file_location(
+    "inventory", ROOT / "scripts/network-policy-inventory.py"
+)
+inventory = importlib.util.module_from_spec(INVENTORY_SPEC)
+INVENTORY_SPEC.loader.exec_module(inventory)
 
 
 def documents(path):
@@ -237,6 +244,58 @@ class PeerTests(unittest.TestCase):
             "from": [peer("traefik", {"app.kubernetes.io/name": "traefik"})],
             "ports": [{"protocol": "TCP", "port": 8080}, {"protocol": "TCP", "port": 15008}],
         }])
+
+    def test_kagent_postgres_requires_controller_identity_and_hbone(self):
+        rendered = subprocess.check_output(
+            ["kubectl", "kustomize", str(APPS / "kagent")], text=True)
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = Path(directory) / "kagent.yaml"
+            manifest.write_text(rendered)
+            resources = documents(manifest)
+        postgres = next(item for item in resources if item["kind"] == "Deployment"
+                        and item["metadata"]["name"] == "kagent-postgres")
+        labels = postgres["spec"]["template"]["metadata"]["labels"]
+        postgres_selector = {"matchLabels": {"app.kubernetes.io/name": "kagent-postgres"}}
+        policies = {(item["kind"], item["metadata"]["name"]): item["spec"]
+                    for item in resources if item["metadata"].get("namespace") == "kagent"
+                    and item["kind"] in ("AuthorizationPolicy", "NetworkPolicy", "PeerAuthentication")}
+        self.assertEqual(policies["PeerAuthentication", "kagent-postgres-strict-mtls"], {
+            "selector": postgres_selector,
+            "mtls": {"mode": "STRICT"},
+        })
+        self.assertEqual(policies["AuthorizationPolicy", "kagent-postgres-allow"], {
+            "selector": postgres_selector,
+            "action": "ALLOW",
+            "rules": [{
+                "from": [{"source": {"principals": ["cluster.local/ns/kagent/sa/kagent-controller"]}}],
+                "to": [{"operation": {"ports": ["5432"]}}],
+            }],
+        })
+        self.assertEqual(policies["AuthorizationPolicy", "kagent-postgres-deny"], {
+            "selector": postgres_selector,
+            "action": "DENY",
+            "rules": [
+                {"from": [{"source": {"notPrincipals": ["cluster.local/ns/kagent/sa/kagent-controller"]}}]},
+                {"to": [{"operation": {"notPorts": ["5432"]}}]},
+            ],
+        })
+
+        db_network_policies = {name: spec for (kind, name), spec in policies.items()
+                               if kind == "NetworkPolicy"
+                               and inventory.selector_matches(spec["podSelector"], labels)}
+        self.assertEqual(db_network_policies, {"kagent-postgres": {
+            "podSelector": postgres_selector,
+            "policyTypes": ["Ingress", "Egress"],
+            "ingress": [{
+                "from": [{"podSelector": {"matchLabels": {
+                    "app.kubernetes.io/name": "kagent",
+                    "app.kubernetes.io/instance": "kagent",
+                    "app.kubernetes.io/component": "controller",
+                }}}],
+                "ports": [{"protocol": "TCP", "port": 15008}],
+            }],
+            "egress": [],
+        }})
 
     def test_workload_egress_component_has_namespace_deny_and_narrow_dns(self):
         source = APPS.parent / "components" / "workload-egress"
