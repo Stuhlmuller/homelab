@@ -56,7 +56,7 @@ the NAS advertising both NFSv2 and NFSv3. The newer QNAP check also found
 NFSv4.0 and NFSv4.1. Kubernetes does not need NFSv2.
 NFSv2 retirement remains open in [#868](https://github.com/Stuhlmuller/homelab/issues/868).
 First inventory all clients and establish a reviewed, repository-owned QNAP
-management path through Octelium or a documented emergency recovery route.
+management path or a documented emergency recovery route.
 Include verification and rollback before any authorized protocol change.
 Renovate's separate [NAS setup](../AGENTS.md#safety-rules) covers its dedicated
 volume and export.
@@ -222,6 +222,50 @@ These are node-wide aggregates, not per-PVC attribution. Correlate them with
 application write latency and independent NAS capacity, pool, and device health
 evidence before resuming a storage cutover. Talos does not include `nfsiostat`;
 the helper uses only Python's standard library and `talosctl`.
+
+### Check the NAS during the same interval
+
+In QTS, check Storage Pool 1 for alerts, unallocated physical space, snapshot
+reserve and thin provisioning commitments. Free space inside a share alone
+cannot establish room for a second copy. Compare all four bays in
+[QTS disk health](https://docs.qnap.com/operating-system/qts/5.2.x/en-us/disk-health-63ACC54A.html).
+Record the current summary, last test result, SMART warnings and any changes
+in pending, reallocated or uncorrectable sectors. Use existing observations
+during an incident. Avoid starting tests, benchmarks or scrubs under load.
+
+From an authorized QNAP shell, capture the bay mapping and data array first.
+This example uses the TS-451+ layout. Match the devices to the current
+`/proc/mdstat` listing and adjust the filter if they differ. Keep raw output
+private. Do not assume drive letters stay mapped to the same bays.
+
+```sh
+date -u
+qcli_storage -d | awk 'NR > 1 {print $1, $2, $3}'
+cat /proc/mdstat
+for sample in 1 2; do
+  date -u
+  awk '$3 ~ /^(sd[a-d]|md1)$/ {print $3, $4, $7, $8, $11, $12}' /proc/diskstats
+  if [ "$sample" = 1 ]; then sleep 10; fi
+done
+```
+
+For the four-member data array, expect `[4/4] [UUUU]` with no recovery in
+progress. For each device the columns after its name are completed reads,
+read milliseconds, completed writes, write milliseconds and current I/O in
+flight. Subtract the first four counters from their second readings. Divide
+the sum of the two time differences by the total number of completed reads
+and writes in that interval. Skip resets, remapped devices and intervals with
+zero completions. Compare repeated windows across members. An outlier is a
+reason to investigate the bay. Confirm drive health separately. See the
+[Linux I/O counter definitions](https://docs.kernel.org/admin-guide/iostats.html).
+
+Hold new copies and writer changes while pool warnings, unexplained stalls
+or correlated probe failures persist. Preserve snapshots, active mounts and
+backups. Before resuming a single workload, verify physical space for the
+copy and rollback, stable latency through a normal backup window, healthy
+clients and an isolated restore from an independent backup. Repeat the
+workload's own locking, fencing and crash tests. A passing rollback-journal
+canary leaves WAL and node-loss recovery unverified.
 
 ## Static And Local Volume Exceptions
 

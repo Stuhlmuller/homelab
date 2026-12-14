@@ -63,7 +63,14 @@ plugin reported 128 MiB less than the scheduling calculation, which also
 includes the Deluge restartable init container. Retain the stricter live
 capacity check. A single successful move leaves node-loss capacity unproven.
 
-Before lifting a hold, check NAS health, backup freshness, actual node fit
+At 23:00 UTC Renovate and Descheduler ran on separate nodes. During Renovate,
+`acer` fell up to 145 MiB short of the 4,192 MiB physical headroom check in
+the sampled intervals. The check keeps a full exclusive batch slot available
+even when occupied. Repeat it during execution and after completion. Keep the
+reservation and avoid using idle measurements alone to enroll more workloads.
+
+Before lifting a hold, check [NAS health](../../storage-nfs.md#check-the-nas-during-the-same-interval),
+backup freshness, actual node fit
 and room for the next batch and replacement Pod. Restore one application and
 its monitors together using the [workload inventory](../../../openwiki/workloads/inventory.md).
 Preserve later changes to backup identities and policies. Verify the next
