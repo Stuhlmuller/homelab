@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: abx-acer-653a2b45-data
+  name: abx-acer-653a2b45-workspace
   namespace: agentbox-pilot-a
   labels:
     app.kubernetes.io/managed-by: agentbox-provider-k8s
@@ -197,7 +197,7 @@ spec:
       volumes:
         - name: box-data
           persistentVolumeClaim:
-            claimName: abx-acer-653a2b45-data
+            claimName: abx-acer-653a2b45-workspace
       nodeSelector:
         kubernetes.io/hostname: acer
       enableServiceLinks: false

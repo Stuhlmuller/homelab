@@ -422,6 +422,13 @@ TCP DNS to a CoreDNS Pod while UDP DNS succeeded via the Service. Check
 both transports before releasing the initializer. Keep the [Cilium policy](../../clusters/homelab/platform/cilium/agentbox-isolation.yaml)
 independent of changing CoreDNS Pod addresses.
 
+The [dedicated provisioner](../../clusters/homelab/apps/agentbox-foundation/local-path-application.yaml)
+uses the AgentBox directory under the writable kubelet bind on acer.
+The host-only directory used by the first claim did not expose the
+initializer's account files to kubelet during `subPath` setup. Keep that
+claim offline. The [pilot runbook](../../docs/agentbox-pilot.md#container-only-pilot-on-acer)
+identifies the active claim and the consumed quota.
+
 The [platform-cilium Terragrunt stack](../../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)
 declares the Cilium 1.20.5 Argo CD Application in `kube-system`, after
 `platform-dns`. Automatic sync is disabled. The coexistence values

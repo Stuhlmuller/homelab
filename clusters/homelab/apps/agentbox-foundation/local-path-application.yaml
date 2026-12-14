@@ -34,8 +34,10 @@ spec:
           kubernetes.io/hostname: acer
         nodePathMap:
           # PVC selected-node annotations must not bypass the node allowlist.
+          # Keep subPath sources in the same writable mount in the Talos
+          # kubelet and host namespaces. Only the dedicated leaf is provisioned.
           - node: acer
-            paths: [/var/lib/agentbox-workspaces]
+            paths: [/var/lib/kubelet/agentbox-workspaces]
           - node: DEFAULT_PATH_FOR_NON_LISTED_NODES
             paths: []
         configmap:

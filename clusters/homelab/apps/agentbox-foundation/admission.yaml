@@ -75,7 +75,7 @@ spec:
       message: Require the pinned non-root AgentBox supervisor and gated initializer.
     - expression: >-
         size(variables.podSpec.volumes) == 1 &&
-        variables.podSpec.volumes[0].persistentVolumeClaim.claimName == 'abx-acer-653a2b45-data'
+        variables.podSpec.volumes[0].persistentVolumeClaim.claimName == 'abx-acer-653a2b45-workspace'
       message: The box may mount only its own claim.
     - expression: >-
         has(variables.podSpec.serviceAccountName) &&

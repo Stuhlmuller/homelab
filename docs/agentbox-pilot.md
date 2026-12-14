@@ -23,6 +23,16 @@ operator signal. No approval file survives replacement. Keep access to
 exec, the workspace and the developer service accounts restricted to the
 operator. Re-evaluate these assumptions before granting developer access.
 
+The Talos kubelet runs in its own mount namespace. On acer the writable
+`/var/lib/kubelet` bind lets kubelet and containerd resolve the same
+`subPath` files. A host-only path under `/var/lib/agentbox-workspaces`
+left kubelet seeing empty directories where the initializer had created
+files. A bound PVC keeps its original path even after a provisioner update.
+Keep the original `abx-acer-653a2b45-data` claim offline. The pilot uses
+`abx-acer-653a2b45-workspace`. Together the claims use the namespace's
+two-claim, 10 GiB request allowance. These are planning allocations on
+node-local storage. Watch node disk usage.
+
 ### Bring up the operator pilot
 
 1. Verify the [scoped chain](../clusters/homelab/platform/cilium/README.md#agentbox-network-qualification),
@@ -35,7 +45,10 @@ operator. Re-evaluate these assumptions before granting developer access.
 2. Verify the foundation revision, including admission, namespace enrollment,
    quotas and both synced Harbor targets. Manually sync the dedicated
    local-path Application. Only acer can provision a directory under
-   `/var/lib/agentbox-workspaces`. Retain the claim on shutdown.
+   `/var/lib/kubelet/agentbox-workspaces`. Check the live
+   `agentbox-local-path-config` node path before creating a claim. Never
+   mount the parent kubelet directory into a Pod. Retain the claim on
+   shutdown.
 3. Apply the operator resources from reviewed main in the order below.
    Use server-side dry runs first and inspect the admission policy status
    for errors before making the attachment selectable.
@@ -165,7 +178,7 @@ developers together, host services, helpers and image storage before use.
 ## Storage and networking
 
 After worker qualification, `agentbox-local` dynamically allocates a fresh
-node-local directory per PVC under `/var/lib/agentbox-workspaces`. Its current
+node-local directory per PVC under `/var/lib/kubelet/agentbox-workspaces`. Its current
 node-path allowlist is empty: the owner must add only the qualified worker and
 that dedicated path through review. An unknown node is always rejected, even
 if a developer forges a PVC's selected-node annotation. Remove the node-path
@@ -299,7 +312,7 @@ separately; pull and signature verification are not a vulnerability scan.
    node configuration separately and verify those prerequisites. No worker is
    selected by this PR; the label does not itself prove workload acceptance.
 3. Review the explicit local-path node entry for the qualified worker and
-   `/var/lib/agentbox-workspaces`; the committed empty allowlist provisions
+   `/var/lib/kubelet/agentbox-workspaces`; the committed empty allowlist provisions
    nothing. Apply the reviewed node label while developer access remains
    withheld, then manually sync the foundation, Kata RuntimeClass and local-path
    Applications. Do not issue developer credentials
