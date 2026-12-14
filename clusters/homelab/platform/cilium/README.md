@@ -256,6 +256,21 @@ both installers restart.
    restored network. The disposable trial uses a bridge fixture. Verify the
    real secondary interfaces and Talos host CNI state separately.
 
+   Before evacuating `zimaboard-2`, establish independent operator access to
+   the Talos and Kubernetes APIs. Stage any required workload relocations one
+   at a time and verify each replacement before moving the next workload. If
+   the `homelab-exit-node` Tailscale Connector proxy runs on `zimaboard-2`,
+   relocate it first and verify the advertised subnet route and authenticated
+   Talos access from a tailnet client. Keep evacuation on hold until these
+   checks pass. A full worker drain would evict the proxy before its
+   replacement is ready.
+
+   The [protected evacuation](../../../../scripts/cilium-evacuate-worker.py)
+   requires Cilium to have reconciled the exact reviewed `main` revision. It
+   checks for a Ready Connector proxy on a surviving node immediately before
+   live drain and rechecks afterward. Verify tailnet Talos access again before
+   changing the worker's primary CNI.
+
 3. Inventory effective egress and install explicit workload grants for DNS,
    API access, internal peers and approved external destinations. Verify
    host-network and Multus traffic on their actual interfaces. Account for

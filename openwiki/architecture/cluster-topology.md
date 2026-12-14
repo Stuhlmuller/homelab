@@ -501,6 +501,13 @@ scoped production Tailscale CI identity for Kubernetes and authenticates
 directly to the Talos control plane over the verified Tailscale subnet route.
 It keeps revision-bound route evidence in a private receipt.
 
+The [first-worker evacuation](../../scripts/cilium-evacuate-worker.py) checks
+that Cilium has reconciled the exact reviewed `main` revision and that a
+Ready `homelab-exit-node` Connector proxy is off `zimaboard-2` before and after
+live drain. Stage workload relocations one at a time and verify the tailnet
+route to Talos with an authenticated client before evacuation and again
+before cutover. See the [rollout checkpoints](../../clusters/homelab/platform/cilium/README.md#rollout-checkpoints).
+
 The [first-sync handoff](../../clusters/homelab/platform/cilium/README.md#first-sync-on-acer)
 assigns the initial manual Cilium sync to the acer AgentBox pilot after the
 protected route check. The four-node rollout stays on hold.
