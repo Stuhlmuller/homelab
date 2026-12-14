@@ -92,9 +92,9 @@ core:
               - key: node-role.kubernetes.io/control-plane
                 operator: DoesNotExist
   image:
-    repository: 716182248480.dkr.ecr.us-west-2.amazonaws.com/homelab-harbor-core
-    tag: homelab-92cca6be4207da3a67e9d619fcdfaba767231ee5-49155421579-1@sha256:20034221735a314a2473728f85f8738c1bbeb6e9129320c548ea8360fd19be0d
-  serviceAccountName: harbor-core-bootstrap
+    repository: harbor.stinkyboi.com/homelab/homelab-harbor-core
+    tag: stable
+  serviceAccountName: harbor-core
   replicas: 1
   existingSecret: harbor-secrets
   existingXsrfSecret: harbor-secrets

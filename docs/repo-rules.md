@@ -109,6 +109,88 @@ local archive and readback establish integrity for the recovery operation.
 Only the protected publisher issues a signed Harbor release receipt. See the
 [Talos image commands](https://docs.siderolabs.com/talos/v1.14/reference/cli#talosctl-image).
 
+#### First signed Core rollout
+
+The Harbor operator performs this locally on first enrollment or after loss
+of the Application overrides. Keep receipts, rollback manifests and image
+digests private. The bare `stable` selector in Git cannot authorize a rollout.
+
+1. Verify the Kubernetes context, reviewed revision, latest successful
+   database backup and tested restore. Check registry health, maintenance
+   fences, available worker capacity and absence of active hooks. Save the
+   running Core image, pull identity and Application spec privately. For a
+   cold start, recover registry access first using the procedure above.
+2. Before merging the selector change, hold automated sync on the live
+   `argocd/harbor` Application. Check that no operation is running. Use a
+   server dry run then a JSON patch testing UID, resource version and the
+   previous enabled value. Change only `spec.syncPolicy.automated.enabled`
+   to `false`. Recheck the hold after every reconciliation. On recreation
+   start with the hold and updater pause declared before registration.
+3. Review the Harbor registration plan from merged `main`. Apply only the
+   validated Harbor unit if needed. Confirm the same Application UID, sync
+   disabled and `ImageUpdater/harbor` paused with `ignoreTags: ["*"]`.
+   Verify the [public key](#harbor-image-verification-key), reader readiness
+   and [protected publication](harbor-image-mirroring.md#private-harbor-core-publication).
+   Require a successful signed release of the reviewed Core sources. Match
+   the decrypted receipt to its run, commit and repository. Verify a pull
+   by digest on each eligible worker with the `harbor-core` account in turn.
+4. Save this Bash block outside Git. Run it from the repository root with
+   the verified publication commit as its only argument. Pipe the decrypted
+   receipt to standard input as one line. Keep terminal output private.
+   Stop on drift or an existing override. Preserve any existing verified
+   pair during recovery.
+
+```bash
+set -euo pipefail
+set +x
+umask 077
+repo=harbor.stinkyboi.com/homelab/homelab-harbor-core
+publisher_sha=${1:?missing publication commit}
+[[ "$publisher_sha" =~ ^[0-9a-f]{40}$ ]]
+read -r reference || test -n "${reference:-}"
+digest=${reference##*@}
+[[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+test "$reference" = "$repo:homelab-$publisher_sha@$digest"
+app=(kubectl -n argocd)
+"${app[@]}" get imageupdaters.argocd-image-updater.argoproj.io harbor -o json |
+  jq -e '.spec.commonUpdateSettings.ignoreTags == ["*"]' >/dev/null
+patch=$(
+  "${app[@]}" get application harbor -o json |
+    jq -e --arg repo "$repo" --rawfile digest <(printf '%s' "$digest") '
+      select(.operation == null and .spec.syncPolicy.automated.enabled == false and
+        .spec.sources[0].chart == "harbor" and .spec.sources[0].helm.parameters == null) |
+      [{op:"test",path:"/metadata/uid",value:.metadata.uid},
+       {op:"test",path:"/metadata/resourceVersion",value:.metadata.resourceVersion},
+       {op:"test",path:"/spec/syncPolicy/automated/enabled",value:false},
+       {op:"add",path:"/spec/sources/0/helm/parameters",value:[
+         {name:"core.image.repository",value:$repo,forceString:true},
+         {name:"core.image.tag",value:("stable@" + $digest),forceString:true}]}]'
+)
+for mode in server none; do
+  printf '%s' "$patch" | "${app[@]}" patch application harbor --type=json \
+    --patch-file /dev/stdin --dry-run="$mode" -o name
+done
+unset patch digest reference
+```
+
+5. Refresh Argo CD. Confirm both Git sources resolve to reviewed `main`.
+   Inspect the rendered diff privately. Require the exact receipt digest,
+   the dedicated account and only the intended Core change before syncing.
+   Roll Core alone. Check rollout health, the running image ID, Harbor
+   component health and a complete authenticated proxy pull.
+6. Resume the updater by reviewed change with automated sync still held.
+   Require a subsequent signed publication and a matching native update
+   record, both runtime parameters and rendered image. Verify the pair
+   survives registration reconciliation. Restore automated sync separately
+   and check the live image and service again. Leave the hold in place if
+   any check fails.
+
+On failure pause the updater first and keep automated sync off. Restore the
+last verified immutable pair and its matching pull identity, then verify
+the same health and pull checks. Use the retained external image only for
+manual disaster recovery. Stop before downgrading across an incompatible
+database change. Follow the [storage runbook](storage-nfs.md) for recovery.
+
 ### Fleet first administrator
 
 Only the authorized Fleet operator runs this on a new, empty installation

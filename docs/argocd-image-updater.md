@@ -132,6 +132,16 @@ Application reconciliation. On verification failure pause the enrollment,
 keep the last verified override and check the publisher and public key.
 Remove the reader only after all enrolled consumers have been retired.
 
+Harbor stages only the `core` alias with enrollment paused and Application
+auto-sync disabled. Hold the live Application before this stage reaches `main`.
+Before any workload sync, seed both live Helm parameters from a verified
+immutable Harbor Core receipt. Use `core.image.repository` for the repository
+and `core.image.tag=stable@sha256:<verified-digest>` for the image tag. Verify
+the rendered digest and the `harbor-core` pull identity before the manual sync.
+Keep the hold through the bootstrap rollout. Resume updates separately and
+verify a subsequent signed write-back before restoring automatic sync. See
+[First signed Core rollout](repo-rules.md#first-signed-core-rollout).
+
 For a chart with one combined image field use `helm = { spec = "image" }`.
 For Kustomize use `kustomize = { name = "ORIGINAL_IMAGE_NAME" }` instead.
 Set the same mutable tag in the referenced workload file. Each source path must

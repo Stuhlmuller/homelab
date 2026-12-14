@@ -56,7 +56,18 @@ def evaluate(scratch, values, expected_computed=None):
     return planned["manifest"]["value"], ""
 
 
-def hcl_cases():
+def signed_channel_settings(namespace):
+    return {
+        "commonUpdateSettings": {
+            "updateStrategy": "digest", "pullSecret": f"pullsecret:{namespace}/harbor-homelab-pull",
+        },
+        "imagesVerification": {
+            "enabled": True, "cosignKey": {"secretName": "harbor-image-verifier", "key": "cosign.pub"},
+        },
+    }
+
+
+def hcl_cases(harbor_values=None):
     source = (MODULE / "main.tf").read_text()
     blocks = re.findall(r"(?ms)^locals \{.*?^\}", source)
     assert blocks, "module must expose its actual native CR locals"
@@ -66,6 +77,9 @@ def hcl_cases():
         output = 'output "manifest" {\n  value = local.image_updater_manifest\n' + precondition + '\n}\n' + 'output "computed_fields" { value = local.computed_field_defaults }\n'
         (scratch / "main.tf").write_text('variable "manifest"' + (MODULE / "variables.tf").read_text().split('variable "manifest"', 1)[1] + "\n" + "\n".join(blocks) + "\n" + output)
         outputs = []
+        if harbor_values is not None:
+            updater = harbor_core_case(scratch, harbor_values)
+            outputs.append(updater)
         for kind in ("helm", "kustomize"):
             for multi in (False, True):
                 values = fixture(kind, multi)
@@ -131,11 +145,8 @@ def hcl_cases():
         actual, error = evaluate(scratch, values)
         assert not error, error
         image = actual["spec"]["applicationRefs"][0]["images"][0]
-        namespace = actual["metadata"]["namespace"]
-        assert image["commonUpdateSettings"] == {
-            "updateStrategy": "digest", "pullSecret": f"pullsecret:{namespace}/harbor-homelab-pull"}
-        assert image["imagesVerification"] == {
-            "enabled": True, "cosignKey": {"secretName": "harbor-image-verifier", "key": "cosign.pub"}}
+        for field, expected in signed_channel_settings(actual["metadata"]["namespace"]).items():
+            assert image[field] == expected
         outputs.append(actual)
         for unrelated in ("harbor.stinkyboi.com/homelab-extra", "harbor.stinkyboi.com.example/homelab"):
             owned["image_name"] = unrelated + "/fixture:stable"
@@ -476,6 +487,51 @@ def chart_cases(rendered, outputs):
     print("Pinned chart: native CR payload shapes and effective controller arguments/config passed")
 
 
+def harbor_core_inputs():
+    stack = ROOT / "IaC/homelab/us-west-2/apps/harbor"
+    subprocess.run(["terragrunt", "--log-disable", "stack", "generate"], cwd=stack,
+                   text=True, capture_output=True, timeout=60, check=True)
+    result = subprocess.run(["terragrunt", "--log-disable", "render", "--json", "--write=false"], cwd=stack / "argocd",
+                            capture_output=True, text=True, timeout=60, check=True)
+    return json.loads(result.stdout)["inputs"]
+
+
+def harbor_core_case(scratch, inputs):
+    source_path = "clusters/homelab/apps/harbor/values.yaml"
+    source_values = json.loads(subprocess.check_output(["yq", "-o=json", ".core", str(ROOT / source_path)], text=True))
+    enrollment = inputs["image_update"]
+    assert enrollment["paused"] is True
+    assert enrollment["images"] == [{
+        "alias": "core", "image_name": "harbor.stinkyboi.com/homelab/homelab-harbor-core:stable",
+        "source_paths": [source_path], "helm": {"name": "core.image.repository", "tag": "core.image.tag"},
+    }]
+    assert source_values["image"]["repository"] + ":" + source_values["image"]["tag"] == enrollment["images"][0]["image_name"]
+    assert source_values["serviceAccountName"] == "harbor-core"
+    spec = inputs["manifest"]["spec"]
+    assert spec["syncPolicy"]["automated"]["enabled"] is False
+    assert "parameters" not in spec["sources"][0]["helm"]
+    updater, error = evaluate(scratch, inputs, [
+        "metadata.annotations", "metadata.labels", "spec.destination.name",
+        "spec.sources[0].path", "spec.sources[1].path", "spec.sources[0].helm.parameters",
+    ])
+    assert not error, error
+    assert updater["metadata"] == {"name": "harbor", "namespace": "argocd"}
+    assert updater["spec"]["writeBackConfig"] == {"method": "argocd"}
+    assert updater["spec"]["commonUpdateSettings"] == {
+        "updateStrategy": "digest", "ignoreTags": ["*"] if enrollment["paused"] else [],
+    }
+    assert updater["spec"]["applicationRefs"] == [{
+        "namePattern": "harbor", "useAnnotations": False,
+        "images": [{
+            "alias": "core", "imageName": enrollment["images"][0]["image_name"],
+            "manifestTargets": {"helm": enrollment["images"][0]["helm"]},
+            **signed_channel_settings(updater["metadata"]["namespace"]),
+        }],
+    }]
+    print("Harbor Core: actual Terragrunt render maps one signed alias to the first Helm source")
+    return updater
+
+
 def unit_cases():
     unit = ROOT / "IaC/terragrunt-catalog/units/live/argocd-app/terragrunt.hcl"
     defaults = {
@@ -564,7 +620,7 @@ def main():
     parser.add_argument("--rendered-chart", type=Path)
     parser.add_argument("--unit", action="store_true")
     args = parser.parse_args()
-    outputs = hcl_cases()
+    outputs = hcl_cases(harbor_core_inputs() if args.unit else None)
     proxy_reader_secret_cases()
     canary_cases()
     if args.unit:
