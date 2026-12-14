@@ -296,27 +296,15 @@ def harbor_pull_secret_errors(resources):
     return errors
 
 
-def valkey_pull_errors(resources):
-    """Redis must start from a cached proxy digest while Harbor is offline."""
+def proxy_pull_errors(resources):
+    """Valkey, hooks and scheduled jobs use the scoped proxy reader."""
     key = "harbor-proxy-dockerhub-pull"
-    required = [("StatefulSet", NAMESPACE, "harbor-redis"),
-                ("ServiceAccount", NAMESPACE, "harbor-valkey"),
-                ("ExternalSecret", NAMESPACE, key)]
-    matches = [[item for item in resources if identity(item) == wanted] for wanted in required]
-    if any(len(items) != 1 for items in matches):
-        return ["Valkey requires one StatefulSet, dedicated identity and proxy reader"]
-    sts, account, secret = [items[0] for items in matches]
-    pod = pod_spec(sts)
-    containers = pod.get("containers", [])
-    if (len(containers) != 1 or containers[0].get("imagePullPolicy") != "IfNotPresent"
-            or not re.fullmatch(r"harbor\.stinkyboi\.com/proxy-dockerhub/goharbor/valkey-photon"
-                                r"(?::[a-zA-Z0-9_.-]+)?@sha256:[a-f0-9]{64}", containers[0].get("image", ""))):
-        return ["Valkey requires a cached Docker Hub proxy digest with IfNotPresent"]
-    if (pod.get("serviceAccountName") != "harbor-valkey" or pod.get("imagePullSecrets")
-            or pod.get("automountServiceAccountToken") is not False
-            or account.get("automountServiceAccountToken") is not False
-            or account.get("imagePullSecrets") != [{"name": key}]):
-        return ["Valkey requires its tokenless proxy reader identity"]
+    objects = {identity(item): item for item in resources}
+    if len(objects) != len(resources):
+        return ["Harbor render contains duplicate object identities"]
+    secret = objects.get(("ExternalSecret", NAMESPACE, key))
+    if not secret or sync_order(secret) is None:
+        return ["Harbor requires the Docker Hub proxy reader"]
     spec = secret["spec"]
     target = spec.get("target", {})
     template = target.get("template", {})
@@ -326,11 +314,39 @@ def valkey_pull_errors(resources):
             or not template.get("data", {}).get(".dockerconfigjson", "").startswith(
                 '{"auths":{"harbor.stinkyboi.com/proxy-dockerhub":{"username":"robot$proxy-dockerhub+pull",')
             or [row.get("remoteRef", {}).get("key") for row in spec.get("data", [])]
-            != ["/homelab/harbor/proxy-dockerhub-pull-password"]
-            or any(sync_order(item) is None for item in [secret, account, sts])
-            or not sync_order(secret) < sync_order(account) < sync_order(sts)):
-        return ["Valkey proxy reader must reconcile before the account and StatefulSet"]
-    return []
+            != ["/homelab/harbor/proxy-dockerhub-pull-password"]):
+        return ["Harbor requires the scoped Docker Hub proxy reader"]
+    errors = []
+    for kind, name, account_name, repo in [
+        ("StatefulSet", "harbor-redis", "harbor-valkey", "goharbor/valkey-photon"),
+        ("Job", "harbor-bootstrap", "harbor-bootstrap", "library/python"),
+        ("CronJob", "harbor-scan-backfill", "harbor-scan-backfill", "library/python"),
+        ("Job", "harbor-postgres-backup-initial", "harbor-postgres-backup", "library/postgres"),
+        ("CronJob", "harbor-postgres-backup", "harbor-postgres-backup", "library/postgres"),
+    ]:
+        resource = objects.get((kind, NAMESPACE, name))
+        account = objects.get(("ServiceAccount", NAMESPACE, account_name))
+        if not resource or not account:
+            errors.append(f"{name} requires a workload and its proxy identity")
+            continue
+        pod = pod_spec(resource)
+        containers = pod.get("containers", [])
+        prefix = re.escape("harbor.stinkyboi.com/proxy-dockerhub/" + repo)
+        if (len(containers) != 1 or containers[0].get("imagePullPolicy") != "IfNotPresent"
+                or not re.fullmatch(prefix + r"(?::[a-zA-Z0-9_.-]+)?@sha256:[a-f0-9]{64}",
+                                    containers[0].get("image", ""))):
+            errors.append(f"{name} requires a cached Docker Hub proxy digest with IfNotPresent")
+        if (pod.get("serviceAccountName") != account_name or pod.get("imagePullSecrets")
+                or pod.get("automountServiceAccountToken") is not False
+                or account.get("automountServiceAccountToken") is not False
+                or account.get("imagePullSecrets") != [{"name": key}]):
+            errors.append(f"{name} requires its tokenless proxy reader identity")
+        order = sync_order(resource)
+        if (sync_order(account) is None or not sync_order(secret) < sync_order(account)
+                or (order is None and kind != "Job")
+                or (order is not None and not sync_order(account) < order)):
+            errors.append(f"{name} requires its proxy reader and account before startup")
+    return errors
 
 
 def bootstrap_auth_errors(resources):
@@ -496,7 +512,7 @@ def main():
     errors.extend(postgres_storage_errors(resources))
     errors.extend(harbor_pull_secret_errors(resources))
     errors.extend(bootstrap_auth_errors(resources))
-    errors.extend(valkey_pull_errors(resources))
+    errors.extend(proxy_pull_errors(resources))
     errors.extend(proxy_cache_adapter_errors(resources))
     errors.extend(receipt_errors(resources, options.automation_config, options.automation_state))
     if options.maintenance_fence:

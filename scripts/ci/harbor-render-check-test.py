@@ -151,19 +151,34 @@ class HarborRenderPrerequisites(unittest.TestCase):
             '"docker-registry"', '"quay"')
         self.assertIn("rendered allowlists: quay", CHECK.proxy_cache_adapter_errors(resources)[0])
 
-    def test_valkey_can_start_from_a_cached_proxy_image(self):
-        source = Path(__file__).resolve().parents[2] / "clusters/homelab/apps/harbor/valkey-pull.yaml"
-        secret, account = json.loads(subprocess.check_output(
-            ["yq", "ea", "-o=json", "[.]", str(source)], timeout=10))
+    def test_proxy_reader_precedes_tokenless_valkey_and_jobs(self):
+        root = Path(__file__).resolve().parents[2] / "clusters/homelab/apps/harbor"
+        sources = ("proxy-pull", "bootstrap-job", "backup-job", "backup-cronjob", "scan-backfill-cronjob")
+        resources = json.loads(subprocess.check_output(
+            ["yq", "ea", "-o=json", "[.]", *(str(root / (s + ".yaml")) for s in sources)], timeout=10))
+        secret = resources[0]
         repo = "harbor.stinkyboi.com/proxy-dockerhub/goharbor/valkey-photon"
         image = repo + "@sha256:" + "b" * 64
         pod = {"serviceAccountName": "harbor-valkey", "automountServiceAccountToken": False,
                "containers": [{"image": image, "imagePullPolicy": "IfNotPresent"}]}
 
-        def errors():
-            return CHECK.valkey_pull_errors([
-                workload("StatefulSet", name="harbor-redis", pod=pod), account, secret])
+        resources.append(workload("StatefulSet", name="harbor-redis", pod=pod))
+        pod = CHECK.pod_spec(resources[-1])
 
+        def errors():
+            return CHECK.proxy_pull_errors(resources)
+
+        self.assertEqual(errors(), [])
+        for job in (r for r in resources if r["kind"] in {"Job", "CronJob"}):
+            spec = CHECK.pod_spec(job)
+            original = spec["containers"][0]["image"]
+            spec["containers"][0]["image"] = original.replace("harbor.stinkyboi.com/proxy-dockerhub", "docker.io")
+            self.assertTrue(errors())
+            spec["containers"][0]["image"] = original
+            account = spec["serviceAccountName"]
+            spec["serviceAccountName"] = "harbor"
+            self.assertTrue(errors())
+            spec["serviceAccountName"] = account
         self.assertEqual(errors(), [])
         for invalid in (repo + ":latest", image.replace("proxy-dockerhub", "proxy-quay"),
                         image.replace("harbor.stinkyboi.com/proxy-dockerhub", "docker.io")):

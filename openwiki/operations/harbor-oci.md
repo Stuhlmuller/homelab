@@ -1736,10 +1736,17 @@ Generated SSM parameters are a separately applied prerequisite for merging the
 Harbor consumers. The pilot remains unselected and no publication success or
 live account/Kata acceptance is implied by these source declarations.
 
-The [Valkey ServiceAccount](../../clusters/homelab/apps/harbor/valkey-pull.yaml)
+The [Valkey ServiceAccount](../../clusters/homelab/apps/harbor/proxy-pull.yaml)
 uses the Docker Hub proxy reader in `harbor` and mounts no API token. Its
 OnChange ExternalSecret uses the existing pull-only project parameter.
 Advance its revision when rotating that reader. Keep the image cached on
 every eligible node because the registry depends on Redis. Verify the
 [manual recovery procedure](../../docs/repo-rules.md#harbor-valkey-recovery)
 before restarting Redis.
+
+The post-sync configuration Job, scan backfill and PostgreSQL backups use
+the same project reader with separate tokenless identities. The initial
+and scheduled backups share the backup identity. These jobs pull Python
+and PostgreSQL through Harbor once it is healthy. If a hook fails to pull,
+check the reader, project cache and registry health before retrying sync.
+Keep direct registry access disabled.
