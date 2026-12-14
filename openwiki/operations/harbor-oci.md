@@ -290,8 +290,16 @@ The staged Traefik `traefik-registry` Service reserves `10.96.0.50:443`.
 Its dedicated listener permits only Harbor `/v2` descendants and the token
 endpoint, preserves Authorization, and excludes management/dashboard routes.
 The host-only patch resolves `harbor.stinkyboi.com` there on Talos while retaining
-hostname-valid TLS. Cluster Service routing is required, so cold bootstrap
-still needs upstream images before Kubernetes networking and Harbor are ready.
+hostname-valid TLS. Cold bootstrap needs an independent image source before
+Kubernetes Service routing and Harbor are ready.
+
+On December 14, 2026 at 19:20 UTC, all four Talos `v1.11.3` nodes reported
+`imagecacheconfig` disabled, copy skipped, and zero roots. All four already
+had provisioned `EPHEMERAL` volumes and none had an `IMAGECACHE` volume.
+[Independent boot qualification](../../docs/harbor-image-mirroring.md#independent-talos-boot-qualification)
+uses verified media and an isolated cold exercise with no node repartitioning
+or assumption about free space. Strict mirror activation still requires the
+bootstrap guard and protected full-catalog publication receipt.
 
 On October 27, `ztunnel` on the Traefik node was in `ImagePullBackOff`:
 its Harbor image depended on the registry listener served through that same
@@ -1812,9 +1820,11 @@ before restarting Redis.
 ## Core recovery placement
 
 [Multus](../../clusters/homelab/platform/multus/multus.yaml) uses the same
-upstream GHCR digest with `IfNotPresent` in both containers. The retained
-CRI cache covers warm reboots. On an empty cache, Multus must be able to
-reach GHCR while Harbor core waits for pod networking.
+GHCR digest with `IfNotPresent` in both containers. A retained CRI cache
+covers warm reboots. Independent cold boot needs both image slots before
+Harbor Core can use pod networking. The approved manual upstream exception
+is limited to first bootstrap and disaster recovery. Routine pulls use
+Harbor. A direct maintenance pull must never bypass the recovery gates.
 
 [Harbor values](../../clusters/homelab/apps/harbor/values.yaml) pin the custom
 core to `zimaboard-0` with the existing `IfNotPresent` policy. November 30

@@ -700,11 +700,11 @@ Harbor access logs; cached success alone is not transport evidence. Verify
 preserving other aliases and every registry setting; execution still requires
 the reviewed main SHA. Keep the replacement route operational until rollback
 DNS is reachable. The ordinary `--rollback` mode remains the upstream mirror
-recovery path. An empty node cannot start Kubernetes, Traefik and Harbor from
-that same in-cluster registry: bootstrap their upstream images first, then
-enable the private hostname route and any separately reviewed strict mirrors.
-Cached restarts do not prove cold bootstrap. This change has no image-cache
-deletion or workload restart path.
+recovery path. An empty node needs an independent image source to start
+Kubernetes, Traefik and Harbor. Follow [bootstrap and recovery](#bootstrap-and-recovery)
+before enabling any separately reviewed strict mirrors. Cached restarts do not
+prove cold bootstrap. This change has no image-cache deletion or workload
+restart path.
 
 ## Initial secret plan scope
 
@@ -915,30 +915,44 @@ rollout health.
 
 ## Bootstrap and recovery
 
-An in-cluster registry cannot cold-start from itself on empty nodes. Fresh
-bootstrap uses upstream image names without the steady-state mirror patch.
-Bring up networking, DNS, secret management, ingress, Harbor and its retained
-storage, then restore or republish the catalog and verify complete authenticated
-Harbor pulls. A strict Talos mirror rollout must preserve an independent pull
-path for the workloads and node components that bring Harbor online.
+Harbor depends on Kubernetes networking and ingress. Use the approved manual
+upstream exception only for first bootstrap or disaster recovery, limited to
+the affected nodes and reviewed bootstrap image digests. Restore normal Harbor
+pulls as soon as the registry serves verified copies. Routine pulls use Harbor.
+If Harbor is unavailable before planned Registry or Jobservice maintenance,
+postpone the maintenance. Never use the direct Docker Hub maintenance pre-pull
+to work around the registry or strict mirror gates.
 
-Before a maintenance window that stops Registry and Jobservice, qualify their
-deployed Docker Hub pins on the node caches. From a clean checkout of reviewed
-`main`, run this against each eligible node:
+### Independent Talos boot qualification
 
-```sh
-python3 -I scripts/talos-harbor-mirrors.py --node '<talos-node-address>' \
-  --talosconfig ~/.talos/config --prepull-maintenance-runtime \
-  --execute --expected-sha '<reviewed-main-sha>'
-```
+The December 14, 2026 readback at 19:20 UTC covered all four Talos `v1.11.3`
+nodes. `imagecacheconfig` reported `disabled`, copy status `skipped`, and zero
+roots. No node had an `IMAGECACHE` volume. All four already had provisioned
+`EPHEMERAL` system volumes. Available disk capacity remains unmeasured. Do
+not repartition or resize existing volumes during this qualification.
 
-The helper reads both live Deployment templates, checks the pins against the
-reviewed image catalog, and rejects Talos endpoints outside Docker Hub. It pulls
-missing images from Docker Hub and verifies their digest aliases in the CRI
-cache. `pulled and verified` records a fresh pull. `cached` records an existing
-image. Omit `--execute` to audit cache coverage before the window. The helper
-only adds cache entries. Workload stops, database recovery and workload restarts
-stay in GitOps.
+1. Inventory the exact digests and requested references for the installer,
+   kubelet, sandbox, control plane, CNI, DNS, secret management, storage,
+   ingress, and all Harbor startup containers and hooks. Include the retained
+   recovery Core image, matching configuration and storage recovery material.
+2. Verify the Talos cache media and every required manifest, platform, config,
+   layer, and reference before use. Qualify a compatible existing ISO or USB
+   image-cache source without requiring a node disk change. Talos 1.11.3
+   prepends its loopback registry when the local image cache is ready and keeps
+   the configured `skipFallback` setting. See the [Talos 1.11 image cache guide](https://docs.siderolabs.com/talos/v1.11/configure-your-talos-cluster/images-container-runtime/image-cache)
+   and [pinned resolver configuration](https://github.com/siderolabs/talos/blob/v1.11.3/internal/app/machined/pkg/controllers/cri/registries_config.go#L88-L114).
+3. Rehearse on an isolated system with empty `system` and `cri` image stores,
+   Harbor unavailable at startup, and upstream registry access blocked. Record
+   cache readiness and the expected root with `talosctl get imagecacheconfig`,
+   local pulls with `talosctl logs registryd`, and recovery through control
+   plane, networking, and a healthy Harbor registry challenge. Existing CRI
+   pulls and warm reboots do not establish independent cold boot. Preserve live
+   node caches and disks.
+
+Keep strict mirrors held until the independent bootstrap guard passes and the
+reviewed publication bundle has its separate protected full-catalog receipt.
+Do not bypass the guard, change `skipFallback`, or use the Harbor readback
+summary as publication evidence.
 
 For PostgreSQL maintenance, the staged
 [Helm values](../clusters/homelab/apps/harbor/maintenance-fence.values.yaml)
@@ -952,15 +966,15 @@ The live cutover must verify the reconciled fence before transferring data.
 Restore both source inputs together after the database and registry blob pair
 is ready for service.
 
-The system-node-critical Multus DaemonSet uses the same upstream GHCR digest
-with `IfNotPresent` for its installer and daemon. A warm node can use its
-retained CRI cache. A cold node must be able to reach GHCR independently
-because Harbor core needs pod networking. After recovery, verify Multus
-readiness on every node and an HTTP 401 registry authentication challenge.
+The system-node-critical Multus DaemonSet uses the same GHCR digest with
+`IfNotPresent` for its installer and daemon. Include both image slots in the
+cold exercise because Harbor Core needs pod networking. After recovery,
+verify Multus readiness on every node and an HTTP 401 registry authentication
+challenge.
 
 During the November 30 recovery, Harbor Core ran on `zimaboard-0` using the
-custom image already in its CRI cache. The independent ECR image allows Core
-to start on an amd64 worker after a cache loss or a worker outage.
+custom image already in its CRI cache. The historical ECR cold-pull proof
+qualified a single Core image on one worker.
 
 ### Private Harbor Core publication
 
