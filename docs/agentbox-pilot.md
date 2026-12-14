@@ -53,12 +53,16 @@ kubectl apply --server-side -f "$pilot/box.yaml"
 4. Require exactly one managed endpoint. Match its owner UID, IP and Ready
    state to the initializing Pod. Require ambient redirection, a ztunnel
    registration for that UID, and both directions of Cilium enforcement.
-   Exercise DNS and public TLS from the initializer. Confirm private and
-   host requests cannot return data, including the API by service and node
-   address. Compare Cilium policy drop counters around the requests and
-   verify ingress denial with a controlled client. A TCP connection to the
-   local proxy alone cannot prove upstream reachability. Fail closed on
-   missing evidence. Repeat after every replacement.
+   Resolve a cluster name over both UDP and TCP from the initializer, then
+   verify an external HTTPS response with certificate validation. The pilot
+   opts into [Istio DNS capture](https://istio.io/latest/docs/ops/configuration/traffic-management/dns-proxy/).
+   Without capture, ztunnel can send TCP DNS to a CoreDNS Pod address
+   outside the Service IP allowed by Cilium. Keep private Pod ranges closed.
+   Confirm private and host requests cannot return data, including the API
+   by service and node address. Compare Cilium policy drop counters around
+   each request. Verify ingress denial with a controlled client. A TCP
+   connection to the local proxy alone cannot prove upstream reachability.
+   Fail closed on missing evidence. Repeat after every replacement.
 
 ```sh
 ns=agentbox-pilot-a
