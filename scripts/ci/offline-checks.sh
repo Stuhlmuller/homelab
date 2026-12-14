@@ -258,6 +258,67 @@ kubectl kustomize clusters/homelab/apps/deluge |
     ($policy.policyTypes | sort) == ["Egress", "Ingress"] and
     ($policy | (has("egress") or has("ingress")) | not)
   ' >/dev/null
+echo "::group::Paused BusyBox canary and staged isolation"
+busybox_canary=clusters/homelab/apps/image-updater-busybox-canary
+terragrunt --working-dir IaC/homelab/us-west-2/apps/image-updater-busybox-canary/argocd \
+  render --json --write=false |
+  jq -e --arg source "$busybox_canary" '
+    .inputs.image_update.paused == true and
+    (.inputs.manifest.spec.sources | map(.path)) == [$source]
+  ' >/dev/null
+kubectl kustomize "$busybox_canary" |
+  yq ea -o=json -I=0 '[.]' - |
+  jq -e '
+    length == 1 and
+    (.[0] |
+      .kind == "Deployment" and
+      .metadata.name == "image-updater-busybox-canary" and
+      .metadata.namespace == "automation" and
+      .spec.replicas == 0 and
+      .spec.template.metadata.labels["istio.io/dataplane-mode"] == null and
+      .spec.template.spec.serviceAccountName == null and
+      .spec.template.spec.automountServiceAccountToken == false and
+      .spec.template.spec.imagePullSecrets == null and
+      .spec.template.spec.containers[0].image == "harbor.stinkyboi.com/mirror/docker.io/library/busybox:issue-1846-canary")
+  ' >/dev/null
+kubectl kustomize "${busybox_canary}-staged" |
+  yq ea -o=json -I=0 '[.]' - |
+  jq -e '
+    [.[] | select(.kind == "Deployment" and .metadata.name == "image-updater-busybox-canary")] as $deployments |
+    [.[] | select(.kind == "ServiceAccount" and .metadata.name == "image-updater-busybox-canary")] as $accounts |
+    [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "image-updater-busybox-canary")] as $policies |
+    [.[] | select(.kind == "PeerAuthentication" and .metadata.name == "image-updater-busybox-canary")] as $peers |
+    [.[] | select(.kind == "AuthorizationPolicy" and .metadata.name == "image-updater-busybox-canary")] as $authorizations |
+    length == 5 and
+    all(.[]; .metadata.namespace == "automation") and
+    ($deployments | length) == 1 and
+    ($accounts | length) == 1 and
+    ($policies | length) == 1 and
+    ($peers | length) == 1 and
+    ($authorizations | length) == 1 and
+    $deployments[0].spec.replicas == 0 and
+    $deployments[0].spec.template.metadata.labels["app.kubernetes.io/name"] == "image-updater-busybox-canary" and
+    $deployments[0].spec.template.spec.serviceAccountName == "image-updater-busybox-canary" and
+    $deployments[0].spec.template.spec.automountServiceAccountToken == false and
+    $deployments[0].spec.template.spec.imagePullSecrets == null and
+    $deployments[0].spec.template.spec.containers[0].image == "harbor.stinkyboi.com/mirror/docker.io/library/busybox:issue-1846-canary" and
+    $deployments[0].spec.template.metadata.labels["istio.io/dataplane-mode"] == "ambient" and
+    $accounts[0].automountServiceAccountToken == false and
+    $policies[0].spec == {
+      "podSelector": {"matchLabels": {"app.kubernetes.io/name": "image-updater-busybox-canary"}},
+      "policyTypes": ["Ingress", "Egress"]
+    } and
+    $peers[0].spec == {
+      "selector": {"matchLabels": {"app.kubernetes.io/name": "image-updater-busybox-canary"}},
+      "mtls": {"mode": "STRICT"}
+    } and
+    $authorizations[0].spec == {
+      "selector": {"matchLabels": {"app.kubernetes.io/name": "image-updater-busybox-canary"}},
+      "action": "ALLOW",
+      "rules": []
+    }
+  ' >/dev/null
+echo "::endgroup::"
 kubectl kustomize clusters/homelab/apps/sonarr |
   yq ea -o=json -I=0 '[.]' - |
   jq -e '

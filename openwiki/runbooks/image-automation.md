@@ -32,9 +32,16 @@ The retired workflow's promotion and Discord alert helpers have also been remove
 
 The [BusyBox canary](../../docs/argocd-image-updater.md#disposable-busybox-canary)
 uses a dedicated public mirror alias and two reviewed image digests. Its
-separate Application starts at zero replicas with enrollment paused. The
-protected publisher verifies the selected digest before moving the alias.
-Activation and the live A-to-B proof are separate steps.
+separate Application starts at zero replicas with enrollment paused. Its
+[staged overlay](../../clusters/homelab/apps/image-updater-busybox-canary-staged/kustomization.yaml)
+renders a tokenless service account, default-deny ingress and egress, strict
+ambient mTLS and an empty ALLOW policy. Argo CD continues to reconcile the
+base at zero replicas.
+
+After separate authorization, move the overlay's policy resources and
+Deployment patch into the base, keep enrollment paused and verify that Argo
+CD syncs the policies with zero replicas. Scale up and unpause only for the
+authorized live proof after verifying the Harbor alias digest.
 
 See [GitOps Flow](../architecture/gitops-flow.md), [Secrets And Identity](../architecture/secrets-and-identity.md),
 and [Validation](validation.md).
