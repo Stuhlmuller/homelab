@@ -693,7 +693,9 @@ gate remains disabled; these permissions are source intent, not live access.
   `https://policy-bot-hook.tail67beb.ts.net/api/github/hook` through the guarded
   callback helper after Funnel routing and negative-path preflights pass;
   require a fresh signed delivery before retiring the legacy route. Keep the webhook secret in
-  `/homelab/policy-bot/github-app/webhook-secret`.
+  `/homelab/policy-bot/github-app/webhook-secret`. The workload uses a
+  dedicated tokenless ServiceAccount, STRICT ambient mTLS, and allows only the
+  Istio ingress gateway and Traefik identities on TCP 8080.
 
 ## Source Files
 

@@ -628,6 +628,10 @@ Verify public callback admin and root denial off mesh. Require fresh signed
 delivery for the affected enabled GitHub callbacks under their
 [acceptance gates](../../docs/networking-tailnet-ingress.md#policy-bot-webhook-callback),
 including the separate activation gate for n8n's signed replacement.
+The network peer gate also checks Policy Bot's dedicated tokenless identity,
+exact gateway/Traefik principal grants on TCP 8080, strict mTLS, and negative
+cases for default identity, widened source/port, and permissive mTLS. A local
+render pass does not replace the fresh signed-delivery rollout gate.
 
 Verify affected protected CI workflows through the [Tailscale Kubernetes API
 proxy](../../docs/ci-cd.md#kubernetes-ci-access). Check scoped OIDC identity,
