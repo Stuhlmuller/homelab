@@ -186,11 +186,16 @@ def verify_ambient_worker(kubectl, stage, plain_ip, pool):
                     raise
                 time.sleep(1)
 
+    tunnel = run(*kubectl, "-n", "istio-system", "get", "pods", "-l", "app=ztunnel",
+                 "--field-selector", "spec.nodeName=" + WORKER, "-o", "name").strip()
+
+    def inbound():
+        logs = run(*kubectl, "-n", "istio-system", "logs", tunnel, "--since=90s")
+        return [line for line in logs.splitlines() if f'dst.workload="{server}"' in line
+                and 'direction="inbound"' in line]
+
     def deny(client, source):
-        # Wait for policy propagation. Require the destination tunnel to
-        # attribute the refusal to policy for this source and this fresh Pod.
-        tunnel = run(*kubectl, "-n", "istio-system", "get", "pods", "-l", "app=ztunnel",
-                     "--field-selector", "spec.nodeName=" + WORKER, "-o", "name").strip()
+        # Require a policy rejection for the same source seen by the destination.
         deadline = time.monotonic() + 60
         while time.monotonic() < deadline:
             try:
@@ -200,22 +205,35 @@ def verify_ambient_worker(kubectl, stage, plain_ip, pool):
                            for line in str(error).splitlines()):
                     raise
             else:
-                logs = run(*kubectl, "-n", "istio-system", "logs", tunnel, "--since=90s")
-                if any(source in line and f'dst.workload="{server}"' in line
-                       and 'direction="inbound"' in line and "policy rejection" in line
-                       for line in logs.splitlines()):
+                if any(source in line and "policy rejection" in line for line in inbound()):
                     return
             time.sleep(1)
         raise AssertionError(f"No inbound policy rejection for {client} to {server}")
 
-    for client in ("legacy", "mesh-client", "mesh-other"):
+    # The Flannel client can be masqueraded at the overlay boundary. Establish
+    # its observed address before sending any meshed requests to this fresh Pod.
+    allow("legacy")
+    deadline = time.monotonic() + 30
+    while True:
+        sources = {ipaddress.ip_address(match[1]) for line in inbound()
+                   if f"dst.addr={address}:8080 " in line and "src.identity=" not in line
+                   and "error=" not in line and re.search(r"bytes_recv=[1-9]", line)
+                   and (match := re.search(r"src\.addr=([0-9.]+):", line))}
+        if sources or time.monotonic() >= deadline:
+            break
+        time.sleep(1)
+    if len(sources) != 1:
+        raise AssertionError(f"Expected a unique plaintext control source, saw {sources}")
+    observed = sources.pop()
+    print(f"Plaintext control {plain_ip} arrived as {observed} at {server}", flush=True)
+    for client in ("mesh-client", "mesh-other"):
         allow(client)
     selector = {"matchLabels": {"fixture": server}}
     apply(kubectl, {
         "apiVersion": "security.istio.io/v1", "kind": "PeerAuthentication",
         "metadata": {"name": server}, "spec": {"selector": selector, "mtls": {"mode": "STRICT"}},
     })
-    deny("legacy", f"src.addr={plain_ip}:")
+    deny("legacy", f"src.addr={observed}:")
     allow("mesh-other")
     apply(kubectl, {
         "apiVersion": "security.istio.io/v1", "kind": "AuthorizationPolicy",
