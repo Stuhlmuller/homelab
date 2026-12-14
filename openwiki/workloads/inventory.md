@@ -904,11 +904,13 @@ Checks run every 60 seconds, reconciliation every 300 seconds and retention is
 30 days. Stable ownership keys preserve IDs/history and leave unowned monitors
 alone. Storage and recovery are documented in
 [the state contract](../architecture/storage-and-state.md#uptime-kuma-state).
+The daily backup runs at 04:42 Pacific on its Acer-local source PVC and uses
+the shared exclusive-batch placement rule; scheduling delay can still miss a
+snapshot, so the documented RPO includes that delay.
 The protected apply lane supplies SSM before registration and checks existing
 External Secrets, cert-manager, Istio, storage, Prometheus and Traefik.
 [Validation](../operations/validation-gates.md#uptime-kuma-validation) separates
 local executable proof from exact-revision live acceptance.
-
 
 ## AdGuard tailnet filtering
 AdGuard requests 512 MiB of memory and can use up to 1 GiB. The request
