@@ -60,8 +60,8 @@ the PostgreSQL PVC unless intentionally rebuilding the media apps from backups.
 
 Preserve `media-postgres-data-nfs41`, `media-postgres-local`,
 `media-postgres-qnap`, `data-media-postgres-0`, and both isolated restore
-claims. The new writer target is populated only by a separately approved
-operator-only stopped-writer load. GitOps and CI do not copy or initialize the
+claims. An operator loads the new writer target manually after fencing
+clients and stopping the old writer. GitOps and CI do not copy or initialize the
 database. Keep Sonarr, Radarr, and Prowlarr paused until the writer startup
 guard, PostgreSQL, backup, and integrations pass acceptance. After clients
 resume, the local volume is a stale rollback copy. Do not point the writer at
@@ -69,7 +69,8 @@ it without reconciling any later QNAP writes.
 
 Use the repository-owned
 [logical recovery overlay](../clusters/homelab/apps/media-postgres-recovery/kustomization.yaml)
-with a verified backup set on the `media-postgres-data-nfs41` writer claim.
+to restore a verified backup set from the read-only `data-media-postgres-0`
+claim into the fenced `media-postgres-data-nfs41` writer claim.
 Keep all retained data, backup, and restore claims through recovery. The
 restore Job checks the effective hard NFSv4.1 mount for the generated claim
 subdirectory before writing.

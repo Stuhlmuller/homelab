@@ -185,9 +185,18 @@ service, probes, and client identity. It no longer mounts the local source.
 Before applying this desired writer state, an authorized operator must verify
 current NAS free capacity, effective NFSv4.1 mount options, write durability,
 and latency. Require a fresh complete six-database backup and a successful
-isolated restore completed after that backup. Fence and stop PostgreSQL and all
-media clients. Load the complete stopped PostgreSQL 14 data directory onto
-`media-postgres-data-nfs41` using separately approved operator tooling. Preserve
+isolated restore of that exact backup. Prove PostgreSQL WAL recovery and
+exclusive writer fencing on isolated storage before touching the source.
+
+Stop the media clients first. Prevent GitOps and operator restarts on both
+sides of the transfer. After a clean PostgreSQL shutdown, verify the source
+reports `shut down` with `pg_controldata`. Stop on any checksum warning.
+Mount the original source read-only for the manual load. Transfer the full
+PostgreSQL 14 data directory into a new staging directory on the empty
+`media-postgres-data-nfs41` claim as UID and GID 65534. Compare file lists,
+checksums, permissions and the database system identifier. Flush the copy,
+then rename the verified directory to `pgdata` on that same filesystem.
+Stop on unexpected existing data, a mismatch or uncertain fencing. Preserve
 the local source and backup sets. Verify the copied directory with PostgreSQL
 14 control tools and the startup validation contract before allowing the
 StatefulSet to start. The normal PostgreSQL process handles WAL recovery after

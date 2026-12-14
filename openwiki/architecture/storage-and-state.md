@@ -329,7 +329,7 @@ the steady-state container is unprivileged and exposes readiness from the live
 value.
 
 `media-postgres` keeps its local `acer` volume as the stopped source until the
-operator completes a separately approved QNAP NFSv4.1 data load. The desired writer
+operator completes the offline QNAP NFSv4.1 data load. The desired writer
 and manual recovery target is the retained [`media-postgres-data-nfs41` claim](../../clusters/homelab/apps/media-postgres/qnap-writer-nfs41-storage.yaml).
 The startup guard checks the effective QNAP export mount, remote locking,
 existing PostgreSQL 14 files, and control data before starting the server.
@@ -381,7 +381,7 @@ or CI step copies or initializes data. Before applying the target state, an
 authorized operator must verify NAS capacity, effective mount settings,
 durability and latency, then complete a fresh backup and isolated restore.
 Fence and stop the database and every client before loading the full PostgreSQL
-14 data directory with separately approved operator tooling. Verify the
+14 data directory using the [offline transfer procedure](../../docs/storage-nfs.md). Verify the
 directory and rollback before allowing the StatefulSet to start. The local
 volume remains unchanged through acceptance, then is retained as rollback
 data without a permanent node pin. Never roll back to a stale local copy after
