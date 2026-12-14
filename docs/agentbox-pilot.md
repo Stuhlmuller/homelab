@@ -77,6 +77,20 @@ kubectl apply --server-side -f "$pilot/box.yaml"
    connection to the local proxy alone cannot prove upstream reachability.
    Fail closed on missing evidence. Repeat after every replacement.
 
+The Cilium policy keeps namespace-wide ingress and egress denied. Only the
+`agentbox-runtime` service account receives DNS and public IPv4 TCP 443. The
+runtime needs changing public destinations for native account login, provider
+APIs, connectors and HTTPS Git; this is general public HTTPS, not an FQDN
+allowlist. Private and reserved IPv4 ranges remain blocked. IPv6, SSH Git and
+private connectors need separate review.
+
+Cilium Pod egress policy does not restrict containerd image pulls, which occur
+over the node network before the Pod endpoint exists. The pilot uses a
+project-scoped Harbor pull credential, and its separate admission policy
+requires the exact digest-pinned Harbor image; it currently denies direct
+registry references. Keep that admission policy enabled. This is not evidence
+of node-level network restriction.
+
 ```sh
 ns=agentbox-pilot-a
 pod=abx-acer-653a2b45-0
@@ -211,16 +225,16 @@ internet, SSH Git and private connectors need a separately reviewed exception.
 There is no Ingress, external Service or dashboard. Native interaction uses
 the user's authenticated Kubernetes exec/port-forward path.
 
-**Network isolation is not accepted yet.** The repository's staged Cilium
-configuration has `policyEnforcementMode: never`; declaring these policies
-does not enforce them. Before issuing developer access, complete the existing
+**The wider developer network is not accepted for fleet access.** The
+operator-only AgentBox pilot has a separate acer Cilium overlay, but the
+coexistence migration values keep enforcement disabled and do not protect the
+other nodes. Before expanding beyond the pilot, complete the existing
 [network-policy qualification](runtime-isolation.md#staged-networkpolicy-enforcement)
-for the actual data plane
-and test denial of other developer Pods, cluster/private addresses and metadata
-addresses while DNS, required public HTTPS and port-forward still work. Include
-the node/host traffic behavior and externally routed homelab addresses in that
-review; standard NetworkPolicy alone is not a host firewall or a universal
-destination-identity boundary.
+for the actual data plane and test denial of other developer Pods,
+cluster/private addresses and metadata addresses while DNS, required public
+HTTPS and port-forward still work. Include node/host traffic and externally
+routed homelab addresses; standard NetworkPolicy alone is not a host firewall
+or a universal destination-identity boundary.
 
 ## Private image and credentials
 
