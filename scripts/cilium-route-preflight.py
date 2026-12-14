@@ -86,14 +86,54 @@ def pilot_routes(pool, nodes, cilium_nodes, snapshots):
     return routes
 
 
-def inspect_pilot(pool):
-    """Local read-only diagnostics. Never invoked by the initial protected preflight."""
+def reviewed_sources(root):
+    stack = root / "IaC/homelab/us-west-2/apps/platform-cilium"
+    subprocess.run(["terragrunt", "--log-disable", "--working-dir", str(stack), "stack", "generate"],
+                   capture_output=True, check=True, timeout=60)
+    rendered = subprocess.check_output([
+        "terragrunt", "--log-disable", "--working-dir", str(stack / "argocd"),
+        "render", "--json", "--write=false", "--no-color",
+    ], timeout=60)
+    return json.loads(rendered)["inputs"]["manifest"]["spec"]["sources"]
+
+
+def check_pilot_config(app, config, revision, declared):
+    sources = app["spec"]["sources"]
+    chart, values = sources
+    expected = [f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
+                for name in ("migration", "homelab", "agentbox")]
+    status = app["status"]
+    if (sources != declared or app.get("operation") or app["spec"]["syncPolicy"]["automated"]["enabled"] is not False
+            or status["health"]["status"] != "Healthy" or status["sync"]["status"] != "Synced"
+            or status["operationState"]["phase"] != "Succeeded"
+            or chart["repoURL"] != "https://helm.cilium.io" or chart["chart"] != "cilium"
+            or chart["helm"] != {"releaseName": "cilium", "valueFiles": expected}
+            or values["repoURL"] != "https://github.com/Stuhlmuller/homelab.git"
+            or values["ref"] != "values" or values["targetRevision"] != "main"
+            or status["sync"]["revisions"] != [chart["targetRevision"], revision]):
+        raise ValueError("Expected the reviewed manual pilot Application on current main")
+    required = {"routing-mode": "native", "cni-chaining-mode": "generic-veth",
+                "custom-cni-conf": "true", "enable-policy": "always",
+                "cluster-pool-ipv4-cidr": "10.245.0.0/16", "cluster-pool-ipv4-mask-size": "24",
+                "tunnel-port": "8473"}
+    if not required.items() <= config["data"].items():
+        raise ValueError("Unexpected live Cilium pilot configuration")
+
+
+def inspect_pilot(pool, protected_reader=None):
+    """Read-only diagnostic with an optional protected runner transport."""
     def get(*args):
         return json.loads(subprocess.check_output(
             ["kubectl", "--request-timeout=15s", "get", *args, "-o", "json"], timeout=20))
 
     root = Path(__file__).resolve().parents[1]
     hosts = json.loads((root / "scripts/config/platform-maintenance.json").read_text())["expectedStart"]["nodes"]
+    transport = []
+    if protected_reader:
+        revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True, timeout=10).strip()
+        check_pilot_config(get("application.argoproj.io", "platform-cilium", "-n", "argocd"),
+                           get("configmap", "cilium-config", "-n", "kube-system"), revision, reviewed_sources(root))
+        transport = ["--talosconfig", str(protected_reader), "--endpoints", hosts["acer"]["address"]]
     nodes = get("nodes")["items"]
     if (len(nodes) != len(hosts) or {n["metadata"]["name"] for n in nodes} != set(hosts)
             or any("io.cilium.migration/cilium-default" in n["metadata"]["labels"] for n in nodes)
@@ -114,7 +154,8 @@ def inspect_pilot(pool):
         address = hosts[name]["address"]
         if [a["address"] for a in node["status"]["addresses"] if a["type"] == "InternalIP"] != [address]:
             raise ValueError("Node address differs from the reviewed inventory")
-        stream = subprocess.check_output(["talosctl", "--nodes", address, "get", "routes", "-o", "json"], timeout=20)
+        stream = subprocess.check_output(["talosctl", *transport, "--nodes", address, "get", "routes", "-o", "json"],
+                                         timeout=20)
         snapshots[name] = json.loads(subprocess.check_output(["jq", "-s", "."], input=stream, timeout=10))
     routes = pilot_routes(pool, nodes, get("ciliumnodes")["items"], snapshots)
     conflicts = check(pool, nodes, get("servicecidrs")["items"], routes)
@@ -127,6 +168,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pool", required=True, type=ipaddress.ip_network)
     parser.add_argument("--inspect-acer-pilot", action="store_true")
+    parser.add_argument("--protected-reader", type=Path, help="verified temporary Talos reader for the pilot job")
     parser.add_argument("--nodes", type=Path)
     parser.add_argument("--service-cidrs", type=Path)
     parser.add_argument("--node-routes", action="append", metavar="NODE=FILE",
@@ -136,11 +178,11 @@ def main():
         if args.nodes or args.service_cidrs or args.node_routes:
             parser.error("Live pilot inspection cannot use snapshot inputs")
         try:
-            inspect_pilot(args.pool)
+            inspect_pilot(args.pool, args.protected_reader)
         except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
             raise SystemExit(f"Pilot route inspection failed: {error}") from None
         return
-    if not (args.nodes and args.service_cidrs and args.node_routes):
+    if args.protected_reader or not (args.nodes and args.service_cidrs and args.node_routes):
         parser.error("Initial preflight requires nodes, Service CIDRs and per-node route snapshots")
     try:
         routes = {}

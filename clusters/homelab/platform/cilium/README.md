@@ -74,14 +74,11 @@ load before advancing node cutover.
 
 ## Protected route preflight
 
-This receipt qualifies the first Cilium sync while the DaemonSet is absent.
-Once the acer pilot is running, the protected check stops at
-`cilium-daemonset-check` with `daemonset-present`. The four-node overlay
-requires separate route evidence that accounts for the pilot's existing routes.
-Keep the overlay on hold until that gate passes.
-
-Request the live check on a reviewed Cilium PR by including
-`[cilium-preflight]` in the squash commit title or body. The
+For initial installation include `[cilium-preflight]` in the reviewed
+squash commit title or body. That check requires no agent. For the installed
+acer pilot include both `[cilium-preflight]` and `[acer-pilot]` in the
+squash commit title. The pilot check compares live chart and values sources
+against the generated Application and verifies the pilot's sole local route. The
 [migration workflow](../../../../.github/workflows/cilium-migration-check.yml)
 runs the protected job on the path-filtered push to `main`. Pull requests
 run the disposable trials. After merge, while Deployment Checks run, use

@@ -712,7 +712,10 @@ unlisted identity. The [cutover runbook](../../clusters/homelab/platform/cilium/
 covers live route, capacity and secondary network checks.
 The [local pilot route check](../../docs/repo-rules.md#cilium-route-preflight)
 accounts for the single kernel route owned by the acer pilot. The protected
-initial check still rejects an installed agent. Keep overlay sync on hold.
+initial check still rejects an installed agent. An explicit pilot marker
+selects a separate read-only check requiring an enforcing, manual-sync
+pilot at the reviewed revision. Verify its own private receipt and reader
+cleanup. Keep overlay sync on hold pending the remaining network checks.
 
 The read-only [NetworkPolicy inventory](../../scripts/network-policy-inventory.py)
 compares normalized ingress and egress rules with rendered source and hashes
