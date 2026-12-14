@@ -25,11 +25,11 @@ spec:
             app.kubernetes.io/name: harbor-postgres-backup
             app.kubernetes.io/part-of: harbor
         spec:
-          nodeSelector:
-            homelab.stuhlmuller.dev/batch-memory: 6gi-plus
           serviceAccountName: harbor
           automountServiceAccountToken: false
           restartPolicy: Never
+          nodeSelector:
+            homelab.stuhlmuller.dev/batch-memory: 6gi-plus
           securityContext:
             runAsUser: 65534
             runAsGroup: 65534

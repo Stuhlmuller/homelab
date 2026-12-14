@@ -117,6 +117,18 @@ class HarborRenderPrerequisites(unittest.TestCase):
                 cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]["affinity"] = {}
                 self.assertTrue(any("cross-namespace hostname anti-affinity" in error
                                     for error in CHECK.batch_placement_errors([cronjob])))
+            with self.subTest(job=name, guard="extra anti-affinity term"):
+                cronjob = exclusive_batch_cronjob(name)
+                terms = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]["affinity"][
+                    "podAntiAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"]
+                terms.append({"topologyKey": "topology.kubernetes.io/zone", "labelSelector": {"matchLabels": {}}})
+                self.assertTrue(any("cross-namespace hostname anti-affinity" in error
+                                    for error in CHECK.batch_placement_errors([cronjob])))
+            with self.subTest(job=name, guard="additional affinity"):
+                cronjob = exclusive_batch_cronjob(name)
+                cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]["affinity"]["nodeAffinity"] = {}
+                self.assertTrue(any("cross-namespace hostname anti-affinity" in error
+                                    for error in CHECK.batch_placement_errors([cronjob])))
 
     def test_recurring_backup_and_scan_must_each_be_rendered_once(self):
         backup = exclusive_batch_cronjob("harbor-postgres-backup")

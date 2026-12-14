@@ -197,6 +197,9 @@ def batch_placement_errors(resources):
         "namespaceSelector": {},
         "labelSelector": {"matchLabels": {EXCLUSIVE_BATCH_LABEL: "exclusive"}},
     }
+    expected_affinity = {"podAntiAffinity": {
+        "requiredDuringSchedulingIgnoredDuringExecution": [expected_rule],
+    }}
     errors = []
     for name in sorted(HARBOR_BATCH_CRONJOBS):
         key = ("CronJob", NAMESPACE, name)
@@ -213,10 +216,7 @@ def batch_placement_errors(resources):
         template = cronjob.get("spec", {}).get("jobTemplate", {}).get("spec", {}).get("template", {})
         if template.get("metadata", {}).get("labels", {}).get(EXCLUSIVE_BATCH_LABEL) != "exclusive":
             errors.append(f"{label(key)} Pod template must carry the shared exclusive batch label")
-        rules = pod.get("affinity", {}).get("podAntiAffinity", {}).get(
-            "requiredDuringSchedulingIgnoredDuringExecution", []
-        )
-        if expected_rule not in rules:
+        if pod.get("affinity") != expected_affinity:
             errors.append(f"{label(key)} must use the shared cross-namespace hostname anti-affinity")
     return errors
 
