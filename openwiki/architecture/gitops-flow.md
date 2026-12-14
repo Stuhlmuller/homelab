@@ -132,8 +132,11 @@ Explicit `image_update` enrollment instead keeps an operator-selected mutable ta
 in Git and lets native ImageUpdater own only runtime image overrides. Exact
 package/file Renovate exceptions and Harbor provenance checks enforce that
 boundary. The shared Application module preserves enrolled runtime overrides
-with provider computed fields. Source edits use the paused `image_update_handoff` procedure without
-copying a hash into code; see the [operator guide](../../docs/argocd-image-updater.md).
+with provider computed fields. For a Helm-first Application with a root values
+reference and a companion app source, Image Updater owns the first Helm source's
+parameter collection for explicitly referenced values files. Source edits use
+the paused `image_update_handoff` procedure. See the
+[operator guide](../../docs/argocd-image-updater.md).
 For private Harbor proxy images, its optional reader flag is restricted to
 valid OCI paths in the `proxy-ghcr`, `proxy-quay`, or `proxy-dockerhub` project.
 It derives the matching local Secret name in the controller's `argocd`

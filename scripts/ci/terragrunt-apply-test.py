@@ -760,7 +760,12 @@ class TerragruntApplyTest(unittest.TestCase):
                                      "kustomize": {"name": None}}}
         if proxy_project:
             image["imageName"] = f"harbor.stinkyboi.com/{proxy_project}/org/image:mutable"
-            image["commonUpdateSettings"] = {"pullSecret": cls.proxy_reader_reference(proxy_project)}
+            image["commonUpdateSettings"] = {"updateStrategy": "digest",
+                                             "pullSecret": cls.proxy_reader_reference(proxy_project)}
+            if proxy_project == "homelab":
+                image["imageName"] = "harbor.stinkyboi.com/homelab/homelab-harbor-core:stable"
+                image["imagesVerification"] = {
+                    "enabled": True, "cosignKey": {"secretName": "harbor-image-verifier", "key": "cosign.pub"}}
         updater = {"apiVersion": "argocd-image-updater.argoproj.io/v1alpha1",
                    "kind": "ImageUpdater", "metadata": app["metadata"], "spec": {
                        "writeBackConfig": {"method": "argocd"},
@@ -847,6 +852,37 @@ class TerragruntApplyTest(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertNotIn("apps.apply", events)
 
+    def test_signed_reader_registration_transitions(self):
+        for action in ("create", "delete"):
+            changes = self.registration_transition(action, proxy_project="homelab")
+            transition = changes[1]["change"]
+            if action == "create":
+                transition["before"] = None
+            else:
+                observed = transition["before"]["object"]["spec"]["applicationRefs"][0]["images"][0]
+                observed["commonUpdateSettings"]["forceUpdate"] = False
+            REGISTRATION_PLAN_CHECK.validate({"resource_changes": changes}, existing_only=True)
+            for side in (["manifest"] if action == "create" else ["manifest", "object"]):
+                for label, mutate in {
+                    "unsigned": lambda i: i.pop("imagesVerification"),
+                    "wrong channel": lambda i: i.update(imageName=i["imageName"].replace(":stable", ":latest")),
+                    "foreign project": lambda i: i.update(imageName=i["imageName"].replace("/homelab/", "/other/")),
+                    "no reader": lambda i: i.pop("commonUpdateSettings"),
+                    "wrong reader": lambda i: i["commonUpdateSettings"].update(
+                        pullSecret=self.proxy_reader_reference("proxy-ghcr")),
+                    "missing strategy": lambda i: i["commonUpdateSettings"].pop("updateStrategy"),
+                    "forced": lambda i: i["commonUpdateSettings"].update(forceUpdate=True),
+                    "disabled": lambda i: i["imagesVerification"].update(enabled=False),
+                    "wrong key": lambda i: i["imagesVerification"]["cosignKey"].update(key="other"),
+                    "wrong verifier": lambda i: i["imagesVerification"]["cosignKey"].update(secretName="other"),
+                }.items():
+                    with self.subTest(action=action, side=side, label=label):
+                        invalid = copy.deepcopy(changes)
+                        state = invalid[1]["change"]["after" if action == "create" else "before"]
+                        mutate(state[side]["spec"]["applicationRefs"][0]["images"][0])
+                        with self.assertRaises(ValueError):
+                            REGISTRATION_PLAN_CHECK.validate({"resource_changes": invalid}, existing_only=True)
+
     def test_proxy_reader_registration_rejects_unmatched_settings(self):
         for project in ("proxy-dockerhub", "proxy-ghcr", "proxy-quay"):
             other_project = next(item for item in ("proxy-dockerhub", "proxy-ghcr", "proxy-quay") if item != project)
@@ -872,6 +908,9 @@ class TerragruntApplyTest(unittest.TestCase):
                     pullSecret=self.proxy_reader_reference(project).replace("pullsecret:", "secret:")),
                 "trailing path": lambda image: image["commonUpdateSettings"].update(
                     pullSecret=self.proxy_reader_reference(project) + "/other"),
+                "implicit strategy": lambda image: image["commonUpdateSettings"].pop("updateStrategy"),
+                "wrong strategy": lambda image: image["commonUpdateSettings"].update(updateStrategy="semver"),
+                "verification on proxy": lambda image: image.update(imagesVerification={"enabled": False}),
                 "extra per-image setting": lambda image: image["commonUpdateSettings"].update(ignoreTags=[]),
             }
             for action in ("create", "delete"):

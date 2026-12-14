@@ -481,6 +481,52 @@ class HarborRenderPrerequisites(unittest.TestCase):
                 finally:
                     mapping.update(candidate)
 
+    def test_staged_core_harbor_service_account_is_tokenless_and_pull_only(self):
+        source = Path(__file__).resolve().parents[2] / "clusters/homelab/apps/harbor/core-pull.yaml"
+        account = json.loads(subprocess.check_output(["yq", "-o=json", ".", str(source)]))
+        self.assertEqual(CHECK.core_harbor_pull_errors([account]), [])
+        self.assertTrue(CHECK.core_harbor_pull_errors([]))
+        for changes in (
+            {"automountServiceAccountToken": True},
+            {"imagePullSecrets": [{"name": CHECK.ECR_PULL}]},
+            {"imagePullSecrets": [{"name": CHECK.HARBOR_PULL_SECRET}, {"name": CHECK.ECR_PULL}]},
+            {"secrets": [{"name": CHECK.HARBOR_PULL_SECRET}]},
+        ):
+            with self.subTest(changes=changes):
+                self.assertIn("with only the harbor-pull", CHECK.core_harbor_pull_errors([{**account, **changes}])[0])
+
+        account["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] = "-5"
+        self.assertIn("at sync wave -2", CHECK.core_harbor_pull_errors([account])[0])
+
+    def test_harbor_hosted_core_requires_its_service_account_before_startup(self):
+        account = resource("ServiceAccount", CHECK.CORE_ACCOUNT, wave=-2)
+        account.update(automountServiceAccountToken=False, imagePullSecrets=[{"name": CHECK.HARBOR_PULL_SECRET}])
+        pod = {
+            "serviceAccountName": CHECK.CORE_ACCOUNT,
+            "automountServiceAccountToken": False,
+            "containers": [{"name": "core", "image": f"{CHECK.CORE_REPOSITORY}:stable@sha256:{'a' * 64}"}],
+        }
+        core = workload(name="harbor-core", pod=pod)
+        self.assertEqual(CHECK.core_harbor_pull_errors([account, core]), [])
+        for changes in (
+            {"serviceAccountName": CHECK.ECR_ACCOUNT},
+            {"serviceAccountName": "harbor"},
+            {"serviceAccountName": None},
+            {"automountServiceAccountToken": True},
+            {"imagePullSecrets": [{"name": CHECK.HARBOR_PULL_SECRET}]},
+            {"imagePullSecrets": [{"name": CHECK.ECR_PULL}]},
+        ):
+            with self.subTest(changes=changes):
+                candidate = workload(name="harbor-core", pod={**pod, **changes})
+                errors = CHECK.core_harbor_pull_errors([account, candidate])
+                self.assertIn("its dedicated tokenless ServiceAccount", errors[0])
+        early_core = workload(name="harbor-core", wave=-2, pod=pod)
+        self.assertIn("must start after", CHECK.core_harbor_pull_errors([account, early_core])[0])
+
+        pod["serviceAccountName"] = CHECK.ECR_ACCOUNT
+        pod["containers"][0]["image"] = f"{CHECK.ECR_REGISTRY}/homelab-harbor-core@sha256:{'b' * 64}"
+        self.assertEqual(CHECK.core_harbor_pull_errors([account, workload(name="harbor-core", pod=pod)]), [])
+
     def test_enrolled_native_harbor_image_requires_harbor_pull(self):
         image = "harbor.stinkyboi.com/homelab/chainguard-python:latest"
         pod = {"containers": [{"name": "app", "image": image}]}

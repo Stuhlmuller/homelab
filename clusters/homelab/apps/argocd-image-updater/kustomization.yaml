@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - canary-enrollment.yaml
   - proxy-readers-externalsecrets.yaml
+  - homelab-reader.yaml
 replacements:
   - source:
       kind: ExternalSecret
