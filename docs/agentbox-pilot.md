@@ -1,5 +1,10 @@
 # AgentBox Kubernetes pilot
 
+For the separate provider-created Kata smoke test in namespace B, follow
+[Test the AgentBox Kubernetes provider](agentbox-provider-test.md). That
+profile remains disabled until its worker and network are qualified. It does
+not change the operator-managed OpenCode box below.
+
 ## Container-only pilot on acer
 
 The current pilot is one operator-managed AgentBox in `agentbox-pilot-a`.

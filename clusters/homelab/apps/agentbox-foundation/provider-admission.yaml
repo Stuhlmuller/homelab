@@ -1,0 +1,125 @@
+# Namespace B stays closed by default. This policy is owned by the existing
+# foundation; the separate Kata network manifests do not own its Namespace.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: agentbox-provider-workloads
+  annotations:
+    argocd.argoproj.io/sync-wave: "-9"
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods, pods/ephemeralcontainers]
+      - apiGroups: [apps]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [statefulsets]
+  variables:
+    - name: podSpec
+      expression: >-
+        object.kind == 'StatefulSet' ? object.spec.template.spec : object.spec
+    - name: podMeta
+      expression: >-
+        object.kind == 'StatefulSet' ? object.spec.template.metadata : object.metadata
+    - name: oldSpec
+      expression: >-
+        request.operation == 'UPDATE' ?
+        (object.kind == 'StatefulSet' ? oldObject.spec.template.spec : oldObject.spec) :
+        variables.podSpec
+    - name: allContainers
+      expression: >-
+        variables.podSpec.containers +
+        (has(variables.podSpec.initContainers) ? variables.podSpec.initContainers : [])
+  validations:
+    - expression: >-
+        request.namespace == 'agentbox-pilot-b' &&
+        has(namespaceObject.metadata.labels) &&
+        'agentbox.dev/provider-test' in namespaceObject.metadata.labels &&
+        namespaceObject.metadata.labels['agentbox.dev/provider-test'] == 'enabled'
+      message: Namespace B provider tests require explicit operator activation after qualification.
+    - expression: >-
+        has(variables.podSpec.runtimeClassName) &&
+        variables.podSpec.runtimeClassName == 'agentbox-kata'
+      message: Provider test workloads require the qualified agentbox-kata runtime.
+    - expression: >-
+        has(variables.podSpec.serviceAccountName) &&
+        variables.podSpec.serviceAccountName == 'agentbox-runtime' &&
+        has(variables.podSpec.automountServiceAccountToken) &&
+        variables.podSpec.automountServiceAccountToken == false
+      message: Use agentbox-runtime without a mounted Kubernetes token.
+    - expression: >-
+        has(variables.podMeta.labels) &&
+        variables.podMeta.labels['app.kubernetes.io/managed-by'] == 'agentbox-provider-k8s' &&
+        variables.podMeta.labels['agentbox.dev/instance'].matches(
+          '^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$')
+      message: Workloads must retain the Kubernetes provider instance labels.
+    - expression: >-
+        has(variables.podMeta.annotations) &&
+        variables.podMeta.annotations['v1.multus-cni.io/default-network'] == 'agentbox-kata-primary' &&
+        !('k8s.v1.cni.cncf.io/networks' in variables.podMeta.annotations) &&
+        !('istio.io/dataplane-mode' in namespaceObject.metadata.labels) &&
+        !('istio-injection' in namespaceObject.metadata.labels) &&
+        !('istio.io/rev' in namespaceObject.metadata.labels) &&
+        !('istio.io/dataplane-mode' in variables.podMeta.labels) &&
+        !('istio.io/rev' in variables.podMeta.labels) &&
+        !('sidecar.istio.io/inject' in variables.podMeta.labels) &&
+        !('sidecar.istio.io/inject' in variables.podMeta.annotations) &&
+        !('sidecar.istio.io/status' in variables.podMeta.annotations) &&
+        !('ambient.istio.io/redirection' in variables.podMeta.annotations)
+      message: Use only the qualified Kata primary network without secondary interfaces or Istio enrollment.
+    - expression: >-
+        size(variables.podSpec.containers) == 1 &&
+        variables.podSpec.containers[0].name == 'agent' &&
+        has(variables.podSpec.initContainers) &&
+        size(variables.podSpec.initContainers) == 1 &&
+        variables.podSpec.initContainers[0].name == 'initialize-data' &&
+        (!has(variables.podSpec.ephemeralContainers) || size(variables.podSpec.ephemeralContainers) == 0) &&
+        variables.allContainers.all(c,
+          c.image == 'harbor.stinkyboi.com/agentbox/agentbox-runtime:homelab-33f385179bae899e8cdbe945a984e73d1b48a864@sha256:58c1fe4e246c82b7c2f1a3b157cc21e033a22e775dcab00ed9125d3621fbc49e') &&
+        has(variables.podSpec.imagePullSecrets) &&
+        size(variables.podSpec.imagePullSecrets) == 1 &&
+        variables.podSpec.imagePullSecrets[0].name == 'harbor-pull'
+      message: Use the published provider runtime and the dedicated AgentBox pull credential.
+    - expression: >-
+        !has(variables.podSpec.nodeName) || variables.podSpec.nodeName == '' ||
+        (request.operation == 'UPDATE' && object.kind == 'Pod' &&
+         has(variables.oldSpec.nodeName) &&
+         variables.podSpec.nodeName == variables.oldSpec.nodeName)
+      message: Use RuntimeClass scheduling; direct node assignment is forbidden.
+    - expression: >-
+        !has(variables.podSpec.schedulerName) ||
+        variables.podSpec.schedulerName == 'default-scheduler'
+      message: Provider test workloads must use the default scheduler.
+    - expression: >-
+        !has(variables.podSpec.priorityClassName) ||
+        variables.podSpec.priorityClassName == ''
+      message: Provider test workloads must not select a priority class.
+    - expression: >-
+        !has(variables.podSpec.priority) || variables.podSpec.priority == 0
+      message: Provider test workloads must use numeric priority zero.
+    - expression: >-
+        has(variables.podSpec.volumes) &&
+        size(variables.podSpec.volumes) == 1 &&
+        variables.podSpec.volumes[0].name == 'box-data' &&
+        variables.podSpec.volumes.all(v, has(v.persistentVolumeClaim))
+      message: Provider test workloads may mount only their namespaced workspace PVC.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: agentbox-provider-workloads
+  annotations:
+    argocd.argoproj.io/sync-wave: "-8"
+spec:
+  policyName: agentbox-provider-workloads
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: [agentbox-pilot-b]

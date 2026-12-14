@@ -2701,6 +2701,13 @@ private traffic. The proxy must reject non-chat requests.
 
 ### AgentBox Kata pilot
 
+The [provider smoke test](../../docs/agentbox-provider-test.md) uses namespace B
+and the real provider CLI. Its foundation admission remains closed until the
+operator enables the namespace through reviewed source. The foundation suite
+also renders the separate Kata network and verifies its scope, owner policy
+and DNS/public-HTTPS limits. Source/API fixtures do not qualify a Talos worker,
+install Cilium on it, or activate the test.
+
 The [Kata runbook](../../docs/agentbox-kata.md) separates dormant declarations
 from node preparation and live acceptance. The
 [read-only checker](../../scripts/agentbox-kata-check.py) refuses the unselected

@@ -1,0 +1,50 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: agentbox-kata-network-owner
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  matchConditions:
+    - name: network-selection-present
+      expression: >-
+        has(object.metadata.annotations) &&
+        ['v1.multus-cni.io/default-network', 'k8s.v1.cni.cncf.io/networks'].exists(k,
+          k in object.metadata.annotations)
+  validations:
+    # Multus parses JSON references. Escaped annotation strings cannot be
+    # checked as literal names by CEL, so require unescaped network selections.
+    # Existing homelab selections use literal names. Audit live consumers
+    # before activating this operator-owned policy.
+    - expression: >-
+        ['v1.multus-cni.io/default-network', 'k8s.v1.cni.cncf.io/networks'].all(k,
+          !(k in object.metadata.annotations) ||
+          !object.metadata.annotations[k].contains('\\'))
+      message: Multus network selection annotations must use unescaped references.
+    - expression: >-
+        !['v1.multus-cni.io/default-network', 'k8s.v1.cni.cncf.io/networks'].exists(k,
+          k in object.metadata.annotations &&
+          object.metadata.annotations[k].contains('agentbox-kata-primary')) ||
+        (request.namespace == 'agentbox-pilot-b' &&
+         has(namespaceObject.metadata.labels) &&
+         namespaceObject.metadata.labels['agentbox.dev/provider-test'] == 'enabled' &&
+         !('istio.io/dataplane-mode' in namespaceObject.metadata.labels) &&
+         object.spec.serviceAccountName == 'agentbox-runtime' &&
+         object.spec.runtimeClassName == 'agentbox-kata' &&
+         object.spec.automountServiceAccountToken == false &&
+         object.metadata.annotations['v1.multus-cni.io/default-network'] == 'agentbox-kata-primary' &&
+         !('k8s.v1.cni.cncf.io/networks' in object.metadata.annotations))
+      message: Only the enabled AgentBox Kata test namespace may select this primary network.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: agentbox-kata-network-owner
+spec:
+  policyName: agentbox-kata-network-owner
+  validationActions: [Deny]

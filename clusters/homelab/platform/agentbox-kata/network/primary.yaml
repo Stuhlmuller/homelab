@@ -1,0 +1,18 @@
+apiVersion: k8s.cni.cncf.io/v1
+kind: NetworkAttachmentDefinition
+metadata:
+  name: agentbox-kata-primary
+  namespace: kube-system
+spec:
+  # Share Flannel's lease identity. This is a primary delegate, not another NIC.
+  # The provider namespace does not enroll in the operator pilot's Istio mesh.
+  config: |
+    {
+      "name": "cbr0",
+      "cniVersion": "1.0.0",
+      "plugins": [
+        {"type": "flannel", "delegate": {"hairpinMode": true, "isDefaultGateway": true}},
+        {"type": "portmap", "capabilities": {"portMappings": true}},
+        {"type": "cilium-cni", "chaining-mode": "generic-veth"}
+      ]
+    }
