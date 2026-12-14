@@ -607,6 +607,11 @@ names, digests, CVE IDs, or credentials in metrics. The Grafana rule alerts at
 critical severity after five minutes for a nonzero count; absent data and
 evaluation errors also alert. The collector attempts refreshes every five minutes
 with one active inventory.
+The artifact query sets `q=base=*` so Harbor includes untagged child manifests
+referenced by image indexes. Critical findings and unscanned counts cover only
+scannable platform image manifests. Index-level aggregate reports and
+attestations are excluded, preventing duplicate counts; missing, pending, or
+failed child reports remain visible as unscanned manifests.
 The 156-repository mirror inventory took 545 seconds under concurrent load;
 a 30-second read timeout accommodates scan-summary assembly. A live inventory
 failed after three successful reads on a transient connection error; ten later
