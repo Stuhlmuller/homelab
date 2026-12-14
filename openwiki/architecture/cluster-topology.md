@@ -182,6 +182,11 @@ so they cannot run on the same host at once. Only the backup selects
 `batch-memory=6gi-plus`; the verifier remains pinned to `zimaboard-1` with its
 existing seccomp profile. Both Pod templates carry the exclusive batch label.
 
+The [Deluge backup](../../clusters/homelab/apps/deluge/backup-cronjob.yaml)
+stays pinned to `zimaboard-0`. Its 800 MiB restore verifier selects
+`batch-memory=6gi-plus`. Both CronJobs join the exclusive group, so their Pods
+cannot share a host with each other or another exclusive batch workload.
+
 The [Descheduler release check](../../scripts/ci/descheduler-release-check.py)
 reserves the largest request and largest limit of mutually exclusive jobs
 on each eligible node. It checks the actual Pod and Job as well as the next

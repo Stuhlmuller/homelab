@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: media
 components:
   - ../../../../projects/deluge-metrics
+  - ../../components/exclusive-batch
 resources:
   - backup-cronjob.yaml
   - restore-verification.yaml

@@ -196,8 +196,47 @@ kubectl kustomize clusters/homelab/apps/deluge |
   yq ea -o=json -I=0 '[.]' - |
   jq -e '
     [.[] | select(.metadata.name == "deluge-config-restore-verification")] as $objects |
-    ($objects[] | select(.kind == "CronJob") | .spec.jobTemplate.spec.template.spec) as $pod |
+    [.[] | select(.kind == "CronJob" and .metadata.name == "deluge-config-backup")] as $backups |
+    [.[] | select(.kind == "CronJob" and .metadata.name == "deluge-config-restore-verification")] as $restore_jobs |
+    $backups[0].spec.jobTemplate.spec.template as $backup_template |
+    $backup_template.spec as $backup_pod |
+    $restore_jobs[0].spec.jobTemplate.spec.template as $restore_template |
+    $restore_template.spec as $pod |
     ($objects[] | select(.kind == "NetworkPolicy") | .spec) as $policy |
+    ($backups | length) == 1 and
+    ($restore_jobs | length) == 1 and
+    $backups[0].metadata.labels == {
+      "app.kubernetes.io/name": "deluge-config-backup",
+      "app.kubernetes.io/part-of": "homelab-media",
+      "homelab.stuhlmuller.dev/batch": "exclusive"
+    } and
+    $backup_template.metadata.labels == {
+      "app.kubernetes.io/name": "deluge-config-backup",
+      "app.kubernetes.io/part-of": "homelab-media",
+      "homelab.stuhlmuller.dev/batch": "exclusive"
+    } and
+    $backup_pod.nodeSelector == {"kubernetes.io/hostname": "zimaboard-0"} and
+    $restore_jobs[0].metadata.labels == {
+      "app.kubernetes.io/name": "deluge-config-restore-verification",
+      "app.kubernetes.io/part-of": "homelab-media",
+      "homelab.stuhlmuller.dev/batch": "exclusive"
+    } and
+    $restore_template.metadata.labels == {
+      "app.kubernetes.io/name": "deluge-config-restore-verification",
+      "app.kubernetes.io/part-of": "homelab-media",
+      "homelab.stuhlmuller.dev/batch": "exclusive"
+    } and
+    $pod.nodeSelector == {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"} and
+    $backup_pod.affinity == {
+      "podAntiAffinity": {
+        "requiredDuringSchedulingIgnoredDuringExecution": [{
+          "topologyKey": "kubernetes.io/hostname",
+          "namespaceSelector": {},
+          "labelSelector": {"matchLabels": {"homelab.stuhlmuller.dev/batch": "exclusive"}}
+        }]
+      }
+    } and
+    $pod.affinity == $backup_pod.affinity and
     $pod.automountServiceAccountToken == false and
     ($pod.hostNetwork // false) == false and
     ($pod.initContainers | map(.name)) == ["isolate-network", "restore-archive", "deluge"] and
