@@ -1369,10 +1369,11 @@ The native [Harbor policy](../../clusters/homelab/platform/image-policy/policy.y
 checks Pod create and update, including init and ephemeral containers.
 Keep the cluster-wide [warning binding](../../clusters/homelab/platform/image-policy/binding.yaml).
 The [enforcement binding](../../clusters/homelab/platform/image-policy/enforced-namespaces.yaml)
-adds Deny and Audit for `nofx`, `sure`, and `home-assistant` using immutable
-namespace names. Home Assistant is the only application in its namespace, and
-its app and init containers use Harbor images. The binding remains Pod-scoped;
-other resource kinds in the namespace are not subject to this image check.
+adds Deny and Audit for `home-assistant`, `immich`, `nofx`, and `sure` using
+immutable namespace names. Home Assistant is the only application in its
+namespace; its app and init containers use Harbor images. Immich's current and
+retained Pods and Jobs also use Harbor images. The binding remains Pod-scoped;
+other resource kinds in these namespaces are not subject to this image check.
 For Sure, compare the [published set](../../scripts/config/harbor-sure-images.json)
 with the server, worker, PostgreSQL, Redis and backup images, including retained
 revisions. The binding checks the registry in each Pod reference. Check node
