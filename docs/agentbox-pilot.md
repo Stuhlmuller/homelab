@@ -13,7 +13,8 @@ the [published build](../scripts/config/agentbox-acer.json), one CPU,
 directly with `agentbox-ctl daemon`. The provider's default bootstrap needs
 root and sudo. This operator pilot uses authenticated Kubernetes exec,
 a read-only root filesystem, no added capabilities and no service-account
-token. It has no developer credentials, external listener or relay.
+token. It has no developer credentials. Its sole browser route is the
+[password-protected OpenCode UI](#private-opencode-browser) on Tailscale.
 
 The initializer creates private workspace directories and maps the image's
 `vscode` account to UID and GID 10001. Only the initializer mounts the
@@ -170,6 +171,70 @@ claim reuse. Delete the pilot's `agentbox-inference` Cilium grant before
 withdrawing the proxy. Remove its Deployment before its policies and Service.
 Restore the previous network owner, attachment and gateway policy through
 reviewed changes. Retain the workspace and existing pilot isolation.
+
+### Private OpenCode browser
+
+Connect to Tailscale and open [OpenCode](https://agentbox.stinkyboi.com)
+with username `opencode`. Copy the password on an authorized Mac without
+printing it. Clear the clipboard after login.
+
+```sh
+kubectl -n agentbox-pilot-a exec abx-acer-653a2b45-0 -c agent -- cat /home/vscode/.config/opencode/web-password | pbcopy
+```
+
+This grants command execution as the pilot user. Code in the box can read
+that user's files, including both credentials. Keep the box operator-only.
+The [supervisor service](../clusters/homelab/apps/agentbox-foundation/acer/agentbox.yaml)
+runs OpenCode 1.19.6's bundled UI and API on port 8080. It exports the
+password only to the server process. It checks the private file before
+launch and expects an unauthenticated HTTP 401 for readiness.
+
+1. After the isolation and inference checks, verify that no other unit owns
+   port 8080 or `/workspace/agentbox.yaml`. On first install, create the
+   independent password in the private OpenCode home. Keep it on the claim.
+   The exclusive writes below refuse to replace existing files.
+
+```sh
+box_exec() {
+  kubectl -n agentbox-pilot-a exec -i abx-acer-653a2b45-0 -c agent -- "$@"
+}
+box_exec python3 - <<'PY'
+import os, pathlib, secrets
+os.umask(0o077)
+with pathlib.Path("/home/vscode/.config/opencode/web-password").open("x") as f:
+    f.write(secrets.token_urlsafe(36))
+PY
+box_exec sh -ec 'set -C; cat > /workspace/agentbox.yaml' < "$pilot/agentbox.yaml"
+box_exec agentbox-ctl validate /workspace/agentbox.yaml
+box_exec agentbox-ctl reload
+box_exec agentbox-ctl status
+```
+
+2. Require 401 for both `/` and `/global/health` on loopback without a
+   password, then 200 with valid credentials. Keep credentials out of URLs,
+   logs and command arguments. Check the namespace has strict mTLS and
+   the baseline allow-nothing policy. Apply only the [web exception](../clusters/homelab/apps/agentbox-foundation/acer/web.yaml)
+   after inspecting the server dry run.
+
+```sh
+kubectl apply --server-side --dry-run=server -f "$pilot/web.yaml"
+kubectl apply --server-side -f "$pilot/web.yaml"
+```
+
+3. Confirm the private DNS answer matches `traefik-private`. Test trusted
+   HTTPS, credential rejection, a browser prompt via the free model and
+   denied direct ingress from other Pods. The private router rejects foreign
+   origins. Cilium admits only the ambient tunnel from Flannel peers.
+   Istio restricts the inner connection to the Traefik service account
+   on 8080. Keep the supervisor port closed.
+
+For rollback or credential rotation, withdraw `web.yaml` first, then run
+`box_exec agentbox-ctl stop opencode-web`. Remove only this service from the
+workspace configuration and reload for permanent shutdown. Revert private
+DNS and the route through Git. To rotate, replace only the password file
+with a freshly generated mode-0600 file, start the unit, verify the old
+password fails and repeat acceptance before restoring access. Rotate after
+claim restore. Retain the claim and the separate inference configuration.
 
 ## Earlier developer pilot design
 

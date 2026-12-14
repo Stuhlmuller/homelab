@@ -10,13 +10,20 @@ AgentBox overlay last. The [operator runbook](../../../../docs/agentbox-pilot.md
 owns attachment, admission and verification. Keep the primary network
 and policy outside automatic sync.
 
-The manual operator applies [runtime policy](agentbox-isolation.yaml) as two
-policies: namespace-wide ingress/egress default deny, and DNS plus public IPv4
+The operator applies [two baseline Cilium policies](agentbox-isolation.yaml)
+for namespace-wide ingress/egress default deny and DNS plus public IPv4
 TCP 443 only for the `agentbox-runtime` service account. The public TLS grant
 supports native login, provider APIs, public connectors, HTTPS Git, and
 arbitrary public sites whose destinations change. It is not an FQDN allowlist;
 private, loopback, link-local, carrier-grade NAT, benchmark and reserved IPv4
 ranges remain excluded. IPv6, SSH Git and private connectors are not allowed.
+
+Strict mTLS and an Istio ALLOW without rules deny inbound connections by
+default. The separate [web grant](../../apps/agentbox-foundation/acer/web.yaml)
+is scoped to one box. Flannel peers lack Cilium identities. Cilium admits
+only TCP 15008 for the ambient tunnel from remote worker Pod ranges and
+local unmanaged peers. Istio checks the Traefik principal and port 8080.
+Remove this grant to close web access without changing egress.
 
 Pod policy does not control containerd image downloads, which use the node
 network before a Pod endpoint exists. The pilot uses a project-scoped Harbor

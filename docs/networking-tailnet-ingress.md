@@ -146,6 +146,8 @@ covers the apex, `*.stinkyboi.com` and `*.agents.oce.stinkyboi.com`.
 Certificate coverage and routing are separate declarations. AFFiNE, Langfuse,
 Multica and NOFX keep their own application authentication. Bazarr uses the
 private route as its network boundary, as does the [kagent UI](kagent.md). Prometheus has no ingress.
+The [AgentBox browser](agentbox-pilot.md#private-opencode-browser) additionally
+requires OpenCode authentication. Only the private HTTPS route reaches it.
 
 The shared Istio gateway and legacy application VirtualServices remain for
 their declared paths. Private Traefik routes directly to application Services

@@ -1,0 +1,18 @@
+# Operator-installed /workspace/agentbox.yaml on the existing acer claim.
+services:
+  opencode-web:
+    command: |
+      set -eu
+      file=/home/vscode/.config/opencode/web-password
+      test -f "$file" && test ! -L "$file" || exit 1
+      test "$(stat -c '%u:%a' "$file")" = "$(id -u):600"
+      OPENCODE_SERVER_PASSWORD="$(cat "$file")"
+      test "${#OPENCODE_SERVER_PASSWORD}" -ge 32
+      export OPENCODE_SERVER_PASSWORD
+      exec /home/vscode/.local/bin/opencode serve --pure --hostname 0.0.0.0 --port 8080
+    restart: always
+    ready_when:
+      http: http://127.0.0.1:8080/global/health
+      expect_status: 401
+      initial_delay_ms: 5000
+      timeout_ms: 60000

@@ -449,6 +449,11 @@ the supervisor, provisioner, Cilium agent and operator. Traffic tests still
 verify isolation separately. Track live acceptance in
 [#2451](https://github.com/Stuhlmuller/homelab/issues/2451).
 
+For the [OpenCode browser](../../docs/agentbox-pilot.md#private-opencode-browser),
+Cilium permits only the ambient tunnel into the pilot. Strict mTLS and
+[Istio authorization](../../clusters/homelab/apps/agentbox-foundation/acer/web.yaml)
+limit the destination to TCP 8080 from Traefik. OpenCode checks the password.
+
 The [inference endpoint](../../clusters/homelab/apps/agentbox-foundation/acer/inference.yaml)
 is a second AgentBox-specific Cilium endpoint on acer, in `ai`. Cilium
 groups the Flannel LiteLLM Pod with unmanaged workloads. Only the trusted

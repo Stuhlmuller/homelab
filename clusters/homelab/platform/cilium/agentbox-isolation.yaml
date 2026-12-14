@@ -66,6 +66,5 @@ metadata:
   name: agentbox-deny-inbound
   namespace: agentbox-pilot-a
 spec:
-  action: DENY
-  rules:
-    - {}
+  # No rules means allow nothing. Only a workload-specific ALLOW may add access.
+  action: ALLOW

@@ -54,6 +54,38 @@ class FoundationContract(unittest.TestCase):
                             "limit = 0", 'project = "agentbox-pilot"'):
             self.assertIn(declaration, stack)
 
+    def test_opencode_web_requires_authentication_and_traefik_mtls(self):
+        isolation = ROOT / "clusters/homelab/platform/cilium/agentbox-isolation.yaml"
+        baseline = {m["kind"]: m["spec"] for m in documents(isolation.read_text())}
+        self.assertEqual(baseline["PeerAuthentication"]["mtls"], {"mode": "STRICT"})
+        self.assertEqual(baseline["AuthorizationPolicy"], {"action": "ALLOW"})
+        pilot = FOUNDATION / "acer"
+        box = next(m for m in documents((pilot / "box.yaml").read_text()) if m["kind"] == "StatefulSet")
+        instance = {"agentbox.dev/instance": box["metadata"]["labels"]["agentbox.dev/instance"]}
+        web = documents((pilot / "web.yaml").read_text())
+        self.assertEqual([m["metadata"]["namespace"] for m in web], [PILOTS[0]] * 2)
+        specs = {m["kind"]: m["spec"] for m in web}
+        self.assertEqual(specs["AuthorizationPolicy"], {
+            "selector": {"matchLabels": instance}, "action": "ALLOW",
+            "rules": [{"from": [{"source": {"principals": ["cluster.local/ns/traefik/sa/traefik"]}}],
+                       "to": [{"operation": {"ports": ["8080"]}}]}],
+        })
+        tunnel = [{"ports": [{"port": "15008", "protocol": "TCP"}]}]
+        self.assertEqual(specs["CiliumNetworkPolicy"], {
+            "endpointSelector": {"matchLabels": {
+                **instance, "io.cilium.k8s.policy.serviceaccount": "agentbox-runtime"}},
+            "ingress": [
+                {"fromCIDR": ["10.244.2.0/24", "10.244.3.0/24", "10.244.4.0/24"], "toPorts": tunnel},
+                {"fromEntities": ["unmanaged"], "toPorts": tunnel},
+            ],
+        })
+        unit = documents((pilot / "agentbox.yaml").read_text())[0]["services"]["opencode-web"]
+        self.assertNotIn("expose", unit)
+        self.assertEqual(unit["ready_when"]["expect_status"], 401)
+        self.assertIn('test "${#OPENCODE_SERVER_PASSWORD}" -ge 32', unit["command"])
+        self.assertIn("export OPENCODE_SERVER_PASSWORD", unit["command"])
+        self.assertIn("opencode serve --pure --hostname 0.0.0.0 --port 8080", unit["command"])
+
     def test_inference_is_a_single_authenticated_chat_route(self):
         manifests = documents((FOUNDATION / "acer/inference.yaml").read_text())
         specs = {(m["metadata"]["namespace"], m["kind"]): m.get("spec", {}) for m in manifests}

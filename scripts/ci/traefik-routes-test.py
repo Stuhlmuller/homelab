@@ -14,6 +14,7 @@ APPS = {
 
     "adguard": "adguard-admin.automation:3000",
     "affine": "affine.affine:3010",
+    "agentbox": "abx-acer-653a2b45.agentbox-pilot-a:8080",
     "argocd": "argocd-server.argocd:80",
     "bazarr": "bazarr.media:6767",
     "cleanuparr": "cleanuparr.media:11011",
@@ -104,7 +105,10 @@ class RouteTests(unittest.TestCase):
                 self.assertEqual(router["tls"], {})
                 self.assertEqual(router["service"], app)
                 host = f"Host(`{app}.stinkyboi.com`)"
-                if app not in {"fleet", "immich", "cleanuparr", "sure"}:
+                if app == "agentbox":
+                    self.assertEqual(router["rule"], host + " && (!HeaderRegexp(`Origin`, `.+`) || "
+                                     "Header(`Origin`, `https://agentbox.stinkyboi.com`))")
+                elif app not in {"fleet", "immich", "cleanuparr", "sure"}:
                     self.assertEqual(router["rule"], host)
                 service, port = backend.split(":")
                 self.assertEqual(HTTP["services"][app]["loadBalancer"], {

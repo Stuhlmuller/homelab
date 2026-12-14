@@ -24,7 +24,7 @@ spec.loader.exec_module(check)
 class Readiness(unittest.TestCase):
     def test_fixed_inventory_covers_apps_and_only_intended_legacy_names(self):
         value = check.inventory()
-        apps = 'affine argocd bazarr cleanuparr maintainerr compass deluge dispatcharr fleet grafana harbor kagent kiali langfuse litellm multica n8n nofx openclaw policy-bot prowlarr radarr sonarr sure'.split()
+        apps = 'affine agentbox argocd bazarr cleanuparr maintainerr compass deluge dispatcharr fleet grafana harbor kagent kiali langfuse litellm multica n8n nofx openclaw policy-bot prowlarr radarr sonarr sure'.split()
         self.assertEqual(set(value['hostnames']), {f'{app}.stinkyboi.com' for app in apps} | {
             'stinkyboi.com', 'cordium.stinkyboi.com', '*.cordium.stinkyboi.com', 'console.stinkyboi.com',
             'octelium.stinkyboi.com', 'octelium-api.stinkyboi.com', 'portal.stinkyboi.com',
@@ -56,7 +56,7 @@ class Readiness(unittest.TestCase):
         public_retirement = check.retirement_names(value)
         self.assertEqual(len(public_retirement), 26)
         for host in ('uptime-kuma.stinkyboi.com', 'immich.stinkyboi.com', 'maintainerr.stinkyboi.com',
-                     'sure.stinkyboi.com', 'kagent.stinkyboi.com'):
+                     'sure.stinkyboi.com', 'kagent.stinkyboi.com', 'agentbox.stinkyboi.com'):
             self.assertNotIn(host, public_retirement)
             self.assertNotIn(host, value['retired_hostnames'])
         with tempfile.TemporaryDirectory() as directory:

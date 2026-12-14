@@ -626,6 +626,9 @@ gate remains disabled; these permissions are source intent, not live access.
 - The [AgentBox operator key](../../docs/agentbox-pilot.md#opencode-through-litellm)
   is a revocable LiteLLM virtual key for free chat. The client file lives
   in the pilot account's private home. Revoke the key before claim reuse.
+  The [browser password](../../docs/agentbox-pilot.md#private-opencode-browser)
+  lives in a separate private file. Workspace code has the same user identity.
+  Keep the box single-operator and rotate both credentials after restore.
 - LiteLLM's Bedrock IAM identity can invoke only the declared US profiles
   and Oregon's DeepSeek V3.2 foundation model.
   The operator Terragrunt unit writes its AWS credentials to
