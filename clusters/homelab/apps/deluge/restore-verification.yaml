@@ -49,6 +49,7 @@ spec:
             app.kubernetes.io/name: deluge-config-restore-verification
             app.kubernetes.io/part-of: homelab-media
         spec:
+          serviceAccountName: deluge-config-restore-verification
           automountServiceAccountToken: false
           nodeSelector:
             homelab.stuhlmuller.dev/batch-memory: 6gi-plus
@@ -177,6 +178,8 @@ kind: NetworkPolicy
 metadata:
   name: deluge-config-restore-verification
   namespace: media
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
 spec:
   podSelector:
     matchLabels:

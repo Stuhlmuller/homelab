@@ -296,6 +296,9 @@ gate remains disabled; these permissions are source intent, not live access.
 
 ## Identity Notes
 
+- Deluge uses separate tokenless ServiceAccounts without RBAC bindings for the
+  configuration backup, restore verification, and downloads directory setup.
+  [ServiceAccounts](../../clusters/homelab/apps/deluge/serviceaccounts.yaml).
 - Radarr and Sonarr each give their configuration backup and directory hook
   separate ServiceAccounts with token automount disabled and no RBAC bindings.
   [Storage and recovery details](../../docs/storage-nfs.md#radarr-and-sonarr-configuration-recovery).

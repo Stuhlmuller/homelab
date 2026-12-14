@@ -276,6 +276,12 @@ The media apps own bounded directory-setup Jobs that create the required
 existing data. QNAP squashes client UIDs to its guest identity; access is
 constrained by the NAS export allow-list and Kubernetes namespace.
 
+Deluge gives its backup and restore verification CronJobs and its downloads
+directory setup Job separate ServiceAccounts with token automount disabled
+and no RBAC bindings. Each has a Kubernetes NetworkPolicy with no Pod ingress
+or egress allowances. NFS mounts use the node network. Restore verification
+still uses loopback inside its Pod.
+
 ### Radarr and Sonarr configuration recovery
 
 Both applications mount the `active` directory of a QNAP PVC at `/config`.

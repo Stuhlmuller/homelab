@@ -142,8 +142,17 @@ class PeerTests(unittest.TestCase):
             with self.subTest(resources=changed):
                 self.assertTrue(policy_bot_identity_errors(changed))
 
-    def test_arr_storage_jobs_have_dedicated_tokenless_identities_and_policies(self):
-        for app, directory_job in (("radarr", "media-movies-directories"), ("sonarr", "media-tv-directories")):
+    def test_media_storage_jobs_have_dedicated_tokenless_identities_and_policies(self):
+        jobs_by_app = {
+            "radarr": (("CronJob", "radarr-config-backup"), ("Job", "media-movies-directories")),
+            "sonarr": (("CronJob", "sonarr-config-backup"), ("Job", "media-tv-directories")),
+            "deluge": (
+                ("CronJob", "deluge-config-backup"),
+                ("CronJob", "deluge-config-restore-verification"),
+                ("Job", "media-downloads-directories"),
+            ),
+        }
+        for app, jobs in jobs_by_app.items():
             with self.subTest(app=app):
                 rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / app)])
                 resources = json.loads(subprocess.check_output(
@@ -151,7 +160,7 @@ class PeerTests(unittest.TestCase):
                 by_type_name = {(item["kind"], item["metadata"]["name"]): item for item in resources}
                 api_groups = {item["apiVersion"].partition("/")[0] for item in resources}
                 self.assertNotIn("rbac.authorization.k8s.io", api_groups)
-                for kind, name in (("CronJob", f"{app}-config-backup"), ("Job", directory_job)):
+                for kind, name in jobs:
                     with self.subTest(kind=kind, name=name):
                         account = by_type_name["ServiceAccount", name]
                         workload = by_type_name[kind, name]
@@ -173,8 +182,10 @@ class PeerTests(unittest.TestCase):
                         self.assertEqual(template["spec"]["serviceAccountName"], name)
                         self.assertIs(template["spec"]["automountServiceAccountToken"], False)
                         self.assertFalse(template["spec"].get("imagePullSecrets"))
-                        selector = {"matchLabels": {"app.kubernetes.io/name": name,
-                                                    "app.kubernetes.io/part-of": "homelab-media"}}
+                        labels = {"app.kubernetes.io/name": name}
+                        if name != "deluge-config-restore-verification":
+                            labels["app.kubernetes.io/part-of"] = "homelab-media"
+                        selector = {"matchLabels": labels}
                         self.assertEqual(network["spec"], {
                             "podSelector": selector, "policyTypes": ["Ingress", "Egress"],
                         })
