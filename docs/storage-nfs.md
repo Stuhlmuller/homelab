@@ -246,6 +246,11 @@ on separate NFS claims in the `media` namespace.
 | Radarr | `radarr-config` | `radarr-config-qnap`, `active/` |
 | Sonarr | `sonarr-config` | `sonarr-config-qnap`, `active/` |
 
+The [Sonarr backup](../clusters/homelab/apps/sonarr/backup-cronjob.yaml) joins
+the cross-namespace exclusive batch group and selects nodes labeled
+`batch-memory=6gi-plus`. It reads the active QNAP config claim read-only and
+writes the separate archive claim. The Sonarr application keeps its placement.
+
 1. Select a completed UTC-named `.tar.gz` archive from `local-backups/`. For
    recovery after NAS loss, first retrieve an independently retained copy.
    Pair the archive with the relevant media PostgreSQL recovery point if the

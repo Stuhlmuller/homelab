@@ -177,6 +177,7 @@ class Activation(unittest.TestCase):
         for app, job, placement in (
             ("immich", "immich-postgres-backup", large),
             ("sure", "sure-postgres-backup", large),
+            ("sonarr", "sonarr-config-backup", large),
             ("renovate", "renovate", {"kubernetes.io/hostname": "acer"}),
         ):
             with self.subTest(app=app, job=job):
