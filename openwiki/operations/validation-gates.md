@@ -2037,7 +2037,9 @@ The static gate also renders the NOFX workload and runs
 against the effective working directory and most-specific mount, preserving
 the existing SQLite path and claim while requiring an absolute executable and
 read-only image root. A running health endpoint does not test these writes;
-live acceptance additionally requires a short simulated Backtest Lab run.
+it also rejects a default frontend identity, broad Istio ports, missing strict
+mTLS, or lost Uptime Kuma grants. A running health endpoint does not test these
+writes; live acceptance additionally requires a short simulated Backtest Lab run.
 
 Changes under `builds/nofx` also require `bash builds/nofx/test.sh` and
 `bash builds/nofx/build.sh` on a Linux Docker host. The tests exercise the actual
