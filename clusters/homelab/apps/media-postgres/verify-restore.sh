@@ -141,12 +141,7 @@ pgbench -h "$socket" -U media_apps -n -c 2 -T 30 -R 8 \
 transactions="$(awk '/^number of transactions actually processed: [0-9]+$/ { print $NF }' /work/pgbench.out)"
 test "$transactions" -gt 0
 grep -Eq '^latency average = [0-9.]+ ms$' /work/pgbench.out
-# pgbench logs elapsed microseconds in field 3.
-commit_max_ms="$(awk -v count="$transactions" '
-  NF != 7 || $3 !~ /^[0-9]+$/ { bad=1 }
-  $3 > max { max=$3 }
-  END { if (bad || NR != count) exit 1; printf "%.3f", max / 1000 }
-' /work/transactions.*)"
+awk -v count="$transactions" -f /scripts/transaction-times.awk /work/transactions.* >/work/timing
 
 stage=restart
 pg_ctl -D "$scratch/data" -w -t 45 -m immediate stop
@@ -162,7 +157,6 @@ stage=receipt
 {
   printf 'backup_id=%s\ncompleted_at=%s\n' "$backup_id" "$(date -u +%FT%TZ)"
   printf 'databases=6\nreplayed_transactions=%s\ncheckpoint_ms=%s\n' "$transactions" "$checkpoint_ms"
-  sed -n 's/^latency average = \([0-9.]*\) ms$/commit_average_ms=\1/p' /work/pgbench.out
-  printf 'commit_max_ms=%s\n' "$commit_max_ms"
+  cat /work/timing
 } >"$scratch/receipt"
 mv -T "$scratch/receipt" /target/.restore-verification

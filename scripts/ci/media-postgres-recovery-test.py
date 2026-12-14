@@ -128,6 +128,27 @@ class MediaRestoreTests(unittest.TestCase):
         self.assertFalse(any(volume.get('configMap', {}).get('name') == verifier_config['metadata']['name']
                              for volume in statefulset_volumes))
 
+    def test_scheduled_restore_separates_scheduling_lag_from_transaction_time(self):
+        config = next(item for item in self.app_resources if item['kind'] == 'ConfigMap'
+                      and item['metadata']['name'].startswith('media-postgres-restore-verification-'))
+        script = config['data']['transaction-times.awk']
+        self.assertIn('-f /scripts/transaction-times.awk', config['data']['verify-restore.sh'])
+        rows = '0 1 10000 0 1765000000 0 9000\n1 2 8000 0 1765000000 10 500\n'
+        cmd = ('awk', '-v', 'count=2', script)
+        result = run(*cmd, input=rows, check=True)
+        self.assertEqual(result.stdout.splitlines(), [
+            'scheduled_latency_average_ms=9.000', 'scheduled_latency_max_ms=10.000',
+            'schedule_lag_average_ms=4.750', 'schedule_lag_max_ms=9.000',
+            'transaction_average_ms=4.250', 'transaction_max_ms=7.500',
+        ])
+        for bad in ('', rows.splitlines()[0], rows + rows, rows.replace(' 9000', ''),
+                    rows.replace('9000', '10001'), rows.replace('9000', 'bad'),
+                    rows.replace('10000', 'skipped'), rows.replace('500\n', '-1\n')):
+            with self.subTest(bad=bad):
+                rejected = run(*cmd, input=bad)
+                self.assertNotEqual(rejected.returncode, 0)
+                self.assertEqual(rejected.stdout, '')
+
     def test_nfs41_mount_guard_requires_unique_effective_remote_locking_mount(self):
         function = self.verifier_script.split('# BEGIN NFSv4.1 mount contract\n', 1)[1]
         function = function.split('# END NFSv4.1 mount contract', 1)[0]

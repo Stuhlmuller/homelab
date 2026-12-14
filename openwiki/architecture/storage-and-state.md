@@ -337,7 +337,11 @@ fails closed. It tests bounded
 synchronous commits, verifies the committed rows after a PostgreSQL
 process crash and restart, and checks the restored heaps and indexes. The
 job publishes a private `.restore-verification` receipt on the rehearsal
-claim with the source backup ID, transaction count and timing. Verify the
+claim with the source backup ID, transaction count and timing. The
+[transaction report](../../clusters/homelab/apps/media-postgres/transaction-times.awk)
+separates the delay before each transaction starts from its execution time.
+A successful process restart alone cannot establish safe failover between
+nodes or acceptable storage latency. Verify the
 Job's `Complete` condition and read the receipt through the mounted QNAP
 export with authenticated `talosctl`. The disaster recovery overlay suspends
 the verifier alongside the backup CronJob. The verifier runs on
