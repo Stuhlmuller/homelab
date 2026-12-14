@@ -1061,7 +1061,11 @@ pulls its pinned Python digest through `proxy-dockerhub` with `IfNotPresent`.
 Its tokenless ServiceAccount uses the namespace-local Docker Hub proxy reader.
 
 The [Harbor Core Images workflow](../../.github/workflows/harbor-core-images.yml)
-checks every protected `main` push for unpublished inputs. It publishes one fixed
+checks every protected `main` push for unpublished inputs. Its
+[scope check](../../scripts/ci/harbor-core-scope.py) reports the failure category
+without response bodies and stops before publication if history is unavailable.
+See [publication recovery](../../docs/harbor-image-mirroring.md#private-harbor-core-publication).
+It publishes one fixed
 `homelab/homelab-harbor-core:homelab-<main-sha>` reference. It checks current
 main before checkout/build and again before credentials, rebuilds/tests/audits
 first, and uses `homelab-production` with the shared Harbor publication lock.
