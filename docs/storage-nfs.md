@@ -282,6 +282,12 @@ Both applications mount the `active` directory of a QNAP PVC at `/config`.
 The backup CronJobs write the contents of that directory to `local-backups/`
 on separate NFS claims in the `media` namespace.
 
+Radarr's backup CronJob and movie-directory sync hook each use a dedicated
+ServiceAccount with API token automount disabled and no RBAC bindings. They
+work through their mounted claims. Both have workload-scoped Kubernetes
+NetworkPolicies with no Pod ingress or egress allowances. The policies
+depend on the network plugin for enforcement.
+
 | App | Archive claim | Destination claim and directory |
 | --- | --- | --- |
 | Radarr | `radarr-config` | `radarr-config-qnap`, `active/` |
