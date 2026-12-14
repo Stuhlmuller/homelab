@@ -1,0 +1,36 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: harbor-core-immutable-image
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["deployments"]
+  matchConditions:
+    - name: core-deployment
+      expression: object.metadata.name == 'harbor-core'
+  validations:
+    - expression: >-
+        object.spec.template.spec.containers.exists(c,
+          c.name == 'core' &&
+          c.image.matches('@sha256:[0-9a-f]{64}$') &&
+          ((has(object.spec.template.spec.serviceAccountName) &&
+            object.spec.template.spec.serviceAccountName == 'harbor-core-bootstrap') ||
+           c.image.matches('^harbor[.]stinkyboi[.]com/homelab/homelab-harbor-core(:stable)?@sha256:[0-9a-f]{64}$')))
+      message: Harbor Core needs an immutable Harbor digest. Manual recovery requires the bootstrap identity and a digest.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: harbor-core-immutable-image
+spec:
+  policyName: harbor-core-immutable-image
+  validationActions: [Deny, Audit]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: harbor

@@ -164,15 +164,21 @@ Application reconciliation. On verification failure pause the enrollment,
 keep the last verified override and check the publisher and public key.
 Remove the reader only after all enrolled consumers have been retired.
 
-Harbor stages only the `core` alias with enrollment paused and Application
-auto-sync disabled. Hold the live Application before this stage reaches `main`.
-Before any workload sync, seed both live Helm parameters from a verified
-immutable Harbor Core receipt. Use `core.image.repository` for the repository
-and `core.image.tag=stable@sha256:<verified-digest>` for the image tag. Verify
-the rendered digest and the `harbor-core` pull identity before the manual sync.
-Keep the hold through the bootstrap rollout. Resume updates separately and
-verify a subsequent signed write-back before restoring automatic sync. See
-[First signed Core rollout](repo-rules.md#first-signed-core-rollout).
+Harbor uses signed updates and automatic sync for `core`. Its
+[Deployment admission rule](../clusters/homelab/platform/image-policy/harbor-core.yaml)
+rejects a bare channel if the runtime overrides disappear. Install and verify
+that rule first. For installation or recovery hold sync, pause the updater
+and follow the [first signed Core rollout](repo-rules.md#first-signed-core-rollout).
+
+Compare `ImageUpdater/harbor` status with the latest protected receipt in
+private. Require the observed generation to match, one matched Application,
+a Ready condition and a `recentUpdates` entry for `core` at the new digest.
+Check that `core.image.repository` still names the Core repository and
+`core.image.tag` contains `stable@sha256:<verified-digest>`. Require the live
+Core image ID to match and the next registration plan to show no changes.
+If verification fails, hold sync, pause the updater and recover the previous
+verified pair. Before restoring sync, check the rendered Core diff and confirm
+that the admission rule still rejects a bare tag.
 
 For a chart with one combined image field use `helm = { spec = "image" }`.
 For charts that omit the workload until a digest is available, set
@@ -187,12 +193,27 @@ and provenance policy still applies; this does not create a new mirror channel.
 
 The Application must have one Helm or Kustomize renderer at `spec.source` or
 `spec.sources[0]`. Additional sources may supply references. The shared module
-also accepts the Helm-first layout used by Harbor. Order the Helm chart, the
-root values reference restricted to `.argocd-values-ref-placeholder.yaml`, and
-the implicit app manifest source. The last two sources must use the same
-repository and revision. Enrollment covers only chart-listed values files
-under the companion app path. Image Updater v1.3.0 chooses the first supported
-renderer in source order, so this layout delegates `spec.sources[0].helm.parameters`.
+also accepts the Helm-first layout used by Harbor. Order the chart, the
+[values-only reference](https://argo-cd.readthedocs.io/en/stable/user-guide/multiple_sources/#helm-value-files-from-external-git-repository)
+and the companion manifest source. Set only `repoURL`, `targetRevision` and
+`ref` on the values source. The last two sources must use the same repository
+and revision. Enrollment covers only chart-listed values files under the
+companion path. Image Updater v1.3.0 selects the first supported renderer,
+so this layout delegates `spec.sources[0].helm.parameters`.
+
+The older filtered directory layout remains supported for the exact
+`.argocd-values-ref-placeholder.yaml` filter. Its clients disagree on whether
+to emit an empty `directory.jsonnet` object.
+[Kubernetes treats the sources list as a unit](https://kubernetes.io/docs/reference/using-api/server-side-apply/#custom-resources-and-server-side-apply).
+Even an empty object can then cause a conflict during an unrelated edit.
+Omitting the entire directory in a values-only reference avoids that ambiguity.
+
+If a registration apply conflicts, keep the sync hold and inspect the
+current source list privately. Compare the rendered parameters and values
+reference with the server dry run. Never force ownership to clear a conflict.
+Exercise the provider locally with
+`nix develop --command python3 -I scripts/ci/argocd-image-updater-provider-test.py`.
+After reconciliation confirm the same immutable pair and a no-change plan.
 
 Keep the Application's `helm.parameters` or `kustomize.images` collection
 **absent** from Git, including empty arrays. Put ordinary chart settings in

@@ -35,8 +35,11 @@ locals {
     try(local.render_source.path, null) == "." && try(local.render_source.ref, null) == null &&
     length(setsubtract(try(keys(local.values_source), []), ["repoURL", "targetRevision", "path", "ref", "directory"])) == 0 &&
     can(regex("^[a-zA-Z0-9_-]+$", local.values_source.ref)) &&
-    try(local.values_source.path, null) == "." &&
-    try(jsonencode(local.values_source.directory), "") == jsonencode({ include = ".argocd-values-ref-placeholder.yaml" }) &&
+    (
+      (!can(local.values_source.path) && !can(local.values_source.directory)) ||
+      (try(local.values_source.path, null) == "." &&
+      try(jsonencode(local.values_source.directory), "") == jsonencode({ include = ".argocd-values-ref-placeholder.yaml" }))
+    ) &&
     length(setsubtract(try(keys(local.companion_source), []), ["repoURL", "targetRevision", "path"])) == 0 &&
     can(regex("^clusters/homelab/apps/[a-z0-9][a-z0-9-]*$", local.companion_source.path)) &&
     try(length(local.values_source.repoURL) > 0 && local.values_source.repoURL == local.companion_source.repoURL, false) &&
@@ -48,6 +51,19 @@ locals {
       try(startswith(path, "${local.companion_source.path}/"), false)
     ])
   )
+
+  # Argo's typed client serializes the empty Jsonnet options on the values
+  # reference. Kubernetes compares sources atomically, even for metadata edits.
+  # Include the exact default without accepting arbitrary renderer options.
+  application_manifest = jsondecode(local.enrolled && local.helm_with_companion && can(local.values_source.directory) ? jsonencode(merge(var.manifest, {
+    spec = merge(var.manifest.spec, {
+      sources = [
+        local.render_source,
+        merge(local.values_source, { directory = merge(local.values_source.directory, { jsonnet = {} }) }),
+        local.companion_source,
+      ]
+    })
+  })) : jsonencode(var.manifest))
 
   valid_source_topology = (
     local.has_single_source != (length(local.sources) > 0) &&
@@ -180,7 +196,7 @@ resource "kubernetes_manifest" "image_updater" {
 
 # Retain the existing Application address across enrollment and handoff.
 resource "kubernetes_manifest" "this" {
-  manifest        = var.manifest
+  manifest        = local.application_manifest
   computed_fields = local.computed_field_defaults
 
   lifecycle {

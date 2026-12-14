@@ -43,6 +43,11 @@ def evaluate(scratch, values, expected_computed=None):
     shown = subprocess.run(["tofu", "show", "-json", "fixture.tfplan"], cwd=scratch,
                            text=True, capture_output=True, timeout=30, check=True)
     planned = json.loads(shown.stdout)["planned_values"]["outputs"]
+    expected_application = copy.deepcopy(values["manifest"])
+    sources = expected_application["spec"].get("sources", [])
+    if len(sources) == 3 and "directory" in sources[1]:
+        sources[1]["directory"]["jsonnet"] = {}
+    assert planned["application"]["value"] == expected_application
     source = values["manifest"]["spec"].get("source")
     prefix = "spec.source" if source else "spec.sources[0]"
     source = source or values["manifest"]["spec"]["sources"][0]
@@ -79,6 +84,7 @@ def hcl_cases(harbor_values=None, compass_values=None):
         scratch = Path(directory)
         precondition = re.search(r"(?ms)^    precondition \{.*?^    \}", source).group(0)
         output = 'output "manifest" {\n  value = local.image_updater_manifest\n' + precondition + '\n}\n' + 'output "computed_fields" { value = local.computed_field_defaults }\n'
+        output += 'output "application" { value = local.application_manifest }\n'
         (scratch / "main.tf").write_text('variable "manifest"' + (MODULE / "variables.tf").read_text().split('variable "manifest"', 1)[1] + "\n" + "\n".join(blocks) + "\n" + output)
         outputs = []
         if harbor_values is not None:
@@ -266,6 +272,8 @@ def hcl_cases(harbor_values=None, compass_values=None):
             ("companion repository mismatch", lambda src: src[2].update(repoURL="https://example.invalid/other")),
             ("companion revision mismatch", lambda src: src[2].update(targetRevision="other")),
             ("unrelated companion", lambda src: src[2].update(path="clusters/homelab/apps/other")),
+            ("missing values directory", lambda src: src[1].pop("directory")),
+            ("missing values path", lambda src: src[1].pop("path")),
             ("overbroad values directory", lambda src: src[1]["directory"].update(recurse=True)),
             ("non-placeholder glob", lambda src: src[1]["directory"].update(include="*.yaml")),
             ("unbound values reference", lambda src: src[1].update(ref="other")),
@@ -604,7 +612,7 @@ def harbor_core_case(scratch, inputs):
     source_path = "clusters/homelab/apps/harbor/values.yaml"
     source_values = json.loads(subprocess.check_output(["yq", "-o=json", ".core", str(ROOT / source_path)], text=True))
     enrollment = inputs["image_update"]
-    assert enrollment["paused"] is True
+    assert enrollment["paused"] is False
     assert enrollment["images"] == [{
         "alias": "core", "image_name": "harbor.stinkyboi.com/homelab/homelab-harbor-core:stable",
         "source_paths": [source_path], "helm": {"name": "core.image.repository", "tag": "core.image.tag"},
@@ -612,7 +620,10 @@ def harbor_core_case(scratch, inputs):
     assert source_values["image"]["repository"] + ":" + source_values["image"]["tag"] == enrollment["images"][0]["image_name"]
     assert source_values["serviceAccountName"] == "harbor-core"
     spec = inputs["manifest"]["spec"]
-    assert spec["syncPolicy"]["automated"]["enabled"] is False
+    assert spec["syncPolicy"]["automated"]["enabled"] is True
+    assert spec["sources"][1] == {
+        "repoURL": spec["sources"][2]["repoURL"], "targetRevision": "main", "ref": "values",
+    }
     assert "parameters" not in spec["sources"][0]["helm"]
     updater, error = evaluate(scratch, inputs, [
         "metadata.annotations", "metadata.labels", "spec.destination.name",

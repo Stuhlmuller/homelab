@@ -112,8 +112,12 @@ Only the protected publisher issues a signed Harbor release receipt. See the
 #### First signed Core rollout
 
 The Harbor operator performs this locally on first enrollment or after loss
-of the Application overrides. Keep receipts, rollback manifests and image
-digests private. The bare `stable` selector in Git cannot authorize a rollout.
+of the Application overrides. Before creating the Application, reconcile
+`platform-image-policy` and verify that `harbor-core-immutable-image`
+rejects the bare Core tag on a server dry run. This rule covers the Core
+Deployment in the Harbor namespace. During manual recovery use the
+`harbor-core-bootstrap` identity and a digest-qualified recovery image.
+Keep receipts, rollback manifests and image digests private. The bare `stable` selector in Git cannot authorize a rollout.
 
 1. Verify the Kubernetes context, reviewed revision, latest successful
    database backup and tested restore. Check registry health, maintenance

@@ -19,12 +19,8 @@ inputs = {
       },
       {
         repoURL        = local.shared.repo_url
-        path           = "."
         targetRevision = local.shared.target_revision
         ref            = "values"
-        directory = {
-          include = ".argocd-values-ref-placeholder.yaml"
-        }
       },
       {
         repoURL        = local.shared.repo_url
@@ -33,9 +29,6 @@ inputs = {
       }
     ]
     syncPolicy = {
-      automated = {
-        enabled = false
-      }
       retry = {
         limit = 5
         backoff = {
@@ -56,7 +49,7 @@ inputs = {
     ]
   }
   image_update = {
-    paused = true
+    paused = false
     images = [{
       alias        = "core"
       image_name   = "harbor.stinkyboi.com/homelab/homelab-harbor-core:stable"

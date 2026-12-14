@@ -8,7 +8,7 @@ resources:
 - backup-cronjob.yaml
 - backup-job.yaml
 - networkpolicy.yaml
-- reconcile-job.yaml
+# Restore reconcile-job.yaml when the Cleanuparr HTTP endpoint is running again.
 components:
 - ../../components/exclusive-batch
 configMapGenerator:

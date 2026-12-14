@@ -100,8 +100,9 @@ def owned_source_paths(spec):
     values, companion = sources[1:]
     companion_path = companion.get("path") or ""
     if (set(values) - {"repoURL", "targetRevision", "path", "ref", "directory"} or
-        not re.fullmatch(r"[A-Za-z0-9_-]+", values.get("ref") or "") or values.get("path") != "." or
-        values.get("directory") != {"include": ".argocd-values-ref-placeholder.yaml"} or
+        not re.fullmatch(r"[A-Za-z0-9_-]+", values.get("ref") or "") or
+        (("path" in values or "directory" in values) and
+         (values.get("path") != "." or values.get("directory") != {"include": ".argocd-values-ref-placeholder.yaml"})) or
         set(companion) - {"repoURL", "targetRevision", "path"} or
         not re.fullmatch(r"clusters/homelab/apps/[a-z0-9][a-z0-9-]*", companion_path) or
         not local_repo(values) or values.get("repoURL") != companion.get("repoURL") or

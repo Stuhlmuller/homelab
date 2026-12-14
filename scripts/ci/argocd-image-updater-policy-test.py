@@ -59,6 +59,10 @@ def main():
             companion,
         ]
         assert validate([chart]) == allowed
+        values_only = copy.deepcopy(chart)
+        ref = values_only["manifest"]["spec"]["sources"][1]
+        del ref["path"], ref["directory"]
+        assert validate([values_only]) == allowed
         chart_handoff = copy.deepcopy(chart)
         chart_handoff["image_update_handoff"] = chart_handoff.pop("image_update")
         chart_handoff["image_update_handoff"]["paused"] = True
@@ -68,6 +72,8 @@ def main():
         for mutate in (
             lambda sources: sources.insert(0, sources.pop(2)),
             lambda sources: sources[1].update(ref="different"),
+            lambda sources: sources[1].pop("directory"),
+            lambda sources: sources[1].pop("path"),
             lambda sources: sources[1]["directory"].update(include="*.yaml"),
             lambda sources: [source.update(repoURL="https://example.invalid/remote") for source in sources[1:]],
             lambda sources: sources[2].update(targetRevision="other"),

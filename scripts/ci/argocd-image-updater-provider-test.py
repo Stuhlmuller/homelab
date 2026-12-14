@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 GROUPS = {'argoproj.io': ('Application', 'applications'),
           'argocd-image-updater.argoproj.io': ('ImageUpdater', 'imageupdaters')}
 STRING = {'type': 'string'}
+BOOLEAN = {'type': 'boolean'}
 
 
 def obj(**properties):
@@ -37,12 +38,16 @@ def schema():
     metadata = obj(name=STRING, namespace=STRING,
                    labels={'type': 'object', 'additionalProperties': STRING},
                    annotations={'type': 'object', 'additionalProperties': STRING})
-    helm = obj(parameters=array(obj(name=STRING, value=STRING, forceString={'type': 'boolean'})),
+    helm = obj(parameters=array(obj(name=STRING, value=STRING, forceString=BOOLEAN)),
                values=STRING, valueFiles=array(STRING))
+    jsonnet_variable = obj(name=STRING, value=STRING, code=BOOLEAN)
+    jsonnet = obj(extVars=array(jsonnet_variable), tlas=array(jsonnet_variable), libs=array(STRING))
+    directory = obj(include=STRING, jsonnet=jsonnet)
     source = obj(repoURL=STRING, targetRevision=STRING, path=STRING, ref=STRING, chart=STRING,
-                 helm=helm, kustomize=obj(images=array(STRING), namePrefix=STRING), directory=obj(include=STRING))
+                 helm=helm, kustomize=obj(images=array(STRING), namePrefix=STRING), directory=directory)
     app = obj(apiVersion=STRING, kind=STRING, metadata=metadata,
               spec=obj(project=STRING, source=source, sources=array(source),
+                       syncPolicy=obj(automated=obj(allowEmpty=BOOLEAN, enabled=BOOLEAN, prune=BOOLEAN, selfHeal=BOOLEAN)),
                        destination=obj(server=STRING, namespace=STRING, name=STRING)))
     updater = obj(apiVersion=STRING, kind=STRING, metadata=metadata,
                   spec=obj(writeBackConfig=obj(method=STRING),
@@ -70,16 +75,36 @@ def images(manifest):
     return source.get('helm', {}).get('parameters', source.get('kustomize', {}).get('images', []))
 
 
-def set_runtime_image(manifest, reference):
+def set_runtime_image(manifest, reference, *, updater_write=False):
     source = render_source(manifest)
-    if 'helm' in source:
+    if source.get('chart'):
+        repository, tag = reference.split(':', 1)
+        source['helm']['parameters'] = [
+            {'name': 'core.image.repository', 'value': repository, 'forceString': True},
+            {'name': 'core.image.tag', 'value': tag, 'forceString': True},
+        ]
+        # The clients serialize a directory differently, but both omit it
+        # altogether when the values reference has no manifest path.
+        directory = manifest['spec']['sources'][1].get('directory')
+        if updater_write:
+            if directory is not None:
+                directory.pop('jsonnet', None)
+        else:
+            if directory is not None:
+                directory['jsonnet'] = {}
+            manifest['spec']['syncPolicy']['automated'].pop('allowEmpty', None)
+    elif 'helm' in source:
         source['helm']['parameters'] = [{'name': 'image', 'value': reference}]
     else:
         source['kustomize']['images'] = ['app=' + reference]
 
 
 def effective_image(manifest):
-    current = images(manifest)[0]
+    overrides = images(manifest)
+    current = overrides[0]
+    if render_source(manifest).get('chart'):
+        pair = {entry['name']: entry['value'] for entry in overrides}
+        return pair['core.image.repository'] + ':' + pair['core.image.tag']
     return current['value'] if isinstance(current, dict) else current.split('=', 1)[1]
 
 
@@ -189,8 +214,9 @@ def main():
         thread.start()
         try:
             for layout, renderer in (('single', 'helm'), ('multi', 'helm'), ('single', 'kustomize'),
-                                     ('multi', 'kustomize'), ('companion', 'helm')):
+                                     ('multi', 'kustomize'), ('companion', 'helm'), ('pathless-companion', 'helm')):
                 multi = layout != 'single'
+                companion = layout in ('companion', 'pathless-companion')
                 case = scratch / (layout + '-' + renderer)
                 case.mkdir()
                 install_module(case, shared)
@@ -234,19 +260,25 @@ def main():
                             'spec': {'project': 'default', 'destination': {'server': 'https://kubernetes.default.svc', 'namespace': 'fixture'}}}
                 manifest['spec'].update({'sources': [source, {'repoURL': 'https://example.invalid/values',
                     'targetRevision': 'main', 'ref': 'values'}]} if multi else {'source': source})
-                if layout == 'companion':
+                if companion:
                     source.update(repoURL='https://helm.example.invalid', path='.', chart='fixture', targetRevision='1.2.3')
                     source['helm']['valueFiles'] = [f'$values/{values_path}']
                     values_source = {'repoURL': 'https://github.com/Stuhlmuller/homelab', 'targetRevision': 'main'}
+                    values_ref = {**values_source, 'ref': 'values'}
+                    if layout == 'companion':
+                        values_ref.update(path='.', directory={'include': '.argocd-values-ref-placeholder.yaml'})
                     manifest['spec']['sources'][1:] = [
-                        {**values_source, 'path': '.', 'ref': 'values',
-                         'directory': {'include': '.argocd-values-ref-placeholder.yaml'}},
-                        {**values_source, 'path': source_path},
+                        values_ref, {**values_source, 'path': source_path},
                     ]
+                    manifest['spec']['syncPolicy'] = {
+                        'automated': {'allowEmpty': False, 'enabled': False, 'prune': True, 'selfHeal': True},
+                    }
                 source_revision = source['targetRevision']
                 enrollment = {'paused': False, 'images': [{'alias': 'app', 'image_name': 'example.invalid/app:stable',
                     'source_paths': [values_path],
                     renderer: {'spec': 'image'} if renderer == 'helm' else {'name': 'app'}}]}
+                if companion:
+                    enrollment['images'][0]['helm'] = {'name': 'core.image.repository', 'tag': 'core.image.tag'}
                 config = {'manifest': manifest, 'image_update': enrollment}
 
                 def save():
@@ -273,11 +305,58 @@ def main():
                 assert moved['previous_address'] == 'kubernetes_manifest.image_updater'
                 check_registration(migration, existing_only=True)
                 run('apply', '-input=false', 'module-move.plan')
+                if layout == 'pathless-companion':
+                    for updater_write, digit in ((False, 'd'), (True, 'e')):
+                        digest = 'example.invalid/app:stable@sha256:' + digit * 64
+                        for edit in ('metadata', 'auto-sync'):
+                            live = api.objects[app_path]
+                            set_runtime_image(live, digest, updater_write=updater_write)
+                            assert ('allowEmpty' in live['spec']['syncPolicy']['automated']) is updater_write
+                            assert live['spec']['sources'][1] == values_ref
+                            api.external_image = deepcopy(images(live))
+                            api.external_sources = deepcopy(live['spec']['sources'])
+                            if edit == 'metadata':
+                                manifest['metadata']['labels'] = {'fixture': digit}
+                            else:
+                                automated = manifest['spec']['syncPolicy']['automated']
+                                automated['enabled'] = not automated['enabled']
+                            save()
+                            start = len(api.requests)
+                            run('apply', '-auto-approve', '-input=false')
+                            query, sent = [(query, body) for path, query, body in api.requests[start:]
+                                           if path == app_path and 'dryRun' not in query][-1]
+                            assert query.get('force') == ['false'], query
+                            assert sent['spec']['sources'] == api.external_sources, sent['spec']['sources']
+                            assert sent['spec']['sources'][1] == values_ref
+                            assert images(sent) == api.external_image and effective_image(api.objects[app_path]) == digest
+                            assert sent['spec']['syncPolicy']['automated'] == manifest['spec']['syncPolicy']['automated']
+                            assert api.objects[app_path]['spec']['sources'][1] == values_ref
+                    print(f'{name}: CLI and updater writes preserve pathless values and the digest across metadata and auto-sync edits')
                 live = api.objects[app_path]
                 digest_b = 'example.invalid/app:stable@sha256:' + 'b' * 64
                 set_runtime_image(live, digest_b)
                 api.external_image = deepcopy(images(live))
                 api.external_sources = deepcopy(live['spec'].get('sources'))
+                if companion:
+                    run('plan', '-input=false', '-out=typed-defaults.plan')
+                    plan = json.loads(subprocess.check_output(['tofu', 'show', '-json', 'typed-defaults.plan'],
+                                                             cwd=case, env=env, text=True))
+                    planned = next(change['change'] for change in plan['resource_changes']
+                                   if change['address'] == 'kubernetes_manifest.this')
+                    assert planned['actions'] == ['update'], planned['actions']
+                    planned_sources = planned['after']['object']['spec']['sources']
+                    assert planned_sources[0]['helm']['parameters'] == images(live), planned_sources[0]['helm']
+                    try:
+                        run('apply', '-input=false', 'typed-defaults.plan')
+                    except AssertionError as error:
+                        sent = next(body for path, _, body in reversed(api.requests) if path == app_path)
+                        assert images(sent) == images(live), sent['spec']['sources'][0]['helm']
+                        raise AssertionError(f"Tracked Helm parameters survived the plan. "
+                                             f"Provider sent directory {sent['spec']['sources'][1].get('directory')}.") from error
+                    accepted = api.objects[app_path]['spec']
+                    assert accepted['sources'] == api.external_sources, accepted['sources']
+                    assert accepted['syncPolicy']['automated']['allowEmpty'] is False
+                    print(f'{name}: typed sources and both Helm parameters preserved while restoring allowEmpty=false')
                 unchanged = run('plan', '-input=false', '-detailed-exitcode')
                 assert 'No changes' in unchanged, unchanged
                 manifest['metadata']['labels'] = {'fixture': 'changed'}
@@ -292,7 +371,7 @@ def main():
                 assert render_source(api.objects[app_path])['targetRevision'] == source['targetRevision']
                 assert render_source(api.objects[app_path])[renderer][setting] == source[renderer][setting]
                 if multi:
-                    assert api.objects[app_path]['spec']['sources'][1:] == manifest['spec']['sources'][1:]
+                    assert api.objects[app_path]['spec']['sources'][1:] == api.external_sources[1:]
                 assert api.objects[app_path]['spec']['destination']['namespace'] == 'fixture-updated'
                 assert api.objects[updater_path]['spec']['applicationRefs'][0]['images'][0]['imageName'].endswith(':release')
                 if multi:

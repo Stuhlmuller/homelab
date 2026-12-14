@@ -597,8 +597,8 @@ application, Argo CD checks those target strings before resolving revisions,
 so requesting an explicit Git SHA for a `main` source fails. The helper's
 preflight and postflight detect current-main drift and require the exact
 resolved revision. These checks cannot lock the branch during the sync.
-The postflight comparison accepts Argo CD's omission of an empty
-`directory.jsonnet` default on the fixed values-reference source.
+The postflight check requires the values-only source to omit both
+`path` and `directory`. Only the companion source renders Git manifests.
 
 Grafana receives `harbor_vulnerability_critical_total` from the repository-owned
 Harbor vulnerability collector. It queries completed scan summaries for all
@@ -1152,12 +1152,18 @@ CD applies the Secret provider before the account and the account before the
 Deployment. The independent ECR identity remains available for recovery.
 [Core pull identity](../../clusters/homelab/apps/harbor/core-pull.yaml)
 
-The [Harbor stack](../../IaC/homelab/us-west-2/apps/harbor/stack.hcl) stages the
-signed Core `stable` channel with the updater paused and automatic sync
-disabled. The live Application must be held before the stage merges. A
-verified immutable receipt supplies the first `stable@sha256:` Helm override
-before a manual sync. Subsequent acceptance requires a signed updater write
-and the same digest in the Application and running Pods.
+The [Harbor stack](../../IaC/homelab/us-west-2/apps/harbor/stack.hcl) enables
+signed Core `stable` updates and automatic sync. The first immutable override
+comes from the [manual bootstrap](../../docs/repo-rules.md#first-signed-core-rollout).
+Verify each signed write against the protected receipt, Application and
+running Pod. The [native Core rule](../../clusters/homelab/platform/image-policy/harbor-core.yaml)
+protects only the `harbor/harbor-core` Deployment. It requires an immutable
+Core image when overrides are lost. Manual recovery with the bootstrap
+account still requires a digest. Before removing the rule hold automatic
+sync and confirm the immutable override remains present.
+The [registration module](../../IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf)
+accepts the values-only reference without a path or directory. This prevents
+a conflict between clients that add or omit an empty Jsonnet object.
 [Core enrollment](../../docs/argocd-image-updater.md#enroll-a-workload)
 
 ### Cloudflared 2026.9.3 prerequisite (HOME-17)

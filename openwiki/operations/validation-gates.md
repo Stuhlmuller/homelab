@@ -657,7 +657,12 @@ The private DNS readiness checker accepts AFFiNE HTTP 500, 502, or 503 and
 legacy OpenClaw HTTP 500 or 502 only when each reviewed declaration and live
 Deployment specify zero replicas and no live replicas remain. The [routine
 route check](../../docs/networking-tailnet-ingress.md#routine-route-verification)
-also allows Dispatcharr HTTP 503 only under its full paused-workload check.
+reports HTTP 502 or 503 for paused Bazarr, Cleanuparr, Dispatcharr,
+Maintainerr and Immich only after verifying the route, source, live
+Deployment, Service, absence of Pods and empty owned EndpointSlices.
+Routine checks report unexpected backend status codes after probing the
+remaining hosts. The staged Enterprise Agent wildcard still returns 502
+while its API is absent. Keep that failure visible until authorized activation.
 These exceptions establish routing while the backend is stopped. Deployed
 Traefik routes and TLS must match the reviewed checkout.
 `--retire-private --check` probes the current routes from the original
