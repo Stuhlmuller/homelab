@@ -1766,7 +1766,13 @@ uses the existing pull-only project parameter in an OnChange ExternalSecret.
 Advance its revision when rotating the reader.
 The post-sync configuration Job, scan backfill and PostgreSQL backups use
 the same project reader with separate tokenless identities. The initial
-and scheduled backups share the backup identity. These jobs pull Python
+and scheduled backups share the backup identity. Both require the
+`6gi-plus` batch nodes and cross-namespace anti-affinity from the
+[exclusive batch component](../../clusters/homelab/components/exclusive-batch/kustomization.yaml).
+The smallest worker can have less available memory than the initial
+backup's 512 MiB limit. If the hook stays Pending, check node labels and
+other batch Jobs before retrying. Preserve the placement rules.
+These jobs pull Python
 and PostgreSQL through Harbor once it is healthy. If a hook fails to pull,
 check the reader, project cache and registry health before retrying sync.
 Keep direct registry access disabled.

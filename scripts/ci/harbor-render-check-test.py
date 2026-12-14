@@ -89,9 +89,19 @@ def exclusive_batch_cronjob(name):
 
 
 class HarborRenderPrerequisites(unittest.TestCase):
-    def test_recurring_backup_and_scan_join_shared_batch_on_eligible_nodes(self):
+    def test_initial_backup_requires_the_same_placement_as_scheduled_jobs(self):
         resources = [exclusive_batch_cronjob(name) for name in sorted(CHECK.HARBOR_BATCH_CRONJOBS)]
-        self.assertEqual(CHECK.batch_placement_errors(resources), [])
+        initial = exclusive_batch_cronjob("harbor-postgres-backup-initial")
+        initial["kind"] = "Job"
+        initial["spec"] = initial["spec"]["jobTemplate"]["spec"]
+        self.assertTrue(any("exactly one Job harbor/harbor-postgres-backup-initial" in error
+                            for error in CHECK.batch_placement_errors(resources)))
+        self.assertEqual(CHECK.batch_placement_errors([*resources, initial]), [])
+        for key in ("affinity", "nodeSelector"):
+            with self.subTest(key=key):
+                changed = copy.deepcopy(initial)
+                del changed["spec"]["template"]["spec"][key]
+                self.assertTrue(CHECK.batch_placement_errors([*resources, changed]))
 
     def test_recurring_backup_and_scan_fail_closed_without_batch_guards(self):
         for name in sorted(CHECK.HARBOR_BATCH_CRONJOBS):
