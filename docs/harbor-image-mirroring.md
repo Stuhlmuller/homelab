@@ -774,11 +774,28 @@ Add new image digests to the catalog in a prerequisite PR, publish/verify them,
 then merge the consuming image or chart upgrade. Never combine first publication
 and a new consuming reference in one rollout: Argo follows `main` immediately.
 
-### Verify a cold Core pull
+### Recover a timed-out Core sync on the signed Harbor channel
 
-After the private Core publication succeeds and both `harbor-core-ecr-*`
-ExternalSecrets report `Ready`, use the successful publication run ID on a
-clean checkout of current `main`.
+For a Core declaration on the signed Harbor `stable` channel, preview a
+full sync recovery against reviewed `main` before adding `--execute`.
+
+```sh
+nix develop --command python3 -I scripts/harbor-full-sync.py --expected-sha "$(git rev-parse HEAD)"
+```
+
+The helper requires both native Helm image overrides, the matching digest in
+the Harbor ImageUpdater's last recorded update, and the same digest in every
+running Core replica. It checks the selected reader, verification key reference
+and digest strategy. A tag alone, a changed override or a missing updater
+record blocks full sync recovery. Keep the private publisher receipt for
+independent publication and signature evidence.
+
+### Verify a historical ECR cold Core pull
+
+Use this recovery check only with a retained ECR publication run and its
+`harbor-core-ecr-*` ExternalSecrets. The normal Harbor publication workflow
+does not publish to ECR. Existing ECR images and receipts remain available for
+manual disaster recovery.
 
 ```sh
 nix develop --command python3 -I scripts/harbor-full-sync.py \
@@ -809,6 +826,30 @@ charts, generated-image settings or Talos versions. Include live Pod images and
 Talos system images; images created dynamically outside declared configuration
 must be inventoried before use. Strict mirrors intentionally reject missing
 artifacts instead of silently contacting upstream.
+
+## Read-only namespace admission preflight
+
+Before adding a namespace to the Harbor-only admission binding, capture a
+read-only namespaced inventory of current Pods and workload templates, retained
+ReplicaSets and ControllerRevisions, and scheduled CronJobs. Replace
+`home-assistant` in both commands with the target namespace.
+
+```sh
+set -o pipefail
+kubectl get pods,deployments,replicasets,daemonsets,statefulsets,controllerrevisions,jobs,cronjobs,replicationcontrollers \
+  --namespace home-assistant -o json |
+python3 -I scripts/harbor-image-inventory.py \
+  --admission-namespace home-assistant \
+  --admission-inventory -
+```
+
+The opt-in mode checks container, init-container, and ephemeral-container image
+references without printing whole Kubernetes objects. It exits nonzero for
+public/non-Harbor references, malformed or missing recognized templates, an
+empty list, or objects outside the requested namespace. This is a point-in-time
+inventory of the listed API objects. It does not prove that images can be pulled,
+cover chart defaults not materialized in these objects, or guarantee the
+namespace stays unchanged after capture.
 
 Resolve source digests anonymously with `skopeo inspect --raw --no-creds` and
 hash the exact manifest bytes. Pass direct `repo@sha256` addresses to Skopeo;
@@ -897,31 +938,85 @@ During the November 30 recovery, Harbor Core ran on `zimaboard-0` using the
 custom image already in its CRI cache. The independent ECR image allows Core
 to start on an amd64 worker after a cache loss or a worker outage.
 
-### Independent private Core publication
+### Private Harbor Core publication
 
-The `harbor-core-registry` operator unit declares one private ECR repository
-with immutable tags in `us-west-2`. The workflow's publisher role can publish
-only to that repository. The runtime reader has pull access to the same
-repository. Apply the operator unit and the shared SSM reader grants before
-activating any Kubernetes consumers of the new credentials.
+Every protected `main` push checks the
+[Core publication inputs](../scripts/ci/harbor-core-scope.py) against earlier
+successful runs. The check uses the job's short-lived GitHub token with
+only `actions: read` to list runs and their jobs. Shared runners exhausted
+the anonymous request quota. The comparison step alone receives `GH_TOKEN`.
+Git commands and redirected requests do not inherit it. A missing token
+stops the check before any HTTP request. There is no registry access.
+The comparison requires a full checkout, an ancestor with matching inputs and
+a completed scope check plus either both publication jobs successful or
+both skipped. An unchanged run can carry the earlier result forward. With
+no matching evidence in the last 20 successful runs, build again. A metadata
+error fails the check. The scope step retries transport failures and HTTP
+502, 503 and 504 twice unless GitHub signals a retry delay or exhausted quota.
+Check the reported failure category before rerunning the current revision.
+For a rate limit, wait for the [GitHub API limit](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)
+to reset. For checkout or push context errors, verify the exact main commit
+and workflow ref. Never use a missing response as evidence to skip a build.
 
-Publish Core through the existing protected build and scan workflow, using its
-independent registry input.
+A newer push can supersede a build. That push checks all inputs again, so
+an unrelated merge can pick up a missed publication. A skipped publisher
+produces no new artifact. The `homelab-production` environment is restricted
+to `main`. Verify that rule before release.
+
+Core shares a publishing queue. Another image publisher can displace a
+pending job. If no newer push has taken over, confirm the cancelled run's
+SHA still equals `main`, wait for the queue to drain and rerun the entire
+original push with `gh run rerun <run-id>`. Verify both publication jobs
+and the encrypted receipt. Never dispatch a recovery build from CI.
+
+Before AWS credentials are configured, the workflow verifies that the event
+is the exact current `main` revision, builds and tests the source, checks the
+pinned signer, runs publication regression tests, and audits the exact built
+runtime with zero-match policy. The job then uses OIDC, joins the
+private network, publishes to the fixed Harbor Core repository, authenticates
+a full pull, and signs and verifies the digest.
+
+After signature verification, the publisher rechecks that the source is still
+the exact current `main`. It copies the verified manifest by digest to
+`harbor.stinkyboi.com/homelab/homelab-harbor-core:stable` and requires an
+authenticated readback of the same digest. The protected publishing queue
+serializes writes to this tag.
+
+The publisher checks the digest-qualified reference against the exact
+revision and encrypts it for the enrolled operator before it leaves the
+publishing step. The public Actions artifact contains ciphertext only.
+An operator with that key can verify a successful publication locally.
 
 ```sh
-gh workflow run harbor-core-images.yml --ref main \
-  -f expected_sha="<reviewed-current-main-sha>" -f bootstrap_registry=true
+umask 077
+receipt_dir="$(mktemp -d)"
+gh run download "$publication_run" --repo Stuhlmuller/homelab \
+  --name "harbor-core-published-image-$reviewed_sha" --dir "$receipt_dir"
+gpg --decrypt "$receipt_dir/harbor-core-published-image.gpg" |
+  grep -Ex "harbor[.]stinkyboi[.]com/homelab/homelab-harbor-core:homelab-$reviewed_sha@sha256:[0-9a-f]{64}"
 ```
 
-The job downloads the complete ECR image, checks its digest and the config
-against the scanned build, and signs and verifies it using the exact workflow
-identity and source commit. Use the receipt's pinned reference for the later
-GitOps cutover. Confirm External Secrets has generated a rotating ECR pull
-Secret, then prove a fresh authenticated cold pull before changing the running
-Core reference. Verify Core readiness, the HTTP 401 registry challenge and a
-complete authenticated Harbor pull after the cutover.
-If the node is reset or its cache is removed, the custom image must be restored
-through an independent recovery path before this placement can work.
+Keep the decrypted reference private. Check the registry digest and signature
+before consumption. Publication alone leaves running Core unchanged. If
+promotion fails during the write or readback, the workflow withholds the
+receipt. Verify the alias and signature before retrying because the registry
+can commit a write even when the client reports a failure.
+
+To stop alias updates after a regression, revert the promotion through a
+protected PR and retain the commit-tagged signed images and receipts. An
+authorized registry operator can restore the alias to the previous signed
+digest after verifying a complete pull and its signature against the reviewed
+key. Confirm the alias resolves to that digest. Apply the manual recovery path
+below when Harbor itself is unavailable.
+
+For a fresh recovery image follow the
+[manual Core procedure](repo-rules.md#harbor-core-bootstrap-and-disaster-recovery).
+The independent ECR repository and its runtime reader remain for manual
+bootstrap and disaster recovery. Keep their existing images and publication
+receipts. `scripts/harbor-full-sync.py --bootstrap-pull-run` continues to verify
+those historical ECR receipts and can perform the scoped cold-pull proof. It
+does not publish images. Do not use a Harbor publication artifact as an ECR
+receipt.
 
 For an unavailable Harbor, the reviewed rollback patch restores direct upstream
 endpoints without requiring Harbor or a successful publication run:
@@ -998,6 +1093,15 @@ when the publisher matches the reviewed checksum pinned in the workflow. Update
 that pin with publisher changes; the offline publication test checks this
 contract. A stale pin suppresses the safe summary as well as private logs, leaving
 only a generic failure. Never print the private log to recover missing context.
+
+Private multi-image jobs open a fresh Kubernetes port-forward before each
+image after the first. A push that fails with a recognized connection or TLS
+timeout can retry once on a new forward. The publisher verifies the Harbor
+HTTPS registry challenge and checks that the run still matches current `main`
+before repeating the same push. Authentication, registry and content failures
+stop publication. Only fixed failure messages leave the Docker output buffer.
+Completed registry layer uploads alone do not earn a receipt. Every image must
+pass digest readback, a complete authenticated pull and signature verification.
 
 ## Duplicate-index publication failure
 

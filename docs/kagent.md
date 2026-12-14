@@ -9,8 +9,15 @@ Connect to Tailscale and open [the kagent UI](https://kagent.stinkyboi.com).
 The UI has no separate login. Tailnet members and tagged clients granted access
 to the shared HTTPS ingress can administer agents and view sessions. Traefik
 routes only to `kagent-ui:8080`. The UI proxies API requests to the controller
-inside the namespace. Istio authorizes the Traefik service account on the UI
-port, and the NetworkPolicy selects the same source and destination workloads.
+inside the namespace on TCP 8083. The UI requires ambient mTLS. Istio allows
+only the Traefik service account on TCP 8080. Explicit deny rules take
+precedence over the namespace-wide Istio allow for Kagent peers.
+
+The [UI NetworkPolicy](../clusters/homelab/apps/kagent/network-policy.yaml)
+declares Traefik ingress and controller egress over HBONE TCP 15008, kubelet
+probes from `169.254.7.127/32` on TCP 8080, and CoreDNS egress on TCP and UDP
+53. The current Flannel CNI does not enforce NetworkPolicy. Istio enforces the
+UI's workload identity and port restrictions.
 
 For local troubleshooting, run `kubectl -n kagent port-forward svc/kagent-ui 8080:8080`
 and open `http://localhost:8080`.
@@ -23,9 +30,23 @@ before the controller. After PostgreSQL pod replacement, increment the
 controller’s database migration revision in Git so that the controller
 initializes the new database on startup.
 
+PostgreSQL requires ambient mTLS from the `kagent-controller` service account
+on TCP 5432. The native NetworkPolicy declares controller-only ingress on
+HBONE TCP 15008 and denies PostgreSQL-initiated egress when an enforcing CNI
+manages the pod. The database probes run on loopback. Keep the database pod in
+place during policy rollout because its session store is disposable.
+
+After a policy sync, confirm the database pod UID and restart count are
+unchanged. Start a new session in the UI to exercise the controller's database
+path, and verify that a fresh TCP connection from a different ambient
+workload identity in the same namespace cannot reach the database on 5432.
+
 After Argo CD syncs, verify both ExternalSecrets and the controller, UI,
-database, and generated agent deployments are Ready. Open the tailnet URL, select
-`homelab-assistant`, and ask it to explain a Kubernetes readiness probe.
+database, and generated agent deployments are Ready. After a UI policy change,
+check that its pod UID and restart count are unchanged and that ztunnel
+rejects a direct request to `kagent-ui:8080` from a different ambient workload
+in the `kagent` namespace. Open the tailnet URL, select `homelab-assistant`,
+and ask it to explain a Kubernetes readiness probe.
 Confirm the reply and the corresponding LiteLLM generation attributed to
 `kagent`. LiteLLM imports the dedicated caller key on gateway startup. The
 LiteLLM app-identity rollout revision causes a fresh startup when that import
@@ -72,9 +93,15 @@ pause all publication. Revoke the App installation to withdraw write access.
 
 ## Argo CD health alert triage
 
-The private alert adapter accepts the Alertmanager ServiceAccount's ambient
-mTLS identity on TCP 8080. The adapter has no Kubernetes API credentials or
-tools. It calls `message/send` on
+The private alert adapter requires strict ambient mTLS and accepts only the
+`monitoring/prometheus-kube-prometheus-alertmanager` ServiceAccount on TCP
+8080. The workload DENY rules take precedence over the namespace-wide ALLOW.
+Its NetworkPolicy allows Alertmanager HBONE ingress on TCP 15008 and ambient
+kubelet probes on TCP 8080. Egress permits HBONE to the Kagent controller and
+TCP/UDP 53 to CoreDNS. NetworkPolicy enforcement requires a supporting CNI.
+See [Istio's ambient NetworkPolicy guidance](https://istio.io/latest/docs/ambient/usage/networkpolicy/).
+
+The adapter has no Kubernetes API credentials or tools. It calls `message/send` on
 `/api/a2a/kagent/homelab-assistant` through the pinned controller.
 Only fixed health and lifecycle enums and a synthetic marker reach the
 inference route. The adapter drops alert names and other labels from the
@@ -102,7 +129,10 @@ Alertmanager Service to loopback. Submit a synthetic alert to
 `name=synthetic-app`, `health_status=Degraded`, and an explicit start time.
 Use an end time about two minutes in the future. Confirm the adapter logs successful synthetic
 firing and resolved deliveries and the synthetic inference shows only
-sanitized fields. Also verify the adapter rejects other workload identities.
+sanitized fields. Confirm the adapter remains Ready with both health probes
+passing. Check that a different ambient identity in the `kagent` namespace
+and a plaintext caller outside the mesh both fail to reach TCP 8080. Verify
+the loaded ztunnel DENY policy also rejects other destination ports.
 
 Production routing requires a follow-up after that proof. Route
 `ArgoCDApplicationUnhealthy` and `ArgoCDApplicationProgressingStuck` solely

@@ -6,7 +6,9 @@ These are rendered-source checks, not live admission/CNI/Kata acceptance.
 
 import ipaddress
 import json
+import runpy
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -53,6 +55,51 @@ class FoundationContract(unittest.TestCase):
         for declaration in ("enabled  = false", "prune    = false", "selfHeal = false",
                             "limit = 0", 'project = "agentbox-pilot"'):
             self.assertIn(declaration, stack)
+
+    def test_inference_is_a_single_authenticated_chat_route(self):
+        manifests = documents((FOUNDATION / "acer/inference.yaml").read_text())
+        specs = {(m["metadata"]["namespace"], m["kind"]): m.get("spec", {}) for m in manifests}
+        self.assertEqual(len(specs), len(manifests))
+        cnp = "CiliumNetworkPolicy"
+        grant = specs[PILOTS[0], cnp]
+        account = "io.cilium.k8s.policy.serviceaccount"
+        self.assertEqual(grant["endpointSelector"]["matchLabels"][account], "agentbox-runtime")
+        peer = "agentbox-inference"
+        tunnel = [{"ports": [{"port": "15008", "protocol": "TCP"}]}]
+        self.assertEqual(grant["egress"], [{
+            "toEndpoints": [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": "ai",
+                                              account: peer, "app.kubernetes.io/name": peer}}],
+            "toPorts": tunnel,
+        }])
+        self.assertNotIn("ingress", grant)
+        proxy = specs["ai", cnp]
+        self.assertEqual(proxy["ingress"], [{
+            "fromEndpoints": [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": PILOTS[0],
+                                                account: "agentbox-runtime"}}],
+            "toPorts": tunnel,
+        }])
+        self.assertEqual(proxy["egress"][1:], [{"toEntities": ["unmanaged"], "toPorts": tunnel}])
+        self.assertEqual(specs["ai", "PeerAuthentication"]["mtls"]["mode"], "STRICT")
+        self.assertEqual(specs["ai", "AuthorizationPolicy"]["rules"], [{
+            "from": [{"source": {"principals": ["cluster.local/ns/agentbox-pilot-a/sa/agentbox-runtime"]}}],
+            "to": [{"operation": {"ports": ["4000"]}}],
+        }])
+        pod = specs["ai", "Deployment"]["template"]["spec"]
+        self.assertEqual(pod["serviceAccountName"], peer)
+        self.assertFalse(pod["automountServiceAccountToken"])
+        conf = next(m["data"]["nginx.conf"] for m in manifests if m["kind"] == "ConfigMap")
+        self.assertEqual(conf.count("proxy_pass "), 1)
+        self.assertIn("proxy_pass http://litellm.ai.svc.cluster.local:4000/v1/chat/completions;", conf)
+        self.assertIn("proxy_pass_request_headers off;", conf)
+        self.assertIn("if ($request_method != POST)", conf)
+        self.assertIn("if ($request_uri != /v1/chat/completions)", conf)
+        client = json.loads((FOUNDATION / "acer/opencode.json").read_text())
+        self.assertEqual(client["enabled_providers"], ["litellm"])
+        self.assertEqual(client["model"], "litellm/openrouter/free")
+        self.assertEqual(client["small_model"], client["model"])
+        opts = client["provider"]["litellm"]["options"]
+        self.assertEqual(opts["baseURL"], "http://agentbox-inference.ai.svc.cluster.local:4000/v1")
+        self.assertEqual(opts["apiKey"], "{file:~/.config/opencode/agentbox-key}")
 
     def test_acer_pilot_is_separate_and_fails_closed(self):
         objects = documents((FOUNDATION / "acer/box.yaml").read_text())
@@ -301,6 +348,125 @@ class FoundationContract(unittest.TestCase):
             ("node.k8s.io", "RuntimeClass"), ("storage.k8s.io", "StorageClass"),
         })
         self.assertNotIn("roles", project)
+
+
+class CiliumOverlayHold(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.checker = ROOT / "scripts/cilium-cutover-check.py"
+        cls.verify = staticmethod(runpy.run_path(str(cls.checker))["verify_agentbox_hold"])
+        cls.network_owner = ROOT / "clusters/homelab/platform/cilium/agentbox-network-owner.yaml"
+
+    def hold(self, inference=True):
+        state = documents(self.network_owner.read_text())
+        match = state[0]["spec"]["matchConstraints"]
+        match.update(matchPolicy="Equivalent", namespaceSelector={}, objectSelector={})
+        match["resourceRules"][0]["scope"] = "*"
+        state[0]["spec"]["validations"].append({
+            "expression": "false", "message": "AgentBox overlay maintenance hold",
+        })
+        for namespace in PILOTS:
+            state.append({
+                "kind": "ResourceQuota",
+                "metadata": {"namespace": namespace, "name": "cilium-maintenance", "uid": namespace},
+                "spec": {"hard": {"pods": "0"}},
+                "status": {"hard": {"pods": "0"}, "used": {"pods": "0"}},
+            })
+        files = ["box.yaml", "inference.yaml"] if inference else ["box.yaml"]
+        for filename in files:
+            workload = next(obj for obj in documents((FOUNDATION / "acer" / filename).read_text())
+                            if obj["kind"] in {"StatefulSet", "Deployment"})
+            workload["metadata"]["generation"] = 2
+            workload["spec"]["replicas"] = 0
+            workload["status"] = {"observedGeneration": 2}
+            state.append(workload)
+        return state
+
+    def test_hold_allows_unrelated_ai_pod_and_optional_inference(self):
+        pod = {"kind": "Pod", "metadata": {"namespace": "ai", "name": "litellm"},
+               "spec": {"serviceAccountName": "litellm"}}
+        for inference_installed in (False, True):
+            with self.subTest(inference_installed=inference_installed):
+                self.verify([pod], [], self.hold(inference_installed))
+
+    def test_hold_rejects_any_endpoint_and_pilot_dependencies(self):
+        state = self.hold()
+        with self.assertRaisesRegex(ValueError, "CiliumEndpoints remain"):
+            self.verify([], [{"metadata": {"name": "other", "namespace": "default"}}], state)
+        for field, value in (
+            ("v1.multus-cni.io/default-network", "kube-system/agentbox-primary"),
+            ("k8s.v1.cni.cncf.io/networks", '[{"name":"agentbox-primary","namespace":"kube-system"}]'),
+            ("k8s.v1.cni.cncf.io/networks", r'[{"name":"agentbox\u002dprimary"}]'),
+            ("k8s.v1.cni.cncf.io/network-status", '[{"name":"kube-system/agentbox-primary"}]'),
+        ):
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "Pilot Pod remains"):
+                pod = {"kind": "Pod", "spec": {}, "metadata": {
+                    "namespace": "other", "name": "uses-pilot", "annotations": {field: value},
+                    "deletionTimestamp": "2026-12-13T20:00:00Z",
+                }}
+                self.verify([pod], [], state)
+        for namespace, account in (("ai", "agentbox-inference"), ("agentbox-pilot-b", "default")):
+            with self.subTest(namespace=namespace), self.assertRaisesRegex(ValueError, "Pilot Pod remains"):
+                pod = {"kind": "Pod", "metadata": {"namespace": namespace, "name": "unexpected"},
+                       "spec": {"serviceAccountName": account}}
+                self.verify([pod], [], state)
+
+    def test_hold_rejects_unenforced_quota_replicas_or_admission(self):
+        cases = (
+            ("quota absent", lambda state: state.pop(3), r"pilot-b/cilium-maintenance"),
+            ("quota scoped", lambda state: state[2]["spec"].update(scopes=["BestEffort"]),
+             r"pilot-a/cilium-maintenance"),
+            ("quota used", lambda state: state[3]["status"]["used"].update(pods="1"),
+             r"pilot-b/cilium-maintenance"),
+            ("box absent", lambda state: state.pop(4), r"accepted AgentBox StatefulSet"),
+            ("box above zero", lambda state: state[4]["status"].update(replicas=1),
+             r"StatefulSet .*zero replicas"),
+            ("inference desired active", lambda state: state[5]["spec"].update(replicas=1),
+             r"Deployment ai/agentbox-inference.*zero replicas"),
+            ("inference rollout stale", lambda state: state[5]["status"].update(observedGeneration=1),
+             r"Deployment ai/agentbox-inference.*zero replicas"),
+            ("no temporary hold", lambda state: state[0]["spec"]["validations"].pop(), "scoped admission hold"),
+            ("permanent validation removed", lambda state: state[0]["spec"]["validations"].pop(0),
+             "scoped admission hold"),
+            ("selector excludes inference", lambda state: state[0]["spec"]["matchConditions"][0].update(
+                expression="request.namespace == 'agentbox-pilot-a'"), "scoped admission hold"),
+            ("policy includes deletion", lambda state: state[0]["spec"]["matchConstraints"]["resourceRules"][0][
+                "operations"].append("DELETE"), "scoped admission hold"),
+            ("audit only", lambda state: state[1]["spec"].update(validationActions=["Audit"]),
+             "scoped admission hold"),
+        )
+        for label, drift, error in cases:
+            with self.subTest(label=label), self.assertRaisesRegex(ValueError, error):
+                state = self.hold()
+                drift(state)
+                self.verify([], [], state)
+
+    def test_hold_cli_and_coverage_cli_use_private_snapshots(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            pods, endpoints, state = (root / name for name in ("pods.json", "endpoints.json", "hold.json"))
+            command = ["python3", "-I", str(self.checker), "--pods", str(pods), "--endpoints", str(endpoints)]
+            pod = {"kind": "Pod", "metadata": {"namespace": "ai", "name": "litellm", "uid": "owned"},
+                   "spec": {}, "status": {"podIP": "10.245.0.10"}}
+            endpoint = {"kind": "CiliumEndpoint", "metadata": {
+                "namespace": "ai", "name": "litellm", "ownerReferences": [{"kind": "Pod", "uid": "owned"}],
+            }, "status": {"state": "ready", "networking": {"addressing": [{"ipv4": "10.245.0.10"}]}}}
+            pods.write_text(json.dumps({"items": [pod]}))
+            endpoints.write_text(json.dumps({"items": [endpoint]}))
+            state.write_text(json.dumps({"items": self.hold()}))
+            result = subprocess.run([*command, "--cidr", "10.245.0.0/16"], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            hold_command = [*command, "--agentbox-hold", str(state)]
+            result = subprocess.run(hold_command, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("CiliumEndpoints remain", result.stderr)
+            endpoints.write_text(json.dumps({"items": [], "metadata": {"continue": "incomplete"}}))
+            result = subprocess.run(hold_command, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("complete Kubernetes list", result.stderr)
+            endpoints.write_text(json.dumps({"items": []}))
+            result = subprocess.run(hold_command, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
 
 
 if __name__ == "__main__":

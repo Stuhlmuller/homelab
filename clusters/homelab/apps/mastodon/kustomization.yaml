@@ -1,5 +1,7 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+components:
+  - ../../components/exclusive-batch
 resources:
   - namespace.yaml
   - serviceaccount.yaml
@@ -38,7 +40,7 @@ replacements:
     targets:
       - select:
           kind: Job
-          name: mastodon-restore-verification-v2
+          name: mastodon-restore-verification-v3
         fieldPaths: [spec]
 configMapGenerator:
   - name: mastodon-launcher

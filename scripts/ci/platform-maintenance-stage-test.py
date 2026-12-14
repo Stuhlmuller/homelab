@@ -204,6 +204,95 @@ class PlatformStageTests(unittest.TestCase):
         self.assertNotIn("protectedTalosEndpoint", body)
         self.assertNotRegex(body + helper, r"kubectl\s+(apply|patch|delete|drain)|talosctl.*(reboot|apply-config)")
 
+    def test_pilot_sources_render_without_preexisting_generated_units(self):
+        render = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["reviewed_sources"]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            apps = Path("homelab/us-west-2/apps")
+            files = [Path(name) for name in ("root.hcl", "kubernetes-provider.hcl", "stack-defaults.hcl",
+                                              "homelab/account.hcl", "homelab/us-west-2/region.hcl")]
+            files.extend(apps / name / file for name in ("platform-dns", "platform-cilium")
+                         for file in ("stack.hcl", "terragrunt.stack.hcl"))
+            for path in files:
+                target = root / "IaC" / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / "IaC" / path, target)
+            unit = Path("IaC/terragrunt-catalog/units/live/argocd-app")
+            shutil.copytree(ROOT / unit, root / unit)
+            chart, values = render(root)
+            self.assertEqual(chart["chart"], "cilium")
+            self.assertEqual(values["targetRevision"], "main")
+            self.assertTrue((root / "IaC" / apps / "platform-dns/argocd/terragrunt.hcl").is_file())
+
+    def test_pilot_route_receipt_requires_manual_current_enforcing_pilot(self):
+        check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check_pilot_config"]
+        chart = {"repoURL": "https://helm.cilium.io", "chart": "cilium", "targetRevision": "1.20.5",
+                 "helm": {"releaseName": "cilium", "valueFiles": [
+                     f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
+                     for name in ("migration", "homelab", "agentbox")]}}
+        values = {"repoURL": "https://github.com/Stuhlmuller/homelab.git", "ref": "values", "targetRevision": "main"}
+        app = {"spec": {"sources": [chart, values], "syncPolicy": {"automated": {"enabled": False}}},
+               "status": {"sync": {"status": "Synced", "revisions": ["1.20.5", SHA]},
+                          "operationState": {"phase": "Succeeded"}, "health": {"status": "Healthy"}}}
+        config = {"data": {"routing-mode": "native", "cni-chaining-mode": "generic-veth",
+                           "custom-cni-conf": "true", "enable-policy": "always",
+                           "cluster-pool-ipv4-cidr": "10.245.0.0/16", "cluster-pool-ipv4-mask-size": "24",
+                           "tunnel-port": "8473"}}
+        declared = json.loads(json.dumps([chart, values]))
+        check(app, config, SHA, declared)
+        with self.assertRaises(ValueError):
+            check(app, config, "b" * 40, declared)
+        with mock.patch.dict(chart, targetRevision="1.20.6"), mock.patch.dict(
+                app["status"]["sync"], revisions=["1.20.6", SHA]), self.assertRaises(ValueError):
+            check(app, config, SHA, declared)
+        for target, key, value in ((app["spec"]["syncPolicy"]["automated"], "enabled", True),
+                                   (app["status"]["health"], "status", "Degraded"),
+                                   (chart["helm"], "parameters", [{"name": "policyEnforcement", "value": "never"}]),
+                                   (config["data"], "enable-policy", "never"),
+                                   (config["data"], "routing-mode", "tunnel")):
+            with self.subTest(key=key), mock.patch.dict(target, {key: value}), self.assertRaises(ValueError):
+                check(app, config, SHA, declared)
+
+    def test_live_pilot_route_requires_unique_exact_kernel_host_route_and_owner(self):
+        api = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))
+        inspect = api["pilot_routes"]
+        pool = ipaddress.ip_network("10.245.0.0/16")
+        names = ["acer", "zimaboard-0", "zimaboard-1", "zimaboard-2"]
+        nodes = [{"metadata": {"name": name, "uid": name}, "spec": {"podCIDRs": [f"10.244.{i}.0/24"]}}
+                 for i, name in enumerate(names)]
+        service = [{"metadata": {"name": "kubernetes"}, "spec": {"cidrs": ["10.96.0.0/12"]}}]
+        cn = {"kind": "CiliumNode", "metadata": {"name": "acer", "ownerReferences": [
+            {"kind": "Node", "name": "acer", "uid": "acer"}]}, "spec": {
+                "ipam": {"podCIDRs": ["10.245.1.0/24"]},
+                "addresses": [{"type": "CiliumInternalIP", "ip": "10.245.1.3"}]}}
+        meta = {"type": "RouteStatuses.net.talos.dev", "phase": "running"}
+        base = {"metadata": meta, "spec": {"dst": "10.1.0.0/24"}}
+        pilot = {"metadata": meta, "spec": {
+            "dst": "10.245.1.3/32", "src": "10.245.1.3", "gateway": "", "family": "inet4",
+            "outLinkName": "cilium_host", "table": "local", "type": "local", "scope": "host", "protocol": "kernel"}}
+        other = {n: [base] for n in names}
+        routes = {**other, "acer": [base, pilot]}
+        self.assertEqual(api["check"](pool, nodes, service, inspect(pool, nodes, [cn], routes)), [])
+        for key in pilot["spec"]:
+            changed = {**pilot, "spec": {**pilot["spec"], key: "unexpected"}}
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                inspect(pool, nodes, [cn], {**other, "acer": [base, changed]})
+        for snapshot in (other, {**other, "acer": [base, pilot, pilot]}, {**other, "zimaboard-0": [base, pilot]}):
+            with self.assertRaises(ValueError):
+                inspect(pool, nodes, [cn], snapshot)
+        for cns in ([], [cn, cn], [{**cn, "metadata": {**cn["metadata"], "name": "worker"}}],
+                    [{**cn, "spec": {**cn["spec"], "ipam": {"podCIDRs": ["10.245.2.0/24"]}}}]):
+            with self.assertRaises(ValueError):
+                inspect(pool, nodes, cns, routes)
+        for node in names:
+            conflicting = {**routes, node: [*routes[node], {"metadata": meta, "spec": {"dst": "10.0.0.0/8"}}]}
+            result = api["check"](pool, nodes, service, inspect(pool, nodes, [cn], conflicting))
+            self.assertEqual(result, [(f"{node} host route", "10.0.0.0/8")])
+        nodes[0]["metadata"]["uid"] = "new-acer"
+        with self.assertRaises(ValueError):
+            inspect(pool, nodes, [cn], routes)
+
     def test_cilium_route_preflight_rejects_overlap_and_missing_nodes(self):
         check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check"]
         pool = ipaddress.ip_network("10.245.0.0/16")
@@ -227,14 +316,16 @@ class PlatformStageTests(unittest.TestCase):
         daemonset = {"metadata": {"name": "cilium", "generation": 1},
                      "status": {"observedGeneration": 1, "desiredNumberScheduled": 4,
                                 "numberReady": 4, "updatedNumberScheduled": 4, "numberAvailable": 4}}
-        require_overlay(app, nodes, [daemonset])
+        require_overlay(app, nodes, [daemonset], SHA)
+        with self.assertRaisesRegex(ValueError, "exact main revision"):
+            require_overlay(app, nodes, [daemonset], "b" * 40)
         daemonset["status"]["numberReady"] = 3
         with self.assertRaisesRegex(ValueError, "not current and ready"):
-            require_overlay(app, nodes, [daemonset])
+            require_overlay(app, nodes, [daemonset], SHA)
         daemonset["status"]["numberReady"] = 4
         nodes[0]["spec"]["unschedulable"] = True
         with self.assertRaisesRegex(ValueError, "different node is already cordoned"):
-            require_overlay(app, nodes, [daemonset])
+            require_overlay(app, nodes, [daemonset], SHA)
 
     def test_worker_evacuation_checks_harbor_before_live_drain(self):
         evacuation = runpy.run_path(str(ROOT / "scripts/cilium-evacuate-worker.py"))["main"]
@@ -256,6 +347,52 @@ class PlatformStageTests(unittest.TestCase):
                 evacuation()
         kube.assert_called_once()
         self.assertIn("--dry-run=server", kube.call_args.args)
+
+    def test_worker_evacuation_requires_a_surviving_connector_before_and_after_live_drain(self):
+        evacuation = runpy.run_path(str(ROOT / "scripts/cilium-evacuate-worker.py"))["main"]
+        settings = {"GITHUB_ACTIONS": "true", "GITHUB_SHA": SHA}
+        router = ("pods", "-n", "tailscale", "-l",
+                  "tailscale.com/parent-resource=homelab-exit-node,tailscale.com/parent-resource-type=connector")
+
+        def pod(node, ready="True", deletion_timestamp=None):
+            return {"metadata": {"deletionTimestamp": deletion_timestamp}, "spec": {"nodeName": node},
+                    "status": {"conditions": [{"type": "Ready", "status": ready}]}}
+
+        surviving = [pod("zimaboard-1")]
+        unsafe = [pod("zimaboard-2"), pod("zimaboard-1", ready="False"),
+                  pod("zimaboard-1", deletion_timestamp="2026-12-14T12:00:00Z")]
+        for before, after, stage, last_command_count in (
+                (unsafe, [], "before", 1),
+                (surviving, [], "after", 2),
+                (surviving, surviving, None, 3)):
+            with self.subTest(failure_stage=stage):
+                kube = mock.Mock()
+                router_check_counts = []
+
+                def get(*args):
+                    if args == router:
+                        router_check_counts.append(kube.call_count)
+                        return {"items": before if kube.call_count == 1 else after}
+                    if args[0] == "configmap":
+                        return {"data": {"enable-policy": "never", "custom-cni-conf": "true"}}
+                    return {"items": surviving if args[0] == "pods" else []}
+
+                commands = {"run": mock.Mock(return_value=SHA), "get": get, "kube": kube,
+                            "check_main": mock.Mock(), "require_overlay": mock.Mock()}
+                with (mock.patch.dict(os.environ, settings), mock.patch("builtins.print"),
+                      mock.patch("sys.argv", ["evacuate", "--expected-sha", SHA]),
+                      mock.patch.dict(evacuation.__globals__, commands)):
+                    if stage:
+                        with self.assertRaisesRegex(SystemExit, f"homelab-exit-node.*{stage} evacuation"):
+                            evacuation()
+                    else:
+                        evacuation()
+                self.assertEqual(kube.call_count, last_command_count)
+                self.assertEqual(router_check_counts, [1] if stage == "before" else [1, 2])
+                self.assertIn("--dry-run=server", kube.call_args_list[0].args)
+                if stage != "before":
+                    self.assertEqual(kube.call_args_list[1].args[:2], ("drain", "zimaboard-2"))
+                    self.assertNotIn("--dry-run=server", kube.call_args_list[1].args)
 
     def test_cilium_route_preflight_retains_exit_status_and_failure_phase(self):
         source = STAGE.read_text()
@@ -309,6 +446,20 @@ umask 077
 work="$1"
 GITHUB_SHA="$2"
 fixture_phase="$3"
+GITHUB_EVENT_PATH="$work/event.json"
+message='[cilium-preflight]'
+if [[ "$fixture_phase" == pilot-* ]]; then message="$message [acer-pilot]"; fi
+if [[ "$fixture_phase" == pilot-split ]]; then message=$'[acer-pilot]\\n[cilium-preflight]'; fi
+jq -n --arg msg "$message" --arg sha "$GITHUB_SHA" \
+  '{ref:"refs/heads/main",head_commit:{id:$sha,message:$msg}}' >"$GITHUB_EVENT_PATH"
+python3() {
+  [[ "$1" == -I && "$2" == scripts/cilium-route-preflight.py && "$3" == --pool &&
+     "$4" == 10.245.0.0/16 && "$5" == --inspect-acer-pilot && "$6" == --protected-reader &&
+     "$7" == "$work/talosconfig" ]] || return 99
+  echo private-output
+  echo private-error >&2
+  [[ "$fixture_phase" == pilot-matched ]]
+}
 stage=cilium-route-preflight
 GITHUB_RUN_ATTEMPT=1
 GITHUB_RUN_ID=123
@@ -324,7 +475,7 @@ kubectl() {
   case "$*" in
     *"get daemonset cilium"*)
       case "$fixture_phase" in
-        present) echo daemonset.apps/cilium;;
+        present|pilot-matched|pilot-drift|pilot-split) echo daemonset.apps/cilium;;
         dns) echo 'lookup sensitive-fixture: no such host' >&2; return 49;;
       esac
       return 0;;
@@ -338,6 +489,10 @@ kubectl() {
         for case, phase, status, detail in (
                 ("transport-inputs", "transport-inputs", 1, ""),
                 ("present", "cilium-daemonset-check", 1, "daemonset-present\n"),
+                ("pilot-split", "cilium-daemonset-check", 1, ""),
+                ("pilot-absent", "cilium-daemonset-check", 1, ""),
+                ("pilot-matched", "pilot-route-check", 0, "verified-scoped-acer-pilot\n"),
+                ("pilot-drift", "pilot-route-check", 1, "pilot-verification-failed\n"),
                 ("dns", "cilium-daemonset-check", 49, "dns\n"),
                 ("kubernetes-node-inventory", "kubernetes-node-inventory", 49, "unclassified\n"),
                 ("kubernetes-service-cidr-inventory", "kubernetes-service-cidr-inventory", 49, "unclassified\n")):

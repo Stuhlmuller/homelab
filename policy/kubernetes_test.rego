@@ -627,6 +627,35 @@ test_image_updater_can_read_only_its_exact_proxy_reader_parameters if {
 	}
 }
 
+test_image_updater_owned_reader_is_bound_to_one_secret if {
+	name := "harbor-homelab-pull"
+	key := "/homelab/harbor/robot-pull-password"
+	publisher := "/homelab/harbor/robot-push-password"
+	reader := object.union(oce_secret("argocd", key), {
+		"metadata": {"name": name},
+		"spec": {
+			"target": {"name": name, "template": {"type": "kubernetes.io/dockerconfigjson"}},
+			"data": [{"secretKey": "password", "remoteRef": {"key": key}}],
+		},
+	})
+	allowed := deny with input as reader
+	count(allowed) == 0
+	every change in [
+		{"metadata": {"namespace": "automation"}},
+		{"metadata": {"name": "other"}},
+		{"spec": {"target": {"name": "other"}}},
+		{"spec": {"target": {"template": {"type": "Opaque"}}}},
+		{"spec": {"secretStoreRef": {"name": "other"}}},
+		{"spec": {"dataFrom": [{"extract": {"key": key}}]}},
+		{"spec": {"data": [{"secretKey": "password", "remoteRef": {"key": publisher}}]}},
+		{"spec": {"data": [{"secretKey": "password", "remoteRef": {"key": concat("", [key, "/other"])}}]}},
+	] {
+		denied := deny with input as object.union(reader, change)
+		some msg in denied
+		contains(msg, "outside its allowed application prefixes")
+	}
+}
+
 test_dockerhub_kubelet_reader_is_bound_to_one_secret if {
 	name := "harbor-proxy-dockerhub-pull"
 	key := "/homelab/harbor/proxy-dockerhub-pull-password"

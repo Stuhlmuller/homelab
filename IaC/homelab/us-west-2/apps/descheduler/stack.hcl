@@ -25,7 +25,7 @@ inputs = {
             },
             {
               name  = "suspend"
-              value = "true"
+              value = "false"
             }
           ]
         }

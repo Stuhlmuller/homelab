@@ -124,7 +124,9 @@ the project-matched Secret. The corresponding ExternalSecret and
 project-scoped pull-only Harbor robot must be Ready before enrollment. The
 Image Updater Application provisions all three controller Secrets; this does
 not enroll a workload. The module emits the upstream v1.3.0
-`commonUpdateSettings.pullSecret` field.
+`commonUpdateSettings.pullSecret` field. Keep `updateStrategy: digest`
+alongside each reader. Otherwise the API defaults that settings block to
+`semver` and overrides the strategy on the parent.
 
 The updater Application owns three ExternalSecrets in `argocd`, each reading
 one approved SSM parameter and creating the matching
@@ -143,6 +145,35 @@ parameter. Its ExternalSecret sync wave materializes the kubelet credential
 before the canary ApplicationSet. Verify a cold Harbor pull with that Secret
 before changing the canary source or enabling its Deployment.
 
+For a signed image in the Harbor `homelab` project, use
+`harbor.stinkyboi.com/homelab/REPOSITORY:stable` without `use_proxy_reader`.
+The module selects `argocd/harbor-homelab-pull` and requires native Cosign
+verification using `cosign.pub` in `argocd/harbor-image-verifier`.
+Only enroll a repository whose publisher advances this channel after a
+verified full pull and signature check. Require the [public key
+bootstrap](repo-rules.md#harbor-image-verification-key) and a Ready reader
+before enrollment. Neither prerequisite starts an update.
+
+```sh
+kubectl -n argocd wait externalsecret/harbor-homelab-pull --for=condition=Ready --timeout=120s
+```
+
+Verify a signed update by comparing the private publisher receipt with the
+Application override and the running image ID. Repeat after an unrelated
+Application reconciliation. On verification failure pause the enrollment,
+keep the last verified override and check the publisher and public key.
+Remove the reader only after all enrolled consumers have been retired.
+
+Harbor stages only the `core` alias with enrollment paused and Application
+auto-sync disabled. Hold the live Application before this stage reaches `main`.
+Before any workload sync, seed both live Helm parameters from a verified
+immutable Harbor Core receipt. Use `core.image.repository` for the repository
+and `core.image.tag=stable@sha256:<verified-digest>` for the image tag. Verify
+the rendered digest and the `harbor-core` pull identity before the manual sync.
+Keep the hold through the bootstrap rollout. Resume updates separately and
+verify a subsequent signed write-back before restoring automatic sync. See
+[First signed Core rollout](repo-rules.md#first-signed-core-rollout).
+
 For a chart with one combined image field use `helm = { spec = "image" }`.
 For charts that omit the workload until a digest is available, set
 `force_update = true` with a proxy reader and a combined Helm spec target.
@@ -155,12 +186,18 @@ the Application source or its referenced values file. Existing Harbor publicatio
 and provenance policy still applies; this does not create a new mirror channel.
 
 The Application must have one Helm or Kustomize renderer at `spec.source` or
-`spec.sources[0]`. Additional sources may only supply references. Plugins,
-hydrators, other renderer positions, and mixed owners are rejected. Keep the
-Application's `helm.parameters` or `kustomize.images` collection **absent** from
-Git, including empty arrays. Put ordinary chart settings in values files. Existing
-configured override arrays must be removed through reviewed reconciliation
-before enrollment.
+`spec.sources[0]`. Additional sources may supply references. The shared module
+also accepts the Helm-first layout used by Harbor. Order the Helm chart, the
+root values reference restricted to `.argocd-values-ref-placeholder.yaml`, and
+the implicit app manifest source. The last two sources must use the same
+repository and revision. Enrollment covers only chart-listed values files
+under the companion app path. Image Updater v1.3.0 chooses the first supported
+renderer in source order, so this layout delegates `spec.sources[0].helm.parameters`.
+
+Keep the Application's `helm.parameters` or `kustomize.images` collection
+**absent** from Git, including empty arrays. Put ordinary chart settings in
+values files. Existing configured override arrays must be removed through
+reviewed reconciliation before enrollment.
 
 Add one exact Renovate rule for each owned repository/file pair:
 
@@ -250,9 +287,10 @@ canary because the [image coverage check](../scripts/ci/harbor-images-check.py)
 accepts the exact mutable alias on this path only when the selected BusyBox
 digest exists in the reviewed mirror catalog.
 
-Require the successful alias
-and digest receipt before scaling to one replica and unpausing enrollment
-through a protected change. Once the baseline runs, advance the inventory to B
+Follow the [staged isolation runbook](../openwiki/runbooks/image-automation.md)
+before activating the canary. Require the successful alias and digest receipt
+before scaling to one replica and unpausing enrollment through a protected
+change. Once the baseline runs, advance the inventory to B
 through a separate reviewed change, publish on current `main`, then verify the
 same selector, new Application and running image digests, and retention after
 a targeted unrelated Application metadata apply.

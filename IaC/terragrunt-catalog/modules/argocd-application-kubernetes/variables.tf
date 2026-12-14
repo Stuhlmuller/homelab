@@ -38,6 +38,16 @@ variable "image_update" {
   default = null
 
   validation {
+    condition = var.image_update == null ? true : alltrue([for image in var.image_update.images :
+      !startswith(image.image_name, "harbor.stinkyboi.com/homelab/") || can(regex(
+        "^harbor\\.stinkyboi\\.com/homelab/[a-z0-9]+(([._]|__|-+)[a-z0-9]+)*:stable$",
+        image.image_name
+      ))
+    ])
+    error_message = "Signed homelab images require a single repository name and the verified stable channel."
+  }
+
+  validation {
     condition = var.image_update == null ? true : (
       length(var.image_update.images) > 0 &&
       length(distinct([for image in var.image_update.images : image.alias])) == length(var.image_update.images) &&

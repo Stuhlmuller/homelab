@@ -45,6 +45,15 @@ Harbor's separate registry listener forwards OCI authorization to Harbor,
 which keeps its `homelab` project private. See the
 [declared Traefik routes](../../clusters/homelab/apps/traefik/route-config/routes.yaml).
 
+Policy Bot runs under a dedicated tokenless `policy-bot` ServiceAccount. Its
+selector-scoped STRICT ambient mTLS policy and Istio ALLOW rule admit only the
+`istio-ingressgateway` and `traefik` service accounts on TCP 8080. The existing
+NetworkPolicy still admits the declared ingress peers and HBONE transport; its
+other rules and callback routes are unchanged. Roll back through Git by
+reverting the identity commit, which restores the prior Deployment and policy
+set together. After rollout, verify both callback routes and a fresh signed
+delivery using the existing [Policy Bot callback gate](../../docs/networking-tailnet-ingress.md#policy-bot-webhook-callback).
+
 The Traefik Funnel listener carries the dedicated n8n, Policy Bot, Bulldozer,
 and Codex Signer callback names with path restrictions. The shared Cloudflare `public-tunnel`
 Application carries the retained Cloudflare callback hostnames and Mastodon

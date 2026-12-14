@@ -44,6 +44,12 @@ test('keeps Nix updates reviewed and preserves image ownership', () => {
       },
       {
         matchDatasources: ['docker'],
+        matchPackageNames: ['harbor.stinkyboi.com/homelab/homelab-harbor-core'],
+        matchFileNames: ['clusters/homelab/apps/harbor/values.yaml'],
+        enabled: false,
+      },
+      {
+        matchDatasources: ['docker'],
         matchPackageNames: ['harbor.stinkyboi.com/proxy-ghcr/gethomepage/homepage'],
         matchFileNames: ['clusters/homelab/apps/homepage/values.yaml'],
         enabled: false,

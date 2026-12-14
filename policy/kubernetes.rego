@@ -421,11 +421,15 @@ deny contains msg if {
 	input.kind == "ExternalSecret"
 	metadata := object.get(input, "metadata", {})
 	namespace := object.get(metadata, "namespace", "default")
+
 	# Keep workload pull keys out of the namespace-wide prefix list.
 	name := object.get(metadata, "name", "<unknown>")
-	pull_keys := {"/homelab/harbor/proxy-dockerhub-pull-password" |
-		namespace == "automation"
-		name == "harbor-proxy-dockerhub-pull"
+	readers := {
+		"automation": {"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password"},
+		"argocd": {"harbor-homelab-pull": "/homelab/harbor/robot-pull-password"},
+	}
+	pull_keys := {parameter |
+		parameter := readers[namespace][name]
 		input.spec.target.name == name
 		input.spec.target.template.type == "kubernetes.io/dockerconfigjson"
 		input.spec.secretStoreRef == {"kind": "ClusterSecretStore", "name": "aws-ssm"}

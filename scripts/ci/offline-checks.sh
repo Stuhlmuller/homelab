@@ -58,6 +58,7 @@ python3 -I scripts/ci/mastodon-release-check-test.py
 python3 -I scripts/ci/litellm-release-check-test.py
 python3 -I scripts/ci/descheduler-release-check-test.py
 python3 -I scripts/ci/qnap-pvc-canary-test.py
+python3 -I scripts/ci/nfs-latency-test.py
 python3 -I scripts/ci/mastodon-smtp-credential-test.py
 python3 -I scripts/ci/mastodon-public-dns-test.py
 python3 -I scripts/ci/openwiki-check.py
@@ -137,6 +138,7 @@ python3 -I scripts/ci/static-checks-timeout-test.py
 python3 -I scripts/ci/harbor-native-chainguard-receipt-test.py
 python3 -I scripts/ci/harbor-native-chainguard-receipt-import-test.py
 python3 -I scripts/ci/harbor-core-source-test.py
+python3 -I scripts/ci/harbor-core-scope-test.py
 python3 -I scripts/ci/harbor-core-scan-check-test.py
 python3 -I scripts/ci/validate-runtime-scope-test.py
 python3 -I scripts/ci/harbor-render-check-test.py
@@ -177,6 +179,7 @@ python3 -I scripts/ci/octelium-rscstore-backup-receipt-test.py
 python3 -I scripts/ci/application-backup-restore-test.py
 python3 scripts/ci/job-alert-recovery-check.py
 python3 scripts/ci/renovate-alert-check.py
+python3 -I scripts/ci/harbor-scan-health-check.py
 python3 -I scripts/ci/grafana-postgres-alert-check.py
 python3 -I scripts/ci/grafana-target-node-alert-check.py
 python3 -I scripts/ci/memory-overcommit-check.py
@@ -256,6 +259,150 @@ kubectl kustomize clusters/homelab/apps/deluge |
     ($policy.policyTypes | sort) == ["Egress", "Ingress"] and
     ($policy | (has("egress") or has("ingress")) | not)
   ' >/dev/null
+echo "::group::Paused BusyBox canary and staged isolation"
+busybox_canary=clusters/homelab/apps/image-updater-busybox-canary
+terragrunt --working-dir IaC/homelab/us-west-2/apps/image-updater-busybox-canary/argocd \
+  render --json --write=false |
+  jq -e --arg source "$busybox_canary" '
+    .inputs.image_update.paused == true and
+    (.inputs.manifest.spec.sources | map(.path)) == [$source]
+  ' >/dev/null
+kubectl kustomize "$busybox_canary" |
+  yq ea -o=json -I=0 '[.]' - |
+  jq -e '
+    length == 1 and
+    (.[0] |
+      .kind == "Deployment" and
+      .metadata.name == "image-updater-busybox-canary" and
+      .metadata.namespace == "automation" and
+      .spec.replicas == 0 and
+      .spec.template.metadata.labels["istio.io/dataplane-mode"] == null and
+      .spec.template.spec.serviceAccountName == null and
+      .spec.template.spec.automountServiceAccountToken == false and
+      .spec.template.spec.imagePullSecrets == null and
+      .spec.template.spec.containers[0].image == "harbor.stinkyboi.com/mirror/docker.io/library/busybox:issue-1846-canary")
+  ' >/dev/null
+kubectl kustomize "${busybox_canary}-staged" |
+  yq ea -o=json -I=0 '[.]' - |
+  jq -e '
+    [.[] | select(.kind == "Deployment" and .metadata.name == "image-updater-busybox-canary")] as $deployments |
+    [.[] | select(.kind == "ServiceAccount" and .metadata.name == "image-updater-busybox-canary")] as $accounts |
+    [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "image-updater-busybox-canary")] as $policies |
+    [.[] | select(.kind == "PeerAuthentication" and .metadata.name == "image-updater-busybox-canary")] as $peers |
+    [.[] | select(.kind == "AuthorizationPolicy" and .metadata.name == "image-updater-busybox-canary")] as $authorizations |
+    length == 5 and
+    all(.[]; .metadata.namespace == "automation") and
+    ($deployments | length) == 1 and
+    ($accounts | length) == 1 and
+    ($policies | length) == 1 and
+    ($peers | length) == 1 and
+    ($authorizations | length) == 1 and
+    $deployments[0].spec.replicas == 0 and
+    $deployments[0].spec.template.metadata.labels["app.kubernetes.io/name"] == "image-updater-busybox-canary" and
+    $deployments[0].spec.template.spec.serviceAccountName == "image-updater-busybox-canary" and
+    $deployments[0].spec.template.spec.automountServiceAccountToken == false and
+    $deployments[0].spec.template.spec.imagePullSecrets == null and
+    $deployments[0].spec.template.spec.containers[0].image == "harbor.stinkyboi.com/mirror/docker.io/library/busybox:issue-1846-canary" and
+    $deployments[0].spec.template.metadata.labels["istio.io/dataplane-mode"] == "ambient" and
+    $accounts[0].automountServiceAccountToken == false and
+    $policies[0].spec == {
+      "podSelector": {"matchLabels": {"app.kubernetes.io/name": "image-updater-busybox-canary"}},
+      "policyTypes": ["Ingress", "Egress"]
+    } and
+    $peers[0].spec == {
+      "selector": {"matchLabels": {"app.kubernetes.io/name": "image-updater-busybox-canary"}},
+      "mtls": {"mode": "STRICT"}
+    } and
+    $authorizations[0].spec == {
+      "selector": {"matchLabels": {"app.kubernetes.io/name": "image-updater-busybox-canary"}},
+      "action": "ALLOW",
+      "rules": []
+    }
+  ' >/dev/null
+echo "::endgroup::"
+kubectl kustomize clusters/homelab/apps/sonarr |
+  yq ea -o=json -I=0 '[.]' - |
+  jq -e '
+    [.[] | select(.kind == "CronJob" and .metadata.name == "sonarr-config-backup")] as $backups |
+    $backups[0].spec.jobTemplate.spec.template as $template |
+    $template.spec as $pod |
+    ($backups | length) == 1 and
+    $backups[0].metadata.labels == {
+      "app.kubernetes.io/name": "sonarr-config-backup",
+      "app.kubernetes.io/part-of": "homelab-media",
+      "homelab.stuhlmuller.dev/batch": "exclusive"
+    } and
+    $template.metadata.labels == {
+      "app.kubernetes.io/name": "sonarr-config-backup",
+      "app.kubernetes.io/part-of": "homelab-media",
+      "homelab.stuhlmuller.dev/batch": "exclusive"
+    } and
+    $pod.nodeSelector == {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"} and
+    $pod.affinity == {
+      "podAntiAffinity": {
+        "requiredDuringSchedulingIgnoredDuringExecution": [{
+          "topologyKey": "kubernetes.io/hostname",
+          "namespaceSelector": {},
+          "labelSelector": {"matchLabels": {"homelab.stuhlmuller.dev/batch": "exclusive"}}
+        }]
+      }
+    } and
+    $backups[0].spec.schedule == "15 4 * * *" and
+    $backups[0].spec.timeZone == "America/Los_Angeles" and
+    $backups[0].spec.concurrencyPolicy == "Forbid" and
+    $pod.containers[0].resources == {
+      "requests": {"cpu": "10m", "memory": "16Mi"},
+      "limits": {"cpu": "250m", "memory": "128Mi"}
+    } and
+    ($pod.volumes | map(.persistentVolumeClaim // empty)) == [
+      {"claimName": "sonarr-config-qnap", "readOnly": true},
+      {"claimName": "sonarr-config"}
+    ]
+  ' >/dev/null
+echo "::group::Cleanuparr exclusive backup placement"
+kubectl kustomize clusters/homelab/apps/cleanuparr |
+  yq ea -o=json -I=0 '[.]' - |
+  jq -e '
+    [.[] | select(.kind == "CronJob" and .metadata.name == "cleanuparr-config-backup")] as $cronjobs |
+    [.[] | select(.kind == "Job" and .metadata.name == "cleanuparr-initial-backup")] as $jobs |
+    $cronjobs[0] as $cronjob |
+    $cronjob.spec.jobTemplate.spec.template as $cron_template |
+    $cron_template.spec as $cron_pod |
+    $jobs[0] as $job |
+    $job.spec.template as $job_template |
+    $job_template.spec as $job_pod |
+    ($cronjobs | length) == 1 and
+    ($jobs | length) == 1 and
+    $cronjob.metadata.labels["homelab.stuhlmuller.dev/batch"] == "exclusive" and
+    $cron_template.metadata.labels["homelab.stuhlmuller.dev/batch"] == "exclusive" and
+    $job.metadata.labels["homelab.stuhlmuller.dev/batch"] == "exclusive" and
+    $job_template.metadata.labels["homelab.stuhlmuller.dev/batch"] == "exclusive" and
+    $cronjob.spec.schedule == "22 5 * * *" and
+    $cronjob.spec.timeZone == "America/Los_Angeles" and
+    $cronjob.spec.concurrencyPolicy == "Forbid" and
+    $cronjob.spec.startingDeadlineSeconds == 3600 and
+    $cronjob.spec.jobTemplate.spec.activeDeadlineSeconds == 1800 and
+    $job.spec.activeDeadlineSeconds == 1800 and
+    $cron_pod.nodeSelector == {"kubernetes.io/hostname": "zimaboard-0"} and
+    $job_pod.nodeSelector == $cron_pod.nodeSelector and
+    $cron_pod.affinity == {
+      "podAntiAffinity": {
+        "requiredDuringSchedulingIgnoredDuringExecution": [{
+          "topologyKey": "kubernetes.io/hostname",
+          "namespaceSelector": {},
+          "labelSelector": {"matchLabels": {"homelab.stuhlmuller.dev/batch": "exclusive"}}
+        }]
+      }
+    } and
+    $job_pod.affinity == $cron_pod.affinity and
+    $job.metadata.annotations["argocd.argoproj.io/hook"] == "PostSync" and
+    $job.metadata.annotations["argocd.argoproj.io/hook-delete-policy"] == "BeforeHookCreation" and
+    [$cron_pod.volumes[].persistentVolumeClaim.claimName | select(. != null)] ==
+      ["cleanuparr-config-local", "cleanuparr-config-backups"] and
+    [$job_pod.volumes[].persistentVolumeClaim.claimName | select(. != null)] ==
+      ["cleanuparr-config-local", "cleanuparr-config-backups"]
+  ' >/dev/null
+echo "::endgroup::"
 python3 scripts/ci/langfuse-staging-check.py
 python3 scripts/ci/openclaw-config-check.py
 python3 scripts/ci/openclaw-assistant-check.py
@@ -1018,6 +1165,7 @@ expected_credentialed_job_inventory="$({
     '.github/workflows/entra-oidc-verify.yml:verify' \
     '.github/workflows/harbor-core-images.yml:publish' \
     '.github/workflows/harbor-core-images.yml:published-digest' \
+    '.github/workflows/harbor-core-images.yml:scope' \
     '.github/workflows/harbor-helm-charts.yml:publish' \
     '.github/workflows/harbor-helm-charts.yml:validate' \
     '.github/workflows/harbor-mirror.yml:mirror' \
@@ -1110,7 +1258,7 @@ while read -r workflow expected_hash; do
 done <<'EOF'
 .github/workflows/agentbox-images.yml ee0e40dd4576b8ada10a7ea89e751b9d6d5b54c3ff0f5f6286e9d0d787e438e5
 .github/workflows/affine-paired-checkpoint.yml 664a3c5b9fa3413bb534e5b8c83e1cd6c81f8323a6e817953b3ee8145ffc1d13
-.github/workflows/cilium-migration-check.yml 2504b1fcda4cf3ee895d845cb1ecff88a731e04ad625b07470656e047e61dc3b
+.github/workflows/cilium-migration-check.yml eb929ac78bbd550774649d62739ad61a7d9916758cd20b5d2681a657bb25ed87
 .github/workflows/codex-review-gate.yml 8169b12c7d6ea1a3ecfcefff9c32cbbb50d1f123cde2af6afc949f685defece1
 .github/workflows/bulldozer-credential.yml 438d91af9ba8e9153d01e41db8d514260dc1ad3cd785a9428a9ff72c01d3ceae
 .github/workflows/deluge-vpn-credentials.yml 781bcfdaec6eddd5cc3ae7b95a798da0668ed4153ad32a6f20767a7f26a34347
@@ -1118,9 +1266,9 @@ done <<'EOF'
 .github/workflows/deployment-checks.yml 9aa2fb1335ea98a219a91afb38a831a5ea3b1efb3354ea45299d16c66854690e
 .github/workflows/entra-oidc-verify.yml 9e88a954b35170d65ee55ebec2abf383a3cdb9f30509b06fd7d9cac490423685
 .github/workflows/codeql.yml 5f8f1d38c38311c32c39b6cc54ee90b792680d9db0c846d46470177e487dd254
-.github/workflows/harbor-core-images.yml 38732269e808d7d2ead6167bc4e9d480aa37eaeb5bb6ebb77b9f49c5b69d6b92
+.github/workflows/harbor-core-images.yml 3b20e910a56965d3aa475663d29edd1d02f6c263abfe66427586cf13ba339fdd
 .github/workflows/harbor-helm-charts.yml 6141f9245fb42b180ff80bf1677c8e19feeccb30406b6c0bea2db50b4967cbbe
-.github/workflows/harbor-mirror.yml 13768c4f94a27902c1eca1dd9e563fb5b5c38bfd43c4b9c0cffc7cd8e8705dbb
+.github/workflows/harbor-mirror.yml cd0134e7f041e40e053beb55db6d867bae883a050d0989ab3f48e38a4962a0ea
 .github/workflows/harbor-native-chainguard-receipt-provenance.yml 1fd8b998454b8a2dc438c98bf521eda7deed6039e1706206f040bdf79c6ebd2d
 .github/workflows/harbor-native-chainguard-receipt.yml a0e1efef4f9c456c9a7f427fade690ffa4c5425b8262017dd60d9ed1ecdc714d
 .github/workflows/langfuse-postgres-checkpoint.yml 76da012b84b44bf4f46440d653999b44ff4fe0796e8b972fe24730165f0055b0
@@ -1146,7 +1294,6 @@ for workflow_job in \
   '.github/workflows/bulldozer-credential.yml:static-policy' \
   '.github/workflows/deluge-vpn-image.yml:publish' \
   '.github/workflows/entra-oidc-verify.yml:verify' \
-  '.github/workflows/harbor-core-images.yml:publish' \
   '.github/workflows/harbor-mirror.yml:static-policy' \
   '.github/workflows/harbor-native-chainguard-receipt.yml:static-policy' \
   '.github/workflows/langfuse-postgres-checkpoint.yml:static-policy' \
@@ -1169,6 +1316,34 @@ for workflow_job in \
       (.jobs[$job].steps[0].run | contains("test \"${ACTUAL_SHA}\" = \"${EXPECTED_SHA}\""))
     ' >/dev/null
 done
+yq -o=json '.' .github/workflows/harbor-core-images.yml |
+  jq -e '
+    (.on | keys) == ["push"] and
+    .on.push.branches == ["main"] and
+    (.on.push | keys) == ["branches"] and
+    .jobs.scope.permissions == {"actions":"read"} and
+    (.jobs.scope | has("env") | not) and
+    (.jobs.scope.steps[0] | has("env") | not) and
+    .jobs.scope.steps[-1].env == {"GH_TOKEN":"${{ github.token }}"} and
+    .jobs.publish.needs == "scope" and
+    (.jobs.scope.steps[-1].run | contains("harbor-core-scope.py") and contains("git ls-remote")) and
+    (.jobs.publish.if | contains("needs.scope.outputs.changed")) and
+    (.jobs.scope.if | contains("github.repository == '\''Stuhlmuller/homelab'\''") and
+      contains("github.ref == '\''refs/heads/main'\''") and contains("github.event_name == '\''push'\''")) and
+    .jobs.publish.steps[0].name == "Verify Protected Main Push" and
+    .jobs.publish.steps[0].env.ACTUAL_SHA == "${{ github.sha }}" and
+    (.jobs.publish.steps[0].env | has("EXPECTED_SHA") | not) and
+    (.jobs.publish.steps[0].run | contains("GITHUB_REF") and contains("GITHUB_EVENT_NAME") and contains("git ls-remote")) and
+    any(.jobs.publish.steps[]; .name == "Verify Current Main Commit" and
+      .env.ACTUAL_SHA == "${{ github.sha }}" and
+      (.run | contains("git rev-parse HEAD") and contains("git ls-remote"))) and
+    .jobs.publish.environment.name == "homelab-production" and
+    .jobs.publish.permissions == {"contents":"read","id-token":"write"} and
+    ([.jobs.publish.steps[].name | select(contains("Bootstrap"))] | length == 0)
+  ' >/dev/null || {
+    echo "Harbor Core publication must remain an exact protected-main push with reviewed approval, current-main and no-ECR gates." >&2
+    exit 1
+  }
 yq -o=json '.' .github/workflows/affine-paired-checkpoint.yml |
   jq -e '
     .on.workflow_dispatch.inputs.expected_sha.required == true and

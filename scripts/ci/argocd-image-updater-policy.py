@@ -12,6 +12,11 @@ ROOT = Path(__file__).resolve().parents[2]
 RULE_DESCRIPTION = "Argo CD runtime digest ownership"
 REPOSITORY = "https://github.com/Stuhlmuller/homelab"
 MIRROR = "harbor.stinkyboi.com/mirror/"
+REPOSITORY_COMPONENT = r"[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*"
+PROXY_CHANNEL = re.compile(
+    rf"harbor\.stinkyboi\.com/(?:proxy-ghcr|proxy-quay|proxy-dockerhub)/"
+    rf"{REPOSITORY_COMPONENT}(?:/{REPOSITORY_COMPONENT})*:[A-Za-z0-9_][A-Za-z0-9_.-]{{0,127}}"
+)
 
 
 def documents(path):
@@ -57,20 +62,54 @@ def package(image):
     return ref.rsplit(":", 1)[0] if ":" in ref.rsplit("/", 1)[-1] else ref
 
 
-def owns_path(manifest, path):
-    spec = manifest["spec"]
-    sources = spec.get("sources") or [spec.get("source", {})]
+def local_repo(source):
+    return (source.get("repoURL") or "").rstrip("/").removesuffix(".git") == REPOSITORY
+
+
+def owned_source_paths(spec):
+    sources = spec.get("sources") or []
+    single_source = spec.get("source")
+    if (single_source is not None) == bool(sources) or spec.get("sourceHydrator") is not None:
+        raise ValueError("Enrollment requires one Application source layout")
+    sources = sources or [single_source]
     source = sources[0]
-    def local_repo(item):
-        return item.get("repoURL", "").rstrip("/").removesuffix(".git") == REPOSITORY
-    if local_repo(source) and source.get("path") and path.startswith(source["path"].rstrip("/") + "/"):
-        return True
-    for value_file in source.get("helm", {}).get("valueFiles", []):
+    helm = source.get("helm")
+    if ((helm is not None) == (source.get("kustomize") is not None) or
+        any(source.get(kind) is not None for kind in ("plugin", "directory"))):
+        raise ValueError("Enrollment requires Helm or Kustomize in the first source")
+    refs = [item["ref"] for item in sources if item.get("ref")]
+    if len(refs) != len(set(refs)):
+        raise ValueError("Enrollment requires unique source references")
+    value_files = (helm or {}).get("valueFiles") or []
+    local_refs = {item["ref"] for item in sources[1:] if item.get("ref") and local_repo(item)}
+    value_paths = []
+    for value_file in value_files:
         if value_file.startswith("$") and "/" in value_file:
             ref, relative = value_file[1:].split("/", 1)
-            if relative == path and any(item.get("ref") == ref and local_repo(item) for item in sources):
-                return True
-    return False
+            if ref in local_refs:
+                value_paths.append(relative)
+
+    ref_only = all(item.get("ref") and item.get("path", "") == "" and
+                   all(item.get(key) is None for key in ("chart", "helm", "kustomize", "plugin", "directory"))
+                   for item in sources[1:])
+    if ref_only:
+        return source.get("path") if local_repo(source) else None, set(value_paths)
+
+    if len(sources) != 3 or helm is None or not source.get("chart") or source.get("path") != "." or source.get("ref") is not None:
+        raise ValueError("Unsupported Application source layout for runtime ownership")
+    values, companion = sources[1:]
+    companion_path = companion.get("path") or ""
+    if (set(values) - {"repoURL", "targetRevision", "path", "ref", "directory"} or
+        not re.fullmatch(r"[A-Za-z0-9_-]+", values.get("ref") or "") or values.get("path") != "." or
+        values.get("directory") != {"include": ".argocd-values-ref-placeholder.yaml"} or
+        set(companion) - {"repoURL", "targetRevision", "path"} or
+        not re.fullmatch(r"clusters/homelab/apps/[a-z0-9][a-z0-9-]*", companion_path) or
+        not local_repo(values) or values.get("repoURL") != companion.get("repoURL") or
+        not values.get("targetRevision") or values.get("targetRevision") != companion.get("targetRevision") or
+        not value_files or len(set(value_paths)) != len(value_files) or
+        not all(path.startswith(companion_path + "/") for path in value_paths)):
+        raise ValueError("Unsupported Helm chart, values reference and companion source layout for runtime ownership")
+    return None, set(value_paths)
 
 
 def validate(entries, renovate, root, by_path):
@@ -87,9 +126,11 @@ def validate(entries, renovate, root, by_path):
         if handoff is not None and handoff.get("paused") is not True:
             raise ValueError("Temporary ownership handoff must retain paused=true")
         app_spec = entry["manifest"]["spec"]
-        for source in app_spec.get("sources") or [app_spec.get("source", {})]:
+        sources = app_spec.get("sources") or [app_spec.get("source", {})]
+        for source in sources:
             if "parameters" in (source.get("helm") or {}) or "images" in (source.get("kustomize") or {}):
                 raise ValueError("Runtime override collections must remain absent during enrollment and temporary handoff")
+        source_dir, value_paths = owned_source_paths(app_spec)
         images = enrollment.get("images", [])
         if not images or len({image.get("alias") for image in images}) != len(images):
             raise ValueError("Enrollment requires nonempty, unique image aliases")
@@ -99,6 +140,15 @@ def validate(entries, renovate, root, by_path):
                 raise ValueError("Runtime ownership requires an explicit tag without a digest")
             if selector.startswith("harbor.stinkyboi.com/proxy-") and image.get("use_proxy_reader") is not True:
                 raise ValueError("Runtime proxy channels require their project-scoped reader")
+            force = image.get("force_update", False)
+            helm = image.get("helm")
+            if force is not False and not (
+                force is True and PROXY_CHANNEL.fullmatch(selector) and image.get("use_proxy_reader") is True
+                and sources[0].get("helm") is not None
+                and image.get("kustomize") is None and isinstance(helm, dict) and set(helm) == {"spec"}
+                and isinstance(helm["spec"], str) and helm["spec"].strip()
+            ):
+                raise ValueError("Forced runtime updates require a Harbor proxy reader and a single Helm spec target")
             repo = package(selector)
             paths = image.get("source_paths", [])
             if not paths:
@@ -108,7 +158,7 @@ def validate(entries, renovate, root, by_path):
                 if (not path.startswith("clusters/homelab/") or
                     re.search(r"(^|/)\.\.?(/|$)|[\\*?\[\]{}]|//", path) or
                     not file.is_file() or file.resolve() != file.absolute() or
-                    not owns_path(entry["manifest"], path)):
+                    not (path in value_paths or (source_dir and path.startswith(source_dir.rstrip("/") + "/")))):
                     raise ValueError(f"Source path is not owned by this Application: {path}")
                 pair = (path, repo)
                 if pair in owned_pairs:

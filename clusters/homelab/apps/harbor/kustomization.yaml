@@ -2,12 +2,15 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 components:
   - ../../../../projects/harbor-vulnerability-exporter
+  - ../../components/exclusive-batch
 resources:
   - namespace.yaml
   - serviceaccount.yaml
   - externalsecret.yaml
   - harbor-pull-secret.yaml
+  - proxy-pull.yaml
   - core-bootstrap-pull.yaml
+  - core-pull.yaml
   - token-certificate.yaml
   - image-signing-certificate.yaml
   - local-storage.yaml

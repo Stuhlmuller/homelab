@@ -172,18 +172,33 @@ class Activation(unittest.TestCase):
         self.check(fixture())
         self.check(cron_fixture())
 
-    def test_backup_render_has_cross_namespace_exclusion_on_large_nodes(self):
-        for app in ("immich", "sure"):
-            with self.subTest(app=app):
-                output = subprocess.check_output(["kubectl", "kustomize", f"clusters/homelab/apps/{app}"],
-                                                 cwd=release.ROOT, text=True, timeout=30)
-                query = f'select(.kind=="CronJob" and .metadata.name=="{app}-postgres-backup")'
-                cron = json.loads(subprocess.check_output(["yq", "-o=json", query], input=output, text=True, timeout=10))
-                template = cron["spec"]["jobTemplate"]["spec"]["template"]
-                self.assertTrue(release.exclusive_batch(template))
-                self.assertEqual(template["spec"]["nodeSelector"], {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"})
-                self.assertEqual(template["spec"]["affinity"], release.BATCH_AFFINITY)
-                release.demand(template, recurring=True)
+    def test_recurring_batch_render_has_cross_namespace_exclusion(self):
+        large = {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"}
+        for app, job, placement in (
+            ("radarr", "radarr-config-backup", large),
+            ("immich", "immich-postgres-backup", large),
+            ("sure", "sure-postgres-backup", large),
+            ("sonarr", "sonarr-config-backup", large),
+            ("renovate", "renovate", {"kubernetes.io/hostname": "acer"}),
+            ("bazarr", "bazarr-config-backup", {"kubernetes.io/hostname": "zimaboard-0"}),
+        ):
+            self.check_batch_placement(app, "CronJob", job, placement)
+        self.check_batch_placement("bazarr", "Job", "bazarr-initial-backup", {"kubernetes.io/hostname": "zimaboard-0"})
+
+    def check_batch_placement(self, app, kind, name, placement):
+        with self.subTest(app=app, kind=kind, name=name):
+            output = subprocess.check_output(["kubectl", "kustomize", f"clusters/homelab/apps/{app}"],
+                                             cwd=release.ROOT, text=True, timeout=30)
+            query = f'select(.kind=="{kind}" and .metadata.name=="{name}")'
+            resource = json.loads(subprocess.check_output(["yq", "-o=json", query], input=output, text=True, timeout=10))
+            template = (resource["spec"]["jobTemplate"]["spec"]["template"]
+                        if kind == "CronJob" else resource["spec"]["template"])
+            if kind == "CronJob":
+                self.assertEqual(resource["spec"]["concurrencyPolicy"], "Forbid")
+            self.assertTrue(release.exclusive_batch(template))
+            self.assertEqual(template["spec"]["nodeSelector"], placement)
+            self.assertEqual(template["spec"]["affinity"], release.BATCH_AFFINITY)
+            release.demand(template, recurring=True)
 
     def test_only_exact_exclusion_can_share_physical_headroom(self):
         data = exclusive_fixture()
@@ -400,6 +415,48 @@ class Activation(unittest.TestCase):
             self.check(data)
         data[5]["zimaboard-0"]["node"]["memory"]["availableBytes"] = 512 * MIB
         self.check(data)
+
+    def test_runner_placement_keeps_small_node_in_destination_budget(self):
+        data = cron_fixture()
+        cron = data[3][0]
+        cron["kind"] = "CronJob"
+        cron["metadata"].update(namespace="kube-system", name="descheduler")
+        cron["spec"].update(schedule="*/30 * * * *", startingDeadlineSeconds=120)
+        runner = cron["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+        for selector in ({}, {"kubernetes.io/hostname": "acer"}):
+            runner["nodeSelector"] = selector
+            with self.assertRaisesRegex(ValueError, "unexpected_descheduler_placement"):
+                release.check_cron([cron], False)
+        runner["nodeSelector"] = {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"}
+        template = cron["spec"]["jobTemplate"]["spec"]["template"]
+        with self.assertRaisesRegex(ValueError, "unexpected_descheduler_batch_slot"):
+            release.check_cron([cron], False)
+        template["metadata"]["labels"] = {release.BATCH_LABEL: "exclusive"}
+        with self.assertRaisesRegex(ValueError, "unexpected_descheduler_batch_slot"):
+            release.check_cron([cron], False)
+        runner["affinity"] = copy.deepcopy(release.BATCH_AFFINITY)
+        term = runner["affinity"]["podAntiAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"][0]
+        del term["namespaceSelector"]
+        with self.assertRaisesRegex(ValueError, "unexpected_descheduler_batch_slot"):
+            release.check_cron([cron], False)
+        term["namespaceSelector"] = {}
+        runner["priorityClassName"] = "system-cluster-critical"
+        with self.assertRaisesRegex(ValueError, "unexpected_descheduler_priority"):
+            release.check_cron([cron], False)
+        del runner["priorityClassName"]
+        release.check_cron([cron], False)
+        with self.assertRaisesRegex(ValueError, "no_eligible_descheduler_host"):
+            self.check(data)
+        for node in data[0]:
+            if node["metadata"]["name"] != "zimaboard-2":
+                node["metadata"]["labels"].update(runner["nodeSelector"])
+        # Only the incoming 256 MiB portable Pod needs room on the small node.
+        small = data[5]["zimaboard-2"]["node"]["memory"]
+        small["availableBytes"] = 256 * MIB
+        self.check(data)
+        small["availableBytes"] -= 1
+        with self.assertRaisesRegex(ValueError, "insufficient_physical_headroom"):
+            self.check(data)
 
     def test_cron_limits_overlap_and_unclassified_jobs(self):
         for change in (

@@ -1,0 +1,86 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: harbor-scan-health
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: harbor-scan-health
+    homelab.stuhlmuller.dev/cluster: homelab
+spec:
+  groups:
+    - name: homelab.harbor.scan-health
+      interval: 1m
+      rules:
+        - alert: HarborScanCollectorStale
+          expr: |
+            absent_over_time(harbor_vulnerability_collector_last_successful_timestamp_seconds[11m])
+            or time() - max(max_over_time(harbor_vulnerability_collector_last_successful_timestamp_seconds[30m])) > 660
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: Harbor scan summary collection is missing or stale.
+            description: >-
+              The latest successful summary collection is missing or older than
+              11 minutes. Check the exporter scrape, its last-success timestamp,
+              and its Harbor API access; blank totals are not a clean scan result.
+            runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/harbor-oci.md#scan-observability
+        - alert: HarborExpectedProjectMetricsMissing
+          expr: |
+            (
+              absent(harbor_vulnerability_critical_total{project="homelab"})
+              or absent(harbor_vulnerability_unscanned_images{project="homelab"})
+              or absent(harbor_vulnerability_critical_total{project="mirror"})
+              or absent(harbor_vulnerability_unscanned_images{project="mirror"})
+              or absent(harbor_vulnerability_critical_total{project="proxy-dockerhub"})
+              or absent(harbor_vulnerability_unscanned_images{project="proxy-dockerhub"})
+              or absent(harbor_vulnerability_critical_total{project="proxy-ghcr"})
+              or absent(harbor_vulnerability_unscanned_images{project="proxy-ghcr"})
+              or absent(harbor_vulnerability_critical_total{project="proxy-quay"})
+              or absent(harbor_vulnerability_unscanned_images{project="proxy-quay"})
+            )
+            and on () (
+              max(harbor_vulnerability_collector_last_successful_timestamp_seconds) > 0
+              and time() - max(harbor_vulnerability_collector_last_successful_timestamp_seconds) <= 660
+            )
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Harbor scan telemetry is missing for an expected project.
+            description: >-
+              One or more critical-count or unscanned-image series is absent for
+              project {{ $labels.project }} while the collector is fresh. Check
+              its fixed project inventory and emitted metrics.
+            runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/harbor-oci.md#scan-observability
+        - alert: HarborUnscannedManifestsPersistent
+          expr: |
+            (
+              sum by (project) (harbor_vulnerability_unscanned_images > 0)
+            )
+            and on () (
+              max(harbor_vulnerability_collector_last_successful_timestamp_seconds) > 0
+              and time() - max(harbor_vulnerability_collector_last_successful_timestamp_seconds) <= 660
+            )
+          for: 25m
+          labels:
+            severity: warning
+          annotations:
+            summary: Harbor manifests remain unscanned.
+            description: >-
+              Project {{ $labels.project }} has scannable manifests without a
+              successful report for 25 minutes. Triage Harbor scan jobs and
+              backfill; this signal reports coverage, not CVE severity.
+            runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/harbor-oci.md#scan-observability
+        - alert: GrafanaRuleEvaluationFailures
+          expr: sum(increase(grafana_alerting_rule_evaluation_failures_total[5m])) > 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Grafana rule evaluation is failing persistently.
+            description: >-
+              Grafana has recorded alert-rule evaluation failures for at least
+              ten minutes. Check Grafana logs and its SQLite-backed rule state;
+              Prometheus reports this independently of Grafana's CVE rule.
+            runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/harbor-oci.md#scan-observability
