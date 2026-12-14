@@ -448,7 +448,11 @@ It keeps revision-bound route evidence in a private receipt.
 
 The [first-sync handoff](../../clusters/homelab/platform/cilium/README.md#first-sync-on-acer)
 assigns the initial manual Cilium sync to the acer AgentBox pilot after the
-protected route check. The four-node rollout stays on hold. The protected
+protected route check. The four-node rollout stays on hold.
+The [December 13 protected route check](https://github.com/Stuhlmuller/homelab/actions/runs/49180690162/job/151297958873)
+passed for the first sync. The acer pilot depends on active enforcement.
+[Hold both pilot namespaces](../../clusters/homelab/platform/cilium/README.md#protect-agentbox-during-overlay-migration)
+before changing to the overlay that disables enforcement. The protected
 runner uses native Tailscale OIDC enrollment so subnet routes stay disabled
 until the preflight verifies the publishing peer.
 The runner reapplies the tailnet-only DNS suffix after it accepts the subnet
