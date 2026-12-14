@@ -22,6 +22,7 @@ spec:
         app.kubernetes.io/part-of: homelab-media
         homelab.stuhlmuller.dev/batch: exclusive
     spec:
+      serviceAccountName: bazarr-initial-backup
       automountServiceAccountToken: false
       nodeSelector:
         kubernetes.io/hostname: zimaboard-0
@@ -35,7 +36,7 @@ spec:
       containers:
         - name: backup
           image: harbor.stinkyboi.com/mirror/ghcr.io/linuxserver/bazarr:1.6.2@sha256:fb0437897eaa7f96cf6ac42f795f8dcc208d34ec969eac5d366454e767304eb9
-          command: [/lsiopy/bin/python3, /bootstrap/bootstrap.py, backup]
+          command: [/lsiopy/bin/python3, /bootstrap/bootstrap.py, initial-backup]
           resources:
             requests:
               cpu: 10m
