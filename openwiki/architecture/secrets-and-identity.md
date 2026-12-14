@@ -296,6 +296,9 @@ gate remains disabled; these permissions are source intent, not live access.
 
 ## Identity Notes
 
+- Radarr and Sonarr each give their configuration backup and directory hook
+  separate ServiceAccounts with token automount disabled and no RBAC bindings.
+  [Storage and recovery details](../../docs/storage-nfs.md#radarr-and-sonarr-configuration-recovery).
 - Fleet uses five generated `/homelab/fleet/` SSM values: database user/root
   passwords, Redis password, a stable 32-byte server encryption key and initial
   administrator password. Namespace `fleet` has a scoped store/policy contract.
