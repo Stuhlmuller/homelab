@@ -45,19 +45,20 @@ retain rollback images and backups.
 
 ## Admission inventory
 
-The [Harbor-only image policy](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/image-policy/README.md)
-uses Kubernetes native admission to report public references in regular, init,
-and ephemeral containers. Its cluster-wide `Warn, Audit` binding has no system
-or namespace exceptions, so it observes future Pod writes rather than existing
-Pods. A separate `Deny, Audit` binding currently covers `nofx`, `sure`, and the
-`home-assistant` and `immich` namespaces. Home Assistant and Immich current and
-retained templates use Harbor images. NOFX current endpoints use Harbor, but
-two retained zero-replica backend ReplicaSets (revisions 1 and 2) still contain
-upstream image references. Preserve those revisions for history; a direct
-`kubectl rollout undo` would try to create Pods that the existing admission
-policy denies. Roll NOFX back through a protected Git revert to a revision
-whose namespace inventory verifies Harbor images. Use the read-only
-[namespace inventory procedure](harbor-image-mirroring.md#read-only-namespace-admission-preflight)
+The [Harbor-only image policy](../clusters/homelab/platform/image-policy/policy.yaml)
+checks regular, init and ephemeral container images on Pod writes. Its
+cluster-wide `Warn, Audit` binding includes system namespaces. A separate
+[Deny, Audit binding](../clusters/homelab/platform/image-policy/enforced-namespaces.yaml)
+covers Home Assistant, Immich, Sure and NOFX.
+
+Current and retained Pod templates use Harbor in Home Assistant, Immich and
+Sure. Active NOFX images come from Harbor. Two older NOFX backend ReplicaSets
+(revisions 1 and 2, both scaled to zero) still reference upstream images.
+Preserve those revisions for history. Admission rejects Pod creation from
+either template. Use a protected Git revert to a verified Harbor revision
+for rollback. Check the rendered Pod with a server dry run first.
+
+Use the [namespace inventory procedure](harbor-image-mirroring.md#read-only-namespace-admission-preflight)
 to inspect current Pods, controller templates, retained revisions, and
 scheduled jobs. Expand enforcement only after catalog publication, private
 node-pull acceptance, and clean inventories. Admission does not replace Istio

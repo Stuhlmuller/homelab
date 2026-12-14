@@ -814,8 +814,8 @@ artifacts instead of silently contacting upstream.
 
 Before adding a namespace to the Harbor-only admission binding, capture a
 read-only namespaced inventory of current Pods and workload templates, retained
-ReplicaSets and ControllerRevisions, and scheduled CronJobs. For example, replace
-`home-assistant` in both commands with the target namespace:
+ReplicaSets and ControllerRevisions, and scheduled CronJobs. Replace
+`home-assistant` in both commands with the target namespace.
 
 ```sh
 set -o pipefail
@@ -830,7 +830,7 @@ The opt-in mode checks container, init-container, and ephemeral-container image
 references without printing whole Kubernetes objects. It exits nonzero for
 public/non-Harbor references, malformed or missing recognized templates, an
 empty list, or objects outside the requested namespace. This is a point-in-time
-inventory of the listed API objects: it does not prove that images can be pulled,
+inventory of the listed API objects. It does not prove that images can be pulled,
 cover chart defaults not materialized in these objects, or guarantee the
 namespace stays unchanged after capture.
 
