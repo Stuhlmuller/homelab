@@ -45,6 +45,13 @@ Change one endpoint at a time. If validation fails, keep the original
 nameserver in service and remove the unverified address before withdrawing
 its proxy. Never remove a class still referenced by a Service.
 
+The primary gateway uses a [Service annotation](../clusters/homelab/platform/tailnet-dns/values.yaml)
+for its proxy class. The pinned chart applies custom labels to other objects
+too. Preserve the Service, device and published address when moving the
+proxy. Compare the original identity, EndpointSlices and direct answers
+afterward. On failure keep the verified secondary serving clients and revert
+the annotation through GitOps. Never delete the primary Service to move it.
+
 ## DNS Model
 
 The separate [tailnet resolver](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/tailnet-dns/README.md)
