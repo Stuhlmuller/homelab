@@ -84,6 +84,7 @@ class AdGuardManifestTests(unittest.TestCase):
 
     def test_dns_only_tailnet_service_and_private_admin(self):
         dns = self.resource("Service", "adguard-dns")
+        self.assertEqual(dns["metadata"]["labels"]["tailscale.com/proxy-class"], "adguard-dns")
         self.assertEqual(dns["spec"]["type"], "LoadBalancer")
         self.assertIs(dns["spec"].get("allocateLoadBalancerNodePorts"), False)
         self.assertEqual(dns["spec"]["loadBalancerClass"], "tailscale")

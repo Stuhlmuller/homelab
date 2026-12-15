@@ -644,7 +644,9 @@ public app address records stay until a later guarded retirement.
 
 AdGuard is placed away from `zimaboard-2` to reserve memory for the planned
 Cilium agent and Envoy. Its NFS-backed work volume permits rescheduling to
-another eligible node. Verify the tailnet DNS path after rescheduling.
+another eligible node. Its [primary DNS proxy](../../clusters/homelab/apps/adguard/service.yaml)
+uses the AdGuard proxy class to stay off the secondary proxy host. Verify
+filtering and both DNS transports after rescheduling.
 
 The [secondary private resolver](../../docs/networking-tailnet-ingress.md#secondary-private-resolver)
 selects the same gateway Pods as the original through a distinct tailnet
