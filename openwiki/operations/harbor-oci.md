@@ -709,7 +709,10 @@ five expected projects and emits aggregate counts per project, without artifact
 names, digests, CVE IDs, or credentials in metrics. The Grafana rule alerts at
 critical severity after five minutes for a nonzero count; absent data and
 evaluation errors also alert. The collector attempts refreshes every five minutes
-with one active inventory.
+with one active inventory. Serial collection sometimes exceeded the
+11-minute freshness limit. Two workers can now read different repositories
+in parallel. Each has its own HTTP client and reads pages in order. Only
+a complete inventory replaces the previous totals.
 The artifact query includes referenced children with `base=*`. Harbor
 [assembles scan summaries per returned artifact](https://github.com/goharbor/harbor/blob/v2.15.4/src/server/v2.0/handler/artifact.go#L104-L122).
 With a 100-item page limit, the first two inventories including children
