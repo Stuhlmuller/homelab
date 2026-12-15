@@ -250,11 +250,10 @@ Hosted runners still depend on the approved Connector and API proxy.
    After all four admissions, require Healthy/Synced at the reviewed revision
    and four Ready instances each of Cilium, Envoy, Flannel, Multus and kube-proxy.
 4. Prefer `zimaboard-0`, `zimaboard-1`, `zimaboard-2`, then `acer` if safe.
-   Relocate one workload at a time. Before each drain, verify delivery through
-   DNS and private ingress, authentication, monitoring, backups, Harbor and
-   GitOps on surviving nodes. Verify the hosted runner route before and after
-   moving the Connector. Treat the sole control plane separately. Repeat
-   Pod, Service, Istio identity and Multus checks after each transition.
+   For planned downtime, follow the [in-place handoff](#in-place-handoff).
+   For an evacuation, verify replacement capacity and surviving dependencies
+   before draining. Treat the sole control plane separately. Confirm API and
+   hosted runner access before and after touching the Connector node.
 
 The [protected evacuation helper](../../../../scripts/cilium-evacuate-worker.py)
 targets `zimaboard-2`, requires automatic sync and rejects existing
@@ -372,9 +371,62 @@ with `socketLB.hostNamespaceOnly: true` and `cni.exclusive: false` before
 disabling kube-proxy. Repeat ambient enrollment and traffic checks after
 both installers restart.
 
+## In-place handoff
+
+Use this local path for the approved downtime window in
+[#2467](https://github.com/Stuhlmuller/homelab/issues/2467#issuecomment-7742598992).
+It follows the [no-reboot trial](../../../../scripts/ci/cilium-migration-check.py).
+Run the first check from clean, reviewed, current main before creating the
+selector object. Keep output private.
+
+```sh
+nix develop --command python3 -I scripts/cilium-evacuate-worker.py \
+  --check --allow-downtime --expected-sha "$(git rev-parse HEAD)"
+kubectl create --dry-run=server --validate=strict \
+  -f clusters/homelab/platform/cilium/node-migration.yaml
+```
+
+1. Verify authenticated Kubernetes and Talos access over the direct LAN,
+   the protected receipt for coexistence, the hosted round trip, cached
+   installers and working cross-node traffic. Record boot IDs, CNI file
+   hashes, Pod UIDs, volume bindings and QNAP writers. Include shared
+   exports and backup jobs. Preserve existing writers in place. If a writer
+   must stop, wait for clean exit and unmount before starting another one.
+   Preserve claims, source data and backups. Pause on uncertain ownership.
+2. Create the reviewed [NodeConfig](node-migration.yaml) once with no matching
+   nodes. Verify the selector and defaults. Cordon only the target. Leave
+   Flannel, kube-proxy, Multus and the AgentBox hold in place. No drain,
+   reboot, replacement capacity or surviving application endpoints required.
+   Do not force-delete Pods. Start with `zimaboard-0`.
+3. Label only the target `io.cilium.migration/cilium-default=true`.
+   Recreate only its Cilium agent and verify the nonexclusive
+   `05-cilium.conflist` writer. Record the generated file hash. Then
+   recreate that node's Multus Pod and finally its Istio CNI Pod. Check
+   controller and Pod UIDs before each restart and wait for each replacement
+   to be Ready. Check the first effective Multus configuration points at
+   Cilium. A stale `.conflist` alongside a newer `.conf` can mislead.
+4. While cordoned, place disposable probes directly on the target. Require
+   a new Cilium address and matching Ready endpoint, cross-overlay traffic
+   both ways, Service DNS, ambient enrollment and identity allow/deny
+   evidence. Check secondary attachments where used. Recheck LAN access,
+   writer identities, backups and application health before uncordoning.
+   Repeat the live checks for each following node, accounting for already
+   migrated endpoints. Recycle old sandboxes separately one workload at a
+   time. A delegate change alone leaves existing sandboxes on Flannel.
+
+On failure stop progression. Keep the node cordoned and preserve both
+overlays. Remove only its migration label, restart its Cilium agent and
+verify the primary writer is off. If the generated file remains, match its
+saved hash and move only that file outside CNI discovery using the local
+maintenance path. Stop on unexpected content. Restart the node's Multus and
+Istio CNI Pods in order. Verify original Flannel delegation, fresh allocation,
+DNS, mesh, cross-node traffic and QNAP ownership before reopening scheduling.
+Recreate any affected Cilium sandboxes individually. Keep the selector object
+while other nodes use it. Record evidence and any exceptions in #2467.
+
 ## Rollout checkpoints
 
-The operator can inspect first-worker readiness without changing live state:
+For evacuation with service continuity, inspect first-worker readiness:
 
 ```sh
 nix develop --command python3 -I scripts/cilium-evacuate-worker.py \
@@ -406,7 +458,7 @@ its fixed `zimaboard-2` target are unchanged. The local check never performs a l
    identity and reverse DNS-backed Service path still work.
 2. Publish and admit the exact chart images through the Harbor image pipeline.
    Register the suspended Application through GitOps, then implement the protected
-   node-by-node cutover and rollback. Include eviction feasibility and retain
+   node-by-node cutover and rollback. For drains check eviction feasibility. Retain
    a working route to the Talos and Kubernetes APIs throughout the cutover.
    The standalone `node-migration.yaml` selector is for the cutover stage
    after the chart installs its CRD. It allows Cilium to write its primary
@@ -432,7 +484,7 @@ its fixed `zimaboard-2` target are unchanged. The local check never performs a l
    requires Cilium to have reconciled the exact reviewed `main` revision. It
    checks for a Ready Connector proxy on a surviving node immediately before
    live drain and rechecks afterward. Verify tailnet Talos access again before
-   changing the worker's primary CNI.
+   completing a protected evacuation.
 
 3. Inventory effective egress and install explicit workload grants for DNS,
    API access, internal peers and approved external destinations. Verify

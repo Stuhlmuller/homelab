@@ -760,6 +760,14 @@ This does not prove capacity, PDB admission during actual eviction, traffic,
 backup integrity or independent LAN recovery. Accept those separately. The
 existing protected evacuation restrictions and target remain unchanged.
 
+For an [in-place CNI handoff](../../clusters/homelab/platform/cilium/README.md#in-place-handoff),
+add `--allow-downtime` to the local first-worker `--check`. This read-only
+mode reports application impact without requiring surviving endpoints or
+running a drain dry run. It retains source, overlay, node, DaemonSet and
+AgentBox checks. Inspect active Jobs, terminating Pods and claim bindings.
+Confirm QNAP writer ownership and backups independently. A Bound claim with
+Retain does not fence writers. The mode cannot initiate an evacuation.
+
 The read-only [NetworkPolicy inventory](../../scripts/network-policy-inventory.py)
 compares normalized ingress and egress rules with rendered source and hashes
 both directions for private review. `--fail-on-findings` flags live-only,
