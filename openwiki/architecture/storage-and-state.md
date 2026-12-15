@@ -200,9 +200,11 @@ no production PVCs or credentials. All 15 tables, two sequences, schema and
 database ownership matched; scratch crash recovery and `pg_amcheck` passed.
 The temporary namespace was removed and production data/backups retained.
 No restored Kagent application startup, QNAP qualification, final writer fence
-or production cutover was established. No scheduled producer or durable Kagent
-volume is installed. Keep the current database Pod alive through a fresh final
-fenced capture and verified retrieval/restore before any storage handoff. See
+or production cutover was established. The [retained storage profile](../runbooks/kagent-postgres-storage.md)
+provisions a future writer claim and a separate isolated recovery claim.
+Neither has an application consumer. Scheduled backup production remains open.
+Keep the current database Pod alive through final fenced capture, verified
+retrieval, restore and application acceptance. See
 [Kagent operator recovery](../../docs/kagent.md#operator-capture-and-exact-version-retrieval).
 
 Fleet keeps dedicated MySQL and Redis state on retained `nfs-default` claims.

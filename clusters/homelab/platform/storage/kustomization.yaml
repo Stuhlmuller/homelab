@@ -8,6 +8,7 @@ resources:
   - nfs-subdir-external-provisioner-application.yaml
   - qnap-nfs41-qualification.yaml
   - qnap-nfs41-retain.yaml
+  - kagent-postgres-nfs41
   - qnap-pvc-canary.yaml
   - openclaw-runtime.yaml
   - multica-runtime.yaml
