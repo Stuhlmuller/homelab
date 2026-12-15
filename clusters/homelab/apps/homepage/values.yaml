@@ -1,0 +1,4 @@
+image:
+  repository: harbor.stinkyboi.com/proxy-ghcr/gethomepage/homepage
+  tag: latest
+  ref: ""

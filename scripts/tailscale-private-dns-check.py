@@ -207,50 +207,77 @@ def openclaw_suspended():
                     and item.get("endpoints") in (None, []) for item in items))
 
 
-def dispatcharr_suspended():
-    replicas = json.loads(run("yq", "-o=json", ".controllers.dispatcharr.replicas",
-                              str(ROOT / "clusters/homelab/apps/dispatcharr/values.yaml")))
+# Only the routine TLS check can distinguish a paused backend from a broken route.
+PAUSE_PORTS = {"dispatcharr": 9191, "bazarr": 6767, "cleanuparr": 11011, "maintainerr": 6246, "immich": 2283, "radarr": 7878, "sonarr": 8989}
+BLOCKED_SETUP = {
+    "cleanuparr": "(?i)^/+api/+auth/+setup(/|$)",
+    "immich": "(?i)^/+api/+(auth/+admin-sign-up|admin/+database-backups/+start-restore)(/|$)",
+}
+
+
+def backend_suspended(name):
+    port = PAUSE_PORTS[name]
+    namespace = "immich" if name == "immich" else "media"
+    target = "http" if name == "immich" else port
+    directory = ROOT / "clusters/homelab/apps" / name
+    if name == "immich":
+        source = json.loads(run("yq", "-o=json",
+                                'select(.kind == "Deployment" and .metadata.name == "immich")',
+                                str(directory / "server.yaml")))
+        if source.get("metadata", {}).get("namespace") != namespace:
+            return False
+        replicas = source.get("spec", {}).get("replicas")
+    else:
+        replicas = json.loads(run("yq", "-o=json", f".controllers.{name}.replicas", str(directory / "values.yaml")))
     if type(replicas) is not int or replicas != 0:
         return False
+    router = {"entryPoints": ["websecure"], "rule": f"Host(`{name}.stinkyboi.com`)", "service": name, "tls": {}}
+    if name in BLOCKED_SETUP:
+        router["rule"] += f" && !PathRegexp(`{BLOCKED_SETUP[name]}`)"
+        router["middlewares"] = ["reject-ambiguous-paths"]
     route = json.loads(run("yq", "-o=json",
-                           '{"router": .http.routers.dispatcharr, "servers": .http.services.dispatcharr.loadBalancer.servers}',
+                           '{"router": .http.routers.%s, "servers": .http.services.%s.loadBalancer.servers}' % (name, name),
                            str(ROOT / "clusters/homelab/apps/traefik/routes.yaml")))
-    if route != {
-        "router": {"entryPoints": ["websecure"], "rule": "Host(`dispatcharr.stinkyboi.com`)",
-                   "service": "dispatcharr", "tls": {}},
-        "servers": [{"url": "http://dispatcharr.media.svc.cluster.local:9191"}],
-    }:
+    if route != {"router": router, "servers": [{"url": f"http://{name}.{namespace}.svc.cluster.local:{port}"}]}:
         return False
 
-    service = json.loads(run("kubectl", "-n", "media", "get", "service", "dispatcharr", "-o", "json"))
+    service = json.loads(run("kubectl", "-n", namespace, "get", "service", name, "-o", "json"))
     metadata = service.get("metadata", {})
     spec = service.get("spec", {})
     selector = spec.get("selector")
     uid = metadata.get("uid")
-    if (service.get("kind") != "Service" or metadata.get("name") != "dispatcharr" or metadata.get("namespace") != "media"
+    expected = {"app.kubernetes.io/name": name}
+    if namespace == "media":
+        expected.update({"app.kubernetes.io/controller": name, "app.kubernetes.io/instance": name})
+    if (service.get("kind") != "Service" or metadata.get("name") != name or metadata.get("namespace") != namespace
             or not isinstance(uid, str) or not uid or metadata.get("deletionTimestamp") is not None
-            or not isinstance(selector, dict) or not selector
-            or not any(port.get("port") == 9191 and port.get("targetPort") == 9191 and port.get("protocol") == "TCP"
-                       for port in spec.get("ports", []))
-            or not deployment_suspended("media", "dispatcharr", selector=selector)):
+            or selector != expected
+            or not any(item.get("port") == port and item.get("targetPort") == target and item.get("protocol") == "TCP"
+                       for item in spec.get("ports", []))
+            or not deployment_suspended(namespace, name, selector=selector)):
         return False
-
-    slices = json.loads(run("kubectl", "-n", "media", "get", "endpointslices", "-l",
-                            "kubernetes.io/service-name=dispatcharr", "-o", "json"))
+    # An empty EndpointSlice can precede completion of the last Pod's shutdown.
+    labels = ",".join(f"{key}={value}" for key, value in sorted(selector.items()))
+    pods = json.loads(run("kubectl", "-n", namespace, "get", "pods", "-l", labels, "-o", "json"))
+    if pods.get("kind") != "List" or pods.get("items") != []:
+        return False
+    slices = json.loads(run("kubectl", "-n", namespace, "get", "endpointslices", "-l",
+                            f"kubernetes.io/service-name={name}", "-o", "json"))
     items = slices.get("items") if isinstance(slices, dict) else None
     return (isinstance(slices, dict) and slices.get("kind") == "List" and isinstance(items, list) and bool(items)
             and all(isinstance(item, dict) and item.get("kind") == "EndpointSlice"
                     and "endpoints" in item and item["endpoints"] in (None, [])
-                    and item.get("metadata", {}).get("namespace") == "media"
+                    and item.get("metadata", {}).get("namespace") == namespace
                     and item["metadata"].get("deletionTimestamp") is None
-                    and item["metadata"].get("labels", {}).get("kubernetes.io/service-name") == "dispatcharr"
+                    and item["metadata"].get("labels", {}).get("kubernetes.io/service-name") == name
                     and any(isinstance(owner, dict) and owner.get("apiVersion") == "v1"
-                            and owner.get("kind") == "Service" and owner.get("name") == "dispatcharr"
+                            and owner.get("kind") == "Service" and owner.get("name") == name
                             and owner.get("uid") == uid and owner.get("controller") is True
                             for owner in item["metadata"].get("ownerReferences", [])) for item in items))
 
 
-def routes(value, address=None, *, allow_dispatcharr_pause=False):
+def routes(value, address=None, *, routine_check=False):
+    failures = []
     for hostname in value["hostnames"]:
         if hostname == "octelium-api.stinkyboi.com":
             for protocol in ("application/grpc", "application/grpc-web+proto"):
@@ -266,17 +293,24 @@ def routes(value, address=None, *, allow_dispatcharr_pause=False):
                 accepted = affine_suspended()
             elif hostname == "openclaw.stinkyboi.com" and status in (500, 502):
                 accepted = openclaw_suspended()
-            elif (allow_dispatcharr_pause and hostname == "dispatcharr.stinkyboi.com" and status == 503
-                  and dispatcharr_suspended()):
-                print(f"Verified mesh TLS route with intentionally paused backend: {hostname}: HTTP 503", file=sys.stderr)
+            elif (routine_check and status in (502, 503)
+                  and hostname in {f"{app}.stinkyboi.com" for app in PAUSE_PORTS}
+                  and backend_suspended(hostname.split(".", 1)[0])):
+                print(f"Verified mesh TLS route with intentionally paused backend: {hostname}: HTTP {status}", file=sys.stderr)
                 continue
             if not accepted:
-                raise RuntimeError(f"Traefik TLS/upstream readiness failed for {hostname}: HTTP {status}")
+                failure = f"Traefik TLS/upstream readiness failed for {hostname}: HTTP {status}"
+                if not routine_check:
+                    raise RuntimeError(failure)
+                failures.append(failure)
+                continue
             if hostname == "harbor.stinkyboi.com" and (status != 401 or not any(
                     line.startswith('www-authenticate: bearer realm="https://harbor.stinkyboi.com/service/token"')
                     for line in headers)):
                 raise RuntimeError("Harbor registry authentication realm must retain its canonical HTTPS hostname")
         print(f"Verified mesh TLS route: {hostname}", file=sys.stderr)
+    if failures:
+        raise RuntimeError("\n".join(failures))
 
 
 def authoritative_servers():
@@ -516,7 +550,7 @@ def main():
     if args.execute or args.check:
         route_value = {"hostnames": active_names(value, migration_only=args.retire_private)}
         for address in addresses["A"] + addresses["AAAA"]:
-            routes(route_value, address, allow_dispatcharr_pause=args.check and not (args.retire_private or args.execute))
+            routes(route_value, address, routine_check=args.check and not (args.retire_private or args.execute))
     if args.execute:
         verify_private_dns(value, addresses, resolver_ip)
     elif not args.check:

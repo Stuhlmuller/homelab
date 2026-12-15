@@ -19,7 +19,7 @@ inputs = {
           valueFiles = [
             "$values/clusters/homelab/platform/cilium/values-migration.yaml",
             "$values/clusters/homelab/platform/cilium/values-homelab.yaml",
-            "$values/clusters/homelab/platform/cilium/values-agentbox.yaml",
+            "$values/clusters/homelab/platform/cilium/values-coexistence.yaml",
           ]
         }
       },
@@ -31,15 +31,17 @@ inputs = {
     ]
     syncPolicy = {
       automated = {
-        enabled = false
-        prune   = false
+        enabled  = false
+        prune    = false
+        selfHeal = false
       }
+      retry       = { limit = 0 }
       syncOptions = ["CreateNamespace=false", "ServerSideApply=true"]
     }
     info = [
       {
         name  = "activation"
-        value = "manual sync only for the acer AgentBox primary network"
+        value = "manual four-node coexistence only after AgentBox hold, restore, route and capacity acceptance; no primary CNI cutover"
       }
     ]
   }

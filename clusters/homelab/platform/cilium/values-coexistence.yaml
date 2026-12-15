@@ -1,0 +1,37 @@
+# Overlay after migration and homelab values. Inactive until manual sync.
+# Keep the accepted pilot's values unchanged for rollback and qualification.
+# Admit one node at a time, independently of the primary CNI selector.
+nodeSelector:
+  homelab.stuhlmuller.dev/cilium-coexistence: enabled
+
+operator:
+  replicas: 2
+  setNodeTaints: false
+  removeNodeTaints: false
+  setNodeNetworkStatus: false
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+
+# Initial reservations, not measured workload ceilings. See onboarding gates.
+resources:
+  requests:
+    cpu: 100m
+    memory: 384Mi
+envoy:
+  enabled: true
+  nodeSelector:
+    homelab.stuhlmuller.dev/cilium-coexistence: enabled
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+
+# Coexistence needs neither Hubble certificates nor TLS Secret replication.
+hubble:
+  enabled: false
+tls:
+  readSecretsOnlyFromSecretsNamespace: true
+  secretSync:
+    enabled: false

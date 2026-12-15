@@ -16,8 +16,10 @@ Ingress. Label any deliberately paused workload whose link is retained for
 recovery, and remove cards when their routes are retired.
 
 The Compass Application tracks this directory. After editing the catalog,
-render the Kustomize root and check that the Deployment references the generated
-ConfigMap. Revert the reviewed Git change to restore the previous catalog.
+render the Helm chart with a verified `image.ref` and check the Deployment
+config checksum. Without a digest the chart renders only supporting resources.
+Follow the [updater runbook](../../../../docs/argocd-image-updater.md#compass-runtime-updates)
+for initial deployment and rollback. Revert the reviewed Git change to restore the previous catalog.
 
 The `homepage` service account is the workload identity. Its selected Istio
 policies require strict mTLS and allow only the Traefik and Istio ingress
@@ -30,7 +32,7 @@ only after a policy-enforcing CNI is installed and qualified.
 
 `clusters/homelab/platform/cilium/homepage-policy.yaml` is the matching
 Cilium-specific policy, kept outside active Kustomize and Helm sources because
-the live cluster does not yet have the Cilium CRD. It selects the Homepage
+the cluster still uses Flannel outside the Cilium pilot. It selects the Homepage
 service account, permits only the Traefik and ingressgateway service accounts
 on TCP 15008 and the probe source, and allows CoreDNS by namespace, service
 account, and pod label plus `kube-apiserver` TCP 6443 after Service translation. Do

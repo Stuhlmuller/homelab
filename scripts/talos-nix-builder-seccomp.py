@@ -18,7 +18,8 @@ NAME = "nix-builder-containerd-2.1.4.json"
 NODES = ("10.1.0.200", "10.1.0.201")
 MEDIA_NAME = "media-postgres-unix-only.json"
 MEDIA_PROFILE_SHA256 = "de89c55c215c18aee77f294f8f7f47fcbb53595ac7af7d6a1c33d6c46baa6b67"
-PROFILES = {"nix-builder": (NAME, NODES), "media-postgres": (MEDIA_NAME, ("10.1.0.201",))}
+PROFILES = {"nix-builder": (NAME, NODES),
+            "media-postgres": (MEDIA_NAME, ("10.1.0.200", "10.1.0.201"))}
 spec = importlib.util.spec_from_file_location("talos_operator", ROOT / "scripts/talos-harbor-mirrors.py")
 operator = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(operator)
@@ -50,7 +51,7 @@ def profiles(before, wanted, rollback):
     return result
 
 
-def capture(client, directory):
+def capture(client, directory, *, require_persistent=False):
     stream = operator.run(*client, "get", "machineconfig", "-o", "json").strip()
     resources = {}
     decoder = json.JSONDecoder()
@@ -61,29 +62,46 @@ def capture(client, directory):
         if (identity not in ("v1alpha1", "persistent") or identity in resources
                 or metadata.get("namespace") != "config"
                 or metadata.get("type") != "MachineConfigs.config.talos.dev"
-                or metadata.get("phase") != "running"):
+                or metadata.get("phase") != "running"
+                or not isinstance(item.get("spec"), str)):
             raise RuntimeError("Unexpected machine configuration resource")
         resources[identity] = item
         stream = stream[end:].strip()
-    if set(resources) != {"v1alpha1", "persistent"}:
-        raise RuntimeError("Active and persistent configurations required")
+    active = resources.get("v1alpha1")
+    if active is None:
+        raise RuntimeError("Active machine configuration is unavailable")
+    if "persistent" not in resources:
+        if require_persistent:
+            raise RuntimeError("Persistent configuration required after mutation")
+        # Talos 1.11.3 STATE-only acquisition creates only active config.
+        # COSI initializes its version to 1; every subsequent update increments it.
+        # Never accept this boot exception for changed/try state or post-apply.
+        version = active["metadata"].get("version")
+        if type(version) is not int or version != 1:
+            raise RuntimeError("Active configuration changed since boot without a persistent counterpart")
     rendered = []
     for identity in ("v1alpha1", "persistent"):
+        if identity not in resources:
+            continue
         source, normalized = directory / (identity + ".yaml"), directory / (identity + ".normalized.yaml")
         source.write_text(resources[identity]["spec"])
         operator.run("talosctl", "machineconfig", "patch", str(source), "--patch", "[]", "--output", str(normalized))
         rendered.append(operator.documents(normalized))
-    if rendered[0] != rendered[1]:
+    if len(rendered) == 2 and rendered[0] != rendered[1]:
         raise RuntimeError("Active and persistent configurations differ")
     return rendered[0]
 
 
-def ready(node):
+def ready(node, *, profile="nix-builder"):
     boot = operator.ready(node)
     data = json.loads(operator.run("kubectl", "get", "node", operator.NODES[node], "-o", "json"))
     info = data["status"]["nodeInfo"]
     if info["containerRuntimeVersion"] != "containerd://2.1.4" or info["osImage"] != "Talos (v1.11.3)":
         raise RuntimeError("Profile requires reviewed Talos/containerd versions")
+    if profile == "media-postgres" and (
+            info.get("kernelVersion") != "6.12.52-talos" or
+            info.get("architecture") != "amd64" or info.get("operatingSystem") != "linux"):
+        raise RuntimeError("Media profile requires reviewed Linux kernel and architecture")
     conditions = {item["type"]: item["status"] for item in data["status"]["conditions"]}
     if any(conditions.get(kind) != "False" for kind in
            ("MemoryPressure", "DiskPressure", "PIDPressure", "NetworkUnavailable")):
@@ -153,7 +171,7 @@ def reconcile(args):
         if hashlib.sha256(canonical).hexdigest() != MEDIA_PROFILE_SHA256:
             raise RuntimeError("Media rehearsal profile differs from the kernel-tested profile")
     client = ["talosctl", "--talosconfig", str(args.talosconfig.resolve()), "--endpoints", "10.1.0.199", "--nodes", args.node]
-    boot = ready(args.node)
+    boot = ready(args.node, profile=args.profile)
     with tempfile.TemporaryDirectory(prefix="talos-seccomp-") as temporary:
         directory = Path(temporary)
         before = capture(client, directory)
@@ -163,11 +181,13 @@ def reconcile(args):
         operator.run("talosctl", "validate", "--config", str(candidate), "--mode", "metal", "--strict")
         if args.execute:
             operator.verify_main(args.expected_sha)
-            if capture(client, directory) != before or ready(args.node) != boot:
+            if capture(client, directory) != before or ready(args.node, profile=args.profile) != boot:
                 raise RuntimeError("Node/configuration changed during validation")
-            if after != before:
+            mutated = after != before
+            if mutated:
                 operator.run(*client, "apply-config", "--mode", "no-reboot", "--file", str(candidate))
-            if capture(client, directory) != after or ready(args.node) != boot:
+            if (capture(client, directory, require_persistent=mutated) != after
+                    or ready(args.node, profile=args.profile) != boot):
                 raise RuntimeError("Post-apply configuration/boot verification failed")
             verify_file(client, None if args.rollback else wanted["value"], name)
     print(f"{operator.NODES[args.node]}: profile {'reconciled' if args.execute else 'validated only'}")

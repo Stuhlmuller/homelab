@@ -8,6 +8,26 @@ Machine learning and its dependent search and face features are disabled
 to fit the available memory. Photo uploads, browsing, and sharing within
 the private network use the normal Immich server.
 
+## Capacity pause
+
+The server is at zero replicas to free 768 MiB of requested memory during
+[the migration](https://github.com/Stuhlmuller/homelab/issues/2467). Uploads,
+including mobile uploads, browsing and background processing are unavailable.
+Keep Valkey running to preserve the queue. PostgreSQL and its scheduled
+backup continue independently. Keep all three claims bound, including the
+unused QNAP database target. Check the last backup and the two running services.
+
+```sh
+kubectl -n immich get deployment,statefulset,pvc,cronjob
+kubectl -n immich get jobs --sort-by=.metadata.creationTimestamp
+```
+
+Before resuming, verify available capacity, the library mount, the latest
+successful database dump and the existing image. Restore one server replica
+in `server.yaml` and its workload in the [Kuma catalog](../uptime-kuma/monitors.json)
+in one reviewed revert. Follow the delivery checks below and verify queued
+work and upload completion before closing the maintenance window.
+
 ## Access and first setup
 
 Use [Immich](https://immich.stinkyboi.com) on the homelab tailnet. The

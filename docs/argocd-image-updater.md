@@ -66,7 +66,121 @@ Uptime Kuma monitors the declared controller Deployment in `argocd` using the
 existing fresh Prometheus workload-health signals. This covers readiness and
 observed generation, not registry access or successful image updates.
 
+## Compass runtime updates
+
+The [Compass stack](../IaC/homelab/us-west-2/apps/compass/stack.hcl) follows
+[Homepage’s documented release channel](https://gethomepage.dev/installation/docker/)
+through `proxy-ghcr/gethomepage/homepage:latest`. The updater uses the GHCR
+proxy reader in `argocd`. The dashboard uses its own pull Secret in `monitoring`.
+Renovate excludes this repository only in the Homepage values file.
+
+The Helm chart omits the Deployment until `image.ref` contains a digest
+from the exact repository. The updater uses `forceUpdate` to resolve the
+first image even when Argo CD lists no running image. Verify cold and repeat
+tagged responses, including the manifest digest header, and verify the
+platform image with both readers. Keep the last working digest in private
+rollout evidence.
+
+### Kustomize-to-Helm handoff
+
+Use a single-workload maintenance window. Review the scoped registration
+plan and render. Keep the updater paused or defer enrollment until Argo CD
+recognizes the intended Helm source and its stable channel is verified.
+For an already enrolled Application, use the
+[paused source handoff](#change-selectors-pause-and-edit-sources). Require
+that the first updater write targets Helm only.
+
+Before merging the renderer change, retain the current Deployment and the
+hashed ConfigMap it consumes. Add `Prune=false` to each object's
+`argocd.argoproj.io/sync-options` annotation, preserving other options.
+Save the previous values privately. Test the object UID, resource version
+and observed annotations in the patch, run a server dry run and verify the
+live result. These two temporary exceptions keep the old service available
+while the new chart waits for a digest.
+
+In [Compass #2513](https://github.com/Stuhlmuller/homelab/pull/2513), the
+first write left the same digest in `spec.sources[0].helm.parameters` and
+`spec.sources[0].kustomize.images`. Argo CD reported
+`multiple application sources defined`. If this recurs:
+
+1. Pause competing writes and take a fresh Application readback. Verify its
+   original UID, intended Helm renderer and enrolled channel. Compare the
+   complete sources list with the reviewed registration and privately
+   verified Harbor candidate. Proceed only if the sole Helm override is the
+   intended `image.ref`, the stale Kustomize member contains only the single
+   matching image override, and both resolve to that exact candidate.
+2. Use a JSON Patch that tests the UID, current resource version and
+   complete `spec.sources` list before removing only
+   `/spec/sources/0/kustomize`. Run the patch as a server dry run first,
+   then apply the guarded patch without forcing ownership. Stop and
+   investigate any other settings, mismatched values or failed tests.
+3. Verify Argo CD recognizes Helm, syncs the expected revision and uses the
+   intended `image.ref`. Check readiness, the dashboard health endpoint and
+   the running image ID against the verified index or its platform manifest.
+
+```sh
+kubectl -n argocd get imageupdater compass -o jsonpath='{.status}'
+kubectl -n argocd get app compass -o jsonpath='{.spec.sources[0].helm.parameters}'
+kubectl -n monitoring rollout status deployment/homepage
+kubectl -n monitoring get pods -l app.kubernetes.io/name=homepage \
+  -o custom-columns='IMAGE:.spec.containers[0].image,ID:.status.containerStatuses[0].imageID'
+curl -fsS https://compass.stinkyboi.com/api/healthcheck
+```
+
+After the replacement is healthy at the expected digest and the old
+ConfigMap has no live consumers, restore normal pruning with the same
+annotation guards. Verify Argo CD prunes the obsolete ConfigMap, retains
+the intended Deployment and keeps the dashboard healthy. Review the
+follow-up Terragrunt plan for the single Compass unit. In #2513 the plan
+proposed only restoration of the missing empty `ignoreTags` list. Apply
+only the reviewed scoped correction, then require a no-change plan.
+After a hard refresh and another updater cycle, verify the same Application,
+a Helm-only override and the expected running image.
+
+If validation fails, keep the prune protection and reconcile
+`paused = true` before recovery. With Helm still intended, restore
+`image.ref` to the last verified
+`harbor.stinkyboi.com/proxy-ghcr/gethomepage/homepage@sha256:<previous-digest>`
+through a scoped, guarded runtime patch. Keep the reference digest-only
+for compatibility with the previous Kustomize source. If the renderer
+itself fails, restore the previous registration and manifests through a
+reviewed revert with pruning still protected. Verify the old service and
+its config before restoring pruning and resuming updates.
+
 ## Enroll a workload
+
+Before preparing enrollment, compare the Application's normal combined render
+(including chart hooks and companion manifests) with its resolved ownership
+inputs. The existing inventory helper has a diagnostic mode:
+
+```sh
+nix develop --command python3 scripts/harbor-image-inventory.py \
+  --enrollment-report APP --render /tmp/APP-render.yaml
+```
+
+Repeat `--render` for additional parts of that same Application. This mode uses
+only the supplied renders and validates current shared-unit ownership inputs
+through the normal policy checker. It does not enumerate the fleet or retrieve
+live state. Keep generated reports outside Git. The output includes object and
+container identifiers, image references, matching native updater aliases and
+storage source types. It omits Secret data, environment values and volume paths.
+
+`candidate-only` means the repository matches a declared native mapping for
+that Application. It does **not** prove that the mapping's Helm/Kustomize field
+owns this rendered slot. Multiple matches are ambiguous. `not-established`
+does not assign the image to Renovate or another writer. Review the exact source
+field and the existing ownership exclusion before changing either owner.
+Standalone ImageUpdater resources outside shared-unit Application inputs are
+outside this mode's scope.
+
+Review claims, claim templates, host paths, NFS and other volume sources.
+Check `emptyDir` separately for session data or queued work lost on restart. An empty storage list does not prove statelessness.
+The report marks backup/restore gating as unestablished: renders and ownership
+inputs cannot prove recent backups, isolated restore integrity, channel stability
+or major-version compatibility. Obtain those component-specific prerequisites
+before enabling stateful updates. This report neither enforces a promotion gate
+nor authorizes enrollment. Dynamic operator images and render completeness still
+require their existing inventory checks.
 
 Use the shared `argocd-app` Terragrunt unit and add `image_update` to its stack
 values. This example uses placeholders, not a recommended channel:
@@ -83,7 +197,7 @@ image_update = {
 }
 ```
 
-Images from the Docker Hub, GHCR, and Quay Harbor proxy projects may set
+Images from the Docker Hub, GHCR, and Quay Harbor proxy projects must set
 `use_proxy_reader = true`. The shared module accepts it only for valid tagged
 OCI repositories in those three exact projects. It derives the local Secret
 name as `harbor-<project>-pull` in the controller's `argocd` namespace. Image
@@ -92,7 +206,9 @@ the project-matched Secret. The corresponding ExternalSecret and
 project-scoped pull-only Harbor robot must be Ready before enrollment. The
 Image Updater Application provisions all three controller Secrets; this does
 not enroll a workload. The module emits the upstream v1.3.0
-`commonUpdateSettings.pullSecret` field.
+`commonUpdateSettings.pullSecret` field. Keep `updateStrategy: digest`
+alongside each reader. Otherwise the API defaults that settings block to
+`semver` and overrides the strategy on the parent.
 
 The updater Application owns three ExternalSecrets in `argocd`, each reading
 one approved SSM parameter and creating the matching
@@ -111,7 +227,45 @@ parameter. Its ExternalSecret sync wave materializes the kubelet credential
 before the canary ApplicationSet. Verify a cold Harbor pull with that Secret
 before changing the canary source or enabling its Deployment.
 
+For a signed image in the Harbor `homelab` project, use
+`harbor.stinkyboi.com/homelab/REPOSITORY:stable` without `use_proxy_reader`.
+The module selects `argocd/harbor-homelab-pull` and requires native Cosign
+verification using `cosign.pub` in `argocd/harbor-image-verifier`.
+Only enroll a repository whose publisher advances this channel after a
+verified full pull and signature check. Require the [public key
+bootstrap](repo-rules.md#harbor-image-verification-key) and a Ready reader
+before enrollment. Neither prerequisite starts an update.
+
+```sh
+kubectl -n argocd wait externalsecret/harbor-homelab-pull --for=condition=Ready --timeout=120s
+```
+
+Verify a signed update by comparing the private publisher receipt with the
+Application override and the running image ID. Repeat after an unrelated
+Application reconciliation. On verification failure pause the enrollment,
+keep the last verified override and check the publisher and public key.
+Remove the reader only after all enrolled consumers have been retired.
+
+Harbor uses signed updates and automatic sync for `core`. Its
+[Deployment admission rule](../clusters/homelab/platform/image-policy/harbor-core.yaml)
+rejects a bare channel if the runtime overrides disappear. Install and verify
+that rule first. For installation or recovery hold sync, pause the updater
+and follow the [first signed Core rollout](repo-rules.md#first-signed-core-rollout).
+
+Compare `ImageUpdater/harbor` status with the latest protected receipt in
+private. Require the observed generation to match, one matched Application,
+a Ready condition and a `recentUpdates` entry for `core` at the new digest.
+Check that `core.image.repository` still names the Core repository and
+`core.image.tag` contains `stable@sha256:<verified-digest>`. Require the live
+Core image ID to match and the next registration plan to show no changes.
+If verification fails, hold sync, pause the updater and recover the previous
+verified pair. Before restoring sync, check the rendered Core diff and confirm
+that the admission rule still rejects a bare tag.
+
 For a chart with one combined image field use `helm = { spec = "image" }`.
+For charts that omit the workload until a digest is available, set
+`force_update = true` with a proxy reader and a combined Helm spec target.
+This lets the updater resolve an image absent from the Application summary.
 For Kustomize use `kustomize = { name = "ORIGINAL_IMAGE_NAME" }` instead.
 Set the same mutable tag in the referenced workload file. Each source path must
 contain exactly one occurrence of the selected repository with that tag; multiple
@@ -120,12 +274,33 @@ the Application source or its referenced values file. Existing Harbor publicatio
 and provenance policy still applies; this does not create a new mirror channel.
 
 The Application must have one Helm or Kustomize renderer at `spec.source` or
-`spec.sources[0]`. Additional sources may only supply references. Plugins,
-hydrators, other renderer positions, and mixed owners are rejected. Keep the
-Application's `helm.parameters` or `kustomize.images` collection **absent** from
-Git, including empty arrays. Put ordinary chart settings in values files. Existing
-configured override arrays must be removed through reviewed reconciliation
-before enrollment.
+`spec.sources[0]`. Additional sources may supply references. The shared module
+also accepts the Helm-first layout used by Harbor. Order the chart, the
+[values-only reference](https://argo-cd.readthedocs.io/en/stable/user-guide/multiple_sources/#helm-value-files-from-external-git-repository)
+and the companion manifest source. Set only `repoURL`, `targetRevision` and
+`ref` on the values source. The last two sources must use the same repository
+and revision. Enrollment covers only chart-listed values files under the
+companion path. Image Updater v1.3.0 selects the first supported renderer,
+so this layout delegates `spec.sources[0].helm.parameters`.
+
+The older filtered directory layout remains supported for the exact
+`.argocd-values-ref-placeholder.yaml` filter. Its clients disagree on whether
+to emit an empty `directory.jsonnet` object.
+[Kubernetes treats the sources list as a unit](https://kubernetes.io/docs/reference/using-api/server-side-apply/#custom-resources-and-server-side-apply).
+Even an empty object can then cause a conflict during an unrelated edit.
+Omitting the entire directory in a values-only reference avoids that ambiguity.
+
+If a registration apply conflicts, keep the sync hold and inspect the
+current source list privately. Compare the rendered parameters and values
+reference with the server dry run. Never force ownership to clear a conflict.
+Exercise the provider locally with
+`nix develop --command python3 -I scripts/ci/argocd-image-updater-provider-test.py`.
+After reconciliation confirm the same immutable pair and a no-change plan.
+
+Keep the Application's `helm.parameters` or `kustomize.images` collection
+**absent** from Git, including empty arrays. Put ordinary chart settings in
+values files. Existing configured override arrays must be removed through
+reviewed reconciliation before enrollment.
 
 Add one exact Renovate rule for each owned repository/file pair:
 
@@ -215,9 +390,10 @@ canary because the [image coverage check](../scripts/ci/harbor-images-check.py)
 accepts the exact mutable alias on this path only when the selected BusyBox
 digest exists in the reviewed mirror catalog.
 
-Require the successful alias
-and digest receipt before scaling to one replica and unpausing enrollment
-through a protected change. Once the baseline runs, advance the inventory to B
+Follow the [staged isolation runbook](../openwiki/runbooks/image-automation.md)
+before activating the canary. Require the successful alias and digest receipt
+before scaling to one replica and unpausing enrollment through a protected
+change. Once the baseline runs, advance the inventory to B
 through a separate reviewed change, publish on current `main`, then verify the
 same selector, new Application and running image digests, and retention after
 a targeted unrelated Application metadata apply.

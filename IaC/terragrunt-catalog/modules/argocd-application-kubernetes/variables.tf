@@ -25,6 +25,7 @@ variable "image_update" {
       image_name       = string
       source_paths     = set(string)
       use_proxy_reader = optional(bool, false)
+      force_update     = optional(bool, false)
       helm = optional(object({
         name = optional(string)
         tag  = optional(string)
@@ -35,6 +36,16 @@ variable "image_update" {
   })
 
   default = null
+
+  validation {
+    condition = var.image_update == null ? true : alltrue([for image in var.image_update.images :
+      !startswith(image.image_name, "harbor.stinkyboi.com/homelab/") || can(regex(
+        "^harbor\\.stinkyboi\\.com/homelab/[a-z0-9]+(([._]|__|-+)[a-z0-9]+)*:stable$",
+        image.image_name
+      ))
+    ])
+    error_message = "Signed homelab images require a single repository name and the verified stable channel."
+  }
 
   validation {
     condition = var.image_update == null ? true : (
@@ -83,6 +94,13 @@ variable "image_update" {
       ))
     ])
     error_message = "use_proxy_reader requires a valid repository and tag in one of the three Harbor proxy projects."
+  }
+
+  validation {
+    condition = var.image_update == null ? true : alltrue([for image in var.image_update.images :
+      !image.force_update || (image.use_proxy_reader && image.helm != null && image.helm.spec != null)
+    ])
+    error_message = "force_update requires an approved Harbor proxy reader and one combined Helm spec image target."
   }
 
 }

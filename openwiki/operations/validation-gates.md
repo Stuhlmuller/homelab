@@ -657,7 +657,12 @@ The private DNS readiness checker accepts AFFiNE HTTP 500, 502, or 503 and
 legacy OpenClaw HTTP 500 or 502 only when each reviewed declaration and live
 Deployment specify zero replicas and no live replicas remain. The [routine
 route check](../../docs/networking-tailnet-ingress.md#routine-route-verification)
-also allows Dispatcharr HTTP 503 only under its full paused-workload check.
+reports HTTP 502 or 503 for paused Bazarr, Cleanuparr, Dispatcharr,
+Maintainerr, Immich, Radarr and Sonarr only after verifying the route, source,
+live Deployment, Service, absence of Pods and empty owned EndpointSlices.
+Routine checks report unexpected backend status codes after probing the
+remaining hosts. The staged Enterprise Agent wildcard still returns 502
+while its API is absent. Keep that failure visible until authorized activation.
 These exceptions establish routing while the backend is stopped. Deployed
 Traefik routes and TLS must match the reviewed checkout.
 `--retire-private --check` probes the current routes from the original
@@ -703,6 +708,57 @@ TCP/UDP port 53 peers to select only `kube-system` Pods labeled
 `k8s-app=kube-dns`. It also checks that the `kube-dns` Service selector and
 CoreDNS Deployment Pod selector contain exactly that label. These source checks
 do not qualify DNS traffic on the isolated enforcement canary.
+
+The [Cilium migration trial](../../scripts/ci/cilium-migration-check.py)
+tests ambient traffic across Flannel and Cilium in disposable Kind, then
+repeats the checks after worker rollback. Require the Multus attachment,
+positive probes, and destination ztunnel rejections for plaintext and an
+unlisted identity. Before the existing reboot case, the same disposable trial
+also attempts a no-reboot primary-delegate round trip. It retains original
+Flannel Pod/container identities, monitors cross-node and DNS-backed Service
+traffic, restarts only the trial worker's Cilium, Multus and Istio CNI Pods,
+and verifies fresh ambient Pods with identity allow/deny checks. Deleting an
+old Flannel Pod after the handoff must remove its original host-local lease.
+Rollback requires the captured generated Cilium file's exact hash, leaves
+other CNI files in place and proves fresh Flannel allocation. The Kind node
+container ID/start time must remain unchanged. This test cannot authorize a
+Talos host-file change or replace live qualification; its extra runtime and
+the no-reboot network path need a successful hosted trial before acceptance.
+The [cutover runbook](../../clusters/homelab/platform/cilium/README.md)
+covers live route, capacity and secondary network checks.
+The [local pilot route check](../../docs/repo-rules.md#cilium-route-preflight)
+accounts for the single kernel route owned by the acer pilot. The protected
+initial check still rejects an installed agent. An explicit pilot marker
+selects a separate read-only check requiring an enforcing, manual-sync
+pilot at the reviewed revision. The [route check](../../scripts/cilium-route-preflight.py)
+generates stacks from the IaC root before rendering Cilium. A clean runner
+needs the generated DNS dependency even though it only compares Cilium
+sources. Generation and rendering do not apply either unit. Verify the
+private receipt and reader cleanup. Keep overlay sync on hold pending the
+remaining network checks.
+
+The operator-local [first-worker check](../../scripts/cilium-evacuate-worker.py)
+uses `--check --expected-sha <current-main-sha>` to inspect `zimaboard-0` after
+the reviewed manual coexistence sync. It requires no NodeConfig or migration
+label, effective AgentBox holds, healthy nodes, current DaemonSets and kube-proxy
+coverage tied to the current controller UID and live selector. It also requires
+`istio-system/istio-cni-node` and `istio-system/ztunnel` to be current and Ready
+on all four expected nodes, including `zimaboard-0`. Aggregate three-node
+readiness cannot pass: each node needs a Running, Ready, nonterminating Pod
+matching the live selector and owned by the current DaemonSet UID with a
+controller owner reference. This proves coverage, not ambient enrollment or
+working mTLS; retain the [ambient recovery checks](#istio-ambient-recovery).
+CoreDNS, AdGuard, Harbor Core and the approved Connector must have Ready
+survivors. It rejects
+local drift in its three helper scripts, owning IaC, inventory, values and tool
+pins. It reports Pods without a Ready controller sibling off the worker and
+affected Services without surviving Ready EndpointSlices tied to current Service
+and Pod UIDs, addresses, declared address families and ports. Unrelated Services
+are outside this node's evacuation-loss check; current target endpoints remain
+relevant even after selector drift. Its only drain command uses `--dry-run=server`.
+This does not prove capacity, PDB admission during actual eviction, traffic,
+backup integrity or independent LAN recovery. Accept those separately. The
+existing protected evacuation restrictions and target remain unchanged.
 
 The read-only [NetworkPolicy inventory](../../scripts/network-policy-inventory.py)
 compares normalized ingress and egress rules with rendered source and hashes
@@ -2288,23 +2344,30 @@ Core publication regression cases additionally require one fixed subject,
 dedicated workflow/current-main binding, complete private pulls before signing,
 the enrolled signer, Harbor-only signing Pod images, and withheld outputs on
 pull/digest/signature failures. The credentialed job inventory and canonical
-workflow hash enroll both the publisher and pinned-reference reporting job;
-dispatch verification precedes checkout and repeats before credentials.
+workflow hash enroll both the publisher and pinned-reference reporting job.
+The publisher verifies the push event, branch and current `main` revision
+before checkout and rechecks the revision before credentials.
 The protected publisher also requires zero matches in the exact full-container
 Grype report before registry credentials; ordinary audit fixtures continue to
 retain unresolved findings for review.
-No publication workflow has been dispatched as part of these source tests.
-The Harbor Core publication workflow runs the pinned public Chainguard signer
-fixture before AWS credential configuration, and `validate` runs the same fixture.
-It imports a disposable P-256 key, requires the emitted public key to equal
-OpenSSL's output, and checks the signing API flags used by the producer. A
-dated 2026-10-11 read-only check found a production reviewer, but the current
-source contract now declares automatic plan/production environments, with
-production restricted to the exact `main` branch. Recheck live settings before
-dispatch; source configuration alone is not live acceptance.
+These source tests do not publish an image.
+The [Core scope tests](../../scripts/ci/harbor-core-scope-test.py) cover
+recovery after superseded pushes, full history, exact prior job outcomes
+and failure on missing API access. Each protected `main` push checks the
+inputs. Only a required publication enters `homelab-production`, which allows
+only `main`. Publication tests verify that neither the GitHub summary nor the
+job output receives a plaintext reference. The job runs
+the pinned public Chainguard signer fixture before AWS credential configuration,
+and `validate` runs the same fixture. The fixture imports a disposable P-256 key,
+requires the emitted public key to equal OpenSSL's output, and checks the signing
+API flags used by the producer.
+
+The source contract checks the push revision against the exact current `main`
+commit before credentials. Recheck live environment protection separately;
+source configuration alone is not live acceptance.
 The merged publisher suite retains current-main anonymous source staging and
-reader-authenticated destination-pull checks alongside the fixed-core cases. Its native
-offline OCI fixture still verifies multi-platform and repeated-descriptor
+reader-authenticated destination-pull checks alongside the fixed-core cases.
+Its native offline OCI fixture still verifies multi-platform and repeated-descriptor
 byte preservation with network transports rejected.
 The build then runs an isolated pinned Harbor/PostgreSQL stack. It requires
 unchanged registry push/pull of eight repeated child descriptors and all blobs,
@@ -2320,8 +2383,9 @@ Harbor requires chart/Kustomize rendering, bootstrap and transport regression
 tests, policy checks, and a state-backed Terragrunt plan. Live acceptance adds
 verified TLS, API health, denied anonymous artifact pulls, successful robot
 push/pull at the declared image digests, ready consumer Pods and a verified
-logical database backup. See [Harbor Private OCI Registry](harbor-oci.md); a Healthy Application alone does
-not establish successful private image publication.
+logical database backup. See [Harbor Private OCI Registry](harbor-oci.md); a
+Healthy Application alone does not establish successful private image
+publication.
 
 The fixed Harbor 2.15.4 scope must contain exactly the nine digests from the
 reviewed full catalog. Publisher fixtures reject an unreviewed scope and prove
@@ -2369,6 +2433,11 @@ For discovery, cache recovery, or timing diagnostic changes, install Renovate
 [discovery](../../scripts/ci/renovate-discovery-path-test.mjs),
 [recovery](../../scripts/ci/renovate-cache-recovery-test.mjs), and
 [timing](../../scripts/ci/renovate-cache-stats-log-test.mjs) fixtures as applicable.
+For repository manager/rule changes also run the native
+[repository round-trip fixture](../../scripts/ci/renovate-repository-roundtrip-test.mjs)
+with that package directory. It proves HCL OCI chart update/re-extraction,
+Nix immutable lock readback and preserved image digest policy; the external
+Nix command is modeled. Follow the [operator command](../../docs/renovate.md#nix-and-oci-helm-update-ownership).
 The timing fixture supplies its own log remaps and checks that promoted records
 contain no datasource keys, URLs or package fields. The config and initializer
 fixtures exercise the declared storage and credential boundary. Consult the
@@ -2469,10 +2538,11 @@ standalone Mastodon public DNS workflow was retired.
 
 The [scheduled verifier](../../clusters/homelab/apps/mastodon/restore-verification-cronjob.yaml)
 runs at 03:35 America/Los_Angeles after the backup execution window. Kustomize
-copies that same isolated template into `mastodon-restore-verification-v2` for
+copies that same isolated template into `mastodon-restore-verification-v4` for
 immediate verification. The route/recovery fixtures check template equality,
-schedule, read-only backup access, disabled API-token mounting, and absence of
-production database or credential mounts. The verifier checks the dump checksum,
+schedule, exclusive batch placement, use of the backup's Harbor image, read-only
+backup access, disabled API-token mounting, and absence of production database
+or credential mounts. The verifier checks the dump checksum,
 restored schema, owner and media catalog; failures cannot report success.
 
 The protected Terragrunt live plan runs the [database release

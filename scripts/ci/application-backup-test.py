@@ -325,6 +325,28 @@ class PublicationTests(unittest.TestCase):
         self.assertTrue(all((recovered / name).exists() for name in APP.CONTRACTS['media-postgres']))
         self.assertEqual(len(self.aws.objects), 8)
 
+    def test_kagent_requires_complete_scoped_logical_recovery_set(self):
+        self.make_source('kagent')
+        prepared = self.prepare('kagent')
+        identifier = APP.publish(prepared, self.workspace, self.aws, expected_app='kagent')
+        recovered = APP.retrieve('kagent', identifier, self.workspace, self.aws)
+        for name in ('globals.sql', 'kagent.dump'):
+            self.assertEqual((recovered / name).read_bytes(), (self.source / name).read_bytes())
+        self.assertTrue(all(key.startswith('applications/kagent/') for key in self.aws.objects))
+        self.assertFalse(json.loads((recovered / 'retrieval.json').read_text())['application_restore_tested'])
+        manifest = self.source / 'SHA256SUMS'
+        original = manifest.read_text()
+        for missing in ('globals.sql', 'kagent.dump'):
+            with self.subTest(missing=missing):
+                manifest.write_text(''.join(line for line in original.splitlines(keepends=True)
+                                            if not line.endswith(f'  {missing}\n')))
+                with self.assertRaisesRegex(ValueError, 'incomplete'):
+                    self.prepare('kagent')
+        manifest.write_text(original + hashlib.sha256(b'not part of the contract').hexdigest() + '  other.dump\n')
+        with self.assertRaisesRegex(ValueError, 'invalid source checksum'):
+            self.prepare('kagent')
+        self.assertEqual(len(self.aws.objects), 3)
+
     def test_retention_protects_last_seven_and_never_deletes(self):
         identifiers = [f'202601{day:02}T000000Z-' + 'a' * 64 for day in range(1, 12)]
         self.assertEqual(APP.retention_plan(identifiers, APP.captured('20260112T000000Z')), [])

@@ -1,0 +1,7 @@
+# Apply only to zimaboard-1 and zimaboard-2 after their per-node patch.
+# Source-only preparation: activation restarts kubelet even with no-reboot.
+machine:
+  kubelet:
+    extraConfig:
+      imageGCHighThresholdPercent: 75
+      imageGCLowThresholdPercent: 65

@@ -44,15 +44,23 @@ spec:
                   umask 0077
                   stamp="$(date -u +%Y%m%dT%H%M%SZ)"
                   mkdir -p /backup/database
-                  partial="/backup/database/.${stamp}.partial"
                   complete="/backup/database/${stamp}"
-                  mkdir "$partial"
+                  partial="$(mktemp -d "/backup/database/.${stamp}.partial.XXXXXXXX")"
+                  trap 'rm -rf -- "$partial"' EXIT
                   pg_dump --host=/local --username=mastodon --format=custom --file="$partial/mastodon.dump" mastodon
                   pg_restore --list "$partial/mastodon.dump" >/dev/null
-                  (cd "$partial"; sha256sum mastodon.dump > SHA256SUMS)
-                  mv "$partial" "$complete"
-                  (cd "$complete"; sha256sum --check SHA256SUMS)
-                  find /backup/database -mindepth 1 -maxdepth 1 -type d -name '20*Z' -mtime +13 -exec rm -r -- {} +
+                  (
+                    cd "$partial"
+                    sha256sum mastodon.dump > SHA256SUMS
+                    sha256sum --check SHA256SUMS
+                  )
+                  test ! -e "$complete" && test ! -L "$complete" || exit 1
+                  mv -T -- "$partial" "$complete"
+                  # Kustomize passes the initial Job name as $0 on first sync.
+                  if [ "$0" = mastodon-backup ]; then
+                    find /backup/database -mindepth 1 -maxdepth 1 -type d -name '20*Z' -mtime +13 -exec rm -r -- {} +
+                  fi
+                - mastodon-backup
               resources:
                 requests:
                   cpu: 25m
@@ -80,4 +88,4 @@ spec:
             - name: backup-data
               persistentVolumeClaim:
                 claimName: mastodon-backup
-          serviceAccountName: mastodon
+          serviceAccountName: mastodon-dump

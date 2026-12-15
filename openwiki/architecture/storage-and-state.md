@@ -75,6 +75,12 @@ The reconciliation Job reads the Arr API keys from the read-only `active`
 subdirectories of their QNAP config claims.
 Verify actual Arr integrations and a verified SQLite snapshot beyond Job exit
 status; a successful Job with empty logs is insufficient.
+The nightly 05:56 backup prunes archives older than 14 days. The PostSync backup
+preserves existing archives and fails if its destination already exists. Each
+backup uses a dedicated tokenless service account with no RBAC bindings.
+Both share a deny-all network policy and the exclusive-batch component. They
+stay pinned to `zimaboard-0` because the source config claim is
+node-local; their Pods wait when another enrolled exclusive job uses that host.
 
 The retained [Maintainerr QNAP config claim](../../clusters/homelab/apps/maintainerr/qnap-storage.yaml)
 stages an empty destination while the app and backup jobs keep using the local
@@ -184,6 +190,21 @@ indefinite unattended identity remain unresolved.
 
 ## Durable Storage
 
+Kagent still uses a 1Gi PostgreSQL `emptyDir`; replacing its database Pod loses
+the only source-configured copy. The #2467 operator rehearsal captured through
+the existing PostgreSQL 18 local socket, published to the existing S3 backup
+infrastructure with approved operator SSO, retrieved exact immutable bytes and
+restored in a separate quota-bound namespace. The Unix-only Talos seccomp
+boundary blocked IPv4/IPv6 sockets before archive transfer; the scratch Pod had
+no production PVCs or credentials. All 15 tables, two sequences, schema and
+database ownership matched; scratch crash recovery and `pg_amcheck` passed.
+The temporary namespace was removed and production data/backups retained.
+No restored Kagent application startup, QNAP qualification, final writer fence
+or production cutover was established. No scheduled producer or durable Kagent
+volume is installed. Keep the current database Pod alive through a fresh final
+fenced capture and verified retrieval/restore before any storage handoff. See
+[Kagent operator recovery](../../docs/kagent.md#operator-capture-and-exact-version-retrieval).
+
 Fleet keeps dedicated MySQL and Redis state on retained `nfs-default` claims.
 The [nightly MySQL job](../../clusters/homelab/apps/fleet/backup-cronjob.yaml)
 writes a transaction-consistent dump to a separate retained NFS claim with
@@ -244,6 +265,13 @@ with the NAS operator. Use the read-only
 on affected Talos nodes and correlate its host-wide counters with application
 latency. It cannot identify an individual PVC or NAS disk.
 
+At 23:16 UTC, the bay 2 member again showed multi-second mean I/O times
+during Grafana, Langfuse and Sure Redis probe failures. The 23:17 scheduled
+NFSv4.1 pair passed within 118 seconds. The earlier SMART summary and this
+canary do not settle the pool warning or explain the stalls. Repeat the
+[paired NAS and client checks](../../docs/storage-nfs.md#check-the-nas-during-the-same-interval)
+under ordinary backup load before attempting a move.
+
 ### QNAP PVC canary
 
 The [QNAP PVC canary](../../clusters/homelab/platform/storage/qnap-pvc-canary.yaml)
@@ -258,8 +286,11 @@ with the effective mount options on both nodes; cross-worker lock exclusion,
 interrupted-write rollback, integrity, and persistence also passed. A second
 pair using `acer` and `zimaboard-1` passed with no Pod restarts. This qualifies
 the disposable NFSv4.1 test claim only.
-Both Pods use a dedicated ServiceAccount with token automount disabled and a
-namespace-scoped deny-all ingress/egress NetworkPolicy.
+The reader uses the existing `qnap-pvc-canary` ServiceAccount and the writer
+uses `qnap-pvc-canary-writer`. Argo CD creates the namespace in wave -2,
+both accounts in wave -1 and the CronJobs in wave 0. Both Pods disable
+token automount, use accounts without RBAC
+bindings, and share a namespace-scoped deny-all ingress/egress NetworkPolicy.
 The writer creates a disposable directory, sets the NAS guest owner, syncs
 and renames it, verifies mode `0700`, then removes it. This checks the
 directory operations used to publish private application config.
@@ -292,6 +323,16 @@ failure.
 
 `platform-storage` owns the parent Argo CD Application, and the child
 `nfs-subdir-external-provisioner` Application owns the StorageClass.
+The provisioner pulls through Harbor and prefers larger nodes. During a
+replacement, new claim provisioning pauses until the one controller is Ready.
+Existing NAS mounts stay in place. The [manual recovery procedure](../../docs/repo-rules.md#qnap-provisioner-bootstrap-and-disaster-recovery)
+covers a Harbor bootstrap cycle. This placement change leaves existing
+volumes, export versions, default class and retention unchanged.
+The existing Deployment runs as root and its server dry run warns on the
+restricted Pod Security profile. Before tightening it, prove create and
+archive access with the NAS identity on an isolated claim. Check dropped
+capabilities, disabled privilege escalation and runtime-default seccomp
+without changing ownership on the live export.
 
 Cordium Workspaces are the deliberate exception to the NFS default. The
 `cordium-local` StorageClass dynamically provisions disposable `hostPath`
@@ -351,6 +392,16 @@ archive sets intact. A later successful backup prunes dated staging directories
 at least two full days old. The restore job verifies the selected archive again
 before loading it.
 
+[Mastodon's database backup](../../clusters/homelab/apps/mastodon/backup-cronjob.yaml)
+uses the same publication order and removes only its own staging directory when
+the script exits. Only the nightly schedule expires completed backups.
+Kustomize sets the shell command name for the first Job so a sync can
+verify a fresh archive without pruning prior copies. Keep both schedules
+enabled and the three clients stopped. Before replacing the completed Jobs,
+check backup freshness, free space, NAS health and database readiness.
+Run the initial backup before the isolated restore. Verify both completions
+before pruning old Job records. Preserve every source volume and backup.
+
 The `media-postgres-restore-verification` CronJob restores today's six
 logical dumps from the read-only backup claim into a private directory on
 `media-postgres-restore-nfs41` at 04:45 America/Los_Angeles. Before writing,
@@ -395,9 +446,18 @@ write durability for the `/homelab` export.
 
 The rehearsal's [Talos seccomp profile](../../docs/storage-nfs.md#media-postgresql-restore-isolation)
 allows Unix sockets and blocks IP socket creation. Its delivery is scoped to
-`zimaboard-1` and precedes the GitOps change that selects it for the restore
-Job. The active PostgreSQL StatefulSet stays on its existing claim during this
-rehearsal.
+`zimaboard-0` and `zimaboard-1`, with unchanged profile content and explicit
+Talos 1.11.3, containerd 2.1.4, Linux `6.12.52-talos` and `amd64` gates.
+Worker 0 eligibility enables a separate isolated cross-worker WAL rehearsal;
+it does not install the profile or qualify recovery. Verify materialized
+readback and kernel socket restrictions before that rehearsal. The scheduled
+restore keeps its existing worker 1 destination and time; the active writer
+stays on its existing claim. Before mutation, an unchanged STATE-only boot may
+expose only active resource version `1`; later versions require the persistent
+counterpart. Every mutation requires equivalent active/persistent readback,
+with the existing boot/config race checks retained. The helper's global rollback guard still refuses
+profile removal while any Pod or media Job/CronJob template references it,
+including worker 1's scheduled verifier.
 
 Harbor's staged PostgreSQL move must preserve the database and registry blobs
 through the same write fence. Qualify Registry and Jobservice restart images on
@@ -452,7 +512,12 @@ Its [bootstrap](../../clusters/homelab/apps/cleanuparr/bootstrap.py) enforces
 dry-run before enabling hourly public stalled-download observation. It mounts
 no media directories and leaves download/orphan cleanup disabled. Initial and
 daily backups use SQLite online snapshots, preserve account and data-protection
-files, and retain 14 days of archives on NFS. This is source intent; the
+files, and retain 14 days of archives on NFS. For closed WAL databases without
+sidecars, the backup validates a private scratch copy before opening it with
+SQLite. The source stays read-only. Active WAL snapshots still use SQLite on
+the source. The initial PostSync and 05:22
+Pacific daily jobs join the shared exclusive-batch component; the daily slot
+starts seven minutes after Bazarr's 30-minute 04:45 backup window. This is source intent; the
 [runbook](../../clusters/homelab/apps/cleanuparr/README.md) defines live acceptance
 and recovery. A shared media mount/hardlink migration remains separate work.
 
@@ -492,11 +557,13 @@ retain the source claim until functional acceptance. Remove workload node
 selectors after their storage can attach on the intended destination.
 
 Moving the volumes does not release workload memory requests by itself.
-Before adding Octelium dataplane eligibility to more workers, validate
-destination headroom and proxy placement. Descheduler activation is separate.
-Its live preflight returned `unsettled_placement` while the image-updater
-canary, Harbor vulnerability exporter and Octelium Enterprise resource store
-were unready. The [portable profile](../../clusters/homelab/apps/descheduler/README.md)
+The [Descheduler runner](../../clusters/homelab/apps/descheduler/values.yaml)
+uses normal priority and required cross-namespace anti-affinity to share
+one exclusive batch slot per large host with backups. The
+[activation check](../../scripts/ci/descheduler-release-check.py) reserves
+the largest exclusive request and limit per host and room for one incoming
+Pod on each eligible destination, including the small worker.
+The [portable profile](../../clusters/homelab/apps/descheduler/README.md)
 requires explicit enrollment and verifies the live claim UID, QNAP NFS
 server, shared access mode and absence of volume node affinity at activation.
 Keep active database writers and node-bound consumers unenrolled.
@@ -1022,6 +1089,30 @@ places its PostgreSQL writer on `harbor-postgres-qnap`, with the QNAP guest
 identity and worker-only placement. The original local claim on Acer is
 retained for recovery. Registry blobs and logical backups use separate
 retained NFS claims. These claims share the QNAP failure domain.
+
+The recurring logical-backup and scan-backfill CronJobs select nodes labeled
+`homelab.stuhlmuller.dev/batch-memory=6gi-plus` and use the shared
+[exclusive-batch component](../../clusters/homelab/components/exclusive-batch/kustomization.yaml).
+Their Pods cannot share a hostname with another participating batch job, even
+across namespaces. This narrows scheduling to eligible nodes and can leave a
+job pending during node loss or when all eligible nodes run exclusive work.
+Check node eligibility and each CronJob's last successful run after scheduling
+or node-maintenance changes; preserve the existing backup deadline and report
+missed runs rather than weakening the placement guards. After reconciliation,
+check eligible nodes and both rendered templates:
+
+```sh
+kubectl get nodes -l homelab.stuhlmuller.dev/batch-memory=6gi-plus -o wide
+kubectl get cronjobs -n harbor harbor-postgres-backup harbor-scan-backfill -o yaml
+```
+
+After their next schedules, verify completed Jobs and Pod nodes:
+
+```sh
+kubectl get jobs,pods -n harbor -l homelab.stuhlmuller.dev/batch=exclusive -o wide
+```
+
+A pending or failed job needs investigation before the next run.
 
 Before switching an existing installation, fence registry writers and drain
 their jobs. Verify a fresh logical backup, stop the source writer cleanly,

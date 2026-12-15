@@ -2,6 +2,7 @@
 """Keep source NetworkPolicy peers aligned with the declared routes."""
 
 import copy
+import importlib.util
 import json
 from pathlib import Path
 import shutil
@@ -13,6 +14,12 @@ from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[2]
 APPS = ROOT / "clusters/homelab/apps"
+
+INVENTORY_SPEC = importlib.util.spec_from_file_location(
+    "inventory", ROOT / "scripts/network-policy-inventory.py"
+)
+inventory = importlib.util.module_from_spec(INVENTORY_SPEC)
+INVENTORY_SPEC.loader.exec_module(inventory)
 
 
 def documents(path):
@@ -27,6 +34,15 @@ def nested_yaml(source):
         ["yq", "-o=json", "."], input=source, text=True,
         capture_output=True, check=True,
     ).stdout)
+
+
+def kagent_resources():
+    rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "kagent")])
+    resources = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+    policies = {(item["kind"], item["metadata"]["name"]): item["spec"]
+                for item in resources if item["metadata"].get("namespace") == "kagent"
+                and item["kind"] in ("AuthorizationPolicy", "NetworkPolicy", "PeerAuthentication")}
+    return resources, policies
 
 
 def policy(app, name):
@@ -126,13 +142,64 @@ class PeerTests(unittest.TestCase):
             with self.subTest(resources=changed):
                 self.assertTrue(policy_bot_identity_errors(changed))
 
+    def test_media_storage_jobs_have_dedicated_tokenless_identities_and_policies(self):
+        jobs_by_app = {
+            "radarr": (("CronJob", "radarr-config-backup"), ("Job", "media-movies-directories")),
+            "sonarr": (("CronJob", "sonarr-config-backup"), ("Job", "media-tv-directories")),
+            "deluge": (
+                ("CronJob", "deluge-config-backup"),
+                ("CronJob", "deluge-config-restore-verification"),
+                ("Job", "media-downloads-directories"),
+            ),
+        }
+        for app, jobs in jobs_by_app.items():
+            with self.subTest(app=app):
+                rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / app)])
+                resources = json.loads(subprocess.check_output(
+                    ["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+                by_type_name = {(item["kind"], item["metadata"]["name"]): item for item in resources}
+                api_groups = {item["apiVersion"].partition("/")[0] for item in resources}
+                self.assertNotIn("rbac.authorization.k8s.io", api_groups)
+                for kind, name in jobs:
+                    with self.subTest(kind=kind, name=name):
+                        account = by_type_name["ServiceAccount", name]
+                        workload = by_type_name[kind, name]
+                        network = by_type_name["NetworkPolicy", name]
+                        for item in (account, workload, network):
+                            self.assertEqual(item["metadata"]["namespace"], "media")
+                        self.assertIs(account["automountServiceAccountToken"], False)
+                        self.assertFalse(account.get("imagePullSecrets"))
+                        self.assertFalse(account.get("secrets"))
+                        wave = "argocd.argoproj.io/sync-wave"
+                        self.assertLess(int(account["metadata"]["annotations"][wave]),
+                                        int(workload["metadata"]["annotations"][wave]))
+                        self.assertLess(int(network["metadata"]["annotations"][wave]),
+                                        int(workload["metadata"]["annotations"][wave]))
+                        template_spec = workload["spec"]
+                        if kind == "CronJob":
+                            template_spec = template_spec["jobTemplate"]["spec"]
+                        template = template_spec["template"]
+                        self.assertEqual(template["spec"]["serviceAccountName"], name)
+                        self.assertIs(template["spec"]["automountServiceAccountToken"], False)
+                        self.assertFalse(template["spec"].get("imagePullSecrets"))
+                        labels = {"app.kubernetes.io/name": name}
+                        if name != "deluge-config-restore-verification":
+                            labels["app.kubernetes.io/part-of"] = "homelab-media"
+                        selector = {"matchLabels": labels}
+                        self.assertEqual(network["spec"], {
+                            "podSelector": selector, "policyTypes": ["Ingress", "Egress"],
+                        })
+                        self.assertTrue(inventory.selector_matches(selector, template["metadata"]["labels"]))
+
     def test_homepage_has_exact_mesh_ingress_dns_and_api_egress(self):
         rendered = subprocess.check_output(
-            ["kubectl", "kustomize", str(APPS / "homepage")], text=True)
+            ["helm", "template", "compass", str(APPS / "homepage"), "--namespace", "monitoring"], text=True)
         with tempfile.TemporaryDirectory() as directory:
             manifest = Path(directory) / "homepage.yaml"
             manifest.write_text(rendered)
-            resources = documents(manifest)
+            resources = [item for item in documents(manifest) if item is not None]
+        self.assertNotIn("Deployment", [item["kind"] for item in resources])
+        self.assertNotIn("CiliumNetworkPolicy", [item["kind"] for item in resources])
         network = next(item for item in resources
                        if item["kind"] == "NetworkPolicy"
                        and item["metadata"]["name"] == "homepage-ingress")
@@ -214,29 +281,177 @@ class PeerTests(unittest.TestCase):
                 {"port": "6443", "protocol": "TCP"},
             ]}]},
         ])
-        kustomization = (APPS / "homepage/kustomization.yaml").read_text()
-        self.assertNotIn("homepage-policy.yaml", kustomization)
+        rendered = subprocess.check_output(
+            ["helm", "template", "compass", str(APPS / "homepage"), "--namespace", "monitoring",
+             "--set-string", "image.ref=harbor.stinkyboi.com/proxy-ghcr/gethomepage/homepage@sha256:" + "a" * 64],
+            text=True)
+        self.assertNotIn("kind: CiliumNetworkPolicy", rendered)
 
-    def test_kagent_allows_traefik_only_on_ui(self):
-        policies = {item["kind"]: item["spec"]
-                    for item in documents(APPS / "kagent" / "network-policy.yaml")
-                    if item["metadata"]["name"] == "kagent-ui-traefik"}
-        ui = {"matchLabels": {"app.kubernetes.io/name": "kagent",
-                              "app.kubernetes.io/instance": "kagent",
-                              "app.kubernetes.io/component": "ui"}}
-        auth = policies["AuthorizationPolicy"]
-        self.assertEqual(auth["selector"], ui)
-        self.assertEqual(auth["action"], "ALLOW")
-        self.assertEqual(auth["rules"], [{
-            "from": [{"source": {"principals": ["cluster.local/ns/traefik/sa/traefik"]}}],
-            "to": [{"operation": {"ports": ["8080"]}}],
-        }])
-        network = policies["NetworkPolicy"]
-        self.assertEqual(network["podSelector"], ui)
-        self.assertEqual(network["ingress"], [{
-            "from": [peer("traefik", {"app.kubernetes.io/name": "traefik"})],
-            "ports": [{"protocol": "TCP", "port": 8080}, {"protocol": "TCP", "port": 15008}],
-        }])
+    def test_kagent_ui_requires_traefik_identity_and_hbone(self):
+        resources, policies = kagent_resources()
+
+        # The UI and controller labels come from the separate upstream Helm source.
+        chart_labels = {"app.kubernetes.io/name": "kagent", "app.kubernetes.io/instance": "kagent"}
+        ui = {**chart_labels, "app.kubernetes.io/component": "ui"}
+        controller = {**chart_labels, "app.kubernetes.io/component": "controller"}
+        traefik = "cluster.local/ns/traefik/sa/traefik"
+
+        self.assertEqual(policies["PeerAuthentication", "kagent-ui-strict-mtls"], {
+            "selector": {"matchLabels": ui},
+            "mtls": {"mode": "STRICT"},
+        })
+        self.assertEqual(policies["AuthorizationPolicy", "kagent-ui-traefik"], {
+            "selector": {"matchLabels": ui},
+            "action": "ALLOW",
+            "rules": [{
+                "from": [{"source": {"principals": [traefik]}}],
+                "to": [{"operation": {"ports": ["8080"]}}],
+            }],
+        })
+        # Both mismatches must be independently denied ahead of the broader ALLOW.
+        self.assertEqual(policies["AuthorizationPolicy", "kagent-ui-deny"], {
+            "selector": {"matchLabels": ui},
+            "action": "DENY",
+            "rules": [
+                {"from": [{"source": {"notPrincipals": [traefik]}}]},
+                {"to": [{"operation": {"notPorts": ["8080"]}}]},
+            ],
+        })
+
+        ui_network_policies = {name: spec for (kind, name), spec in policies.items()
+                               if kind == "NetworkPolicy"
+                               and inventory.selector_matches(spec["podSelector"], ui)}
+        self.assertEqual(ui_network_policies, {"kagent-ui-traefik": {
+            "podSelector": {"matchLabels": ui},
+            "policyTypes": ["Ingress", "Egress"],
+            "ingress": [
+                {"from": [peer("traefik", {"app.kubernetes.io/name": "traefik"})],
+                 "ports": [{"protocol": "TCP", "port": 15008}]},
+                {"from": [{"ipBlock": {"cidr": "169.254.7.127/32"}}],
+                 "ports": [{"protocol": "TCP", "port": 8080}]},
+            ],
+            "egress": [
+                {"to": [{"podSelector": {"matchLabels": controller}}],
+                 "ports": [{"protocol": "TCP", "port": 15008}]},
+                {"to": [peer("kube-system", {"k8s-app": "kube-dns"})],
+                 "ports": [{"protocol": "UDP", "port": 53}, {"protocol": "TCP", "port": 53}]},
+            ],
+        }})
+
+        private_network = policies["NetworkPolicy", "kagent-private"]
+        self.assertEqual(private_network["policyTypes"], ["Ingress"])
+        self.assertEqual(private_network["ingress"], [{"from": [{"podSelector": {}}]}])
+        self.assertTrue(inventory.selector_matches(private_network["podSelector"], controller))
+        self.assertTrue(inventory.selector_matches(private_network["podSelector"], {}))
+        for item in resources:
+            if item["kind"] != "Deployment" or item["metadata"].get("namespace") != "kagent":
+                continue
+            name = item["metadata"]["name"]
+            labels = item["spec"]["template"]["metadata"]["labels"]
+            with self.subTest(deployment=name):
+                self.assertEqual(inventory.selector_matches(private_network["podSelector"], labels),
+                                 name not in ("kagent-alert-adapter", "kagent-postgres"))
+
+    def test_kagent_alert_adapter_requires_alertmanager_identity_and_hbone(self):
+        resources, policies = kagent_resources()
+        adapter = next(item for item in resources if item["kind"] == "Deployment"
+                       and item["metadata"]["name"] == "kagent-alert-adapter")
+        template = adapter["spec"]["template"]
+        labels = template["metadata"]["labels"]
+        selector = {"matchLabels": {"app.kubernetes.io/name": "kagent-alert-adapter"}}
+        alertmanager = "cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-alertmanager"
+
+        self.assertEqual(policies["PeerAuthentication", "kagent-alert-adapter-strict-mtls"], {
+            "selector": selector,
+            "mtls": {"mode": "STRICT"},
+        })
+        self.assertEqual(policies["AuthorizationPolicy", "kagent-alert-adapter-allow"], {
+            "selector": selector,
+            "action": "ALLOW",
+            "rules": [{
+                "from": [{"source": {"principals": [alertmanager]}}],
+                "to": [{"operation": {"ports": ["8080"]}}],
+            }],
+        })
+        # A wrong principal (including a missing identity) and a wrong port
+        # independently override the broader kagent-private ALLOW.
+        self.assertEqual(policies["AuthorizationPolicy", "kagent-alert-adapter-deny"], {
+            "selector": selector,
+            "action": "DENY",
+            "rules": [
+                {"from": [{"source": {"notPrincipals": [alertmanager]}}]},
+                {"to": [{"operation": {"notPorts": ["8080"]}}]},
+            ],
+        })
+
+        adapter_network_policies = {name: spec for (kind, name), spec in policies.items()
+                                    if kind == "NetworkPolicy"
+                                    and inventory.selector_matches(spec["podSelector"], labels)}
+        self.assertEqual(adapter_network_policies, {"kagent-alert-adapter": {
+            "podSelector": selector,
+            "policyTypes": ["Ingress", "Egress"],
+            "ingress": [
+                {"from": [peer("monitoring", {
+                    "app.kubernetes.io/name": "alertmanager",
+                    "alertmanager": "prometheus-kube-prometheus-alertmanager",
+                })], "ports": [{"protocol": "TCP", "port": 15008}]},
+                {"from": [{"ipBlock": {"cidr": "169.254.7.127/32"}}],
+                 "ports": [{"protocol": "TCP", "port": 8080}]},
+            ],
+            "egress": [
+                {"to": [{"podSelector": {"matchLabels": {
+                    "app.kubernetes.io/name": "kagent",
+                    "app.kubernetes.io/instance": "kagent",
+                    "app.kubernetes.io/component": "controller",
+                }}}], "ports": [{"protocol": "TCP", "port": 15008}]},
+                {"to": [peer("kube-system", {"k8s-app": "kube-dns"})],
+                 "ports": [{"protocol": "UDP", "port": 53}, {"protocol": "TCP", "port": 53}]},
+            ],
+        }})
+
+    def test_kagent_postgres_requires_controller_identity_and_hbone(self):
+        resources, policies = kagent_resources()
+        postgres = next(item for item in resources if item["kind"] == "Deployment"
+                        and item["metadata"]["name"] == "kagent-postgres")
+        labels = postgres["spec"]["template"]["metadata"]["labels"]
+        postgres_selector = {"matchLabels": {"app.kubernetes.io/name": "kagent-postgres"}}
+        self.assertEqual(policies["PeerAuthentication", "kagent-postgres-strict-mtls"], {
+            "selector": postgres_selector,
+            "mtls": {"mode": "STRICT"},
+        })
+        self.assertEqual(policies["AuthorizationPolicy", "kagent-postgres-allow"], {
+            "selector": postgres_selector,
+            "action": "ALLOW",
+            "rules": [{
+                "from": [{"source": {"principals": ["cluster.local/ns/kagent/sa/kagent-controller"]}}],
+                "to": [{"operation": {"ports": ["5432"]}}],
+            }],
+        })
+        self.assertEqual(policies["AuthorizationPolicy", "kagent-postgres-deny"], {
+            "selector": postgres_selector,
+            "action": "DENY",
+            "rules": [
+                {"from": [{"source": {"notPrincipals": ["cluster.local/ns/kagent/sa/kagent-controller"]}}]},
+                {"to": [{"operation": {"notPorts": ["5432"]}}]},
+            ],
+        })
+
+        db_network_policies = {name: spec for (kind, name), spec in policies.items()
+                               if kind == "NetworkPolicy"
+                               and inventory.selector_matches(spec["podSelector"], labels)}
+        self.assertEqual(db_network_policies, {"kagent-postgres": {
+            "podSelector": postgres_selector,
+            "policyTypes": ["Ingress", "Egress"],
+            "ingress": [{
+                "from": [{"podSelector": {"matchLabels": {
+                    "app.kubernetes.io/name": "kagent",
+                    "app.kubernetes.io/instance": "kagent",
+                    "app.kubernetes.io/component": "controller",
+                }}}],
+                "ports": [{"protocol": "TCP", "port": 15008}],
+            }],
+            "egress": [],
+        }})
 
     def test_workload_egress_component_has_namespace_deny_and_narrow_dns(self):
         source = APPS.parent / "components" / "workload-egress"

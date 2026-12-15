@@ -16,6 +16,38 @@ Homelab discovery covers authored Helm pins, SHA-pinned Actions, and the
 reviewed Nix toolchain inputs. The Pod reaches Harbor through its registry-only
 Traefik route.
 
+## Nix and OCI Helm update ownership
+
+Renovate remains the version owner for Nix and the authored HCL Helm chart
+references. Their scoped `pinDigests: false` rules prevent image-style digest
+insertion into formats that cannot round-trip it. They do not disable updates.
+Native Nix lock-file maintenance still updates `flake.lock` through Nix,
+retaining its immutable revision and NAR hash and the existing reviewed
+toolchain gate. It follows the declared channel; changing channels is separate
+from refreshing that lock.
+
+The HCL custom manager tracks OCI Helm release versions through the Docker
+datasource. Those `targetRevision` values remain chart versions. Existing
+chart archive checksums, provenance, publication and consumer gates still
+apply; these rules neither rewrite a chart to an unverified digest nor waive
+its artifact checks. Workload images and GitHub Actions retain digest pinning.
+
+For manager/config changes, install the runner version declared in the CronJob
+into an isolated temporary npm prefix with `--ignore-scripts`, then run:
+
+```sh
+nix develop --command node --test scripts/ci/renovate-repository-test.js
+nix develop --command node scripts/ci/renovate-repository-roundtrip-test.mjs /ABSOLUTE/TEMP/node_modules/renovate
+```
+
+The native round-trip fixture reproduces rejected digest insertion, updates
+and re-extracts every authored OCI chart version, and verifies Nix lock
+readback and its enabled native maintenance owner. It models the external Nix
+command's output; it does not fetch dependencies, execute Nix, authenticate or
+write a branch. The next scheduled dry run must separately prove complete
+discovery and branch generation. Keep the writer boundary unchanged until
+the activation gates pass.
+
 ## Check a scheduled run
 
 ```sh
@@ -39,6 +71,66 @@ Check `KubeJobFailed`, `RenovateHourlyCycleIncomplete`, and
 Distinguish a suspended schedule, a missed start, and a Job that started but
 failed. Check the next hourly slot after fixing the owning declaration.
 [Alert rules](../clusters/homelab/apps/prometheus/renovate-prometheusrules.yaml)
+
+## Verify Harbor lookups
+
+The hourly runner reads the existing Docker Hub proxy robot from a
+[read-only mount](secrets-aws-ssm.md#renovate-harbor-reader). The
+[Docker client](https://github.com/renovatebot/renovate/blob/44.167.4/lib/modules/datasource/docker/common.ts)
+uses a repository path for tag challenges and the base `/v2/` for manifest
+challenges. The Docker host rule therefore matches the HTTPS registry API
+prefix. Harbor limits this robot to pull access in `proxy-dockerhub`.
+Keep the token realm on the canonical Harbor host. No public listener or
+hosted runner change is required for the cluster job.
+
+```sh
+kubectl -n automation get externalsecret harbor-proxy-dockerhub-pull
+kubectl -n automation get cronjob renovate
+```
+
+Check for a Ready reader and a completed run after the reviewed revision
+syncs. Correlate the runner's lookup warnings with Harbor access logs by
+time, client and repository. An initial HTTP 401 can start a normal token
+exchange. Require subsequent 200 responses on the private tag lists and
+manifests and continued mirror discovery. Check a known upstream stable tag
+and digest, since a cached-only tag list can also return 200. A successful
+Job alone does not prove discovery. Keep logs and package names private.
+
+On failure keep the writer disabled. Revert the mount and host rule together
+by reviewed PR and verify the next scheduled dry run. Preserve the shared
+reader and all cache claims. Reverting restores the prior anonymous lookup
+gap for private images.
+
+## Check memory during a run
+
+The hourly dry run requests 1 GiB and has a 3,328 MiB memory limit. The old
+512 MiB request understated typical use. In the 15 days ending December 15,
+2026 at 00:12 UTC, the median of the per-Pod mean working sets was 1,139 MiB
+across the observed runs. The largest recorded container high-water mark
+was 2,548 MiB across 284 Pods. The new limit leaves 780 MiB above that
+observation. Coverage included all 168 runs in the last seven days. Verify
+coverage again after a cache rebuild or repository changes and before writer
+activation. Dry runs do not establish the memory needs of write operations.
+
+Check that the scheduled Job starts on time, completes discovery and has no
+restarts, OOM events or new failures. Compare its peak with the limit using
+Prometheus. Grouping by Pod avoids counting multiple scrapes as separate runs.
+
+```promql
+max by (pod) (
+  max_over_time(container_memory_max_usage_bytes{
+    namespace="automation", container="renovate", pod=~"renovate-[0-9]+-.+"
+  }[7d])
+) / 1048576
+```
+
+Repeat the [live placement check](../scripts/ci/descheduler-release-check.py)
+before, during and after execution. Keep the full exclusive reservation,
+including the initializer. A smaller limit constrains future growth. Measure
+available memory independently. If the runner hits the limit or cannot finish
+its normal work, keep further placements on hold and revert the resource
+change and its test through a reviewed PR. Verify the next scheduled run
+with the prior settings and the same retained cache.
 
 ## Validate a source change
 

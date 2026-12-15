@@ -1,0 +1,4 @@
+# {{- range $file := list "authorizationpolicy.yaml" "harbor-pull-secret.yaml" "networkpolicy.yaml" "rbac.yaml" "service.yaml" "virtualservice.yaml" }}
+---
+# {{ required $file ($.Files.Get $file) | nindent 0 }}
+# {{- end }}

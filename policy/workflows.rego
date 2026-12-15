@@ -1171,7 +1171,7 @@ case "$IMAGE_SCOPE" in
 esac
 EOF
 then
-  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'0e2cdaf66f92ffe3a5fa3f15467d19287f42631ace755324d2dfdea6a30ad633  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'06541e22f2501724667bc85867a9de1ec14d735b9956d4daa61619417f9261ab  scripts/ci/harbor-publish.sh' 2>/dev/null; then
     cat "$public_status"
   fi
   echo "::error::Harbor mirror failed; private transport and registry output withheld."
@@ -1269,13 +1269,15 @@ workflow_env_value(key) := value if {
 
 # This exception admits only the exact dispatch-only, production-only mirror.
 # Any changed workflow must be reviewed with its policy contract again.
+# Match the workflow's safe-failure diagnostic to this reviewed publisher source.
+# harbor-publish.sh SHA-256: 06541e22f2501724667bc85867a9de1ec14d735b9956d4daa61619417f9261ab
 approved_tailnet_harbor_mirror if {
 	input.name == "Mirror Kubernetes Images To Harbor"
 
 	# Normalize YAML 1.1 event-key spelling without accepting mixed aliases.
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "23ebff0f909c3636aaef5dfd3f38a5b8fb32bfcbe3a9a49cd0c724f2044a85c8"
+	crypto.sha256(json.marshal(canonical)) == "639bb95d206a29c634b910448b603acd97376ca7803639e58909266e6c4c02cc"
 }
 
 tailnet_workflow_requested if {
@@ -1312,7 +1314,7 @@ approved_cilium_route_preflight if {
 	input.name == "Cilium migration trial"
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "0d3a0971e0f99a699e3dbc4f257b9fed623e26bcbff54a19590902a4efc7e6a8"
+	crypto.sha256(json.marshal(canonical)) == "702766541407cfacc32e67071bafa3c97d56cd40aa8c9a03e9f99c693b517a6b"
 }
 
 deny contains "Cilium route preflight requires the exact reviewed read-only production merge contract" if {
@@ -1338,7 +1340,7 @@ approved_tailnet_harbor_publishers if {
 	expected := {
 		"AgentBox Runtime Image": "f255bd248c2e467408cc4abbdb4eebaaf7eadd94ca4931d231f33a93e98a79d4",
 		"Deluge VPN Image": "ca3fd419a43c0477705382fc65acd28ae440d5c6ca717b8916ceeec113ae91bc",
-		"Harbor Core Images": "eec57fe86fb3a78e831bb0c384831e7f15c57eea01757af429b12da9a0f56d95",
+		"Harbor Core Images": "ec047db38a6c5d6cc627a62c6bb5325147885fe98760e7f4e84c8e9b4c2e354a",
 		"NOFX Images": "e5236e94d1e8e682a5b8ed97e1c347db8a293db2d8a7111421dcfb2cf342831b",
 		"OpenClaw Enterprise Images": "d4017cdad55b02383b50fb508b85e6867139f3ca386112151ba0f9dec6b8717a",
 		"Publish Reviewed Helm Charts To Harbor": "bcc5b6e9920c3518cc5ce38d238ab01faac90be5639a2c3f218a89cb07a1f7ae",

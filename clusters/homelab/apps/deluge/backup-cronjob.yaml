@@ -27,6 +27,7 @@ spec:
             app.kubernetes.io/name: deluge-config-backup
             app.kubernetes.io/part-of: homelab-media
         spec:
+          serviceAccountName: deluge-config-backup
           automountServiceAccountToken: false
           nodeSelector:
             kubernetes.io/hostname: zimaboard-0

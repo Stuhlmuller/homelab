@@ -153,6 +153,55 @@ Secrets. External Secrets itself uses a Kubernetes Secret created through the
 after placeholder SSM parameters exist and real credential values are injected
 outside git.
 
+All three [External Secrets components](../../clusters/homelab/apps/external-secrets/values.yaml)
+use their existing digest through Harbor and prefer the existing
+`homelab.stuhlmuller.dev/batch-memory=6gi-plus` nodes during Cilium staging.
+Other nodes remain eligible. The credential contract and resource requests
+are unchanged. All three components still request zero
+memory, so only measured physical usage can be recovered on
+`zimaboard-2`, not scheduler reservations. Verify the replacement's actual node
+before counting any gain.
+
+Cold bootstrap and registry outages use the [manual ESO recovery path](../../docs/repo-rules.md#external-secrets-bootstrap-and-disaster-recovery):
+render the same verified chart and current tag/digest with all three repositories
+overridden upstream, using independent trusted transport or verified offline
+cache for the exact recovery reference. Hold Argo during recovery and change
+only failed components on an existing cluster, keeping healthy ones intact.
+Restore the selected components to Harbor and verify admission and
+reconciliation before releasing the hold. Upstream GHCR provenance comes from
+the catalog, retaining the current main tag even when normal values use Harbor.
+
+The main reconciler runs one replica. The previous controller did not elect
+a leader, so `Recreate` prevents overlap. [#2605](https://github.com/Stuhlmuller/homelab/pull/2605)
+established Argo ownership of both rolling fields without replacing the Pod.
+A direct switch previously failed because the API kept those defaults.
+Verify the server dry run removes both fields before changing strategy. Native `leaderElect: true` uses the existing namespaced election
+Role/RoleBinding without RBAC changes. Existing Secrets and the separate
+admission backend stay available while refreshes briefly pause. Require a
+freshly renewing Lease owned by the new Pod and a newer successful
+ExternalSecret refresh to prove the controller is active.
+Keep `Recreate` and election during image-source/placement rollback. Stop if
+dependent credential lifetimes cannot tolerate replacement or leader acquisition.
+
+Before rollout, verify the exact Harbor image is available and the destination
+has measured headroom for overlap. The webhook explicitly keeps one surge Pod
+and zero unavailable Pods with one replica; the certificate controller retains
+the equivalent RollingUpdate defaults. Their existing `/readyz` probes gate
+replacement. The webhook checks its TLS certificate, but readiness alone does
+not prove admission continuity. Sample server-side SecretStore and
+ExternalSecret validation through old-Pod termination; require a Ready webhook
+endpoint throughout, current CA bundles, the certificate controller Ready and
+continued ExternalSecret reconciliation. Stop on degradation; revert the
+placement and image source through a protected PR, retaining the same digest
+and all existing Secrets and CRDs.
+
+During [#2602](https://github.com/Stuhlmuller/homelab/pull/2602), one
+ClusterSecretStore dry run returned HTTP 503 while the previous webhook Pod
+terminated. Both admission probes passed in 35 subsequent rounds. Keep the
+webhook stable during reconciler maintenance. Before the next webhook change,
+prove graceful shutdown through endpoint retirement and repeat both probes
+through the transition. Preserve fail-closed admission.
+
 SSM SecureStrings now use AWS-managed `alias/aws/ssm` in `us-west-2`, selected
 by `runtime_kms_key_id` in `IaC/root.hcl`. The OpenTofu client-side state key
 remains `alias/homelab-opentofu` in `us-east-1`. See
@@ -296,6 +345,17 @@ gate remains disabled; these permissions are source intent, not live access.
 
 ## Identity Notes
 
+- Deluge uses separate tokenless ServiceAccounts without RBAC bindings for the
+  configuration backup, restore verification, and downloads directory setup.
+  [ServiceAccounts](../../clusters/homelab/apps/deluge/serviceaccounts.yaml).
+- Radarr and Sonarr each give their configuration backup and directory hook
+  separate ServiceAccounts with token automount disabled and no RBAC bindings.
+  [Storage and recovery details](../../docs/storage-nfs.md#radarr-and-sonarr-configuration-recovery).
+- Media PostgreSQL backup and restore verification use separate ServiceAccounts
+  with token automount disabled on the accounts and Pods and no RBAC bindings.
+  [Scheduled recovery isolation](../../docs/storage-nfs.md#media-postgresql-restore-isolation).
+- The QNAP PVC canary reader and writer use separate tokenless ServiceAccounts
+  without RBAC bindings. [QNAP PVC canary](storage-and-state.md#qnap-pvc-canary).
 - Fleet uses five generated `/homelab/fleet/` SSM values: database user/root
   passwords, Redis password, a stable 32-byte server encryption key and initial
   administrator password. Namespace `fleet` has a scoped store/policy contract.
@@ -354,8 +414,10 @@ gate remains disabled; these permissions are source intent, not live access.
   reviewed production workflow. Existing tombstone SSM paths remain separate
   until the fresh identities and reader grants are reviewed. Private Harbor
   proxy lookup derives the project-matched Secret name in `argocd` for the
-  three exact proxy projects. The Image Updater Application owns three
-  SSM-backed ExternalSecrets there; its pinned chart grants the controller
+  three exact proxy projects. The fourth reader, `harbor-homelab-pull`,
+  uses the existing pull-only account for the homelab project. Signed
+  enrollment also requires the [public verifier](../../docs/repo-rules.md#harbor-image-verification-key).
+  The pinned chart grants the controller
   service account Secret reads through a namespace-scoped Role. These
   controller credentials do not enroll workloads or replace a workload's own
   pull Secret. See
@@ -875,7 +937,11 @@ in `argocd` for each project and uses its namespaced Role to read those
 credentials. Homepage separately uses only the GHCR project's password through
 its `monitoring/homepage-harbor-pull` ExternalSecret; Kubernetes uses that
 namespace-local Secret for the Pod image pull. The curl canary has a separate
-`automation/harbor-proxy-dockerhub-pull` kubelet reader. The
+`automation/harbor-proxy-dockerhub-pull` kubelet reader. The hourly Renovate
+container also mounts this project reader for [private tag and digest
+lookups](../../docs/renovate.md#verify-harbor-lookups). Keep its
+[rotation and removal](../../docs/secrets-aws-ssm.md#renovate-harbor-reader)
+coordinated with the canary. The
 [SSM allowlist](../../policy/kubernetes.rego) binds this access to the exact
 ExternalSecret, target name, Docker config type and Docker Hub proxy key. See
 [Harbor generated credentials](../../docs/secrets-aws-ssm.md).
@@ -904,13 +970,16 @@ execution intentionally do not use reader auth. This rollout gate does not make
 the `mirror` project private.
 
 The active Harbor Kustomization stages `harbor/harbor-pull` from the existing
-`/homelab/harbor/robot-pull-password`. The vulnerability exporter references
-it only for kubelet image pulls, without an app-container mount. The held
+`/homelab/harbor/robot-pull-password`. The held
 [private-core candidate](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/private-core-candidate/README.md)
-uses the same prerequisite. That pull-secret path adds no SSM parameter or IAM grant.
+uses that Secret as a prerequisite.
 Native-image activation waits for publication/scans, recovery clearance and
 ExternalSecret readiness. An `OnChange` annotation advance is required after
 credential rotation; upstream cold recovery remains.
+
+The [vulnerability exporter](../../clusters/homelab/apps/harbor/vulnerability-exporter.yaml)
+uses a dedicated tokenless ServiceAccount with the namespace-local
+`harbor/harbor-proxy-dockerhub-pull` kubelet reader.
 
 The native receipt scan robot separately needs
 `/homelab/harbor/robot-scan-password` and its exact-ARN reader grant. The

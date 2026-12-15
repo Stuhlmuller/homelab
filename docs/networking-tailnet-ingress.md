@@ -115,12 +115,14 @@ client DNS adoption, application authentication or service availability.
 ### Routine route verification
 
 Run `python3 -I scripts/tailscale-private-dns-check.py --check` for an ordinary
-read-only mesh route check. If Dispatcharr returns HTTP 503 during its reviewed
-pause, the check reports its verified TLS route and intentionally paused
-backend. That result requires matching zero replicas in source and live
-state, the declared route and Service, and empty EndpointSlices owned by that
-Service. The report indicates routing only. Use the public-retirement
-procedure's own checks for DNS record decisions.
+read-only mesh route check. During a reviewed capacity pause,
+Traefik can return 502 or 503 for Bazarr, Cleanuparr, Dispatcharr,
+Maintainerr, Immich, Radarr or Sonarr. The checker reports a paused backend only
+when source and observed Deployment agree on zero replicas, no matching Pods
+remain, the route and Service match the app, and the Service owns only empty
+EndpointSlices. It checks TLS even during a pause. A paused result
+does not certify application health. Public DNS retirement checks still
+require the normal backend response.
 
 ## Route Inventory
 

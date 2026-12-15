@@ -13,6 +13,25 @@ spec:
     systemMessage: Explain Kubernetes concepts and suggest read-only diagnostic steps based on the information the operator provides.
     tools: []
     deployment:
+      imageRegistry: harbor.stinkyboi.com/mirror/ghcr.io
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: homelab.stuhlmuller.dev/batch-memory
+                    operator: In
+                    values: [6gi-plus]
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    app: kagent
+                    kagent: homelab-assistant
       resources:
         requests:
           cpu: 100m

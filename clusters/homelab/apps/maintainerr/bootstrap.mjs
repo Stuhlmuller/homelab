@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** Maintainerr 3.33.0 bootstrap. Never creates rules or deletes media. */
-import { readFile, mkdir, chmod, readdir, stat, rename, unlink } from 'node:fs/promises';
+import { readFile, mkdir, chmod, readdir, lstat, stat, rename, unlink } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
@@ -105,16 +105,26 @@ export async function reconcile(api = new Api(), arr = '/arr') {
   return verify(api);
 }
 
-export async function backup(config = '/opt/data', destination = '/backup') {
+export async function backup(config = '/opt/data', destination = '/backup', {
+  prune = true,
+  Database = createRequire('/opt/app/apps/server/package.json')('better-sqlite3'),
+} = {}) {
   process.umask(0o077);
   await mkdir(destination, { recursive: true });
   // The upstream download endpoint streams a live SQLite file; use the online
   // backup API instead so committed WAL content is included atomically.
-  const require = createRequire('/opt/app/apps/server/package.json');
-  const Database = require('better-sqlite3');
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
   const final = path.join(destination, stamp + '.sqlite');
   const partial = final + '.partial';
+  if (!prune) {
+    // The exclusive batch component serializes the two jobs on the data node.
+    for (const filename of [final, partial]) {
+      const existing = await lstat(filename).catch(error => {
+        if (error.code !== 'ENOENT') throw error;
+      });
+      if (existing) throw new SafeError('Maintainerr initial backup archive already exists');
+    }
+  }
   const source = new Database(path.join(config, 'maintainerr.sqlite'), { readonly: true, fileMustExist: true });
   try {
     await source.backup(partial);
@@ -131,10 +141,12 @@ export async function backup(config = '/opt/data', destination = '/backup') {
   }
   await chmod(partial, 0o600);
   await rename(partial, final);
-  for (const name of await readdir(destination)) {
-    if (/^\d{8}T\d{6}Z\.sqlite$/.test(name)) {
-      const filename = path.join(destination, name);
-      if ((await stat(filename)).mtimeMs < Date.now() - 14 * 86400000) await unlink(filename);
+  if (prune) {
+    for (const name of await readdir(destination)) {
+      if (/^\d{8}T\d{6}Z\.sqlite$/.test(name)) {
+        const filename = path.join(destination, name);
+        if ((await stat(filename)).mtimeMs < Date.now() - 14 * 86400000) await unlink(filename);
+      }
     }
   }
   console.log('Maintainerr online SQLite backup verified.');
@@ -143,7 +155,8 @@ export async function backup(config = '/opt/data', destination = '/backup') {
 async function main() {
   const command = process.argv[2];
   if (command === 'backup') return backup();
-  if (!['reconcile', 'verify'].includes(command)) throw new SafeError('Usage: bootstrap.mjs reconcile|verify|backup');
+  if (command === 'initial-backup') return backup(undefined, undefined, { prune: false });
+  if (!['reconcile', 'verify'].includes(command)) throw new SafeError('Usage: bootstrap.mjs reconcile|verify|backup|initial-backup');
   const result = await (command === 'reconcile' ? reconcile() : verify());
   console.log('Maintainerr preserves all media; no rules or collections created.');
   console.log(result.mediaServerSelected

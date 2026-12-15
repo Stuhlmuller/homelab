@@ -2,6 +2,7 @@
 """Exercise mixed Flannel and Cilium pod routing in a disposable Kind cluster."""
 
 import argparse
+from contextlib import contextmanager
 import hashlib
 import ipaddress
 import json
@@ -10,6 +11,7 @@ from pathlib import Path
 import subprocess
 import tarfile
 import tempfile
+import threading
 import time
 import urllib.request
 
@@ -23,6 +25,7 @@ PYTHON = "cgr.dev/chainguard/python:latest@sha256:5d7edd76101b0b8112b723072125f4
 FLANNEL = "https://raw.githubusercontent.com/flannel-io/flannel/v0.27.4/Documentation/kube-flannel.yml"
 CHART = "https://helm.cilium.io/cilium-1.20.5.tgz"
 SELECTOR = "io.cilium.migration/cilium-default"
+COEXISTENCE_SELECTOR = "homelab.stuhlmuller.dev/cilium-coexistence"
 
 
 def run(*args, **kwargs):
@@ -44,8 +47,10 @@ def apply(kubectl, obj):
     run(*kubectl, "apply", "-f", "-", input=json.dumps(obj))
 
 
-def endpoint(kubectl, name, node, attachment=False, ports=(8080,)):
+def endpoint(kubectl, name, node, attachment=False, ports=(8080,), *, ambient=False):
     metadata = {"name": name, "labels": {"fixture": name}}
+    if ambient:
+        metadata["labels"]["istio.io/dataplane-mode"] = "ambient"
     if attachment:
         metadata["annotations"] = {"k8s.v1.cni.cncf.io/networks": "secondary"}
     apply(kubectl, {
@@ -54,6 +59,7 @@ def endpoint(kubectl, name, node, attachment=False, ports=(8080,)):
         "metadata": metadata,
         "spec": {
             "nodeName": node,
+            "serviceAccountName": name if ambient else "default",
             "automountServiceAccountToken": False,
             "containers": [{
                 "name": f"http-{port}",
@@ -82,12 +88,25 @@ def probe(kubectl, source, address, port):
         f"http://{address}:{port}/", timeout=30)
 
 
-def install_cilium(kubectl, chart, *settings):
+def install_cilium(kubectl, chart, *settings, pilot=False, homelab=False):
     # Kind needs the mounting init containers that Talos supplies at boot.
+    shared = [] if not homelab else [
+        "-f", str(ROOT / "clusters/homelab/platform/cilium/values-homelab.yaml")]
+    # Kind has no homelab registry credentials. Preserve the homelab settings
+    # while fetching the chart's same upstream image versions directly.
+    images = [] if not homelab else [
+        "--set", "image.repository=quay.io/cilium/cilium",
+        "--set", "envoy.image.repository=quay.io/cilium/cilium-envoy",
+        "--set", "operator.image.repository=quay.io/cilium/operator"]
+    coexistence = [] if pilot else [
+        "-f", str(ROOT / "clusters/homelab/platform/cilium/values-coexistence.yaml")]
     rendered = run("helm", "template", "cilium", str(chart), "-n", "kube-system",
                    "--kube-version", "1.34.0", "-f",
                    str(ROOT / "clusters/homelab/platform/cilium/values-migration.yaml"),
+                   *shared,
+                   *coexistence,
                    "--set", "bpf.autoMount.enabled=true", "--set", "cgroup.autoMount.enabled=true",
+                   *images,
                    *settings)
     run(*kubectl, "apply", "-f", "-", input=rendered)
     run(*kubectl, "-n", "kube-system", "rollout", "status", "ds/cilium", "--timeout=240s")
@@ -153,6 +172,322 @@ def wait_for_multus_default(node):
         time.sleep(1)
 
 
+def ambient_endpoint(kubectl, name, node):
+    run(*kubectl, "create", "serviceaccount", name)
+    address = endpoint(kubectl, name, node, attachment=node == WORKER, ambient=True)
+    run(*kubectl, "wait", f"pod/{name}", "--timeout=60s",
+        r"--for=jsonpath={.metadata.annotations.ambient\.istio\.io/redirection}=enabled")
+    return address
+
+
+def wait_trial_endpoint(kubectl, name):
+    # The agent publishes this object asynchronously after CNI ADD. Pod
+    # readiness alone does not guarantee API visibility of its endpoint.
+    resource = "ciliumendpoint/" + name
+    run(*kubectl, "wait", resource, "--for=create", "--timeout=60s")
+    run(*kubectl, "get", resource)
+
+
+def verify_ambient_worker(kubectl, stage, plain_ip, pool, *, managed=False):
+    for resource in ("deploy/istiod", "ds/istio-cni-node", "ds/ztunnel"):
+        run(*kubectl, "-n", "istio-system", "rollout", "status", resource, "--timeout=180s")
+    wait_for_multus_default(WORKER)
+    server = "mesh-" + stage
+    address = ambient_endpoint(kubectl, server, WORKER)
+    if address not in ipaddress.ip_network(pool):
+        raise AssertionError(f"{server} outside expected overlay: {address}")
+    if managed:
+        wait_trial_endpoint(kubectl, server)
+
+    def allow(client, destination=address, port=8080):
+        deadline = time.monotonic() + 60
+        while True:
+            try:
+                probe(kubectl, client, destination, port)
+                return
+            except RuntimeError:
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(1)
+
+    tunnel = run(*kubectl, "-n", "istio-system", "get", "pods", "-l", "app=ztunnel",
+                 "--field-selector", "spec.nodeName=" + WORKER, "-o", "name").strip()
+
+    def inbound():
+        logs = run(*kubectl, "-n", "istio-system", "logs", tunnel, "--since=90s")
+        return [line for line in logs.splitlines() if f'dst.workload="{server}"' in line
+                and 'direction="inbound"' in line]
+
+    def deny(client, source):
+        # Require a policy rejection for the same source seen by the destination.
+        deadline = time.monotonic() + 60
+        while time.monotonic() < deadline:
+            try:
+                require_blocked(kubectl, client, address, 8080)
+            except RuntimeError as error:
+                if not any(line.endswith("unexpected response from blocked destination")
+                           for line in str(error).splitlines()):
+                    raise
+            else:
+                if any(source in line and "policy rejection" in line for line in inbound()):
+                    return
+            time.sleep(1)
+        raise AssertionError(f"No inbound policy rejection for {client} to {server}")
+
+    # The Flannel client can be masqueraded at the overlay boundary. Establish
+    # its observed address before sending any meshed requests to this fresh Pod.
+    allow("legacy")
+    deadline = time.monotonic() + 30
+    while True:
+        sources = {ipaddress.ip_address(match[1]) for line in inbound()
+                   if f"dst.addr={address}:8080 " in line and "src.identity=" not in line
+                   and "error=" not in line and re.search(r"bytes_recv=[1-9]", line)
+                   and (match := re.search(r"src\.addr=([0-9.]+):", line))}
+        if sources or time.monotonic() >= deadline:
+            break
+        time.sleep(1)
+    if len(sources) != 1:
+        raise AssertionError(f"Expected a unique plaintext control source, saw {sources}")
+    observed = sources.pop()
+    print(f"Plaintext control {plain_ip} arrived as {observed} at {server}", flush=True)
+    for client in ("mesh-client", "mesh-other"):
+        allow(client)
+    selector = {"matchLabels": {"fixture": server}}
+    apply(kubectl, {
+        "apiVersion": "security.istio.io/v1", "kind": "PeerAuthentication",
+        "metadata": {"name": server}, "spec": {"selector": selector, "mtls": {"mode": "STRICT"}},
+    })
+    deny("legacy", f"src.addr={observed}:")
+    allow("mesh-other")
+    apply(kubectl, {
+        "apiVersion": "security.istio.io/v1", "kind": "AuthorizationPolicy",
+        "metadata": {"name": server},
+        "spec": {"selector": selector, "action": "ALLOW", "rules": [{
+            "from": [{"source": {"principals": ["cluster.local/ns/default/sa/mesh-client"]}}],
+            "to": [{"operation": {"ports": ["8080"]}}],
+        }]},
+    })
+    deny("mesh-other", 'src.identity="spiffe://cluster.local/ns/default/sa/mesh-other"')
+    allow("mesh-client")
+    allow(server, "mesh-client.default.svc.cluster.local", 80)
+    print(f"{stage}: ambient Multus, strict mTLS, identity allow and rejection, Service DNS passed", flush=True)
+    run(*kubectl, "delete", "pod/" + server, "--wait=true", "--timeout=90s")
+
+
+def require_trial_context(kubectl):
+    try:
+        context = kubectl[kubectl.index("--context") + 1]
+        config = kubectl[kubectl.index("--kubeconfig") + 1]
+    except (ValueError, IndexError):
+        raise AssertionError("Delegate trial requires its disposable Kind context and kubeconfig") from None
+    if context != "kind-" + CLUSTER or not Path(config).is_absolute():
+        raise AssertionError("Delegate trial requires its disposable Kind context and kubeconfig")
+
+
+def worker_daemon(kubectl, namespace, name, selector, *, restart=False):
+    """Restart at most one owner-bound DaemonSet Pod in this disposable worker."""
+    require_trial_context(kubectl)
+    daemon = json.loads(run(*kubectl, "-n", namespace, "get", "ds/" + name, "-o", "json"))
+
+    def current():
+        pods = json.loads(run(*kubectl, "-n", namespace, "get", "pods", "-l", selector,
+                              "--field-selector", "spec.nodeName=" + WORKER, "-o", "json"))["items"]
+        active = [pod for pod in pods if not pod["metadata"].get("deletionTimestamp")]
+        if (len(active) != 1 or active[0]["spec"].get("nodeName") != WORKER
+                or not any(ref.get("kind") == "DaemonSet" and ref.get("controller") is True
+                           and ref.get("uid") == daemon["metadata"]["uid"]
+                           for ref in active[0]["metadata"].get("ownerReferences", []))
+                or not any(row.get("type") == "Ready" and row.get("status") == "True"
+                           for row in active[0].get("status", {}).get("conditions", []))):
+            raise AssertionError(f"Expected one owner-bound {name} Pod on the trial worker")
+        return active[0]
+
+    pod = current()
+    if restart:
+        old_uid = pod["metadata"]["uid"]
+        run(*kubectl, "-n", namespace, "delete", "pod/" + pod["metadata"]["name"],
+            "--wait=true", "--timeout=90s")
+        deadline = time.monotonic() + 180
+        while True:
+            try:
+                pod = current()
+                if pod["metadata"]["uid"] != old_uid:
+                    break
+            except AssertionError:
+                if time.monotonic() >= deadline:
+                    raise
+            if time.monotonic() >= deadline:
+                raise AssertionError(f"{name} did not replace its trial worker Pod")
+            time.sleep(1)
+        run(*kubectl, "-n", namespace, "rollout", "status", "ds/" + name, "--timeout=180s")
+    return pod["metadata"]["name"]
+
+
+def multus_delegate(node):
+    paths = sorted(path for path in run("docker", "exec", node, "find", "/etc/cni/net.d",
+                                       "-maxdepth", "1", "-type", "f").splitlines()
+                   if path.endswith((".conf", ".conflist")))
+    if not paths:
+        raise AssertionError("The disposable node has no primary CNI configuration")
+    primary = json.loads(run("docker", "exec", node, "cat", paths[0]))
+    plugins = primary.get("plugins", [primary])
+    if not plugins or plugins[0].get("type") != "multus-shim":
+        raise AssertionError("The trial runtime's first configuration must remain Multus")
+    delegate = plugins[0].get("clusterNetwork", "")
+    if not delegate.startswith("/host/etc/cni/net.d/") or Path(delegate).name not in {Path(path).name for path in paths}:
+        raise AssertionError("Multus does not reference a current host CNI delegate")
+    return json.loads(run("docker", "exec", node, "cat", "/etc/cni/net.d/" + Path(delegate).name))
+
+
+def wait_worker_delegate(expected):
+    deadline = time.monotonic() + 60
+    while True:
+        try:
+            delegate = multus_delegate(WORKER)
+            if any(plugin.get("type") == expected for plugin in delegate.get("plugins", [delegate])):
+                return delegate
+            raise AssertionError(f"Multus did not select {expected} on the trial worker")
+        except (AssertionError, json.JSONDecodeError, RuntimeError):
+            # The shim can disappear or be partially written during regeneration.
+            # Keep the final read error and never retry the traffic probes.
+            if time.monotonic() >= deadline:
+                raise
+        time.sleep(1)
+
+
+def retire_trial_cilium_config(kubectl, expected):
+    """Retire only the exact captured Cilium file, inside the disposable Kind node."""
+    require_trial_context(kubectl)
+    payload = json.loads(expected)
+    plugins = payload.get("plugins", [])
+    if (payload.get("name") != "cilium" or len(plugins) != 1
+            or plugins[0].get("type") != "cilium-cni"):
+        raise AssertionError("Rollback refused an unexpected generated Cilium configuration")
+    path = "/etc/cni/net.d/05-cilium.conflist"
+    digest = hashlib.sha256(expected.encode()).hexdigest()
+    # The writer has already returned to customConf=true. Test exact bytes again
+    # inside the node immediately before retiring the one owned fixture file.
+    run("docker", "exec", WORKER, "bash", "-euc",
+        'test "$(sha256sum "$1" | cut -d " " -f 1)" = "$2"\n'
+        'test ! -e "$3"\n'
+        'mv -- "$1" "$3"', "trial-cni-retire", path, digest,
+        "/var/tmp/05-cilium.no-reboot-trial-backup")
+
+
+def wait_control_service(kubectl, worker_ip):
+    # The Service is new. Wait for endpoints and kube-proxy before measuring
+    # continuity. Once the monitor starts every single sample must pass.
+    run(*kubectl, "wait", "endpoints/hot-control", "--for=create",
+        "--for=jsonpath={.subsets[0].addresses[0].ip}=" + str(worker_ip), "--timeout=30s")
+    deadline = time.monotonic() + 30
+    while True:
+        try:
+            probe(kubectl, "legacy", "hot-control.default.svc.cluster.local", 443)
+            return
+        except RuntimeError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(1)
+
+
+def qualify_no_reboot_delegate(kubectl, flannel_ip, worker_ip):
+    """Exercise live delegate re-selection and rollback only inside Kind."""
+    require_trial_context(kubectl)
+    before_node = run("docker", "inspect", "--format", "{{.Id}} {{.State.StartedAt}}", WORKER)
+    run("docker", "exec", WORKER, "test", "!", "-e", "/etc/cni/net.d/05-cilium.conflist")
+    original_delegate = wait_worker_delegate("flannel")
+    source_name = original_delegate["name"]
+    disposable_ip = endpoint(kubectl, "hot-delete", WORKER, attachment=True)
+    lease = f"/var/lib/cni/networks/{source_name}/{disposable_ip}"
+    run("docker", "exec", WORKER, "test", "-f", lease)
+    ambient_endpoint(kubectl, "hot-steady", WORKER)
+
+    def identities():
+        state = {}
+        for name in ("legacy", "worker", "hot-steady"):
+            pod = json.loads(run(*kubectl, "get", "pod/" + name, "-o", "json"))
+            if (pod["metadata"].get("deletionTimestamp") or not any(
+                    row.get("type") == "Ready" and row.get("status") == "True"
+                    for row in pod["status"].get("conditions", []))):
+                raise AssertionError(f"Existing Flannel control {name} is not Ready")
+            state[name] = (pod["metadata"]["uid"], pod["status"]["podIP"], [
+                (row["name"], row["containerID"], row["restartCount"])
+                for row in pod["status"]["containerStatuses"]])
+        return state
+
+    before_pods = identities()
+    run(*kubectl, "expose", "pod/worker", "--name=hot-control", "--port=443", "--target-port=8080")
+    wait_control_service(kubectl, worker_ip)
+    with continuous_controls(kubectl, flannel_ip, worker_ip, names=("legacy", "worker"),
+                             service="hot-control.default.svc.cluster.local"):
+        run(*kubectl, "label", "node", WORKER, SELECTOR + "=true")
+        worker_daemon(kubectl, "kube-system", "cilium", "k8s-app=cilium", restart=True)
+        path = "/etc/cni/net.d/05-cilium.conflist"
+        deadline = time.monotonic() + 60
+        while True:
+            try:
+                generated = run("docker", "exec", WORKER, "cat", path)
+                break
+            except RuntimeError:
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(1)
+        # Discovery is performed at daemon start, not when a new filename appears.
+        wait_worker_delegate("flannel")
+        worker_daemon(kubectl, "kube-system", "kube-multus-ds", "app=multus", restart=True)
+        wait_worker_delegate("cilium-cni")
+        worker_daemon(kubectl, "istio-system", "istio-cni-node", "k8s-app=istio-cni-node", restart=True)
+        check_primary_chain(["multus-shim", "istio-cni"], node=WORKER)
+        migrated = endpoint(kubectl, "hot-migrated", WORKER, attachment=True)
+        if migrated not in ipaddress.ip_network("10.245.0.0/16"):
+            raise AssertionError("Hot delegate transition did not allocate from Cilium")
+        wait_trial_endpoint(kubectl, "hot-migrated")
+        for source, destination in (("worker", migrated), ("hot-migrated", worker_ip),
+                                    ("legacy", migrated), ("hot-migrated", flannel_ip)):
+            probe(kubectl, source, destination, 8080)
+        probe(kubectl, "hot-migrated", "hot-control.default.svc.cluster.local", 443)
+        verify_ambient_worker(kubectl, "hot-migrated", flannel_ip, "10.245.0.0/16", managed=True)
+        run(*kubectl, "wait", "ciliumendpoint/mesh-hot-migrated", "--for=delete", "--timeout=60s")
+        if identities() != before_pods:
+            raise AssertionError("Hot transition replaced or restarted an existing Flannel control")
+        # DEL must use the old cached Flannel delegate after the new default wins.
+        run(*kubectl, "delete", "pod/hot-delete", "--wait=true", "--timeout=90s")
+        deadline = time.monotonic() + 60
+        while True:
+            try:
+                run("docker", "exec", WORKER, "test", "!", "-e", lease)
+                break
+            except RuntimeError:
+                if time.monotonic() >= deadline:
+                    raise AssertionError("Old Flannel lease survived deletion after the delegate switch") from None
+                time.sleep(1)
+        run(*kubectl, "delete", "pod/hot-migrated", "--wait=true", "--timeout=90s")
+        run(*kubectl, "wait", "ciliumendpoint/hot-migrated", "--for=delete", "--timeout=60s")
+        run(*kubectl, "label", "node", WORKER, SELECTOR + "-")
+        agent = worker_daemon(kubectl, "kube-system", "cilium", "k8s-app=cilium", restart=True)
+        if run(*kubectl, "-n", "kube-system", "exec", agent, "-c", "cilium-agent", "--",
+               "cat", "/tmp/cilium/config-map/custom-cni-conf").strip() != "true":
+            raise AssertionError("Cilium primary writer did not return to secondary mode")
+        retire_trial_cilium_config(kubectl, generated)
+        worker_daemon(kubectl, "kube-system", "kube-multus-ds", "app=multus", restart=True)
+        if wait_worker_delegate("flannel") != original_delegate:
+            raise AssertionError("Rollback changed the original Flannel delegate")
+        worker_daemon(kubectl, "istio-system", "istio-cni-node", "k8s-app=istio-cni-node", restart=True)
+        check_primary_chain(["multus-shim", "istio-cni"], node=WORKER)
+        restored = endpoint(kubectl, "hot-restored", WORKER, attachment=True)
+        if restored not in ipaddress.ip_network("10.244.0.0/16"):
+            raise AssertionError("Hot rollback did not restore Flannel allocation")
+        probe(kubectl, "legacy", restored, 8080)
+        probe(kubectl, "hot-restored", "hot-control.default.svc.cluster.local", 443)
+        verify_ambient_worker(kubectl, "hot-restored", flannel_ip, "10.244.0.0/16")
+        if identities() != before_pods or run(
+                "docker", "inspect", "--format", "{{.Id}} {{.State.StartedAt}}", WORKER) != before_node:
+            raise AssertionError("No-reboot round trip changed the worker start or existing Flannel controls")
+        run("docker", "exec", WORKER, "test", "!", "-e", path)
+    run(*kubectl, "delete", "pod/hot-restored", "pod/hot-steady", "service/hot-control", "--wait=true", "--timeout=90s")
+    print("Passed no-reboot primary delegate round trip, old Flannel identities, lease cleanup, Multus and ambient policy", flush=True)
+
+
 def qualify(kubectl, chart, flannel):
     run(*kubectl, "apply", "-f", str(flannel))
     run(*kubectl, "-n", "kube-flannel", "rollout", "status", "ds/kube-flannel-ds", "--timeout=180s")
@@ -163,6 +498,12 @@ def qualify(kubectl, chart, flannel):
     worker_ip = endpoint(kubectl, "worker", WORKER, attachment=True)
     probe(kubectl, "legacy", worker_ip, 8080)
 
+    install_ambient(kubectl, chart.parent)
+    check_primary_chain(["multus-shim", "istio-cni"])
+    for client in ("mesh-client", "mesh-other"):
+        ambient_endpoint(kubectl, client, CONTROL)
+    run(*kubectl, "expose", "pod/mesh-client", "--port=80", "--target-port=8080")
+    run(*kubectl, "label", "nodes", CONTROL, WORKER, COEXISTENCE_SELECTOR + "=enabled")
     install_cilium(kubectl, chart)
     run(*kubectl, "wait", "--for=condition=Established", "crd/ciliumnodeconfigs.cilium.io", "--timeout=30s")
     apply(kubectl, {
@@ -179,6 +520,7 @@ def qualify(kubectl, chart, flannel):
             },
         },
     })
+    qualify_no_reboot_delegate(kubectl, flannel_ip, worker_ip)
     run(*kubectl, "delete", "pod/worker", "--wait=true", "--timeout=90s")
     run(*kubectl, "label", "node", WORKER, SELECTOR + "=true")
     run(*kubectl, "-n", "kube-system", "delete", "pod", "-l", "k8s-app=cilium",
@@ -195,13 +537,14 @@ def qualify(kubectl, chart, flannel):
     cilium_ip = endpoint(kubectl, "migrated", WORKER, attachment=True)
     if flannel_ip not in ipaddress.ip_network("10.244.0.0/16") or cilium_ip not in ipaddress.ip_network("10.245.0.0/16"):
         raise AssertionError(f"Expected one pod on each overlay, found {flannel_ip} and {cilium_ip}")
-    run(*kubectl, "get", "ciliumendpoint/migrated")
+    wait_trial_endpoint(kubectl, "migrated")
     run(*kubectl, "expose", "pod/legacy", "--port=80", "--target-port=8080")
     probe(kubectl, "legacy", cilium_ip, 8080)
     probe(kubectl, "migrated", flannel_ip, 8080)
     probe(kubectl, "migrated", "legacy.default.svc.cluster.local", 80)
     print("Passed mixed-overlay pod traffic, DNS-backed Service access and Multus attachments", flush=True)
 
+    verify_ambient_worker(kubectl, "migrated", flannel_ip, "10.245.0.0/16", managed=True)
     run(*kubectl, "delete", "pod/migrated", "--wait=true", "--timeout=90s")
     run(*kubectl, "label", "node", WORKER, SELECTOR + "-")
     primary_config = "/etc/cni/net.d/05-cilium.conflist"
@@ -228,10 +571,12 @@ def qualify(kubectl, chart, flannel):
     probe(kubectl, "legacy", restored, 8080)
     probe(kubectl, "restored", flannel_ip, 8080)
     probe(kubectl, "restored", "legacy.default.svc.cluster.local", 80)
+    verify_ambient_worker(kubectl, "restored", flannel_ip, flannel_pool)
     print("Passed rollback to Flannel with Multus and restored connectivity", flush=True)
 
 
 def qualify_egress(kubectl, chart):
+    run(*kubectl, "label", "nodes", CONTROL, WORKER, COEXISTENCE_SELECTOR + "=enabled")
     install_cilium(kubectl, chart, "--set", "cni.customConf=false",
                    "--set", "policyEnforcementMode=default")
     run(*kubectl, "wait", "--for=condition=Ready", "nodes", "--all", "--timeout=180s")
@@ -382,10 +727,10 @@ def install_ambient(kubectl, directory):
             run(*kubectl, "-n", "istio-system", "rollout", "status", resource, "--timeout=180s")
 
 
-def check_primary_chain(expected):
+def check_primary_chain(expected, *, node=CONTROL):
     deadline = time.monotonic() + 45
     while time.monotonic() < deadline:
-        runtime = json.loads(run("docker", "exec", CONTROL, "crictl", "info", timeout=10))
+        runtime = json.loads(run("docker", "exec", node, "crictl", "info", timeout=10))
         for network in runtime.get("cniconfig", {}).get("Networks") or []:
             if network["IFName"] == "eth0":
                 types = [plugin["Network"]["type"] for plugin in network["Config"]["Plugins"]]
@@ -419,8 +764,11 @@ def pilot_probe(name, namespace, service_account="agentbox-runtime"):
 
 
 def start_pilot_probe(kubectl, name, service_account="agentbox-runtime", namespace=PILOT,
-                      require_ambient=True):
-    apply(kubectl, pilot_probe(name, namespace, service_account))
+                      require_ambient=True, runtime_class=None):
+    pod = pilot_probe(name, namespace, service_account)
+    if runtime_class:
+        pod["spec"]["runtimeClassName"] = runtime_class
+    apply(kubectl, pod)
     pilot = (*kubectl, "-n", namespace)
     run(*pilot, "wait", f"pod/{name}", "--for=condition=Ready", "--timeout=150s")
     pod = json.loads(run(*pilot, "get", f"pod/{name}", "-o", "json"))
@@ -522,7 +870,9 @@ def verify_maintenance_holds(kubectl, quota_uids, *, running):
                     run(*client, "wait", resource, "--all", "--for=delete", "--timeout=60s")
                 if run(*client, "get", resource, "-o", "name", timeout=15).strip():
                     raise AssertionError(f"{resource} remain in {namespace}")
-        candidate = pilot_probe("quota-blocked", namespace)
+        # Exercise ResourceQuota independently of the pilot network admission hold.
+        candidate = pilot_probe("quota-blocked", namespace, "default")
+        del candidate["metadata"]["annotations"]
         result = subprocess.run((*kubectl, "create", "--dry-run=server", "-f", "-", "-o", "json"),
                                 input=json.dumps(candidate), capture_output=True, text=True, timeout=30)
         diagnostic = result.stderr + result.stdout
@@ -536,8 +886,8 @@ def verify_maintenance_holds(kubectl, quota_uids, *, running):
             raise AssertionError(f"dry run changed Pod usage in {namespace}")
 
 
-def create_maintenance_holds(kubectl):
-    original = json.loads(run(*kubectl, "-n", PILOT, "get", "pod/pilot", "-o", "json", timeout=15))
+def create_maintenance_holds(kubectl, pod_name="pilot"):
+    original = json.loads(run(*kubectl, "-n", PILOT, "get", "pod/" + pod_name, "-o", "json", timeout=15))
     quota_uids = {}
     for namespace in (PILOT, PILOT_B):
         run(*kubectl, "-n", namespace, "create", "quota", "cilium-maintenance", "--hard=pods=0")
@@ -546,7 +896,7 @@ def create_maintenance_holds(kubectl):
             raise AssertionError(f"cilium-maintenance does not set pods=0 in {namespace}")
         quota_uids[namespace] = quota["metadata"]["uid"]
 
-    pilot = json.loads(run(*kubectl, "-n", PILOT, "get", "pod/pilot", "-o", "json", timeout=15))
+    pilot = json.loads(run(*kubectl, "-n", PILOT, "get", "pod/" + pod_name, "-o", "json", timeout=15))
     if (pilot["metadata"].get("uid") != original["metadata"].get("uid")
             or pilot["metadata"].get("deletionTimestamp")
             or not any(condition.get("type") == "Ready" and condition.get("status") == "True"
@@ -569,6 +919,230 @@ def release_maintenance_holds(kubectl, quota_uids):
             raise AssertionError(f"cilium-maintenance quota remains in {namespace} after release")
 
 
+def underlay_snapshot(kubectl):
+    """Record CNI ownership and resources the secondary overlay must not replace."""
+    state = {}
+    for node in (CONTROL, WORKER):
+        files = run("docker", "exec", node, "find", "/etc/cni/net.d", "-maxdepth", "1",
+                    "-type", "f").splitlines()
+        state[node] = {path: run("docker", "exec", node, "cat", path)
+                       for path in sorted(files) if path.endswith((".conf", ".conflist"))}
+        if not state[node] or any("cilium" in Path(path).name for path in state[node]):
+            raise AssertionError(f"unexpected primary CNI files on {node}")
+    for namespace, resource in (("kube-flannel", "ds/kube-flannel-ds"),
+                                ("kube-system", "ds/kube-proxy"),
+                                ("kube-system", "ds/kube-multus-ds")):
+        obj = json.loads(run(*kubectl, "-n", namespace, "get", resource, "-o", "json"))
+        state[resource] = {"uid": obj["metadata"]["uid"], "spec": obj["spec"]}
+        status = obj.get("status", {})
+        if status.get("desiredNumberScheduled") != 2 or status.get("numberReady") != 2:
+            raise AssertionError(f"{resource} is not ready on both trial nodes")
+    for name in ("local-control", "remote-control"):
+        pod = json.loads(run(*kubectl, "get", "pod/" + name, "-o", "json"))
+        state[name] = {"uid": pod["metadata"]["uid"], "ip": pod["status"]["podIP"]}
+        if not any(item.get("type") == "Ready" and item.get("status") == "True"
+                   for item in pod["status"].get("conditions", [])):
+            raise AssertionError(f"{name} is not Ready")
+    return state
+
+
+@contextmanager
+def continuous_controls(kubectl, local, remote, *, names=("local-control", "remote-control"),
+                        service="remote-control.default.svc.cluster.local"):
+    """Fail on any sampled loss of existing cross-node, Service or DNS traffic."""
+    stop, started = threading.Event(), threading.Event()
+    failures = []
+
+    def monitor():
+        try:
+            while not stop.is_set():
+                for source, address, port in ((names[0], remote, 8080),
+                                              (names[1], local, 8080),
+                                              (names[0], service, 443)):
+                    if stop.is_set():
+                        return
+                    probe(kubectl, source, address, port)
+                started.set()
+                stop.wait(2)
+        except Exception as error:
+            failures.append(error)
+            started.set()
+
+    thread = threading.Thread(target=monitor, daemon=True)
+    thread.start()
+    try:
+        if not started.wait(100) or failures:
+            raise AssertionError(f"control monitor failed to start: {failures}")
+        yield
+    finally:
+        stop.set()
+        thread.join(35)
+    if thread.is_alive() or failures:
+        raise AssertionError(f"traffic interrupted during held transition: {failures}")
+
+
+def verify_empty_hold(kubectl, quota_uids, admission_uid):
+    verify_maintenance_holds(kubectl, quota_uids, running=False)
+    endpoints = json.loads(run(*kubectl, "get", "ciliumendpoints", "-A", "-o", "json"))["items"]
+    if endpoints:
+        raise AssertionError("held transition requires zero CiliumEndpoints cluster-wide")
+    policy = json.loads(run(*kubectl, "get", "validatingadmissionpolicy/agentbox-network-owner", "-o", "json"))
+    if (policy["metadata"]["uid"] != admission_uid
+            or policy["spec"]["validations"][-1] != {
+                "expression": "false", "message": "AgentBox overlay maintenance hold"}):
+        raise AssertionError("AgentBox admission hold changed")
+    # Outside the quota namespaces, require the admission hold itself to reject
+    # the pilot network. This catches an inert or missing policy binding.
+    # Use a real ServiceAccount and satisfy the permanent owner rule. An
+    # unrelated account or quota rejection cannot prove the temporary hold.
+    candidate = pilot_probe("admission-blocked", "ai", "agentbox-inference")
+    candidate["metadata"]["labels"] = {"app.kubernetes.io/name": "agentbox-inference"}
+    candidate["spec"].pop("nodeName")
+    candidate["spec"]["nodeSelector"] = {"kubernetes.io/hostname": "acer"}
+    deadline = time.monotonic() + 45
+    while True:
+        result = subprocess.run((*kubectl, "create", "--dry-run=server", "-f", "-"),
+                                input=json.dumps(candidate), capture_output=True, text=True, timeout=30)
+        diagnostic = result.stderr + result.stdout
+        if (result.returncode and "agentbox-network-owner" in diagnostic
+                and "AgentBox overlay maintenance hold" in diagnostic):
+            break
+        if time.monotonic() >= deadline:
+            raise AssertionError(f"AgentBox admission hold did not deny a new Pod: {diagnostic}")
+        time.sleep(1)
+
+
+def verify_transition_agents(kubectl, *, pilot, nodes=None):
+    pods = json.loads(run(*kubectl, "-n", "kube-system", "get", "pods", "-l", "k8s-app=cilium",
+                          "-o", "json"))["items"]
+    active = [pod for pod in pods if not pod["metadata"].get("deletionTimestamp")]
+    expected = set(nodes) if nodes is not None else ({CONTROL} if pilot else {CONTROL, WORKER})
+    if {pod["spec"]["nodeName"] for pod in active} != expected or len(active) != len(expected):
+        raise AssertionError("Cilium did not converge to the intended node scope")
+    for pod in active:
+        command = (*kubectl, "-n", "kube-system", "exec", pod["metadata"]["name"],
+                   "-c", "cilium-agent", "--", "cilium-dbg")
+        config = json.loads(run(*command, "config", "--all", "-o", "json"))
+        if (config.get("policy-enforcement") != ("always" if pilot else "never")
+                or config.get("RoutingMode") != ("native" if pilot else "tunnel")):
+            raise AssertionError(f"agent did not load the intended transition config: {pod['metadata']['name']}")
+        status = json.loads(run(*command, "status", "-o", "json"))
+        if status.get("kube-proxy-replacement", {}).get("mode") != "False":
+            raise AssertionError("Cilium unexpectedly replaced kube-proxy")
+        chaining = status.get("cni-chaining", {}).get("mode", "none")
+        if chaining != ("generic-veth" if pilot else "none"):
+            raise AssertionError(f"unexpected effective CNI chaining mode: {chaining}")
+
+
+def verify_envoy_scope(kubectl, nodes):
+    pods = json.loads(run(*kubectl, "-n", "kube-system", "get", "pods", "-l", "k8s-app=cilium-envoy",
+                          "-o", "json"))["items"]
+    # Even terminating Pods must disappear before moving to the next node.
+    if (len(pods) != len(nodes) or {pod["spec"]["nodeName"] for pod in pods} != set(nodes)
+            or any(pod["metadata"].get("deletionTimestamp") for pod in pods)):
+        raise AssertionError("Envoy did not converge to the intended node scope")
+
+
+def wait_for_removed_node(kubectl, node):
+    for label in ("k8s-app=cilium", "k8s-app=cilium-envoy"):
+        names = run(*kubectl, "-n", "kube-system", "get", "pods", "-l", label,
+                    "--field-selector", "spec.nodeName=" + node, "-o", "name").splitlines()
+        if names:
+            run(*kubectl, "-n", "kube-system", "wait", *names, "--for=delete", "--timeout=90s")
+
+
+def qualify_held_transition(kubectl, chart, quota_uids, local, remote):
+    """Upgrade the actual empty chained installation; never switch primary CNI.
+
+    Upstream lists migration from chained Cilium as untested. This isolated
+    exercise is a qualification gate, not evidence that a live chain is safe.
+    Use the same render/apply path as Argo, including non-pruned resources.
+    """
+    run(*kubectl, "create", "namespace", "ai")
+    run(*kubectl, "-n", "ai", "create", "serviceaccount", "agentbox-inference")
+    documents = json.loads(run("yq", "eval-all", "-o=json", ". as $doc ireduce ([]; . + [$doc])",
+                               str(CILIUM_DIR / "agentbox-network-owner.yaml")))
+    policy = next(obj for obj in documents if obj.get("kind") == "ValidatingAdmissionPolicy")
+    policy["spec"]["validations"].append({
+        "expression": "false", "message": "AgentBox overlay maintenance hold"})
+    for obj in documents:
+        if obj:
+            apply(kubectl, obj)
+    admission_uid = json.loads(run(*kubectl, "get", "validatingadmissionpolicy/agentbox-network-owner",
+                                   "-o", "json"))["metadata"]["uid"]
+    verify_empty_hold(kubectl, quota_uids, admission_uid)
+    verify_transition_agents(kubectl, pilot=True)
+    original = underlay_snapshot(kubectl)
+    with continuous_controls(kubectl, local, remote):
+        run(*kubectl, "label", "node", CONTROL, COEXISTENCE_SELECTOR + "=enabled")
+        install_cilium(kubectl, chart, homelab=True)
+        run(*kubectl, "-n", "kube-system", "rollout", "status", "ds/cilium-envoy", "--timeout=180s")
+        run(*kubectl, "-n", "kube-system", "rollout", "status", "deploy/cilium-operator", "--timeout=180s")
+        verify_transition_agents(kubectl, pilot=False, nodes=(CONTROL,))
+        verify_envoy_scope(kubectl, (CONTROL,))
+        verify_empty_hold(kubectl, quota_uids, admission_uid)
+        if underlay_snapshot(kubectl) != original:
+            raise AssertionError("first staged node changed the existing underlay or controls")
+        run(*kubectl, "label", "node", WORKER, COEXISTENCE_SELECTOR + "=enabled")
+        for resource in ("ds/cilium", "ds/cilium-envoy"):
+            run(*kubectl, "-n", "kube-system", "wait", resource,
+                "--for=jsonpath={.status.desiredNumberScheduled}=2", "--timeout=90s")
+            run(*kubectl, "-n", "kube-system", "rollout", "status", resource, "--timeout=180s")
+        verify_transition_agents(kubectl, pilot=False)
+        verify_envoy_scope(kubectl, (CONTROL, WORKER))
+        verify_empty_hold(kubectl, quota_uids, admission_uid)
+        if underlay_snapshot(kubectl) != original:
+            raise AssertionError("held coexistence upgrade changed the existing underlay or controls")
+        for node, name in ((CONTROL, "coexistence-local"), (WORKER, "coexistence-remote")):
+            address = endpoint(kubectl, name, node, attachment=True)
+            if address not in ipaddress.ip_network("10.244.0.0/16"):
+                raise AssertionError(f"secondary-mode Cilium took over a new Pod: {address}")
+            probe(kubectl, name, remote if node == CONTROL else local, 8080)
+            probe(kubectl, "local-control", address, 8080)
+            probe(kubectl, name, "remote-control.default.svc.cluster.local", 443)
+            run(*kubectl, "delete", "pod/" + name, "--wait=true", "--timeout=60s")
+        verify_empty_hold(kubectl, quota_uids, admission_uid)
+        envoy = json.loads(run(*kubectl, "-n", "kube-system", "get", "ds/cilium-envoy", "-o", "json"))
+        # Argo has prune=false. Withdraw labels one node at a time so the
+        # retained Envoy DaemonSet schedules no Pods after pilot rollback.
+        run(*kubectl, "label", "node", WORKER, COEXISTENCE_SELECTOR + "-")
+        wait_for_removed_node(kubectl, WORKER)
+        verify_transition_agents(kubectl, pilot=False, nodes=(CONTROL,))
+        verify_envoy_scope(kubectl, (CONTROL,))
+        verify_empty_hold(kubectl, quota_uids, admission_uid)
+        install_cilium(kubectl, chart, "-f", str(CILIUM_DIR / "values-agentbox.yaml"),
+                       "--set-string", f"nodeSelector.kubernetes\\.io/hostname={CONTROL}",
+                       "--set-string", f"operator.nodeSelector.kubernetes\\.io/hostname={CONTROL}",
+                       pilot=True, homelab=True)
+        run(*kubectl, "-n", "kube-system", "rollout", "status", "deploy/cilium-operator", "--timeout=180s")
+        run(*kubectl, "label", "node", CONTROL, COEXISTENCE_SELECTOR + "-")
+        # The restored pilot agent is selected by hostname, so only Envoy is
+        # withdrawn from CONTROL here.
+        names = run(*kubectl, "-n", "kube-system", "get", "pods", "-l", "k8s-app=cilium-envoy",
+                    "-o", "name").splitlines()
+        if names:
+            run(*kubectl, "-n", "kube-system", "wait", *names, "--for=delete", "--timeout=90s")
+        verify_envoy_scope(kubectl, ())
+        retained = json.loads(run(*kubectl, "-n", "kube-system", "get", "ds/cilium-envoy", "-o", "json"))
+        if retained["metadata"]["uid"] != envoy["metadata"]["uid"] or retained["spec"] != envoy["spec"]:
+            raise AssertionError("rollback changed the retained Envoy DaemonSet")
+        verify_transition_agents(kubectl, pilot=True)
+        verify_empty_hold(kubectl, quota_uids, admission_uid)
+        if underlay_snapshot(kubectl) != original:
+            raise AssertionError("pilot rollback changed the existing underlay or controls")
+    # Release holds only after effective always-policy and chained scope return;
+    # the caller then recreates and requalifies a real pilot on the same cluster.
+    run(*kubectl, "patch", "validatingadmissionpolicy/agentbox-network-owner", "--type=json", "-p",
+        json.dumps([
+            {"op": "test", "path": "/metadata/uid", "value": admission_uid},
+            {"op": "test", "path": "/spec/validations", "value": policy["spec"]["validations"]},
+            {"op": "remove", "path": f"/spec/validations/{len(policy['spec']['validations']) - 1}"},
+        ]))
+    release_maintenance_holds(kubectl, quota_uids)
+    print("Passed empty held chained-pilot upgrade and rollback with unchanged Flannel, kube-proxy, Multus and controls",
+          flush=True)
+
+
 def qualify_agentbox(kubectl, chart, flannel):
     run(*kubectl, "apply", "-f", str(flannel))
     run(*kubectl, "-n", "kube-flannel", "rollout", "status", "ds/kube-flannel-ds", "--timeout=180s")
@@ -586,7 +1160,8 @@ def qualify_agentbox(kubectl, chart, flannel):
     check_primary_chain(["multus-shim", "istio-cni"])
     install_cilium(kubectl, chart, "-f", str(CILIUM_DIR / "values-agentbox.yaml"),
                    "--set-string", f"nodeSelector.kubernetes\\.io/hostname={CONTROL}",
-                   "--set-string", f"operator.nodeSelector.kubernetes\\.io/hostname={CONTROL}")
+                   "--set-string", f"operator.nodeSelector.kubernetes\\.io/hostname={CONTROL}",
+                   pilot=True, homelab=True)
     run(*kubectl, "wait", "crd/ciliumnetworkpolicies.cilium.io", "--for=condition=Established", "--timeout=60s")
     run(*kubectl, "apply", "-f", str(CILIUM_DIR / "agentbox-primary.yaml"))
     run(*kubectl, "create", "namespace", PILOT)
@@ -661,6 +1236,8 @@ def qualify_agentbox(kubectl, chart, flannel):
             raise AssertionError("no Cilium ingress policy drop for pilot")
         print(f"{name}: verified DNS, public TLS, allowed controls and Cilium ingress and egress drops",
               flush=True)
+        if name == "after-istio":
+            quota_uids = create_maintenance_holds(kubectl, pod_name=name)
         run(*pilot, "delete", f"pod/{name}", "--wait=true", "--timeout=90s")
         if name == "pilot":
             verify_maintenance_holds(kubectl, quota_uids, running=False)
@@ -673,6 +1250,27 @@ def qualify_agentbox(kubectl, chart, flannel):
                 run(*kubectl, "-n", "istio-system", "rollout", "restart", resource)
                 run(*kubectl, "-n", "istio-system", "rollout", "status", resource, "--timeout=180s")
             wait_for_multus_default(CONTROL)
+    qualify_held_transition(kubectl, chart, quota_uids, same_node, remote)
+    apply(kubectl, {"apiVersion": "node.k8s.io/v1", "kind": "RuntimeClass",
+                    "metadata": {"name": "agentbox-runc"}, "handler": "runc"})
+    candidate = pilot_probe("after-rollback", PILOT)
+    candidate["spec"]["runtimeClassName"] = "agentbox-runc"
+    deadline = time.monotonic() + 45
+    while True:
+        result = subprocess.run((*kubectl, "create", "--dry-run=server", "-f", "-"),
+                                input=json.dumps(candidate), capture_output=True, text=True, timeout=30)
+        if result.returncode == 0:
+            break
+        diagnostic = result.stdout + result.stderr
+        if (time.monotonic() >= deadline or not any(message in diagnostic for message in (
+                "AgentBox overlay maintenance hold", "exceeded quota: cilium-maintenance"))):
+            raise AssertionError(f"original pilot admission was not restored: {diagnostic}")
+        time.sleep(1)
+    address = start_pilot_probe(kubectl, "after-rollback", runtime_class="agentbox-runc")
+    require_public_tls(pilot, "after-rollback")
+    require_policy_drop(kubectl, "egress", lambda: require_blocked(pilot, "after-rollback", remote, 8080))
+    require_policy_drop(kubectl, "ingress", lambda: require_blocked(kubectl, "remote-control", address, 8080))
+    run(*pilot, "delete", "pod/after-rollback", "--wait=true", "--timeout=90s")
     run(*kubectl, "delete", "-f", str(CILIUM_DIR / "agentbox-primary.yaml"))
     endpoint(kubectl, "fresh-control", CONTROL, attachment=True)
     probe(kubectl, "fresh-control", remote, 8080)
@@ -721,6 +1319,7 @@ def run_trial(trial):
                      "-c", "kube-flannel", "--prefix", "--tail=80"),
                     ("-n", "kube-system", "logs", "-l", "name=multus",
                      "-c", "kube-multus", "--prefix", "--tail=80"),
+                    ("-n", "istio-system", "logs", "-l", "app=ztunnel", "--prefix", "--tail=40"),
                     ("-n", "istio-system", "logs", "-l", "k8s-app=istio-cni-node",
                      "--prefix", "--tail=20"),
                     ("-n", "kube-system", "logs", "-l", "k8s-app=cilium",

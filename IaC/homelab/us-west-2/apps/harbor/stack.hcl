@@ -4,7 +4,7 @@ locals {
 
 inputs = {
   defaults     = local.shared.argocd_defaults
-  dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../platform-storage/argocd", "../../prometheus/argocd"]
+  dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../platform-storage/argocd", "../../prometheus/argocd", "../../argocd-image-updater/argocd"]
   spec = {
     sources = [
       {
@@ -19,12 +19,8 @@ inputs = {
       },
       {
         repoURL        = local.shared.repo_url
-        path           = "."
         targetRevision = local.shared.target_revision
         ref            = "values"
-        directory = {
-          include = ".argocd-values-ref-placeholder.yaml"
-        }
       },
       {
         repoURL        = local.shared.repo_url
@@ -51,5 +47,14 @@ inputs = {
         value = "https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/harbor-oci.md#ownership-and-access"
       }
     ]
+  }
+  image_update = {
+    paused = false
+    images = [{
+      alias        = "core"
+      image_name   = "harbor.stinkyboi.com/homelab/homelab-harbor-core:stable"
+      source_paths = ["clusters/homelab/apps/harbor/values.yaml"]
+      helm         = { name = "core.image.repository", tag = "core.image.tag" }
+    }]
   }
 }

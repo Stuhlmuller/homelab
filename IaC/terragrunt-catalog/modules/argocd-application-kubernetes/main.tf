@@ -9,18 +9,70 @@ locals {
   ))
   render_kind = try(local.render_source.helm, null) != null ? "helm" : "kustomize"
 
+  secondary_sources = slice(local.sources, min(1, length(local.sources)), length(local.sources))
+  source_refs       = compact([for source in local.sources : try(source.ref, null)])
+  helm_value_files  = try([for file in local.render_source.helm.valueFiles : file], [])
+  referenced_helm_value_paths = flatten([for source in local.secondary_sources : [
+    for file in local.helm_value_files : trimprefix(file, format("$%s/", source.ref))
+    if try(startswith(file, format("$%s/", source.ref)), false)
+  ] if try(length(source.ref) > 0, false)])
+
+  ref_only_sources = alltrue([for source in local.secondary_sources :
+    try(length(source.ref) > 0, false) &&
+    try(source.helm, null) == null && try(source.kustomize, null) == null &&
+    try(source.plugin, null) == null && try(source.directory, null) == null &&
+    try(source.path, "") == "" && try(source.chart, null) == null
+  ])
+
+  values_source    = try(local.sources[1], {})
+  companion_source = try(local.sources[2], {})
+  # Image Updater v1.3.0 selects the first supported source type in status order.
+  # Keep the chart ahead of the implicit companion's renderer. Only chart values
+  # can be claimed for the first source's Helm parameters.
+  helm_with_companion = (
+    length(local.sources) == 3 && local.render_kind == "helm" &&
+    try(length(local.render_source.chart) > 0, false) &&
+    try(local.render_source.path, null) == "." && try(local.render_source.ref, null) == null &&
+    length(setsubtract(try(keys(local.values_source), []), ["repoURL", "targetRevision", "path", "ref", "directory"])) == 0 &&
+    can(regex("^[a-zA-Z0-9_-]+$", local.values_source.ref)) &&
+    (
+      (!can(local.values_source.path) && !can(local.values_source.directory)) ||
+      (try(local.values_source.path, null) == "." &&
+      try(jsonencode(local.values_source.directory), "") == jsonencode({ include = ".argocd-values-ref-placeholder.yaml" }))
+    ) &&
+    length(setsubtract(try(keys(local.companion_source), []), ["repoURL", "targetRevision", "path"])) == 0 &&
+    can(regex("^clusters/homelab/apps/[a-z0-9][a-z0-9-]*$", local.companion_source.path)) &&
+    try(length(local.values_source.repoURL) > 0 && local.values_source.repoURL == local.companion_source.repoURL, false) &&
+    try(length(local.values_source.targetRevision) > 0 && local.values_source.targetRevision == local.companion_source.targetRevision, false) &&
+    length(local.helm_value_files) > 0 &&
+    length(local.referenced_helm_value_paths) == length(local.helm_value_files) &&
+    length(distinct(local.referenced_helm_value_paths)) == length(local.helm_value_files) &&
+    alltrue([for path in local.referenced_helm_value_paths :
+      try(startswith(path, "${local.companion_source.path}/"), false)
+    ])
+  )
+
+  # Argo's typed client serializes the empty Jsonnet options on the values
+  # reference. Kubernetes compares sources atomically, even for metadata edits.
+  # Include the exact default without accepting arbitrary renderer options.
+  application_manifest = jsondecode(local.enrolled && local.helm_with_companion && can(local.values_source.directory) ? jsonencode(merge(var.manifest, {
+    spec = merge(var.manifest.spec, {
+      sources = [
+        local.render_source,
+        merge(local.values_source, { directory = merge(local.values_source.directory, { jsonnet = {} }) }),
+        local.companion_source,
+      ]
+    })
+  })) : jsonencode(var.manifest))
+
   valid_source_topology = (
     local.has_single_source != (length(local.sources) > 0) &&
     (try(local.render_source.helm, null) != null) != (try(local.render_source.kustomize, null) != null) &&
     try(local.render_source.plugin, null) == null &&
     try(local.render_source.directory, null) == null &&
     try(var.manifest.spec.sourceHydrator, null) == null &&
-    alltrue([for source in slice(local.sources, min(1, length(local.sources)), length(local.sources)) :
-      try(length(source.ref) > 0, false) &&
-      try(source.helm, null) == null && try(source.kustomize, null) == null &&
-      try(source.plugin, null) == null && try(source.directory, null) == null &&
-      try(source.path, "") == "" && try(source.chart, null) == null
-    ])
+    length(local.source_refs) == length(distinct(local.source_refs)) &&
+    (local.ref_only_sources || local.helm_with_companion)
   )
 
   helm_parameter_names = flatten([for image in local.images :
@@ -44,8 +96,8 @@ locals {
   )
   valid_source_paths = alltrue([for image in local.images :
     alltrue([for path in image.source_paths :
-      (try(length(local.render_source.path) > 0, false) && startswith(path, "${try(local.render_source.path, "")}/")) ||
-      contains([for file in try(local.render_source.helm.valueFiles, []) : replace(file, "/^\\$[^/]+\\//", "")], path)
+      (!local.helm_with_companion && try(startswith(path, "${local.render_source.path}/"), false)) ||
+      contains(local.referenced_helm_value_paths, path)
     ])
   ])
 
@@ -96,16 +148,29 @@ locals {
               image.kustomize == null ? {} : { kustomize = image.kustomize }
             )
           },
+          # v1.3.0 defaults every present settings block to semver, overriding
+          # the parent digest strategy unless it is repeated beside the reader.
           image.use_proxy_reader ? {
-            commonUpdateSettings = {
+            commonUpdateSettings = merge({
+              updateStrategy = "digest"
               pullSecret = format(
                 "%s:%s/%s",
                 "pullsecret",
                 var.manifest.metadata.namespace,
                 "harbor-${regex("^harbor\\.stinkyboi\\.com/(proxy-ghcr|proxy-quay|proxy-dockerhub)/", image.image_name)[0]}-pull"
               )
+            }, image.force_update ? { forceUpdate = true } : {})
+          } : {},
+          { for key, value in {
+            commonUpdateSettings = {
+              updateStrategy = "digest"
+              pullSecret     = format("%s:%s/%s", "pullsecret", var.manifest.metadata.namespace, "harbor-homelab-pull")
             }
-          } : {}
+            imagesVerification = {
+              enabled   = true
+              cosignKey = { secretName = "harbor-image-verifier", key = "cosign.pub" }
+            }
+          } : key => value if startswith(image.image_name, "harbor.stinkyboi.com/homelab/") }
         )]
       }]
     }
@@ -131,13 +196,13 @@ resource "kubernetes_manifest" "image_updater" {
 
 # Retain the existing Application address across enrollment and handoff.
 resource "kubernetes_manifest" "this" {
-  manifest        = var.manifest
+  manifest        = local.application_manifest
   computed_fields = local.computed_field_defaults
 
   lifecycle {
     precondition {
       condition     = local.enrollment_valid
-      error_message = "Enrollment requires one matching renderer, absent configured image overrides, unique mapping targets and source_paths inside that source or its value files."
+      error_message = "Enrollment requires a supported source layout, absent configured image overrides, unique mapping targets and source_paths owned by the primary renderer or its referenced values."
     }
   }
 

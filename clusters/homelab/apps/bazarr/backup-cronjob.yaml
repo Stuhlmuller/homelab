@@ -9,6 +9,7 @@ metadata:
   labels:
     app.kubernetes.io/name: bazarr-config-backup
     app.kubernetes.io/part-of: homelab-media
+    homelab.stuhlmuller.dev/batch: exclusive
 spec:
   schedule: "45 4 * * *"
   timeZone: America/Los_Angeles
@@ -25,7 +26,9 @@ spec:
           labels:
             app.kubernetes.io/name: bazarr-config-backup
             app.kubernetes.io/part-of: homelab-media
+            homelab.stuhlmuller.dev/batch: exclusive
         spec:
+          serviceAccountName: bazarr-config-backup
           automountServiceAccountToken: false
           nodeSelector:
             kubernetes.io/hostname: zimaboard-0

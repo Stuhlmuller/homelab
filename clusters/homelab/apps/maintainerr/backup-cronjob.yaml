@@ -10,8 +10,9 @@ metadata:
   labels:
     app.kubernetes.io/name: maintainerr-config-backup
     app.kubernetes.io/part-of: homelab-media
+    homelab.stuhlmuller.dev/batch: exclusive
 spec:
-  schedule: 10 5 * * *
+  schedule: 56 5 * * *
   timeZone: America/Los_Angeles
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 3600
@@ -26,8 +27,10 @@ spec:
           labels:
             app.kubernetes.io/name: maintainerr-config-backup
             app.kubernetes.io/part-of: homelab-media
+            homelab.stuhlmuller.dev/batch: exclusive
         spec:
           automountServiceAccountToken: false
+          serviceAccountName: maintainerr-config-backup
           nodeSelector:
             kubernetes.io/hostname: zimaboard-0
           restartPolicy: Never

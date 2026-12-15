@@ -143,12 +143,59 @@ replica to `zimaboard-1`. The Harbor image pull for ztunnel depended on the
 registry listener that ztunnel helped serve.
 [#1698](https://github.com/Stuhlmuller/homelab/pull/1698) points the Istio
 registration at the same ztunnel digest on Docker Hub to break that dependency.
-The [Traefik values](../../clusters/homelab/apps/traefik/values.yaml) let the
-scheduler place the replica and allow one surge Pod with zero unavailable Pods.
-For a placement rollout, confirm ztunnel readiness and image provenance on
-every eligible node. Verify the replacement Pod, normal tailnet HTTPS, public
-callbacks, and a fresh Harbor pull through the registry listener. Revert the
-placement through GitOps if the replacement fails.
+The [Traefik values](../../clusters/homelab/apps/traefik/values.yaml) prefer
+nodes labeled `homelab.stuhlmuller.dev/batch-memory=6gi-plus`, leaving the
+smallest worker available for Cilium. Two replicas use required hostname
+anti-affinity across revisions, with one surge Pod and zero unavailable
+Pods. Both read the same projected routes and TLS Secret. Neither runs
+ACME or owns a local data store. They share the same Service addresses.
+Existing connections can still close during a rollout.
+
+The container's native Kubernetes `preStop.sleep` hook waits ten seconds before
+Traefik receives its termination signal. This leaves the process serving while
+EndpointSlice and proxy updates remove the terminating backend from rotation.
+The Pod's 40-second termination grace includes that wait and preserves the
+previous Kubernetes default 30-second shutdown budget afterward. Traefik's
+entrypoint shutdown settings remain unchanged. Kubernetes 1.34 makes the sleep
+action stable and enabled; no shell or additional image dependency is needed.
+See [hook ordering and grace accounting](https://v1-34.docs.kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/)
+and [Traefik entrypoint lifecycle](https://doc.traefik.io/traefik/v3.7/reference/install-configuration/entrypoints/).
+
+For acceptance, sample private HTTPS, callbacks and registry traffic throughout
+each old Pod's termination, including the ten-second wait and process exit.
+Correlate errors with EndpointSlice readiness and termination timestamps;
+successful readiness checks before and after deletion do not establish route
+continuity. Keep one verified backend serving, count terminating Pods until
+they exit, and stop on route errors or failed hooks. If the drain regresses
+service, revert the hook and grace period together through a protected PR,
+then repeat the route checks. This bounded drain does not preserve every
+long-lived connection or qualify node-loss recovery.
+
+Require at least three eligible hosts during updates, with enough room on
+distinct hosts for both new replicas during the initial expansion.
+Before a placement rollout, confirm ztunnel readiness and room for each `128Mi`,
+`50m` Pod plus measured peak usage and the destination's Cilium and batch
+reservations. Verify the exact image digest exists in Harbor. A fresh
+target-node pull must succeed through the still-Ready old registry backend.
+Do not stop or evict that backend first. A failed pull must leave it serving.
+Count recovered capacity only after both replicas are Ready off `zimaboard-2`
+and the old Pod has terminated. Preference alone does not guarantee placement.
+
+Keep the private, Funnel and registry Service selectors and IPs unchanged.
+Require `internalTrafficPolicy: Cluster` on all three and
+`externalTrafficPolicy: Cluster` on the private Service; a local-only policy
+could strand the Tailscale proxy when its backend moves. DNS watches the private
+Service, not individual Pod addresses, so the placement change requires no DNS
+or Tailscale device change. During and after overlap, verify Ready
+EndpointSlices, canonical TLS, private application sign-in, DNS, callbacks
+and a full authenticated Harbor pull through the registry listener.
+The readiness probe requires four consecutive successes. Kubelet can
+accelerate checks during startup, so this does not provide a fixed delay.
+A passing `/ping` verifies only the process. Test each new Pod directly
+through a local port-forward using the canonical hostname for TLS and
+verify that each Service has both Ready endpoints on distinct nodes.
+Keep credentials and pull receipts private. Revert placement through
+GitOps on a health regression and keep one backend serving during recovery.
 
 The private listener matches exact
 `agent-<32 hex>.agents.oce.stinkyboi.com` hostnames for the Enterprise API.
@@ -167,8 +214,37 @@ addresses. See the
 The four declared Funnel hosts are `n8n-webhook.tail67beb.ts.net`,
 `policy-bot-hook.tail67beb.ts.net`, `bulldozer-hook.tail67beb.ts.net`, and
 `codex-signer.tail67beb.ts.net`. Codex Signer accepts only POST
-`/webhooks/tailscale`. n8n accepts the three declared webhook path families. Its `N8N_WEBHOOK_URL` points both production
-and temporary test callbacks at Funnel; `N8N_EDITOR_BASE_URL` keeps the editor
+`/webhooks/tailscale`. The Tailscale Application owns a small
+[`ProxyClass` chart](../../clusters/homelab/apps/tailscale/proxyclasses/Chart.yaml)
+that renders only `codex-signer`. Its fourth Helm source reads the existing
+`proxyConfig.image.repository` and digest from shared `values.yaml`; it
+constructs the direct Harbor mirror image without another image pin. Missing
+or invalid digests stop rendering. Only this class selects the larger
+`batch-memory=6gi-plus` pool, without pinning a hostname.
+
+Deliver the class and its Application source first, without the Ingress label.
+Then verify `kubectl get proxyclass codex-signer -o yaml` reports
+`status.conditions` Ready for the current generation and the expected image
+and selector. In a separate later PR, add
+`tailscale.com/proxy-class: codex-signer` only to this Ingress's labels.
+Before that follow-up, recheck the signer Application and backend Service are
+absent (as observed December 14); stop if signer authentication has become
+active. Confirm headroom and a verified pull of the class's exact Harbor image
+on each eligible node. The class alone has no consumer and does not restart a
+proxy or enable the signer. The Traefik renderer tests reject invalid shared
+digests, and the existing Conftest gate renders this chart with shared values.
+
+The label follow-up restarts this single proxy and briefly interrupts its
+dormant callback transport. Keep the Ingress, generated StatefulSet and state
+Secret intact. Verify its replacement is Ready on a larger node, uses the
+class's exact Harbor image, and retains the Ingress hostname and tailnet
+identity. Reverting only the label restores the shared proxy defaults through
+another restart; do not delete generated resources. The operator, other
+proxies, routes and callback access rules remain unchanged.
+
+n8n accepts the three declared webhook path families. Its `N8N_WEBHOOK_URL`
+points both production and temporary test callbacks at Funnel;
+`N8N_EDITOR_BASE_URL` keeps the editor
 private. Legacy `WEBHOOK_URL` alone leaves test callbacks on the private editor
 host in n8n 2.43.7. Refresh the editor and restart the test listener after changing
 the callback base. Each GitHub App callback accepts exactly
@@ -320,7 +396,9 @@ validation. The shared CoreDNS rewrite for Harbor remains.
 The private DNS readiness checker accepts AFFiNE HTTP 500, 502, or 503 and
 legacy OpenClaw HTTP 500 or 502 only when each reviewed declaration and live
 Deployment specifies zero replicas and no live replicas remain. OpenClaw also
-requires no EndpointSlice endpoints. Other application 5xx responses fail.
+requires no EndpointSlice endpoints. The [routine route check](../../docs/networking-tailnet-ingress.md#routine-route-verification)
+also distinguishes verified capacity pauses from backend failures. DNS
+retirement checks do not allow the capacity exception.
 These exceptions check routing, not runtime health. Deployed Traefik routes and
 TLS must match the reviewed checkout.
 The [readiness check](../../scripts/tailscale-private-dns-check.py) filters

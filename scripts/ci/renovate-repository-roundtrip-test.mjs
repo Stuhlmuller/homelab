@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { pathToFileURL } from 'node:url';
+
+const packageRoot = process.argv[2];
+assert.ok(packageRoot && path.isAbsolute(packageRoot), 'Pass the installed Renovate package directory');
+const cronjob = await fs.readFile('clusters/homelab/apps/renovate/cronjob.yaml', 'utf8');
+const declaredVersion = cronjob.match(/ghcr\.io\/renovatebot\/renovate:([^@\s]+)/)[1];
+const installed = JSON.parse(await fs.readFile(path.join(packageRoot, 'package.json'), 'utf8'));
+assert.equal(installed.version, declaredVersion, 'Use the declared runner version');
+assert.ok(RegExp.escape, 'Use the repository Nix Node.js toolchain');
+const moduleAt = (file) => import(pathToFileURL(path.join(packageRoot, 'dist', file)).href);
+const [
+  { GlobalConfig }, { applyPackageRules }, { extractPackageFile, get: managerProperty },
+  { doAutoReplace }, { init: initLogger, levels }, { WORKER_FILE_UPDATE_FAILED },
+] = await Promise.all([
+  moduleAt('config/global.js'), moduleAt('util/package-rules/index.js'),
+  moduleAt('modules/manager/index.js'), moduleAt('workers/repository/update/branch/auto-replace.js'),
+  moduleAt('logger/index.js'), moduleAt('constants/error-messages.js'),
+]);
+await initLogger();
+levels('stdout', 'error');
+const config = JSON.parse(await fs.readFile('renovate.json', 'utf8'));
+const chartManager = config.customManagers[0];
+const matchesFile = (patterns, file) => patterns.some((pattern) => new RegExp(pattern.slice(1, -1)).test(file));
+const policy = (dependency) => applyPackageRules({ enabled: true, pinDigests: config.pinDigests,
+  packageRules: config.packageRules, ...dependency });
+
+async function fixture(run) {
+  const localDir = await fs.mkdtemp(path.join(os.tmpdir(), 'renovate-roundtrip-'));
+  GlobalConfig.set({ platform: 'github', localDir, cacheDir: localDir });
+  try { await run(localDir); } finally {
+    GlobalConfig.reset();
+    await fs.rm(localDir, { recursive: true, force: true });
+  }
+}
+
+test('native Nix keeps the declared channel and reads updated immutable lock data', async () => fixture(async (localDir) => {
+  const content = await fs.readFile('flake.nix', 'utf8');
+  const lock = JSON.parse(await fs.readFile('flake.lock', 'utf8'));
+  await fs.writeFile(path.join(localDir, 'flake.lock'), JSON.stringify(lock));
+  const before = await extractPackageFile('nix', content, 'flake.nix', {});
+  assert.ok(before.deps.length);
+  for (const dependency of before.deps) {
+    const resolved = await policy({ ...dependency, manager: 'nix', packageFile: 'flake.nix' });
+    assert.equal(resolved.pinDigests, false);
+    assert.equal(resolved.enabled, true);
+    assert.equal(resolved.automerge, false);
+  }
+  assert.equal(config.nix.enabled, true);
+  assert.equal(config.lockFileMaintenance.enabled, true);
+  assert.equal(managerProperty('nix', 'supportsLockFileMaintenance'), true);
+  assert.deepEqual(managerProperty('nix', 'lockFileNames'), ['flake.lock']);
+  assert.equal(managerProperty('nix', 'lockFileMaintenanceIsDelegatedToPackageManager'), true);
+
+  const dependency = before.deps.find((dep) => dep.depName === 'nixpkgs');
+  await assert.rejects(doAutoReplace({ ...dependency, manager: 'nix', packageFile: 'flake.nix',
+    depIndex: before.deps.indexOf(dependency), newValue: dependency.currentValue,
+    newDigest: '1'.repeat(40), isPinDigest: true }, content, false), { message: WORKER_FILE_UPDATE_FAILED });
+
+  // Model the external Nix command's output; native extraction must retain its
+  // immutable revision/hash and tracking channel. No fetch or Nix execution here.
+  const original = structuredClone(lock.nodes.nixpkgs.original);
+  lock.nodes.nixpkgs.locked.rev = '1'.repeat(40);
+  lock.nodes.nixpkgs.locked.narHash = 'sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
+  await fs.writeFile(path.join(localDir, 'flake.lock'), JSON.stringify(lock));
+  const after = await extractPackageFile('nix', content, 'flake.nix', {});
+  assert.equal(after.deps.find((dep) => dep.depName === 'nixpkgs').lockedVersion, '1'.repeat(40));
+  assert.equal(after.deps.find((dep) => dep.depName === 'nixpkgs').currentValue, dependency.currentValue);
+  const readback = JSON.parse(await fs.readFile(path.join(localDir, 'flake.lock'), 'utf8'));
+  assert.deepEqual(readback.nodes.nixpkgs.original, original);
+  assert.equal(readback.nodes.nixpkgs.locked.narHash, lock.nodes.nixpkgs.locked.narHash);
+}));
+
+test('each OCI Helm reference updates and re-extracts with the native manager', async () => fixture(async () => {
+  let charts = 0;
+  const { execFileSync } = await import('node:child_process');
+  const files = execFileSync('git', ['ls-files', '-z', 'IaC'], { encoding: 'utf8' }).split('\0');
+  for (const file of files.filter((item) => matchesFile(chartManager.managerFilePatterns, item))) {
+    const content = await fs.readFile(file, 'utf8');
+    const extracted = await extractPackageFile('regex', content, file, chartManager);
+    for (const [depIndex, dependency] of (extracted?.deps ?? []).entries()) {
+      if (dependency.datasource !== 'docker') continue;
+      charts += 1;
+      const resolved = await policy({ ...dependency, manager: 'regex', packageFile: file });
+      assert.equal(resolved.pinDigests, false, file);
+      assert.equal(resolved.enabled, true, file);
+      const upgrade = { ...extracted, ...dependency, manager: 'regex', packageFile: file, depIndex };
+      await assert.rejects(doAutoReplace({ ...upgrade, newValue: dependency.currentValue,
+        newDigest: `sha256:${'1'.repeat(64)}`, isPinDigest: true }, content, false), { message: WORKER_FILE_UPDATE_FAILED });
+      const newValue = dependency.currentValue.startsWith('v') ? 'v99.99.99' : '99.99.99';
+      const updated = await doAutoReplace({ ...upgrade, newValue }, content, false);
+      assert.notEqual(updated, content, file);
+      const after = await extractPackageFile('regex', updated, file, chartManager);
+      assert.equal(after.deps[depIndex].currentValue, newValue, file);
+      assert.equal(after.deps[depIndex].depName, dependency.depName, file);
+      assert.equal(after.deps[depIndex].datasource, 'docker', file);
+      assert.equal(updated.replace(newValue, dependency.currentValue), content, file);
+    }
+  }
+  assert.ok(charts > 0);
+}));
+
+test('digest pinning remains enabled for workload images and unrelated managers', async () => {
+  for (const dependency of [
+    { manager: 'kubernetes', datasource: 'docker', packageFile: 'clusters/homelab/apps/example/deployment.yaml' },
+    { manager: 'helm-values', datasource: 'docker', packageFile: 'clusters/homelab/apps/example/values.yaml' },
+    { manager: 'github-actions', datasource: 'github-tags', packageFile: '.github/workflows/validate.yml' },
+    { manager: 'regex', datasource: 'docker', packageFile: 'builds/example/Dockerfile' },
+  ]) {
+    const resolved = await policy({ depName: 'example', packageName: 'example', ...dependency });
+    assert.equal(resolved.pinDigests, true);
+    assert.equal(resolved.enabled, true);
+  }
+});

@@ -42,6 +42,18 @@ helm template image-updater-canary "$canary" --namespace automation \
   >"$rendered_dir/curl-deployment.yaml"
 rendered_files+=("$rendered_dir/curl-bootstrap.yaml" "$rendered_dir/curl-deployment.yaml")
 
+homepage=clusters/homelab/apps/homepage
+helm template compass "$homepage" --namespace monitoring >"$rendered_dir/compass-bootstrap.yaml"
+helm template compass "$homepage" --namespace monitoring \
+  --set-string "image.ref=harbor.stinkyboi.com/proxy-ghcr/gethomepage/homepage:latest@sha256:$(printf '%064d' 0)" \
+  >"$rendered_dir/compass-deployment.yaml"
+rendered_files+=("$rendered_dir/compass-bootstrap.yaml" "$rendered_dir/compass-deployment.yaml")
+
+helm template tailscale-proxyclasses clusters/homelab/apps/tailscale/proxyclasses \
+  --namespace tailscale --values clusters/homelab/apps/tailscale/values.yaml \
+  >"$rendered_dir/tailscale-proxyclasses.yaml"
+rendered_files+=("$rendered_dir/tailscale-proxyclasses.yaml")
+
 if ((${#rendered_files[@]} > 0)); then
   conftest test --policy policy --output github "${rendered_files[@]}"
 fi

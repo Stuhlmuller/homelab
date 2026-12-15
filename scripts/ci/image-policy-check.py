@@ -76,6 +76,44 @@ def pod(name="admission-proof", namespace="image-policy-test"):
     }
 
 
+def check_core(kubectl, policy_dir):
+    name = "harbor-core-immutable-image"
+    run(*kubectl, "create", "namespace", "harbor")
+    run(*kubectl, "apply", "-f", str(policy_dir / "harbor-core.yaml"))
+    repository = "harbor.stinkyboi.com/homelab/homelab-harbor-core"
+    digest = "@sha256:" + "b" * 64
+
+    def deployment(image, *, namespace="harbor", workload="harbor-core", account="harbor-core", persist=False):
+        labels = {"app": workload}
+        doc = {"apiVersion": "apps/v1", "kind": "Deployment",
+               "metadata": {"name": workload, "namespace": namespace},
+               "spec": {"replicas": 0, "selector": {"matchLabels": labels},
+                        "template": {"metadata": {"labels": labels},
+                                     "spec": {"serviceAccountName": account,
+                                              "containers": [{"name": "core", "image": image}]}}}}
+        return invoke(*kubectl, "apply", "--dry-run=none" if persist else "--dry-run=server",
+                      "-f", "-", input=json.dumps(doc))
+
+    def blocked():
+        result = deployment(repository + ":stable")
+        return result if result.returncode and name in output(result) else None
+
+    wait_for("unresolved Core image rejection", blocked)
+    policy = json.loads(run(*kubectl, "get", "validatingadmissionpolicy", name, "-o", "json"))
+    assert not policy.get("status", {}).get("typeChecking", {}).get("expressionWarnings")
+    expect_clean(deployment(repository + ":stable", workload="other"))
+    expect_clean(deployment(repository + ":stable", namespace="default"))
+    expect_clean(deployment(repository + digest))
+    expect_clean(deployment("example.invalid/restore" + digest, account="harbor-core-bootstrap"))
+    expect_clean(deployment(repository + ":stable" + digest, persist=True))
+    for image, account in [(repository + ":stable", "harbor-core"), (repository + digest[:-1], "harbor-core"),
+                           ("example.invalid/restore" + digest, "harbor-core"),
+                           ("example.invalid/restore:latest", "harbor-core-bootstrap")]:
+        result = deployment(image, account=account)
+        assert result.returncode != 0 and name in output(result), output(result)
+    return 10
+
+
 def main():
     cluster_attempted = False
     if not shutil.which("docker"):
@@ -271,6 +309,8 @@ def main():
             expect_warning(create(public))
             expect_warning(create(kube_system))
             cases += 2
+
+            cases += check_core(kubectl, policy_dir)
 
             # Retain the full-cluster simulation separately from the staged rollout.
             deny_binding = {

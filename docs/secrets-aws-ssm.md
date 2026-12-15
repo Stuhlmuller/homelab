@@ -410,6 +410,7 @@ key also occupies an IAM key slot.
 | Uptime Kuma | `monitoring/uptime-kuma-admin` | `uptime-kuma-admin` / `admin-password` | `/homelab/uptime-kuma/admin-password` (generated) |
 | argocd | `argocd-oidc-sso` | `argocd-oidc-sso` | `/homelab/argocd/oidc/issuer`, `/homelab/argocd/oidc/client-id`, `/homelab/argocd/oidc/client-secret` |
 | argocd | `harbor-helm-repository` | `harbor-helm-repository` | `/homelab/harbor/mirror-robot-pull-password` |
+| Signed homelab images | `argocd/harbor-homelab-pull` | `harbor-homelab-pull` / `.dockerconfigjson` | `/homelab/harbor/robot-pull-password` |
 | Argo CD Image Updater | `harbor-proxy-dockerhub-pull`, `harbor-proxy-ghcr-pull`, `harbor-proxy-quay-pull` | matching Docker config Secrets / `.dockerconfigjson` in `argocd` | `/homelab/harbor/proxy-dockerhub-pull-password`, `/homelab/harbor/proxy-ghcr-pull-password`, `/homelab/harbor/proxy-quay-pull-password` |
 | Harbor AgentBox bootstrap and signing | `harbor/harbor-secrets` | `harbor-secrets` / `agentbox-robot-pull-password`, `agentbox-robot-push-password`, `agentbox-dockerconfigjson` | `/homelab/harbor/agentbox-robot-pull-password`, `/homelab/harbor/agentbox-robot-push-password` (independently generated) |
 | AgentBox pilot developers | `agentbox-pilot-a/harbor-pull`, `agentbox-pilot-b/harbor-pull` | `harbor-pull` / `.dockerconfigjson` in each namespace | `/homelab/harbor/agentbox-robot-pull-password` (private `agentbox` project reader only) |
@@ -777,6 +778,26 @@ reviewed reintroduction of the same limited role, a later ExternalSecret
 refresh, and a Job using the same App identity before retiring the grant again.
 See the [Renovate runbook](renovate.md).
 
+### Renovate Harbor reader
+
+The [hourly runner](../clusters/homelab/apps/renovate/cronjob.yaml) also
+consumes the existing [canary reader](../clusters/homelab/apps/argocd-image-updater/proxy-readers-externalsecrets.yaml)
+in `automation`. Only the main container mounts the
+`harbor-proxy-dockerhub-pull` Secret's `.dockerconfigjson` key at
+`/var/run/secrets/renovate-harbor/config.json` read-only. Its registry
+robot can pull from the entire Docker Hub proxy project. The cache
+initializer and acceptance observer do not receive this mount. The
+[runner configuration](../clusters/homelab/apps/renovate/config.js)
+checks the project path and robot identity before requesting a GitHub
+App token. No additional SSM read or Kubernetes Secret API grant is needed.
+
+The shared ExternalSecret refreshes on change. During rotation advance its
+revision alongside the other Docker Hub readers and verify the next hourly
+[registry lookups](renovate.md#verify-harbor-lookups) and the canary pull.
+Retain this projection while either consumer needs it.
+
+### Renovate acceptance observer
+
 The temporary acceptance observer uses a separate, read-only GitHub App. Its
 two Standard SecureString placeholders must first be created by a reviewed
 apply of `IaC/homelab/us-west-2/shared/aws-ssm-parameters`. From the exact
@@ -910,7 +931,7 @@ The existing External Secrets reader selects those exact names. The ECR reader
 can obtain a registry token and pull only from the private Core repository.
 The GitOps cutover uses External Secrets to refresh the 12-hour ECR token in a
 namespace-local image pull Secret. Core only uses that Secret for kubelet
-pulls. See the [independent publication path](harbor-image-mirroring.md#independent-private-core-publication).
+pulls. See the [historical ECR cold-pull recovery](harbor-image-mirroring.md#verify-a-historical-ecr-cold-core-pull).
 
 The Docker Hub, GHCR and Quay proxy readers use separate generated SSM
 parameters. Harbor's ExternalSecret projects them into its bootstrap Secret;
@@ -952,6 +973,13 @@ and exact parameter. This leaves other readers in `automation` denied.
 Rotate the controller and kubelet Secrets together and verify an authenticated
 pull from a worker without the candidate digest before enrollment.
 
+For signed homelab images, the [controller reader](../clusters/homelab/apps/argocd-image-updater/homelab-reader.yaml)
+uses the existing homelab pull-only robot. Its Docker config matches the
+homelab project path. On rotation advance the generated Secret revision
+annotation with the other readers of that parameter. Verify ExternalSecret
+readiness and an authenticated reconciliation. The [public verification
+key](repo-rules.md#harbor-image-verification-key) is separate from SSM.
+
 The Image Updater uses one `argocd`-namespace ExternalSecret per proxy project,
 targeting `harbor-proxy-dockerhub-pull`, `harbor-proxy-ghcr-pull`, and
 `harbor-proxy-quay-pull`. Each produces a Docker config Secret containing only
@@ -985,14 +1013,15 @@ alone does not refresh `harbor-secrets`, create the Harbor robot, or start a
 receipt workflow.
 
 The active Harbor Kustomization renders `harbor/harbor-pull`, a Docker-config
-Secret from the existing `/homelab/harbor/robot-pull-password` parameter. The
-vulnerability exporter references it only for kubelet pulls; the credential is
-not mounted in app containers. The held
+Secret from the existing `/homelab/harbor/robot-pull-password` parameter. The held
 [private-core candidate](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/private-core-candidate/README.md)
-uses the same ready prerequisite. It adds no SSM parameter, IAM permission or
-rotation. Native-image activation still waits for reviewed publication, scans,
-recovery clearance and ExternalSecret readiness. `OnChange` refresh requires a
-declared annotation revision after rotation.
+uses it as a prerequisite. Native-image activation waits for reviewed
+publication, scans, recovery clearance and ExternalSecret readiness.
+`OnChange` refresh requires a declared annotation revision after rotation.
+
+The vulnerability exporter's tokenless ServiceAccount uses
+`harbor/harbor-proxy-dockerhub-pull` for kubelet pulls. The shared ExternalSecret
+uses the existing `/homelab/harbor/proxy-dockerhub-pull-password` parameter.
 
 ## Uptime Kuma owner credential
 

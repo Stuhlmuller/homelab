@@ -306,6 +306,37 @@ case "$stage" in
     connect_cilium_preflight
     preflight_phase=cilium-daemonset-check
     current_cilium="$(read_cilium_api -n kube-system get daemonset cilium --ignore-not-found -o name)"
+    inspection="$(jq -er --arg sha "$GITHUB_SHA" '
+      select(.head_commit.id == $sha and .ref == "refs/heads/main") |
+      .head_commit.message as $message | ($message | split("\n")[0]) as $subject |
+      ($message | ascii_downcase | contains("[acer-pilot]")) as $pilot |
+      ($message | ascii_downcase | contains("[staged-coexistence]")) as $staged |
+      if $pilot and $staged then "invalid"
+      elif $pilot or $staged then
+        if ($subject | contains("[cilium-preflight]") and contains("[acer-pilot]")) then "pilot"
+        elif ($subject | contains("[cilium-preflight]") and contains("[staged-coexistence]")) then "staged"
+        else "invalid" end
+      else "initial" end
+    ' "$GITHUB_EVENT_PATH")"
+    case "$inspection" in
+      pilot) mode=--inspect-acer-pilot; marker=verified-scoped-acer-pilot ;;
+      staged) mode=--inspect-staged-coexistence; marker=verified-staged-coexistence-routes ;;
+      initial) ;;
+      *) exit 1 ;;
+    esac
+    if [[ "$inspection" != initial ]]; then
+      [[ "$current_cilium" == daemonset.apps/cilium ]] || exit 1
+      preflight_phase="$inspection-route-check"
+      pool="$(yq -o=json '.ipam.operator.clusterPoolIPv4PodCIDRList' \
+        clusters/homelab/platform/cilium/values-migration.yaml | jq -er 'select(length == 1) | .[0]')"
+      if ! python3 -I scripts/cilium-route-preflight.py --pool "$pool" "$mode" \
+          --protected-reader "$work/talosconfig" >"$work/pilot-result" 2>"$work/pilot-error"; then
+        printf '%s\n' "$inspection-verification-failed" >"$work/cilium-route-check.log"
+        exit 1
+      fi
+      printf '%s\n' "$marker" >"$work/cilium-route-check.log"
+      exit 0
+    fi
     if [[ -n "$current_cilium" ]]; then
       printf '%s\n' daemonset-present >"$work/cilium-route-check.log"
       exit 1

@@ -124,6 +124,7 @@ spec:
         app.kubernetes.io/name: media-movies-directories
         app.kubernetes.io/part-of: homelab-media
     spec:
+      serviceAccountName: media-movies-directories
       automountServiceAccountToken: false
       restartPolicy: Never
       securityContext:
