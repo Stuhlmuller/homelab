@@ -7,6 +7,27 @@ instances serve this workload in the `sure` namespace.
 The startup script gives Ruby a private directory on the temporary volume for
 multipart form processing and other temporary files.
 
+## Temporary worker maintenance
+
+Rails and Sidekiq share one Deployment, currently scaled to zero to free
+640 MiB of requested memory. The private URL is unavailable. PostgreSQL,
+Redis, the nightly backup and all four retained claims stay in place.
+Kuma checks both data services throughout the pause.
+
+Before scaling down, verify the latest scheduled backup as described below.
+Check that Redis AOF writes are healthy and that Sidekiq has no active,
+queued, scheduled or retry jobs. Wait for a quiet web interval. Verify both
+containers exit cleanly, the Service has no ready addresses and the data
+services and claim bindings are unchanged. A scale-down alone does not
+fence other writers for a storage migration.
+
+To resume, check node capacity, backup freshness and the original image
+and claim identities. Restore one replica in `server.yaml` and the Sure
+Deployment in the `sure-workloads` query and signals in the same reviewed
+change. Require a healthy rollout, worker registration, healthy Redis AOF
+and the HTTPS checks below. If startup fails, restore the pause and
+investigate before retrying. Keep all volumes and backup sets.
+
 ## Access and first account
 
 Open <https://sure.stinkyboi.com> from the homelab tailnet. The canonical TLS

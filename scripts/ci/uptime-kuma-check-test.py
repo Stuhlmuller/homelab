@@ -184,6 +184,24 @@ class CatalogTests(unittest.TestCase):
 
         self.rejects(change, "source does not own app|unknown application")
 
+    def test_sure_coverage_tracks_running_replicas(self):
+        rendered = subprocess.check_output(
+            ["kubectl", "kustomize", str(CHECK.ROOT / "clusters/homelab/apps/sure")], timeout=15)
+        resources = json.loads(subprocess.check_output(
+            ["yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=rendered, timeout=15))
+        owners = {(item["kind"].lower(), item["metadata"]["name"]): item["spec"]
+                  for item in resources if item["metadata"].get("namespace") == "sure"
+                  and item["kind"] in ("Deployment", "StatefulSet", "CronJob")}
+        for kind, name in [("deployment", "sure-redis"), ("statefulset", "sure-postgres")]:
+            self.assertEqual(owners[kind, name]["replicas"], 1)
+        self.assertFalse(owners["cronjob", "sure-postgres-backup"].get("suspend", False))
+        self.assertIn(owners["deployment", "sure"]["replicas"], (0, 1))
+        expected = {(kind, "sure", name) for (kind, name), spec in owners.items()
+                    if kind in ("deployment", "statefulset") and spec.get("replicas", 1)}
+        monitor = next(m for m in self.catalog["monitors"] if m["key"] == "sure-workloads")
+        self.assertTrue(monitor["enabled"])
+        self.assertEqual({(w["kind"], w["namespace"], w["name"]) for w in monitor["workloads"]}, expected)
+
     def test_nofx_targets_declared_service(self):
         m = next(m for m in self.catalog["monitors"] if m["key"] == "nofx-http")
         self.assertEqual(m["target"]["url"], "http://nofx.nofx.svc:8080/api/health")
