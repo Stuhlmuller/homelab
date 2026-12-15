@@ -35,6 +35,57 @@ owner below. Baseline namespaces warn and audit against the stricter
 `restricted` profile so future chart changes surface before becoming runtime
 assumptions.
 
+## Istiod placement and rollback
+
+The shared [Istio values](../clusters/homelab/apps/istio/values.yaml) use only
+`pilot.affinity` to prefer `acer` with weight 100. Istiod 1.27.3 natively
+[merges the `pilot` scope](https://github.com/istio/istio/blob/1.27.3/manifests/charts/istio-control/istio-discovery/templates/zzy_descope_legacy.yaml)
+before rendering its Deployment. Other Istio charts keep their placement.
+Other eligible nodes remain fallbacks. Count the released capacity only
+after the old Pod exits and the new Pod is Ready on Acer.
+
+Requests remain 500m CPU / 512Mi memory. The existing HPA remains 1–5 replicas,
+the PDB keeps `minAvailable: 1`, and readiness remains `/ready` on port 8080.
+The native 100% surge / 25% unavailable strategy permits one surge and zero
+unavailable Pods at one replica. The [chart strategy](https://github.com/istio/istio/blob/1.27.3/manifests/charts/istio-control/istio-discovery/templates/deployment.yaml)
+and [graceful server shutdown](https://github.com/istio/istio/blob/1.27.3/pilot/pkg/bootstrap/server.go#L647-L703)
+remain unchanged. Verify live traffic during the rollout.
+
+Before merging, require a healthy current istiod endpoint, usable Acer labels
+and taints, actual HPA demand, and Acer surge headroom for the full request
+plus the Cilium and recurring-work reserves. Keep the old Pod while a
+replacement is Pending or unready. Do not delete it or drain its node to
+force placement. Watch these resources during and after Argo reconciliation.
+
+```sh
+kubectl -n istio-system rollout status deployment/istiod --timeout=180s
+kubectl -n istio-system get pods -l app=istiod -o wide
+kubectl -n istio-system get deployment/istiod hpa/istiod pdb/istiod
+kubectl -n istio-system get endpointslices -l kubernetes.io/service-name=istiod
+```
+
+Require the new Acer Pod and endpoint to remain Ready, no availability gap,
+unchanged private routes, and the existing [pilot DNS, traffic and strict mTLS
+acceptance](../clusters/homelab/platform/cilium/README.md#rollout-checkpoints).
+Stop further migration on any regression. Argo owns this same-version values
+change. The disabled [platform version ladder](../scripts/config/platform-maintenance.json)
+and [Istio upgrade activation](../clusters/homelab/apps/istio/upgrade-1.28.10.json)
+remain separate and disabled. This change does not authorize an upgrade.
+
+Rollback through a reviewed revert of only `pilot.affinity`, after confirming
+fallback nodes can accommodate the request and all reserves. Verify the same
+readiness, endpoint and traffic checks again. Removing a preference does not
+force the replacement back to its earlier node. Keep HPA, PDB, resources,
+images and mTLS policy intact throughout recovery.
+
+Image ownership stays in the Istio [stack's `pilot.image` Helm parameter](../IaC/homelab/us-west-2/apps/istio/stack.hcl).
+That parameter takes precedence over the values file. A later explicit Harbor
+reference therefore requires a separate Terragrunt-owned Application change,
+using the existing catalog's exact tag/digest and reviewed publication/pull
+evidence. Preserve the cold-start recovery path because Harbor's registry listener
+uses this ambient dataplane. Existing Talos registry mirrors can route an
+upstream image reference through Harbor without changing its declared identity.
+
 ## Istio Ambient Service Access
 
 Istio ambient is enabled in the app namespaces where the current traffic graph
