@@ -191,6 +191,19 @@ class PlatformStageTests(unittest.TestCase):
         self.assertIn("--audience=https://github.com/Stuhlmuller/homelab/tailscale/apply", args)
         self.assertNotIn("test-token", " ".join(args))
 
+    def test_protected_route_step_checks_the_current_stage_before_execution(self):
+        step = subprocess.check_output([
+            "yq", "-r", '.jobs[].steps[] | select(.name == "Run Reviewed Route Preflight") | .run',
+            ROOT / ".github/workflows/cilium-migration-check.yml",
+        ], text=True)
+        digest = hashlib.sha256(STAGE.read_bytes()).hexdigest()
+        path = STAGE.relative_to(ROOT)
+        commands = [line.strip() for line in step.splitlines()]
+        launch = f"bash {path}"
+        self.assertEqual(commands.count(launch), 1)
+        self.assertEqual(commands[commands.index(launch) - 1],
+                         f"sha256sum --check --status <<<'{digest}  {path}'")
+
     def test_cilium_route_preflight_reaches_read_only_entry_before_activation(self):
         result, external = self.run_stage("cilium-route-preflight")
         self.assertNotEqual(result.returncode, 0)
