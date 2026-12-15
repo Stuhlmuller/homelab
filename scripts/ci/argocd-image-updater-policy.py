@@ -240,7 +240,8 @@ def resolved_entries(root):
 
 
 @lru_cache(maxsize=1)
-def load(root=ROOT):
+def load_configuration(root=ROOT):
+    """Resolve and validate once for both enforcement and diagnostic callers."""
     root = Path(root).resolve()
     entries = resolved_entries(root)
     paths = {path for entry in entries for key in ("image_update", "image_update_handoff")
@@ -256,7 +257,11 @@ def load(root=ROOT):
     legacy = root / "clusters/homelab/apps/harbor/image-automation.json"
     if legacy.exists():
         validate_legacy(allowed, json.loads(legacy.read_text()))
-    return allowed
+    return entries, allowed
+
+
+def load(root=ROOT):
+    return load_configuration(root)[1]
 
 
 if __name__ == "__main__":

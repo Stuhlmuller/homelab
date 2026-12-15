@@ -158,6 +158,17 @@ verified:
 
 # Harbor Private OCI Registry
 
+## Image enrollment preparation
+
+The [native updater runbook](../../docs/argocd-image-updater.md#enroll-a-workload)
+documents `scripts/harbor-image-inventory.py --enrollment-report APP --render FILE`.
+It compares one supplied Application render with validated shared-unit ownership
+inputs. Repository matches are candidates, not proof of ownership of rendered
+slots. The report identifies declared persistent storage and leaves backup/restore
+gates, stable-major compatibility, other writers, dynamic images and live state
+unestablished. Keep reports outside Git and verify those gaps before enrollment.
+This diagnostic does not change update or rollout policy.
+
 The retired Octelium and Cordium images were removed from the Harbor mirror
 publication and admission rewrite catalogs. Historical registry artifacts
 remain subject to the existing retention policy.
