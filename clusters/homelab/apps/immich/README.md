@@ -8,6 +8,62 @@ Machine learning and its dependent search and face features are disabled
 to fit the available memory. Photo uploads, browsing, and sharing within
 the private network use the normal Immich server.
 
+## Valkey placement and queue preservation
+
+Valkey has no persistent volume. It disables snapshots and AOF, so replacing
+its Pod loses the queue. Keep the Immich server paused and Valkey running.
+Verify the source UID, zero server replicas, no active writers, the client
+authorization policy, key count, expirations and available memory before
+capture. Record the private fence reference. Stop on new clients or writes.
+
+Use [Valkey CLI](https://valkey.io/topics/cli/) in the pinned Pod. Confirm
+diskless synchronization, checksums and enough free tmpfs and cgroup memory
+for a fork and the RDB. Write to a regular file. With diskless synchronization,
+streaming this build directly to stdout left a 40-byte EOF marker in the copy.
+Check the regular file before transferring it. Keep all data and checksums
+private on an encrypted operator volume outside Git.
+
+```sh
+set -eu
+umask 077
+capture=$(date -u +%Y%m%dT%H%M%SZ)
+mkdir -m 700 "$capture"
+kubectl -n immich exec "$verified_pod" -- sh -ec '
+  umask 077
+  test "$(stat -f -c %T /dev/shm)" = tmpfs
+  tmp=$(mktemp -d /dev/shm/immich.XXXXXXXX)
+  trap '\''rm -f "$tmp/dump.rdb" && rmdir "$tmp"'\'' EXIT
+  valkey-cli --rdb "$tmp/dump.rdb" >/dev/null
+  valkey-check-rdb "$tmp/dump.rdb" >/dev/null
+  sha256sum "$tmp/dump.rdb" >&2
+  cat "$tmp/dump.rdb"
+' >"$capture/dump.rdb" 2>"$capture.check"
+(cd "$capture" && shasum -a 256 dump.rdb)
+```
+
+Compare the transferred SHA-256 with the private check log. Repeat the
+source checks. Restore the copy using the same admitted image in a separate
+namespace with a single-Pod quota, no service, no credentials, RAM scratch,
+the verified Unix-only seccomp profile and Valkey TCP port zero. Verify that
+IP sockets fail before loading any data. Run `valkey-check-rdb` and compare
+all key names, types, values and expirations through a private Unix socket.
+Stop the restore cleanly and remove only the verified scratch namespace.
+Keep the source and all backups.
+
+Record `capture.json` with `captured_at` matching the UTC directory name,
+`writers_fenced` true, a nonempty `approved_fence_reference`, the independently
+verified `checked_rdb_sha256` and `isolated_restore_matches` true. These are
+operator attestations. The publisher verifies their presence and digest
+binding. Generate `SHA256SUMS` over `dump.rdb` and `capture.json` and follow
+[manual publication](../../../../docs/application-recovery.md#manual-publication-and-retention)
+with `--app immich-valkey`. Retrieve the exact versioned set in a fresh private
+workspace. Repeat the isolated restore from that copy before any transfer.
+
+The current mesh policy admits only the Immich server to the queue.
+Restore through a private Unix socket on a distinct target and verify
+routing before switching. Do not grant general peer access or restart the
+original. Keep the server paused until its separate resume window.
+
 ## Capacity pause
 
 The server is at zero replicas to free 768 MiB of requested memory during

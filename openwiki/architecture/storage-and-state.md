@@ -68,6 +68,13 @@ The dedicated [Restic media repository](../../docs/media-cloud-backup.md) was
 retired. Radarr and Sonarr continue to use the QNAP movies and TV claims.
 There is no scheduled Restic copy of those libraries in S3.
 
+Immich's Valkey queue is volatile. Preserve its existing Pod until an RDB is
+published and retrieved through the versioned application-backup path, an
+isolated restore matches every key/value/TTL, and a supported destination
+transfer is verified. The current Istio policy admits only Immich clients, so
+Valkey peer replication or `MIGRATE` needs a narrowly reviewed temporary
+identity allowance. See the [Immich runbook](../../clusters/homelab/apps/immich/README.md#valkey-placement-and-queue-preservation).
+
 [Maintainerr's SQLite backup](../../docs/maintainerr.md) uses the online backup
 API and verifies snapshot integrity on QNAP. Its shared bootstrap uses Node's
 `import.meta.main` so projected ConfigMap symlinks execute the selected command.

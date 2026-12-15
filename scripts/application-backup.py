@@ -27,6 +27,7 @@ CONTRACTS = {
     'affine': ('globals.sql', 'affine.dump', 'blobs.tar', 'config.tar', 'capture.json'),
     'dispatcharr': ('globals.sql', 'dispatcharr.dump', 'data.tar', 'capture.json'),
     'kagent': ('globals.sql', 'kagent.dump'),
+    'immich-valkey': ('dump.rdb', 'capture.json'),
     'media-postgres': ('globals.sql', 'sonarr-main.dump', 'sonarr-log.dump',
                        'radarr-main.dump', 'radarr-log.dump', 'prowlarr-main.dump', 'prowlarr-log.dump'),
 }
@@ -131,7 +132,7 @@ def prepare(source, workspace, app):
             raise ValueError('source checksum failure')
     if sum(item['bytes'] for item in objects.values()) > MAX_SET_BYTES[app]:
         raise ValueError('recovery set exceeds publication budget')
-    if app in ('multica', 'affine', 'dispatcharr', 'octelium-rscstore'):
+    if app in ('multica', 'affine', 'dispatcharr', 'octelium-rscstore', 'immich-valkey'):
         if (pending / 'capture.json').stat().st_size > 16384:
             raise ValueError('oversized capture record')
         capture = json.loads((pending / 'capture.json').read_text())
@@ -139,6 +140,10 @@ def prepare(source, workspace, app):
                 or not isinstance(capture.get('approved_fence_reference'), str)
                 or not capture['approved_fence_reference'].strip()):
             raise ValueError('paired database/blob sets require a reviewed writer fence')
+        if app == 'immich-valkey' and (
+                capture.get('checked_rdb_sha256') != objects['dump.rdb']['sha256']
+                or capture.get('isolated_restore_matches') is not True):
+            raise ValueError('Valkey requires a checked RDB with an isolated restore comparison')
         if app == 'octelium-rscstore':
             RSC.validate_bundle(pending, capture)
     record = {'format': 1, 'app': app, 'captured_at': source.name, 'objects': objects}

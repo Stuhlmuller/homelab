@@ -466,6 +466,32 @@ class PublicationTests(unittest.TestCase):
         self.assertTrue(all((recovered / name).exists() for name in APP.CONTRACTS['media-postgres']))
         self.assertEqual(len(self.aws.objects), 8)
 
+    def test_immich_valkey_rdb_requires_a_fenced_capture(self):
+        self.make_source('immich-valkey')
+        capture = {'captured_at': self.source.name, 'writers_fenced': True,
+                   'approved_fence_reference': 'fixture-only-fence', 'isolated_restore_matches': True,
+                   'checked_rdb_sha256': hashlib.sha256((self.source / 'dump.rdb').read_bytes()).hexdigest()}
+
+        def record(**changes):
+            (self.source / 'capture.json').write_text(json.dumps({**capture, **changes}))
+            (self.source / 'SHA256SUMS').write_text(''.join(
+                f'{hashlib.sha256((self.source / name).read_bytes()).hexdigest()}  {name}\n'
+                for name in APP.CONTRACTS['immich-valkey']))
+
+        for invalid, reason in (({'writers_fenced': False}, 'writer fence'),
+                                ({'approved_fence_reference': ''}, 'writer fence'),
+                                ({'checked_rdb_sha256': '0' * 64}, 'checked RDB'),
+                                ({'isolated_restore_matches': False}, 'isolated restore')):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, reason):
+                record(**invalid)
+                self.prepare('immich-valkey')
+        record()
+        prepared = self.prepare('immich-valkey')
+        identifier = APP.publish(prepared, self.workspace, self.aws, expected_app='immich-valkey')
+        recovered = APP.retrieve('immich-valkey', identifier, self.workspace, self.aws)
+        self.assertEqual((recovered / 'dump.rdb').read_bytes(), (self.source / 'dump.rdb').read_bytes())
+        self.assertTrue(all(key.startswith('applications/immich-valkey/') for key in self.aws.objects))
+
     def test_kagent_requires_complete_scoped_logical_recovery_set(self):
         self.make_source('kagent')
         prepared = self.prepare('kagent')
