@@ -23,12 +23,13 @@
 
 ### External Secrets bootstrap and disaster recovery
 
-The ESO certificate controller and validating webhook normally pull their
-pinned image through Harbor. Without webhook TLS and admission, ESO cannot
-create Harbor's required Secrets. An authorized operator breaks this bootstrap
-cycle locally with the **same chart
-archive and image digest**, overriding only `certController.image.repository`
-and `webhook.image.repository` in the recovery render.
+All three ESO components (reconciler, certificate controller and validating
+webhook) normally pull their pinned image through Harbor. Without admission
+and the reconciler, ESO cannot create Harbor's required Secrets. An
+authorized operator breaks this bootstrap
+cycle locally with the **same chart archive and current image tag/digest**,
+overriding only `image.repository`, `certController.image.repository` and
+`webhook.image.repository` in the recovery render.
 This is a manual maintenance path, never a pipeline or automatic fallback.
 
 Use reviewed current `main`, the Nix toolchain and authenticated direct LAN
@@ -56,15 +57,18 @@ helm pull external-secrets --repo https://charts.external-secrets.io \
 expected="$(jq -er '.charts[] | select(.chart == "external-secrets" and .version == "2.0.1") | .sha256' scripts/config/harbor-helm-charts.json)"
 printf '%s  %s\n' "$expected" "$chart" | sha256sum --check --status
 values=clusters/homelab/apps/external-secrets/values.yaml
-upstream="$(yq -er '.image.repository' "$values")"
+upstream=ghcr.io/external-secrets/external-secrets
 tag="$(yq -er '.image.tag' "$values")"
 test "$tag" = "$(yq -er '.certController.image.tag' "$values")"
 test "$tag" = "$(yq -er '.webhook.image.tag' "$values")"
-mirror_image="$(yq -er '.certController.image.repository' "$values"):$tag"
+mirror_image="$(yq -er '.image.repository' "$values"):$tag"
+test "$mirror_image" = "$(yq -er '.certController.image.repository' "$values"):$tag"
 test "$mirror_image" = "$(yq -er '.webhook.image.repository' "$values"):$tag"
 upstream_image="$upstream:$tag"
+jq -e --arg source "$upstream_image" 'any(.images[]; .source == $source)' scripts/config/harbor-images.json >/dev/null
 helm template external-secrets "$chart" --namespace external-secrets \
   --kube-version 1.34.11 --include-crds -f "$values" \
+  --set-string "image.repository=$upstream" \
   --set-string "certController.image.repository=$upstream" \
   --set-string "webhook.image.repository=$upstream" >"$scratch/upstream.yaml"
 test -s "$scratch/upstream.yaml"
@@ -73,11 +77,25 @@ helm template external-secrets "$chart" --namespace external-secrets \
   --kube-version 1.34.11 --include-crds -f "$values" >"$scratch/normal.yaml"
 ```
 
-Inspect both full renders: the only differences must be the certificate
-controller and webhook image repositories, retaining
-`v2.0.1@sha256:e4ca217803202017da604dc2e7627d37c32ed57bd70e34585dbcd39b065ea23f`.
+Inspect both full renders: the only differences must be the three component
+image repositories, retaining the current main tag/digest read into `$tag`.
+The catalog check retains upstream provenance even though normal values now
+use Harbor; never substitute another tag or downgrade for recovery.
 The upstream render must contain no Harbor image reference. Keep both renders
 and recovery evidence private. Do not change the committed normal values.
+
+Map the supported component names before either installation or recovery:
+
+```bash
+# Map supported ESO components; reject misspelled targets.
+component_target() {
+  case "$1" in
+    reconciler) deployment=external-secrets; container=external-secrets ;;
+    cert-controller|webhook) deployment="external-secrets-$1"; container="$1" ;;
+    *) printf 'Unsupported ESO component\n' >&2; return 1 ;;
+  esac
+}
+```
 
 For the **Argo hold**, if `argocd/external-secrets` exists, save its spec and stop on
 an active operation. Pause only automated sync with UID/resource-version
@@ -108,27 +126,30 @@ Kubernetes resources directly, not a separate Helm-managed release:
 kubectl create namespace external-secrets --dry-run=client -o yaml | kubectl apply -f -
 kubectl apply --server-side --dry-run=server -f "$scratch/upstream.yaml"
 kubectl apply --server-side -f "$scratch/upstream.yaml"
-recovery_components=(cert-controller webhook)
+recovery_components=(cert-controller webhook reconciler)
 for component in "${recovery_components[@]}"; do
-  kubectl -n external-secrets get deployment "external-secrets-$component" -o json >"$scratch/$component.before.json"
+  component_target "$component"
+  kubectl -n external-secrets get deployment "$deployment" -o json >"$scratch/$component.before.json"
 done
 ```
 
 On an **existing cluster**, preserve the chart and healthy components.
 Verify each failed component is blocked on its declared Harbor image. Select
 only those components; keep healthy ones untouched. The example below recovers
-only the webhook. If both failed, select `(cert-controller webhook)` and finish
-the certificate controller first. Preserve the saved component list and UIDs
-for return to normal operation. Patch only the selected container images:
+only the webhook. If all failed, select `(cert-controller webhook reconciler)`
+and finish each rollout in that order. Use `(reconciler)` for an isolated main
+controller failure; it maps to Deployment/container `external-secrets`.
+Preserve the saved component list and UIDs for return to normal operation. Patch only the selected container images:
 
 ```bash
 # Recover selected failed components, one at a time.
 recovery_components=(webhook)
 for component in "${recovery_components[@]}"; do
-  kubectl -n external-secrets get deployment "external-secrets-$component" -o json >"$scratch/$component.before.json"
-  jq -e --arg component "$component" --arg image "$mirror_image" '
+  component_target "$component"
+  kubectl -n external-secrets get deployment "$deployment" -o json >"$scratch/$component.before.json"
+  jq -e --arg container "$container" --arg image "$mirror_image" '
     (.status.availableReplicas // 0) == 0 and
-    (.spec.template.spec.containers | length == 1 and .[0].name == $component and .[0].image == $image)
+    (.spec.template.spec.containers | length == 1 and .[0].name == $container and .[0].image == $image)
   ' "$scratch/$component.before.json" >/dev/null
   jq --arg image "$upstream_image" '[
   {"op":"test","path":"/metadata/uid","value":.metadata.uid},
@@ -136,9 +157,9 @@ for component in "${recovery_components[@]}"; do
   {"op":"test","path":"/spec/template/spec/containers/0/image","value":.spec.template.spec.containers[0].image},
   {"op":"replace","path":"/spec/template/spec/containers/0/image","value":$image}]' \
     "$scratch/$component.before.json" >"$scratch/$component.recover.json"
-  kubectl -n external-secrets patch deployment "external-secrets-$component" --type=json --patch-file="$scratch/$component.recover.json" --dry-run=server
-  kubectl -n external-secrets patch deployment "external-secrets-$component" --type=json --patch-file="$scratch/$component.recover.json"
-  kubectl -n external-secrets rollout status "deployment/external-secrets-$component" --timeout=180s
+  kubectl -n external-secrets patch deployment "$deployment" --type=json --patch-file="$scratch/$component.recover.json" --dry-run=server
+  kubectl -n external-secrets patch deployment "$deployment" --type=json --patch-file="$scratch/$component.recover.json"
+  kubectl -n external-secrets rollout status "deployment/$deployment" --timeout=180s
 done
 ```
 
@@ -148,30 +169,31 @@ current webhook CA bundles, and successful server-side validation through both
 ESO webhooks. Continue the existing credential-materialization and Harbor
 bootstrap procedure; retain all Secrets, CRDs and bindings. Require
 `ClusterSecretStore/aws-ssm` Ready and `harbor/harbor-secrets` Ready without
-printing Secret contents. Stop on drift or degradation; retain the Argo hold.
+printing Secret contents. For reconciler replacement, follow the leader and
+refresh checks below. Stop on drift or degradation; retain the Argo hold.
 
 **Restore normal operation** after Harbor health and a complete authenticated
 pull of the exact mirror digest pass on each destination. Restore only the
-saved selected component images, including both
-after first installation. Keep one Ready admission backend throughout webhook
-replacement, with room for the surge, and require the saved UIDs and current
-upstream images:
+saved selected component images, including all three after first installation.
+Keep one Ready admission backend throughout webhook replacement, reserve room
+for the surge and verify the saved UIDs and current upstream images.
 
 ```bash
 # Restore the selected components, one at a time.
 for component in "${recovery_components[@]}"; do
-  kubectl -n external-secrets get deployment "external-secrets-$component" -o json >"$scratch/$component.restore.json"
-  jq -e --slurpfile old "$scratch/$component.before.json" --arg component "$component" --arg before "$upstream_image" \
-    '.metadata.uid == $old[0].metadata.uid and (.spec.template.spec.containers | length == 1 and .[0].name == $component and .[0].image == $before)' "$scratch/$component.restore.json" >/dev/null
+  component_target "$component"
+  kubectl -n external-secrets get deployment "$deployment" -o json >"$scratch/$component.restore.json"
+  jq -e --slurpfile old "$scratch/$component.before.json" --arg container "$container" --arg before "$upstream_image" \
+    '.metadata.uid == $old[0].metadata.uid and (.spec.template.spec.containers | length == 1 and .[0].name == $container and .[0].image == $before)' "$scratch/$component.restore.json" >/dev/null
   jq --arg image "$mirror_image" '[
   {"op":"test","path":"/metadata/uid","value":.metadata.uid},
   {"op":"test","path":"/metadata/resourceVersion","value":.metadata.resourceVersion},
   {"op":"test","path":"/spec/template/spec/containers/0/image","value":.spec.template.spec.containers[0].image},
   {"op":"replace","path":"/spec/template/spec/containers/0/image","value":$image}]' \
     "$scratch/$component.restore.json" >"$scratch/$component.restore-image.json"
-  kubectl -n external-secrets patch deployment "external-secrets-$component" --type=json --patch-file="$scratch/$component.restore-image.json" --dry-run=server
-  kubectl -n external-secrets patch deployment "external-secrets-$component" --type=json --patch-file="$scratch/$component.restore-image.json"
-  kubectl -n external-secrets rollout status "deployment/external-secrets-$component" --timeout=180s
+  kubectl -n external-secrets patch deployment "$deployment" --type=json --patch-file="$scratch/$component.restore-image.json" --dry-run=server
+  kubectl -n external-secrets patch deployment "$deployment" --type=json --patch-file="$scratch/$component.restore-image.json"
+  kubectl -n external-secrets rollout status "deployment/$deployment" --timeout=180s
 done
 kubectl -n external-secrets rollout status deployment/external-secrets-cert-controller --timeout=180s
 kubectl -n external-secrets rollout status deployment/external-secrets-webhook --timeout=180s
@@ -181,6 +203,46 @@ kubectl apply --dry-run=server -f clusters/homelab/apps/harbor/externalsecret.ya
 kubectl wait clustersecretstore/aws-ssm --for=condition=Ready --timeout=120s
 kubectl -n harbor wait externalsecret/harbor-secrets --for=condition=Ready --timeout=120s
 ```
+
+The reconciler remains one replica and uses native `Recreate`, stopping the
+previous process before replacement. The previous configuration had leader
+election disabled; a surge could otherwise overlap an unfenced old writer
+with a new elected writer. Admission stays online in its separate unchanged
+webhook Deployment. Existing Secrets stay intact, but refreshes pause during
+replacement; stop if any dependent credential cannot tolerate that interval.
+Native `leaderElect: true` uses the chart's existing namespaced election Role
+and RoleBinding; no RBAC rules or service-account identity change.
+Let the Deployment perform replacement. Kubernetes' [Recreate guarantee](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#recreate-deployment)
+applies to upgrades; manually deleting a Pod can create a replacement while
+the old Pod is still terminating. Do not delete or force-remove reconciler
+Pods to advance this handoff; stop if the previous process cannot terminate.
+
+Before replacing the reconciler, require both admission dry-runs above to
+succeed and healthy certificate/webhook components. On an existing cluster,
+record the UID and refresh time of a Ready periodic ExternalSecret such as
+`automation/renovate` before replacement. Use the same object after rollout.
+Harbor's `harbor-secrets` uses `OnChange`, so verify it stays Ready. Its
+timestamp can remain unchanged. Do not edit a Secret to trigger this check.
+
+```bash
+kubectl -n external-secrets get pods -l app.kubernetes.io/name=external-secrets,app.kubernetes.io/instance=external-secrets -o wide
+kubectl -n external-secrets get lease external-secrets-controller \
+  -o jsonpath='{.spec.holderIdentity}{"\n"}{.spec.renewTime}{"\n"}'
+kubectl -n automation get externalsecret renovate -o json | jq -e '
+  select(.spec.refreshPolicy == "Periodic" and
+         any(.status.conditions[]; .type == "Ready" and .status == "True"))
+  | [.metadata.uid, .spec.refreshInterval, .status.refreshTime]'
+```
+
+Require the replacement Pod to hold the Lease and renew it. Require a
+successful periodic refresh after that Pod takes leadership. On first install
+verify the initial synchronization of the required Harbor references instead.
+If the holder is stale or refresh fails, retain the hold and recover the selected
+component
+using the same current tag/digest. Do not delete the Lease, force two writers,
+disable admission, or read Secret contents. Reverting image source or placement
+retains `Recreate` and election; changes to that safety policy need their own
+review and proof that every running reconciler participates in election.
 
 For an Application paused here, restore only the automation flag after verifying
 its saved UID, no operation and unchanged spec apart from the hold:
@@ -200,12 +262,12 @@ kubectl -n argocd patch application external-secrets --type=json --patch-file="$
 ```
 
 Do not replay the saved Application object. Require Healthy/Synced at reviewed
-`main`, both normal Harbor component images, healthy webhooks and continuing
+`main`, all three normal Harbor component images, healthy webhooks and continuing
 secret reconciliation. Otherwise keep the hold and record the exact blocker.
 No CRD/Secret deletion or uninstallation is part of recovery.
 
 The offline check runs the documented recovery and restore blocks against
-local Kubernetes doubles, including single/both-component failures and
+local Kubernetes doubles, including isolated/all-component failures and
 UID/resource-version drift:
 
 ```bash

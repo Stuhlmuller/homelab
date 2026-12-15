@@ -153,22 +153,35 @@ Secrets. External Secrets itself uses a Kubernetes Secret created through the
 after placeholder SSM parameters exist and real credential values are injected
 outside git.
 
-The [External Secrets certificate controller and validating webhook](../../clusters/homelab/apps/external-secrets/values.yaml)
+All three [External Secrets components](../../clusters/homelab/apps/external-secrets/values.yaml)
 use their existing digest through Harbor and prefer the existing
 `homelab.stuhlmuller.dev/batch-memory=6gi-plus` nodes during Cilium staging.
-Other nodes remain eligible. The main controller, credential contract and
-resource requests are unchanged. Both moved components still request zero
+Other nodes remain eligible. The credential contract and resource requests
+are unchanged. All three components still request zero
 memory, so only measured physical usage can be recovered on
 `zimaboard-2`, not scheduler reservations. Verify the replacement's actual node
 before counting any gain.
 
 Cold bootstrap and registry outages use the [manual ESO recovery path](../../docs/repo-rules.md#external-secrets-bootstrap-and-disaster-recovery):
-render the same verified chart and digest with both component repositories
+render the same verified chart and current tag/digest with all three repositories
 overridden upstream, using independent trusted transport or verified offline
 cache for the exact recovery reference. Hold Argo during recovery and change
 only failed components on an existing cluster, keeping healthy ones intact.
 Restore the selected components to Harbor and verify admission and
-reconciliation before releasing the hold.
+reconciliation before releasing the hold. Upstream GHCR provenance comes from
+the catalog, retaining the current main tag even when normal values use Harbor.
+
+The main reconciler runs one replica. The previous controller did not elect
+a leader, so `Recreate` prevents overlap. [#2605](https://github.com/Stuhlmuller/homelab/pull/2605)
+established Argo ownership of both rolling fields without replacing the Pod.
+A direct switch previously failed because the API kept those defaults.
+Verify the server dry run removes both fields before changing strategy. Native `leaderElect: true` uses the existing namespaced election
+Role/RoleBinding without RBAC changes. Existing Secrets and the separate
+admission backend stay available while refreshes briefly pause. Require a
+freshly renewing Lease owned by the new Pod and a newer successful
+ExternalSecret refresh to prove the controller is active.
+Keep `Recreate` and election during image-source/placement rollback. Stop if
+dependent credential lifetimes cannot tolerate replacement or leader acquisition.
 
 Before rollout, verify the exact Harbor image is available and the destination
 has measured headroom for overlap. The webhook explicitly keeps one surge Pod
@@ -182,12 +195,12 @@ continued ExternalSecret reconciliation. Stop on degradation; revert the
 placement and image source through a protected PR, retaining the same digest
 and all existing Secrets and CRDs.
 
-The main [ESO reconciler](../../clusters/homelab/apps/external-secrets/values.yaml)
-declares its current one-replica rolling behavior explicitly. Server-side
-apply rejected a direct change to `Recreate` because the API retained the
-default rolling fields. First verify Argo owns both rolling fields and the
-Pod UID stays unchanged. Require a successful server dry run removing those
-fields before changing the strategy or replacing the reconciler.
+During [#2602](https://github.com/Stuhlmuller/homelab/pull/2602), one
+ClusterSecretStore dry run returned HTTP 503 while the previous webhook Pod
+terminated. Both admission probes passed in 35 subsequent rounds. Keep the
+webhook stable during reconciler maintenance. Before the next webhook change,
+prove graceful shutdown through endpoint retirement and repeat both probes
+through the transition. Preserve fail-closed admission.
 
 SSM SecureStrings now use AWS-managed `alias/aws/ssm` in `us-west-2`, selected
 by `runtime_kms_key_id` in `IaC/root.hcl`. The OpenTofu client-side state key

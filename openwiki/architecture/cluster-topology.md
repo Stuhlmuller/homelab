@@ -649,15 +649,16 @@ eligible host before rollout, allow one surge Pod and require 30 seconds
 of readiness. Confirm both DNS replicas serve on larger nodes before
 counting recovered capacity. See the [DNS rollout gates](../operations/coredns-gitops-ownership.md#placement-and-node-maintenance).
 
-The [External Secrets certificate controller and validating webhook](../../clusters/homelab/apps/external-secrets/values.yaml)
+All three [External Secrets components](../../clusters/homelab/apps/external-secrets/values.yaml)
 use Harbor at their existing digest and prefer larger nodes. Verify the image
-before moving either component, with one surge slot and a Ready admission
-backend preserved. Follow the [component rollout and recovery checks](secrets-and-identity.md#boundary).
+before moving a component. Certificate/webhook replacements preserve one
+Ready admission backend and room for surge. The single main reconciler uses
+`Recreate` plus native election, briefly pausing refreshes without overlapping
+writers; existing Secrets remain intact. Follow the [component rollout and recovery checks](secrets-and-identity.md#boundary).
 
-The main External Secrets controller,
-[remaining cert-manager components](../../clusters/homelab/apps/cert-manager/values-v1.20.3.yaml)
+The [remaining cert-manager components](../../clusters/homelab/apps/cert-manager/values-v1.20.3.yaml)
 and the [NFS provisioner](../../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)
-use upstream digest pins. Harbor needs them to read secrets, issue certificates
+use upstream digest pins. Harbor needs them to issue certificates
 and provision new NFS claims on a cold installation. A bound NFS claim mounts
 without waiting for the provisioner.
 

@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SECTION = (ROOT / "docs/repo-rules.md").read_text().split(
     "### External Secrets bootstrap and disaster recovery\n", 1)[1].split("\n### ", 1)[0]
 BLOCKS = re.findall(r"```bash\n(.*?)\n```", SECTION, re.S)
+TARGET = next(block for block in BLOCKS if block.startswith("# Map supported"))
 RECOVER = next(block for block in BLOCKS if block.startswith("# Recover selected"))
 RESTORE = next(block for block in BLOCKS if block.startswith("# Restore the selected"))
 
@@ -70,17 +71,23 @@ class Recovery(unittest.TestCase):
         self.state_path = self.directory / "fixture.json"
         values = json.loads(subprocess.check_output([
             "yq", "-o=json", ".", str(ROOT / "clusters/homelab/apps/external-secrets/values.yaml")], text=True))
-        self.mirror = values["webhook"]["image"]["repository"] + ":" + values["webhook"]["image"]["tag"]
-        self.upstream = values["image"]["repository"] + ":" + values["image"]["tag"]
+        self.mirror = values["image"]["repository"] + ":" + values["image"]["tag"]
+        self.upstream = "ghcr.io/external-secrets/external-secrets:" + values["image"]["tag"]
         self.state = {"deployments": {}, "patches": []}
-        for component in ("cert-controller", "webhook"):
-            name = "external-secrets-" + component
+        for component in ("cert-controller", "webhook", "reconciler"):
+            name = "external-secrets" if component == "reconciler" else "external-secrets-" + component
+            container = "external-secrets" if component == "reconciler" else component
             self.state["deployments"][name] = {
                 "metadata": {"uid": "fixture-" + component, "resourceVersion": "1"},
                 "status": {"availableReplicas": 0},
                 "spec": {"template": {"spec": {"containers": [{
-                    "name": component, "image": self.mirror, "args": ["unchanged"]}]}}},
+                    "name": container, "image": self.mirror, "args": ["unchanged"]}]}}},
             }
+        if values["leaderElect"]:
+            main = self.state["deployments"]["external-secrets"]["spec"]
+            main["replicas"] = values["replicaCount"]
+            main["strategy"] = values["strategy"]
+            main["template"]["spec"]["containers"][0]["args"] = ["--enable-leader-election=true"]
         self.write_state()
         bin_directory = self.directory / "bin"
         bin_directory.mkdir()
@@ -103,7 +110,7 @@ class Recovery(unittest.TestCase):
         block = block.replace("recovery_components=(webhook)", selected)
         prefix = ("set -euo pipefail\numask 077\nscratch=" + shlex.quote(str(self.directory))
                   + "\nmirror_image=" + shlex.quote(self.mirror)
-                  + "\nupstream_image=" + shlex.quote(self.upstream) + "\n" + selected + "\n")
+                  + "\nupstream_image=" + shlex.quote(self.upstream) + "\n" + TARGET + "\n" + selected + "\n")
         return subprocess.run(["bash", "-c", prefix + block], cwd=ROOT, env=self.environment,
                               text=True, capture_output=True, timeout=20)
 
@@ -124,16 +131,35 @@ class Recovery(unittest.TestCase):
         self.assertEqual(state["deployments"][name], original)
         self.assertEqual(state["patches"], [["external-secrets-webhook", dry] for dry in (True, False)] * 2)
 
-    def test_both_failed_components_recover_and_restore_serially(self):
+    def test_all_failed_components_recover_and_restore_serially(self):
         for block, image in ((RECOVER, self.upstream), (RESTORE, self.mirror)):
-            result = self.run_block(block, ("cert-controller", "webhook"))
+            result = self.run_block(block, ("cert-controller", "webhook", "reconciler"))
             self.assertEqual(result.returncode, 0, result.stderr)
             state = self.read_state()
             self.assertTrue(all(obj["spec"]["template"]["spec"]["containers"][0]["image"] == image
                                 for obj in state["deployments"].values()))
-        expected = [["external-secrets-" + name, dry]
-                    for name in ("cert-controller", "webhook") for dry in (True, False)]
+        expected = [[name, dry] for name in ("external-secrets-cert-controller",
+                    "external-secrets-webhook", "external-secrets") for dry in (True, False)]
         self.assertEqual(self.state["patches"], expected * 2)
+
+    def test_isolated_reconciler_preserves_healthy_admission_components(self):
+        for name, obj in self.state["deployments"].items():
+            if name != "external-secrets":
+                obj["status"]["availableReplicas"] = 1
+        original = copy.deepcopy(self.state["deployments"])
+        self.write_state()
+        for block in (RECOVER, RESTORE):
+            result = self.run_block(block, ("reconciler",))
+            self.assertEqual(result.returncode, 0, result.stderr)
+        state = self.read_state()
+        for name in ("external-secrets-cert-controller", "external-secrets-webhook"):
+            self.assertEqual(state["deployments"][name], original[name])
+        self.assertEqual(state["deployments"]["external-secrets"]["spec"], original["external-secrets"]["spec"])
+        self.assertEqual(state["patches"], [["external-secrets", dry] for dry in (True, False)] * 2)
+
+    def test_recovery_rejects_unknown_component(self):
+        self.assertNotEqual(self.run_block(RECOVER, ("controller",)).returncode, 0)
+        self.assertEqual(self.read_state()["patches"], [])
 
     def test_recovery_refuses_selected_healthy_component(self):
         self.state["deployments"]["external-secrets-webhook"]["status"]["availableReplicas"] = 1
