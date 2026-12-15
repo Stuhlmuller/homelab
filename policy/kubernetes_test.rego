@@ -740,6 +740,51 @@ test_tailscale_dockerhub_reader_is_bound_to_one_secret if {
 	}
 }
 
+test_public_tunnel_dockerhub_reader_is_bound_to_one_secret if {
+	name := "harbor-proxy-dockerhub-pull"
+	key := "/homelab/harbor/proxy-dockerhub-pull-password"
+	base := oce_secret("public-tunnel", key)
+	reader := object.union(base, {
+		"metadata": {"name": name},
+		"spec": {
+			"target": {"name": name, "template": {"type": "kubernetes.io/dockerconfigjson"}},
+			"data": [{"secretKey": "password", "remoteRef": {"key": key}}],
+		},
+	})
+	allowed := deny with input as reader
+	count(allowed) == 0
+	every change in [
+		{"metadata": {"namespace": "ai"}},
+		{"metadata": {"namespace": "cert-manager"}},
+		{"metadata": {"name": "other"}},
+		{"spec": {"secretStoreRef": {"name": "other"}}},
+		{"spec": {"secretStoreRef": {"kind": "SecretStore"}}},
+		{"spec": {"data": [{"secretKey": "other", "remoteRef": {"key": key}}]}},
+		{"spec": {"data": [{"secretKey": "password", "remoteRef": {"key": key}}, {"secretKey": "extra", "remoteRef": {"key": key}}]}},
+		{"spec": {"dataFrom": [{"extract": {"key": key}}]}},
+		{"spec": {"target": {"name": "other"}}},
+		{"spec": {"target": {"template": {"type": "Opaque"}}}},
+	] {
+		changed := object.union(reader, change)
+		denied := deny with input as changed
+		some msg in denied
+		contains(msg, "outside its allowed application prefixes")
+	}
+	every wrong_key in {
+		concat("", [key, "-extra"]),
+		concat("", [key, "/other"]),
+		"/homelab/harbor/robot-push-password",
+		"/homelab/harbor/admin-password",
+		"/homelab/harbor/proxy-ghcr-pull-password",
+		"/homelab/harbor/proxy-quay-pull-password",
+	} {
+		changed := object.union(reader, {"spec": {"data": [{"secretKey": "password", "remoteRef": {"key": wrong_key}}]}})
+		denied := deny with input as changed
+		some msg in denied
+		contains(msg, "outside its allowed application prefixes")
+	}
+}
+
 test_retired_media_backup_secrets_are_denied if {
 	every key in {"/homelab/media-backup/ca-certificate", "/homelab/media-backup/ca-private-key", "/homelab/media-backup/repository-password"} {
 		denied := deny with input as oce_secret("media", key)
