@@ -279,13 +279,22 @@ runs hourly in `storage` with the nondefault retained
 `qnap-nfs41-qualification` claim. The original `qnap-pvc-canary` claim remains
 bound to `nfs-default` and retained for rollback. Both workers require exactly
 one `/probe` mount record showing NFSv4.1, `hard`, and `local_lock=none` before
-file or SQLite writes. The writer runs on `zimaboard-0` and the reader runs on
-`zimaboard-2`. The previous reader verified the claim on `zimaboard-1`, which
-also mounts live QNAP claims. On 2026-12-13, the isolated qualification passed
-with the effective mount options on both nodes; cross-worker lock exclusion,
+file or SQLite writes. The scheduled writer runs on `zimaboard-0` and the
+reader on the already qualified `zimaboard-1`. Returning the reader from
+`zimaboard-2` removes its recurring 16Mi request and 32Mi limit from the
+smallest worker. Both CronJobs retain the hourly minute-17 schedule, bounds,
+claim and complete verification logic. Refresh worker-1 requested and actual
+capacity, including Cilium, Envoy, operator and overlapping Jobs, before rollout.
+
+The earlier reader move to `zimaboard-2` established QNAP access on the worker
+without established QNAP mounts; it was not a permanent placement requirement.
+On 2026-12-13, the isolated qualification passed between `zimaboard-0` and
+`zimaboard-2` with the effective mount options; cross-worker lock exclusion,
 interrupted-write rollback, integrity, and persistence also passed. A second
-pair using `acer` and `zimaboard-1` passed with no Pod restarts. This qualifies
-the disposable NFSv4.1 test claim only.
+pair using `acer` and `zimaboard-1` passed with no Pod restarts. Preserve this
+four-node historical qualification. The recurring two-node pair does not replace
+fresh checks on another node before its storage-dependent maintenance. This
+qualifies the disposable NFSv4.1 test claim only.
 The reader uses the existing `qnap-pvc-canary` ServiceAccount and the writer
 uses `qnap-pvc-canary-writer`. Argo CD creates the namespace in wave -2,
 both accounts in wave -1 and the CronJobs in wave 0. Both Pods disable
