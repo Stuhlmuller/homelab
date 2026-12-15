@@ -70,8 +70,9 @@ The server is at zero replicas to free 768 MiB of requested memory during
 [the migration](https://github.com/Stuhlmuller/homelab/issues/2467). Uploads,
 including mobile uploads, browsing and background processing are unavailable.
 Keep Valkey running to preserve the queue. PostgreSQL and its scheduled
-backup continue independently. Keep all three claims bound, including the
-unused QNAP database target. Check the last backup and the two running services.
+backup continue independently. Keep all four claims bound, including the
+unused QNAP database target and the new NFSv4.1 queue target. Check the last backup and the
+two running services.
 
 ```sh
 kubectl -n immich get deployment,statefulset,pvc,cronjob
@@ -107,6 +108,11 @@ and upload and download a disposable image to verify the storage path.
 - The 20 GiB PostgreSQL claim is node-local and advisory. A Talos wipe or
   disk failure on `acer` requires a database restore. Argo CD preserves both
   claims and their namespaces or storage resources on removal.
+- `immich-valkey-data-nfs41` is a retained 1 GiB `ReadWriteOnce` claim on
+  `qnap-nfs41-retain`. It remains unmounted. Valkey runs
+  memory-only until a separately reviewed cutover verifies NFS-backed
+  persistence and recovery. The requested size is advisory and does not quota
+  the QNAP export.
 - External Secrets projects separate generated PostgreSQL credentials.
   Only PostgreSQL and the backup job mount the administrator password.
   Immich uses a non-superuser database owner. PostgreSQL initializes

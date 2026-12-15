@@ -1340,6 +1340,10 @@ An empty initialized library can pass. A failed archive check preserves earlier
 backups. Recovery from database node loss requires a verified restore.
 Recovery after NAS loss requires a separately stored database dump and matching
 media copy. Valkey is ephemeral and interrupted queue work may need requeuing.
+The retained 1 GiB `immich-valkey-data-nfs41` claim uses
+`qnap-nfs41-retain`, but no Valkey Pod mounts it yet. Current Valkey remains
+memory-only. Persistence and recovery must pass a separate reviewed cutover
+before the claim becomes a runtime data path.
 
 ## Sure
 
