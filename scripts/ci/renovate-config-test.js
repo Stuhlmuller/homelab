@@ -247,8 +247,8 @@ test('limits root ownership initialization to the cache and nonsecret script mou
   assert.match(cronjob, /automountServiceAccountToken: false\n/);
   assert.match(cronjob, /securityContext:\n            runAsUser: 12021\n            runAsGroup: 0\n            runAsNonRoot: true\n/);
   assert.doesNotMatch(main, /runAsUser: 0|runAsNonRoot: false|\badd:/);
-  assert.match(main, /requests:\n                  cpu: 250m\n                  memory: 512Mi\n                  ephemeral-storage: 1Gi\n/);
-  assert.match(main, /limits:\n                  cpu: "2"\n                  memory: 4Gi\n                  ephemeral-storage: 8Gi\n/);
+  assert.match(main, /requests:\n                  cpu: 250m\n                  memory: 1Gi\n                  ephemeral-storage: 1Gi\n/);
+  assert.match(main, /limits:\n                  cpu: "2"\n                  memory: 3328Mi\n                  ephemeral-storage: 8Gi\n/);
   assert.match(cronjob, /activeDeadlineSeconds: 2400\n/);
   assert.match(cronjob, /backoffLimit: 0\n/);
   assert.match(cronjob, /- name: cache-init\n              configMap:\n                name: renovate-cache-init\n                defaultMode: 0444\n/);
