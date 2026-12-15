@@ -885,6 +885,11 @@ tag, permits an empty server-side dry-run patch and requires the identical real
 empty patch to receive the specific admission denial. Its `apply` mode verifies
 the protected tag's administration permission without changing resources.
 
+During the CI API migration both the operator and dedicated ProxyGroup
+must pass the identity and authorization checks. Verify the fixed URL,
+tag, class and authenticated mode before sending requests to the second
+endpoint. Keep the current operator route in place until both roles pass.
+
 ## Entra owner conversion and Octelium identity checks
 
 The staged `homelab-ci-plan` policy has offline fixtures for reads, dry-run

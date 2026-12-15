@@ -145,19 +145,34 @@ class AccessCheckTest(unittest.TestCase):
             {"src": ["tag:codex-cloud"], "dst": ["tag:k8s-operator"], "ip": ["tcp:443"]},
         ])
 
-    def run_check(self, identity="plan", *, denial=True, message=None, groups=None, credentials=None):
+    def run_check(self, identity="plan", *, denial=True, message=None, groups=None, credentials=None,
+                  mode="auth", candidate_url=MODULE.DEDICATED_SERVER, candidate_fail=False,
+                  candidate_message=None, observed=1, available='True'):
         calls = []
-        def fake(args):
-            calls.append(args)
+        def fake(args, server=None):
+            calls.append((args, server))
             if args[:2] == ["config", "view"]:
                 user = {"username": "tailscale"} if credentials is None else credentials
                 result = {"clusters": [{"cluster": {"server": MODULE.SERVER}}], "users": [{"user": user}]}
+            elif args[:3] == ["get", "proxygroup.tailscale.com", "homelab-ci-api"]:
+                conditions = [{"type": k, "status": "True", "observedGeneration": observed}
+                              for k in ("ProxyGroupReady", "KubeAPIServerProxyConfigured", "KubeAPIServerProxyValid")]
+                conditions.append({"type": "ProxyGroupAvailable", "status": available})
+                result = {"metadata": {"generation": 1}, "status": {"url": candidate_url, "conditions": conditions},
+                          "spec": {"type": "kube-apiserver", "tags": ["tag:homelab-ci-api"],
+                                   "proxyClass": "homelab-ci-api",
+                                   "kubeAPIServer": {"mode": mode, "hostname": "homelab-ci-api"}}}
             elif args[:2] == ["auth", "whoami"]:
                 result = {"status": {"userInfo": {"groups": groups or [f"tag:homelab-ci-{identity}", "system:authenticated"]}}}
             elif args[:2] == ["auth", "can-i"]:
-                return subprocess.CompletedProcess(args, 0, "yes\n", "")
+                return subprocess.CompletedProcess(args, 0 if not candidate_fail or server is None else 1,
+                                                   "yes\n" if not candidate_fail or server is None else "", "")
             elif "patch" in args and "--dry-run=server" not in args:
-                return subprocess.CompletedProcess(args, 1 if denial else 0, "", message if message is not None else "homelab-ci-plan-dry-run: "+MODULE.DENIAL)
+                denied = denial if identity == "plan" else True
+                stderr = candidate_message if server is not None and candidate_message is not None else message
+                if stderr is None:
+                    stderr = "homelab-ci-plan-dry-run: "+MODULE.DENIAL
+                return subprocess.CompletedProcess(args, 1 if denied else 0, "", stderr)
             else:
                 return subprocess.CompletedProcess(args, 0, "application.argoproj.io/tailscale", "")
             return subprocess.CompletedProcess(args, 0, json.dumps(result), "")
@@ -166,10 +181,16 @@ class AccessCheckTest(unittest.TestCase):
             status = MODULE.main([identity])
         return status, output.getvalue(), calls
 
+    def test_missing_availability_or_stale_conditions_stop_before_dedicated_access(self):
+        for case in ({"observed": 0}, {"available": "False"}):
+            status, _, calls = self.run_check(**case)
+            self.assertEqual(status, 1)
+            self.assertFalse(any(server for _, server in calls))
+
     def test_plan_requires_successful_dry_run_then_specific_real_write_denial(self):
         status, output, calls = self.run_check()
         self.assertEqual(status, 0, output)
-        patches = [call for call in calls if "patch" in call]
+        patches = [call for call, server in calls if server is None and "patch" in call]
         self.assertEqual(len(patches), 2)
         self.assertIn("--dry-run=server", patches[0])
         self.assertNotIn("--dry-run=server", patches[1])
@@ -187,14 +208,77 @@ class AccessCheckTest(unittest.TestCase):
                        {"credentials": {"token": "synthetic-private-token"}}]:
             status, output, calls = self.run_check(**kwargs)
             self.assertEqual(status, 1)
-            self.assertFalse(any("patch" in call for call in calls))
+            self.assertFalse(any("patch" in call for call, _ in calls))
             self.assertNotIn("synthetic-private-token", output)
 
     def test_apply_uses_only_dry_run_and_checks_cluster_permission(self):
         status, output, calls = self.run_check("apply")
         self.assertEqual(status, 0, output)
-        self.assertEqual(len([call for call in calls if "patch" in call]), 1)
-        self.assertIn(["auth", "can-i", "*", "*", "--all-namespaces"], calls)
+        self.assertEqual(len([call for call, server in calls if server is None and "patch" in call]), 1)
+        self.assertIn((["auth", "can-i", "*", "*", "--all-namespaces"], None), calls)
+
+    def test_dedicated_endpoint_requires_auth_mode_before_connection(self):
+        status, _, calls = self.run_check(mode="noauth")
+        self.assertEqual(status, 1)
+        self.assertFalse(any(server for _, server in calls))
+
+    def test_dual_plan_verifies_observed_fixed_endpoint_and_exact_boundary_twice(self):
+        status, output, calls = self.run_check()
+        self.assertEqual(status, 0, output)
+        self.assertTrue(all(server in (None, MODULE.DEDICATED_SERVER) for _, server in calls))
+        self.assertIn((["get", "proxygroup.tailscale.com", "homelab-ci-api", "-o", "json"], None), calls)
+        for server in (None, MODULE.DEDICATED_SERVER):
+            with self.subTest(server=server):
+                self.assertIn((["auth", "whoami", "-o", "json"], server), calls)
+                patches = [(args, endpoint) for args, endpoint in calls
+                           if "patch" in args and endpoint == server]
+                self.assertEqual(len(patches), 2)
+                self.assertIn("--dry-run=server", patches[0][0])
+                self.assertNotIn("--dry-run=server", patches[1][0])
+                self.assertTrue(all("--patch=[]" in args for args, _ in patches))
+
+    def test_dual_apply_checks_both_endpoints_without_real_patch(self):
+        status, output, calls = self.run_check("apply")
+        self.assertEqual(status, 0, output)
+        for server in (None, MODULE.DEDICATED_SERVER):
+            patches = [(args, endpoint) for args, endpoint in calls
+                       if "patch" in args and endpoint == server]
+            self.assertEqual(len(patches), 1)
+            self.assertIn("--dry-run=server", patches[0][0])
+            self.assertIn((["auth", "can-i", "*", "*", "--all-namespaces"], server), calls)
+
+    def test_candidate_url_mismatch_blocks_candidate_and_dynamic_server_input(self):
+        status, output, calls = self.run_check(candidate_url="https://unexpected.example")
+        self.assertEqual(status, 1)
+        self.assertIn("status URL does not match", output)
+        self.assertFalse(any(server == MODULE.DEDICATED_SERVER for _, server in calls))
+        output = io.StringIO()
+        with patch.object(MODULE, "command") as command, redirect_stdout(output), redirect_stderr(output):
+            with self.assertRaises(SystemExit) as error:
+                MODULE.main(["plan", "--server=https://untrusted.example"])
+        status = error.exception.code
+        self.assertEqual(status, 2)
+        command.assert_not_called()
+
+    def test_dual_plan_rejects_wrong_specific_denial_on_candidate(self):
+        status, output, calls = self.run_check(candidate_message="Forbidden by another policy")
+        self.assertEqual(status, 1)
+        self.assertIn("Expected plan write admission denial", output)
+        self.assertTrue(any(server == MODULE.DEDICATED_SERVER and "patch" in args
+                            and "--dry-run=server" not in args for args, server in calls))
+
+    def test_primary_failure_prevents_candidate_lookup_or_fallback(self):
+        status, output, calls = self.run_check(denial=False)
+        self.assertEqual(status, 1)
+        self.assertFalse(any(args[:2] == ["get", "proxygroup.tailscale.com"] for args, _ in calls))
+        self.assertFalse(any(server == MODULE.DEDICATED_SERVER for _, server in calls))
+
+    def test_candidate_failure_stops_without_fallback(self):
+        status, output, calls = self.run_check("apply", candidate_fail=True)
+        self.assertEqual(status, 1)
+        self.assertIn("private output withheld", output)
+        self.assertTrue(any(server == MODULE.DEDICATED_SERVER for _, server in calls))
+        self.assertEqual(calls[-1][1], MODULE.DEDICATED_SERVER)
 
 
 if __name__ == "__main__":

@@ -515,12 +515,15 @@ Harbor `k8s-proxy` digest supplied at runtime, a namespace pull reference,
 AppProject admission and scoped tailnet policy. Verify the image and capacity
 before enrolling. Keep the digest out of Git and Terraform.
 
-Kuma measures Kubernetes readiness. Before moving clients, verify the observed
-status URL, authenticated identity, reads and server dry runs through the
-protected plan and apply paths. Require the exact plan write denial and positive
-apply authorization. If activation fails, keep the operator route and monitor
-intact. Disable the separate monitor and restore its staged catalog entry
-through review, preserving its history.
+Kuma measures Kubernetes readiness. Before moving clients, the protected
+runner checks the dedicated ProxyGroup's observed URL, authentication mode,
+tag, class and readiness through the existing operator endpoint. Both endpoints
+must pass identity, read and server dry-run checks. Plan must receive the
+specific admission denial on both endpoints. Apply must verify its declared
+permissions on both. Keep the runner configuration unchanged until both roles
+pass. If activation fails, keep the operator route and monitor intact. Revert
+dual verification through review before withdrawing the dedicated proxy,
+then restore its staged monitor entry while preserving history.
 
 ## Retired standalone deployments
 
