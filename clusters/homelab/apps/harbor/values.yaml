@@ -200,9 +200,9 @@ redis:
 trivy:
   enabled: true
   image:
-    repository: docker.io/goharbor/trivy-adapter-photon
+    repository: harbor.stinkyboi.com/proxy-dockerhub/goharbor/trivy-adapter-photon
     tag: v2.15.2@sha256:215c07b71c37fc7fc16e02d9185d936dcb8884a80e810817c2cd058bbd7c4e98
-  serviceAccountName: harbor
+  serviceAccountName: harbor-trivy
   replicas: 1
   affinity:
     nodeAffinity:
