@@ -727,6 +727,17 @@ with one active inventory. Serial collection sometimes exceeded the
 11-minute freshness limit. Two workers can now read different repositories
 in parallel. Each has its own HTTP client and reads pages in order. Only
 a complete inventory replaces the previous totals.
+
+Core assembles these summaries. During the two-worker refresh, Core
+used nearly its full CPU and was throttled in more than nine out of ten
+scheduling periods in a five-minute sample. The first collection took
+665 seconds. The [Core resources](../../clusters/homelab/apps/harbor/values.yaml)
+reserve 750 millicores and allow bursts to 1,500. Check worker capacity
+for a rolling update, including one extra Pod. Compare throttling, scrape
+health and consecutive completion times after the rollout. Require fresh
+totals for all five projects within the existing limit. If registry
+health or worker capacity regresses, revert both CPU settings together.
+
 The artifact query includes referenced children with `base=*`. Harbor
 [assembles scan summaries per returned artifact](https://github.com/goharbor/harbor/blob/v2.15.4/src/server/v2.0/handler/artifact.go#L104-L122).
 With a 100-item page limit, the first two inventories including children
