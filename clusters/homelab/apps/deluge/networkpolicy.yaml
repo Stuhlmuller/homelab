@@ -13,3 +13,40 @@ spec:
   policyTypes:
     - Ingress
     - Egress
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: deluge-ingress
+  namespace: media
+spec:
+  endpointSelector:
+    matchLabels:
+      io.cilium.k8s.policy.serviceaccount: deluge
+      k8s:io.kubernetes.pod.namespace: media
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            io.cilium.k8s.policy.serviceaccount: prometheus-kube-prometheus-prometheus
+      toPorts:
+        - ports:
+            - {port: "9797", protocol: TCP}
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            io.cilium.k8s.policy.serviceaccount: traefik
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-system
+            io.cilium.k8s.policy.serviceaccount: istio-ingressgateway
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
+          matchExpressions:
+            - key: io.cilium.k8s.policy.serviceaccount
+              operator: In
+              values: [sonarr, radarr, cleanuparr]
+      toPorts:
+        - ports:
+            - {port: "8112", protocol: TCP}
+  enableDefaultDeny:
+    ingress: true

@@ -78,7 +78,7 @@ controllers:
           VPN_SERVICE_PROVIDER: airvpn
           VPN_TYPE: wireguard
           FIREWALL: "on"
-          FIREWALL_INPUT_PORTS: "8112"
+          FIREWALL_INPUT_PORTS: "8112,9797"
           FIREWALL_VPN_INPUT_PORTS: "5983"
           HEALTH_RESTART_VPN: "on"
           PUBLICIP_ENABLED: "off"
