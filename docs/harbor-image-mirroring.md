@@ -942,16 +942,38 @@ releasing the hold. Never disable admission to break the bootstrap cycle.
 
 ### Independent Talos boot qualification
 
-The December 14, 2026 readback at 19:20 UTC covered all four Talos `v1.11.3`
-nodes. `imagecacheconfig` reported `disabled`, copy status `skipped`, and zero
-roots. No node had an `IMAGECACHE` volume. All four already had provisioned
-`EPHEMERAL` system volumes. Available disk capacity remains unmeasured. Do
-not repartition or resize existing volumes during this qualification.
+All four Talos `v1.11.3` nodes have provisioned `EPHEMERAL` volumes. The
+[December 15 readback](https://github.com/Stuhlmuller/homelab/issues/2467)
+found less than 3 MiB outside the reported partitions on each system disk.
+The image cache was disabled with copy skipped, zero roots and no
+`IMAGECACHE` volume. Leave the disks intact. Use existing independently
+bootable media for the recovery rehearsal.
+
+Repeat the read-only sizing check from an authenticated operator host.
+Set `node` to the direct LAN address of one node at a time.
+
+```sh
+talosctl -e "$node" -n "$node" get imagecacheconfig
+talosctl -e "$node" -n "$node" get volumestatus
+talosctl -e "$node" -n "$node" get disks
+talosctl -e "$node" -n "$node" get discoveredvolumes
+```
+
+Match the parent of `EPHEMERAL` to the disk. Use `-o json` for byte counts.
+Subtract the sizes of its immediate partitions from the disk size, counting
+each partition once. This upper bound includes partition metadata and gaps.
+Space inside an existing filesystem cannot host another partition. Stop if
+the parent or partition mapping is ambiguous.
 
 1. Inventory the exact digests and requested references for the installer,
    kubelet, sandbox, control plane, CNI, DNS, secret management, storage,
    ingress, and all Harbor startup containers and hooks. Include the retained
    recovery Core image, matching configuration and storage recovery material.
+   Compare the active workload requests with both `talosctl images list` and
+   `talosctl images list --namespace system`. The defaults from this Talos
+   release list Kubernetes `v1.34.1` while the running cluster uses
+   `v1.34.11`. Check the running versions before building any media. Confirm
+   the exact installation image separately from the running image stores.
 2. Verify the Talos cache media and every required manifest, platform, config,
    layer, and reference before use. Qualify a compatible existing ISO or USB
    image-cache source without requiring a node disk change. Talos 1.11.3

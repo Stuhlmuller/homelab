@@ -312,13 +312,14 @@ The host-only patch resolves `harbor.stinkyboi.com` there on Talos while retaini
 hostname-valid TLS. Cold bootstrap needs an independent image source before
 Kubernetes Service routing and Harbor are ready.
 
-On December 14, 2026 at 19:20 UTC, all four Talos `v1.11.3` nodes reported
-`imagecacheconfig` disabled, copy skipped, and zero roots. All four already
-had provisioned `EPHEMERAL` volumes and none had an `IMAGECACHE` volume.
+The December 15, 2026 readback found less than 3 MiB outside the existing
+partitions on each Talos system disk. All four nodes reported a disabled cache,
+zero roots and no `IMAGECACHE` volume. Keep the existing disks intact.
 [Independent boot qualification](../../docs/harbor-image-mirroring.md#independent-talos-boot-qualification)
-uses verified media and an isolated cold exercise with no node repartitioning
-or assumption about free space. Strict mirror activation still requires the
-bootstrap guard and protected full-catalog publication receipt.
+requires verified media and an isolated cold start. Build the inventory from
+the installed Kubernetes release and the actual workload references. Talos
+defaults can lag the running release. Strict mirrors still require the
+bootstrap guard and the protected full-catalog publication receipt.
 
 On October 27, `ztunnel` on the Traefik node was in `ImagePullBackOff`:
 its Harbor image depended on the registry listener served through that same
