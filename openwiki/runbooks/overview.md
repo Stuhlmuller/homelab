@@ -50,6 +50,9 @@ what to read, what facts matter, and what must be updated with future changes.
 - [Octelium capability research](../operations/octelium-capability-research-2026-09-05.md)
   records the security and agent execution expansion.
 
+- [Kagent PostgreSQL storage](kagent-postgres-storage.md) records inactive retained
+  QNAP claims and isolated recovery gates.
+
 ## Supporting Maps
 
 - [Cluster Topology](../architecture/cluster-topology.md)
