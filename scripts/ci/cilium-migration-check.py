@@ -442,6 +442,19 @@ def qualify_no_reboot_delegate(kubectl, flannel_ip, worker_ip):
         if migrated not in ipaddress.ip_network("10.245.0.0/16"):
             raise AssertionError("Hot delegate transition did not allocate from Cilium")
         wait_trial_endpoint(kubectl, "hot-migrated")
+        # Exercise the real default route on a fresh sandbox. HTTP alone can
+        # succeed when a smaller stale tunnel has silently capped UDP payloads.
+        run(*kubectl, "exec", "hot-migrated", "--", "/usr/bin/python3", "-c", """
+import socket
+import sys
+
+with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+    sock.setsockopt(socket.IPPROTO_IP, 10, 2)  # Linux IP_MTU_DISCOVER, IP_PMTUDISC_DO
+    sock.connect((sys.argv[1], 19089))
+    mtu = sock.getsockopt(socket.IPPROTO_IP, 14)  # Linux IP_MTU
+    if mtu != 1450 or sock.send(bytes(1350)) != 1350:
+        raise RuntimeError(f"Unexpected Cilium IPv4 route MTU {mtu}")
+""", str(flannel_ip))
         for source, destination in (("worker", migrated), ("hot-migrated", worker_ip),
                                     ("legacy", migrated), ("hot-migrated", flannel_ip)):
             probe(kubectl, source, destination, 8080)
@@ -506,20 +519,11 @@ def qualify(kubectl, chart, flannel):
     run(*kubectl, "label", "nodes", CONTROL, WORKER, COEXISTENCE_SELECTOR + "=enabled")
     install_cilium(kubectl, chart)
     run(*kubectl, "wait", "--for=condition=Established", "crd/ciliumnodeconfigs.cilium.io", "--timeout=30s")
-    apply(kubectl, {
-        "apiVersion": "cilium.io/v2",
-        "kind": "CiliumNodeConfig",
-        "metadata": {"name": "migration-worker", "namespace": "kube-system"},
-        "spec": {
-            "nodeSelector": {"matchLabels": {SELECTOR: "true"}},
-            "defaults": {
-                "write-cni-conf-when-ready": "/host/etc/cni/net.d/05-cilium.conflist",
-                "custom-cni-conf": "false",
-                "cni-chaining-mode": "none",
-                "cni-exclusive": "false",
-            },
-        },
-    })
+    migration = ROOT / "clusters/homelab/platform/cilium/node-migration.yaml"
+    config = json.loads(run("yq", "-o=json", ".", str(migration)))
+    if config["spec"]["nodeSelector"] != {"matchLabels": {SELECTOR: "true"}}:
+        raise AssertionError("Unexpected primary network node selector")
+    apply(kubectl, config)
     qualify_no_reboot_delegate(kubectl, flannel_ip, worker_ip)
     run(*kubectl, "delete", "pod/worker", "--wait=true", "--timeout=90s")
     run(*kubectl, "label", "node", WORKER, SELECTOR + "=true")

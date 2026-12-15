@@ -760,6 +760,12 @@ This does not prove capacity, PDB admission during actual eviction, traffic,
 backup integrity or independent LAN recovery. Accept those separately. The
 existing protected evacuation restrictions and target remain unchanged.
 
+The trial applies the reviewed [NodeConfig](../../clusters/homelab/platform/cilium/node-migration.yaml)
+and checks a fresh Pod's IPv4 route MTU and unfragmented UDP send.
+Confirm the [physical MTU](../../clusters/homelab/platform/cilium/README.md#verify-the-physical-mtu)
+and actual application traffic separately. A successful local send alone
+cannot prove delivery to a remote peer.
+
 For an [in-place CNI handoff](../../clusters/homelab/platform/cilium/README.md#in-place-handoff),
 add `--allow-downtime` to the local first-worker `--check`. This read-only
 mode reports application impact without requiring surviving endpoints or
