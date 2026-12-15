@@ -88,6 +88,42 @@ def probe(kubectl, source, address, port):
         f"http://{address}:{port}/", timeout=30)
 
 
+def steady_image(image, daemonset):
+    repository = {"cilium": "cilium", "cilium-envoy": "cilium-envoy"}[daemonset]
+    path = f"harbor.stinkyboi.com/mirror/quay.io/cilium/{repository}"
+    return re.fullmatch(re.escape(path) + r":[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}@sha256:[0-9a-f]{64}", image) is not None
+
+
+def verify_steady_render(chart):
+    """Check the real Talos overlay before applying any Kind-only overrides."""
+    base = ROOT / "clusters/homelab/platform/cilium"
+    rendered = run("helm", "template", "cilium", str(chart), "-n", "kube-system",
+                   "--kube-version", "1.34.0", "-f", str(base / "values-migration.yaml"),
+                   "-f", str(base / "values-homelab.yaml"), "-f", str(base / "values-steady.yaml"))
+    docs = json.loads(run("yq", "ea", "-o=json", "-I=0", "[.]", "-", input=rendered))
+    configs = [doc["data"] for doc in docs if doc["kind"] == "ConfigMap"
+               and doc["metadata"]["name"] == "cilium-config"]
+    expected = {
+        "custom-cni-conf": "false", "cni-exclusive": "false",
+        "write-cni-conf-when-ready": "/host/etc/cni/net.d/05-cilium.conflist",
+        "mtu": "1500", "enable-policy": "never", "kube-proxy-replacement": "false",
+        "tunnel-protocol": "vxlan", "tunnel-port": "8473", "cluster-pool-ipv4-cidr": "10.245.0.0/16",
+    }
+    if len(configs) != 1 or not expected.items() <= configs[0].items():
+        raise ValueError("Steady Cilium render changed Multus delegation, MTU, routing or policy mode")
+    agents = [doc for doc in docs if doc["kind"] == "DaemonSet"]
+    if sorted(doc["metadata"]["name"] for doc in agents) != ["cilium", "cilium-envoy"]:
+        raise ValueError("Expected exactly the Cilium and Envoy DaemonSets")
+    for agent in agents:
+        spec = agent["spec"]
+        pod = spec["template"]["spec"]
+        if spec["updateStrategy"] != {"type": "OnDelete"} or pod["nodeSelector"] != {"kubernetes.io/os": "linux"}:
+            raise ValueError("Steady Cilium and Envoy must use explicit restarts on all Linux nodes")
+        for container in pod.get("initContainers", []) + pod["containers"]:
+            if not steady_image(container["image"], agent["metadata"]["name"]):
+                raise ValueError("Steady Cilium images must use Harbor")
+
+
 def install_cilium(kubectl, chart, *settings, pilot=False, homelab=False):
     # Kind needs the mounting init containers that Talos supplies at boot.
     shared = [] if not homelab else [
@@ -1293,6 +1329,7 @@ def run_trial(trial):
         if trial != "egress":
             download(FLANNEL, flannel, "2242ee218f3c3e724e4efe5f31826a3e38cfdabf334de41aee2b12b48fd4818d")
         download(CHART, chart, "0c7592eb75179ecf46dd3ec22145916f0164c4401214ea15afb5b230b1d11a21")
+        verify_steady_render(chart)
         config.write_text(json.dumps({
             "kind": "Cluster",
             "apiVersion": "kind.x-k8s.io/v1alpha4",

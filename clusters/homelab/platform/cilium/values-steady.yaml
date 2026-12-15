@@ -1,0 +1,50 @@
+# Stable primary CNI values after all nodes have completed Cilium handoff.
+# OnDelete makes the node-by-node restart procedure explicit.
+# Keep kube-proxy, Flannel and policy mode unchanged for separate stages.
+kubeProxyReplacement: false
+policyEnforcementMode: never
+MTU: 1500
+rollOutCiliumPods: false
+updateStrategy:
+  type: OnDelete
+  rollingUpdate: null
+
+cni:
+  chainingMode: none
+  customConf: false
+  exclusive: false
+  uninstall: false
+
+operator:
+  replicas: 2
+  setNodeTaints: false
+  removeNodeTaints: false
+  setNodeNetworkStatus: false
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 384Mi
+
+envoy:
+  enabled: true
+  nodeSelector: {}
+  rollOutPods: false
+  updateStrategy:
+    type: OnDelete
+    rollingUpdate: null
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+
+hubble:
+  enabled: false
+tls:
+  readSecretsOnlyFromSecretsNamespace: true
+  secretSync:
+    enabled: false

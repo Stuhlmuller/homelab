@@ -1,7 +1,7 @@
 ---
 name: Cilium migration trial
 
-# description: Test Cilium coexistence and qualify routes on a reviewed main merge.
+# description: Test Cilium transitions and qualify routes on reviewed main merges.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, edited]
@@ -168,7 +168,7 @@ jobs:
           set -euo pipefail
           umask 077
           talosctl version --client >/dev/null
-          sha256sum --check --status <<<'2953b26e5e3fde0674d05ea28319e70b94e05f6302064af7efbc9904e5e2de01  scripts/ci/platform-maintenance-stage.sh'
+          sha256sum --check --status <<<'1d8f2a518ae84f0f09b42291d54f2240242692dd6dfe8b1eb919474b046a9340  scripts/ci/platform-maintenance-stage.sh'
           bash scripts/ci/platform-maintenance-stage.sh
           EOF
           then

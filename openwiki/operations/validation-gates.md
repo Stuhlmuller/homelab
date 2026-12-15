@@ -746,6 +746,16 @@ sources. Generation and rendering do not apply either unit. Verify the
 private receipt and reader cleanup. Keep overlay sync on hold pending the
 remaining network checks.
 
+The [steady CNI preflight](../../scripts/cilium-route-preflight.py) checks the
+manual chart transition after all four nodes have switched. Confirm the
+previous coexistence sync, all four current CiliumNode owners and separate
+allocations, and the inspected network controllers. Require the exact kernel
+host and allocation routes on `cilium_host` plus the local loopback route in
+table 252. An unexpected route inside an assigned prefix fails the check.
+Keep the [protected receipt](../../docs/repo-rules.md#cilium-route-preflight)
+and verify reader cleanup before manual sync. Restart agents one at a time
+and verify each host and workload path before moving on.
+
 The operator-local [first-worker check](../../scripts/cilium-evacuate-worker.py)
 uses `--check --expected-sha <current-main-sha>` to inspect `zimaboard-0` after
 the reviewed manual coexistence sync. It requires no NodeConfig or migration

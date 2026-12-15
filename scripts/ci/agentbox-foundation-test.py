@@ -390,7 +390,7 @@ class CiliumCoexistenceRegistration(unittest.TestCase):
         self.assertEqual(chart["chart"], "cilium")
         self.assertEqual(chart["helm"]["valueFiles"], [
             f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
-            for name in ("migration", "homelab", "coexistence")])
+            for name in ("migration", "homelab", "steady")])
         self.assertEqual(values, {"repoURL": "https://github.com/Stuhlmuller/homelab.git",
                                   "targetRevision": "main", "ref": "values"})
         policy = self.app["spec"]["syncPolicy"]
@@ -420,6 +420,28 @@ class CiliumCoexistenceRegistration(unittest.TestCase):
                                   (operator["resources"], "128Mi"),
                                   (self.values["envoy"]["resources"], "128Mi")):
             self.assertEqual(resources, {"requests": {"cpu": "100m", "memory": memory}})
+
+    def test_steady_values_pin_mtu_and_prevent_unapproved_agent_rollouts(self):
+        steady = documents((ROOT / "clusters/homelab/platform/cilium/values-steady.yaml").read_text())[0]
+        self.assertEqual(steady["MTU"], 1500)
+        self.assertIs(steady["kubeProxyReplacement"], False)
+        self.assertEqual(steady["cni"], {
+            "chainingMode": "none", "customConf": False, "exclusive": False, "uninstall": False})
+        self.assertEqual(steady["updateStrategy"], {"type": "OnDelete", "rollingUpdate": None})
+        self.assertIs(steady["rollOutCiliumPods"], False)
+        self.assertEqual(steady["envoy"]["updateStrategy"], {"type": "OnDelete", "rollingUpdate": None})
+        self.assertIs(steady["envoy"]["rollOutPods"], False)
+        self.assertEqual(steady["policyEnforcementMode"], "never")
+
+    def test_steady_images_match_the_daemonset_and_entire_harbor_reference(self):
+        valid = runpy.run_path(str(ROOT / "scripts/ci/cilium-migration-check.py"))["steady_image"]
+        for name in ("cilium", "cilium-envoy"):
+            ref = f"harbor.stinkyboi.com/mirror/quay.io/cilium/{name}:example@sha256:" + "a" * 64
+            self.assertTrue(valid(ref, name))
+            for other in ("example.org/" + ref, ref.replace(".com/", ".com.example/"), ref[:-1],
+                          ref.split("@")[0], ref + "/extra", ref.replace("/mirror/", "/other/")):
+                self.assertFalse(valid(other, name))
+            self.assertFalse(valid(ref, "cilium-envoy" if name == "cilium" else "cilium"))
 
     def test_pilot_trial_does_not_inherit_coexistence_values(self):
         trial = runpy.run_path(str(ROOT / "scripts/ci/cilium-migration-check.py"))
