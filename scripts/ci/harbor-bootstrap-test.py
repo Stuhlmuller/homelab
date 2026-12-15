@@ -544,6 +544,46 @@ class BootstrapTest(unittest.TestCase):
                          [("PATCH", f"/robots/{identifier}") for identifier in range(1, 11)]
                          + [("PUT", "/system/scanAll/schedule")])
 
+    def test_only_robot_refresh_patch_uses_thirty_second_transport_timeout(self):
+        class Client:
+            def __init__(self):
+                self.calls = []
+
+            def request(self, method, path, body=None, **kwargs):
+                self.calls.append((method, path, copy.deepcopy(body), kwargs))
+                return ({}, {}) if method == "GET" else (None, {})
+
+        client = Client()
+        desired = {"name": "robot$homelab+pull"}
+        with patch.object(bootstrap, "desired_robot", return_value=desired), \
+                patch.object(bootstrap, "validate_robot", return_value=42), \
+                patch.object(bootstrap, "robot_matches", return_value=True):
+            bootstrap.reconcile_robot(client, "homelab", "pull", {}, PASSWORDS[("homelab", "pull")])
+        self.assertEqual(client.calls, [
+            ("GET", "/robots/42", None, {}),
+            ("PATCH", "/robots/42", {"secret": PASSWORDS[("homelab", "pull")]},
+             {"transport_timeout": 30}),
+            ("GET", "/robots/42", None, {}),
+        ])
+
+    def test_robot_refresh_timeout_is_single_attempt_and_redacts_transport_details(self):
+        client = bootstrap.Client(ADMIN, "https://harbor.example")
+        diagnostics = io.StringIO()
+        with patch.object(client.opener, "open",
+                          side_effect=bootstrap.urllib.error.URLError(ADMIN)) as opened, \
+                patch.object(bootstrap.time, "monotonic_ns", side_effect=(10_000_000, 15_000_000)), \
+                contextlib.redirect_stderr(diagnostics):
+            with self.assertRaisesRegex(bootstrap.BootstrapError, "^Harbor API connection failed$"):
+                client.request("PATCH", "/robots/42", {"secret": ADMIN}, transport_timeout=30)
+        self.assertEqual(opened.call_count, 1)
+        request = opened.call_args.args[0]
+        self.assertEqual(request.method, "PATCH")
+        self.assertEqual(request.full_url, "https://harbor.example/api/v2.0/robots/42")
+        self.assertEqual(opened.call_args.kwargs, {"timeout": 30})
+        self.assertEqual(diagnostics.getvalue(),
+                         "Harbor API transport diagnostic: family=robots phase=open elapsed_ms=5\n")
+        self.assert_no_credentials(diagnostics.getvalue())
+
     def test_agentbox_repairs_privacy_and_reader_permissions_without_changing_other_projects(self):
         self.reconcile()
         other_projects = {name: copy.deepcopy(project) for name, project in self.api.projects.items()

@@ -36,6 +36,12 @@ The daily run revisits retained scannable images. Project auto-scan covers
 fresh cached artifacts and the historical backfill continues to fill missing
 reports and SBOMs for the private `homelab` project.
 
+Robot credential refresh uses one PATCH request with a 30-second transport
+timeout. Other bootstrap API calls, including readiness checks, keep their
+10-second timeout. After a successful refresh, bootstrap reads back the
+robot to verify its permissions. A timeout fails the attempt without replaying
+the request.
+
 The existing critical-CVE exporter includes all three proxy projects. The
 Security Overview dashboard also shows scannable platform images without a
 successful report. A stale or failed scrape is visible separately from an
