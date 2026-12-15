@@ -4,9 +4,39 @@ image:
   repository: quay.io/jetstack/cert-manager-controller
   digest: sha256:6c13d61e0348a5bc3477f8ea9a928624300b30d19b1c72a7d2b90372fc713db4
 webhook:
-  replicaCount: 1
+  replicaCount: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+  resources:
+    requests:
+      cpu: 25m
+      memory: 48Mi
+  # Prefer larger nodes without excluding a healthy fallback host.
+  affinity:
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - topologyKey: kubernetes.io/hostname
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/component: webhook
+              app.kubernetes.io/instance: cert-manager
+              app.kubernetes.io/name: webhook
+    nodeAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          preference:
+            matchExpressions:
+              - key: homelab.stuhlmuller.dev/batch-memory
+                operator: In
+                values: [6gi-plus]
   image:
-    repository: quay.io/jetstack/cert-manager-webhook
+    repository: harbor.stinkyboi.com/mirror/quay.io/jetstack/cert-manager-webhook
     digest: sha256:a61e817632cebed3bb59a189327e786fa3fdd7597167d994a1848d98fd55848f
 cainjector:
   replicaCount: 1

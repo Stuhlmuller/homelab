@@ -641,9 +641,14 @@ another eligible node. Verify the tailnet DNS path after rescheduling.
 ## Harbor Startup Dependencies
 
 [CoreDNS](../../clusters/homelab/platform/dns/coredns-deployment.yaml)
-and the cert-manager CA injector use Harbor mirror references. Mirror
+and the cert-manager CA injector and webhook use Harbor mirror references. Mirror
 content must be available before a node loses its local cache. DNS needs
-a separate manual recovery path if Harbor cannot start. CoreDNS prefers
+a separate manual recovery path if Harbor cannot start. The webhook also needs
+its same-digest upstream reference during manual Harbor-unavailable recovery;
+mirror rollback alone does not rewrite a literal Harbor image. Run both webhook replicas
+on distinct hosts with a disruption budget. Verify each handoff using the
+[webhook rollout and recovery](../../docs/rollback-argocd-apps.md#webhook-placement).
+CoreDNS prefers
 the larger nodes and requires distinct hosts across revisions. Check a third
 eligible host before rollout, allow one surge Pod and require 30 seconds
 of readiness. Confirm both DNS replicas serve on larger nodes before
