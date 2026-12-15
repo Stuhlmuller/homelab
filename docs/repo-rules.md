@@ -63,6 +63,22 @@ kubelet. Keep this operation outside CI. Expose only the empty leaf to the
 test Pod, never its parent. Leave the live claim unchanged until the target
 passes the remount checks and the offline backup passes isolated replay.
 
+### Argo CD Dex recovery
+
+During initial bootstrap or disaster recovery, use authenticated direct
+Kubernetes access. If Harbor is unavailable, restore it first when possible.
+If Dex must start before Harbor, use an operator-local Helm values override
+for only `dex.image.repository` and `dex.initImage.repository` with the chart
+defaults `ghcr.io/dexidp/dex` and `quay.io/argoproj/argocd`. Verify the resolved
+digests against the catalog and keep the current chart, tags and identity
+settings. Preview the release diff and stop on unrelated changes. Never add
+the fallback to a workflow or leave a node registry fallback enabled.
+
+Once Harbor recovers, check both mirrored pulls on each eligible node.
+Remove the local override and reconcile the reviewed bootstrap release.
+Check the Dex rollout, both image IDs, issuer discovery and sign-in. Retain
+working operator access until these checks pass.
+
 ### QNAP provisioner bootstrap and disaster recovery
 
 The [child Application](../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)

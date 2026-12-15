@@ -70,14 +70,20 @@ with tempfile.TemporaryDirectory() as directory:
     stack.parent.mkdir(parents=True)
     bootstrap = check.ROOT / "IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl"
     bootstrap.parent.mkdir(parents=True)
-    bootstrap.write_text('repository = "https://bootstrap.example.invalid"\n'
-                         'chart = "argo-cd"\nchart_version = "1.0.0"\n')
+    bootstrap.write_text('inputs = {\nrepository = "https://bootstrap.example.invalid"\n'
+                         'chart = "argo-cd"\nchart_version = "1.0.0"\n'
+                         'values = [{ image = { repository = "mirror.example.invalid/dex" } }]\n}\n')
     source = '{ repoURL = "https://charts.example.invalid", chart = "example", targetRevision = "2.0.0" }'
     stack.write_text('locals { defaults = { project = "homelab" } }\n'
                      'unit "app" { values = { defaults = local.defaults, spec = { sources = [' + source + '] } } }')
     expected = {"source": "IaC/homelab/us-west-2/apps/example/stack.hcl", "repoURL": "https://charts.example.invalid",
                 "chart": "example", "targetRevision": "2.0.0"}
     assert expected in check.chart_sources()
+    bootstrap_chart = {"source": check.ARGOCD_BOOTSTRAP, "repoURL": "https://bootstrap.example.invalid",
+                       "chart": "argo-cd", "targetRevision": "1.0.0"}
+    assert bootstrap_chart in check.chart_sources()
+    bootstrap.write_text(bootstrap.read_text().replace('"1.0.0"', '"1.1.0"'))
+    assert {**bootstrap_chart, "targetRevision": "1.1.0"} in check.chart_sources()
     stack.write_text(stack.read_text().replace('"2.0.0"', '"2.1.0"'))
     assert expected not in check.chart_sources()
     assert {**expected, "targetRevision": "2.1.0"} in check.chart_sources()
@@ -114,8 +120,9 @@ with tempfile.TemporaryDirectory() as directory:
     stack.write_text('unit "app" { values = read_terragrunt_config("app/stack.hcl").inputs }')
     bootstrap = check.ROOT / "IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl"
     bootstrap.parent.mkdir(parents=True)
-    bootstrap.write_text('repository = "https://bootstrap.example.invalid"\n'
-                         'chart = "argo-cd"\nchart_version = "1.0.0"\n')
+    bootstrap.write_text('inputs = {\nrepository = "https://bootstrap.example.invalid"\n'
+                         'chart = "argo-cd"\nchart_version = "1.0.0"\n'
+                         'values = [{ image = { repository = "mirror.example.invalid/dex" } }]\n}\n')
     source = '{ repoURL = "https://charts.example.invalid", chart = "example", targetRevision = "2.0.0" }'
     for app in ("beta", "alpha"):
         path = check.ROOT / f"IaC/homelab/us-west-2/apps/{app}/stack.hcl"

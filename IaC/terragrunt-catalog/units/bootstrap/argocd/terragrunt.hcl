@@ -167,6 +167,12 @@ inputs = {
 
       dex = {
         enabled = true
+        image = {
+          repository = "harbor.stinkyboi.com/mirror/ghcr.io/dexidp/dex"
+        }
+        initImage = {
+          repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
+        }
       }
 
       controller = {
