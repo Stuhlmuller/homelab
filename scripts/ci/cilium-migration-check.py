@@ -88,6 +88,12 @@ def probe(kubectl, source, address, port):
         f"http://{address}:{port}/", timeout=30)
 
 
+def steady_image(image, daemonset):
+    repository = {"cilium": "cilium", "cilium-envoy": "cilium-envoy"}[daemonset]
+    path = f"harbor.stinkyboi.com/mirror/quay.io/cilium/{repository}"
+    return re.fullmatch(re.escape(path) + r":[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}@sha256:[0-9a-f]{64}", image) is not None
+
+
 def verify_steady_render(chart):
     """Check the real Talos overlay before applying any Kind-only overrides."""
     base = ROOT / "clusters/homelab/platform/cilium"
@@ -114,7 +120,7 @@ def verify_steady_render(chart):
         if spec["updateStrategy"] != {"type": "OnDelete"} or pod["nodeSelector"] != {"kubernetes.io/os": "linux"}:
             raise ValueError("Steady Cilium and Envoy must use explicit restarts on all Linux nodes")
         for container in pod.get("initContainers", []) + pod["containers"]:
-            if not container["image"].startswith("harbor.stinkyboi.com/"):
+            if not steady_image(container["image"], agent["metadata"]["name"]):
                 raise ValueError("Steady Cilium images must use Harbor")
 
 

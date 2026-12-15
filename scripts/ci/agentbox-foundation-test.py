@@ -433,6 +433,16 @@ class CiliumCoexistenceRegistration(unittest.TestCase):
         self.assertIs(steady["envoy"]["rollOutPods"], False)
         self.assertEqual(steady["policyEnforcementMode"], "never")
 
+    def test_steady_images_match_the_daemonset_and_entire_harbor_reference(self):
+        valid = runpy.run_path(str(ROOT / "scripts/ci/cilium-migration-check.py"))["steady_image"]
+        for name in ("cilium", "cilium-envoy"):
+            ref = f"harbor.stinkyboi.com/mirror/quay.io/cilium/{name}:example@sha256:" + "a" * 64
+            self.assertTrue(valid(ref, name))
+            for other in ("example.org/" + ref, ref.replace(".com/", ".com.example/"), ref[:-1],
+                          ref.split("@")[0], ref + "/extra", ref.replace("/mirror/", "/other/")):
+                self.assertFalse(valid(other, name))
+            self.assertFalse(valid(ref, "cilium-envoy" if name == "cilium" else "cilium"))
+
     def test_pilot_trial_does_not_inherit_coexistence_values(self):
         trial = runpy.run_path(str(ROOT / "scripts/ci/cilium-migration-check.py"))
         install = trial["install_cilium"]
