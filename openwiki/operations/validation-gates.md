@@ -687,7 +687,8 @@ Credential-bearing command failures require private output handling.
 The [Tailscale proxy image checks](../../docs/networking-tailnet-ingress.md#tailscale-proxy-image-migration)
 cover both container images, the shared digest, cache use and scoped pull
 reader. The [n8n callback](../../docs/networking-tailnet-ingress.md#n8n-webhook-callback)
-selects the class independently of the signer and GitHub hooks. Verify
+and Bulldozer callback select the class independently. Keep Policy Bot and
+the signer on their existing settings during the Bulldozer rollout. Verify
 device identity, image digest, private-route denial and the Cilium endpoint
 after adoption. Keep webhook registration unchanged.
 
