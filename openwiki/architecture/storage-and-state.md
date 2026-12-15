@@ -1156,6 +1156,15 @@ the message filename alone does not close that output channel. Synthetic Talos
 activation proof must verify the inaccessible parent and an empty terminated
 message under the exact published image. See the [kubelet mount implementation](https://github.com/kubernetes/kubernetes/blob/v1.34.1/pkg/kubelet/kuberuntime/kuberuntime_container.go#L454-L483).
 
+### Prometheus target on acer
+
+The [staged static volume](../../clusters/homelab/apps/prometheus/local-tsdb-storage.yaml)
+reserves a retained, prebound 50 GiB claim on `acer` for the TSDB because
+Prometheus excludes NFS. It has no consumer at this stage. Before changing
+the live claim template, follow the [local storage checks](../../docs/storage-nfs.md#prometheus-local-storage-exception)
+for node health, directory preparation, offline backup, isolated replay and
+rollback. Keep the original claim and Alertmanager storage unchanged.
+
 ### Monitoring storage recovery gap
 
 Prometheus and Alertmanager remain on NFS without a completed restore proof.
