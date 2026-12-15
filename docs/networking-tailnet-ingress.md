@@ -397,6 +397,12 @@ than HMAC; see [Policy Bot's pinned behavior](https://github.com/Stuhlmuller/hom
 
 ## n8n Webhook Callback
 
+The `n8n-webhook` Ingress selects the [Harbor proxy class](#tailscale-proxy-image-migration).
+Confirm the device identity and hostname survive proxy replacement. Check
+root and editor denial and use a read-only routing check for the webhook
+listener. Changing proxy image delivery requires no n8n restart or webhook
+registration.
+
 The public Funnel route permits `/webhook`, `/webhook-test`, `/webhook-waiting`,
 and their slash-separated descendants on `n8n-webhook.tail67beb.ts.net`,
 except the temporarily contained Emergency Bot path

@@ -58,7 +58,7 @@ ROUTERS = HTTP["routers"]
 
 
 class RouteTests(unittest.TestCase):
-    def test_only_signer_funnel_selects_the_dedicated_proxy_class(self):
+    def test_funnel_proxy_classes_are_explicit_per_parent(self):
         manifest = ROOT / "clusters/homelab/apps/traefik/funnel.yaml"
         ingresses = json.loads(subprocess.check_output(
             ["yq", "ea", "-o=json", "[.]", str(manifest)], text=True))
@@ -71,7 +71,10 @@ class RouteTests(unittest.TestCase):
                 self.assertEqual(metadata["namespace"], "traefik")
                 self.assertNotIn(metadata["name"], selected)
                 selected[metadata["name"]] = proxy
-        self.assertEqual(selected, {"codex-signer": "codex-signer"})
+        self.assertEqual(selected, {
+            "codex-signer": "codex-signer",
+            "n8n-webhook": "harbor-proxy",
+        })
 
     def test_signer_proxy_class_uses_shared_digest_and_rejects_invalid_pins(self):
         chart = ROOT / "clusters/homelab/apps/tailscale/proxyclasses"

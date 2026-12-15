@@ -686,8 +686,10 @@ Credential-bearing command failures require private output handling.
 
 The [Tailscale proxy image checks](../../docs/networking-tailnet-ingress.md#tailscale-proxy-image-migration)
 cover both container images, the shared digest, cache use and scoped pull
-reader. Registering the class leaves existing parents and routes unchanged.
-Verify each parent separately when adopting it.
+reader. The [n8n callback](../../docs/networking-tailnet-ingress.md#n8n-webhook-callback)
+selects the class independently of the signer and GitHub hooks. Verify
+device identity, image digest, private-route denial and the Cilium endpoint
+after adoption. Keep webhook registration unchanged.
 
 The earlier Phase 2a cutover retired the public DNS restoration workflow and
 helper, changed internal CoreDNS routing, and introduced n8n's Funnel URL.
