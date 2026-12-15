@@ -178,6 +178,13 @@ continued ExternalSecret reconciliation. Stop on degradation; revert the
 placement and image source through a protected PR, retaining the same digest
 and all existing Secrets and CRDs.
 
+The main [ESO reconciler](../../clusters/homelab/apps/external-secrets/values.yaml)
+declares its current one-replica rolling behavior explicitly. Server-side
+apply rejected a direct change to `Recreate` because the API retained the
+default rolling fields. First verify Argo owns both rolling fields and the
+Pod UID stays unchanged. Require a successful server dry run removing those
+fields before changing the strategy or replacing the reconciler.
+
 SSM SecureStrings now use AWS-managed `alias/aws/ssm` in `us-west-2`, selected
 by `runtime_kms_key_id` in `IaC/root.hcl`. The OpenTofu client-side state key
 remains `alias/homelab-opentofu` in `us-east-1`. See
