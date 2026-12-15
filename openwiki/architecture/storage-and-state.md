@@ -452,7 +452,7 @@ write durability for the `/homelab` export.
 
 The rehearsal's [Talos seccomp profile](../../docs/storage-nfs.md#media-postgresql-restore-isolation)
 allows Unix sockets and blocks IP socket creation. Its delivery is scoped to
-`zimaboard-0` and `zimaboard-1`, with unchanged profile content and explicit
+`acer`, `zimaboard-0` and `zimaboard-1`, with unchanged profile content and explicit
 Talos 1.11.3, containerd 2.1.4, Linux `6.12.52-talos` and `amd64` gates.
 Worker 0 eligibility enables a separate isolated cross-worker WAL rehearsal;
 it does not install the profile or qualify recovery. Verify materialized
@@ -464,6 +464,17 @@ counterpart. Every mutation requires equivalent active/persistent readback,
 with the existing boot/config race checks retained. The helper's global rollback guard still refuses
 profile removal while any Pod or media Job/CronJob template references it,
 including worker 1's scheduled verifier.
+
+Acer eligibility stages that same profile for a future same-host, read-only
+Grafana backup boundary; it creates no recovery Pod or database capture.
+[Control-plane delivery gates](../../docs/storage-nfs.md#acer-recovery-containment-preparation)
+require a fresh verified off-node etcd snapshot, authenticated direct LAN
+recovery access, healthy API/etcd/monitoring and spare capacity. Use only the
+existing no-reboot helper, retain boot/config/readback checks and prove the
+socket boundary on Acer before any later workload use. The builder profile
+still excludes Acer. Profile delivery does not qualify SQLite-on-NFS, replace
+an isolated restore or authorize stopping Grafana. Rollback retains all data
+and backups, clears references first and verifies health without rebooting.
 
 Harbor's staged PostgreSQL move must preserve the database and registry blobs
 through the same write fence. Qualify Registry and Jobservice restart images on
