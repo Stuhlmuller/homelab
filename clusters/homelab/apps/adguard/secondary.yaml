@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: adguard-dns-secondary
+  namespace: automation
+  labels:
+    tailscale.com/proxy-class: adguard-dns
+  annotations:
+    tailscale.com/hostname: homelab-adguard-secondary
+    tailscale.com/tags: tag:homelab-ingress
+spec:
+  type: LoadBalancer
+  allocateLoadBalancerNodePorts: false
+  loadBalancerClass: tailscale
+  selector:
+    app.kubernetes.io/name: adguard
+  ports:
+    - {name: dns-udp, port: 53, targetPort: dns-udp, protocol: UDP}
+    - {name: dns-tcp, port: 53, targetPort: dns-tcp, protocol: TCP}

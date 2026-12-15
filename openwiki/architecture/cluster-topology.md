@@ -703,6 +703,9 @@ for the remaining bootstrap image and rollout checks.
 
 ## Maintenance Notes
 
+- The [second AdGuard endpoint](../../clusters/homelab/apps/adguard/secondary.yaml)
+  shares the original DNS backend. Follow the [proxy checks](../../docs/networking-tailnet-ingress.md#adguard-proxy-continuity)
+  before moving a proxy. A backend restart still affects both endpoints.
 - Use `--insecure` with `talosctl` only for nodes in Talos maintenance mode
   before machine config has been applied.
 - After machine config is applied, use authenticated Talos access through
