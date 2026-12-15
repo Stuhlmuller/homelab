@@ -33,6 +33,17 @@ spec:
 apiVersion: v1
 kind: ServiceAccount
 metadata:
+  name: harbor-nginx
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+automountServiceAccountToken: false
+imagePullSecrets:
+  - name: harbor-proxy-dockerhub-pull
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
   name: harbor-portal
   namespace: harbor
   annotations:

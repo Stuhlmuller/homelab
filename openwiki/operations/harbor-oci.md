@@ -377,6 +377,13 @@ and a fresh Prometheus scrape. If startup fails, stop further changes and
 restore the previously verified image from the node cache through a reviewed
 revert. Keep direct upstream fallback disabled.
 
+The Harbor nginx Deployment uses the Docker Hub proxy and its own
+`harbor-nginx` ServiceAccount with API token mounting disabled. Both
+`/v2/` and `/service/token` pass through nginx. Keep the rolling surge
+and test a cached-only start on each eligible node before replacement.
+Follow [manual nginx recovery](../../docs/repo-rules.md#harbor-nginx-recovery)
+if the registry cannot serve its own image.
+
 Flannel does not enforce the declared NetworkPolicy. Harbor nginx's TCP/8080
 ingress now selects `istio=ingressgateway` Pods in `istio-system`, while retaining
 labeled Traefik Pods and same-namespace Harbor bootstrap Pods. Harbor component
