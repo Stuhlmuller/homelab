@@ -684,6 +684,23 @@ class NoRebootDelegateTrial(unittest.TestCase):
             current = "05-cilium.conflist"
             self.assertEqual(delegate(self.trial["WORKER"])["name"], "cilium")
 
+    def test_endpoint_publication_must_complete_before_get_and_traffic(self):
+        wait = self.trial["wait_trial_endpoint"]
+        for name in ("hot-migrated", "mesh-hot-migrated", "migrated", "mesh-migrated"):
+            with self.subTest(name=name):
+                get = mock.Mock()
+                resource = "ciliumendpoint/" + name
+                with patch.dict(wait.__globals__, {"run": get}):
+                    wait(self.kubectl, name)
+                    self.assertEqual(get.call_args_list, [
+                        mock.call(*self.kubectl, "wait", resource, "--for=create", "--timeout=60s"),
+                        mock.call(*self.kubectl, "get", resource)])
+                    get.reset_mock()
+                    get.side_effect = RuntimeError("timed out")
+                    with self.assertRaisesRegex(RuntimeError, "timed out"):
+                        wait(self.kubectl, name)
+                    self.assertEqual(get.call_count, 1)
+
     def test_wait_for_multus_regeneration_requires_a_valid_selected_delegate(self):
         wait = self.trial["wait_worker_delegate"]
         selected = {"plugins": [{"type": "cilium-cni"}]}

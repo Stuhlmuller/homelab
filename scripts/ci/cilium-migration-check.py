@@ -180,6 +180,14 @@ def ambient_endpoint(kubectl, name, node):
     return address
 
 
+def wait_trial_endpoint(kubectl, name):
+    # The agent publishes this object asynchronously after CNI ADD. Pod
+    # readiness alone does not guarantee API visibility of its endpoint.
+    resource = "ciliumendpoint/" + name
+    run(*kubectl, "wait", resource, "--for=create", "--timeout=60s")
+    run(*kubectl, "get", resource)
+
+
 def verify_ambient_worker(kubectl, stage, plain_ip, pool, *, managed=False):
     for resource in ("deploy/istiod", "ds/istio-cni-node", "ds/ztunnel"):
         run(*kubectl, "-n", "istio-system", "rollout", "status", resource, "--timeout=180s")
@@ -189,7 +197,7 @@ def verify_ambient_worker(kubectl, stage, plain_ip, pool, *, managed=False):
     if address not in ipaddress.ip_network(pool):
         raise AssertionError(f"{server} outside expected overlay: {address}")
     if managed:
-        run(*kubectl, "get", "ciliumendpoint/" + server)
+        wait_trial_endpoint(kubectl, server)
 
     def allow(client, destination=address, port=8080):
         deadline = time.monotonic() + 60
@@ -433,7 +441,7 @@ def qualify_no_reboot_delegate(kubectl, flannel_ip, worker_ip):
         migrated = endpoint(kubectl, "hot-migrated", WORKER, attachment=True)
         if migrated not in ipaddress.ip_network("10.245.0.0/16"):
             raise AssertionError("Hot delegate transition did not allocate from Cilium")
-        run(*kubectl, "get", "ciliumendpoint/hot-migrated")
+        wait_trial_endpoint(kubectl, "hot-migrated")
         for source, destination in (("worker", migrated), ("hot-migrated", worker_ip),
                                     ("legacy", migrated), ("hot-migrated", flannel_ip)):
             probe(kubectl, source, destination, 8080)
@@ -529,7 +537,7 @@ def qualify(kubectl, chart, flannel):
     cilium_ip = endpoint(kubectl, "migrated", WORKER, attachment=True)
     if flannel_ip not in ipaddress.ip_network("10.244.0.0/16") or cilium_ip not in ipaddress.ip_network("10.245.0.0/16"):
         raise AssertionError(f"Expected one pod on each overlay, found {flannel_ip} and {cilium_ip}")
-    run(*kubectl, "get", "ciliumendpoint/migrated")
+    wait_trial_endpoint(kubectl, "migrated")
     run(*kubectl, "expose", "pod/legacy", "--port=80", "--target-port=8080")
     probe(kubectl, "legacy", cilium_ip, 8080)
     probe(kubectl, "migrated", flannel_ip, 8080)
