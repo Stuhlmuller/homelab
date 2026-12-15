@@ -1079,7 +1079,16 @@ Photon's rolling package index dropped OpenSSL 3.5.9-3 while its RPMs
 remained available. [PR #2265](https://github.com/Stuhlmuller/homelab/pull/2265)
 upgraded `openssl` and `openssl-libs` to signed 3.5.10-1.ph5 packages.
 The [Core recipe](../../builds/harbor-core/Dockerfile) pins official x86-64
-RPM URLs and SHA-256 digests. BuildKit mounts the downloads read-only for the
+RPM URLs and SHA-256 digests. The repository has returned temporary 404s
+even for all eleven indexed RPMs. The build retries only the idempotent
+file downloads, up to eight retries per file with a 270-second retry
+window and a 60-second limit per attempt. A transfer already started can
+finish after the retry window. On persistent errors, verify availability
+and hashes against the official Photon index before retrying the protected
+build. Keep the last accepted Core in service. Checksum or signature
+failures still stop the build.
+
+BuildKit mounts the downloads read-only for the
 network-disabled tdnf transaction. The transaction verifies signatures
 with the Photon key shipped in the pinned Core base and fails if a
 dependency cannot be satisfied by the base or the pinned RPMs. Update the

@@ -27,6 +27,7 @@ RUN --network=none cp pkg/artifact/manager.go /src/patched-manager.go \
 FROM docker.io/goharbor/harbor-core:v2.15.4@sha256:7d2ba5304a729887cdec7cb222a82b500278423de230ae5150c386a6c332b112 AS photon-base
 
 # Photon rolling metadata can drop an exact version while its RPM is still available.
+# Indexed RPMs can briefly return HTTP 404. Retry only these idempotent file downloads.
 FROM photon-base AS photon-rpms
 USER 0
 RUN mkdir /rpms \
@@ -47,7 +48,7 @@ RUN mkdir /rpms \
     && rpm_url=https://packages.broadcom.com/photon/5.0/photon_updates_5.0_x86_64/x86_64 \
     && while read -r _ rpm; do \
         curl --disable --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
-            --retry 3 --max-time 60 --output "$rpm" "$rpm_url/$rpm" || exit 1; \
+            --retry 8 --retry-all-errors --retry-max-time 270 --max-time 60 --output "$rpm" "$rpm_url/$rpm" || exit 1; \
     done < /tmp/photon-rpms.sha256 \
     && sha256sum -c /tmp/photon-rpms.sha256
 
