@@ -80,7 +80,7 @@ class RouteTests(unittest.TestCase):
         rendered = subprocess.check_output(command, text=True)
         documents = json.loads(subprocess.check_output(
             ["yq", "ea", "-o=json", "[.]", "-"], input=rendered, text=True))
-        proxy, = documents
+        proxy, = [item for item in documents if item["metadata"]["name"] == "codex-signer"]
         self.assertEqual(proxy["kind"], "ProxyClass")
         self.assertEqual(proxy["metadata"], {"name": "codex-signer"})
         image = read_yaml(str(values))["proxyConfig"]["image"]

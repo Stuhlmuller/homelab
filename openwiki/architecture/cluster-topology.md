@@ -593,6 +593,14 @@ acceptance. It verifies that decision again before reading any Talos route
 inventory. [December 3 run](https://github.com/Stuhlmuller/homelab/actions/runs/47077371225)
 and [preceding run](https://github.com/Stuhlmuller/homelab/actions/runs/47049200002).
 
+## Resolver placement
+
+The [DNS proxy classes](../../docs/networking-tailnet-ingress.md#dns-proxy-placement)
+separate each resolver pair across larger nodes. Both the init and serving
+containers use Harbor. Installing the classes leaves current proxies and
+tailnet DNS settings unchanged. A second Service only protects its own DNS
+scope once it passes resolution checks and clients receive its address.
+
 ## Canonical Endpoints
 
 - Operators connect to `https://10.1.0.199:6443` using a private

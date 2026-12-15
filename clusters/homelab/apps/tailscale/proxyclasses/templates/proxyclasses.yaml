@@ -1,0 +1,56 @@
+# {{- $proxy := .Values.proxyConfig | default dict }}
+# {{- $image := $proxy.image | default dict }}
+# {{- $repository := required "proxyConfig.image.repository is required" $image.repository }}
+# {{- $digest := required "proxyConfig.image.digest is required" $image.digest }}
+# {{- if not (and (kindIs "string" $digest) (regexMatch "^sha256:[0-9a-f]{64}$" $digest)) }}
+# {{- fail "proxyConfig.image.digest must be sha256 followed by 64 lowercase hexadecimal characters" }}
+# {{- end }}
+# {{- $origin := "docker.io/tailscale/tailscale" }}
+# {{- $mirror := printf "harbor.stinkyboi.com/mirror/%s" $origin }}
+# {{- if not (or (eq $repository $origin) (eq $repository $mirror)) }}
+# {{- fail "unexpected proxyConfig.image.repository" }}
+# {{- end }}
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyClass
+metadata:
+  name: codex-signer
+spec:
+  statefulSet:
+    pod:
+      nodeSelector:
+        homelab.stuhlmuller.dev/batch-memory: 6gi-plus
+      tailscaleContainer:
+        image: '{{ printf "%s@%s" $mirror $digest }}'
+# {{- range $name, $namespace := dict "tailnet-dns" "tailnet-dns" "adguard-dns" "automation" }}
+---
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyClass
+metadata:
+  name: '{{ $name }}'
+spec:
+  statefulSet:
+    pod:
+      nodeSelector:
+        homelab.stuhlmuller.dev/batch-memory: 6gi-plus
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  tailscale.com/managed: "true"
+                  tailscale.com/parent-resource-type: svc
+                  tailscale.com/parent-resource-ns: '{{ $namespace }}'
+                matchExpressions:
+                  - key: tailscale.com/parent-resource
+                    operator: In
+                    values: ['{{ $name }}', '{{ $name }}-secondary']
+      tailscaleInitContainer:
+        image: '{{ printf "%s@%s" $mirror $digest }}'
+        imagePullPolicy: Always
+      tailscaleContainer:
+        image: '{{ printf "%s@%s" $mirror $digest }}'
+        imagePullPolicy: Always
+        resources:
+          requests: {cpu: 20m, memory: 80Mi}
+# {{- end }}
