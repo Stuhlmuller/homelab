@@ -1,0 +1,5 @@
+apiVersion: v2
+name: tailscale-proxyclasses
+description: Scoped Tailscale proxy placement with shared image provenance
+type: application
+version: 0.1.0
