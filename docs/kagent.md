@@ -5,6 +5,19 @@ Argo CD renders the pinned kagent CRD and runtime Helm charts into the
 `homelab-assistant` uses Go ADK and LiteLLM's `openrouter/free` route. Bundled
 agents, cluster tools, and MCP servers are disabled.
 
+The controller prefers nodes labeled `homelab.stuhlmuller.dev/batch-memory=6gi-plus`
+with a scheduling weight of 100. It can fall back to the smallest worker. Its
+128 MiB request and 512 MiB limit stay unchanged. The controller pulls the
+same digest through Harbor. The UI and generated agents retain their existing
+image configuration.
+
+After rollout, verify the controller is Ready on a larger node, PostgreSQL
+kept the same Pod UID and restart count, and the UI can open a session.
+If placement fails, stop the next move. Revert the controller affinity through
+a protected PR and verify the reconciled deployment. For pull failures, verify
+the digest and blobs in Harbor before retrying. Leave PostgreSQL running to
+preserve its session history.
+
 Connect to Tailscale and open [the kagent UI](https://kagent.stinkyboi.com).
 The UI has no separate login. Tailnet members and tagged clients granted access
 to the shared HTTPS ingress can administer agents and view sessions. Traefik

@@ -8,11 +8,22 @@ database:
     urlFile: /var/run/secrets/kagent-postgres/url
 
 controller:
+  affinity:
+    nodeAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          preference:
+            matchExpressions:
+              - key: homelab.stuhlmuller.dev/batch-memory
+                operator: In
+                values: [6gi-plus]
   podAnnotations:
     homelab.stuhlmuller.dev/database-migration-revision: "1"
   agentDeployment:
     serviceAccountName: kagent-inference
   image:
+    registry: harbor.stinkyboi.com
+    repository: mirror/ghcr.io/kagent-dev/kagent/controller
     tag: "0.10.6@sha256:7f99ef6e0c75dd9cebc322ad62792c712f952c7f89efea6b6d6be02a2edd4b92"
   agentImage:
     tag: "0.10.6@sha256:d8e8d6a53a35884c4889acf64483fd151efb17be79ace3ce5463a72379e4b5ef"
