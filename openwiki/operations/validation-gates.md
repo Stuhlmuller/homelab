@@ -1704,6 +1704,13 @@ or physical disk. Its synthetic parser and reset/mount-change cases run through
 `python3 -I scripts/ci/nfs-latency-test.py`; those tests do not establish live
 storage health.
 
+The inactive Immich Valkey NFS writer guard has an isolated local regression
+suite at `scripts/ci/immich-valkey-qnap-writer-test.py`. Run it with `python3
+-I` after `perl -c` on the guard. Synthetic files and fake checker programs
+exercise mount parsing, ownership, the full AOF manifest, marker retention,
+writer-lock exclusion, signal forwarding and clean shutdown. This does not
+qualify the pinned image's native Valkey checkers or a live NFS mount.
+
 ## Source Files
 
 - `docs/validation-runbook.md`

@@ -126,6 +126,7 @@ python3 -I scripts/ci/harbor-vulnerability-exporter-test.py
 python3 -I scripts/ci/fleet-bootstrap-test.py
 python3 -I scripts/ci/fleet-backup-test.py
 python3 -I scripts/ci/immich-backup-test.py
+python3 -I scripts/ci/immich-valkey-qnap-writer-test.py
 python3 -I scripts/ci/postgres-backup-publication-test.py
 python3 -I scripts/ci/kagent-postgres-backup-test.py
 python3 -I scripts/ci/kagent-qnap-writer-test.py
