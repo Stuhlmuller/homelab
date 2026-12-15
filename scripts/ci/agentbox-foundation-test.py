@@ -773,6 +773,24 @@ class NoRebootDelegateTrial(unittest.TestCase):
 
 
 class TransitionControls(unittest.TestCase):
+    def test_new_service_must_serve_before_the_transition(self):
+        trial = runpy.run_path(str(ROOT / "scripts/ci/cilium-migration-check.py"))
+        wait = trial["wait_control_service"]
+        for expires in (False, True):
+            with self.subTest(expires=expires):
+                command = mock.Mock()
+                probe = mock.Mock(side_effect=[RuntimeError("not yet serving"), None])
+                clock = mock.Mock()
+                clock.monotonic.side_effect = [0, 31 if expires else 1]
+                with patch.dict(wait.__globals__, {"run": command, "probe": probe, "time": clock}):
+                    if expires:
+                        with self.assertRaisesRegex(RuntimeError, "not yet serving"):
+                            wait(("kubectl",), "10.244.1.2")
+                    else:
+                        wait(("kubectl",), "10.244.1.2")
+                self.assertIn("--for=jsonpath={.subsets[0].addresses[0].ip}=10.244.1.2", command.call_args.args)
+                self.assertEqual(probe.call_count, 1 if expires else 2)
+
     def test_monitor_uses_the_no_reboot_controls_and_service(self):
         trial = runpy.run_path(str(ROOT / "scripts/ci/cilium-migration-check.py"))
         monitor, probe = trial["continuous_controls"], mock.Mock()

@@ -361,6 +361,22 @@ def retire_trial_cilium_config(kubectl, expected):
         "/var/tmp/05-cilium.no-reboot-trial-backup")
 
 
+def wait_control_service(kubectl, worker_ip):
+    # The Service is new. Wait for endpoints and kube-proxy before measuring
+    # continuity. Once the monitor starts every single sample must pass.
+    run(*kubectl, "wait", "endpoints/hot-control", "--for=create",
+        "--for=jsonpath={.subsets[0].addresses[0].ip}=" + str(worker_ip), "--timeout=30s")
+    deadline = time.monotonic() + 30
+    while True:
+        try:
+            probe(kubectl, "legacy", "hot-control.default.svc.cluster.local", 443)
+            return
+        except RuntimeError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(1)
+
+
 def qualify_no_reboot_delegate(kubectl, flannel_ip, worker_ip):
     """Exercise live delegate re-selection and rollback only inside Kind."""
     require_trial_context(kubectl)
@@ -388,6 +404,7 @@ def qualify_no_reboot_delegate(kubectl, flannel_ip, worker_ip):
 
     before_pods = identities()
     run(*kubectl, "expose", "pod/worker", "--name=hot-control", "--port=443", "--target-port=8080")
+    wait_control_service(kubectl, worker_ip)
     with continuous_controls(kubectl, flannel_ip, worker_ip, names=("legacy", "worker"),
                              service="hot-control.default.svc.cluster.local"):
         run(*kubectl, "label", "node", WORKER, SELECTOR + "=true")
