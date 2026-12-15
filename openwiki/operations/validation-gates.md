@@ -726,6 +726,22 @@ sources. Generation and rendering do not apply either unit. Verify the
 private receipt and reader cleanup. Keep overlay sync on hold pending the
 remaining network checks.
 
+The operator-local [first-worker check](../../scripts/cilium-evacuate-worker.py)
+uses `--check --expected-sha <current-main-sha>` to inspect `zimaboard-0` after
+the reviewed manual coexistence sync. It requires no NodeConfig or migration
+label, effective AgentBox holds, healthy nodes, current DaemonSets and kube-proxy
+coverage tied to the current controller UID and live selector. CoreDNS, AdGuard,
+Harbor Core and the approved Connector must have Ready survivors. It rejects
+local drift in its three helper scripts, owning IaC, inventory, values and tool
+pins. It reports Pods without a Ready controller sibling off the worker and
+affected Services without surviving Ready EndpointSlices tied to current Service
+and Pod UIDs, addresses, declared address families and ports. Unrelated Services
+are outside this node's evacuation-loss check; current target endpoints remain
+relevant even after selector drift. Its only drain command uses `--dry-run=server`.
+This does not prove capacity, PDB admission during actual eviction, traffic,
+backup integrity or independent LAN recovery. Accept those separately. The
+existing protected evacuation restrictions and target remain unchanged.
+
 The read-only [NetworkPolicy inventory](../../scripts/network-policy-inventory.py)
 compares normalized ingress and egress rules with rendered source and hashes
 both directions for private review. `--fail-on-findings` flags live-only,

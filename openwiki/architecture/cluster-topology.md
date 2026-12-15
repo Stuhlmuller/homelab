@@ -524,6 +524,13 @@ targets `zimaboard-2`, checks its Connector survives on another node,
 requires automatic sync and rejects existing CiliumNodeConfigs. Review
 the operator path before draining a different worker.
 
+The same helper's local `--check` mode inspects `zimaboard-0` after the manual
+four-node coexistence sync. It checks exact-main overlay ownership, AgentBox
+holds, node and DaemonSet health, kube-proxy coverage, surviving Pods and Service
+endpoints, and a server drain dry-run. It never changes live state or relaxes the
+protected evacuation path. Prove direct authenticated LAN access to Kubernetes
+and Talos and accept traffic, capacity, backups and rollback independently.
+
 The [first-sync handoff](../../clusters/homelab/platform/cilium/README.md#first-sync-on-acer)
 used the [December 13 protected route check](https://github.com/Stuhlmuller/homelab/actions/runs/49180690162/job/151297958873).
 The installed pilot needs its own [protected check](../../clusters/homelab/platform/cilium/README.md#protected-route-preflight)

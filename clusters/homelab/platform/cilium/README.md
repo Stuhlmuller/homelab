@@ -311,6 +311,28 @@ both installers restart.
 
 ## Rollout checkpoints
 
+The operator can inspect first-worker readiness without changing live state:
+
+```sh
+nix develop --command python3 -I scripts/cilium-evacuate-worker.py \
+  --check --expected-sha "$(git rev-parse HEAD)"
+```
+
+Run from exact current `main` after the manual four-node coexistence sync.
+This mode targets `zimaboard-0`, requires migration, homelab and coexistence
+values in order, and refuses any NodeConfig or migration
+label. It rejects local drift in the owning IaC, values, inventory, tool pins
+and three Cilium helper scripts. It checks AgentBox holds, node health, current
+DaemonSets with owner-bound Pod coverage, and explicitly requires surviving
+CoreDNS, AdGuard, Harbor Core and the approved Connector. For Services depending
+on the worker, each declared address family and port must retain current Ready
+EndpointSlices elsewhere, including portless headless Services. It then server
+dry-runs drain. Stage reported workload relocations one at a time.
+Keep raw output private. A successful snapshot is not proof of replacement
+capacity, functional traffic, backup integrity, rollback or direct LAN recovery.
+Accept those separately before maintenance. The protected evacuation mode and
+its fixed `zimaboard-2` target are unchanged. The local check never performs a live drain.
+
 1. Run the disposable [Cilium coexistence trial](../../../../scripts/ci/cilium-migration-check.py)
    for Flannel, thick Multus, Istio ambient and Cilium. It verifies cross-overlay Pod and
    Service connectivity, DNS, and the interface and IP of a synthetic Multus

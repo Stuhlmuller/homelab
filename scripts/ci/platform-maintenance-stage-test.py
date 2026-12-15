@@ -885,5 +885,300 @@ aws() {
         self.assertIn("--reviewed-snapshot-sha256", source)
 
 
+class FirstWorkerReadinessTests(unittest.TestCase):
+    def setUp(self):
+        self.api = runpy.run_path(str(ROOT / "scripts/cilium-evacuate-worker.py"))
+
+    def pod(self, name, node="zimaboard-1", namespace="app", labels=None, owner="owner", kind="ReplicaSet"):
+        return {"metadata": {"name": name, "namespace": namespace, "uid": name, "labels": labels or {"app": "sample"},
+                             "ownerReferences": [{"kind": kind, "uid": owner, "controller": True}]},
+                "spec": {"nodeName": node}, "status": {"phase": "Running", "podIPs": [{"ip": "10.244.1.2"}],
+                                                            "conditions": [{"type": "Ready", "status": "True"}]}}
+
+    def required_survivors(self):
+        return [self.pod("dns", namespace="kube-system", labels={"k8s-app": "kube-dns"}),
+                self.pod("adguard", namespace="automation", labels={"app.kubernetes.io/name": "adguard"}),
+                self.pod("core", namespace="harbor", labels={"app": "harbor", "component": "core", "release": "harbor"}),
+                self.pod("router", namespace="tailscale", labels={
+                    "tailscale.com/parent-resource": "homelab-exit-node", "tailscale.com/parent-resource-type": "connector"})]
+
+    def service_state(self):
+        service = {"metadata": {"namespace": "app", "name": "sample", "uid": "service"},
+                   "spec": {"selector": {"app": "sample"}, "ipFamilies": ["IPv4"],
+                            "ports": [{"name": "http", "port": 80, "targetPort": 8080}]}}
+        group = {"addressType": "IPv4", "metadata": {"namespace": "app", "name": "sample-slice",
+                              "labels": {"kubernetes.io/service-name": "sample"},
+                              "ownerReferences": [{"kind": "Service", "uid": "service"}]},
+                 "ports": [{"name": "http", "port": 8080, "protocol": "TCP"}],
+                 "endpoints": [{"nodeName": "zimaboard-1", "addresses": ["10.244.1.2"], "conditions": {"ready": True},
+                                "targetRef": {"kind": "Pod", "namespace": "app", "name": "survivor", "uid": "survivor"}}]}
+        return service, group
+
+    def test_survival_requires_current_ready_endpoint_ownership_address_and_ports(self):
+        service, group = self.service_state()
+        pods = self.required_survivors() + [self.pod("target", "zimaboard-0"), self.pod("survivor")]
+        verify = self.api["survival_findings"]
+        self.assertEqual(verify(pods, [service], [group]), [])
+        cases = (
+            ("stale Service UID", lambda row: row["metadata"]["ownerReferences"][0].update(uid="old-service")),
+            ("stale Pod UID", lambda row: row["endpoints"][0]["targetRef"].update(uid="old-pod")),
+            ("false readiness", lambda row: row["endpoints"][0]["conditions"].update(ready=False)),
+            ("unknown readiness", lambda row: row["endpoints"][0]["conditions"].pop("ready")),
+            ("terminating", lambda row: row["endpoints"][0]["conditions"].update(terminating=True)),
+            ("wrong node", lambda row: row["endpoints"][0].update(nodeName="zimaboard-0")),
+            ("wrong address", lambda row: row["endpoints"][0].update(addresses=["10.244.1.99"])),
+            ("missing service port", lambda row: row.update(ports=[])),
+            ("stale target port", lambda row: row["ports"][0].update(port=9090)),
+        )
+        for name, mutate in cases:
+            with self.subTest(case=name):
+                changed = json.loads(json.dumps(group))
+                mutate(changed)
+                self.assertRegex("\n".join(verify(pods, [service], [changed])), "Service app/sample port 80")
+        service["spec"]["ports"][0]["targetPort"] = "web"
+        self.assertRegex("\n".join(verify(pods, [service], [group])), "Service app/sample port 80")
+        pods[-1]["spec"]["containers"] = [{"ports": [{"name": "web", "containerPort": 8080}]}]
+        self.assertEqual(verify(pods, [service], [group]), [])
+
+    def test_survival_reports_singletons_and_unready_replacements_without_services(self):
+        pods = self.required_survivors() + [self.pod("target", "zimaboard-0")]
+        verify = self.api["survival_findings"]
+        self.assertRegex("\n".join(verify(pods, [], [])), "Pod app/target")
+        survivor = self.pod("survivor")
+        survivor["metadata"]["deletionTimestamp"] = "now"
+        self.assertRegex("\n".join(verify(pods + [survivor], [], [])), "Pod app/target")
+        survivor["metadata"].pop("deletionTimestamp")
+        survivor["metadata"]["ownerReferences"][0]["uid"] = "another-controller"
+        self.assertRegex("\n".join(verify(pods + [survivor], [], [])), "Pod app/target")
+        target = pods[-1]
+        target["metadata"]["ownerReferences"][0]["kind"] = "DaemonSet"
+        self.assertEqual(verify(pods, [], []), [])
+        self.assertRegex("\n".join(verify([], [], [])), "Required kube-system")
+
+    def test_required_survivors_use_verified_live_selectors_without_services(self):
+        verify = self.api["survival_findings"]
+        self.assertEqual(verify(self.required_survivors(), [], []), [])
+        for index in range(4):
+            with self.subTest(required_pod=index):
+                pods = self.required_survivors()
+                pods[index]["spec"]["nodeName"] = "zimaboard-0"
+                self.assertTrue(any(line.startswith("Required ") for line in verify(pods, [], [])))
+                pods = self.required_survivors()
+                pods[index]["metadata"]["labels"] = {"component": "core"}
+                self.assertTrue(any(line.startswith("Required ") for line in verify(pods, [], [])))
+
+    def test_unrelated_or_inactive_services_do_not_block_worker_readiness(self):
+        service, group = self.service_state()
+        pods = self.required_survivors() + [self.pod("survivor")]
+        verify = self.api["survival_findings"]
+        # A pre-existing unhealthy Service on another node is not an evacuation loss.
+        self.assertEqual(verify(pods, [service], []), [])
+        group["endpoints"] = None
+        self.assertEqual(verify(pods, [service], [group]), [])
+        inactive = json.loads(json.dumps(service))
+        inactive["metadata"].update(name="inactive", uid="inactive-service")
+        inactive["spec"]["selector"] = {"app": "inactive"}
+        self.assertEqual(verify(pods, [inactive], []), [])
+        target = self.pod("target", "zimaboard-0", labels={"app": "other"}, kind="DaemonSet")
+        self.assertEqual(verify(pods + [target], [service, inactive], []), [])
+
+    def test_stale_selector_cannot_hide_current_target_endpoint_dependency(self):
+        service, group = self.service_state()
+        target = self.pod("survivor", "zimaboard-0", labels={"app": "old-label"}, kind="DaemonSet")
+        group["endpoints"][0]["nodeName"] = "zimaboard-0"
+        findings = self.api["survival_findings"](self.required_survivors() + [target], [service], [group])
+        self.assertRegex("\n".join(findings), "Service app/sample port 80")
+
+    def test_each_service_family_and_portless_endpoint_must_survive(self):
+        service, group = self.service_state()
+        pods = self.required_survivors() + [self.pod("target", "zimaboard-0"), self.pod("survivor")]
+        verify = self.api["survival_findings"]
+        service["spec"]["ipFamilies"] = ["IPv4", "IPv6"]
+        self.assertRegex("\n".join(verify(pods, [service], [group])), r"port 80 \(IPv6\)")
+        v6 = json.loads(json.dumps(group))
+        v6["addressType"] = "IPv6"
+        v6["endpoints"][0]["addresses"] = ["fd00::2"]
+        pods[-1]["status"]["podIPs"].append({"ip": "fd00::2"})
+        self.assertEqual(verify(pods, [service], [group, v6]), [])
+        wrong = json.loads(json.dumps(v6))
+        wrong["addressType"] = "IPv4"
+        self.assertRegex("\n".join(verify(pods, [service], [group, wrong])), r"port 80 \(IPv6\)")
+        service["spec"]["ports"] = None
+        group["ports"] = None
+        v6["ports"] = None
+        self.assertEqual(verify(pods, [service], [group, v6]), [])
+        self.assertRegex("\n".join(verify(pods, [service], [group])), "IPv6 has no current Ready endpoint")
+
+    def overlay(self):
+        sources = [{"repoURL": "https://helm.cilium.io", "chart": "cilium", "targetRevision": "1.20.5",
+                    "helm": {"releaseName": "cilium", "valueFiles": [
+                        f"$values/clusters/homelab/platform/cilium/values-{name}.yaml" for name in ("migration", "homelab", "coexistence")]}},
+                   {"repoURL": "https://github.com/Stuhlmuller/homelab.git", "targetRevision": "main", "ref": "values"}]
+        app = {"spec": {"sources": sources, "syncPolicy": {"automated": {"enabled": False}}},
+               "status": {"health": {"status": "Healthy"}, "sync": {"status": "Synced", "revisions": ["1.20.5", SHA]},
+                          "operationState": {"phase": "Succeeded"}}}
+        config = {"data": {"enable-policy": "never", "custom-cni-conf": "true", "routing-mode": "tunnel",
+                           "tunnel-protocol": "vxlan", "tunnel-port": "8473", "kube-proxy-replacement": "false",
+                           "enable-hubble": "false", "unmanaged-pod-watcher-interval": "0"}}
+        return app, config, json.loads(json.dumps(sources))
+
+    def test_local_overlay_is_manual_exact_main_and_not_the_pilot_or_node_cutover(self):
+        verify = self.api["require_manual_overlay"]
+        app, config, declared = self.overlay()
+        verify(app, config, declared, SHA)
+        for key in ("set-cilium-node-taints", "remove-cilium-node-taints", "set-cilium-node-status",
+                    "enable-policy-secrets-sync", "enable-hubble", "unmanaged-pod-watcher-interval"):
+            with self.subTest(key=key):
+                with self.assertRaises(ValueError):
+                    verify(app, {"data": {**config["data"], key: "true"}}, declared, SHA)
+        for last in (None, "agentbox"):
+            modified, config, _ = self.overlay()
+            values = modified["spec"]["sources"][0]["helm"]["valueFiles"]
+            values.pop()
+            if last:
+                values.append(f"$values/clusters/homelab/platform/cilium/values-{last}.yaml")
+            with self.assertRaises(ValueError):
+                verify(modified, config, modified["spec"]["sources"], SHA)
+        cases = (
+            ("autosync", lambda app, cfg: app["spec"]["syncPolicy"]["automated"].update(enabled=True)),
+            ("different main", lambda app, cfg: app["status"]["sync"].update(revisions=["1.20.5", "b" * 40])),
+            ("operation", lambda app, cfg: app.update(operation={"sync": {}})),
+            ("cutover", lambda app, cfg: app["status"].update(resources=[{"kind": "CiliumNodeConfig"}])),
+            ("pilot", lambda app, cfg: app["spec"]["sources"][0]["helm"]["valueFiles"].append("values-agentbox.yaml")),
+            ("proxy replacement", lambda app, cfg: cfg["data"].update({"kube-proxy-replacement": "true"})),
+            ("policy", lambda app, cfg: cfg["data"].update({"enable-policy": "always"})),
+        )
+        for name, mutate in cases:
+            with self.subTest(case=name):
+                app, config, declared = self.overlay()
+                mutate(app, config)
+                with self.assertRaises(ValueError):
+                    verify(app, config, declared, SHA)
+
+    def node_state(self):
+        hosts = json.loads(CONFIG.read_text())["expectedStart"]["nodes"]
+        nodes = [{"metadata": {"name": name, "labels": {}}, "spec": {},
+                  "status": {"addresses": [{"type": "InternalIP", "address": info["address"]}], "conditions": [
+                      {"type": key, "status": "True" if key == "Ready" else "False"}
+                      for key in ("Ready", "MemoryPressure", "DiskPressure", "PIDPressure")]}} for name, info in hosts.items()]
+        daemonsets = [{"metadata": {"namespace": "kube-system", "name": name, "uid": name, "generation": 1},
+                       "spec": {"selector": {"matchLabels": {"k8s-app": name}}},
+                       "status": {"observedGeneration": 1, "desiredNumberScheduled": 4, "currentNumberScheduled": 4,
+                                  "updatedNumberScheduled": 4, "numberReady": 4, "numberAvailable": 4}}
+                      for name in ("cilium", "cilium-envoy", "kube-flannel", "kube-multus-ds", "kube-proxy")]
+        daemonsets[-1]["spec"]["selector"]["matchLabels"]["tier"] = "node"
+        pods = [self.pod(f"{ds['metadata']['name']}-{node}", node, "kube-system",
+                         labels=ds["spec"]["selector"]["matchLabels"].copy(), owner=ds["metadata"]["uid"], kind="DaemonSet")
+                for ds in daemonsets for node in hosts]
+        return nodes, daemonsets, pods
+
+    def test_nodes_daemonsets_and_proxy_require_current_four_node_coverage(self):
+        verify = self.api["require_nodes_and_daemonsets"]
+        verify(*self.node_state())
+        cases = (
+            ("wrong target", lambda ns, ds, ps: ns[0]["status"]["addresses"][0].update(address="10.1.0.99")),
+            ("cordoned", lambda ns, ds, ps: ns[0]["spec"].update(unschedulable=True)),
+            ("pressure", lambda ns, ds, ps: ns[0]["status"]["conditions"][1].update(status="True")),
+            ("migration label", lambda ns, ds, ps: ns[0]["metadata"]["labels"].update({"io.cilium.migration/cilium-default": "true"})),
+            ("stale DS", lambda ns, ds, ps: ds[0]["status"].update(observedGeneration=0)),
+            ("stale Pod owner", lambda ns, ds, ps: ps[0]["metadata"]["ownerReferences"][0].update(uid="old")),
+            ("proxy absent", lambda ns, ds, ps: ps.pop()),
+            ("proxy DS absent", lambda ns, ds, ps: ds.pop()),
+            ("proxy stale DS", lambda ns, ds, ps: ds[-1]["status"].update(observedGeneration=0)),
+            ("proxy foreign owner", lambda ns, ds, ps: ps[-1]["metadata"]["ownerReferences"][0].update(uid="old-proxy")),
+            ("proxy noncontroller", lambda ns, ds, ps: ps[-1]["metadata"]["ownerReferences"][0].update(controller=False)),
+            ("proxy wrong labels", lambda ns, ds, ps: ps[-1]["metadata"]["labels"].update(tier="other")),
+            ("proxy selector drift", lambda ns, ds, ps: ds[-1]["spec"]["selector"]["matchLabels"].pop("tier")),
+            ("extra node", lambda ns, ds, ps: ns.append(json.loads(json.dumps(ns[0])))),
+            ("missing node", lambda ns, ds, ps: ns.pop()),
+            ("unexpected node", lambda ns, ds, ps: ns[0]["metadata"].update(name="unexpected")),
+            ("duplicate node", lambda ns, ds, ps: ns.__setitem__(0, json.loads(json.dumps(ns[1])))),
+            ("duplicate DS", lambda ns, ds, ps: ds.append(json.loads(json.dumps(ds[0])))),
+            ("duplicate proxy Pod", lambda ns, ds, ps: ps.append(json.loads(json.dumps(ps[-1])))),
+        )
+        for name, mutate in cases:
+            with self.subTest(case=name):
+                state = self.node_state()
+                mutate(*state)
+                with self.assertRaises(ValueError):
+                    verify(*state)
+
+    def test_check_only_uses_reads_and_one_server_dry_run_and_rechecks_main(self):
+        check = self.api["check_first_worker"]
+        read = mock.Mock(return_value=[])
+        kube, main, hold = mock.Mock(), mock.Mock(), mock.Mock()
+        helpers = {"run": mock.Mock(return_value=SHA), "check_main": main,
+                   "require_manual_overlay": mock.Mock(), "require_nodes_and_daemonsets": mock.Mock(),
+                   "complete": read, "get": mock.Mock(), "survival_findings": mock.Mock(return_value=[]), "kube": kube}
+        loaded = {"reviewed_sources": mock.Mock(return_value=[]), "verify_agentbox_hold": hold}
+        with (mock.patch.dict(check.__globals__, helpers), mock.patch("runpy.run_path", return_value=loaded),
+              mock.patch("builtins.print")):
+            check(SHA)
+        self.assertEqual(main.call_args_list, [mock.call(SHA), mock.call(SHA)])
+        hold.assert_called_once()
+        self.assertEqual(kube.call_count, 1)
+        self.assertEqual(kube.call_args.args[:2], ("drain", "zimaboard-0"))
+        self.assertIn("--dry-run=server", kube.call_args.args)
+        self.assertIn(mock.call("ciliumnodeconfigs", "-A"), read.call_args_list)
+        diff = helpers["run"].call_args_list[1].args
+        for dependency in ("scripts/cilium-evacuate-worker.py", "scripts/cilium-cutover-check.py",
+                           "scripts/cilium-route-preflight.py", "flake.nix", "flake.lock"):
+            self.assertIn(dependency, diff)
+
+    def test_main_local_check_cannot_fall_through_to_protected_evacuation(self):
+        entry = self.api["main"]
+        for local in (False, True):
+            with self.subTest(local=local):
+                inspector, command = mock.Mock(), mock.Mock()
+                args = ["evacuate", "--expected-sha", SHA] + (["--check"] if local else [])
+                with (mock.patch.dict(os.environ, {}, clear=True), mock.patch("sys.argv", args),
+                      mock.patch.dict(entry.__globals__, {"check_first_worker": inspector, "run": command})):
+                    if local:
+                        entry()
+                        inspector.assert_called_once_with(SHA)
+                    else:
+                        with self.assertRaisesRegex(SystemExit, "protected workflow"):
+                            entry()
+                        inspector.assert_not_called()
+                command.assert_not_called()
+
+    def test_readiness_stops_before_dry_run_for_drift_nodeconfig_and_lost_holds(self):
+        check = self.api["check_first_worker"]
+        for failure in ("main drift", "NodeConfig", "hold lost"):
+            with self.subTest(failure=failure):
+                kube = mock.Mock()
+                read = mock.Mock(return_value=[{}] if failure == "NodeConfig" else [])
+                hold = mock.Mock(side_effect=ValueError("hold lost") if failure == "hold lost" else None)
+                helpers = {"run": mock.Mock(return_value=SHA), "get": mock.Mock(), "complete": read, "kube": kube,
+                           "check_main": mock.Mock(side_effect=ValueError("main drift") if failure == "main drift" else None),
+                           "require_manual_overlay": mock.Mock(), "require_nodes_and_daemonsets": mock.Mock()}
+                with (mock.patch.dict(check.__globals__, helpers), mock.patch("runpy.run_path", return_value={
+                        "reviewed_sources": mock.Mock(return_value=[]), "verify_agentbox_hold": hold})):
+                    with self.assertRaisesRegex(ValueError, failure):
+                        check(SHA)
+                kube.assert_not_called()
+
+    def test_dependency_drift_is_rejected_before_loading_helpers_or_reading_cluster(self):
+        check = self.api["check_first_worker"]
+        query = mock.Mock()
+        failure = subprocess.CalledProcessError(1, ["git", "diff", "--exit-code"])
+        with (mock.patch.dict(check.__globals__, {
+                "run": mock.Mock(side_effect=[SHA, failure]), "check_main": mock.Mock(),
+                "get": query, "kube": query, "complete": query}), mock.patch("runpy.run_path") as load):
+            with self.assertRaises(subprocess.CalledProcessError):
+                check(SHA)
+        query.assert_not_called()
+        load.assert_not_called()
+
+    def test_inventory_lists_must_be_complete(self):
+        complete = self.api["complete"]
+        for response in ({"metadata": {"continue": "next"}, "items": []},
+                         {"metadata": {"remainingItemCount": 1}, "items": []},
+                         {"items": None}):
+            with self.subTest(response=response), mock.patch.dict(complete.__globals__, {"get": lambda *_: response}):
+                with self.assertRaisesRegex(ValueError, "complete Kubernetes list"):
+                    complete("pods", "-A")
+
+
 if __name__ == "__main__":
     unittest.main()
