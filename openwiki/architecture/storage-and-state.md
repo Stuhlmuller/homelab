@@ -1159,9 +1159,15 @@ message under the exact published image. See the [kubelet mount implementation](
 ### Monitoring storage recovery gap
 
 Prometheus and Alertmanager remain on NFS without a completed restore proof.
-A replacement storage target still needs healthy hardware, measured capacity,
-verified backups, and an isolated restore before any reviewed rollout. Do not
-use Acer's unverified storage or reduce retention to bypass those requirements.
+The [operator backup procedure](../../docs/application-recovery.md#prometheus-tsdb-chunks)
+supports the stopped Prometheus TSDB on its original claim. It verifies
+four ordered parts, up to 16 GiB total, against the recorded archive digest
+when preparing and retrieving the exact S3 versions. Verify the writer
+fence and clean shutdown independently. During approved downtime, prove
+isolated replay and compare historical and recent samples before switching
+to a qualified target. Keep the original claim and retention period.
+Verify scraping and rule evaluation after restart. Alertmanager needs a
+separate backup and restore before its storage changes.
 
 
 ## Harbor registry state

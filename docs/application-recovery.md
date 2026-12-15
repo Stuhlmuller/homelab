@@ -65,7 +65,7 @@ require their own copies.
 | Prowlarr and Deluge config and shared media | Deluge config archives on QNAP; media on QNAP `/media` | Config 24h / 8h; bulk-media loss undecided | Follow [storage coverage](storage-nfs.md#backup-coverage). Identify which media and downloads need independent retention |
 | Grafana and other app-owned DB/config | NFS or chart-configured state; Git captures only declarative config | 24h / 8h | Verify actual PVC inventory and SQLite/DB engines; capture non-Git dashboards/config and private keys consistently |
 | LiteLLM (`apps/litellm`) | Dedicated NFS PostgreSQL for native caller keys and encrypted provider credentials; Git-managed routing and SSM-backed bootstrap credentials | 24h / 8h | Restore the complete database with its [credential and import-marker contract](secrets-aws-ssm.md#litellm-native-key-and-provider-recovery). Check caller authorization and revocation before reopening traffic |
-| Prometheus / Alertmanager (`apps/prometheus`) | NFS, source-declared monitoring data; HOME-4 owns migration | History-loss budget undecided / alerting 1h proposed | HOME-4 must use native TSDB snapshot or stopped-writer copy and stopped Alertmanager data copy, verified independently before cutover; preserve old claims; this publisher's DB adapters do not cover monitoring |
+| Prometheus / Alertmanager (`apps/prometheus`) | NFS. Prometheus supports manual four-part publication. Alertmanager remains uncovered | History-loss budget undecided / alerting 1h proposed | Fence the exact source claim, publish the stopped TSDB and replay the exact downloaded versions. Back up and restore Alertmanager separately before moving it. Preserve the original claims |
 | Talos etcd, IaC state, SSM and bootstrap identities | Existing etcd S3 tooling, encrypted IaC state, SSM declarations | Confirm existing targets | Maintain private recovery material and independent AWS/operator access; test credentials without exposing them; do not assume repository declarations contain secret values |
 
 Paths abbreviated `apps/…` above mean `clusters/homelab/apps/…`. See
@@ -87,9 +87,10 @@ for data from the retired workloads.
 from a complete UTC-named directory (`YYYYMMDDTHHMMSSZ`). It refuses partial
 directories, symlinks, missing files, malformed manifests, and future/stale
 captures. Most sets are capped at 5 GiB. The retained two-part rscstore format
-allows 10 GiB plus its receipt, with each S3 object at most 5 GiB. Media sets
-require all six dumps. Each `pg_dump` gives an individual database a consistent
-snapshot.
+allows 10 GiB plus its receipt, with each S3 object at most 5 GiB. Prometheus
+TSDB snapshots use four fixed, nonempty, near-equal parts of at most 4 GiB
+each and a 16 GiB aggregate limit. Media sets require all six dumps. Each
+`pg_dump` gives an individual database a consistent snapshot.
 The publisher does not execute SQL, run `pg_restore`, inspect SQLite or
 extract tar archives.
 
@@ -110,6 +111,45 @@ This is an operator attestation, not proof that a workload is actually stopped.
 A successful upload cannot convert inconsistent input into a consistent backup.
 Blobs are opaque objects here; real extraction requires the containment gate.
 
+### Prometheus TSDB chunks
+
+For an approved monitoring outage, record recent and historical samples,
+block ranges and rule health while Prometheus is online. Stop the single
+writer cleanly and verify its exit, the retained binding, and the absence of
+replacement writers. Keep the source offline during capture. Archive the
+entire stopped data directory, including the WAL and head data. Record the
+UTC capture time and the source PVC UID. Keep the original claim and archive.
+
+Use an owner-only workspace outside Git and a regular mode-0600 archive.
+Allow space for the original archive, split copy, prepared copy, publication
+readback and independent retrieval, plus any interrupted transfers. The
+fixed contract covers the original chart-generated claim in `monitoring`.
+Each of the four ordered parts must be nonempty, at most 4 GiB, and within
+one byte of the other parts. The 16 GiB total includes archive headers.
+
+```sh
+python3 -I scripts/application-backup.py capture-prometheus --app prometheus-tsdb \
+  --source /private/prometheus-stopped.tar \
+  --source-id YYYYMMDDTHHMMSSZ --pvc-uid SOURCE-PVC-UID \
+  --fence-reference 'reviewed change and private execution record' \
+  --workspace /private/application-backups/prometheus
+python3 -I scripts/application-backup.py prepare --app prometheus-tsdb \
+  --source /private/application-backups/prometheus/YYYYMMDDTHHMMSSZ \
+  --workspace /private/application-backups/prometheus
+```
+
+Use the printed ID with `publish --create-only` and then `retrieve` as
+described below. Preparation and retrieval verify the claim attestation,
+part checksums and SHA-256 of the ordered archive. The operator must
+independently verify the fence. Reassemble only the four numbered parts in
+order from one verified retrieval. Inspect the archive before extracting
+into an isolated target. Start the same build without scrapes, rules or
+external notifications. Verify replay, block and index health, historical
+queries and the final samples. Require fresh scrapes and successful rule
+evaluations after restart. Keep Alertmanager on its own recovery path.
+
+### Publication and retrieval
+
 A content-derived ID prevents retries from creating new object names. The code
 uses the existing etcd AWS adapter: fixed regional endpoints, expected owner,
 versioning check, file-backed profile, bounded CLI timeouts and sanitized AWS
@@ -123,7 +163,7 @@ A failed final marker download may leave a valid remote completion marker; a
 subsequent check must still retrieve and verify it.
 
 For Kagent, a prefix-scoped publisher can opt into `publish --create-only`.
-Stopped Home Assistant and NOFX captures require this flag. In create-only
+Stopped Home Assistant, NOFX and Prometheus captures require this flag. In create-only
 mode every object, including `complete.json`, starts with
 `PutObject If-None-Match: *`; no missing-key HEAD is required. If a response is
 lost, the failed attempt retains private scratch. Retry the **same** prepared ID
