@@ -25,6 +25,27 @@ For example, `n8n-postgres` uses it to manage the `automation` Namespace.
 Choose the most restrictive project that covers the application's rendered
 sources, destination and resources.
 
+The platform project permits one cluster-scoped Tailscale `ProxyGroup` named
+`homelab-ci-api`. A dedicated authenticated API proxy lets protected runners
+keep their Kubernetes connection when the singleton operator moves. Project
+admission alone creates no proxy and changes no CI endpoint. Preserve the
+existing operator proxy until the new Service passes the protected plan and
+apply identity checks.
+
+Verify the effective name restriction after self-management sync.
+
+```sh
+kubectl -n argocd get appproject homelab -o json |
+  jq -e '[.spec.clusterResourceWhitelist[] |
+    select(.group == "tailscale.com" and .kind == "ProxyGroup")] ==
+    [{"group":"tailscale.com","kind":"ProxyGroup","name":"homelab-ci-api"}]'
+```
+
+Stop if the installed CRD or controller drops the name. For rollback, keep
+the existing endpoint operational, move clients back and verify them before
+retiring any replacement. Revert the project entry only once no Application
+depends on it.
+
 The staged OpenClaw Enterprise Applications use `openclaw-enterprise`, which
 allows only this repository, the pinned upstream Git chart repository, the
 `openclaw-system`, `openclaw-agents` and `envoy-gateway-system` namespaces, and
