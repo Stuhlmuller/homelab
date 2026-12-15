@@ -75,7 +75,9 @@ class QnapProbe(unittest.TestCase):
 
     def test_verified_writer_and_guest_mode(self):
         self.assertEqual(self.expected_writer, self.writer)
-        self.assertEqual(self.reader, "zimaboard-2")
+        self.assertEqual(self.writer, "zimaboard-0")
+        self.assertEqual(self.reader, "zimaboard-1")
+        self.assertNotEqual(self.writer, self.reader)
         self.assertEqual(self.claims, {
             "qnap-pvc-canary-writer": "qnap-pvc-canary-nfs41",
             "qnap-pvc-canary-reader": "qnap-pvc-canary-nfs41",

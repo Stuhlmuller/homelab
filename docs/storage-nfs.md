@@ -140,7 +140,16 @@ mounts, `nolock`, missing `local_lock=none`, or local-only locking. It requires
 exactly one mount record for `/probe`. It then runs the existing cross-worker
 SQLite lock, interrupted-transaction recovery, integrity, and persistence
 checks. The default `nfs-default` class and retained v3 canary claim remain
-unchanged. The reader and writer each use a tokenless ServiceAccount without
+unchanged. The hourly writer stays on `zimaboard-0`; the scheduled reader
+returns to the already qualified `zimaboard-1`. This removes its recurring
+16Mi memory request and 32Mi limit from the smallest worker, `zimaboard-2`,
+without changing the minute-17 cadence, shared claim or verification logic.
+The earlier worker-2 qualification and independent four-node evidence remain
+valid historical evidence; the hourly pair does not continuously test every node.
+Before rollout, refresh worker-1 requested and actual headroom, including the
+[Cilium coexistence agent, Envoy and operator reservations](../clusters/homelab/platform/cilium/values-coexistence.yaml)
+and overlapping scheduled Jobs. Keep the protected capacity checks intact.
+The reader and writer each use a tokenless ServiceAccount without
 RBAC bindings and share a deny-all NetworkPolicy. See the
 [canary record](../openwiki/architecture/storage-and-state.md#qnap-pvc-canary)
 for current worker and claim details.
