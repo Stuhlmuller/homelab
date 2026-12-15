@@ -8,6 +8,7 @@ resources:
   - registry-externalsecret.yaml
   - pvc.yaml
   - deployment.yaml
+  - maintenance-quota.yaml
   - service.yaml
   - networkpolicy.yaml
   - authorizationpolicy.yaml
