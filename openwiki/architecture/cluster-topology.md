@@ -55,13 +55,16 @@ capacity, eMMC qualification, endpoint, and restore requirements; no roles chang
 
 ## Small-disk Worker Image Headroom
 
-Only `zimaboard-1` and `zimaboard-2` have the prepared
+All three Zimaboard workers use the same manual
 [75/65 kubelet image GC overlay](../../clusters/homelab/talos/patches/worker-small-disk-image-gc.yaml).
-It is source-only preparation, with no automatic application. Follow the
-[render and maintenance gates](../../ONBOARDING.md#small-disk-worker-image-headroom).
-Talos permits the config update without a host reboot but restarts kubelet;
-activation needs a controlled one-node window and verified workload, storage
-and service continuity. Existing eviction settings and other nodes stay unchanged.
+The first two activations on `zimaboard-1` and `zimaboard-2` left
+`zimaboard-0` at 85/80. That worker also has a 29 GB image filesystem.
+At 79% usage, one more cold pull can bring usage past 80% while the
+old 85% trigger still leaves unused images in place. Follow the
+[render and maintenance gates](../../ONBOARDING.md#small-disk-worker-image-headroom)
+on each worker separately. Talos restarts kubelet without rebooting the
+host. Keep eviction thresholds unchanged, preserve recovery access and
+verify storage and services. Track live activation in #2467.
 
 The supplied Cilium preparation observations were approximately 4.95 GB free
 of 28.91 GB on `zimaboard-2` and 6.5 GB free of 29 GB on `zimaboard-1`, with
