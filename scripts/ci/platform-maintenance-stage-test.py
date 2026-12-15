@@ -217,38 +217,43 @@ class PlatformStageTests(unittest.TestCase):
         self.assertNotIn("protectedTalosEndpoint", body)
         self.assertNotRegex(body + helper, r"kubectl\s+(apply|patch|delete|drain)|talosctl.*(reboot|apply-config)")
 
-    def test_pilot_sources_render_without_preexisting_generated_units(self):
+    def cilium_source_fixture(self):
         render = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["reviewed_sources"]
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory).resolve()
-            subprocess.run(["git", "init", "-q", str(root)], check=True)
-            apps = Path("homelab/us-west-2/apps")
-            files = [Path(name) for name in ("root.hcl", "kubernetes-provider.hcl", "stack-defaults.hcl",
-                                              "homelab/account.hcl", "homelab/us-west-2/region.hcl")]
-            files.extend(apps / name / file for name in ("platform-dns", "platform-cilium")
-                         for file in ("stack.hcl", "terragrunt.stack.hcl"))
-            for path in files:
-                target = root / "IaC" / path
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(ROOT / "IaC" / path, target)
-            unit = Path("IaC/terragrunt-catalog/units/live/argocd-app")
-            shutil.copytree(ROOT / unit, root / unit)
-            chart, values = render(root)
-            self.assertEqual(chart["chart"], "cilium")
-            self.assertEqual(chart["helm"]["valueFiles"], [
-                f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
-                for name in ("migration", "homelab", "steady")])
-            self.assertEqual(values["targetRevision"], "main")
-            self.assertTrue((root / "IaC" / apps / "platform-dns/argocd/terragrunt.hcl").is_file())
-            # Preserve clean generation of the original pilot contract after
-            # the current registration advances to a different manual stage.
-            pilot = root / "IaC" / apps / "platform-cilium/stack.hcl"
-            pilot.write_text(pilot.read_text().replace("values-steady.yaml", "values-agentbox.yaml"))
-            pilot_chart, pilot_values = render(root)
-            self.assertEqual(pilot_chart["helm"]["valueFiles"], [
-                f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
-                for name in ("migration", "homelab", "agentbox")])
-            self.assertEqual(pilot_values, values)
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name).resolve()
+        subprocess.run(["git", "init", "-q", str(root)], check=True)
+        apps = Path("homelab/us-west-2/apps")
+        files = [Path(name) for name in ("root.hcl", "kubernetes-provider.hcl", "stack-defaults.hcl",
+                                          "homelab/account.hcl", "homelab/us-west-2/region.hcl")]
+        files.extend(apps / name / file for name in ("platform-dns", "platform-cilium")
+                     for file in ("stack.hcl", "terragrunt.stack.hcl"))
+        for path in files:
+            target = root / "IaC" / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / "IaC" / path, target)
+        unit = Path("IaC/terragrunt-catalog/units/live/argocd-app")
+        shutil.copytree(ROOT / unit, root / unit)
+        return root, apps, render
+
+    def test_pilot_sources_render_without_preexisting_generated_units(self):
+        root, apps, render = self.cilium_source_fixture()
+        chart, values = render(root)
+        self.assertEqual(chart["chart"], "cilium")
+        self.assertEqual(chart["helm"]["valueFiles"], [
+            f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
+            for name in ("migration", "homelab", "steady")])
+        self.assertEqual(values["targetRevision"], "main")
+        self.assertTrue((root / "IaC" / apps / "platform-dns/argocd/terragrunt.hcl").is_file())
+        # Preserve clean generation of the original pilot contract after
+        # the current registration advances to a different manual stage.
+        pilot = root / "IaC" / apps / "platform-cilium/stack.hcl"
+        pilot.write_text(pilot.read_text().replace("values-steady.yaml", "values-agentbox.yaml"))
+        pilot_chart, pilot_values = render(root)
+        self.assertEqual(pilot_chart["helm"]["valueFiles"], [
+            f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
+            for name in ("migration", "homelab", "agentbox")])
+        self.assertEqual(pilot_values, values)
 
     def test_pilot_route_receipt_requires_manual_current_enforcing_pilot(self):
         check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check_pilot_config"]
@@ -322,25 +327,24 @@ class PlatformStageTests(unittest.TestCase):
     def test_steady_transition_requires_manual_new_sources_over_current_coexistence(self):
         check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check_steady_transition"]
 
-        def sources(last):
-            paths = [f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
-                     for name in ("migration", "homelab", last)]
-            return [{"repoURL": "https://helm.cilium.io", "chart": "cilium", "targetRevision": "1.20.5",
-                     "helm": {"releaseName": "cilium", "valueFiles": paths}},
-                    {"repoURL": "https://github.com/Stuhlmuller/homelab.git", "ref": "values", "targetRevision": "main"}]
-
-        candidate, previous = sources("steady"), sources("coexistence")
+        root, _, render = self.cilium_source_fixture()
+        declared = render(root)
+        version = declared[0]["targetRevision"]
+        candidate = json.loads(json.dumps(declared))
+        previous = json.loads(json.dumps(declared))
+        paths = previous[0]["helm"]["valueFiles"]
+        paths[-1] = paths[-1].replace("values-steady.yaml", "values-coexistence.yaml")
         destination = {"server": "https://kubernetes.default.svc", "namespace": "kube-system"}
         policy = {"automated": {"allowEmpty": False, "enabled": False, "prune": False, "selfHeal": False},
                   "retry": {"backoff": {"duration": "30s", "factor": 2, "maxDuration": "2m"}, "limit": 0},
                   "syncOptions": ["CreateNamespace=false", "ServerSideApply=true"]}
-        result = {"sources": previous, "revisions": ["1.20.5", "b" * 40]}
+        result = {"sources": previous, "revisions": [version, "b" * 40]}
         operation = {"phase": "Succeeded", "operation": {"sync": {}}, "syncResult": result}
         app = {"metadata": {"name": "platform-cilium", "namespace": "argocd", "labels": {
                     "app.kubernetes.io/managed-by": "terragrunt", "app.kubernetes.io/part-of": "homelab"}},
                "spec": {"sources": candidate, "destination": destination, "syncPolicy": policy},
                "status": {"health": {"status": "Healthy"},
-                          "sync": {"status": "OutOfSync", "revisions": ["1.20.5", SHA],
+                          "sync": {"status": "OutOfSync", "revisions": [version, SHA],
                                    "comparedTo": {"sources": candidate, "destination": destination}},
                           "operationState": operation}}
         config = {"metadata": {"name": "cilium-config", "namespace": "kube-system", "labels": {},
@@ -349,8 +353,12 @@ class PlatformStageTests(unittest.TestCase):
                   "data": {"routing-mode": "tunnel", "tunnel-protocol": "vxlan",
                            "kube-proxy-replacement": "false", "custom-cni-conf": "true",
                            "enable-policy": "never"}}
-        check(app, config, SHA, candidate)
+        check(app, config, SHA, declared)
         mutations = (
+            (candidate[0], "targetRevision", "other"),
+            (app["status"]["sync"], "revisions", ["other", SHA]),
+            (result, "revisions", ["other", "b" * 40]),
+            (result, "revisions", [version, "b" * 40, "extra"]),
             (app["spec"]["syncPolicy"]["automated"], "prune", True),
             (app["status"]["sync"], "status", "Synced"),
             (app["status"]["sync"]["comparedTo"], "sources", previous),
@@ -361,7 +369,7 @@ class PlatformStageTests(unittest.TestCase):
         )
         for target, key, value in mutations:
             with self.subTest(key=key), mock.patch.dict(target, {key: value}), self.assertRaises(ValueError):
-                check(app, config, SHA, candidate)
+                check(app, config, SHA, declared)
 
     def test_steady_node_gate_rejects_drift_from_live_daemonset_shapes(self):
         verify = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check_steady_node_state"]

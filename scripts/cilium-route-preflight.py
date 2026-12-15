@@ -147,6 +147,7 @@ def check_steady_transition(app, config, revision, declared):
     """Require a manual steady registration over the last successful coexistence sync."""
     sources = app["spec"]["sources"]
     chart, values = sources
+    version = declared[0]["targetRevision"]
     def paths(last):
         return [f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
                 for name in ("migration", "homelab", last)]
@@ -164,7 +165,7 @@ def check_steady_transition(app, config, revision, declared):
                 "app.kubernetes.io/managed-by": "terragrunt", "app.kubernetes.io/part-of": "homelab"}
             or app["metadata"].get("annotations", {}) or sources != declared
             or chart["repoURL"] != "https://helm.cilium.io"
-            or chart["chart"] != "cilium" or chart["targetRevision"] != "1.20.5"
+            or chart["chart"] != "cilium" or chart["targetRevision"] != version
             or chart["helm"] != {"releaseName": "cilium", "valueFiles": steady}
             or values != {"repoURL": "https://github.com/Stuhlmuller/homelab.git",
                           "ref": "values", "targetRevision": "main"}
@@ -175,11 +176,11 @@ def check_steady_transition(app, config, revision, declared):
             or app.get("operation")
             or status.get("conditions") or status["health"]["status"] != "Healthy"
             or status["sync"]["status"] != "OutOfSync"
-            or status["sync"]["revisions"] != ["1.20.5", revision]
+            or status["sync"]["revisions"] != [version, revision]
             or compared["sources"] != sources or compared["destination"] != destination
             or operation["phase"] != "Succeeded"
             or operation["operation"]["sync"].get("dryRun", False)
-            or operation["syncResult"]["revisions"][0] != "1.20.5"
+            or len(result["revisions"]) != 2 or result["revisions"][0] != version
             or not re.fullmatch("[0-9a-f]{40}", operation["syncResult"]["revisions"][1])
             or result["sources"] != [dict(chart, helm={"releaseName": "cilium", "valueFiles": coexistence}), values]):
         raise ValueError("Expected manual steady registration over the last successful coexistence sync")
