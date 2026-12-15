@@ -1136,16 +1136,68 @@ class FirstWorkerReadinessTests(unittest.TestCase):
                   "status": {"addresses": [{"type": "InternalIP", "address": info["address"]}], "conditions": [
                       {"type": key, "status": "True" if key == "Ready" else "False"}
                       for key in ("Ready", "MemoryPressure", "DiskPressure", "PIDPressure")]}} for name, info in hosts.items()]
-        daemonsets = [{"metadata": {"namespace": "kube-system", "name": name, "uid": name, "generation": 1},
-                       "spec": {"selector": {"matchLabels": {"k8s-app": name}}},
+        identities = [("kube-system", name) for name in ("cilium", "cilium-envoy", "kube-flannel", "kube-multus-ds")]
+        identities += [("istio-system", "istio-cni-node"), ("istio-system", "ztunnel"), ("kube-system", "kube-proxy")]
+        daemonsets = [{"metadata": {"namespace": namespace, "name": name, "uid": name, "generation": 1},
+                       "spec": {"selector": {"matchLabels": {"app" if name == "ztunnel" else "k8s-app": name}}},
                        "status": {"observedGeneration": 1, "desiredNumberScheduled": 4, "currentNumberScheduled": 4,
                                   "updatedNumberScheduled": 4, "numberReady": 4, "numberAvailable": 4}}
-                      for name in ("cilium", "cilium-envoy", "kube-flannel", "kube-multus-ds", "kube-proxy")]
+                      for namespace, name in identities]
         daemonsets[-1]["spec"]["selector"]["matchLabels"]["tier"] = "node"
-        pods = [self.pod(f"{ds['metadata']['name']}-{node}", node, "kube-system",
+        pods = [self.pod(f"{ds['metadata']['name']}-{node}", node, ds["metadata"]["namespace"],
                          labels=ds["spec"]["selector"]["matchLabels"].copy(), owner=ds["metadata"]["uid"], kind="DaemonSet")
                 for ds in daemonsets for node in hosts]
         return nodes, daemonsets, pods
+
+    def test_istio_daemonsets_require_owner_bound_ready_pods_on_every_node(self):
+        verify = self.api["require_nodes_and_daemonsets"]
+        for name in ("istio-cni-node", "ztunnel"):
+            for failure in ("missing DaemonSet", "wrong DaemonSet namespace", "three-node desired coverage",
+                            "missing Pod", "unready Pod", "terminating Pod", "foreign owner",
+                            "noncontroller owner", "wrong owner kind", "wrong Pod namespace",
+                            "selector mismatch", "duplicate coverage"):
+                with self.subTest(daemonset=name, failure=failure):
+                    nodes, daemonsets, pods = self.node_state()
+                    ds = next(row for row in daemonsets if row["metadata"]["name"] == name)
+                    pod = next(row for row in pods if row["metadata"]["name"] == f"{name}-zimaboard-0")
+                    if failure == "missing DaemonSet":
+                        daemonsets.remove(ds)
+                    elif failure == "wrong DaemonSet namespace":
+                        ds["metadata"]["namespace"] = "other"
+                    elif failure == "three-node desired coverage":
+                        ds["status"].update({key: 3 for key in (
+                            "desiredNumberScheduled", "currentNumberScheduled", "updatedNumberScheduled",
+                            "numberReady", "numberAvailable")})
+                        pods.remove(pod)
+                    elif failure == "missing Pod":
+                        pods.remove(pod)
+                    elif failure == "unready Pod":
+                        pod["status"]["conditions"][0]["status"] = "False"
+                    elif failure == "terminating Pod":
+                        pod["metadata"]["deletionTimestamp"] = "now"
+                    elif failure == "foreign owner":
+                        pod["metadata"]["ownerReferences"][0]["uid"] = "previous-daemonset"
+                    elif failure == "noncontroller owner":
+                        pod["metadata"]["ownerReferences"][0]["controller"] = False
+                    elif failure == "wrong owner kind":
+                        pod["metadata"]["ownerReferences"][0]["kind"] = "ReplicaSet"
+                    elif failure == "wrong Pod namespace":
+                        pod["metadata"]["namespace"] = "other"
+                    elif failure == "selector mismatch":
+                        pod["metadata"]["labels"] = {"unrelated": name}
+                    elif failure == "duplicate coverage":
+                        pod["spec"]["nodeName"] = "zimaboard-1"
+                    with self.assertRaises(ValueError):
+                        verify(nodes, daemonsets, pods)
+
+    def test_istio_coverage_is_required_on_each_expected_node(self):
+        for name in ("istio-cni-node", "ztunnel"):
+            for node in self.api["NODES"]:
+                with self.subTest(daemonset=name, node=node):
+                    nodes, daemonsets, pods = self.node_state()
+                    pods = [pod for pod in pods if pod["metadata"]["name"] != f"{name}-{node}"]
+                    with self.assertRaisesRegex(ValueError, f"istio-system/{name} lacks current Ready Pods"):
+                        self.api["require_nodes_and_daemonsets"](nodes, daemonsets, pods)
 
     def test_nodes_daemonsets_and_proxy_require_current_four_node_coverage(self):
         verify = self.api["require_nodes_and_daemonsets"]

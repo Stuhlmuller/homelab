@@ -730,8 +730,15 @@ The operator-local [first-worker check](../../scripts/cilium-evacuate-worker.py)
 uses `--check --expected-sha <current-main-sha>` to inspect `zimaboard-0` after
 the reviewed manual coexistence sync. It requires no NodeConfig or migration
 label, effective AgentBox holds, healthy nodes, current DaemonSets and kube-proxy
-coverage tied to the current controller UID and live selector. CoreDNS, AdGuard,
-Harbor Core and the approved Connector must have Ready survivors. It rejects
+coverage tied to the current controller UID and live selector. It also requires
+`istio-system/istio-cni-node` and `istio-system/ztunnel` to be current and Ready
+on all four expected nodes, including `zimaboard-0`. Aggregate three-node
+readiness cannot pass: each node needs a Running, Ready, nonterminating Pod
+matching the live selector and owned by the current DaemonSet UID with a
+controller owner reference. This proves coverage, not ambient enrollment or
+working mTLS; retain the [ambient recovery checks](#istio-ambient-recovery).
+CoreDNS, AdGuard, Harbor Core and the approved Connector must have Ready
+survivors. It rejects
 local drift in its three helper scripts, owning IaC, inventory, values and tool
 pins. It reports Pods without a Ready controller sibling off the worker and
 affected Services without surviving Ready EndpointSlices tied to current Service
