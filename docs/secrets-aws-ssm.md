@@ -423,6 +423,7 @@ key also occupies an IAM key slot.
 | cert-manager | reserved for DNS-01 issuer | `cloudflare-api-token` | `/homelab/cert-manager/cloudflare-api-token` |
 | tailscale | `tailscale-oauth` | `operator-oauth` | `/homelab/tailscale/oauth-client-id`, `/homelab/tailscale/oauth-client-secret` |
 | Tailscale planned authenticated ProxyGroup | `tailscale/harbor-proxy-dockerhub-pull` | `harbor-proxy-dockerhub-pull` / `.dockerconfigjson` | `/homelab/harbor/proxy-dockerhub-pull-password` (existing pull-only robot) |
+| public-tunnel staged Harbor reader | `public-tunnel/harbor-proxy-dockerhub-pull` | `harbor-proxy-dockerhub-pull` / `.dockerconfigjson` | `/homelab/harbor/proxy-dockerhub-pull-password` (existing pull-only robot) |
 | octelium | Retired client connector reader | none | `/homelab/octelium/client-auth-token` state tombstone |
 | octelium-storage | Retired datastore reader | none | `/homelab/octelium/postgres-password`, `/homelab/octelium/redis-password` retained for operator recovery |
 | public-tunnel | `public-tunnel-cloudflared-credentials` | `public-tunnel-cloudflared-credentials` | `/homelab/public-tunnel/cloudflare-tunnel-credentials-json`, `/homelab/public-tunnel/cloudflare-tunnel-id` |
@@ -987,6 +988,14 @@ without reading Secret data. Rotate this projection with the other Docker Hub
 readers by advancing its generated Secret revision annotation; its `OnChange`
 policy does not automatically refresh after an SSM-only rotation. Retain the
 shared robot and upstream parameter if this projection is later removed.
+
+The [public-tunnel projection](../clusters/homelab/apps/public-tunnel/harbor-pull-secret.yaml)
+uses the same existing project-only Docker Hub reader and exact scoped-reader
+policy. It materializes independently and does not add a consumer to the shared
+connector. After ExternalSecret readiness and target metadata checks, verify an
+authenticated pull with a short-lived Pod using `imagePullSecrets`, without
+mounting the Secret or printing its contents. Any consumer migration remains a
+separate staged change.
 
 For signed homelab images, the [controller reader](../clusters/homelab/apps/argocd-image-updater/homelab-reader.yaml)
 uses the existing homelab pull-only robot. Its Docker config matches the

@@ -972,6 +972,15 @@ adoption and authenticated pull verification remain separate. Include this
 `OnChange` projection in coordinated reader rotation; see the
 [secret contract](../../docs/secrets-aws-ssm.md#harbor-private-registry).
 
+The [public-tunnel projection](../../clusters/homelab/apps/public-tunnel/harbor-pull-secret.yaml)
+materializes the same exact Docker Hub reader from the existing SSM parameter.
+Its policy entry is bound to the `public-tunnel` namespace, ExternalSecret and
+target name, Docker config type, single `password` mapping, and exact parameter.
+It adds no connector or other workload consumer. Verify ExternalSecret
+readiness and target metadata without reading Secret data. Verify an
+authenticated pull with a short-lived Pod using `imagePullSecrets` and no Secret
+volume mount. Migrate any separate consumer only after that probe succeeds.
+
 The reviewed Stage A saved plan created and metadata-verified the generated
 `/homelab/harbor/mirror-robot-pull-password` without reading its value. The
 Stage B desired-state consumer advances `harbor-secrets`' `OnChange` annotation

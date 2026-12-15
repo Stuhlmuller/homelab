@@ -374,6 +374,23 @@ def proxy_reader_secret_cases():
     ).stdout)
     assert [item for item in projected if item["kind"] == "ExternalSecret"
             and item["metadata"]["name"] == "harbor-proxy-dockerhub-pull"] == [tailscale]
+    public_tunnel = json.loads(subprocess.run(
+        ["yq", "-o=json", ".", str(ROOT / "clusters/homelab/apps/public-tunnel/harbor-pull-secret.yaml")],
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout)
+    expected = copy.deepcopy(kubelet_secret)
+    expected["metadata"]["namespace"] = "public-tunnel"
+    assert public_tunnel == expected
+    rendered_public_tunnel = subprocess.run(
+        ["kubectl", "kustomize", str(ROOT / "clusters/homelab/apps/public-tunnel")],
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout
+    projected = json.loads(subprocess.run(
+        ["yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=rendered_public_tunnel,
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout)
+    assert [item for item in projected if item["kind"] == "ExternalSecret"
+            and item["metadata"]["name"] == "harbor-proxy-dockerhub-pull"] == [public_tunnel]
     store = json.loads(subprocess.run(
         ["yq", "-o=json", ".", str(ROOT / "clusters/homelab/apps/external-secrets/cluster-secret-store.yaml")],
         text=True, capture_output=True, check=True, timeout=30,
@@ -388,7 +405,7 @@ def proxy_reader_secret_cases():
         "key": "/homelab/harbor/proxy-ghcr-pull-password",
         "conversionStrategy": "Default", "decodingStrategy": "None", "metadataPolicy": "None",
     }}]
-    print("Harbor reader ExternalSecrets: scoped controller, automation, Tailscale and Homepage projections passed")
+    print("Harbor reader ExternalSecrets: scoped controller, automation, Tailscale, public-tunnel and Homepage projections passed")
 
 
 def canary_cases():

@@ -14,6 +14,20 @@ The cache route points to the `bazel-cache` Service in `public-tunnel`.
 Its password inherits the same managed generator used during the handoff.
 Check the Service, Deployment, and Secret before changing the cache route.
 
+## Harbor Docker Hub reader
+
+The [ExternalSecret](harbor-pull-secret.yaml) projects the existing
+project-only `proxy-dockerhub` reader into this namespace. Its exact parameter,
+name, target, Docker config type, and single-key mapping are allowed by the
+scoped reader rule in [`policy/kubernetes.rego`](../../../../policy/kubernetes.rego).
+The projection leaves workloads, service accounts, routes and the shared
+tunnel deployment unchanged.
+
+After sync, confirm the ExternalSecret is Ready and verify target name and type
+without reading Secret data. Test the credential with a short-lived Pod that
+uses `imagePullSecrets` without mounting the Secret. Verify that pull before
+migrating the connector.
+
 ## Provision tunnel credentials
 
 The [credential handoff](https://github.com/Stuhlmuller/homelab/pull/2330)
