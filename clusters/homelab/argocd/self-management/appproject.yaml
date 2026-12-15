@@ -149,3 +149,6 @@ spec:
       kind: Connector
     - group: tailscale.com
       kind: ProxyClass
+    - group: tailscale.com
+      kind: ProxyGroup
+      name: homelab-ci-api

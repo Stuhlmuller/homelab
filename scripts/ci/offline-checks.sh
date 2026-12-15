@@ -838,6 +838,10 @@ echo "::group::Argo CD project and shared SSM namespaces"
 yq ea -o=json -I=0 '[.]' clusters/homelab/argocd/self-management/appproject.yaml |
   jq -e '
     [.[] | select(.kind == "AppProject" and .metadata.name == "homelab")][0].spec as $project |
+    ([$project.clusterResourceWhitelist[]
+      | select(.group == "tailscale.com" or .group == "*")
+      | select(.kind == "ProxyGroup" or .kind == "*")] ==
+      [{"group":"tailscale.com","kind":"ProxyGroup","name":"homelab-ci-api"}]) and
     any($project.sourceRepos[]; . == "https://github.com/Stuhlmuller/homelab.git") and
     any($project.destinations[]; . == {
       "server": "https://kubernetes.default.svc",

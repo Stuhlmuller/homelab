@@ -211,6 +211,12 @@ uses protected Terragrunt registration, Argo CD and private DNS/Traefik.
 
 ## Tailscale ingress foundation
 
+The [platform project](../../clusters/homelab/argocd/self-management/appproject.yaml)
+admits the named `homelab-ci-api` ProxyGroup so the CI API proxy can run
+independently of operator restarts. The [project boundary check](../../docs/argocd-app-onboarding.md#project-boundaries)
+verifies the name restriction. Registration, Service approval and CI endpoint
+migration remain separate changes.
+
 The administrator-owned `operator/tailscale-access` unit manages the full
 policy, DNS, settings and contacts in encrypted state. A private administrator
 OAuth client authenticates the provider. The SSM-backed Kubernetes operator
