@@ -245,9 +245,15 @@ def prepare(source, workspace, app):
             raise ValueError('oversized capture record')
         validate_prometheus_capture(source.name, json.loads((pending / 'capture.json').read_text()),
                                     objects, pending)
-    record = {'format': 1, 'app': app, 'captured_at': source.name, 'objects': objects}
-    identifier = source.name + '-' + hashlib.sha256(canonical(record)).hexdigest()
+    return seal_preparation(pending, workspace, app, source.name, objects)
+
+
+def seal_preparation(pending, workspace, app, stamp, objects):
+    record = {'format': 1, 'app': app, 'captured_at': stamp, 'objects': objects}
+    identifier = stamp + '-' + hashlib.sha256(canonical(record)).hexdigest()
+    validate_record(record, identifier)
     write(pending / 'source.json', canonical(record))
+    OFFSITE.backup.sync_directory(pending)
     complete = workspace / identifier
     if complete.exists():
         if load(complete) != record:
@@ -259,8 +265,7 @@ def prepare(source, workspace, app):
     return complete
 
 
-def capture_prometheus(source, workspace, stamp, pvc_uid, fence_reference):
-    """Split a completed fenced TSDB snapshot into four streamed, ordered parts."""
+def prometheus_identity(stamp, pvc_uid, fence_reference):
     if not re.fullmatch(r'[0-9]{8}T[0-9]{6}Z', stamp):
         raise ValueError('invalid Prometheus snapshot timestamp')
     fresh(stamp)
@@ -273,6 +278,59 @@ def capture_prometheus(source, workspace, stamp, pvc_uid, fence_reference):
             raise ValueError
     except (ValueError, AttributeError, TypeError):
         raise ValueError('source PVC UID is invalid') from None
+    return str(parsed_uid)
+
+
+def split_prometheus(stream, pending, archive_bytes):
+    part_names = CONTRACTS['prometheus-tsdb'][:4]
+    base, remainder = divmod(archive_bytes, 4)
+    overall = hashlib.sha256()
+    objects = {}
+    for index, name in enumerate(part_names):
+        part_size = base + (index < remainder)
+        remaining = part_size
+        part_digest = hashlib.sha256()
+        part = pending / name
+        with part.open('xb') as output:
+            os.chmod(part, 0o600)
+            while remaining:
+                chunk = stream.read(min(remaining, 1024 * 1024))
+                if not chunk:
+                    raise ValueError('Prometheus archive stream ended before measured byte count')
+                output.write(chunk)
+                overall.update(chunk)
+                part_digest.update(chunk)
+                remaining -= len(chunk)
+            output.flush()
+            os.fsync(output.fileno())
+        objects[name] = {'bytes': part_size, 'sha256': part_digest.hexdigest()}
+    if stream.read(1):
+        raise ValueError('Prometheus archive stream exceeds measured byte count')
+    return objects, overall.hexdigest()
+
+
+def record_prometheus(pending, stamp, uid, fence_reference, archive_bytes, archive_sha256, objects):
+    capture = {
+        'format': 1, 'app': 'prometheus-tsdb', 'namespace': PROMETHEUS_CLAIM[0],
+        'pvc': PROMETHEUS_CLAIM[1], 'pvc_uid': uid, 'captured_at': stamp,
+        'writers_fenced': True, 'approved_fence_reference': fence_reference.strip(),
+        'archive_bytes': archive_bytes, 'archive_sha256': archive_sha256,
+    }
+    capture_path = pending / 'capture.json'
+    write(capture_path, canonical(capture))
+    objects['capture.json'] = OFFSITE.digest(capture_path)
+    sums = ''.join(f"{item['sha256']}  {name}\n" for name, item in objects.items())
+    write(pending / 'SHA256SUMS', sums.encode())
+    if (pending / 'SHA256SUMS').read_text() != sums:
+        raise ValueError('Prometheus archive checksum manifest is invalid')
+    for name in objects:
+        safe_source(pending / name)
+    validate_prometheus_capture(stamp, capture, objects, pending)
+
+
+def capture_prometheus(source, workspace, stamp, pvc_uid, fence_reference):
+    """Split a completed fenced TSDB snapshot into four streamed, ordered parts."""
+    uid = prometheus_identity(stamp, pvc_uid, fence_reference)
     source = Path(source)
     safe_source(source)
     OFFSITE.private_file(source)
@@ -285,10 +343,6 @@ def capture_prometheus(source, workspace, stamp, pvc_uid, fence_reference):
         raise ValueError('Prometheus capture destination already exists')
     pending = Path(tempfile.mkdtemp(prefix='.partial-prometheus-', dir=workspace))
     os.chmod(pending, 0o700)
-    part_names = CONTRACTS['prometheus-tsdb'][:4]
-    base, remainder = divmod(info.st_size, 4)
-    overall = hashlib.sha256()
-    sums = []
     descriptor = os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     with os.fdopen(descriptor, 'rb') as original:
         opened = os.fstat(original.fileno())
@@ -296,45 +350,38 @@ def capture_prometheus(source, workspace, stamp, pvc_uid, fence_reference):
                 or not os.path.samestat(opened, info) or opened.st_size != info.st_size
                 or opened.st_mtime_ns != info.st_mtime_ns or opened.st_ctime_ns != info.st_ctime_ns):
             raise ValueError('Prometheus snapshot changed before splitting')
-        for index, name in enumerate(part_names):
-            remaining = base + (index < remainder)
-            part_digest = hashlib.sha256()
-            part = pending / name
-            with part.open('xb') as output:
-                os.chmod(part, 0o600)
-                while remaining:
-                    chunk = original.read(min(remaining, 1024 * 1024))
-                    if not chunk:
-                        raise ValueError('Prometheus snapshot truncated during split')
-                    output.write(chunk)
-                    overall.update(chunk)
-                    part_digest.update(chunk)
-                    remaining -= len(chunk)
-                output.flush()
-                os.fsync(output.fileno())
-            sums.append(f'{part_digest.hexdigest()}  {name}\n')
+        objects, checksum = split_prometheus(original, pending, info.st_size)
         final_info = os.fstat(original.fileno())
-        if (original.read(1) or final_info.st_size != info.st_size
+        if (final_info.st_size != info.st_size
                 or final_info.st_mtime_ns != opened.st_mtime_ns
                 or final_info.st_ctime_ns != opened.st_ctime_ns):
             raise ValueError('Prometheus snapshot grew during split')
-    capture = {
-        'format': 1, 'app': 'prometheus-tsdb', 'namespace': PROMETHEUS_CLAIM[0],
-        'pvc': PROMETHEUS_CLAIM[1], 'pvc_uid': str(parsed_uid), 'captured_at': stamp,
-        'writers_fenced': True, 'approved_fence_reference': fence_reference.strip(),
-        'archive_bytes': info.st_size, 'archive_sha256': overall.hexdigest(),
-    }
-    capture_path = pending / 'capture.json'
-    write(capture_path, canonical(capture))
-    sums.append(f'{OFFSITE.digest(capture_path)["sha256"]}  capture.json\n')
-    write(pending / 'SHA256SUMS', ''.join(sums).encode())
-    validate_prometheus_capture(stamp, capture,
-                                {name: OFFSITE.digest(pending / name) for name in part_names}, pending)
+    record_prometheus(pending, stamp, uid, fence_reference, info.st_size, checksum, objects)
     OFFSITE.backup.sync_directory(pending)
     if target.exists():
         raise ValueError('Prometheus capture destination already exists')
     pending.rename(target)
     OFFSITE.backup.sync_directory(workspace)
+    return target
+
+
+def capture_prometheus_stream(stream, workspace, stamp, pvc_uid, fence_reference,
+                             archive_bytes, archive_sha256):
+    """Write stdin directly as the final prepared multipart recovery set."""
+    uid = prometheus_identity(stamp, pvc_uid, fence_reference)
+    if type(archive_bytes) is not int or not 4 <= archive_bytes <= 4 * PROMETHEUS_PART_BYTES:
+        raise ValueError('Prometheus snapshot must contain 4 bytes through 16 GiB')
+    if not isinstance(archive_sha256, str) or not re.fullmatch(r'[0-9a-f]{64}', archive_sha256):
+        raise ValueError('independently measured archive SHA-256 is required')
+    workspace = OFFSITE.backup.private_directory(workspace)
+    pending = Path(tempfile.mkdtemp(prefix='.partial-prometheus-stream-', dir=workspace))
+    os.chmod(pending, 0o700)
+    objects, actual = split_prometheus(stream, pending, archive_bytes)
+    if actual != archive_sha256:
+        raise ValueError('Prometheus archive stream differs from independently measured SHA-256')
+    record_prometheus(pending, stamp, uid, fence_reference, archive_bytes, actual, objects)
+    target = seal_preparation(pending, workspace, 'prometheus-tsdb', stamp, objects)
+    load(target)
     return target
 
 
@@ -452,6 +499,9 @@ def publish(directory, workspace, aws, *, create_only=False, expected_app=None):
         item = {'digest': digest, 'version_id': version}
         download(aws, f'{prefix}/{name}', item, scratch / name)
         manifest['objects'][name] = item
+        if record['app'] == 'prometheus-tsdb' and name in CONTRACTS['prometheus-tsdb'][:4]:
+            # Keep only tiny publication receipts; full retrieval follows separately.
+            (scratch / name).unlink()
     fresh(record['captured_at'])
     if load(directory) != record:
         raise ValueError('source changed before completion')
@@ -550,11 +600,14 @@ def metrics(path, app, success, stamp=0):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['capture-prometheus', 'prepare', 'publish', 'retrieve', 'check', 'retention-plan'])
+    parser.add_argument('command', choices=['capture-prometheus', 'capture-prometheus-stream',
+                                            'prepare', 'publish', 'retrieve', 'check', 'retention-plan'])
     parser.add_argument('--app', choices=CONTRACTS, required=True)
     parser.add_argument('--workspace', type=Path, required=True)
     parser.add_argument('--source', type=Path)
     parser.add_argument('--source-id', help='UTC snapshot ID YYYYMMDDTHHMMSSZ')
+    parser.add_argument('--archive-bytes', type=int, help='independently measured raw archive byte count')
+    parser.add_argument('--archive-sha256', help='independently measured raw archive SHA-256')
     parser.add_argument('--pvc-uid', help='UID read from the fenced Prometheus source PVC')
     parser.add_argument('--fence-reference', help='reviewed writer-fence evidence reference')
     parser.add_argument('--id')
@@ -566,12 +619,20 @@ def main():
     args = parser.parse_args()
     if args.create_only and (args.command != 'publish' or args.app not in CREATE_ONLY_APPS):
         parser.error('--create-only requires publish with a supported create-only application')
-    if args.command == 'capture-prometheus' and args.app != 'prometheus-tsdb':
-        parser.error('capture-prometheus requires --app prometheus-tsdb')
+    if args.command in ('capture-prometheus', 'capture-prometheus-stream') and args.app != 'prometheus-tsdb':
+        parser.error(f'{args.command} requires --app prometheus-tsdb')
     os.umask(0o077)
     success, stamp = False, 0
     try:
         workspace = OFFSITE.backup.private_directory(args.workspace)
+        if args.command == 'capture-prometheus-stream':
+            if (args.source is not None or not args.source_id or not args.pvc_uid
+                    or not args.fence_reference or args.archive_bytes is None or not args.archive_sha256):
+                parser.error('capture-prometheus-stream requires stdin, --source-id, --pvc-uid, '
+                             '--fence-reference, --archive-bytes and --archive-sha256 without --source')
+            print(capture_prometheus_stream(sys.stdin.buffer, workspace, args.source_id, args.pvc_uid,
+                                            args.fence_reference, args.archive_bytes, args.archive_sha256).name)
+            return 0
         if args.command == 'capture-prometheus':
             if not args.source or not args.source_id or not args.pvc_uid or not args.fence_reference:
                 parser.error('capture-prometheus requires --source, --source-id, --pvc-uid, and --fence-reference')

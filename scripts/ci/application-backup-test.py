@@ -12,6 +12,7 @@ from collections import Counter
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timezone
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 SPEC = importlib.util.spec_from_file_location('application_backup', Path(__file__).resolve().parents[1] / 'application-backup.py')
@@ -670,6 +671,105 @@ class PublicationTests(unittest.TestCase):
         capture = json.loads((recovered / 'capture.json').read_text())
         self.assertEqual(capture['pvc'], APP.PROMETHEUS_CLAIM[1])
         self.assertFalse(json.loads((recovered / 'retrieval.json').read_text())['application_restore_tested'])
+
+    def test_prometheus_stream_capture_matches_legacy_id_and_full_publication(self):
+        payload = b'ordered-prometheus-stream-fixture'
+        stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+        expected_digest = hashlib.sha256(payload).hexdigest()
+        argv = ['application-backup.py', 'capture-prometheus-stream', '--app', 'prometheus-tsdb',
+                '--workspace', str(self.workspace), '--source-id', stamp,
+                '--pvc-uid', '123e4567-e89b-12d3-a456-426614174000',
+                '--fence-reference', 'reviewed synthetic writer fence',
+                '--archive-bytes', str(len(payload)), '--archive-sha256', expected_digest]
+        with patch.object(sys, 'argv', argv), patch.object(sys, 'stdin', SimpleNamespace(buffer=io.BytesIO(payload))), \
+                redirect_stdout(io.StringIO()) as stdout:
+            self.assertEqual(APP.main(), 0)
+        identifier = stdout.getvalue().strip()
+        prepared = self.workspace / identifier
+        record = APP.load(prepared)
+        self.assertEqual(record['app'], 'prometheus-tsdb')
+        self.assertEqual(record['captured_at'], stamp)
+        self.assertTrue((prepared / 'source.json').exists())
+        self.assertTrue((prepared / 'SHA256SUMS').exists())
+        self.assertTrue(all((prepared / name).stat().st_nlink == 1
+                            for name in APP.CONTRACTS['prometheus-tsdb']))
+        parts = APP.CONTRACTS['prometheus-tsdb'][:4]
+        self.assertEqual(b''.join((prepared / name).read_bytes() for name in parts), payload)
+        capture = json.loads((prepared / 'capture.json').read_text())
+        self.assertEqual(capture['archive_bytes'], len(payload))
+        self.assertEqual(capture['archive_sha256'], expected_digest)
+
+        legacy_workspace = self.root / 'legacy-private'
+        legacy_workspace.mkdir(mode=0o700)
+        archive = self.root / 'legacy-prometheus.tar'
+        archive.write_bytes(payload)
+        archive.chmod(0o600)
+        legacy_capture = APP.capture_prometheus(
+            archive, legacy_workspace, stamp, capture['pvc_uid'], capture['approved_fence_reference'])
+        legacy_prepared = APP.prepare(legacy_capture, legacy_workspace, 'prometheus-tsdb')
+        self.assertEqual(legacy_prepared.name, identifier)
+        self.assertEqual(APP.load(legacy_prepared), record)
+
+        self.aws = ConditionalAWS()
+        APP.publish(prepared, self.workspace, self.aws, create_only=True, expected_app='prometheus-tsdb')
+        receipts = list(self.workspace.glob('.partial-verification-*'))
+        self.assertEqual(len(receipts), 1)
+        self.assertEqual({path.name for path in receipts[0].iterdir()}, {'complete.json', 'marker-check.json', 'capture.json'})
+        recovered = APP.retrieve('prometheus-tsdb', identifier, self.workspace, self.aws)
+        self.assertNotEqual(recovered, prepared)
+        self.assertEqual(b''.join((recovered / name).read_bytes() for name in parts), payload)
+        for name in APP.CONTRACTS['prometheus-tsdb']:
+            self.assertEqual((recovered / name).read_bytes(), (prepared / name).read_bytes())
+        self.assertEqual(self.aws.calls.count('get-object'), 2 * len(APP.CONTRACTS['prometheus-tsdb']) + 2)
+
+    def test_prometheus_stream_rejects_malformed_measures_and_bad_streams(self):
+        payload = b'0123456789abcdef'
+        stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+        uid = '123e4567-e89b-12d3-a456-426614174000'
+        digest = hashlib.sha256(payload).hexdigest()
+        invalid = [
+            (payload, 3, digest, '4 bytes through 16 GiB'),
+            (payload, len(payload), 'not-a-sha256', 'SHA-256'),
+            (payload, len(payload), '0' * 64, 'differs from independently measured'),
+            (payload[:-1], len(payload), digest, 'ended before measured byte count'),
+            (payload + b'x', len(payload), digest, 'exceeds measured byte count'),
+        ]
+        for stream_data, size, expected, message in invalid:
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                APP.capture_prometheus_stream(io.BytesIO(stream_data), self.workspace, stamp, uid,
+                                              'reviewed synthetic writer fence', size, expected)
+        with self.assertRaisesRegex(ValueError, 'invalid Prometheus snapshot timestamp'):
+            APP.capture_prometheus_stream(io.BytesIO(payload), self.workspace, 'not-a-time', uid,
+                                          'reviewed synthetic writer fence', len(payload), digest)
+        self.assertFalse(any(APP.ID.fullmatch(path.name) for path in self.workspace.iterdir()))
+
+        class InterruptedStream:
+            def __init__(self):
+                self.called = False
+
+            def read(self, size=-1):
+                if self.called:
+                    raise OSError('injected interrupted input stream')
+                self.called = True
+                return payload[:4]
+
+        with self.assertRaisesRegex(OSError, 'interrupted input stream'):
+            APP.capture_prometheus_stream(InterruptedStream(), self.workspace, stamp, uid,
+                                          'reviewed synthetic writer fence', len(payload), digest)
+        self.assertFalse(any(APP.ID.fullmatch(path.name) for path in self.workspace.iterdir()))
+
+    def test_prometheus_stream_cli_forbids_source_path(self):
+        stamp = self.source.name
+        argv = ['application-backup.py', 'capture-prometheus-stream', '--app', 'prometheus-tsdb',
+                '--workspace', str(self.workspace), '--source-id', stamp, '--source', '/private/archive.tar',
+                '--pvc-uid', '123e4567-e89b-12d3-a456-426614174000',
+                '--fence-reference', 'reviewed synthetic writer fence',
+                '--archive-bytes', '16', '--archive-sha256', hashlib.sha256(b'0123456789abcdef').hexdigest()]
+        with patch.object(sys, 'argv', argv), patch.object(sys, 'stdin', SimpleNamespace(buffer=io.BytesIO(b'0123456789abcdef'))), \
+                redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
+            APP.main()
+        self.assertEqual(error.exception.code, 2)
+        self.assertFalse(list(self.workspace.glob('.partial-prometheus-stream-*')))
 
     def test_prometheus_cli_and_interrupted_publication(self):
         source = self.root / 'tsdb.tar'

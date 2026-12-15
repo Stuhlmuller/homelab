@@ -1180,8 +1180,12 @@ Prometheus and Alertmanager remain on NFS without a completed restore proof.
 The [operator backup procedure](../../docs/application-recovery.md#prometheus-tsdb-chunks)
 supports the stopped Prometheus TSDB on its original claim. It verifies
 four ordered parts, up to 16 GiB total, against the recorded archive digest
-when preparing and retrieving the exact S3 versions. Verify the writer
-fence and clean shutdown independently. During approved downtime, prove
+when preparing and retrieving the exact S3 versions. On a constrained
+operator disk, measure a deterministic archive of the fenced read-only
+claim and stream a matching second pass into the four original parts.
+Reserve another full copy for exact-version retrieval and separate space
+for isolated replay. Verify the writer fence and clean shutdown independently.
+During approved downtime, prove
 isolated replay and compare historical and recent samples before switching
 to a qualified target. Keep the original claim and retention period.
 Verify scraping and rule evaluation after restart. Alertmanager needs a
