@@ -40,6 +40,37 @@ Distinguish a suspended schedule, a missed start, and a Job that started but
 failed. Check the next hourly slot after fixing the owning declaration.
 [Alert rules](../clusters/homelab/apps/prometheus/renovate-prometheusrules.yaml)
 
+## Check memory during a run
+
+The hourly dry run requests 1 GiB and has a 3,328 MiB memory limit. The old
+512 MiB request understated typical use. In the 15 days ending December 15,
+2026 at 00:12 UTC, the median of the per-Pod mean working sets was 1,139 MiB
+across the observed runs. The largest recorded container high-water mark
+was 2,548 MiB across 284 Pods. The new limit leaves 780 MiB above that
+observation. Coverage included all 168 runs in the last seven days. Verify
+coverage again after a cache rebuild or repository changes and before writer
+activation. Dry runs do not establish the memory needs of write operations.
+
+Check that the scheduled Job starts on time, completes discovery and has no
+restarts, OOM events or new failures. Compare its peak with the limit using
+Prometheus. Grouping by Pod avoids counting multiple scrapes as separate runs.
+
+```promql
+max by (pod) (
+  max_over_time(container_memory_max_usage_bytes{
+    namespace="automation", container="renovate", pod=~"renovate-[0-9]+-.+"
+  }[7d])
+) / 1048576
+```
+
+Repeat the [live placement check](../scripts/ci/descheduler-release-check.py)
+before, during and after execution. Keep the full exclusive reservation,
+including the initializer. A smaller limit constrains future growth. Measure
+available memory independently. If the runner hits the limit or cannot finish
+its normal work, keep further placements on hold and revert the resource
+change and its test through a reviewed PR. Verify the next scheduled run
+with the prior settings and the same retained cache.
+
 ## Validate a source change
 
 From the repository root, run the [declared static checks](validation-runbook.md)

@@ -175,9 +175,11 @@ second member until another eligible node is available. Stagger schedules
 and monitor Job deadlines because waiting for placement consumes runtime.
 The [hourly Renovate job](../../clusters/homelab/apps/renovate/cronjob.yaml)
 shares the exclusive slot on `acer` while its retained cache pins it there.
-This keeps the 4 GiB updater and participating backups from running on that
-host together. Check pending Pods and the hourly completion alert because
-waiting for the slot consumes part of the 40-minute Job deadline.
+The [runner memory budget](../../docs/renovate.md#check-memory-during-a-run)
+is a 1 GiB request and a 3,328 MiB limit. The Descheduler check includes
+the 64 MiB initializer in the limit and reserves the full exclusive slot
+even during a run. Check pending Pods and the hourly completion alert
+because waiting for placement consumes part of the 40-minute deadline.
 
 Bazarr's [nightly backup](../../clusters/homelab/apps/bazarr/backup-cronjob.yaml)
 and [PostSync backup](../../clusters/homelab/apps/bazarr/backup-job.yaml) also
