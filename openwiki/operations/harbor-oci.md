@@ -434,6 +434,13 @@ mount is gone, the new scanner is healthy and an image scan completes.
 Keep the claim intact on rollback. If Harbor is down, restore the registry
 path before starting a scanner without a cached image.
 
+The registry and registryctl containers share a dedicated tokenless
+`harbor-registry` ServiceAccount with only the Docker Hub proxy reader.
+Their image cache must survive the Recreate gap. Test both cached starts
+on every eligible node and keep the existing registry claim. Follow
+[registry recovery](../../docs/repo-rules.md#harbor-registry-recovery)
+for an empty cache or failed start.
+
 The Harbor nginx Deployment uses the Docker Hub proxy and its own
 `harbor-nginx` ServiceAccount with API token mounting disabled. Both
 `/v2/` and `/service/token` pass through nginx. Keep the rolling surge

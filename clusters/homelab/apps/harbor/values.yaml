@@ -134,7 +134,7 @@ jobservice:
     timeoutSeconds: 5
     failureThreshold: 6
 registry:
-  serviceAccountName: harbor
+  serviceAccountName: harbor-registry
   replicas: 1
   existingSecret: harbor-secrets
   # checkov:skip=CKV_SECRET_6: Public key within the referenced Secret.
@@ -144,7 +144,7 @@ registry:
     existingSecret: harbor-secrets
   registry:
     image:
-      repository: docker.io/goharbor/registry-photon
+      repository: harbor.stinkyboi.com/proxy-dockerhub/goharbor/registry-photon
       tag: v2.15.2@sha256:c4ebef61ceb50a3d8bc21d149bc280422db20a1e69df317b64b74098c3615855
     resources:
       requests: {cpu: 50m, memory: 128Mi}
@@ -157,7 +157,7 @@ registry:
       failureThreshold: 6
   controller:
     image:
-      repository: docker.io/goharbor/harbor-registryctl
+      repository: harbor.stinkyboi.com/proxy-dockerhub/goharbor/harbor-registryctl
       tag: v2.15.2@sha256:223d5cb49d5dbf0ba4ae022e7dd9775fa459904112dc12084d3aaa36c1408362
     resources:
       requests: {cpu: 25m, memory: 64Mi}
