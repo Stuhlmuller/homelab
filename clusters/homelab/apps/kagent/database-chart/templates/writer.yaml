@@ -1,0 +1,110 @@
+# {{- if .Values.writer.enabled }}
+# {{- $image := include "kagent.databaseImage" . }}
+# {{- if ne .Release.Namespace "kagent" }}
+# {{- fail "The QNAP writer belongs to the kagent namespace" }}
+# {{- end }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kagent-postgres-qnap
+  namespace: kagent
+spec:
+  serviceName: kagent-postgres-qnap
+  replicas: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kagent-postgres-qnap
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kagent-postgres-qnap
+        app.kubernetes.io/part-of: kagent
+        istio.io/dataplane-mode: ambient
+    spec:
+      serviceAccountName: kagent-postgres-qnap
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 120
+      tolerations:
+        # Keep ownership on a lost node. Never force-delete without physical fencing.
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: homelab.stuhlmuller.dev/batch-memory
+                    operator: In
+                    values: [6gi-plus]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: postgres
+          image: 'harbor.stinkyboi.com/mirror/docker.io/library/postgres:{{ index (splitList ":" (index (splitList "@" $image) 0)) 1 }}@sha256:{{ last (splitList "sha256:" $image) }}'
+          imagePullPolicy: Always
+          command: [/usr/bin/perl, /opt/kagent-qnap/writer.pl]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: postgres
+              containerPort: 5432
+          startupProbe:
+            exec:
+              command: [pg_isready, -h, 127.0.0.1, -U, kagent, -d, kagent]
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            exec:
+              command: [pg_isready, -h, 127.0.0.1, -U, kagent, -d, kagent]
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command: [pg_isready, -h, 127.0.0.1, -U, kagent, -d, kagent]
+            timeoutSeconds: 5
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql}
+            - {name: postgres-run, mountPath: /var/run/postgresql}
+            - {name: postgres-tmp, mountPath: /tmp}
+            - {name: guard, mountPath: /opt/kagent-qnap, readOnly: true}
+            - {name: approval, mountPath: /var/run/kagent-qnap-approval, readOnly: true}
+            - {name: pod-identity, mountPath: /var/run/kagent-pod, readOnly: true}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: kagent-postgres-data-nfs41
+        - name: postgres-run
+          emptyDir: {}
+        - name: postgres-tmp
+          emptyDir: {}
+        - name: guard
+          configMap:
+            name: kagent-postgres-qnap-guard
+            defaultMode: 292 # 0444
+        - name: approval
+          configMap:
+            name: kagent-postgres-qnap-approval
+            defaultMode: 292 # 0444
+        - name: pod-identity
+          downwardAPI:
+            items:
+              - path: uid
+                fieldRef:
+                  fieldPath: metadata.uid
+# {{- end }}

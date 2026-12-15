@@ -55,6 +55,9 @@ what to read, what facts matter, and what must be updated with future changes.
 
 ## Supporting Maps
 
+- [Kagent QNAP writer](kagent-qnap-writer.md) records inactive writer ownership,
+  seed approvals, locking and physically fenced recovery.
+
 - [Cluster Topology](../architecture/cluster-topology.md)
 - [GitOps Flow](../architecture/gitops-flow.md)
 - [Storage And State](../architecture/storage-and-state.md)

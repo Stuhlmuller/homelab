@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kagent-postgres-qnap
+  namespace: kagent
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kagent-postgres-qnap
+  namespace: kagent
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: kagent-postgres-qnap
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kagent-postgres-qnap
+  namespace: kagent
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kagent-postgres-qnap
