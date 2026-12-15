@@ -22,10 +22,6 @@ class VerificationError(Exception):
         self.reason = reason
 
 
-def _fail(reason):
-    raise VerificationError(reason)
-
-
 def _file_digest(path, before):
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
     try:
@@ -34,7 +30,7 @@ def _file_digest(path, before):
             opened = os.fstat(stream.fileno())
             if (not stat.S_ISREG(opened.st_mode) or opened.st_nlink != 1
                     or (opened.st_dev, opened.st_ino) != (before.st_dev, before.st_ino)):
-                _fail("unsafe-tree")
+                raise VerificationError("unsafe-tree")
             digest = hashlib.sha256()
             while True:
                 chunk = stream.read(1024 * 1024)
@@ -47,12 +43,10 @@ def _file_digest(path, before):
             identity_after = (after.st_dev, after.st_ino, after.st_size,
                               after.st_mtime_ns, stat.S_IMODE(after.st_mode))
             if identity_before != identity_after:
-                _fail("unstable-tree")
+                raise VerificationError("unstable-tree")
             return digest.hexdigest(), opened.st_size, stat.S_IMODE(opened.st_mode)
-    except VerificationError:
-        raise
     except OSError:
-        _fail("inspection-failed")
+        raise VerificationError("inspection-failed") from None
 
 
 def _tree(root):
@@ -60,7 +54,7 @@ def _tree(root):
     try:
         root_info = root.lstat()
         if not stat.S_ISDIR(root_info.st_mode):
-            _fail("unsafe-tree")
+            raise VerificationError("unsafe-tree")
         root_real = root.resolve(strict=True)
         directories = {".": stat.S_IMODE(root_info.st_mode)}
         files = {}
@@ -75,41 +69,37 @@ def _tree(root):
                     rel = entry.name if relative == "." else f"{relative}/{entry.name}"
                     info = entry.stat(follow_symlinks=False)
                     if stat.S_ISLNK(info.st_mode):
-                        _fail("unsafe-tree")
+                        raise VerificationError("unsafe-tree")
                     if stat.S_ISDIR(info.st_mode):
                         directories[rel] = stat.S_IMODE(info.st_mode)
                         pending.append((Path(entry.path), rel))
                     elif stat.S_ISREG(info.st_mode):
                         if info.st_nlink != 1:
-                            _fail("unsafe-tree")
+                            raise VerificationError("unsafe-tree")
                         digest, size, mode = _file_digest(entry.path, info)
                         files[rel] = (digest, size, mode)
                     else:
-                        _fail("unsafe-tree")
+                        raise VerificationError("unsafe-tree")
                 after_dir = directory.stat(follow_symlinks=False)
                 if ((before_dir.st_dev, before_dir.st_ino, before_dir.st_mtime_ns,
                      stat.S_IMODE(before_dir.st_mode)) !=
                     (after_dir.st_dev, after_dir.st_ino, after_dir.st_mtime_ns,
                      stat.S_IMODE(after_dir.st_mode))):
-                    _fail("unstable-tree")
-            except VerificationError:
-                raise
+                    raise VerificationError("unstable-tree")
             except OSError:
-                _fail("inspection-failed")
+                raise VerificationError("inspection-failed") from None
 
         # Refuse lingering simulation locks and SQLite journals, even when empty.
         all_paths = set(directories) | set(files)
         if any(path.startswith("backtests/") and Path(path).name == "lock" for path in all_paths):
-            _fail("backtest-lock-present")
+            raise VerificationError("backtest-lock-present")
         if any(name in all_paths for name in ("data.db-journal", "data.db-wal", "data.db-shm")):
-            _fail("database-sidecar-present")
+            raise VerificationError("database-sidecar-present")
         if "data.db" not in files:
-            _fail("database-missing")
+            raise VerificationError("database-missing")
         return root_real, directories, files
-    except VerificationError:
-        raise
     except OSError:
-        _fail("inspection-failed")
+        raise VerificationError("inspection-failed") from None
 
 
 def _database_state(root):
@@ -120,24 +110,24 @@ def _database_state(root):
         with db.open("rb") as stream:
             header = stream.read(20)
         if len(header) != 20 or header[:16] != b"SQLite format 3\x00":
-            _fail("database-invalid")
+            raise VerificationError("database-invalid")
         if header[18:20] != b"\x01\x01":
-            _fail("database-journal-mode")
+            raise VerificationError("database-journal-mode")
         uri = db.resolve(strict=True).as_uri() + "?mode=ro"
         with closing(sqlite3.connect(uri, uri=True, timeout=5)) as connection:
             connection.execute("PRAGMA query_only=ON")
             journal_mode = connection.execute("PRAGMA journal_mode").fetchone()[0]
             if str(journal_mode).lower() != "delete":
-                _fail("database-journal-mode")
+                raise VerificationError("database-journal-mode")
 
             integrity_rows = connection.execute("PRAGMA integrity_check")
             integrity_count = 0
             for (result,) in integrity_rows:
                 integrity_count += 1
                 if result != "ok":
-                    _fail("database-integrity")
+                    raise VerificationError("database-integrity")
             if integrity_count != 1:
-                _fail("database-integrity")
+                raise VerificationError("database-integrity")
 
             running = connection.execute(
                 "SELECT COUNT(*) FROM traders WHERE COALESCE(is_running, 1) <> 0"
@@ -146,14 +136,12 @@ def _database_state(root):
                 "SELECT COUNT(*) FROM backtest_runs WHERE state IN ('running', 'paused')"
             ).fetchone()[0]
             if running:
-                _fail("running-trader")
+                raise VerificationError("running-trader")
             if active_runs:
-                _fail("active-or-paused-backtest")
+                raise VerificationError("active-or-paused-backtest")
             return int(running), int(active_runs)
-    except VerificationError:
-        raise
     except (OSError, sqlite3.Error, TypeError, ValueError):
-        _fail("database-invalid")
+        raise VerificationError("database-invalid") from None
 
 
 def verify(source_tree, restore_tree):
@@ -164,37 +152,35 @@ def verify(source_tree, restore_tree):
         source_info = source.lstat()
         restore_info = restored.lstat()
         if not stat.S_ISDIR(source_info.st_mode) or not stat.S_ISDIR(restore_info.st_mode):
-            _fail("unsafe-tree")
+            raise VerificationError("unsafe-tree")
         source_real = source.resolve(strict=True)
         restore_real = restored.resolve(strict=True)
         if (os.path.samestat(source_info, restore_info) or source_real in restore_real.parents
                 or restore_real in source_real.parents):
-            _fail("roots-not-independent")
-    except VerificationError:
-        raise
+            raise VerificationError("roots-not-independent")
     except OSError:
-        _fail("inspection-failed")
+        raise VerificationError("inspection-failed") from None
 
     source_root, source_dirs, source_files = _tree(source)
     restore_root, restore_dirs, restore_files = _tree(restored)
     if source_root == restore_root or source_root in restore_root.parents or restore_root in source_root.parents:
-        _fail("roots-not-independent")
+        raise VerificationError("roots-not-independent")
 
     try:
         if (source / "data.db").samefile(restored / "data.db"):
-            _fail("roots-not-independent")
+            raise VerificationError("roots-not-independent")
     except OSError:
-        _fail("inspection-failed")
+        raise VerificationError("inspection-failed") from None
     source_state = _database_state(source)
     restore_state = _database_state(restored)
     if source_state != restore_state:
-        _fail("database-state-differs")
+        raise VerificationError("database-state-differs")
     if source_dirs != restore_dirs or source_files != restore_files:
-        _fail("trees-differ")
+        raise VerificationError("trees-differ")
 
     if (_tree(source) != (source_root, source_dirs, source_files)
             or _tree(restored) != (restore_root, restore_dirs, restore_files)):
-        _fail("unstable-tree")
+        raise VerificationError("unstable-tree")
 
     return {
         "status": "verified",

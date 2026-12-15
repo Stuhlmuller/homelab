@@ -12,7 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest import mock
+import unittest.mock
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location("nofx_backup_verify", ROOT / "scripts/nofx-backup-verify.py")
@@ -22,15 +22,15 @@ SPEC.loader.exec_module(VERIFY)
 
 def make_tree(path, traders=(0,), runs=("complete",), journal_mode="DELETE"):
     path.mkdir(parents=True)
-    os.chmod(path, 0o750)
+    os.chmod(path, 0o700)
     (path / "backtests").mkdir()
-    os.chmod(path / "backtests", 0o750)
+    os.chmod(path / "backtests", 0o700)
     (path / "backtests" / "history.json").write_text('{"result":"synthetic"}\n')
-    os.chmod(path / "backtests" / "history.json", 0o640)
+    os.chmod(path / "backtests" / "history.json", 0o600)
     (path / "data").mkdir()
-    os.chmod(path / "data", 0o750)
+    os.chmod(path / "data", 0o700)
     (path / "data" / "run.log").write_text("synthetic fixture\n")
-    os.chmod(path / "data" / "run.log", 0o640)
+    os.chmod(path / "data" / "run.log", 0o600)
     with closing(sqlite3.connect(path / "data.db")) as db:
         db.execute(f"PRAGMA journal_mode={journal_mode}")
         db.executescript(
@@ -40,7 +40,7 @@ def make_tree(path, traders=(0,), runs=("complete",), journal_mode="DELETE"):
         db.executemany("INSERT INTO traders(is_running) VALUES(?)", ((value,) for value in traders))
         db.executemany("INSERT INTO backtest_runs(state) VALUES(?)", ((value,) for value in runs))
         db.commit()
-    os.chmod(path / "data.db", 0o640)
+    os.chmod(path / "data.db", 0o600)
 
 
 class BackupVerification(unittest.TestCase):
@@ -100,7 +100,7 @@ class BackupVerification(unittest.TestCase):
         self.assertEqual(set(self.source.iterdir()), before)
 
     def test_alias_mount_must_not_count_as_a_restore(self):
-        with mock.patch.object(Path, "samefile", return_value=True):
+        with unittest.mock.patch.object(Path, "samefile", return_value=True):
             self.reject("roots-not-independent")
 
     def test_changes_during_database_verification_fail(self):
@@ -112,7 +112,7 @@ class BackupVerification(unittest.TestCase):
                 (self.source / "late-write").write_bytes(b"synthetic")
             return result
 
-        with mock.patch.object(VERIFY, "_database_state", side_effect=mutate):
+        with unittest.mock.patch.object(VERIFY, "_database_state", side_effect=mutate):
             self.reject("unstable-tree")
 
     def test_corrupt_or_incomplete_database_blocks(self):
@@ -134,7 +134,7 @@ class BackupVerification(unittest.TestCase):
         (self.restore / "data" / "extra").write_text("partial copy\n")
         self.reject("trees-differ")
         (self.restore / "data" / "extra").unlink()
-        (self.restore / "data" / "run.log").chmod(0o600)
+        (self.restore / "data" / "run.log").chmod(0o400)
         self.reject("trees-differ")
 
     def test_symlinks_are_rejected_in_either_tree(self):
