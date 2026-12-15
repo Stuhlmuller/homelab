@@ -13,13 +13,6 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: octelium-public
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: cloudflared
-              app.kubernetes.io/part-of: octelium-public
-        - namespaceSelector:
-            matchLabels:
               kubernetes.io/metadata.name: public-tunnel
           podSelector:
             matchLabels:

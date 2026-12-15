@@ -361,6 +361,12 @@ gate remains disabled; these permissions are source intent, not live access.
 
 ## Identity Notes
 
+- The public OpenWiki viewer uses its own `openwiki-viewer` ServiceAccount with
+  token automount disabled on both the account and Pod. It has no dedicated RBAC binding.
+  The public-tunnel Cloudflared connector serves its static content.
+  The viewer denies egress.
+  [Deployment identity](../../clusters/homelab/apps/openwiki/deployment.yaml)
+  and [ServiceAccount](../../clusters/homelab/apps/openwiki/serviceaccount.yaml).
 - Deluge uses separate tokenless ServiceAccounts without RBAC bindings for the
   configuration backup, restore verification, and downloads directory setup.
   [ServiceAccounts](../../clusters/homelab/apps/deluge/serviceaccounts.yaml).

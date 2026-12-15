@@ -140,7 +140,10 @@ Markdown reader from a static export. The [OpenWiki Application stack](../../IaC
 registers the [viewer](../../clusters/homelab/apps/openwiki/kustomization.yaml)
 with Argo CD. The public Cloudflare Tunnel forwards this exact hostname to the
 viewer Service. The namespace's network policy allows that connector and
-blocks pod egress. The app has no persistent state.
+blocks pod egress. The viewer uses a dedicated tokenless ServiceAccount with
+no RBAC bindings. The obsolete `octelium-public` connector peer was removed
+because current source contains no connector workload in that namespace. The
+app has no persistent state.
 
 The viewer softly prefers `homelab.stuhlmuller.dev/batch-memory=6gi-plus`
 nodes during Cilium staging. Its image, requests and read-only site stay

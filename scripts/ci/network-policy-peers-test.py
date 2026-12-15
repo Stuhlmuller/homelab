@@ -520,12 +520,23 @@ class PeerTests(unittest.TestCase):
                          ["spec"]["selector"], {"istio": "ingressgateway"})
 
     def test_openwiki_allows_only_the_declared_tunnel_peers(self):
-        incoming = policy("openwiki", "openwiki")["ingress"]
-        self.assertEqual(incoming, [{
-            "from": [peer(namespace, labels={
+        app = APPS / "openwiki"
+        account, = documents(app / "serviceaccount.yaml")
+        self.assertEqual(account["kind"], "ServiceAccount")
+        self.assertEqual(account["metadata"]["namespace"], "openwiki")
+        self.assertEqual(account["metadata"]["name"], "openwiki-viewer")
+        self.assertFalse(account["automountServiceAccountToken"])
+        pod = documents(app / "deployment.yaml")[0]["spec"]["template"]["spec"]
+        self.assertEqual(pod["serviceAccountName"], "openwiki-viewer")
+        self.assertFalse(pod["automountServiceAccountToken"])
+        viewer = policy("openwiki", "openwiki")
+        self.assertEqual(set(viewer["policyTypes"]), {"Ingress", "Egress"})
+        self.assertEqual(viewer.get("egress", []), [])
+        self.assertEqual(viewer["ingress"], [{
+            "from": [peer("public-tunnel", labels={
                 "app.kubernetes.io/name": "cloudflared",
-                "app.kubernetes.io/part-of": namespace,
-            }) for namespace in ("octelium-public", "public-tunnel")],
+                "app.kubernetes.io/part-of": "public-tunnel",
+            })],
             "ports": [{"protocol": "TCP", "port": 8080}],
         }])
         outgoing = policy("public-tunnel", "cloudflared-egress")["egress"]
