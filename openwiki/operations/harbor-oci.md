@@ -370,6 +370,13 @@ failure, or absent active config stops the operation. The same checks run before
 and after apply; scope, identity, no-reboot and native-pull gates remain intact.
 Offline regression covers these cases without proving a live node rollout.
 
+The Harbor exporter uses the existing `proxy-dockerhub` cache. Its dedicated
+`harbor-exporter` ServiceAccount disables API token mounting and references
+only the Docker Hub proxy reader. Verify the same digest, a Ready endpoint
+and a fresh Prometheus scrape. If startup fails, stop further changes and
+restore the previously verified image from the node cache through a reviewed
+revert. Keep direct upstream fallback disabled.
+
 Flannel does not enforce the declared NetworkPolicy. Harbor nginx's TCP/8080
 ingress now selects `istio=ingressgateway` Pods in `istio-system`, while retaining
 labeled Traefik Pods and same-namespace Harbor bootstrap Pods. Harbor component
