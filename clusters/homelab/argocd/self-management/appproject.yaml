@@ -75,6 +75,8 @@ spec:
     - server: https://kubernetes.default.svc
       namespace: kagent
     - server: https://kubernetes.default.svc
+      namespace: kagent-postgres-recovery
+    - server: https://kubernetes.default.svc
       namespace: langfuse
     - server: https://kubernetes.default.svc
       namespace: immich

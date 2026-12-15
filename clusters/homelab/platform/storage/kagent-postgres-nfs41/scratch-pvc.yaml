@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: kagent-postgres-restore-nfs41
+  namespace: kagent-postgres-recovery
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    argocd.argoproj.io/sync-wave: "-2"
+  labels:
+    app.kubernetes.io/name: kagent-postgres
+    app.kubernetes.io/part-of: kagent
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: qnap-nfs41-retain
+  resources:
+    requests:
+      storage: 5Gi
