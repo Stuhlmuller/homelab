@@ -647,7 +647,9 @@ def verify_maintenance_holds(kubectl, quota_uids, *, running):
                     run(*client, "wait", resource, "--all", "--for=delete", "--timeout=60s")
                 if run(*client, "get", resource, "-o", "name", timeout=15).strip():
                     raise AssertionError(f"{resource} remain in {namespace}")
-        candidate = pilot_probe("quota-blocked", namespace)
+        # Exercise ResourceQuota independently of the pilot network admission hold.
+        candidate = pilot_probe("quota-blocked", namespace, "default")
+        del candidate["metadata"]["annotations"]
         result = subprocess.run((*kubectl, "create", "--dry-run=server", "-f", "-", "-o", "json"),
                                 input=json.dumps(candidate), capture_output=True, text=True, timeout=30)
         diagnostic = result.stderr + result.stdout

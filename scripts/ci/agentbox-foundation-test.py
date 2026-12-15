@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -645,6 +646,26 @@ class TransitionControls(unittest.TestCase):
                               "operator.image.repository=quay.io/cilium/operator"):
                     self.assertIn(image, command)
 
+    def test_quota_probes_are_independent_of_network_admission(self):
+        trial = runpy.run_path(str(ROOT / "scripts/ci/cilium-migration-check.py"))
+        verify = trial["verify_maintenance_holds"]
+        verify.__globals__["run"] = lambda *_args, **_kwargs: ""
+        verify.__globals__["read_maintenance_quota"] = lambda _, ns: {
+            "metadata": {"uid": ns}, "spec": {"hard": {"pods": "0"}}, "status": {"used": {"pods": "0"}}}
+        quotas = {ns: ns for ns in PILOTS}
+        with patch.object(subprocess, "run") as create:
+            create.return_value = subprocess.CompletedProcess([], 1, "", "exceeded quota: cilium-maintenance")
+            verify(["kubectl"], quotas, running=False)
+            self.assertEqual(create.call_count, len(quotas))
+            for call in create.call_args_list:
+                candidate = json.loads(call.kwargs["input"])
+                self.assertIn("--dry-run=server", call.args[0])
+                self.assertNotIn("annotations", candidate["metadata"])
+                self.assertEqual(candidate["spec"]["serviceAccountName"], "default")
+            create.return_value = subprocess.CompletedProcess([], 1, "", "AgentBox overlay maintenance hold")
+            with self.assertRaisesRegex(AssertionError, "not denied by cilium-maintenance"):
+                verify(["kubectl"], quotas, running=False)
+
     def test_retained_envoy_daemonset_must_have_no_pods_after_rollback(self):
         trial = runpy.run_path(str(ROOT / "scripts/ci/cilium-migration-check.py"))
         verify = trial["verify_envoy_scope"]
@@ -652,7 +673,7 @@ class TransitionControls(unittest.TestCase):
         verify(["kubectl"], ())
         for node in (trial["CONTROL"], trial["WORKER"]):
             with self.subTest(node=node):
-                verify.__globals__["run"] = lambda *_args: json.dumps({
+                verify.__globals__["run"] = lambda *_args, node=node: json.dumps({
                     "items": [{"metadata": {"deletionTimestamp": "pending"}, "spec": {"nodeName": node}}]})
                 with self.assertRaisesRegex(AssertionError, "Envoy did not converge"):
                     verify(["kubectl"], ())
