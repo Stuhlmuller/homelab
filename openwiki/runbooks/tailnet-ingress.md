@@ -151,6 +151,26 @@ Pods. Both read the same projected routes and TLS Secret. Neither runs
 ACME or owns a local data store. They share the same Service addresses.
 Existing connections can still close during a rollout.
 
+The container's native Kubernetes `preStop.sleep` hook waits ten seconds before
+Traefik receives its termination signal. This leaves the process serving while
+EndpointSlice and proxy updates remove the terminating backend from rotation.
+The Pod's 40-second termination grace includes that wait and preserves the
+previous Kubernetes default 30-second shutdown budget afterward. Traefik's
+entrypoint shutdown settings remain unchanged. Kubernetes 1.34 makes the sleep
+action stable and enabled; no shell or additional image dependency is needed.
+See [hook ordering and grace accounting](https://v1-34.docs.kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/)
+and [Traefik entrypoint lifecycle](https://doc.traefik.io/traefik/v3.7/reference/install-configuration/entrypoints/).
+
+For acceptance, sample private HTTPS, callbacks and registry traffic throughout
+each old Pod's termination, including the ten-second wait and process exit.
+Correlate errors with EndpointSlice readiness and termination timestamps;
+successful readiness checks before and after deletion do not establish route
+continuity. Keep one verified backend serving, count terminating Pods until
+they exit, and stop on route errors or failed hooks. If the drain regresses
+service, revert the hook and grace period together through a protected PR,
+then repeat the route checks. This bounded drain does not preserve every
+long-lived connection or qualify node-loss recovery.
+
 Require at least three eligible hosts during updates, with enough room on
 distinct hosts for both new replicas during the initial expansion.
 Before a placement rollout, confirm ztunnel readiness and room for each `128Mi`,
