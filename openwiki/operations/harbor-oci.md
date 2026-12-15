@@ -354,6 +354,22 @@ Renovate dry run without Harbor token or image-pull errors. The
 [Istio runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/istio/README.md#ztunnel-bootstrap-image)
 keeps the reviewed rollback path.
 
+The ingress gateway chart leaves the proxy image as `auto`. The
+[Istio registration](../../IaC/homelab/us-west-2/apps/istio/stack.hcl)
+sets `sidecar.istio.io/proxyImage` on the gateway Pod template. The injector
+uses the Harbor mirror of the existing proxy digest. Test a strict Pod
+server dry run after rendering and confirm the injected image and gateway
+ServiceAccount. Before applying the registration, check a full pull on each
+eligible node. Verify the Ready gateway endpoint, runtime digest and route
+afterwards. Stop on a failed injection or pull. Preserve the serving replica
+and revert the gateway parameter through review if needed.
+
+The gateway chart also emits a Restricted Pod Security warning for missing
+seccomp on both the existing and mirrored templates. In a separate gateway
+change, set `RuntimeDefault` and preserve the chart's unprivileged port
+sysctl. Recheck the injected Pod and exercise the listeners before rollout.
+The gateway security context replaces the chart default when set.
+
 [`talos-harbor-mirrors.py --registry-host-only`](../../scripts/talos-harbor-mirrors.py)
 preserves the live registry configuration and unrelated hosts. It defaults to
 strict validation, uses the matching Talos executable, and requires exact reviewed
