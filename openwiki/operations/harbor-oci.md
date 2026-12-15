@@ -354,6 +354,16 @@ Renovate dry run without Harbor token or image-pull errors. The
 [Istio runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/istio/README.md#ztunnel-bootstrap-image)
 keeps the reviewed rollback path.
 
+The Istiod chart uses `pilot.image` for the discovery container. Only
+this parameter selects the mirrored pilot image. Check the authenticated
+pull on each node and compare the injected gateway and control plane
+renders independently. After rolling Istiod, verify discovery endpoints,
+proxy connections, webhook admission and live gateway routes. If discovery
+fails, retain the serving replica and revert the parameter through review.
+The existing discovery template also triggers a Restricted Pod Security
+warning for missing seccomp. Qualify `RuntimeDefault` separately with
+discovery, injection and connectivity checks before enforcing it.
+
 The ingress gateway chart leaves the proxy image as `auto`. The
 [Istio registration](../../IaC/homelab/us-west-2/apps/istio/stack.hcl)
 sets `sidecar.istio.io/proxyImage` on the gateway Pod template. The injector
