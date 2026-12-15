@@ -628,6 +628,10 @@ QNAP failure domain. `harbor-postgres-local` on `acer` is the retained former
 database claim. Use a writer fence and matching database and blob recovery
 points, with independent copies outside the NAS. See
 [Harbor storage and recovery](../../docs/storage-nfs.md#harbor-oci-registry).
+The [isolated database rehearsal](../../docs/application-recovery.md#harbor-database-rehearsal)
+checks a logical backup before a same-digest PostgreSQL restart. Keep the
+reader separate from the restore Pod. A successful rehearsal leaves the
+paired registry recovery requirement open.
 
 The rollout also exposed a static-check input mismatch: tracked gzip fixtures
 were passed to the text-only Checkov wrapper. CI now uses the same pinned

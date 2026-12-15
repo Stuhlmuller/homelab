@@ -397,8 +397,10 @@ a separately verified Unix-only seccomp boundary. Its #2467 database restore
 passed; restored Kagent application startup and production cutover remain
 untested.
 
-Use a disposable VM or proven network namespace for other real archives.
-The Unix-only exception above covers only the tested Kagent procedure. Restore SQL
+The [Harbor database rehearsal](#harbor-database-rehearsal) below can use
+the same Unix-only boundary after independent proof in its exact restore
+container. For all other real archives outside these two procedures use
+a disposable VM or proven network namespace. Restore SQL
 can execute programs. Give the isolated restore private scratch and bounded
 CPU, memory, and disk. Exclude external network access, production PVCs, AWS
 and Kubernetes credentials, host or shared PID namespaces, public log
@@ -433,6 +435,52 @@ roles from recovered private material before enabling clients. Test AWS/SSM,
 Talos, DNS and identity access with the cluster/NAS unavailable. The publisher
 checks its committed S3 destination and uses KMS encryption for production
 archives; private credential material stays out of public logs.
+
+## Harbor database rehearsal
+
+Before changing the source of the existing PostgreSQL image, check a
+complete [logical backup](../clusters/homelab/apps/harbor/backup.sh)
+in isolation. Keep the live major version, image digest, data directory
+and retained claim unchanged. A database-only test cannot recover the
+registry. For disaster recovery and storage moves use the
+[matched database and blob procedure](storage-nfs.md#harbor-oci-registry).
+
+1. Follow the [contained PostgreSQL procedure](kagent.md#contained-postgresql-18-restore)
+   on a qualified worker. Use a fresh namespace with its own quota,
+   default-deny and no other tenants. Require one tokenless non-root Pod,
+   a private PID and network namespace, no production mounts or injected
+   credentials, a read-only root and bounded scratch. Preload the exact
+   backup image through Harbor. Start it offline with `Never`. Keep the
+   admission result, Pod UID and runtime digest in the private receipt.
+2. Apply the existing Unix-only profile. Check its contents on the node.
+   In the restore container prove Unix sockets work and IPv4 and IPv6
+   stream and datagram creation fail with permission denied. Reject
+   inherited network descriptors and writable public output or termination
+   logs. Repeat after any replacement. Before transferring real data, run
+   a synthetic PostgreSQL dump, restore and restart in that boundary.
+   Stop if any guard fails. Never rely on a policy without enforcement.
+3. Use a separate read-only reader for the retained backup claim. Check
+   the exact binding and completed UTC directory. Require regular files,
+   no links, both entries in `SHA256SUMS`, matching hashes and a readable
+   custom archive. Transfer only that manifest, password-free globals
+   and `registry.dump` through private operator scratch. Verify the
+   hashes again inside the restore Pod. Keep the reader and production
+   volumes out of the restore namespace.
+4. Use the socket-only commands from the contained procedure. Restore
+   globals under an unrelated bootstrap role and restore `registry.dump`
+   with ownership and database creation enabled. Compare owners, schema,
+   tables and sequences with the dump snapshot. Repeat after a scratch
+   crash and recovery. Run `pg_amcheck` and stop the scratch server cleanly.
+   Retain the original backup, binding and private evidence. Remove only
+   the verified temporary fixtures.
+5. For the same-digest restart, wait for idle workers and pause publication.
+   Check the production cluster identifier, schema and retained mount.
+   Require clean shutdown and exclusive handoff. Verify the same database,
+   successful queries, Harbor health, authenticated pulls and a new backup.
+   On failure keep writers fenced and preserve the original claim. Revert
+   the image reference through review once the previous writer is absent.
+   Never copy the rehearsal database into production.
+
 
 ## AdGuard configuration reconstruction
 
