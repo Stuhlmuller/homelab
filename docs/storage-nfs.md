@@ -420,6 +420,23 @@ an exclusive `.rehearsal-started` directory before extraction. Preserve the
 claim and marker even after a failure. Stop only the test Job on error.
 The rehearsal leaves the real configuration and schedule unchanged.
 
+To compare torrent metadata from the selected private archive with the restored
+scratch config, run the repository helper on an authorized operator host with
+both inputs read-only and no active scratch writer.
+
+```sh
+python3 -IB clusters/homelab/apps/deluge/compare-torrent-catalog.py \
+  /private/path/to/verified-backup.tar.gz \
+  /private/path/to/restored-config
+```
+
+It compares the complete set of 40-character torrent identity filenames and
+SHA-256 of each `.torrent` file, then prints only the count and a stable
+aggregate digest. It never deserializes the catalog or extracts files. It
+rejects links, traversal, oversized archives and invalid identities. Keep the
+receipt private. Independently verify downloaded payloads, fast-resume state,
+crash recovery, locking and exclusive writer fencing.
+
 ### Radarr and Sonarr configuration recovery
 
 Both applications mount the `active` directory of a QNAP PVC at `/config`.

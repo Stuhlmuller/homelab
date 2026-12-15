@@ -1064,6 +1064,12 @@ before the backup is opened. The rehearsal uses its own downloads scratch space.
 Kubernetes stops the Deluge sidecar when verification finishes. Keep the
 original config and archive claims for recovery.
 
+The bounded offline [catalog comparison helper](../../clusters/homelab/apps/deluge/compare-torrent-catalog.py)
+compares the archive and restored scratch set by torrent identity filename and
+metadata SHA-256. It prints only a count and aggregate digest and never
+deserializes the catalog. Verify downloaded data, fast-resume state, crash
+recovery and fencing separately. Its synthetic fixture runs in `offline-checks.sh`.
+
 During torrent-catalog rebuilding, the
 [recovery script](../../clusters/homelab/apps/deluge/recover-torrent-catalog.py)
 checks current fast-resume data before opening retained archives. Fallback

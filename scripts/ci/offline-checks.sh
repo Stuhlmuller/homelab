@@ -199,6 +199,7 @@ python3 -I scripts/ci/n8n-runtime-check.py
 python3 -I scripts/ci/clickhouse-log-quarantine-test.py
 python3 projects/deluge-metrics/deluge-daemon-status-test.py
 python3 -I scripts/ci/deluge-catalog-recovery-test.py
+python3 -I scripts/ci/deluge-torrent-catalog-compare-test.py
 python3 -I scripts/ci/deluge-restore-verification-test.py
 kubectl kustomize clusters/homelab/apps/deluge |
   yq ea -o=json -I=0 '[.]' - |
