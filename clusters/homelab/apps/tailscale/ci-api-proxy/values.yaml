@@ -1,0 +1,6 @@
+# No resources are rendered or referenced by the active Tailscale Application.
+enabled: false
+# Supply the independently admitted Harbor k8s-proxy digest at render time.
+# Do not substitute the operator's shared tailscale/tailscale image.
+image:
+  digest: ""

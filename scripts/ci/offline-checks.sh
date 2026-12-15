@@ -78,6 +78,7 @@ python3 -I scripts/ci/deluge-vpn-credentials-test.py
 python3 -I scripts/ci/octelium-plan-policy-test.py
 python3 -I scripts/ci/octelium-ci-credential-test.py
 python3 -I scripts/ci/tailscale-ci-configure-test.py
+python3 -I scripts/ci/tailscale-ci-api-proxy-test.py
 python3 -I scripts/ci/tailscale-operator-oauth-rotate-test.py
 python3 -I scripts/ci/harbor-tailscale-production-test.py
 python3 -I scripts/ci/harbor-tailscale-production-sign-test.py

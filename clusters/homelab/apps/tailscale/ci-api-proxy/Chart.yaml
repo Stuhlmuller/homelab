@@ -1,0 +1,5 @@
+apiVersion: v2
+name: homelab-ci-api-proxy
+description: Inactive native Tailscale authenticated Kubernetes API proxy
+version: 0.1.0
+type: application

@@ -1,0 +1,41 @@
+# {{- if .Values.enabled }}
+# {{- $digest := required "image.digest is required for the CI API proxy" .Values.image.digest }}
+# {{- if not (and (kindIs "string" $digest) (regexMatch "^sha256:[0-9a-f]{64}$" $digest)) }}
+# {{- fail "image.digest must be sha256 followed by 64 lowercase hexadecimal characters" }}
+# {{- end }}
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyClass
+metadata:
+  name: homelab-ci-api
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  statefulSet:
+    pod:
+      imagePullSecrets:
+        - name: harbor-proxy-dockerhub-pull
+      nodeSelector:
+        homelab.stuhlmuller.dev/batch-memory: 6gi-plus
+      tailscaleContainer:
+        image: '{{ printf "harbor.stinkyboi.com/proxy-dockerhub/tailscale/k8s-proxy@%s" $digest }}'
+        imagePullPolicy: Always
+        resources:
+          requests: {cpu: 100m, memory: 128Mi}
+          limits: {cpu: 500m, memory: 384Mi}
+---
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyGroup
+metadata:
+  name: homelab-ci-api
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  type: kube-apiserver
+  replicas: 1
+  hostnamePrefix: homelab-ci-api
+  tags: [tag:homelab-ci-api]
+  proxyClass: homelab-ci-api
+  kubeAPIServer:
+    mode: auth
+    hostname: homelab-ci-api
+# {{- end }}
