@@ -355,11 +355,30 @@ def proxy_reader_secret_cases():
     assert kubelet_secret["spec"]["target"]["deletionPolicy"] == "Retain"
     assert kubelet_secret["spec"]["target"]["template"]["type"] == "kubernetes.io/dockerconfigjson"
     assert "proxy-dockerhub" in kubelet_secret["spec"]["target"]["template"]["data"][".dockerconfigjson"]
+    # Pre-materialize the exact existing project reader independently of any
+    # ProxyGroup/operator rollout. No workload or ServiceAccount is introduced.
+    tailscale = json.loads(subprocess.run(
+        ["yq", "-o=json", ".", str(ROOT / "clusters/homelab/apps/tailscale/harbor-pull-secret.yaml")],
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout)
+    expected = copy.deepcopy(kubelet_secret)
+    expected["metadata"]["namespace"] = "tailscale"
+    assert tailscale == expected
+    rendered_tailscale = subprocess.run(
+        ["kubectl", "kustomize", str(ROOT / "clusters/homelab/apps/tailscale")],
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout
+    projected = json.loads(subprocess.run(
+        ["yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=rendered_tailscale,
+        text=True, capture_output=True, check=True, timeout=30,
+    ).stdout)
+    assert [item for item in projected if item["kind"] == "ExternalSecret"
+            and item["metadata"]["name"] == "harbor-proxy-dockerhub-pull"] == [tailscale]
     store = json.loads(subprocess.run(
         ["yq", "-o=json", ".", str(ROOT / "clusters/homelab/apps/external-secrets/cluster-secret-store.yaml")],
         text=True, capture_output=True, check=True, timeout=30,
     ).stdout)
-    assert {"argocd", "automation", "monitoring"} <= set(store["spec"]["conditions"][0]["namespaces"])
+    assert {"argocd", "automation", "monitoring", "tailscale"} <= set(store["spec"]["conditions"][0]["namespaces"])
     homepage = json.loads(subprocess.run(
         ["yq", "-o=json", ".", str(ROOT / "clusters/homelab/apps/homepage/harbor-pull-secret.yaml")],
         text=True, capture_output=True, check=True, timeout=30,
@@ -369,7 +388,7 @@ def proxy_reader_secret_cases():
         "key": "/homelab/harbor/proxy-ghcr-pull-password",
         "conversionStrategy": "Default", "decodingStrategy": "None", "metadataPolicy": "None",
     }}]
-    print("Harbor reader ExternalSecrets: four namespace-local dockerconfigjson Secrets and the Homepage GHCR contract passed")
+    print("Harbor reader ExternalSecrets: scoped controller, automation, Tailscale and Homepage projections passed")
 
 
 def canary_cases():
