@@ -44,6 +44,7 @@ NODE_REGISTRY_SOURCES = [
     "10.1.0.199/32", "10.1.0.200/32", "10.1.0.201/32", "10.1.0.202/32",
     "10.244.1.1/32", "10.244.2.1/32", "10.244.3.1/32", "10.244.4.1/32",
     "10.244.1.0/32", "10.244.2.0/32", "10.244.3.0/32", "10.244.4.0/32",
+    "10.245.0.59/32", "10.245.1.101/32", "10.245.2.117/32", "10.245.3.92/32",
 ]
 
 
@@ -366,10 +367,13 @@ class RouteTests(unittest.TestCase):
         # A nearby LAN host or ordinary Pod must not match this source boundary.
         networks = [ipaddress.ip_network(source["ipBlock"]["cidr"])
                     for source in registry["from"] if "ipBlock" in source]
-        for address in ("10.244.1.0", "10.244.2.0", "10.244.3.0", "10.244.4.0"):
+        self.assertTrue(all(net.prefixlen == 32 for net in networks))
+        for address in ("10.244.1.0", "10.244.2.0", "10.244.3.0", "10.244.4.0",
+                        "10.245.0.59", "10.245.1.101", "10.245.2.117", "10.245.3.92"):
             self.assertTrue(any(ipaddress.ip_address(address) in net for net in networks))
         for address in ("10.1.0.198", "10.1.0.203", "10.244.1.2", "10.244.2.2",
-                        "10.244.3.2", "10.244.4.2"):
+                        "10.244.3.2", "10.244.4.2", "10.245.0.60", "10.245.1.102",
+                        "10.245.2.118", "10.245.3.93"):
             self.assertFalse(any(ipaddress.ip_address(address) in net for net in networks))
 
     def test_renovate_uses_only_the_registry_listener_and_its_own_identity(self):

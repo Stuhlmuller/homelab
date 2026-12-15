@@ -584,8 +584,9 @@ otherwise Terragrunt can initialize the real S3 backend before running them.
 Offline validation runs `traefik-routes-test.py` and
 `install-kubeconfig-test.py`. The first checks the fixed private inventory,
 callback/registry boundaries, Fleet setup denial, and the exact four LAN, four
-bridge, and four overlay `/32` sources for registry port 9443 in both ingress
-policies. Adjacent LAN addresses and ordinary Pod addresses remain outside that
+bridge, four Flannel and four Cilium host `/32` sources for registry port 9443
+in both ingress policies. [Recheck host addresses](../../clusters/homelab/apps/traefik/CUTOVER.md#node-pulls-during-cilium-migration)
+against Talos and CiliumNode after address changes. Adjacent LAN addresses and ordinary Pod addresses remain outside that
 source boundary. It also requires Renovate's dedicated no-token service identity
 and canonical Harbor host alias on the registry-only listener, while excluding
 the default identity and shared private listener. The second checks tokenless
