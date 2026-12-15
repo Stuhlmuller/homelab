@@ -154,7 +154,19 @@ preflight's initial routing requirement. See the
 [action's enrollment arguments](https://github.com/tailscale/github-action/blob/d1b6cd204f8dceda5b3eaad7f1f767be390056cd/src/main.ts#L870-L879).
 It verifies that the scoped CI identity sees only the approved router offering
 the exact subnet, using the prefixes Tailscale uses for routing. It checks the
-same router and the host routes after enabling subnet acceptance. Tailscale
+same router and the host routes after enabling subnet acceptance.
+
+The dedicated Kubernetes API [Tailscale Service](https://tailscale.com/docs/features/tailscale-services)
+can also publish host routes. The preflight binds its one online host to
+the authenticated ProxyGroup device addresses, DNS name and dedicated tag.
+Require both exact MagicDNS host routes, IPv4 /32 and IPv6 /128.
+The preflight rejects any other route owner, extra prefix or changed host
+identity. A private receipt records `verifiedApiHostCount` after both
+snapshots agree. If the count of LAN owners exceeds one, reconcile the
+advertisements with their owners before retrying. Never accept a second
+router based on its tag alone.
+
+Tailscale
 [reapplies DNS on a route change](https://github.com/tailscale/tailscale/blob/v1.102.3/wgengine/userspace.go#L904-L926),
 so the runner restores its per-link MagicDNS settings and verifies that the
 Kubernetes API name resolves before reading the inventories. Talos route

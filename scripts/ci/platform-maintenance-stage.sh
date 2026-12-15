@@ -67,10 +67,12 @@ finish_cilium_preflight() {
     set -e
     jq -n --arg stage "$stage" --arg sourceSha "$GITHUB_SHA" --arg runId "$GITHUB_RUN_ID" \
       --arg runAttempt "$preflight_attempt" --arg phase "$preflight_phase" \
+      --argjson verifiedApiHostCount "${verified_api_host_count:-null}" \
       --argjson exitCode "$stage_status" --rawfile detail "$work/cilium-route-check.log" \
       '{format: 1, stage: $stage, sourceSha: $sourceSha, runId: $runId,
         runAttempt: $runAttempt, phase: $phase, exitCode: $exitCode,
-        verified: ($exitCode == 0), detail: $detail}' >"$work/cilium-route-preflight.json"
+        verified: ($exitCode == 0), detail: $detail} +
+       (if $verifiedApiHostCount == null then {} else {verifiedApiHostCount: $verifiedApiHostCount} end)' >"$work/cilium-route-preflight.json"
     retain_result "$work/cilium-route-preflight.json" "${stage}-${preflight_attempt}"
   )
   receipt_status=$?
@@ -131,31 +133,79 @@ read_talos_routes() {
 }
 
 enable_cilium_gateway_route() {
-    local node address peer snapshot status updated_peer
-    local subnet_routes='
+    local node address peer snapshot status updated_peer service
+    local api=homelab-ci-api.tail67beb.ts.net
+    # Bind the Service to the authenticated ProxyGroup and MagicDNS independently
+    # of the route advertisements. Never infer a VIP from a peer or its tag.
+    api_service() {
+      local group a aaaa
+      group="$(kubectl --request-timeout=15s get proxygroup.tailscale.com homelab-ci-api -o json)" || return 1
+      a="$(sudo tailscale dns query --json "$api" A)" || return 1
+      aaaa="$(sudo tailscale dns query --json "$api" AAAA)" || return 1
+      jq -cen --arg api "$api" --argjson group "$group" --argjson a "$a" --argjson aaaa "$aaaa" '
+        def records($kind):
+          select(.Name == $api and .QueryType == $kind and .ResponseCode == "RCodeSuccess") |
+          (.Answers // []) |
+          select(all(.[]; .Name == ($api + ".") and .Type == ("Type" + $kind) and .Class == "ClassINET")) |
+          map(.Body);
+        def v4: test("^100[.](6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])[.][0-9]{1,3}[.][0-9]{1,3}$");
+        def v6: test("^fd7a:115c:a1e0:[0-9a-f:]+$");
+        ($a | records("A")) as $v4 |
+        ($aaaa | records("AAAA")) as $v6 |
+        select(($v4 | length) == 1 and ($v4[0] | v4) and ($v6 | length) == 1 and ($v6[0] | v6)) |
+        $group | select(.metadata.name == "homelab-ci-api" and .metadata.deletionTimestamp == null and
+                        .spec.type == "kube-apiserver" and .spec.replicas == 1 and
+                        .spec.tags == ["tag:homelab-ci-api"] and .spec.kubeAPIServer.mode == "auth" and
+                        .status.url == ("https://" + $api) and (.status.devices | length) == 1) |
+        .status.devices[0] | select(.hostname == "homelab-ci-api-0") |
+        (.tailnetIPs | sort) as $ips |
+        select(($ips | length) == 2 and ($ips[0] | v4) and ($ips[1] | v6) and
+               (($v4 + $v6) - $ips == ($v4 + $v6))) |
+        {ips: $ips, routes: (($v4 | map(. + "/32")) + ($v6 | map(. + "/128")))}'
+    }
+    local subnet_routes select_peer
+    subnet_routes="$(cat <<'JQ'
+      def hosts:
+        [.TailscaleIPs[]? | . + (if contains(":") then "/128" else "/32" end)];
       def subnets:
-        (.AllowedIPs // []) -
-        [.TailscaleIPs[]? | . + (if contains(":") then "/128" else "/32" end)] -
-        ["0.0.0.0/0", "::/0"];
+        (.AllowedIPs // []) - hosts - ["0.0.0.0/0", "::/0"];
       def route_owners:
         [.[] | select((subnets | length) > 0 or ((.PrimaryRoutes // []) | length) > 0)];
-    '
-    local select_peer="$subnet_routes"'
+      def api_host:
+        .DNSName == "homelab-ci-api-0.tail67beb.ts.net." and .Tags == ["tag:homelab-ci-api"] and
+        .Online == true and .Expired != true and (.TailscaleIPs | sort) == $service.ips;
+      def api_routes:
+        ((.AllowedIPs // []) - hosts | sort) as $routes |
+        $routes == $service.routes and
+        ((.PrimaryRoutes // []) - $routes == []);
+      def verified_api: api_host and api_routes;
+JQ
+)"
+    select_peer="$subnet_routes
+$(cat <<'JQ'
       select(.BackendState == "Running" and .Self.Tags == ["tag:homelab-ci-apply"]) |
-      [.Peer[]] | route_owners | select(length == 1) | .[0] |
+      [.Peer[]] | route_owners |
+      map(select(verified_api)) as $api | select(($api | length) <= 1) |
+      map(select(verified_api | not)) | select(length == 1) | .[0] |
       select(.Online == true and .Expired != true and
              .DNSName == "homelab-exit-node.tail67beb.ts.net." and .Tags == ["tag:k8s"] and
              subnets == ["10.1.0.0/24"] and all(.PrimaryRoutes[]?; . == "10.1.0.0/24")) |
-      .TailscaleIPs[] | select(test("^100[.]"))
-    '
+      .ID as $router | [.TailscaleIPs[] | select(test("^100[.]"))] | select(length == 1) |
+      {address: .[0], router: $router, service: ($api | map({id: .ID, routes: (subnets | sort)}))}
+JQ
+)"
+    preflight_phase=tailnet-api-service
+    service="$(api_service)" || {
+      printf '%s\n' api-device-or-dual-stack-dns-mismatch >"$work/cilium-route-check.log"
+      return 1
+    }
     preflight_phase=tailnet-subnet-peer
     snapshot="$(sudo tailscale status --json)"
     # Tailscale installs subnet routes from AllowedIPs. Check every candidate
     # even when the control plane provides no primary-route metadata.
-    peer="$(jq -er "$select_peer" <<<"$snapshot")" &&
-      [[ -n "$peer" && "$peer" != *$'\n'* ]] || {
+    peer="$(jq -ec --argjson service "$service" "$select_peer" <<<"$snapshot")" || {
       status=$?
-      jq -c "$subnet_routes"'
+      jq -c --argjson service "$service" "$subnet_routes"'
         [(.Peer // {})[]] as $peers |
         [$peers[] | select(.DNSName == "homelab-exit-node.tail67beb.ts.net.")] as $expected |
         {
@@ -163,6 +213,12 @@ enable_cilium_gateway_route() {
           runnerTagMatches: (.Self.Tags == ["tag:homelab-ci-apply"]),
           primaryOwnerCount: ([$peers[] | select((.PrimaryRoutes // []) | length > 0)] | length),
           routeOwnerCount: ($peers | route_owners | length),
+          apiNameCount: ([$peers[] | select(.DNSName == "homelab-ci-api-0.tail67beb.ts.net.")] | length),
+          apiDeviceCount: ([$peers[] | select((.TailscaleIPs | sort) == $service.ips)] | length),
+          apiHostCount: ($peers | route_owners | map(select(api_host)) | length),
+          apiRouteCount: ($peers | route_owners | map(select(api_routes)) | length),
+          verifiedApiCount: ($peers | route_owners | map(select(verified_api)) | length),
+          lanOwnerCount: ([$peers[] | select((subnets + (.PrimaryRoutes // [])) | index("10.1.0.0/24"))] | length),
           expectedRouterCount: ($expected | length),
           expectedRouterOnline: any($expected[]; .Online == true),
           expectedRouterTagMatches: any($expected[]; .Tags == ["tag:k8s"]),
@@ -173,13 +229,14 @@ enable_cilium_gateway_route() {
       return "$status"
     }
     preflight_phase=tailnet-subnet-reachability
-    sudo tailscale ping --tsmp --c=1 --timeout=10s "$peer" >/dev/null
+    sudo tailscale ping --tsmp --c=1 --timeout=10s "$(jq -er .address <<<"$peer")" >/dev/null
     sudo tailscale set --accept-routes=true
-    if ! updated_peer="$(sudo tailscale status --json | jq -er "$select_peer")" ||
+    if ! updated_peer="$(sudo tailscale status --json | jq -ec --argjson service "$service" "$select_peer")" ||
       [[ "$updated_peer" != "$peer" ]]; then
       sudo tailscale set --accept-routes=false
       return 1
     fi
+    verified_api_host_count="$(jq -er '.service | length' <<<"$peer")"
     # Confirm the route to every inventoried Talos node, including the API endpoint.
     for node in acer zimaboard-0 zimaboard-1 zimaboard-2; do
       address="$(jq -er --arg node "$node" '.expectedStart.nodes[$node].address' "$config")"
