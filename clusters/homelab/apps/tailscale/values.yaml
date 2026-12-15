@@ -1,9 +1,18 @@
+imagePullSecrets:
+  - name: harbor-proxy-dockerhub-pull
 operatorConfig:
+  nodeSelector:
+    kubernetes.io/os: linux
+    homelab.stuhlmuller.dev/batch-memory: 6gi-plus
+  resources:
+    requests:
+      cpu: 200m
+      memory: 160Mi
   podAnnotations:
     homelab.stinkyboi.com/rotation-id: "2026-11-17-01"
   hostname: homelab-tailscale-operator
   image:
-    repository: docker.io/tailscale/k8s-operator
+    repository: harbor.stinkyboi.com/proxy-dockerhub/tailscale/k8s-operator
     digest: sha256:d86a8be7ad9d38714968f5d4e010ba8dad30c8f672736ef94eda9b250febeb12
   defaultTags:
     - tag:k8s-operator

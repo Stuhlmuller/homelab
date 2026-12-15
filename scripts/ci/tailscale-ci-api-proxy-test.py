@@ -151,6 +151,21 @@ class APIProxyTest(unittest.TestCase):
         )
         self.assertEqual(first, second)
 
+    def test_operator_uses_harbor_and_the_larger_node_pool(self):
+        values = documents((APP / "values.yaml").read_text())[0]
+        operator = values["operatorConfig"]
+        self.assertEqual(operator["nodeSelector"], {
+            "kubernetes.io/os": "linux",
+            "homelab.stuhlmuller.dev/batch-memory": "6gi-plus",
+        })
+        self.assertEqual(operator["resources"]["requests"], {
+            "cpu": "200m", "memory": "160Mi",
+        })
+        self.assertNotIn("repo", operator["image"])
+        self.assertEqual(operator["image"]["repository"],
+                         "harbor.stinkyboi.com/proxy-dockerhub/tailscale/k8s-operator")
+        self.assertEqual(values["imagePullSecrets"], [{"name": "harbor-proxy-dockerhub-pull"}])
+
     def test_current_operator_connector_and_signer_remain_separate(self):
         active = documents(
             subprocess.check_output(["kubectl", "kustomize", str(APP)], text=True)
