@@ -120,9 +120,9 @@ replacement writers. Keep the source offline during capture. Archive the
 entire stopped data directory, including the WAL and head data. Record the
 UTC capture time and the source PVC UID. Keep the original claim and archive.
 
-Use an owner-only workspace outside Git and a regular mode-0600 archive.
-Allow space for the original archive, split copy, prepared copy, publication
-readback and independent retrieval, plus any interrupted transfers. The
+Use a mode-0700 workspace outside Git. For the file path below, keep a
+regular mode-0600 archive and allow room for the original, split copy,
+prepared copy, independent retrieval and interrupted transfers. The
 fixed contract covers the original chart-generated claim in `monitoring`.
 Each of the four ordered parts must be nonempty, at most 4 GiB, and within
 one byte of the other parts. The 16 GiB total includes archive headers.
@@ -138,8 +138,39 @@ python3 -I scripts/application-backup.py prepare --app prometheus-tsdb \
   --workspace /private/application-backups/prometheus
 ```
 
-Use the printed ID with `publish --create-only` and then `retrieve` as
-described below. Preparation and retrieval verify the claim attestation,
+For limited operator disk space, the stream path combines capture and
+preparation. Keep the writer stopped and mount the original claim read-only
+in a disposable reader. Use a deterministic archive of the entire data
+directory. Fix path order and exclude changing access times from headers.
+Measure the byte count and SHA-256 of a complete first pass. Check the
+producer exit status. Record both values privately alongside the source
+binding and fence. Recheck the binding and fence before the second pass.
+
+Pipe the identical second pass to the following command with shell
+`pipefail` enabled and no TTY. Supply the first pass measurements.
+Keep standard error separate. Require both commands to succeed before
+publishing. A failed or interrupted pipeline requires inspection and a
+fresh capture. Preserve the original claim and all complete archives.
+
+```sh
+python3 -I scripts/application-backup.py capture-prometheus-stream \
+  --app prometheus-tsdb --archive-bytes "$bytes" --archive-sha256 "$sha256" \
+  --source-id YYYYMMDDTHHMMSSZ --pvc-uid SOURCE-PVC-UID \
+  --fence-reference 'reviewed change and private execution record' \
+  --workspace /private/application-backups/prometheus
+```
+
+The four ordered parts are the original stream archive. Retain them and
+their capture and preparation records. Publication releases each temporary
+part readback after verifying the exact remote version and checksum.
+Budget for two full copies plus overhead, existing partial transfers and
+free space for the operating system. Verify capacity again before retrieval.
+Use separate space for replay. To roll back to the file procedure, retain
+these sets and use a fresh workspace with enough room for the file copies.
+
+For either path, use the printed preparation ID with `publish --create-only`
+and then `retrieve` as described below.
+Preparation and retrieval verify the claim attestation,
 part checksums and SHA-256 of the ordered archive. The operator must
 independently verify the fence. Reassemble only the four numbered parts in
 order from one verified retrieval. Inspect the archive before extracting

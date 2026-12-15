@@ -97,12 +97,13 @@ organization-policy blocker is tracked below.
 - **Risk:** [Prometheus excludes NFS for TSDB storage](https://prometheus.io/docs/prometheus/latest/storage/#operational-aspects).
   The live claim can suffer unrecoverable corruption. A copy on the same
   NAS shares its failure domain.
-- **Next step:** Keep monitoring active and preserve all metrics and the
-  original claim. Verify an independent checkpoint and isolated restore,
-  including replay and historical query checks. Require overlapping
-  collection and alert evaluation before any cutover. Within the existing
-  hardware and without iSCSI, require a verified local target with measured
-  headroom before changing placement or storage. Follow the
+- **Next step:** Use the approved Prometheus outage for a clean shutdown
+  and
+  [offline capture](../../docs/application-recovery.md#prometheus-tsdb-chunks).
+  Preserve the original claim. Require an independent checkpoint, isolated
+  replay and historical query checks. Verify the retained local target and
+  measured headroom before switching. Keep LAN recovery access during the
+  gap and verify fresh scrapes and rule evaluation on restart. Follow the
   [NFS runbook](../../docs/storage-nfs.md#backup-coverage),
   [#867](https://github.com/Stuhlmuller/homelab/issues/867), and
   [#2467](https://github.com/Stuhlmuller/homelab/issues/2467).
