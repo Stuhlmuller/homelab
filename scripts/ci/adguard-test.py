@@ -97,6 +97,21 @@ class AdGuardManifestTests(unittest.TestCase):
         self.assertFalse(any(d["kind"] in ("Ingress", "Namespace") for d in self.docs))
         self.assertFalse(any("funnel" in json.dumps(d).lower() for d in self.docs))
 
+    def test_secondary_proxy_serves_only_the_same_dns_backend(self):
+        primary = self.resource("Service", "adguard-dns")
+        secondary = self.resource("Service", "adguard-dns-secondary")
+        self.assertEqual(secondary["spec"], primary["spec"])
+        self.assertEqual(secondary["metadata"]["namespace"], "automation")
+        self.assertEqual(secondary["metadata"]["labels"]["tailscale.com/proxy-class"], "adguard-dns")
+        self.assertEqual(secondary["metadata"]["annotations"], {
+            "tailscale.com/hostname": "homelab-adguard-secondary",
+            "tailscale.com/tags": "tag:homelab-ingress",
+        })
+        self.assertEqual(secondary["spec"]["selector"], {"app.kubernetes.io/name": "adguard"})
+        self.assertEqual({(p["protocol"], p["targetPort"]) for p in secondary["spec"]["ports"]},
+                         {("UDP", "dns-udp"), ("TCP", "dns-tcp")})
+        self.assertFalse(any("nodePort" in p for p in secondary["spec"]["ports"]))
+
     def test_retained_storage_and_revision_driven_secret(self):
         pvc = self.resource("PersistentVolumeClaim", "adguard-work")
         self.assertEqual(pvc["spec"]["storageClassName"], "nfs-default")

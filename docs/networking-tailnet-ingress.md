@@ -124,6 +124,25 @@ EndpointSlices. It checks TLS even during a pause. A paused result
 does not certify application health. Public DNS retirement checks still
 require the normal backend response.
 
+## AdGuard proxy continuity
+
+The [secondary Service](../clusters/homelab/apps/adguard/secondary.yaml)
+routes TCP and UDP port 53 to the same single AdGuard writer. It protects
+against loss of a proxy host only. The admin port stays cluster-only.
+Check both paths before changing the global resolver list.
+
+```bash
+kubectl -n automation get svc adguard-dns adguard-dns-secondary
+kubectl -n automation get endpointslice -l 'kubernetes.io/service-name in (adguard-dns,adguard-dns-secondary)'
+kubectl -n tailscale get pods -l 'tailscale.com/parent-resource in (adguard-dns,adguard-dns-secondary)' -o wide
+```
+
+Require identical ready backend UIDs, separate proxy nodes and distinct
+tailnet addresses. Query each address over UDP and TCP from a connected
+client. Verify public resolution, a filtered domain and private answers.
+If either path fails, retain the working primary and keep the secondary
+out of client settings until it passes.
+
 ## Route Inventory
 
 | Surface | HTTPS host | Backbone |
