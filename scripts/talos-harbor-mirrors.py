@@ -2,6 +2,7 @@
 """Verify the Harbor mirror catalog or manage reviewed Talos mirror configuration."""
 import argparse
 import base64
+import contextlib
 import copy
 import hashlib
 import http.client
@@ -45,6 +46,21 @@ MANIFEST_TYPES = (
     "application/vnd.oci.image.manifest.v1+json",
     "application/vnd.docker.distribution.manifest.v2+json",
 )
+IMAGE_CONFIG_TYPES = (
+    "application/vnd.oci.image.config.v1+json",
+    "application/vnd.docker.container.image.v1+json",
+)
+IMAGE_LAYER_TYPES = (
+    "application/vnd.oci.image.layer.v1.tar",
+    "application/vnd.oci.image.layer.v1.tar+gzip",
+    "application/vnd.oci.image.layer.v1.tar+zstd",
+    "application/vnd.oci.image.layer.nondistributable.v1.tar",
+    "application/vnd.oci.image.layer.nondistributable.v1.tar+gzip",
+    "application/vnd.oci.image.layer.nondistributable.v1.tar+zstd",
+    "application/vnd.docker.image.rootfs.diff.tar",
+    "application/vnd.docker.image.rootfs.diff.tar.gzip",
+    "application/vnd.docker.image.rootfs.foreign.diff.tar.gzip",
+)
 MAX_MANIFEST_BYTES = 4 * 1024 * 1024
 PRIVATE_REGISTRY_HOST = {"ip": "10.96.0.50", "aliases": [REGISTRY_HOST]}
 BOOTSTRAP_WORKLOADS = {
@@ -84,6 +100,10 @@ class BootstrapRouteError(RuntimeError):
 
 class CatalogVerificationError(RuntimeError):
     """A safe-to-report rejection of full-catalog readback."""
+
+
+class CacheVerificationError(RuntimeError):
+    """A safe-to-report rejection of offline image cache verification."""
 
 
 def run(*command, binary=False):
@@ -966,6 +986,236 @@ def report_bootstrap_inventory(path):
                                  for owner, slot, image in images]}, indent=2))
 
 
+def cache_json(raw):
+    def unique_object(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise CacheVerificationError("Offline verification JSON contains duplicate keys")
+        return result
+
+    try:
+        document = json.loads(raw, object_pairs_hook=unique_object)
+    except (ValueError, RecursionError):
+        raise CacheVerificationError("Invalid offline verification JSON") from None
+    if not isinstance(document, dict):
+        raise CacheVerificationError("Expected an offline verification JSON object")
+    return document
+
+
+@contextlib.contextmanager
+def regular_cache_file(path, directory=None):
+    before = os.stat(path, dir_fd=directory, follow_symlinks=False)
+    if not stat.S_ISREG(before.st_mode):
+        raise CacheVerificationError("Offline verification requires regular files")
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory), "rb") as source:
+        after = os.fstat(source.fileno())
+        if not stat.S_ISREG(after.st_mode) or (before.st_dev, before.st_ino) != (after.st_dev, after.st_ino):
+            raise CacheVerificationError("Offline verification requires regular files")
+        yield source
+
+
+def cache_input(path):
+    with regular_cache_file(path.expanduser()) as source:
+        raw = source.read(MAX_MANIFEST_BYTES + 1)
+    if len(raw) > MAX_MANIFEST_BYTES:
+        raise CacheVerificationError("Offline verification JSON exceeds the size limit")
+    return cache_json(raw)
+
+
+def valid_cache_reference(reference):
+    return isinstance(reference, str) and len(reference) <= 512 and BOOTSTRAP_IMAGE.fullmatch(reference) is not None
+
+
+def cache_requirements(reports, maps):
+    if not reports:
+        raise CacheVerificationError("At least one Talos bootstrap inventory is required")
+    workloads = {f"{namespace}/{selector}" for namespace, selectors in BOOTSTRAP_WORKLOADS.items()
+                 for selector in selectors}
+    workloads.update(f"harbor/{selector}" for selector in BOOTSTRAP_HOOKS.values())
+    references = set()
+    for report in reports:
+        role, entries = report.get("machine_type"), report.get("images")
+        if role not in ("worker", "controlplane") or not isinstance(entries, list):
+            raise CacheVerificationError("Invalid Talos bootstrap inventory report")
+        roots = {("Talos pod sandbox", "image"), ("Talos kubelet", "image")}
+        if role == "controlplane":
+            roots.update((f"Talos {component}", "image") for component in TALOS_CONTROL_PLANE_IMAGES)
+        slots = set()
+        owners = set()
+        for row in entries:
+            if not isinstance(row, dict) or set(row) != {"owner", "slot", "reference"}:
+                raise CacheVerificationError("Invalid Talos bootstrap inventory entry")
+            owner, slot, reference = row["owner"], row["slot"], row["reference"]
+            if (not isinstance(owner, str) or not owner or not isinstance(slot, str) or not slot
+                    or (owner, slot) in slots or not valid_cache_reference(reference)):
+                raise CacheVerificationError("Invalid or repeated Talos bootstrap inventory entry")
+            if owner in workloads:
+                if not re.fullmatch(r"(?:containers|initContainers)/[a-z0-9](?:[-a-z0-9]{0,61}[a-z0-9])?", slot):
+                    raise CacheVerificationError("Invalid workload slot in Talos bootstrap inventory")
+            elif slot != "image" or owner not in {"Talos kubelet", "Talos pod sandbox",
+                                                 *(f"Talos {name}" for name in TALOS_CONTROL_PLANE_IMAGES)}:
+                raise CacheVerificationError("Unexpected Talos bootstrap inventory owner or slot")
+            slots.add((owner, slot))
+            if slot.startswith("containers/"):
+                owners.add(owner)
+            references.add(reference)
+        if not roots <= slots or not workloads <= owners:
+            raise CacheVerificationError("Talos bootstrap inventory is missing required image slots")
+
+    installer, mapping = maps.get("installer"), maps.get("images")
+    if (set(maps) != {"installer", "images"} or not valid_cache_reference(installer)
+            or not isinstance(mapping, dict) or installer not in mapping or installer in references):
+        raise CacheVerificationError("Expected an installer and exact image references in the reviewed digest map")
+    for reference, digest in mapping.items():
+        if not valid_cache_reference(reference) or not isinstance(digest, str) or not SHA256.fullmatch(digest):
+            raise CacheVerificationError("Invalid reference or SHA-256 digest in the reviewed digest map")
+        pinned = reference.partition("@")[2]
+        if pinned and pinned != digest:
+            raise CacheVerificationError(f"Reviewed digest conflicts with pinned reference: {reference}")
+    if missing := references - mapping.keys():
+        raise CacheVerificationError(f"Reviewed digest missing for: {min(missing)}")
+    return mapping
+
+
+def cache_reference_path(reference):
+    # Registryd uses the Docker-normalized repository and FAT-compatible port encoding.
+    name, _, digest = reference.partition("@")
+    path, separator, leaf = name.rpartition("/")
+    image, _, tag = leaf.partition(":")
+    repository = f"{path}/{image}" if separator else image
+    first, separator, rest = repository.partition("/")
+    if separator and ("." in first or ":" in first or first == "localhost"):
+        registry, repository = first, rest
+    else:
+        registry = "docker.io"
+    # Talos rewriteRegistry preserves an explicitly supplied index.docker.io.
+    if registry in ("docker.io", "index.docker.io") and "/" not in repository:
+        repository = "library/" + repository
+    if ":" in registry:
+        host, port = registry.rsplit(":", 1)
+        registry = f"{host}_{port}_"
+    return ("manifests", registry, *repository.split("/")), tag or ("" if digest else "latest")
+
+
+@contextlib.contextmanager
+def cache_subdirectory(parent, name):
+    child = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
+    try:
+        yield child
+    finally:
+        os.close(child)
+
+
+def cache_file(root, path, digest, size=None, *, structured=False):
+    name, *tail = path
+    if name not in os.listdir(root):
+        kind = "directory" if tail else "file"
+        raise CacheVerificationError(f"Required cache {kind} is missing")
+    if tail:
+        with cache_subdirectory(root, name) as child:
+            return cache_file(child, tail, digest, size, structured=structured)
+
+    computed = hashlib.sha256()
+    with regular_cache_file(name, root) as source:
+        file_size = os.fstat(source.fileno()).st_size
+        if size is not None and file_size != size:
+            raise CacheVerificationError("Cached file size differs from its descriptor")
+        if structured:
+            raw = source.read(MAX_MANIFEST_BYTES + 1)
+            if len(raw) > MAX_MANIFEST_BYTES:
+                raise CacheVerificationError("Cached JSON exceeds the size limit")
+            computed.update(raw)
+            length = len(raw)
+        else:
+            length = 0
+            while chunk := source.read(1024 * 1024):
+                length += len(chunk)
+                if length > file_size:
+                    raise CacheVerificationError("Cached file changed during verification")
+                computed.update(chunk)
+        if length != file_size or "sha256:" + computed.hexdigest() != digest:
+            raise CacheVerificationError("Cached file bytes differ from the required digest")
+    return cache_json(raw) if structured else None
+
+
+def cache_descriptor(descriptor):
+    if not isinstance(descriptor, dict):
+        raise CacheVerificationError("Invalid cache descriptor")
+    digest, size, media_type = (descriptor.get(key) for key in ("digest", "size", "mediaType"))
+    if (not isinstance(digest, str) or not SHA256.fullmatch(digest) or type(size) is not int
+            or size < 0 or not isinstance(media_type, str) or not media_type):
+        raise CacheVerificationError("Invalid cache descriptor")
+    return digest, size, media_type
+
+
+def linux_amd64(platform):
+    return isinstance(platform, dict) and platform.get("os") == "linux" and platform.get("architecture") == "amd64"
+
+
+def verify_cached_image(root, reference, digest, verified_layers):
+    repository, tag = cache_reference_path(reference)
+    path = (*repository, "digest", digest.replace(":", "-"))
+    manifest = cache_file(root, path, digest, structured=True)
+    if tag:
+        cache_file(root, (*repository, "reference", tag), digest, structured=True)
+    media_type = manifest.get("mediaType")
+    if type(manifest.get("schemaVersion")) is not int or manifest["schemaVersion"] != 2:
+        raise CacheVerificationError("Unsupported cache manifest schema")
+    if media_type in INDEX_TYPES:
+        children = manifest.get("manifests")
+        if not isinstance(children, list) or any(not isinstance(child, dict) for child in children):
+            raise CacheVerificationError("Invalid cache image index")
+        # The generator treats a missing platform as linux/amd64.
+        candidates = [child for child in children if child.get("platform") is None or linux_amd64(child["platform"])]
+        if len(candidates) != 1:
+            raise CacheVerificationError("Cache index must identify exactly one linux/amd64 image")
+        if (candidates[0].get("platform") or {}).get("variant") not in (None, "", "v1"):
+            raise CacheVerificationError("Cache index requires a non-baseline amd64 variant")
+        child_digest, size, media_type = cache_descriptor(candidates[0])
+        child_path = (*repository, "digest", child_digest.replace(":", "-"))
+        manifest = cache_file(root, child_path, child_digest, size, structured=True)
+    layers = manifest.get("layers")
+    if (media_type not in MANIFEST_TYPES or manifest.get("mediaType") != media_type
+            or type(manifest.get("schemaVersion")) is not int or manifest["schemaVersion"] != 2
+            or not isinstance(layers, list)):
+        raise CacheVerificationError("Expected an OCI or Docker v2 image manifest in the cache")
+    config_digest, config_size, config_type = cache_descriptor(manifest.get("config"))
+    if config_type not in IMAGE_CONFIG_TYPES:
+        raise CacheVerificationError("Unsupported cache image config media type")
+    config = cache_file(root, ("blob", config_digest.replace(":", "-")), config_digest, config_size, structured=True)
+    if not linux_amd64(config) or config.get("variant") not in (None, "", "v1"):
+        raise CacheVerificationError("Cached image config does not declare linux/amd64")
+    rootfs = config.get("rootfs")
+    diff_ids = rootfs.get("diff_ids") if isinstance(rootfs, dict) and rootfs.get("type") == "layers" else None
+    if (not isinstance(diff_ids, list) or len(diff_ids) != len(layers)
+            or any(not isinstance(value, str) or not SHA256.fullmatch(value) for value in diff_ids)):
+        raise CacheVerificationError("Cached image config does not describe the manifest layers")
+    for descriptor in layers:
+        layer, size, media_type = cache_descriptor(descriptor)
+        if media_type not in IMAGE_LAYER_TYPES:
+            raise CacheVerificationError("Unsupported cache image layer media type")
+        if (layer, size) not in verified_layers:
+            cache_file(root, ("blob", layer.replace(":", "-")), layer, size)
+            verified_layers.add((layer, size))
+
+
+def verify_bootstrap_cache(cache, reports, digest_map):
+    images = cache_requirements([cache_input(report) for report in reports], cache_input(digest_map))
+    verified_layers = set()
+    root = os.open(cache.expanduser(), os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        for reference, digest in sorted(images.items()):
+            try:
+                verify_cached_image(root, reference, digest, verified_layers)
+            except CacheVerificationError as error:
+                raise CacheVerificationError(f"{reference}: {error}") from None
+            except OSError:
+                raise CacheVerificationError(f"{reference}: required cache file is missing or unsafe") from None
+    finally:
+        os.close(root)
+    print(f"Verified {len(images)} exact bootstrap cache references for linux/amd64")
+
+
 def main():
     global TALOSCTL
     parser = argparse.ArgumentParser(description=__doc__)
@@ -975,6 +1225,11 @@ def main():
                         help="Read and verify every cataloged mirror image through Harbor without using Talos")
     target.add_argument("--bootstrap-inventory", type=Path, metavar="MACHINE_CONFIG",
                         help="Report bootstrap image slots from a local Talos config and live Kubernetes workloads")
+    target.add_argument("--verify-bootstrap-cache", type=Path, metavar="DIRECTORY",
+                        help="Verify an unpacked Talos image cache offline")
+    parser.add_argument("--inventory", action="append", type=Path, metavar="REPORT",
+                        help="Bootstrap inventory JSON report (repeat for each node)")
+    parser.add_argument("--digest-map", type=Path, metavar="FILE", help="Reviewed offline image digest map")
     parser.add_argument("--talosconfig", type=Path, default=ROOT / ".talos/talosconfig",
                         help="Private Talos client config (default: repository .talos/talosconfig)")
     parser.add_argument("--talosctl", default="talosctl", help="Talos 1.11.3 executable (default: talosctl on PATH)")
@@ -998,6 +1253,17 @@ def main():
     TALOSCTL = args.talosctl
     os.umask(0o077)
     signal.signal(signal.SIGTERM, lambda signum, _: sys.exit(128 + signum))
+    if args.verify_bootstrap_cache:
+        if not args.inventory or not args.digest_map:
+            parser.error("--verify-bootstrap-cache requires --inventory and --digest-map")
+        if any((args.execute, args.audit, args.expected_sha, args.rollback, args.registry_host_only,
+                args.registry_auth_file, args.prepull_registry_runtime, args.prepull_active_harbor_runtime,
+                args.prepull_maintenance_runtime)):
+            parser.error("--verify-bootstrap-cache cannot be combined with mirror, catalog or pre-pull options")
+        verify_bootstrap_cache(args.verify_bootstrap_cache, args.inventory, args.digest_map)
+        return
+    if args.inventory or args.digest_map:
+        parser.error("--inventory and --digest-map require --verify-bootstrap-cache")
     if args.verify_catalog:
         if not args.expected_sha or not args.registry_auth_file:
             parser.error("--verify-catalog requires --expected-sha and --registry-auth-file")
@@ -1032,7 +1298,7 @@ if __name__ == "__main__":
         raise SystemExit("Run this operator command with python3 -I")
     try:
         main()
-    except (BootstrapRouteError, CatalogVerificationError) as error:
+    except (BootstrapRouteError, CatalogVerificationError, CacheVerificationError) as error:
         raise SystemExit(str(error)) from None
     except (RuntimeError, ValueError, KeyError, TypeError, IndexError, subprocess.SubprocessError, OSError):
         raise SystemExit("Talos Harbor mirror operation failed; private command output withheld") from None

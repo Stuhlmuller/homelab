@@ -10,6 +10,7 @@ import io
 import json
 import os
 from pathlib import Path
+import shutil
 import tempfile
 import subprocess
 import sys
@@ -54,6 +55,224 @@ def bootstrap_workload(namespace, selector, image=INDEPENDENT_IMAGE, init_image=
 
 def bootstrap_list(items):
     return json.dumps({"apiVersion": "v1", "kind": "List", "items": items})
+
+
+class OfflineCacheTest(unittest.TestCase):
+    def setUp(self):
+        directory = self.enterContext(tempfile.TemporaryDirectory())
+        self.directory = Path(directory)
+        self.cache = self.directory / "imagecache"
+        self.digest_map = self.directory / "digests.json"
+        self.report = self.directory / "acer.json"
+        self.worker = self.directory / "worker.json"
+        self.manifest_type = "application/vnd.oci.image.manifest.v1+json"
+        self.index_type = "application/vnd.oci.image.index.v1+json"
+
+    def write(self, path, value):
+        raw = value if isinstance(value, bytes) else json.dumps(value, separators=(",", ":")).encode()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(raw)
+        return raw
+
+    def descriptor(self, raw, media_type):
+        return {"digest": "sha256:" + hashlib.sha256(raw).hexdigest(), "size": len(raw), "mediaType": media_type}
+
+    def blob(self, raw, media_type):
+        descriptor = self.descriptor(raw, media_type)
+        self.write(self.cache / "blob" / descriptor["digest"].replace(":", "-"), raw)
+        return descriptor
+
+    def image(self, repository, tag=None, *, indexed=False, architecture="amd64", ambiguous=False):
+        raw_layer = b"test layer payload"
+        layer = self.blob(raw_layer, "application/vnd.oci.image.layer.v1.tar")
+        config = json.dumps({"architecture": architecture, "os": "linux",
+                             "rootfs": {"type": "layers", "diff_ids": [layer["digest"]]}}).encode()
+        manifest = json.dumps({"schemaVersion": 2, "mediaType": self.manifest_type,
+                               "config": self.blob(config, "application/vnd.oci.image.config.v1+json"),
+                               "layers": [layer]}).encode()
+        descriptor = self.descriptor(manifest, self.manifest_type)
+        base = self.cache / "manifests" / repository
+        digest_file = base / "digest" / descriptor["digest"].replace(":", "-")
+        self.write(digest_file, manifest)
+        if indexed:
+            child = {**descriptor, "platform": {"os": "linux", "architecture": "amd64"}}
+            arm = {"digest": f"sha256:{'f' * 64}", "size": 123, "mediaType": self.manifest_type,
+                   "platform": {"os": "linux", "architecture": "arm64"}}
+            index = {"schemaVersion": 2, "mediaType": self.index_type,
+                     "manifests": [arm, child, child] if ambiguous else [arm, child]}
+            manifest = json.dumps(index).encode()
+            descriptor = self.descriptor(manifest, self.index_type)
+            self.write(base / "digest" / descriptor["digest"].replace(":", "-"), manifest)
+        if tag:
+            self.write(base / "reference" / tag, manifest)
+        return descriptor["digest"], digest_file, self.cache / "blob" / layer["digest"].replace(":", "-")
+
+    def report_for_role(self, role, reference):
+        owners = [f"{namespace}/{selector}" for namespace, selectors in rollout.BOOTSTRAP_WORKLOADS.items()
+                  for selector in selectors]
+        owners.extend(f"harbor/{selector}" for selector in rollout.BOOTSTRAP_HOOKS.values())
+        images = [{"owner": owner, "slot": "containers/main", "reference": reference} for owner in owners]
+        roots = ["kubelet", "pod sandbox"]
+        if role == "controlplane":
+            roots.extend(("apiServer", "controllerManager", "scheduler", "etcd"))
+        images.extend({"owner": f"Talos {root}", "slot": "image", "reference": reference} for root in roots)
+        return {"machine_type": role, "images": images}
+
+    def fixture(self, *, architecture="amd64", ambiguous=False):
+        digest, selected, layer = self.image("docker.io/library/bootstrap", "latest", indexed=True,
+                                             architecture=architecture, ambiguous=ambiguous)
+        installer, _, _ = self.image("factory.talos.dev/metal-installer/schematic", "v1.11.3")
+        worker, _, _ = self.image("seed.example_5000_/recovery/worker")
+        hook, _, _ = self.image("harbor.stinkyboi.com/bootstrap/core", "Recovery")
+        installer_ref = "factory.talos.dev/metal-installer/schematic:v1.11.3"
+        worker_ref = f"seed.example:5000/recovery/worker@{worker}"
+        mapping = {"installer": installer_ref,
+                   "images": {"bootstrap": digest, installer_ref: installer, worker_ref: worker,
+                              f"harbor.stinkyboi.com/bootstrap/core:Recovery@{hook}": hook}}
+        self.write(self.digest_map, mapping)
+        self.write(self.report, self.report_for_role("controlplane", "bootstrap"))
+        self.write(self.worker, self.report_for_role("worker", worker_ref))
+        return mapping, selected, layer
+
+    def verify(self):
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            rollout.verify_bootstrap_cache(self.cache, [self.report, self.worker], self.digest_map)
+        return output.getvalue()
+
+    def test_offline_cli_checks_multiple_inventories_installer_and_extra_aliases(self):
+        self.fixture()
+        argv = ["talos-harbor-mirrors.py", "--verify-bootstrap-cache", str(self.cache),
+                "--inventory", str(self.report), "--inventory", str(self.worker), "--digest-map", str(self.digest_map)]
+        with patch.object(sys, "argv", argv), patch.object(rollout, "run") as run, \
+                patch.object(rollout.socket, "socket") as network, contextlib.redirect_stdout(io.StringIO()) as output:
+            rollout.main()
+        self.assertIn("Verified 4 exact bootstrap cache references for linux/amd64", output.getvalue())
+        run.assert_not_called()
+        network.assert_not_called()
+        with patch.object(sys, "argv", [*argv, "--execute"]), contextlib.redirect_stderr(io.StringIO()), \
+                self.assertRaises(SystemExit):
+            rollout.main()
+
+    def test_explicit_docker_index_requires_its_own_cache_directory(self):
+        mapping, _, _ = self.fixture()
+        reference = "index.docker.io/library/bootstrap:latest"
+        mapping["images"][reference] = mapping["images"].pop("bootstrap")
+        self.write(self.digest_map, mapping)
+        self.write(self.report, self.report_for_role("controlplane", reference))
+        with self.assertRaisesRegex(rollout.CacheVerificationError, "Required cache directory is missing"):
+            self.verify()
+        manifests = self.cache / "manifests"
+        (manifests / "docker.io").rename(manifests / "index.docker.io")
+        self.assertIn("Verified 4 exact bootstrap cache references", self.verify())
+        self.assertEqual(rollout.cache_reference_path("index.docker.io/bootstrap"),
+                         (("manifests", "index.docker.io", "library", "bootstrap"), "latest"))
+
+    def test_cache_closes_nested_descriptors_on_verification_failure(self):
+        _, selected, _ = self.fixture()
+        opened = []
+        original = os.open
+
+        def observe(*args, **kwargs):
+            fd = original(*args, **kwargs)
+            opened.append(fd)
+            return fd
+
+        root = os.open(self.cache, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            path = selected.relative_to(self.cache).parts
+            with patch.object(os, "open", side_effect=observe), \
+                    self.assertRaisesRegex(rollout.CacheVerificationError, "differ from the required digest"):
+                rollout.cache_file(root, path, "sha256:" + "0" * 64)
+            self.assertEqual(len(opened), len(path))
+            os.fstat(root)
+            for fd in opened:
+                with self.assertRaises(OSError):
+                    os.fstat(fd)
+        finally:
+            os.close(root)
+
+    def test_verifier_rejects_incomplete_inventory_and_digest_map(self):
+        for case, error in (("missing image", "Reviewed digest missing for"),
+                            ("installer", "Expected an installer"),
+                            ("reused installer", "Expected an installer"),
+                            ("empty slot", "Invalid workload slot"),
+                            ("unknown root", "Unexpected Talos bootstrap"),
+                            ("pinned", "conflicts with pinned reference"),
+                            ("duplicate key", "duplicate keys"),
+                            ("traversal", "Invalid reference"),
+                            ("report", "missing required image slots")):
+            with self.subTest(case=case):
+                mapping, _, _ = self.fixture()
+                if case == "missing image":
+                    del mapping["images"]["bootstrap"]
+                elif case == "reused installer":
+                    mapping["installer"] = "bootstrap"
+                elif case in ("empty slot", "unknown root"):
+                    report = json.loads(self.worker.read_bytes())
+                    if case == "empty slot":
+                        report["images"][0]["slot"] = "containers/"
+                    else:
+                        report["images"].append({"owner": "Talos unknown", "slot": "image", "reference": "bootstrap"})
+                    self.write(self.worker, report)
+                elif case == "installer":
+                    del mapping["images"][mapping["installer"]]
+                elif case == "pinned":
+                    worker = next(name for name in mapping["images"] if name.startswith("seed.example"))
+                    mapping["images"][worker] = "sha256:" + "0" * 64
+                elif case == "traversal":
+                    mapping["images"]["example.invalid/../core"] = "sha256:" + "0" * 64
+                elif case == "report":
+                    self.write(self.worker, {"machine_type": "worker", "images": []})
+                self.write(self.digest_map, b'{"installer":"a","installer":"b"}' if case == "duplicate key" else mapping)
+                with self.assertRaisesRegex(rollout.CacheVerificationError, error):
+                    self.verify()
+
+    def test_verifier_rejects_missing_unhashed_or_unsafe_files(self):
+        for case, error in (("tag case", "Required cache file is missing"),
+                            ("tag mismatch", "bytes differ"),
+                            ("manifest missing", "Required cache file is missing"),
+                            ("config damaged", "size differs"),
+                            ("layer damaged", "bytes differ"),
+                            ("blob symlink", "requires regular files"),
+                            ("directory symlink", "missing or unsafe"),
+                            ("named pipe", "requires regular files")):
+            with self.subTest(case=case):
+                if self.cache.exists():
+                    shutil.rmtree(self.cache)
+                _, selected, layer = self.fixture()
+                tag = self.cache / "manifests/docker.io/library/bootstrap/reference/latest"
+                if case == "tag case":
+                    tag.rename(tag.with_name("LATEST"))
+                elif case == "tag mismatch":
+                    tag.write_bytes(b"wrong descriptor")
+                elif case == "manifest missing":
+                    selected.unlink()
+                elif case == "config damaged":
+                    digest = json.loads(selected.read_bytes())["config"]["digest"].replace(":", "-")
+                    self.write(layer.with_name(digest), b"")
+                elif case == "layer damaged":
+                    layer.write_bytes(b"0" * layer.stat().st_size)
+                elif case == "blob symlink":
+                    self.write(self.directory / "blob", layer.read_bytes())
+                    layer.unlink()
+                    layer.symlink_to(self.directory / "blob")
+                elif case == "directory symlink":
+                    moved = self.directory / "untrusted-blob-directory"
+                    layer.parent.rename(moved)
+                    layer.parent.symlink_to(moved, target_is_directory=True)
+                else:
+                    layer.unlink()
+                    os.mkfifo(layer)
+                with self.assertRaisesRegex(rollout.CacheVerificationError, error):
+                    self.verify()
+
+    def test_verifier_rejects_wrong_platform_and_ambiguous_index(self):
+        self.fixture(architecture="arm64")
+        with self.assertRaisesRegex(rollout.CacheVerificationError, "does not declare linux/amd64"):
+            self.verify()
+        self.fixture(ambiguous=True)
+        with self.assertRaisesRegex(rollout.CacheVerificationError, "exactly one linux/amd64 image"):
+            self.verify()
 
 
 def resource_stream(current, *, persistent=True, version=1, mismatch=False):
