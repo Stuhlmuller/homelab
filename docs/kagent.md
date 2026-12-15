@@ -90,21 +90,170 @@ preservation, database ownership and migration state through the real publicatio
 and retrieval path. It does not establish a production backup, compatibility with
 the complete installed Kagent schema, application startup or a live restore.
 
-Before activation, review the capture and offsite-access path. The current
-PostgreSQL allow/deny policies permit only the controller identity; a future
-backup Job needs its own reviewed identity, file-backed credential projection
-and matching scoped policies. Do not impersonate the controller or relax mTLS.
-The backup adapter alone does not prove access to the Kagent S3 prefix.
+### Operator capture and exact-version retrieval
 
-For a final handoff, stop new UI, alert-adapter and PR-publisher requests, fence
-controller/agent writes and keep PostgreSQL running while capturing. Deleting
-that Pod first destroys its `emptyDir`. Verify checksums and retrieve the exact
-published versions, then restore into isolated PostgreSQL 18 scratch with no
-production Service, credentials, controller or resolver. Compare the complete
-schema, migration versions, ownership and private record/relationship baselines.
-Keep the source alive until this succeeds. A retained NFSv4.1 target, safe
-single-writer startup, capacity, fencing, cutover and post-write rollback remain
-separate protected work. No staged application is activated here.
+For an authorized maintenance task, capture through `kubectl exec` into the
+**existing** PostgreSQL container over its local Unix socket. This uses operator
+RBAC without adding a backup Job, projecting credentials or changing Istio
+policy. A future scheduled backup still needs its own reviewed identity,
+file-backed credentials and matching scoped policies. Never impersonate the
+controller or weaken mTLS for a remote backup client.
+
+Verify the target Pod UID, node, image digest, readiness and restart count first.
+Keep that Pod running. Use PostgreSQL 18 tools from its container; an older
+operator-host client is unsuitable. Confirm the existing operator SSO profile
+is authorized for `applications/kagent/*` in the committed application-backup
+bucket and its KMS key. The reserved OpenClaw publisher grant does not grant
+this access. Keep AWS credentials outside the Pod and repository.
+
+Run these commands in a private operator shell with fail-on-error enabled.
+Replace the scratch path, Pod name, absolute AWS CLI path and approved profile
+names. Use an existing private mode-0700 directory outside Git, resolve its
+physical path first (including macOS `/tmp` aliases), and reject symlinked
+sources. Do not print captures or private command errors to shared logs.
+
+```sh
+set -eu
+umask 077
+private_root="$(cd /absolute/private/kagent-recovery && pwd -P)"
+pod=EXISTING-VERIFIED-POSTGRES-POD
+stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+pending="$private_root/.partial-$stamp"
+source="$private_root/$stamp"
+test ! -e "$source"
+mkdir "$pending"
+kubectl -n kagent exec "$pod" -c postgres -- \
+  pg_dumpall -h /var/run/postgresql -U kagent -w \
+  --no-role-passwords --globals-only \
+  >"$pending/globals.sql" 2>"$private_root/globals-$stamp.log"
+kubectl -n kagent exec "$pod" -c postgres -- \
+  pg_dump -h /var/run/postgresql -U kagent -w --format=custom \
+  --lock-wait-timeout=5s --dbname=kagent \
+  >"$pending/kagent.dump" 2>"$private_root/dump-$stamp.log"
+test ! -s "$private_root/globals-$stamp.log"
+test ! -s "$private_root/dump-$stamp.log"
+test -s "$pending/globals.sql"
+test -s "$pending/kagent.dump"
+(cd "$pending" && shasum -a 256 globals.sql kagent.dump >SHA256SUMS)
+mv "$pending" "$source"
+mkdir -m 0700 "$private_root/publication-$stamp" "$private_root/retrieval-$stamp"
+python3 -I scripts/application-backup.py prepare --app kagent \
+  --source "$source" --workspace "$private_root/publication-$stamp"
+```
+
+Stop on any capture error; retain the partial directory privately. Do not use
+`-t` or `-it`, which can corrupt a binary dump. The online `pg_dump` is a
+transaction-consistent database snapshot, but subsequent production writes
+are outside that recovery point. Do not treat it as the final fenced handoff.
+Use the content ID returned by `prepare` for both commands below:
+
+```sh
+python3 -I scripts/application-backup.py publish --app kagent \
+  --workspace "$private_root/publication-$stamp" --id CAPTURE-CONTENT-ID \
+  --aws-cli /absolute/path/aws --profile APPROVED-PUBLISHER-PROFILE
+python3 -I scripts/application-backup.py retrieve --app kagent \
+  --workspace "$private_root/retrieval-$stamp" --id CAPTURE-CONTENT-ID \
+  --aws-cli /absolute/path/aws --profile APPROVED-READER-PROFILE
+```
+
+Verify `publication.json`, `complete.json` and `retrieval.json` in private
+scratch: exact completion-marker/member versions, byte counts, SHA-256 hashes
+and retrieved bytes must agree. Retain source, publication and retrieved sets.
+Globals omit role password hashes; preserve the existing ExternalSecret/SSM
+credential dependency separately without exposing its value.
+
+### Contained PostgreSQL 18 restore
+
+Use the real-archive containment requirements in
+[application recovery](application-recovery.md#isolated-restore-and-acceptance-record).
+Run the restore manually. Before transferring data, prepare a unique temporary
+namespace with
+its own ResourceQuota, default-deny policy and one short-lived Pod. Give it
+explicit CPU, memory, ephemeral-storage and deadline limits sized for the set;
+use only bounded `emptyDir` scratch. No production PVCs, Secret mounts, AWS or
+Kubernetes credentials, host mounts, shared/host PID namespaces or production
+Service are permitted. Disable service-account token automount and restart
+(`restartPolicy: Never`).
+
+Run as UID/GID 65534, non-root, with all capabilities dropped,
+`allowPrivilegeEscalation: false` and a read-only root filesystem. Suppress
+container stdout/stderr through `/dev/null` before handling data; keep detailed
+restore output only in private scratch. Set `terminationMessagePolicy: File`
+and `terminationMessagePath: /root/restore-termination-log`, inaccessible to the
+non-root process. Check the rendered and running Pod, including its UID,
+security context, volumes, imageID and limits. Tie every transfer and exec to
+that verified Pod; stop if it is replaced.
+
+Use the approved PostgreSQL 18 Harbor mirror digest matching the source
+image, and the existing
+[Unix-only Talos seccomp profile](storage-nfs.md#media-postgresql-restore-isolation)
+`profiles/media-postgres-unix-only.json` on `zimaboard-1`. Verify its materialized
+content and prove **in the restore container**, before transferring the archive,
+that AF_INET and AF_INET6 socket creation fail and AF_UNIX works. Default-deny
+NetworkPolicy alone is insufficient under Flannel. Do not install or alter the
+profile implicitly; stop if the existing containment cannot be verified.
+
+Transfer only the exact retrieved, checksum-verified recovery set into scratch.
+With a private scratch/socket directory and no TCP listener, initialize and
+start PostgreSQL using an unrelated bootstrap role. These example commands run
+inside the already verified container with output kept private:
+
+```sh
+mkdir -m 0700 /scratch/socket
+initdb -D /scratch/pgdata -U recovery_owner --locale=en_US.utf8 \
+  --encoding=UTF8 --auth-local=trust --auth-host=reject
+pg_ctl -D /scratch/pgdata -l /scratch/postgres.log \
+  -o "-k /scratch/socket -c listen_addresses=''" -w start
+psql -X -h /scratch/socket -U recovery_owner -d postgres \
+  -v ON_ERROR_STOP=1 -f /scratch/retrieved/globals.sql
+pg_restore -h /scratch/socket -U recovery_owner -d postgres \
+  --create --exit-on-error /scratch/retrieved/kagent.dump
+```
+
+Do not use `--no-owner`. Compare database ownership, complete schema fingerprint
+and every table/sequence with private source/dump baselines. Compare complete
+COPY records as sorted multisets, preserving duplicate counts; physical row
+order is not an invariant. Compare sequence `setval` statements as well. For an
+online capture, use the dump's snapshot baseline when later source writes make
+a current-source comparison inappropriate. Keep record contents, tokens and
+fingerprint inputs private.
+
+Exercise crash recovery **only in scratch**, then repeat the fingerprint checks
+and check the restored heaps/indexes. Keep all output private:
+
+```sh
+pg_ctl -D /scratch/pgdata -m immediate -w stop
+pg_ctl -D /scratch/pgdata -l /scratch/postgres.log \
+  -o "-k /scratch/socket -c listen_addresses=''" -w start
+# Repeat complete schema, table, sequence and owner comparisons here.
+pg_amcheck -h /scratch/socket -U recovery_owner -d kagent \
+  --install-missing --heapallindexed
+pg_ctl -D /scratch/pgdata -m fast -w stop
+```
+
+Record only sanitized pass/fail and timing publicly. Remove the exact temporary
+namespace after confirming the private receipt is retained. Preserve original
+production data and all completed S3 versions.
+
+The #2467 operator rehearsal retrieved the exact published bytes and restored
+PostgreSQL 18.6 in this isolated boundary. All 15 tables, two sequences, schema
+fingerprint and database owner matched; sorting complete COPY records accounted
+for eight records whose output order differed. Scratch crash recovery preserved
+the fingerprints and `pg_amcheck` passed. PostgreSQL stopped cleanly and the
+temporary namespace was removed. Opening or running restored Kagent software
+was not tested. QNAP durability, application recovery and final handoff remain unverified.
+
+### Final handoff remains separate
+
+After the preliminary backup and isolated restore succeed, stop new UI,
+alert-adapter and PR-publisher requests, fence controller/agent writes through
+reviewed GitOps, and keep PostgreSQL running while capturing a **new final set**.
+Deleting its Pod first destroys its `emptyDir`. Repeat publication, exact-version
+retrieval and isolated restore while writers stay fenced. Keep the source alive
+until this succeeds. A retained NFSv4.1 target, storage locking/recovery and
+capacity checks, safe single-writer startup, cutover, application acceptance and
+post-write rollback remain separate protected work. No staged application is
+activated by this backup or drill.
 
 ## Automatic PR conflict repair
 
