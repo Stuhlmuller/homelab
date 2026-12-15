@@ -1396,7 +1396,10 @@ before the claim becomes a runtime data path.
 
 ## Sure
 
-[Sure](../../clusters/homelab/apps/sure/README.md) retains dedicated NFS claims
+[Sure](../../clusters/homelab/apps/sure/README.md) pauses Rails and Sidekiq
+during worker maintenance. Keep PostgreSQL, Redis and the nightly Job
+running. Follow the linked resume checks before restoring web access.
+Sure retains dedicated NFS claims
 for PostgreSQL, Redis, uploads, and backups. Its [nightly backup](../../clusters/homelab/apps/sure/backup.yaml)
 checks authenticated database readiness and validates both the schema
 inventory and upload archive before publication. Verify the scheduled Job

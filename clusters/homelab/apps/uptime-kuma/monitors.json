@@ -246,7 +246,7 @@
       "id": "sure",
       "lifecycle": "active",
       "source": "IaC/homelab/us-west-2/apps/sure/stack.hcl",
-      "reason": "Declared private Sure workload. Check Rails, Redis, and PostgreSQL replica readiness.",
+      "reason": "Rails and Sidekiq paused for worker maintenance. PostgreSQL, Redis and nightly backups remain active.",
       "monitorIds": [
         "sure-workloads"
       ]
@@ -1852,7 +1852,7 @@
     "target": {
       "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
       "method": "POST",
-      "body": "query=vector%28%28scalar%28count%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_statefulset_status_replicas_ready%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_status_replicas_ready%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_status_replicas_ready%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_statefulset_status_replicas_updated%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_status_replicas_updated%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_status_replicas_updated%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29+%3E+bool+0%29+%2A+%28scalar%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29+%3E%3D+bool+scalar%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%2A+%28scalar%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29+%3E%3D+bool+scalar%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure%22%2Cnamespace%3D%22sure%22%7D%29%29+%2A+%28scalar%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29+%3E+bool+0%29+%2A+%28scalar%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29+%3E%3D+bool+scalar%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%2A+%28scalar%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29+%3E%3D+bool+scalar%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%2A+%28scalar%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29+%3E+bool+0%29+%2A+%28scalar%28kube_statefulset_status_replicas_ready%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29+%3E%3D+bool+scalar%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%2A+%28scalar%28kube_statefulset_status_replicas_updated%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29+%3E%3D+bool+scalar%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29%29",
+      "body": "query=vector%28%28scalar%28count%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_statefulset_status_replicas_ready%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_status_replicas_ready%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_status_replicas_ready%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28count%28kube_statefulset_status_replicas_updated%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3D%3D+bool+1%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_status_replicas_updated%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3C%3D+bool+60%29+%2A+%28time%28%29+-+scalar%28timestamp%28kube_statefulset_status_replicas_updated%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%3E%3D+bool+0%29+%2A+%28scalar%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29+%3E+bool+0%29+%2A+%28scalar%28kube_deployment_status_replicas_available%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29+%3E%3D+bool+scalar%28kube_deployment_spec_replicas%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%2A+%28scalar%28kube_deployment_status_observed_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29+%3E%3D+bool+scalar%28kube_deployment_metadata_generation%7Bdeployment%3D%22sure-redis%22%2Cnamespace%3D%22sure%22%7D%29%29+%2A+%28scalar%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29+%3E+bool+0%29+%2A+%28scalar%28kube_statefulset_status_replicas_ready%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29+%3E%3D+bool+scalar%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29+%2A+%28scalar%28kube_statefulset_status_replicas_updated%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29+%3E%3D+bool+scalar%28kube_statefulset_replicas%7Bnamespace%3D%22sure%22%2Cstatefulset%3D%22sure-postgres%22%7D%29%29%29",
       "headers": {
         "Content-Type": "application/x-www-form-urlencoded"
       }
@@ -1869,48 +1869,8 @@
     "retries": 1,
     "enabled": true,
     "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
-    "limitations": "Kubernetes readiness and current generation. Private HTTPS, sign-in, and backup recovery require separate checks.",
+    "limitations": "Checks PostgreSQL and Redis during the Rails and Sidekiq pause. Verify nightly backup completion separately.",
     "sourceSignals": [
-      {
-        "metric": "kube_deployment_spec_replicas",
-        "labels": {
-          "namespace": "sure",
-          "deployment": "sure"
-        },
-        "periodSeconds": 30,
-        "maxAgeSeconds": 60,
-        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
-      },
-      {
-        "metric": "kube_deployment_status_replicas_available",
-        "labels": {
-          "namespace": "sure",
-          "deployment": "sure"
-        },
-        "periodSeconds": 30,
-        "maxAgeSeconds": 60,
-        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
-      },
-      {
-        "metric": "kube_deployment_metadata_generation",
-        "labels": {
-          "namespace": "sure",
-          "deployment": "sure"
-        },
-        "periodSeconds": 30,
-        "maxAgeSeconds": 60,
-        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
-      },
-      {
-        "metric": "kube_deployment_status_observed_generation",
-        "labels": {
-          "namespace": "sure",
-          "deployment": "sure"
-        },
-        "periodSeconds": 30,
-        "maxAgeSeconds": 60,
-        "cadenceSource": "IaC/homelab/us-west-2/apps/prometheus/stack.hcl"
-      },
       {
         "metric": "kube_deployment_spec_replicas",
         "labels": {
@@ -1983,11 +1943,6 @@
       }
     ],
     "workloads": [
-      {
-        "kind": "deployment",
-        "namespace": "sure",
-        "name": "sure"
-      },
       {
         "kind": "deployment",
         "namespace": "sure",
