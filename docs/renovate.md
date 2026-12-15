@@ -46,7 +46,11 @@ readback and its enabled native maintenance owner. It models the external Nix
 command's output; it does not fetch dependencies, execute Nix, authenticate or
 write a branch. Ownership fixtures also prove native review-only rules remain
 nonautomatic and custom slots cannot borrow a container's owner in the same
-file. The next scheduled dry run must separately prove complete
+file. Shared Helm aliases require an actual native update at the resolved
+slot. Native Kustomize renders prove when a canonical image override controls
+a bootstrap container and identify ineffective bootstrap source writers.
+These additional fixtures require local `kubectl` for `kubectl kustomize`;
+they never contact the cluster. The next scheduled dry run must separately prove complete
 discovery and branch generation. Keep the writer boundary unchanged until
 the activation gates pass.
 

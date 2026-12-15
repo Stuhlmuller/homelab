@@ -293,6 +293,9 @@ def ownership_report(rows, native, renovate, suspended=False):
                 for row in renovate["dependencies"]}
     unproven = {(row["source"], row["slot"], row["image"]): row
                 for row in renovate.get("unproven", [])}
+    overrides = {}
+    for override in renovate.get("overrides", []):
+        overrides.setdefault((override["source"], override["slot"], override["image"]), []).append(override)
     claims = {}
     for entry in native:
         enrollment = entry.get("image_update") or entry.get("image_update_handoff")
@@ -326,6 +329,21 @@ def ownership_report(rows, native, renovate, suspended=False):
             owners.append({"owner": "renovate", "mode": renovate.get("mode"),
                            "held": suspended, "managers": dependency["managers"],
                            "automerge": dependency.get("automerge")})
+        override_proofs = overrides.get((row["source"], row["slot"], row["image"]), [])
+        ineffective = []
+        if override_proofs:
+            # A native runtime Kustomize override may supersede the source
+            # transform. Only the proven bootstrap source writer is ineffective.
+            ineffective = [owner for owner in owners if owner["owner"] == "renovate"]
+            owners = [owner for owner in owners if owner["owner"] != "renovate"]
+            for proof in override_proofs:
+                canonical = eligible.get((proof["owner_source"], proof["owner_slot"], proof["owner_image"]))
+                if canonical:
+                    owners.append({"owner": "renovate", "mode": renovate.get("mode"),
+                                   "held": suspended, "managers": canonical["managers"],
+                                   "automerge": canonical.get("automerge"),
+                                   "source": canonical["source"], "slot": canonical["slot"],
+                                   "proof": proof["proof"]})
         candidate = unproven.get((row["source"], row["slot"], row["image"]))
         status = "unestablished" if candidate else "unowned"
         if len(owners) > 1:
@@ -346,6 +364,7 @@ def ownership_report(rows, native, renovate, suspended=False):
             else:
                 status = "declared-automatic" if owner["automatic_sync"] else "unestablished"
         result.append({**row, "repository": repository, "owners": owners, "status": status,
+            "override_proofs": override_proofs, "ineffective_writers": ineffective,
             "renovate_slot_candidate": candidate,
             "owner_gap": len(owners) != 1,
             "automatic_update_gap": status != "declared-automatic",

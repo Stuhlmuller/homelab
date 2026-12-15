@@ -198,3 +198,68 @@ test('native Kustomize name-only overrides retain exact source ownership', async
   // Native Renovate rejects separate newTag+digest; never claim that writer.
   assert.ok(!report.dependencies.some((dependency) => dependency.slot === '/0/images/2'));
 });
+
+test('native updates prove each shared Helm image alias without enrolling unrelated fields', async () => {
+  const { evaluateRows } = await import('./renovate-image-ownership.mjs');
+  const { parseSingleYaml } = await moduleAt('util/yaml.js');
+  for (const [source, paths] of [
+    ['clusters/homelab/apps/home-assistant/values.yaml', [
+      '/controllers/home-assistant/containers/app/image',
+      '/controllers/home-assistant/initContainers/prepare-config/image']],
+    ['clusters/homelab/apps/deluge/active-active/values.yaml', [
+      '/controllers/deluge/containers/vpn-health/image',
+      '/controllers/deluge/containers/vpn-metrics/image',
+      '/controllers/deluge/initContainers/vpn-guard/image']],
+  ]) {
+    const parsed = parseSingleYaml(await fs.readFile(source, 'utf8'));
+    const rows = paths.map((slot) => {
+      let value = parsed;
+      for (const part of slot.slice(1).split('/')) value = value[part];
+      return { source, slot: `/0${slot}`, image: `${value.repository}:${value.tag}` };
+    });
+    const report = await evaluateRows(rows);
+    assert.deepEqual(report.dependencies.map((row) => row.slot).sort(), rows.map((row) => row.slot).sort());
+    assert.ok(report.dependencies.every((row) => row.managers.includes('helm-values')));
+    assert.equal(report.mode, 'dry-run');
+  }
+});
+
+test('actual native Kustomize renders prove canonical overrides for inherited bootstrap images', async () => {
+  const { evaluateRows } = await import('./renovate-image-ownership.mjs');
+  const repository = 'harbor.stinkyboi.com/homelab/homelab-deluge-vpn';
+  const image = `${repository}:staged`;
+  for (const [directory, resource, slots] of [
+    ['clusters/homelab/apps/deluge/active-active', 'gateways.yaml', [
+      '/0/items/0/spec/template/spec/containers/0', '/0/items/1/spec/template/spec/containers/0']],
+    ['clusters/homelab/apps/deluge/active-active/canary', 'deployment.yaml', [
+      '/0/spec/template/spec/containers/0', '/0/spec/template/spec/containers/1',
+      '/0/spec/template/spec/initContainers/0']],
+  ]) {
+    const rows = slots.map((slot) => ({ source: `${directory}/${resource}`, slot, image }));
+    const owner = { source: `${directory}/kustomization.yaml`, slot: '/0/images/0', image };
+    const report = await evaluateRows([...rows, owner]);
+    assert.equal(report.overrides.length, rows.length, directory);
+    assert.ok(report.overrides.every((proof) => proof.owner_source === owner.source &&
+      proof.owner_slot === owner.slot && proof.proof === 'native-kustomize-render-roundtrip'));
+    // Literal gateway A also has an ineffective bootstrap Renovate writer;
+    // inherited gateway B and anchored canary images do not gain a raw writer.
+    assert.equal(report.dependencies.filter((row) => row.source === rows[0].source).length,
+      resource === 'gateways.yaml' ? 1 : 0);
+  }
+});
+
+test('an excluded override writer cannot lend ownership to its bootstrap aliases', async () => {
+  const { evaluateRows, config: inventoryConfig } = await import('./renovate-image-ownership.mjs');
+  const { mergeChildConfig } = await moduleAt('config/utils.js');
+  const directory = 'clusters/homelab/apps/deluge/active-active/canary';
+  const image = 'harbor.stinkyboi.com/homelab/homelab-deluge-vpn:staged';
+  const rows = [
+    { source: `${directory}/deployment.yaml`, slot: '/0/spec/template/spec/containers/0', image },
+    { source: `${directory}/kustomization.yaml`, slot: '/0/images/0', image },
+  ];
+  const report = await evaluateRows(rows, mergeChildConfig(inventoryConfig, { packageRules: [{
+    matchManagers: ['kustomize'], enabled: false,
+  }] }));
+  assert.deepEqual(report.overrides, []);
+  assert.deepEqual(report.dependencies, []);
+});
