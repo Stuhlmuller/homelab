@@ -302,11 +302,23 @@ all four Talos nodes. Expect phase `pilot-route-check`, exit zero,
 receipt. A mismatch stops the check. Diagnose locally before retrying.
 Never use the initial mode to qualify an installed pilot or vice versa.
 
-The local result cannot replace the protected receipt. Neither check alone
+For the manual coexistence registration, first retain the successful
+installed-pilot receipt on its original revision. After registration and
+before adding any coexistence labels, use a new reviewed squash subject
+containing `[cilium-preflight] [staged-coexistence]`. Never combine the
+two stage markers. The protected job requires the exact current-main
+coexistence comparison, a healthy manual Application with only the earlier
+pilot sync completed, zero endpoints, the enforcing acer-only agent,
+one operator, no Envoy DaemonSet and the same route checks. Confirm the
+proposed diff locally. Expect phase `staged-route-check`, exit zero,
+`verified: true` and detail `verified-staged-coexistence-routes`.
+Any other receipt stops activation. Neither mode changes a node.
+
+The local result cannot replace the protected receipt. No route check alone
 qualifies the overlay. Verify LAN and tailnet routing, UDP 8473, workspace
 recovery, policy holds and a reversible node change before proceeding.
 
-For either mode, the operator requests a preflight on a reviewed Cilium
+For each mode, the operator requests a preflight on a reviewed Cilium
 merge as described in the [migration runbook](../clusters/homelab/platform/cilium/README.md#protected-route-preflight).
 After merging, from the clean merged revision on the trusted LAN, issue the
 one-hour `os:reader` certificate before the production job starts. The

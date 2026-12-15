@@ -136,6 +136,112 @@ pgvector extension, authenticated Redis, migration init container, four
 retained NFS claims, and the current private Traefik route and private DNS
 have reconciled successfully. Verify the app's own authentication at that route.
 
+### Cilium manual coexistence registration
+
+The [platform-cilium stack](../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)
+stages four-node coexistence through `values-migration.yaml`,
+`values-homelab.yaml`, then `values-coexistence.yaml`. Registration does not
+sync the chart: automation, pruning, self-heal and retries are disabled.
+The [accepted pilot overlay](../clusters/homelab/platform/cilium/values-agentbox.yaml)
+remains unchanged for its qualification and rollback. Do not sync coexistence
+over an active pilot: the overlay changes policy enforcement from `always` to
+`never` and replaces the pilot's native chained network with a second tunnel.
+
+The chart retains Flannel, Multus and kube-proxy. Cilium installs its binary
+but writes no primary CNI configuration (`customConf: true`, `exclusive: false`,
+`uninstall: false`); no node migration labels or CiliumNodeConfig are included.
+The unmanaged-Pod restarter, node taint changes and node network-status updates
+are disabled. Two operator replicas retain required hostname anti-affinity and
+the homelab exclusion of `zimaboard-2`. The Service watcher returns from the
+pilot's `agentbox-cilium` selector to the chart's cluster-wide default. This
+matches the disposable migration trial; `kubeProxyReplacement: false` leaves
+Service translation with kube-proxy. Prove ordinary Pod/Service and DNS traffic
+before any primary-CNI change.
+
+Hubble stays disabled, so rendering generates no Hubble TLS Secrets. TLS Secret
+replication is disabled and the agent's Secret reads remain namespace-scoped.
+The separate Envoy DaemonSet is enabled, as in the migration trial. Initial
+requests reserve `100m`/`384Mi` per agent, `100m`/`128Mi` per Envoy, and
+`100m`/`128Mi` per operator. Agent and Envoy together require `200m`/`512Mi`
+on every node; each operator adds `100m`/`128Mi` on its chosen node. These are
+reservations, not limits or acceptance evidence. Account for chart init
+containers, rollout overlap, scheduler constraints and eviction headroom.
+The agent's CNI installer requests `100m`/`10Mi` with a `1` CPU/`1Gi` limit;
+other rendered init containers have no explicit requests. Agent/Envoy Pods
+have `system-node-critical` priority and may preempt ordinary Pods. Admit their
+full reservations without relying on preemption to create headroom.
+The observed acer agent peaked at approximately 321 MiB in its cgroup; live
+Envoy and coexistence CPU demand remain unqualified. The preparation snapshot
+showed approximately 235 MiB of scheduler memory headroom on the smallest
+worker, insufficient to admit this stage.
+Recheck current capacity and measure live working sets before sync.
+
+Before merge, require passing repository gates and the updated disposable
+coexistence, policy and rollback trials. The trial consumes the same
+coexistence overlay before its explicit Kind mounting overrides. The held
+transition uses the live values order and substitutes the corresponding
+upstream repositories inside Kind. It exercises admission holds, continued
+traffic and keyed node selection through rollback. The pilot inherits no
+coexistence reservations. The trials cannot establish live Harbor access,
+production storage, Talos CNI or service acceptance.
+
+Before sync, require the [AgentBox maintenance hold](../clusters/homelab/platform/cilium/README.md#protect-agentbox-during-overlay-migration),
+zero pilot-network Pods and zero cluster-wide CiliumEndpoints, retained bound
+PVCs, backups and an integrity-verified isolated restore, fresh route/port
+evidence, authenticated independent LAN access, available DNS/private ingress,
+capacity on all four nodes and a tested rollback. Keep holds throughout
+coexistence. No second Tailscale router is a blanket operator-access prerequisite;
+preserve actual tailnet-dependent services and protected CI checks.
+
+The protected acer-pilot preflight accepts only the original pilot source
+triple and live enforcing configuration. Its receipt does not authorize this
+overlay. Source-only registration can merge through normal repository gates;
+fresh protected route acceptance remains a pre-sync blocker. Do not weaken or
+reinterpret the pilot check. Track acceptance and blockers in
+[#2467](https://github.com/Stuhlmuller/homelab/issues/2467). Flannel retirement,
+kube-proxy replacement, node cutover and AgentBox resumption remain later stages.
+Record the last accepted pilot-shaped `main` revision and exact ordered source
+triple (`migration`, `homelab`, `agentbox`) with its live receipt. The candidate
+uses (`migration`, `homelab`, `coexistence`); re-run its disposable trials and
+obtain fresh stage-specific acceptance rather than carrying that receipt forward.
+
+Both DaemonSets require the temporary label
+`homelab.stuhlmuller.dev/cilium-coexistence=enabled`. This label admits the
+secondary overlay only. Keep the primary selector
+`io.cilium.migration/cilium-default` absent. Registration and preflight
+must see no coexistence labels. After the staged receipt and all gates pass,
+label only acer to preserve the pilot's scheduling target during the manual
+sync. Verify both operators, the single agent and Envoy, the original
+Flannel and Multus configuration, kube-proxy and ordinary traffic. Do not
+drain acer. Recheck AgentBox holds and confirm no endpoint appeared.
+
+Then admit one worker at a time, beginning with `zimaboard-0`. Substitute
+only the current approved node after checking its identity and capacity.
+
+```sh
+kubectl label node "$node" homelab.stuhlmuller.dev/cilium-coexistence=enabled
+kubectl -n kube-system rollout status daemonset/cilium --timeout=240s
+kubectl -n kube-system rollout status daemonset/cilium-envoy --timeout=240s
+kubectl -n kube-system get daemonsets -o wide
+```
+
+Require the exact admitted node set for both DaemonSets, Ready and current,
+with no preemption, restarts or pressure. Check direct API access, routes,
+DNS, cross-node Pod and Service traffic, private ingress, Harbor and critical
+service health after each admission. Stop on drift or degradation. A label
+lost during a node replacement requires fresh checks before readmission.
+Keep these labels until a reviewed rollout removes both selectors.
+
+For rollback before primary cutover, keep both maintenance holds. Remove the
+last worker's label with `kubectl label node "$node" homelab.stuhlmuller.dev/cilium-coexistence-`
+and verify connectivity, old CNI ownership and both DaemonSet counts. Repeat
+in reverse order. Restore the reviewed manual pilot registration and sync
+only its resources with pruning disabled. Remove acer's coexistence label
+after the enforcing pilot is Ready. Require zero Envoy Pods and verify the
+remaining Envoy resources before separately reviewing cleanup. Verify that
+the original CNI chain, routing and enforcement work before lifting any hold.
+Do not use this rollback once primary Pod networking has changed.
+
 ### Langfuse readiness
 
 After the [protected Langfuse apply](ci-cd.md#langfuse-targeted-apply), verify

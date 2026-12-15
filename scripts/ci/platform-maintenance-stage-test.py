@@ -222,8 +222,20 @@ class PlatformStageTests(unittest.TestCase):
             shutil.copytree(ROOT / unit, root / unit)
             chart, values = render(root)
             self.assertEqual(chart["chart"], "cilium")
+            self.assertEqual(chart["helm"]["valueFiles"], [
+                f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
+                for name in ("migration", "homelab", "coexistence")])
             self.assertEqual(values["targetRevision"], "main")
             self.assertTrue((root / "IaC" / apps / "platform-dns/argocd/terragrunt.hcl").is_file())
+            # Preserve clean generation of the original pilot contract after
+            # the current registration advances to a different manual stage.
+            pilot = root / "IaC" / apps / "platform-cilium/stack.hcl"
+            pilot.write_text(pilot.read_text().replace("values-coexistence.yaml", "values-agentbox.yaml"))
+            pilot_chart, pilot_values = render(root)
+            self.assertEqual(pilot_chart["helm"]["valueFiles"], [
+                f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
+                for name in ("migration", "homelab", "agentbox")])
+            self.assertEqual(pilot_values, values)
 
     def test_pilot_route_receipt_requires_manual_current_enforcing_pilot(self):
         check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check_pilot_config"]
@@ -253,6 +265,46 @@ class PlatformStageTests(unittest.TestCase):
                                    (config["data"], "routing-mode", "tunnel")):
             with self.subTest(key=key), mock.patch.dict(target, {key: value}), self.assertRaises(ValueError):
                 check(app, config, SHA, declared)
+
+    def test_staged_comparison_must_follow_a_real_enforcing_pilot_sync(self):
+        check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check_pilot_config"]
+
+        def sources(last):
+            files = [f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
+                     for name in ("migration", "homelab", last)]
+            return [{"repoURL": "https://helm.cilium.io", "chart": "cilium", "targetRevision": "1.20.5",
+                     "helm": {"releaseName": "cilium", "valueFiles": files}},
+                    {"repoURL": "https://github.com/Stuhlmuller/homelab.git", "ref": "values", "targetRevision": "main"}]
+
+        candidate = sources("coexistence")
+        destination = {"server": "https://kubernetes.default.svc", "namespace": "kube-system"}
+        policy = {"automated": {"enabled": False, "prune": False, "selfHeal": False}, "retry": {"limit": 0}}
+        result = {"sources": sources("agentbox"), "revisions": ["1.20.5", "b" * 40]}
+        op = {"phase": "Succeeded", "operation": {"sync": {}}, "syncResult": result}
+        sync = {"status": "OutOfSync", "revisions": ["1.20.5", SHA],
+                "comparedTo": {"sources": sources("coexistence"), "destination": destination}}
+        app = {"spec": {"sources": candidate, "syncPolicy": policy, "destination": destination},
+               "status": {"sync": sync, "operationState": op, "health": {"status": "Healthy"}}}
+        config = {"data": {"routing-mode": "native", "cni-chaining-mode": "generic-veth",
+                           "custom-cni-conf": "true", "enable-policy": "always",
+                           "cluster-pool-ipv4-cidr": "10.245.0.0/16", "cluster-pool-ipv4-mask-size": "24",
+                           "tunnel-port": "8473"}}
+        declared = sources("coexistence")
+        check(app, config, SHA, declared, staged=True)
+        with self.assertRaises(ValueError):
+            check(app, config, SHA, declared)
+        for target, key, value in (
+                (app, "operation", {"sync": {}}), (app["status"], "conditions", [{"type": "ComparisonError"}]),
+                (policy["automated"], "enabled", True), (policy["automated"], "prune", True),
+                (policy["automated"], "selfHeal", True), (policy["retry"], "limit", 5),
+                (sync, "status", "Synced"), (sync, "revisions", ["1.20.5", "b" * 40]),
+                (sync["comparedTo"], "sources", sources("agentbox")), (op, "phase", "Running"),
+                (op["operation"]["sync"], "dryRun", True), (result, "sources", candidate),
+                (result, "revisions", ["1.20.5", "main"]), (result, "revisions", ["other", SHA]),
+                (app["status"]["health"], "status", "Degraded"), (config["data"], "enable-policy", "never"),
+                (config["data"], "routing-mode", "tunnel"), (candidate[0]["helm"], "parameters", [{}])):
+            with self.subTest(key=key), mock.patch.dict(target, {key: value}), self.assertRaises(ValueError):
+                check(app, config, SHA, declared, staged=True)
 
     def test_live_pilot_route_requires_unique_exact_kernel_host_route_and_owner(self):
         api = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))
@@ -449,16 +501,21 @@ fixture_phase="$3"
 GITHUB_EVENT_PATH="$work/event.json"
 message='[cilium-preflight]'
 if [[ "$fixture_phase" == pilot-* ]]; then message="$message [acer-pilot]"; fi
+if [[ "$fixture_phase" == staged-* ]]; then message="$message [staged-coexistence]"; fi
+if [[ "$fixture_phase" == staged-both ]]; then message="$message [acer-pilot]"; fi
+if [[ "$fixture_phase" == staged-split ]]; then message=$'[cilium-preflight]\\n[staged-coexistence]'; fi
 if [[ "$fixture_phase" == pilot-split ]]; then message=$'[acer-pilot]\\n[cilium-preflight]'; fi
 jq -n --arg msg "$message" --arg sha "$GITHUB_SHA" \
   '{ref:"refs/heads/main",head_commit:{id:$sha,message:$msg}}' >"$GITHUB_EVENT_PATH"
 python3() {
+  expected=--inspect-acer-pilot
+  if [[ "$fixture_phase" == staged-* ]]; then expected=--inspect-staged-coexistence; fi
   [[ "$1" == -I && "$2" == scripts/cilium-route-preflight.py && "$3" == --pool &&
-     "$4" == 10.245.0.0/16 && "$5" == --inspect-acer-pilot && "$6" == --protected-reader &&
+     "$4" == 10.245.0.0/16 && "$5" == "$expected" && "$6" == --protected-reader &&
      "$7" == "$work/talosconfig" ]] || return 99
   echo private-output
   echo private-error >&2
-  [[ "$fixture_phase" == pilot-matched ]]
+  [[ "$fixture_phase" == pilot-matched || "$fixture_phase" == staged-matched ]]
 }
 stage=cilium-route-preflight
 GITHUB_RUN_ATTEMPT=1
@@ -475,7 +532,7 @@ kubectl() {
   case "$*" in
     *"get daemonset cilium"*)
       case "$fixture_phase" in
-        present|pilot-matched|pilot-drift|pilot-split) echo daemonset.apps/cilium;;
+        present|pilot-matched|pilot-drift|pilot-split|staged-both|staged-split|staged-matched|staged-drift) echo daemonset.apps/cilium;;
         dns) echo 'lookup sensitive-fixture: no such host' >&2; return 49;;
       esac
       return 0;;
@@ -489,6 +546,11 @@ kubectl() {
         for case, phase, status, detail in (
                 ("transport-inputs", "transport-inputs", 1, ""),
                 ("present", "cilium-daemonset-check", 1, "daemonset-present\n"),
+                ("staged-both", "cilium-daemonset-check", 1, ""),
+                ("staged-split", "cilium-daemonset-check", 1, ""),
+                ("staged-absent", "cilium-daemonset-check", 1, ""),
+                ("staged-matched", "staged-route-check", 0, "verified-staged-coexistence-routes\n"),
+                ("staged-drift", "staged-route-check", 1, "staged-verification-failed\n"),
                 ("pilot-split", "cilium-daemonset-check", 1, ""),
                 ("pilot-absent", "cilium-daemonset-check", 1, ""),
                 ("pilot-matched", "pilot-route-check", 0, "verified-scoped-acer-pilot\n"),
