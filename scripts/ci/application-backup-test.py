@@ -640,6 +640,125 @@ class PublicationTests(unittest.TestCase):
             self.prepare('kagent')
         self.assertEqual(len(self.aws.objects), 3)
 
+    def prometheus_capture(self):
+        source_file = self.root / 'prometheus.snapshot'
+        source_file.touch(mode=0o600)
+        source_file.write_bytes(b''.join(bytes([part]) * 512 for part in range(1, 5)))
+        stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+        if (self.workspace / stamp).exists():
+            from datetime import timedelta
+            stamp = (datetime.now(timezone.utc) + timedelta(seconds=2)).strftime('%Y%m%dT%H%M%SZ')
+        return APP.capture_prometheus(source_file, self.workspace, stamp,
+                                      '123e4567-e89b-12d3-a456-426614174000',
+                                      'reviewed synthetic writer fence')
+
+    def test_prometheus_four_piece_capture_publishes_and_retrieves_exact_versions(self):
+        source = self.prometheus_capture()
+        self.assertEqual(tuple(p.name for p in sorted(source.glob('prometheus-tsdb.part*'))),
+                         APP.CONTRACTS['prometheus-tsdb'][:4])
+        prepared = APP.prepare(source, self.workspace, 'prometheus-tsdb')
+        self.aws = ConditionalAWS()
+        with self.assertRaisesRegex(ValueError, 'create-only'):
+            APP.publish(prepared, self.workspace, self.aws, expected_app='prometheus-tsdb')
+        self.assertFalse(self.aws.objects)
+        identifier = APP.publish(prepared, self.workspace, self.aws, create_only=True, expected_app='prometheus-tsdb')
+        recovered = APP.retrieve('prometheus-tsdb', identifier, self.workspace, self.aws)
+        for name in APP.CONTRACTS['prometheus-tsdb']:
+            self.assertEqual((recovered / name).read_bytes(), (prepared / name).read_bytes())
+        self.assertEqual(len([key for key in self.aws.objects if key.endswith('/complete.json')]), 1)
+        self.assertEqual(self.aws.calls.count('get-object'), 2 * len(APP.CONTRACTS['prometheus-tsdb']) + 2)
+        capture = json.loads((recovered / 'capture.json').read_text())
+        self.assertEqual(capture['pvc'], APP.PROMETHEUS_CLAIM[1])
+        self.assertFalse(json.loads((recovered / 'retrieval.json').read_text())['application_restore_tested'])
+
+    def test_prometheus_cli_and_interrupted_publication(self):
+        source = self.root / 'tsdb.tar'
+        source.write_bytes(bytes(range(251)))
+        source.chmod(0o600)
+        stamp = self.source.name
+        aws = ConditionalAWS()
+
+        def cli(action, *args):
+            argv = ['backup', action, '--app', 'prometheus-tsdb', '--workspace', str(self.workspace), *args]
+            with patch.object(sys, 'argv', argv), patch.object(APP.OFFSITE, 'AWS', return_value=aws), \
+                    redirect_stdout(io.StringIO()) as stdout, redirect_stderr(io.StringIO()):
+                result = APP.main()
+            return result, stdout.getvalue().strip()
+
+        self.assertEqual(cli('capture-prometheus', '--source', str(source), '--source-id', stamp,
+                             '--pvc-uid', '123e4567-e89b-12d3-a456-426614174000',
+                             '--fence-reference', 'synthetic reviewed hold')[0], 0)
+        status, identifier = cli('prepare', '--source', str(self.workspace / stamp))
+        self.assertEqual(status, 0)
+        aws.lose_key = APP.CONTRACTS['prometheus-tsdb'][1]
+        self.assertNotEqual(cli('publish', '--create-only', '--id', identifier)[0], 0)
+        self.assertFalse(any(k.endswith('/complete.json') for k in aws.objects))
+        self.assertEqual(cli('publish', '--create-only', '--id', identifier), (0, identifier))
+        self.assertTrue(aws.conflicts)
+        status, restored = cli('retrieve', '--id', identifier)
+        self.assertEqual(status, 0)
+        parts = sorted((self.workspace / restored).glob('prometheus-tsdb.part*'))
+        self.assertEqual([p.stat().st_size for p in parts], [63, 63, 63, 62])
+        self.assertEqual(b''.join(p.read_bytes() for p in parts), source.read_bytes())
+
+    def test_prometheus_limits_and_source_identity(self):
+        self.assertEqual(APP.MAX_SET_BYTES['prometheus-tsdb'], 16 * 1024**3 + 16384)
+        self.assertEqual(APP.PROMETHEUS_CLAIM, (
+            'monitoring', 'prometheus-prometheus-kube-prometheus-prometheus-db-'
+            'prometheus-prometheus-kube-prometheus-prometheus-0'))
+        with patch.object(APP, 'PROMETHEUS_PART_BYTES', 511):
+            with self.assertRaisesRegex(ValueError, '4 bytes through 16 GiB'):
+                self.prometheus_capture()
+        self.assertFalse(list(self.workspace.iterdir()))
+
+    def test_prometheus_capture_rejects_reordered_and_truncated_parts(self):
+        for mutation in ('reorder', 'truncate'):
+            with self.subTest(mutation=mutation):
+                source = self.prometheus_capture()
+                parts = APP.CONTRACTS['prometheus-tsdb'][:4]
+                if mutation == 'reorder':
+                    left, right = (source / parts[0]).read_bytes(), (source / parts[1]).read_bytes()
+                    (source / parts[0]).write_bytes(right)
+                    (source / parts[1]).write_bytes(left)
+                else:
+                    path = source / parts[-1]
+                    path.write_bytes(path.read_bytes()[:-1])
+                (source / 'SHA256SUMS').write_text(''.join(
+                    f'{hashlib.sha256((source / name).read_bytes()).hexdigest()}  {name}\n'
+                    for name in APP.CONTRACTS['prometheus-tsdb']))
+                with self.assertRaisesRegex(ValueError, 'ordered archive parts'):
+                    APP.prepare(source, self.workspace, 'prometheus-tsdb')
+
+    def test_prometheus_publication_corruption_cannot_complete_recovery_set(self):
+        source = self.prometheus_capture()
+        prepared = APP.prepare(source, self.workspace, 'prometheus-tsdb')
+        self.aws = ConditionalAWS()
+        self.aws.corrupt = True
+        with self.assertRaisesRegex(ValueError, 'checksum'):
+            APP.publish(prepared, self.workspace, self.aws, create_only=True, expected_app='prometheus-tsdb')
+        self.assertFalse(any(key.endswith('/complete.json') for key in self.aws.objects))
+
+    def test_prometheus_capture_requires_fixed_claim_fence_and_supported_size(self):
+        source_file = self.root / 'prometheus.snapshot'
+        source_file.touch(mode=0o600)
+        source_file.write_bytes(b'abc')
+        stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+        with self.assertRaisesRegex(ValueError, '4 bytes through 16 GiB'):
+            APP.capture_prometheus(source_file, self.workspace, stamp,
+                                   '123e4567-e89b-12d3-a456-426614174000', 'reviewed fence')
+        source_file.write_bytes(b'abcd')
+        source = APP.capture_prometheus(source_file, self.workspace, stamp,
+                                        '123e4567-e89b-12d3-a456-426614174000', 'reviewed fence')
+        capture_path = source / 'capture.json'
+        capture = json.loads(capture_path.read_text())
+        capture['pvc'] = 'other-claim'
+        capture_path.write_text(json.dumps(capture))
+        (source / 'SHA256SUMS').write_text(''.join(
+            f'{hashlib.sha256((source / name).read_bytes()).hexdigest()}  {name}\n'
+            for name in APP.CONTRACTS['prometheus-tsdb']))
+        with self.assertRaisesRegex(ValueError, 'identity, writer fence'):
+            APP.prepare(source, self.workspace, 'prometheus-tsdb')
+
     def test_retention_protects_last_seven_and_never_deletes(self):
         identifiers = [f'202601{day:02}T000000Z-' + 'a' * 64 for day in range(1, 12)]
         self.assertEqual(APP.retention_plan(identifiers, APP.captured('20260112T000000Z')), [])

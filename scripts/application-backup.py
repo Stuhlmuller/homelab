@@ -33,16 +33,27 @@ CONTRACTS = {
                        'radarr-main.dump', 'radarr-log.dump', 'prowlarr-main.dump', 'prowlarr-log.dump'),
     'home-assistant': ('config.tar', 'capture.json'),
     'nofx': ('data.tar', 'capture.json'),
+    'prometheus-tsdb': ('prometheus-tsdb.part01', 'prometheus-tsdb.part02',
+                        'prometheus-tsdb.part03', 'prometheus-tsdb.part04', 'capture.json'),
 }
 STOPPED_CONFIG_SOURCES = {
     'home-assistant': {'namespace': 'home-assistant', 'pvc': 'home-assistant-config'},
     'nofx': {'namespace': 'nofx', 'pvc': 'nofx-data'},
 }
-CREATE_ONLY_APPS = {'kagent', 'octelium-rscstore', *STOPPED_CONFIG_SOURCES}
+FENCED_APPS = {*STOPPED_CONFIG_SOURCES, 'prometheus-tsdb'}
+CREATE_ONLY_APPS = {'kagent', 'octelium-rscstore', *FENCED_APPS}
 MAX_SET_BYTES = {app: 5 * 1024**3 for app in CONTRACTS}
 # Two fixed halves keep each S3 PutObject below 5 GiB. A complete PVC archive
 # can exceed 5 GiB once tar headers are included; the 10 GiB cap fails closed.
 MAX_SET_BYTES['octelium-rscstore'] = RSC.MAX_ARCHIVE + 16384
+PROMETHEUS_PART_BYTES = 4 * 1024**3
+MAX_SET_BYTES['prometheus-tsdb'] = 4 * PROMETHEUS_PART_BYTES + 16384
+PROMETHEUS_CAPTURE = {
+    'format', 'app', 'namespace', 'pvc', 'pvc_uid', 'captured_at', 'writers_fenced',
+    'approved_fence_reference', 'archive_bytes', 'archive_sha256',
+}
+PROMETHEUS_STS = 'prometheus-prometheus-kube-prometheus-prometheus'
+PROMETHEUS_CLAIM = ('monitoring', f'{PROMETHEUS_STS}-db-{PROMETHEUS_STS}-0')
 MAX_AGE = 30 * 3600
 ID = re.compile(r'[0-9]{8}T[0-9]{6}Z-[0-9a-f]{64}')
 
@@ -100,6 +111,47 @@ def load_stopped_config_capture(app, source_id, path):
     validate_stopped_config_capture(app, source_id, json.loads(path.read_text()))
 
 
+def validate_prometheus_capture(source_id, capture, objects, directory):
+    """Bind ordered archive parts to the fenced Prometheus claim and stream digest."""
+    if (not isinstance(capture, dict) or set(capture) != PROMETHEUS_CAPTURE
+            or type(capture.get('format')) is not int or capture['format'] != 1
+            or capture.get('app') != 'prometheus-tsdb'
+            or (capture.get('namespace'), capture.get('pvc')) != PROMETHEUS_CLAIM
+            or capture.get('captured_at') != source_id
+            or capture.get('writers_fenced') is not True
+            or not isinstance(capture.get('approved_fence_reference'), str)
+            or not capture['approved_fence_reference'].strip()
+            or type(capture.get('archive_bytes')) is not int
+            or not 4 <= capture['archive_bytes'] <= 4 * PROMETHEUS_PART_BYTES
+            or len(capture['approved_fence_reference']) > 1024
+            or not isinstance(capture.get('archive_sha256'), str)
+            or not re.fullmatch(r'[0-9a-f]{64}', capture['archive_sha256'])):
+        raise ValueError('Prometheus capture identity, writer fence, or archive attestation is invalid')
+    try:
+        pvc_uid = uuid.UUID(capture['pvc_uid'])
+        if str(pvc_uid) != capture['pvc_uid'].lower() or pvc_uid.int == 0:
+            raise ValueError
+    except (ValueError, AttributeError, TypeError):
+        raise ValueError('Prometheus capture requires the source PVC UID') from None
+    names = CONTRACTS['prometheus-tsdb'][:4]
+    size, digest = 0, hashlib.sha256()
+    part_sizes = []
+    for name in names:
+        item = objects[name]
+        part_sizes.append(item['bytes'])
+        size += item['bytes']
+        path = directory / name
+        if OFFSITE.digest(path) != item:
+            raise ValueError('Prometheus part checksum differs from manifest')
+        with path.open('rb') as stream:
+            while chunk := stream.read(1024 * 1024):
+                digest.update(chunk)
+    if (size != capture['archive_bytes'] or digest.hexdigest() != capture['archive_sha256']
+            or max(part_sizes) - min(part_sizes) > 1
+            or any(not 0 < item <= PROMETHEUS_PART_BYTES for item in part_sizes)):
+        raise ValueError('Prometheus ordered archive parts differ from capture attestation')
+
+
 def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(',', ':')).encode() + b'\n'
 
@@ -147,7 +199,10 @@ def prepare(source, workspace, app):
         descriptor = os.open(source / name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
         with os.fdopen(descriptor, 'rb') as original:
             info = os.fstat(original.fileno())
-            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or not 0 < info.st_size <= 5 * 1024**3:
+            max_file = PROMETHEUS_PART_BYTES if app == 'prometheus-tsdb' else 5 * 1024**3
+            if app == 'prometheus-tsdb' and name == 'capture.json':
+                max_file = 16384
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or not 0 < info.st_size <= max_file:
                 raise ValueError('invalid source file')
             with (pending / name).open('xb') as output:
                 os.chmod(pending / name, 0o600)
@@ -185,6 +240,11 @@ def prepare(source, workspace, app):
             RSC.validate_bundle(pending, capture)
     if app in STOPPED_CONFIG_SOURCES:
         load_stopped_config_capture(app, source.name, pending / 'capture.json')
+    if app == 'prometheus-tsdb':
+        if (pending / 'capture.json').stat().st_size > 16384:
+            raise ValueError('oversized capture record')
+        validate_prometheus_capture(source.name, json.loads((pending / 'capture.json').read_text()),
+                                    objects, pending)
     record = {'format': 1, 'app': app, 'captured_at': source.name, 'objects': objects}
     identifier = source.name + '-' + hashlib.sha256(canonical(record)).hexdigest()
     write(pending / 'source.json', canonical(record))
@@ -199,6 +259,85 @@ def prepare(source, workspace, app):
     return complete
 
 
+def capture_prometheus(source, workspace, stamp, pvc_uid, fence_reference):
+    """Split a completed fenced TSDB snapshot into four streamed, ordered parts."""
+    if not re.fullmatch(r'[0-9]{8}T[0-9]{6}Z', stamp):
+        raise ValueError('invalid Prometheus snapshot timestamp')
+    fresh(stamp)
+    if (not isinstance(fence_reference, str) or not fence_reference.strip()
+            or len(fence_reference) > 1024):
+        raise ValueError('approved writer-fence reference is required')
+    try:
+        parsed_uid = uuid.UUID(pvc_uid)
+        if str(parsed_uid) != pvc_uid.lower() or parsed_uid.int == 0:
+            raise ValueError
+    except (ValueError, AttributeError, TypeError):
+        raise ValueError('source PVC UID is invalid') from None
+    source = Path(source)
+    safe_source(source)
+    OFFSITE.private_file(source)
+    info = source.stat()
+    if not 4 <= info.st_size <= 4 * PROMETHEUS_PART_BYTES:
+        raise ValueError('Prometheus snapshot must contain 4 bytes through 16 GiB')
+    workspace = OFFSITE.backup.private_directory(workspace)
+    target = workspace / stamp
+    if target.exists():
+        raise ValueError('Prometheus capture destination already exists')
+    pending = Path(tempfile.mkdtemp(prefix='.partial-prometheus-', dir=workspace))
+    os.chmod(pending, 0o700)
+    part_names = CONTRACTS['prometheus-tsdb'][:4]
+    base, remainder = divmod(info.st_size, 4)
+    overall = hashlib.sha256()
+    sums = []
+    descriptor = os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(descriptor, 'rb') as original:
+        opened = os.fstat(original.fileno())
+        if (not stat.S_ISREG(opened.st_mode) or opened.st_nlink != 1
+                or not os.path.samestat(opened, info) or opened.st_size != info.st_size
+                or opened.st_mtime_ns != info.st_mtime_ns or opened.st_ctime_ns != info.st_ctime_ns):
+            raise ValueError('Prometheus snapshot changed before splitting')
+        for index, name in enumerate(part_names):
+            remaining = base + (index < remainder)
+            part_digest = hashlib.sha256()
+            part = pending / name
+            with part.open('xb') as output:
+                os.chmod(part, 0o600)
+                while remaining:
+                    chunk = original.read(min(remaining, 1024 * 1024))
+                    if not chunk:
+                        raise ValueError('Prometheus snapshot truncated during split')
+                    output.write(chunk)
+                    overall.update(chunk)
+                    part_digest.update(chunk)
+                    remaining -= len(chunk)
+                output.flush()
+                os.fsync(output.fileno())
+            sums.append(f'{part_digest.hexdigest()}  {name}\n')
+        final_info = os.fstat(original.fileno())
+        if (original.read(1) or final_info.st_size != info.st_size
+                or final_info.st_mtime_ns != opened.st_mtime_ns
+                or final_info.st_ctime_ns != opened.st_ctime_ns):
+            raise ValueError('Prometheus snapshot grew during split')
+    capture = {
+        'format': 1, 'app': 'prometheus-tsdb', 'namespace': PROMETHEUS_CLAIM[0],
+        'pvc': PROMETHEUS_CLAIM[1], 'pvc_uid': str(parsed_uid), 'captured_at': stamp,
+        'writers_fenced': True, 'approved_fence_reference': fence_reference.strip(),
+        'archive_bytes': info.st_size, 'archive_sha256': overall.hexdigest(),
+    }
+    capture_path = pending / 'capture.json'
+    write(capture_path, canonical(capture))
+    sums.append(f'{OFFSITE.digest(capture_path)["sha256"]}  capture.json\n')
+    write(pending / 'SHA256SUMS', ''.join(sums).encode())
+    validate_prometheus_capture(stamp, capture,
+                                {name: OFFSITE.digest(pending / name) for name in part_names}, pending)
+    OFFSITE.backup.sync_directory(pending)
+    if target.exists():
+        raise ValueError('Prometheus capture destination already exists')
+    pending.rename(target)
+    OFFSITE.backup.sync_directory(workspace)
+    return target
+
+
 def validate_record(record, identifier, versions=False):
     if (not ID.fullmatch(identifier) or record.get('format') != 1
             or record.get('app') not in CONTRACTS
@@ -210,7 +349,8 @@ def validate_record(record, identifier, versions=False):
     for name, item in record['objects'].items():
         digest = item.get('digest', {}) if versions else item
         if (set(digest) != {'bytes', 'sha256'} or type(digest['bytes']) is not int
-                or not 0 < digest['bytes'] <= 5 * 1024**3
+                or not 0 < digest['bytes'] <= (PROMETHEUS_PART_BYTES if record.get('app') == 'prometheus-tsdb'
+                                               else 5 * 1024**3)
                 or not re.fullmatch(r'[0-9a-f]{64}', digest['sha256'])):
             raise ValueError('invalid object digest')
         if versions and (not isinstance(item.get('version_id'), str)
@@ -219,6 +359,9 @@ def validate_record(record, identifier, versions=False):
         unversioned[name] = digest
     if sum(item['bytes'] for item in unversioned.values()) > MAX_SET_BYTES[record['app']]:
         raise ValueError('recovery set exceeds publication budget')
+    if (record['app'] == 'prometheus-tsdb'
+            and unversioned['capture.json']['bytes'] > 16384):
+        raise ValueError('oversized Prometheus capture record')
     original = {'format': 1, 'app': record['app'], 'captured_at': record['captured_at'], 'objects': unversioned}
     if hashlib.sha256(canonical(original)).hexdigest() != identifier[17:]:
         raise ValueError('manifest identity mismatch')
@@ -233,6 +376,9 @@ def load(directory):
     for name, digest in record['objects'].items():
         if OFFSITE.digest(directory / name) != digest:
             raise ValueError('prepared source changed')
+    if record['app'] == 'prometheus-tsdb':
+        validate_prometheus_capture(record['captured_at'], json.loads((directory / 'capture.json').read_text()),
+                                    record['objects'], directory)
     return record
 
 
@@ -286,6 +432,8 @@ def publish(directory, workspace, aws, *, create_only=False, expected_app=None):
     record = load(directory)
     if expected_app is not None and record['app'] != expected_app:
         raise ValueError('application differs from preparation')
+    if record['app'] == 'prometheus-tsdb' and not create_only:
+        raise ValueError('Prometheus publication requires create-only mode')
     if record['app'] in STOPPED_CONFIG_SOURCES:
         if not create_only:
             raise ValueError('stopped config publication requires create-only mode')
@@ -293,7 +441,7 @@ def publish(directory, workspace, aws, *, create_only=False, expected_app=None):
     fresh(record['captured_at'])
     aws.check()
     prefix = f"applications/{record['app']}/{directory.name}"
-    recover_existing = create_only and record['app'] in {'kagent', *STOPPED_CONFIG_SOURCES}
+    recover_existing = create_only and record['app'] in {'kagent', *FENCED_APPS}
     manifest = {'format': 1, 'app': record['app'], 'captured_at': record['captured_at'], 'objects': {}}
     scratch = Path(tempfile.mkdtemp(prefix='.partial-verification-', dir=workspace))
     for name, digest in record['objects'].items():
@@ -346,6 +494,9 @@ def retrieve(app, identifier, workspace, aws):
         raise ValueError('wrong application')
     for name, item in record['objects'].items():
         download(aws, f'{prefix}/{name}', item, scratch / name)
+    if app == 'prometheus-tsdb':
+        validate_prometheus_capture(identifier[:16], json.loads((scratch / 'capture.json').read_text()),
+                                    {name: item['digest'] for name, item in record['objects'].items()}, scratch)
     if app in STOPPED_CONFIG_SOURCES:
         load_stopped_config_capture(app, identifier[:16], scratch / 'capture.json')
     OFFSITE.save(scratch / 'retrieval.json', {'id': identifier, 'marker_version': version,
@@ -399,23 +550,34 @@ def metrics(path, app, success, stamp=0):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['prepare', 'publish', 'retrieve', 'check', 'retention-plan'])
+    parser.add_argument('command', choices=['capture-prometheus', 'prepare', 'publish', 'retrieve', 'check', 'retention-plan'])
     parser.add_argument('--app', choices=CONTRACTS, required=True)
     parser.add_argument('--workspace', type=Path, required=True)
     parser.add_argument('--source', type=Path)
+    parser.add_argument('--source-id', help='UTC snapshot ID YYYYMMDDTHHMMSSZ')
+    parser.add_argument('--pvc-uid', help='UID read from the fenced Prometheus source PVC')
+    parser.add_argument('--fence-reference', help='reviewed writer-fence evidence reference')
     parser.add_argument('--id')
     parser.add_argument('--aws-cli', type=Path)
     parser.add_argument('--profile', default='application-backup')
     parser.add_argument('--metrics', type=Path)
     parser.add_argument('--create-only', action='store_true',
-                        help='publish Kagent, Octelium resource-store, or stopped config backup using conditional PUTs')
+                        help='publish a supported recovery set using conditional PUTs')
     args = parser.parse_args()
     if args.create_only and (args.command != 'publish' or args.app not in CREATE_ONLY_APPS):
         parser.error('--create-only requires publish with a supported create-only application')
+    if args.command == 'capture-prometheus' and args.app != 'prometheus-tsdb':
+        parser.error('capture-prometheus requires --app prometheus-tsdb')
     os.umask(0o077)
     success, stamp = False, 0
     try:
         workspace = OFFSITE.backup.private_directory(args.workspace)
+        if args.command == 'capture-prometheus':
+            if not args.source or not args.source_id or not args.pvc_uid or not args.fence_reference:
+                parser.error('capture-prometheus requires --source, --source-id, --pvc-uid, and --fence-reference')
+            print(capture_prometheus(args.source, workspace, args.source_id, args.pvc_uid,
+                                     args.fence_reference))
+            return 0
         if args.command == 'prepare':
             print(prepare(args.source, workspace, args.app).name)
             return 0
