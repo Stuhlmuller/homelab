@@ -349,6 +349,10 @@ activated by this backup or drill.
 ## Automatic PR conflict repair
 
 The `pr-conflict-resolver` agent uses the existing model configuration.
+Its Deployment inherits the runtime version from the chart and selects the
+same Harbor mirror as the homelab assistant. Confirm the Agent is Accepted
+and Ready and compare the generated runtime image with the assistant.
+Check the next scheduled publisher run without submitting a repair.
 Its Go runtime includes a built-in question tool. The publisher requests an
 unattended answer and defers the repair if the agent asks for human input.
 Only the publisher holds GitHub credentials. It runs in `automation`, polls GitHub every
