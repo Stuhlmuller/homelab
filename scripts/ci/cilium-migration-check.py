@@ -334,11 +334,16 @@ def multus_delegate(node):
 def wait_worker_delegate(expected):
     deadline = time.monotonic() + 60
     while True:
-        delegate = multus_delegate(WORKER)
-        if any(plugin.get("type") == expected for plugin in delegate.get("plugins", [delegate])):
-            return delegate
-        if time.monotonic() >= deadline:
+        try:
+            delegate = multus_delegate(WORKER)
+            if any(plugin.get("type") == expected for plugin in delegate.get("plugins", [delegate])):
+                return delegate
             raise AssertionError(f"Multus did not select {expected} on the trial worker")
+        except (AssertionError, json.JSONDecodeError, RuntimeError):
+            # The shim can disappear or be partially written during regeneration.
+            # Keep the final read error and never retry the traffic probes.
+            if time.monotonic() >= deadline:
+                raise
         time.sleep(1)
 
 

@@ -684,6 +684,24 @@ class NoRebootDelegateTrial(unittest.TestCase):
             current = "05-cilium.conflist"
             self.assertEqual(delegate(self.trial["WORKER"])["name"], "cilium")
 
+    def test_wait_for_multus_regeneration_requires_a_valid_selected_delegate(self):
+        wait = self.trial["wait_worker_delegate"]
+        selected = {"plugins": [{"type": "cilium-cni"}]}
+        for error in (AssertionError("missing"), json.JSONDecodeError("partial", "{", 1),
+                      RuntimeError("file disappeared"), {"type": "flannel"}):
+            for expires in (False, True):
+                with self.subTest(error=error, expires=expires):
+                    read = mock.Mock(side_effect=[error, selected])
+                    clock = mock.Mock()
+                    clock.monotonic.side_effect = [0, 60 if expires else 1]
+                    with patch.dict(wait.__globals__, {"multus_delegate": read, "time": clock}):
+                        if expires:
+                            with self.assertRaises(AssertionError if isinstance(error, dict) else type(error)):
+                                wait("cilium-cni")
+                        else:
+                            self.assertEqual(wait("cilium-cni"), selected)
+                    self.assertEqual(read.call_count, 1 if expires else 2)
+
     def test_daemon_restart_targets_one_current_worker_pod(self):
         restart = self.trial["worker_daemon"]
         calls, count = [], 0
