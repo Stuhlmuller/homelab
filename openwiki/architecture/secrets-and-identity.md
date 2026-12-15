@@ -946,6 +946,16 @@ coordinated with the canary. The
 ExternalSecret, target name, Docker config type and Docker Hub proxy key. See
 [Harbor generated credentials](../../docs/secrets-aws-ssm.md).
 
+The planned authenticated Tailscale ProxyGroup has a separate namespace-local
+[Docker Hub reader projection](../../clusters/homelab/apps/tailscale/harbor-pull-secret.yaml):
+`tailscale/harbor-proxy-dockerhub-pull`. It reuses only the existing Docker Hub
+proxy robot password and the same exact scoped-reader policy as `automation`.
+The Docker config contains only the Harbor `proxy-dockerhub` auth path.
+Materialization does not configure a consumer or roll the operator; ProxyGroup
+adoption and authenticated pull verification remain separate. Include this
+`OnChange` projection in coordinated reader rotation; see the
+[secret contract](../../docs/secrets-aws-ssm.md#harbor-private-registry).
+
 The reviewed Stage A saved plan created and metadata-verified the generated
 `/homelab/harbor/mirror-robot-pull-password` without reading its value. The
 Stage B desired-state consumer advances `harbor-secrets`' `OnChange` annotation

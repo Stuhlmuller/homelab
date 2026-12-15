@@ -422,6 +422,7 @@ key also occupies an IAM key slot.
 | external-secrets | Terragrunt-managed Kubernetes provider Secret | `aws-ssm-auth` | `/homelab/external-secrets/aws-ssm/access-key-id`, `/homelab/external-secrets/aws-ssm/secret-access-key` |
 | cert-manager | reserved for DNS-01 issuer | `cloudflare-api-token` | `/homelab/cert-manager/cloudflare-api-token` |
 | tailscale | `tailscale-oauth` | `operator-oauth` | `/homelab/tailscale/oauth-client-id`, `/homelab/tailscale/oauth-client-secret` |
+| Tailscale planned authenticated ProxyGroup | `tailscale/harbor-proxy-dockerhub-pull` | `harbor-proxy-dockerhub-pull` / `.dockerconfigjson` | `/homelab/harbor/proxy-dockerhub-pull-password` (existing pull-only robot) |
 | octelium | Retired client connector reader | none | `/homelab/octelium/client-auth-token` state tombstone |
 | octelium-storage | Retired datastore reader | none | `/homelab/octelium/postgres-password`, `/homelab/octelium/redis-password` retained for operator recovery |
 | public-tunnel | `public-tunnel-cloudflared-credentials` | `public-tunnel-cloudflared-credentials` | `/homelab/public-tunnel/cloudflare-tunnel-credentials-json`, `/homelab/public-tunnel/cloudflare-tunnel-id` |
@@ -972,6 +973,20 @@ matches the namespace, ExternalSecret name, target name, Docker config type
 and exact parameter. This leaves other readers in `automation` denied.
 Rotate the controller and kubelet Secrets together and verify an authenticated
 pull from a worker without the candidate digest before enrollment.
+
+The [Tailscale projection](../clusters/homelab/apps/tailscale/harbor-pull-secret.yaml)
+materializes the same reader as `tailscale/harbor-proxy-dockerhub-pull`, with
+Docker authentication restricted to `harbor.stinkyboi.com/proxy-dockerhub`.
+The existing scoped-reader policy binds its exact namespace, ExternalSecret and
+target names, Docker config type, single `password` mapping and SSM key. It adds
+no namespace-wide Harbor prefix or upstream parameter. Materialization is
+separate from the planned authenticated ProxyGroup rollout: this declaration
+does not attach the Secret to a Pod, ServiceAccount or operator configuration.
+Before that separate rollout, verify ExternalSecret readiness and target type
+without reading Secret data. Rotate this projection with the other Docker Hub
+readers by advancing its generated Secret revision annotation; its `OnChange`
+policy does not automatically refresh after an SSM-only rotation. Retain the
+shared robot and upstream parameter if this projection is later removed.
 
 For signed homelab images, the [controller reader](../clusters/homelab/apps/argocd-image-updater/homelab-reader.yaml)
 uses the existing homelab pull-only robot. Its Docker config matches the
