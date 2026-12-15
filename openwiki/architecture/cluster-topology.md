@@ -593,7 +593,11 @@ over the last successful pilot sync. Verify
 separately. The preflight checks the runner's allowed prefixes for the
 reviewed router and rejects competing routes before enabling subnet
 acceptance. It verifies that decision again before reading any Talos route
-inventory. [December 3 run](https://github.com/Stuhlmuller/homelab/actions/runs/47077371225)
+inventory. The [dedicated API Service](../../clusters/homelab/platform/cilium/README.md#protected-route-preflight)
+can publish virtual host routes in the same peer inventory. Only the
+authenticated ProxyGroup host advertising exactly the service addresses
+from MagicDNS qualifies. A second LAN route still stops the check.
+[December 3 run](https://github.com/Stuhlmuller/homelab/actions/runs/47077371225)
 and [preceding run](https://github.com/Stuhlmuller/homelab/actions/runs/47049200002).
 
 ## Resolver placement

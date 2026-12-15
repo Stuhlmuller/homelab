@@ -653,9 +653,18 @@ set -euo pipefail
 RUNNER_TEMP="$1"
 work="$1"
 config="$2"
+kubectl() {
+  [[ "$*" == "--request-timeout=15s get proxygroup.tailscale.com homelab-ci-api -o json" ]] || return 92
+  cat "$work/group.json"
+}
 sudo() {
   [[ "$1" == tailscale ]]
   shift
+  if [[ "$1" == dns ]]; then
+    [[ "$2 $3 $4" == "query --json homelab-ci-api.tail67beb.ts.net" ]] || return 91
+    cat "$work/$5.json"
+    return
+  fi
   echo "$1" >>"$RUNNER_TEMP/trace"
   case "$1" in
     status) cat "$RUNNER_TEMP/status.json";;
@@ -675,6 +684,7 @@ ip() {
   jq -n --arg dst "$4" --arg dev "$DEVICE" '[{dst:$dst,dev:$dev}]'
 }
 enable_cilium_gateway_route
+printf '%s' "$verified_api_host_count" >"$work/verified"
 """
         expected_peer = {"Online": True, "DNSName": "homelab-exit-node.tail67beb.ts.net.",
                          "Tags": ["tag:k8s"], "PrimaryRoutes": ["10.1.0.0/24"],
@@ -683,7 +693,41 @@ enable_cilium_gateway_route
         competing_peer = {"Online": True, "DNSName": "other", "Tags": ["tag:k8s"],
                           "PrimaryRoutes": [], "AllowedIPs": ["100.64.0.45/32", "10.1.0.199/32"],
                           "TailscaleIPs": ["100.64.0.45"]}
+        api = "homelab-ci-api.tail67beb.ts.net"
+        ips = ["100.64.1.10", "fd7a:115c:a1e0::10"]
+        vips = ["100.64.1.20/32", "fd7a:115c:a1e0::20/128"]
+        allowed = [ips[0] + "/32", ips[1] + "/128", *vips]
+        proxy = {"ID": "service-host", "Online": True, "DNSName": "homelab-ci-api-0.tail67beb.ts.net.",
+                 "Tags": ["tag:homelab-ci-api"], "TailscaleIPs": ips, "AllowedIPs": allowed,
+                 "PrimaryRoutes": vips}
+        service_cases = {
+            "verified proxy": [proxy],
+            "proxy missing AAAA": [proxy],
+            "proxy wrong type": [proxy],
+            "v4 proxy": [dict(proxy, AllowedIPs=allowed[:-1], PrimaryRoutes=[])],
+            "two proxies": [proxy, proxy],
+            "proxy changed": [proxy],
+            "proxy lost": [proxy],
+            "proxy rejected after enable": [proxy],
+            "proxy mismatched group": [proxy],
+            "proxy dns failure": [proxy],
+            "proxy unexpected DNS": [proxy],
+            "proxy expired": [dict(proxy, Expired=True)],
+            "proxy offline": [dict(proxy, Online=False)],
+            "proxy tag": [dict(proxy, Tags=["tag:k8s"])],
+            "proxy name": [dict(proxy, DNSName="other")],
+            "proxy identity": [dict(proxy, TailscaleIPs=["100.64.1.11", ips[1]])],
+            "proxy another VIP": [dict(proxy, AllowedIPs=allowed + ["100.64.1.21/32"])],
+            "proxy LAN": [dict(proxy, AllowedIPs=allowed + ["10.1.0.0/24"])],
+            "proxy host route": [dict(proxy, AllowedIPs=allowed + ["10.1.0.199/32"])],
+            "proxy default": [dict(proxy, AllowedIPs=allowed + ["::/0"])],
+            "proxy wide": [dict(proxy, AllowedIPs=allowed + ["100.64.1.0/24"])],
+            "proxy primary": [dict(proxy, PrimaryRoutes=["10.1.0.0/24"])],
+            "proxy plus competing peer": [proxy, competing_peer],
+        }
         for name, peers, tag, ping, device, expected in (
+                *((label, [expected_peer, *items], "tag:homelab-ci-apply", "success", "tailscale0",
+                   label == "verified proxy") for label, items in service_cases.items()),
                 ("valid", [expected_peer], "tag:homelab-ci-apply", "success", "tailscale0", True),
                 ("no primary metadata", [dict(expected_peer, PrimaryRoutes=[])],
                  "tag:homelab-ci-apply", "success", "tailscale0", True),
@@ -707,7 +751,32 @@ enable_cilium_gateway_route
             with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
                 status = {"BackendState": "Running", "Self": {"Tags": [tag]},
                           "Peer": {str(i): peer for i, peer in enumerate(peers)}}
+                group_ips = ips if name != "proxy mismatched group" else ["100.64.1.11", ips[1]]
+                group = {"metadata": {"name": "homelab-ci-api"},
+                         "spec": {"type": "egress" if name == "proxy wrong type" else "kube-apiserver",
+                                  "replicas": 1, "tags": ["tag:homelab-ci-api"], "kubeAPIServer": {"mode": "auth"}},
+                         "status": {"url": "https://" + api, "devices": [
+                    {"hostname": "homelab-ci-api-0", "tailnetIPs": group_ips}]}}
+                (Path(tmp) / "group.json").write_text(json.dumps(group))
+                for kind, vip in zip(("A", "AAAA"), vips, strict=True):
+                    record = {"Name": api + ".", "Class": "ClassINET", "Type": "Type" + kind, "Body": vip.split("/")[0]}
+                    if name == "proxy unexpected DNS" and kind == "A":
+                        record["Body"] = "100.64.1.22"
+                    response = {"Name": api, "QueryType": kind, "Answers": [record],
+                                "ResponseCode": "RCodeNameError" if name == "proxy dns failure" else "RCodeSuccess"}
+                    if name == "proxy missing AAAA" and kind == "AAAA":
+                        response["Answers"] = []
+                    (Path(tmp) / f"{kind}.json").write_text(json.dumps(response))
+                (Path(tmp) / "trace").touch()
                 (Path(tmp) / "status.json").write_text(json.dumps(status))
+                if name in {"proxy changed", "proxy lost", "proxy rejected after enable"}:
+                    if name == "proxy lost":
+                        del status["Peer"]["1"]
+                    elif name == "proxy changed":
+                        status["Peer"]["1"] = dict(proxy, ID="other")
+                    else:
+                        status["Peer"]["1"] = dict(proxy, AllowedIPs=allowed + ["10.1.0.0/24"])
+                    (Path(tmp) / "updated.json").write_text(json.dumps(status))
                 if name == "competing route after enable":
                     status["Peer"]["1"] = competing_peer
                     (Path(tmp) / "updated.json").write_text(json.dumps(status))
@@ -717,17 +786,28 @@ enable_cilium_gateway_route
                 self.assertEqual(result.returncode == 0, expected, result.stderr)
                 trace = (Path(tmp) / "trace").read_text().splitlines()
                 if expected:
+                    self.assertEqual((Path(tmp) / "verified").read_text(), "1" if name in service_cases else "0")
                     self.assertEqual(trace, ["status", "ping", "set", "--accept-routes=true", "status",
                                              "route 10.1.0.199", "route 10.1.0.200",
                                              "route 10.1.0.201", "route 10.1.0.202"])
-                elif name in {"wrong device", "competing route after enable"}:
+                elif name in {"wrong device", "competing route after enable", "proxy changed", "proxy lost",
+                              "proxy rejected after enable"}:
                     self.assertEqual(trace[-2:], ["set", "--accept-routes=false"])
                     if name == "competing route after enable":
                         self.assertNotIn("route 10.1.0.199", trace)
                 else:
                     self.assertNotIn("set", trace)
                 diagnostic = Path(tmp) / "cilium-route-check.log"
-                if trace == ["status"]:
+                if name in {"proxy missing AAAA", "proxy wrong type", "proxy dns failure"}:
+                    self.assertEqual(trace, [])
+                    self.assertEqual(diagnostic.read_text().strip(), "api-device-or-dual-stack-dns-mismatch")
+                elif name in service_cases and trace == ["status"]:
+                    details = json.loads(diagnostic.read_text())
+                    self.assertTrue(all(type(v) in (int, bool) for v in details.values()))
+                    self.assertEqual(details["routeOwnerCount"], len(peers))
+                    self.assertEqual(details["lanOwnerCount"], 2 if name in {"proxy LAN", "proxy primary"} else 1)
+                    self.assertEqual(details["verifiedApiCount"], {"two proxies": 2, "proxy plus competing peer": 1}.get(name, 0))
+                elif trace == ["status"]:
                     expected_routers = [peer for peer in peers if peer["DNSName"] == expected_peer["DNSName"]]
                     details = json.loads(diagnostic.read_text())
                     self.assertEqual(details.pop("routeOwnerCount"), {
@@ -737,6 +817,8 @@ enable_cilium_gateway_route
                                      bool(expected_routers) and name != "missing allowed route")
                     self.assertEqual(details, {
                         "runnerReady": True,
+                        "apiNameCount": 0, "apiDeviceCount": 0, "apiHostCount": 0, "apiRouteCount": 0, "verifiedApiCount": 0,
+                        "lanOwnerCount": sum("10.1.0.0/24" in peer["AllowedIPs"] for peer in peers),
                         "runnerTagMatches": tag == "tag:homelab-ci-apply",
                         "primaryOwnerCount": sum(bool(peer["PrimaryRoutes"]) for peer in peers),
                         "expectedRouterCount": len(expected_routers),
