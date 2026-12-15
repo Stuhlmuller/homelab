@@ -61,6 +61,24 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
+  name: deluge-restore-scratch-nfs41
+  namespace: media
+  labels:
+    app.kubernetes.io/name: deluge-config-restore-verification
+    app.kubernetes.io/part-of: homelab-media
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  storageClassName: qnap-nfs41-retain
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
   name: deluge-downloads
   namespace: media
   labels:

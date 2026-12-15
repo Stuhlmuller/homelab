@@ -1048,9 +1048,13 @@ the CronJob's archive listing validation.
 
 The retained `deluge-config-qnap` claim provides an independent restore target
 on `nfs-default` (NFSv3), matching the earlier #2287 proposal. A separate
-retained 5 GiB `deluge-config-nfs41` claim now reserves the `qnap-nfs41-retain`
-class for later rehearsal. No workload uses it. The Deployment and daily
-backup still use `deluge-config-local` as their source. At 03:50 Pacific,
+retained 5 GiB `deluge-config-nfs41` claim reserves the `qnap-nfs41-retain`
+class without a workload consumer. A separate retained 1 GiB
+`deluge-restore-scratch-nfs41` claim is reserved for an operator-run isolated
+restore. The existing restore helper's opt-in `--require-nfs41` checks the
+scratch mount contract; the daily NFSv3 restore does not pass the flag and
+remains unchanged. The Deployment and daily backup still use
+`deluge-config-local` as their source. At 03:50 Pacific,
 `deluge-config-restore-verification` restores the
 current archive into the separate `deluge-restore-scratch` QNAP claim. It starts
 the pinned Deluge image with the QNAP launcher and checks the expected torrent

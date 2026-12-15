@@ -310,10 +310,15 @@ exceptions are:
   receipt.
 - `deluge-config-local`, a retained static `hostPath` PV on `zimaboard-0`
   for active Deluge configuration. Deluge writes archives to its NFS claim.
-- `deluge-config-nfs41` is a separate retained 5 GiB `ReadWriteOnce` claim
-  for future Deluge NFSv4.1 rehearsal. It has no workload consumer. The
-  existing `deluge-config` archive claim and `deluge-config-qnap` target remain
-  on `nfs-default` (NFSv3). Keep both when revisiting #2287.
+- `deluge-config-nfs41` is a retained 5 GiB `ReadWriteOnce` target with no
+  workload consumer. `deluge-restore-scratch-nfs41` is a separate retained
+  1 GiB claim reserved for an operator-run isolated NFSv4.1 restore rehearsal.
+  The existing restore helper's `--require-nfs41` flag checks `/scratch` is
+  exactly one writable hard NFSv4.1 mount with `local_lock=none`. The
+  scheduled verifier continues to use its original NFSv3 scratch claim. The
+  active configuration remains local. The existing `deluge-config` archive
+  claim and `deluge-config-qnap` target remain on `nfs-default` (NFSv3). Keep
+  all source and target claims when revisiting #2287.
 - `radarr-config-local` and `sonarr-config-local` are retained static
   `hostPath` PVs on `zimaboard-0` from the previous configuration layout.
   The active Radarr and Sonarr configuration uses QNAP. See
@@ -339,6 +344,81 @@ directory setup Job separate ServiceAccounts with token automount disabled
 and no RBAC bindings. Each has a Kubernetes NetworkPolicy with no Pod ingress
 or egress allowances. NFS mounts use the node network. Restore verification
 still uses loopback inside its Pod.
+
+### Deluge isolated recovery on NFSv4.1
+
+Use a fresh `deluge-restore-scratch-nfs41` claim and a successful archive
+from today (UTC). Keep both configuration targets and the original scratch
+claim intact. Confirm the running CronJob matches the reviewed revision and
+both its archive mounts and volumes are read-only. Check bindings and jobs
+from the operator host before preparing the restore.
+
+```bash
+set -euo pipefail
+scratch=deluge-restore-scratch-nfs41
+claims=(deluge-config-local deluge-config deluge-config-qnap deluge-config-nfs41
+        deluge-downloads media-downloads deluge-restore-scratch "$scratch")
+kubectl -n media get pvc "${claims[@]}" -o json |
+  jq -se --arg target "$scratch" '
+    .[0].items as $claims | .[1].items as $pvs |
+    [$claims[] as $c | $pvs[] |
+      select(.metadata.name == $c.spec.volumeName and
+             .spec.claimRef.namespace == "media" and
+             .spec.claimRef.name == $c.metadata.name and
+             .spec.claimRef.uid == $c.metadata.uid and
+             .status.phase == "Bound" and $c.status.phase == "Bound" and
+             (.metadata.deletionTimestamp == null) and ($c.metadata.deletionTimestamp == null))
+    ] as $bound |
+    [$bound[] | select(.spec.claimRef.name == $target)] as $dest |
+    ($bound | length) == 8 and ([$bound[].metadata.uid] | unique | length) == 8 and
+    ([$bound[].spec.claimRef.uid] | unique | length) == 8 and ($dest | length) == 1 and
+    $dest[0].spec.storageClassName == "qnap-nfs41-retain" and
+    $dest[0].spec.persistentVolumeReclaimPolicy == "Retain" and
+    ($dest[0].spec.nfs.path | startswith("/homelab/")) and
+    all($bound[];
+      if .spec.claimRef.name == "deluge-config-local" then
+        .spec.hostPath.path == "/var/lib/deluge"
+      else
+        .spec.nfs.server == "10.1.0.2" and (.spec.nfs.path | startswith("/")) and
+        (.spec.claimRef.name == $target or
+          ((.spec.nfs.path + "/") as $a | ($dest[0].spec.nfs.path + "/") as $b |
+           (($a | startswith($b)) or ($b | startswith($a)) | not)))
+      end)' - <(kubectl get pv -o json)
+kubectl -n media get jobs,pods -o json |
+  jq -e --arg target "$scratch" '
+    all(.items[];
+      if .kind == "Job" then
+        ((.metadata.name | startswith("deluge-")) | not) or
+        any(.status.conditions[]?; (.type == "Failed" or .type == "Complete") and .status == "True")
+      else
+        all(.spec.volumes[]?; .persistentVolumeClaim.claimName != $target)
+      end)'
+```
+
+Stop on a failed check or an unverified binding. Preview a clone of the
+scheduled Job. Change only the scratch claim and the restore helper flag.
+Use a private directory for the generated file.
+
+```bash
+umask 077
+work=$(mktemp -d)
+kubectl -n media create job "deluge-nfs41-$(date -u +%Y%m%d%H%M%S)" \
+  --from=cronjob/deluge-config-restore-verification --dry-run=client -o json |
+  jq -e --arg target "$scratch" '
+    (.spec.template.spec.volumes[] | select(.name == "scratch").persistentVolumeClaim.claimName) = $target |
+    (.spec.template.spec.initContainers[] | select(.name == "restore-archive").command) += ["--require-nfs41"]
+  ' > "$work/restore.json"
+kubectl -n media create --dry-run=server -f "$work/restore.json" -o name
+```
+
+Verify the isolated network, retained scratch binding, absence of live config
+mounts and current batch capacity. Repeat the checks just before creating
+the reviewed Job with `kubectl -n media create -f "$work/restore.json"`.
+Require successful extraction, matching torrent count, loopback RPC and HTTP
+before accepting recovery. The helper rejects a nonempty mount and creates
+an exclusive `.rehearsal-started` directory before extraction. Preserve the
+claim and marker even after a failure. Stop only the test Job on error.
+The rehearsal leaves the real configuration and schedule unchanged.
 
 ### Radarr and Sonarr configuration recovery
 

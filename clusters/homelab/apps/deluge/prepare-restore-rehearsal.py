@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Restore today's Deluge backup into private NAS scratch space."""
 
+import argparse
 from datetime import datetime, timezone
 import os
 from pathlib import Path
@@ -14,6 +15,46 @@ MAX_BYTES = 512 * 1024 * 1024
 MAX_MEMBERS = 10_000
 
 
+def require_nfs41_mount(mountinfo, mountpoint="/scratch"):
+    matches = []
+    for line in mountinfo.splitlines():
+        before, separator, after = line.partition(" - ")
+        if not separator:
+            raise ValueError("invalid mountinfo record")
+        left, right = before.split(), after.split()
+        if len(left) < 6 or len(right) < 3:
+            raise ValueError("incomplete mountinfo record")
+        path = re.sub(r"\\([0-7]{3})", lambda match: chr(int(match.group(1), 8)), left[4])
+        if path.startswith(mountpoint + "/"):
+            raise ValueError("unexpected mount below NFSv4.1 restore target")
+        if path != mountpoint:
+            continue
+        mount_options = left[5].split(",")
+        super_options = right[2].split(",")
+        values = {}
+        flags = set()
+        for option in mount_options + super_options:
+            if "=" in option:
+                key, value = option.split("=", 1)
+                if key in values:
+                    raise ValueError("ambiguous NFSv4.1 mount option")
+                values[key] = value
+            else:
+                flags.add(option)
+        versions = [key for key in ("vers", "nfsvers") if key in values]
+        writable = ("rw" in mount_options and "rw" in super_options
+                    and "ro" not in mount_options and "ro" not in super_options)
+        if (right[0] not in ("nfs", "nfs4") or len(versions) != 1
+                or values[versions[0]] != "4.1" or "hard" not in flags
+                or not writable or "nolock" in flags
+                or any(flag.startswith("soft") for flag in flags)
+                or values.get("local_lock") != "none"):
+            raise ValueError("restore target is not hard, writable NFSv4.1 with remote locks")
+        matches.append(path)
+    if len(matches) != 1:
+        raise ValueError("restore target must have exactly one NFS mount")
+
+
 def latest_archive(archive_dir, today):
     archives = sorted(path for path in archive_dir.glob(f"{today}T*.tar.gz")
                       if re.fullmatch(r"[0-9]{8}T[0-9]{6}Z\.tar\.gz", path.name))
@@ -22,11 +63,15 @@ def latest_archive(archive_dir, today):
     return archives[-1]
 
 
-def prepare(archive_path, scratch):
+def prepare(archive_path, scratch, *, fresh=False):
     destination = scratch / "config"
     if destination.is_symlink():
         raise ValueError("unexpected rehearsal path")
-    if destination.exists():
+    if fresh:
+        require_empty_scratch(scratch)
+        # Exclusive across operator retries. Preserve the marker even on failure.
+        (scratch / ".rehearsal-started").mkdir(mode=0o700)
+    elif destination.exists():
         shutil.rmtree(destination)
     with tempfile.TemporaryDirectory(prefix=".restore-", dir=scratch) as staging:
         target = Path(staging) / "config"
@@ -50,14 +95,38 @@ def prepare(archive_path, scratch):
         count = sum(path.is_file() for path in (target / "state").glob("*.torrent"))
         (target / ".rehearsal-torrent-count").write_text(f"{count}\n", encoding="ascii")
         target.chmod(0o700)
+        if fresh and (destination.exists() or destination.is_symlink()):
+            raise ValueError("a second writer changed the restore destination")
         target.rename(destination)
 
 
-def main():
+def require_empty_scratch(scratch):
+    if scratch.is_symlink() or not scratch.is_dir():
+        raise ValueError("NFSv4.1 restore scratch is not a directory")
+    if next(scratch.iterdir(), None) is not None:
+        raise ValueError("NFSv4.1 restore scratch is not empty; existing data was preserved")
+
+
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--require-nfs41", action="store_true",
+                        help="refuse to restore unless /scratch is hard NFSv4.1 with remote locks")
+    return parser.parse_args(argv)
+
+
+def main(argv=None):
+    args = parse_args(argv)
     os.umask(0o077)
+    if args.require_nfs41:
+        try:
+            require_nfs41_mount(Path("/proc/self/mountinfo").read_text(encoding="utf-8"))
+            require_empty_scratch(Path("/scratch"))
+        except (OSError, ValueError) as error:
+            raise SystemExit(f"NFSv4.1 Deluge restore rehearsal refused: {error}") from None
     today = datetime.now(timezone.utc).strftime("%Y%m%d")
     try:
-        prepare(latest_archive(Path("/backup/local-backups"), today), Path("/scratch"))
+        prepare(latest_archive(Path("/backup/local-backups"), today), Path("/scratch"),
+                fresh=args.require_nfs41)
     except (OSError, ValueError, EOFError, tarfile.TarError):
         raise SystemExit("Deluge restore rehearsal could not prepare the verified backup") from None
 
