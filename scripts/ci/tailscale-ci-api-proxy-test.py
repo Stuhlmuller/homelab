@@ -178,6 +178,12 @@ class APIProxyTest(unittest.TestCase):
         )
         self.assertEqual(connector["metadata"]["name"], "homelab-exit-node")
         self.assertEqual(connector["spec"]["tags"], ["tag:k8s"])
+        self.assertEqual(connector["spec"]["proxyClass"], "harbor-proxy")
+        self.assertEqual(connector["spec"]["hostname"], "homelab-exit-node")
+        self.assertIs(connector["spec"]["exitNode"], True)
+        self.assertEqual(
+            connector["spec"]["subnetRouter"]["advertiseRoutes"], ["10.1.0.0/24"]
+        )
         values = documents((APP / "values.yaml").read_text())[0]
         self.assertEqual(
             values["operatorConfig"]["hostname"], "homelab-tailscale-operator"

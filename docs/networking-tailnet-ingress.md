@@ -41,6 +41,15 @@ class unchanged. Use direct LAN access for recovery. After replacement,
 verify both DNS routes, the private UI and an authenticated Harbor pull.
 The node registry path uses its dedicated listener during maintenance.
 
+The subnet router and exit node share one Connector. Its `spec.proxyClass`
+selects the Harbor images without changing the advertised routes. Before
+restarting it, verify authenticated Kubernetes and Talos access directly
+over the LAN. Keep that recovery path open. After restart, compare the
+device identity, approved routes and both container digests. Verify the
+protected route check before starting node maintenance. If the device or
+routes differ, stop and restore the prior Connector through reviewed Git.
+Preserve the operator state and route approvals.
+
 ## Mastodon declaration
 
 Mastodon browser and native clients use `mastodon.stinkyboi.com` through
