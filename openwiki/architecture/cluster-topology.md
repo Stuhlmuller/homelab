@@ -656,11 +656,11 @@ Ready admission backend and room for surge. The single main reconciler uses
 `Recreate` plus native election, briefly pausing refreshes without overlapping
 writers; existing Secrets remain intact. Follow the [component rollout and recovery checks](secrets-and-identity.md#boundary).
 
-The [remaining cert-manager components](../../clusters/homelab/apps/cert-manager/values-v1.20.3.yaml)
-and the [NFS provisioner](../../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)
-use upstream digest pins. Harbor needs them to issue certificates
-and provision new NFS claims on a cold installation. A bound NFS claim mounts
-without waiting for the provisioner.
+Some [cert-manager components](../../clusters/homelab/apps/cert-manager/values-v1.20.3.yaml)
+still use upstream digest pins. The [NFS provisioner](../../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)
+pulls through Harbor. Existing bound NFS claims can mount while the provisioner
+is offline. Provisioning new claims on a cold installation requires the
+[manual provisioner recovery path](../../docs/repo-rules.md#qnap-provisioner-bootstrap-and-disaster-recovery).
 
 Traefik's registry listener uses the Istio ambient dataplane. Its
 [Istio control plane and CNI](../../IaC/homelab/us-west-2/apps/istio/stack.hcl),
