@@ -119,7 +119,10 @@ class StagedBackupTests(unittest.TestCase):
         source, = self.active["Deployment", "immich-valkey"]["spec"]["template"]["spec"]["containers"]
         capture, = pod["containers"]
         self.assertEqual(capture["image"], source["image"])
-        self.assertTrue(capture["image"].startswith("harbor.stinkyboi.com/"))
+        repository, version = capture["image"].split(":", 1)
+        self.assertEqual(repository, "harbor.stinkyboi.com/mirror/docker.io/valkey/valkey")
+        self.assertRegex(version, r"^9(?:[.][0-9]+)*@sha256:[0-9a-f]{64}\Z")
+        self.assertEqual(capture["imagePullPolicy"], "Always")
         volumes = {v["name"]: v for v in pod["volumes"]}
         self.assertEqual(volumes["work"]["emptyDir"]["medium"], "Memory")
         self.assertEqual([v["persistentVolumeClaim"]["claimName"] for v in volumes.values()
