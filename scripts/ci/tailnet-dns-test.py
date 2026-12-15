@@ -223,6 +223,35 @@ def render_pinned_chart():
     return rendered.stdout
 
 
+def secondary_resolver():
+    directory = DNS_VALUES.parent
+    require(load_yaml(directory / "kustomization.yaml")["resources"].count("secondary.yaml") == 1,
+            "secondary resolver must be installed once with its namespace")
+    service = load_yaml(directory / "secondary.yaml")
+    require(service == {
+        "apiVersion": "v1", "kind": "Service",
+        "metadata": {
+            "name": "tailnet-dns-secondary", "namespace": "tailnet-dns",
+            "labels": {"tailscale.com/proxy-class": "tailnet-dns"},
+            "annotations": {
+                "tailscale.com/hostname": "homelab-dns-secondary",
+                "tailscale.com/tags": "tag:homelab-ingress",
+            },
+        },
+        "spec": {
+            "type": "LoadBalancer", "loadBalancerClass": "tailscale",
+            "allocateLoadBalancerNodePorts": False,
+            "selector": {"app.kubernetes.io/instance": "tailnet-dns",
+                         "app.kubernetes.io/name": "k8s-gateway"},
+            "ports": [
+                {"name": proto.lower() + "-1053", "port": 53, "protocol": proto, "targetPort": 1053}
+                for proto in ("UDP", "TCP")
+            ],
+        },
+    }, "secondary resolver must expose only the approved DNS backend through its own private proxy")
+    return service
+
+
 def rendered_contract():
     dns_values = load_yaml(DNS_VALUES)
     servers = dns_values["servers"]
@@ -243,6 +272,9 @@ def rendered_contract():
     require({(p["protocol"], p["port"], p["targetPort"]) for p in service["spec"]["ports"]}
             == {("UDP", 53, 1053), ("TCP", 53, 1053)}, "DNS requires UDP and TCP 53")
 
+    secondary = secondary_resolver()
+    require(secondary["spec"]["selector"] == service["spec"]["selector"],
+            "secondary resolver selector differs from the pinned chart")
     deployment = resources["Deployment", "tailnet-dns-k8s-gateway"]
     pod = deployment["spec"]["template"]["spec"]
     container = pod["containers"][0]
@@ -289,6 +321,7 @@ def main():
         sys.stdout.write(render_pinned_chart())
         return
     chart_source_contract()
+    secondary_resolver()
     values = load_yaml(VALUES)
     routes = load_yaml(ROUTES)
     inventory = json.loads(INVENTORY.read_text())

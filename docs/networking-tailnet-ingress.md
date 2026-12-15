@@ -87,6 +87,22 @@ rewrites `harbor.stinkyboi.com` to
 hostname. Talos image pulls use the separate host-only `10.96.0.50` registry
 Service.
 
+## Secondary private resolver
+
+The [secondary Service](../clusters/homelab/platform/tailnet-dns/secondary.yaml)
+uses a separate tailnet device, `homelab-dns-secondary`, for the same
+k8s-gateway Pods as `homelab-dns`. Only TCP and UDP 53 are exposed. It does
+not publish any DNS records or change which nameservers clients use.
+Verify that the `tailnet-dns` ProxyClass is Ready before installing it.
+
+Compare ready EndpointSlice target UIDs and ports for both Services.
+Confirm separate operator proxy UIDs and nodes, ownership, authorized
+device tags and addresses. Run the checks below against each resolver's
+own tailnet IP. Record both results before listing a second restricted
+nameserver. Leave global AdGuard and existing DNS settings intact if
+any check fails. To roll back an unused secondary, revert only its Service
+through GitOps and verify the original still resolves over both transports.
+
 ## Direct resolver verification
 
 Use a connected, authorized tailnet client with read-only Kubernetes access.
