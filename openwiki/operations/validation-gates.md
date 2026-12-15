@@ -2422,6 +2422,11 @@ For discovery, cache recovery, or timing diagnostic changes, install Renovate
 [discovery](../../scripts/ci/renovate-discovery-path-test.mjs),
 [recovery](../../scripts/ci/renovate-cache-recovery-test.mjs), and
 [timing](../../scripts/ci/renovate-cache-stats-log-test.mjs) fixtures as applicable.
+For repository manager/rule changes also run the native
+[repository round-trip fixture](../../scripts/ci/renovate-repository-roundtrip-test.mjs)
+with that package directory. It proves HCL OCI chart update/re-extraction,
+Nix immutable lock readback and preserved image digest policy; the external
+Nix command is modeled. Follow the [operator command](../../docs/renovate.md#nix-and-oci-helm-update-ownership).
 The timing fixture supplies its own log remaps and checks that promoted records
 contain no datasource keys, URLs or package fields. The config and initializer
 fixtures exercise the declared storage and credential boundary. Consult the

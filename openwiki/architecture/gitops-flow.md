@@ -128,6 +128,13 @@ the canonical private API with the same reviewed Terragrunt unit, saved plan,
 policy check, and remote state.
 
 Renovate owns unenrolled workload image updates through reviewed pull requests.
+For non-image Nix and HCL OCI Helm inputs, Renovate keeps version/lock ownership
+with scoped rules that avoid unsupported digest insertion. Nix retains native
+lock-file maintenance and revision/NAR integrity; Helm retains exact chart
+versions and existing archive/provenance gates. Workload image digest pinning
+and runtime enrollment ownership do not change. Verify the native
+[manager round-trip checks](../../docs/renovate.md#nix-and-oci-helm-update-ownership)
+before changing those rules.
 Explicit `image_update` enrollment instead keeps an operator-selected mutable tag
 in Git and lets native ImageUpdater own only runtime image overrides. Exact
 package/file Renovate exceptions and Harbor provenance checks enforce that

@@ -45,7 +45,18 @@
         "nix"
       ],
       "groupName": "Nix toolchain",
+      "pinDigests": false,
       "automerge": false
+    },
+    {
+      "description": "OCI Helm chart versions stay with Renovate; chart archives retain their catalog checksum and publication gates.",
+      "matchManagers": ["custom.regex"],
+      "matchDatasources": ["docker"],
+      "matchFileNames": [
+        "/^IaC/homelab/us-west-2/apps/[^/]+/stack\\.hcl$/",
+        "/^IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt\\.hcl$/"
+      ],
+      "pinDigests": false
     }
   ],
   "lockFileMaintenance": {

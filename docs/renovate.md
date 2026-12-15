@@ -16,6 +16,38 @@ Homelab discovery covers authored Helm pins, SHA-pinned Actions, and the
 reviewed Nix toolchain inputs. The Pod reaches Harbor through its registry-only
 Traefik route.
 
+## Nix and OCI Helm update ownership
+
+Renovate remains the version owner for Nix and the authored HCL Helm chart
+references. Their scoped `pinDigests: false` rules prevent image-style digest
+insertion into formats that cannot round-trip it. They do not disable updates.
+Native Nix lock-file maintenance still updates `flake.lock` through Nix,
+retaining its immutable revision and NAR hash and the existing reviewed
+toolchain gate. It follows the declared channel; changing channels is separate
+from refreshing that lock.
+
+The HCL custom manager tracks OCI Helm release versions through the Docker
+datasource. Those `targetRevision` values remain chart versions. Existing
+chart archive checksums, provenance, publication and consumer gates still
+apply; these rules neither rewrite a chart to an unverified digest nor waive
+its artifact checks. Workload images and GitHub Actions retain digest pinning.
+
+For manager/config changes, install the runner version declared in the CronJob
+into an isolated temporary npm prefix with `--ignore-scripts`, then run:
+
+```sh
+nix develop --command node --test scripts/ci/renovate-repository-test.js
+nix develop --command node scripts/ci/renovate-repository-roundtrip-test.mjs /ABSOLUTE/TEMP/node_modules/renovate
+```
+
+The native round-trip fixture reproduces rejected digest insertion, updates
+and re-extracts every authored OCI chart version, and verifies Nix lock
+readback and its enabled native maintenance owner. It models the external Nix
+command's output; it does not fetch dependencies, execute Nix, authenticate or
+write a branch. The next scheduled dry run must separately prove complete
+discovery and branch generation. Keep the writer boundary unchanged until
+the activation gates pass.
+
 ## Check a scheduled run
 
 ```sh
