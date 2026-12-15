@@ -695,6 +695,8 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
   jq -e '
     [.[] | select(.kind == "PersistentVolumeClaim" and .metadata.name == "data-media-postgres-0")] as $claims |
     [.[] | select(.kind == "PersistentVolumeClaim" and .metadata.name == "media-postgres-restore-nfs41")] as $targets |
+    [.[] | select(.kind == "PersistentVolumeClaim" and .metadata.name == "media-postgres-data-nfs41")] as $writer_targets |
+    [.[] | select(.kind == "StatefulSet" and .metadata.name == "media-postgres-local")] as $writers |
     [.[] | select(.kind == "CronJob" and .metadata.name == "media-postgres-backup")] as $backups |
     [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "media-postgres-backup")] as $backup_policies |
     [.[] | select(.kind == "CronJob" and .metadata.name == "media-postgres-restore-verification")] as $restores |
@@ -709,6 +711,16 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
     $claims[0].metadata.annotations["argocd.argoproj.io/sync-options"] == "Prune=false,Delete=false" and
     $claims[0].spec.storageClassName == "nfs-default" and
     ($targets | length) == 1 and
+    ($writer_targets | length) == 1 and
+    $writer_targets[0].metadata.annotations["argocd.argoproj.io/sync-options"] == "Prune=false,Delete=false" and
+    $writer_targets[0].spec.storageClassName == "qnap-nfs41-retain" and
+    $writer_targets[0].spec.accessModes == ["ReadWriteOnce"] and
+    $writer_targets[0].spec.resources.requests.storage == "20Gi" and
+    ($writers | length) == 1 and
+    ([$writers[0].spec.template.spec.volumes[] | .persistentVolumeClaim.claimName // empty]) == ["media-postgres-data-nfs41"] and
+    ([$writers[0].spec.template.spec.initContainers[].name] == ["require-real-password", "validate-existing-data"]) and
+    ($writers[0].spec.template.spec.containers[] | select(.name == "postgres") | .command) == ["postgres"] and
+    all($writers[0].spec.template.spec.volumes[]; .name != "retired-data") and
     $targets[0].metadata.annotations["argocd.argoproj.io/sync-options"] == "Prune=false,Delete=false" and
     $targets[0].spec.storageClassName == "qnap-nfs41-retain" and
     $targets[0].spec.accessModes == ["ReadWriteOnce"] and
@@ -780,6 +792,12 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
 kubectl kustomize clusters/homelab/apps/media-postgres-recovery |
   yq ea -o=json -I=0 '[.]' - |
   jq -e '
+    any(.[];
+      .kind == "Job" and (.metadata.name | startswith("media-postgres-restore-")) and
+      any(.spec.template.spec.volumes[];
+        .persistentVolumeClaim.claimName == "media-postgres-data-nfs41"
+      )
+    ) and
     any(.[];
       .kind == "CronJob" and .metadata.name == "media-postgres-restore-verification" and
       .spec.suspend == true

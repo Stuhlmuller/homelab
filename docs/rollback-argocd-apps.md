@@ -94,16 +94,28 @@ the PostgreSQL PVC unless intentionally rebuilding the media apps from backups.
 
 ### Media PostgreSQL logical recovery
 
-Preserve both `media-postgres-local` and `data-media-postgres-0`. The retained
-NFS physical copy became stale when local writes began. Use the repository-owned
+Preserve `media-postgres-data-nfs41`, `media-postgres-local`,
+`media-postgres-qnap`, `data-media-postgres-0`, and both isolated restore
+claims. An operator loads the new writer target manually after fencing
+clients and stopping the old writer. GitOps and CI do not copy or initialize the
+database. Keep Sonarr, Radarr, and Prowlarr paused until the writer startup
+guard, PostgreSQL, backup, and integrations pass acceptance. After clients
+resume, the local volume is a stale rollback copy. Do not point the writer at
+it without reconciling any later QNAP writes.
+
+Use the repository-owned
 [logical recovery overlay](../clusters/homelab/apps/media-postgres-recovery/kustomization.yaml)
-with a verified backup set on the retained claim.
+to restore a verified backup set from the read-only `data-media-postgres-0`
+claim into the fenced `media-postgres-data-nfs41` writer claim.
+Keep all retained data, backup, and restore claims through recovery. The
+restore Job checks the effective hard NFSv4.1 mount for the generated claim
+subdirectory before writing.
 
 1. Choose the exact `BACKUP_ID` from a successful backup Job and check that the
-   local claim can retain the previous data directory and build the restored
-   one. Keep the selected published backup directory unchanged for the whole
-   recovery. The Job checks the digests for exactly `globals.sql` and the six
-   application dumps before restoring and again before promoting the data.
+   writer claim can retain the previous data directory and build the
+   restored one. Keep the selected published backup directory unchanged for
+   the whole recovery. The Job checks the digests for exactly `globals.sql` and
+   the six application dumps before restoring and again before promoting data.
 2. Set both `BACKUP_ID` and `RESTORE_ID` in the [restore Job](../clusters/homelab/apps/media-postgres-recovery/restore-job.yaml)
    in the reviewed recovery revision. Use the selected backup directory for
    `BACKUP_ID` and a fresh UTC ID in `YYYYMMDDTHHMMSSZ` format for `RESTORE_ID`.
@@ -126,7 +138,7 @@ with a verified backup set on the retained claim.
 The Job retains the previous directory under `pgdata.pre-restore-op-<RESTORE_ID>`.
 Keep that directory until the restored data has been accepted. The completion
 receipt records which operation applied the backup and stays on the target
-claim. If the Job reports an incomplete operation, a marker mismatch, or an
+`media-postgres-data-nfs41` claim. If the Job reports an incomplete operation, a marker mismatch, or an
 occupied rollback directory, keep the writer fenced and inspect the journal,
 restoring directory, and retained prior directory before proceeding. A
 pre-existing backup-only journal or completion marker can be retried with

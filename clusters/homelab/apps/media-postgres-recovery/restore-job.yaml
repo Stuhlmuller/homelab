@@ -7,9 +7,6 @@ metadata:
     argocd.argoproj.io/sync-wave: "-1"
     checkov.io/skip1: CKV_K8S_43=The PostgreSQL image tag and digest are both pinned for recovery review.
     checkov.io/skip2: CKV2_K8S_6=The recovery kustomization includes the matching default-deny NetworkPolicy.
-    checkov.io/skip3: CKV_K8S_23=The local-volume ownership init container runs as root; the restore remains non-root.
-    checkov.io/skip4: CKV_K8S_37=The ownership init container receives only CHOWN for the dedicated local volume.
-    checkov.io/skip5: CKV_K8S_25=The ownership init container receives only CHOWN for the dedicated local volume.
   labels:
     app.kubernetes.io/name: media-postgres-restore
     app.kubernetes.io/part-of: homelab-media
@@ -23,12 +20,6 @@ spec:
         app.kubernetes.io/part-of: homelab-media
     spec:
       automountServiceAccountToken: false
-      nodeSelector:
-        kubernetes.io/hostname: acer
-      tolerations:
-        - key: node.kubernetes.io/unschedulable
-          operator: Exists
-          effect: NoSchedule
       restartPolicy: Never
       securityContext:
         runAsGroup: 65534
@@ -36,36 +27,6 @@ spec:
         runAsUser: 65534
         seccompProfile:
           type: RuntimeDefault
-      initContainers:
-        - name: prepare-local-data
-          image: harbor.stinkyboi.com/mirror/docker.io/library/postgres:70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa@sha256:70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa
-          imagePullPolicy: Always
-          command:
-            - /bin/sh
-            - -ec
-            - |
-              chown 65534:65534 /target
-          resources:
-            requests:
-              cpu: 10m
-              memory: 16Mi
-            limits:
-              cpu: 100m
-              memory: 32Mi
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              add:
-                - CHOWN
-              drop:
-                - ALL
-            readOnlyRootFilesystem: true
-            runAsGroup: 0
-            runAsNonRoot: false
-            runAsUser: 0
-          volumeMounts:
-            - name: local-data
-              mountPath: /target
       containers:
         - name: restore
           image: harbor.stinkyboi.com/mirror/docker.io/library/postgres:70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa@sha256:70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa
@@ -95,7 +56,55 @@ spec:
                 esac
               }
 
+              verify_nfs41_target() {
+                awk -v target="$1" '
+                  $2 == target {
+                    records++
+                    source = $1
+                    source_prefix = "10.1.0.2:/homelab/media-media-postgres-data-nfs41-pvc-"
+                    valid_uid = index(source, source_prefix) == 1
+                    uid = substr(source, length(source_prefix) + 1)
+                    if (length(uid) != 36 || substr(uid, 9, 1) != "-" ||
+                        substr(uid, 14, 1) != "-" || substr(uid, 19, 1) != "-" ||
+                        substr(uid, 24, 1) != "-") valid_uid = 0
+                    for (j = 1; j <= length(uid); j++) {
+                      character = substr(uid, j, 1)
+                      if ((j == 9 || j == 14 || j == 19 || j == 24) && character == "-") continue
+                      if (character !~ /^[0-9a-f]$/) valid_uid = 0
+                    }
+                    filesystem = $3
+                    option_count = split($4, options, ",")
+                    for (i = 1; i <= option_count; i++) {
+                      option = options[i]
+                      if (seen_options[option]++) ambiguous = 1
+                      equals = index(option, "=")
+                      if (equals) {
+                        key = substr(option, 1, equals - 1)
+                        value = substr(option, equals + 1)
+                        if (key in values) ambiguous = 1
+                        values[key] = value
+                      } else {
+                        flags[option] = 1
+                      }
+                    }
+                  }
+                  END {
+                    version_keys = ("vers" in values) + ("nfsvers" in values)
+                    version = ("vers" in values) ? values["vers"] : values["nfsvers"]
+                    for (flag in flags)
+                      if (flag ~ /^soft/) soft_mount = 1
+                    if (records != 1 || !valid_uid ||
+                        (filesystem != "nfs" && filesystem != "nfs4") ||
+                        version_keys != 1 || version != "4.1" || ambiguous ||
+                        !("rw" in flags) || ("ro" in flags) || !("hard" in flags) ||
+                        soft_mount || ("nolock" in flags) || values["local_lock"] != "none")
+                      exit 1
+                  }
+                ' /proc/mounts
+              }
+
               valid_id "$BACKUP_ID" || fail "set BACKUP_ID to a verified UTC backup directory"
+              verify_nfs41_target /target || fail "restore target requires one hard NFSv4.1 mount with remote locking"
               restore_id="${RESTORE_ID:-}"
               if [ -n "$restore_id" ]; then
                 valid_id "$restore_id" || fail "set RESTORE_ID to the reviewed UTC recovery operation ID"
@@ -408,6 +417,7 @@ spec:
               pg_ctl --pgdata="$restoring" --mode=fast --wait stop
               postgres_started=false
               test ! -e "$restoring/postmaster.pid"
+              test ! -S /target/.s.PGSQL.5432
               validate_backup /work/final-checksums
               cmp -s /work/verified-checksums /work/final-checksums || fail "backup manifest changed during restore"
               printf '%s\n' "$restore_record" > "$restoring/.logical-restore-complete"
@@ -445,7 +455,7 @@ spec:
             - name: backup
               mountPath: /backup
               readOnly: true
-            - name: local-data
+            - name: qnap-data
               mountPath: /target
             - name: work
               mountPath: /work
@@ -457,9 +467,9 @@ spec:
           persistentVolumeClaim:
             claimName: data-media-postgres-0
             readOnly: true
-        - name: local-data
+        - name: qnap-data
           persistentVolumeClaim:
-            claimName: media-postgres-local
+            claimName: media-postgres-data-nfs41
         - name: work
           emptyDir:
             medium: Memory
