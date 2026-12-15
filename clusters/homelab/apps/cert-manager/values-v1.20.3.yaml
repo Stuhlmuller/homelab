@@ -10,8 +10,23 @@ webhook:
     digest: sha256:a61e817632cebed3bb59a189327e786fa3fdd7597167d994a1848d98fd55848f
 cainjector:
   replicaCount: 1
+  resources:
+    requests:
+      cpu: 25m
+      memory: 100Mi
+  # Prefer larger nodes during Cilium staging without excluding other Linux nodes.
+  affinity:
+    nodeAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          preference:
+            matchExpressions:
+              - key: homelab.stuhlmuller.dev/batch-memory
+                operator: In
+                values:
+                  - 6gi-plus
   image:
-    repository: quay.io/jetstack/cert-manager-cainjector
+    repository: harbor.stinkyboi.com/mirror/quay.io/jetstack/cert-manager-cainjector
     digest: sha256:06ad347fe0dc2eb84cc355c26f6752e05e87dceb6447f5cd29b963dd66dfd8bd
 acmesolver:
   image:

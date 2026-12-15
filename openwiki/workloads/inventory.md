@@ -575,6 +575,13 @@ are not atomic; live activation remains blocked until isolated placement
 excludes arrival of a taint-tolerating Pod during deletion or a reviewed
 isolation path is added.
 
+The [CA injector](../../clusters/homelab/apps/cert-manager/values-v1.20.3.yaml)
+pulls the same digest from Harbor. Its `100Mi` memory request includes room
+above a measured `75Mi` peak over 24 hours. It prefers nodes labeled
+`homelab.stuhlmuller.dev/batch-memory=6gi-plus` to leave room for Cilium on
+`zimaboard-2`. Verify [placement and leadership](../../docs/rollback-argocd-apps.md#ca-injector-placement)
+before counting any capacity gain.
+
 The 2026-10-10 cleanup removed the empty `grafana-alert-cleanup` source after
 read-only checks confirmed its Application and retired monitoring objects were
 absent. cert-manager continues using `values-v1.20.3.yaml`; its unused v1.19.2

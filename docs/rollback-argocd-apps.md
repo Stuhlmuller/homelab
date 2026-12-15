@@ -46,6 +46,42 @@ ClusterIssuer, Order, Challenge, or generated TLS Secret resources. Verify all
 Issuers report Ready and existing Certificates remain Ready after either
 direction.
 
+### CA injector placement
+
+The injector pulls the same digest through Harbor and prefers nodes labeled
+`homelab.stuhlmuller.dev/batch-memory=6gi-plus`. Check that a preferred node
+has room for one surge Pod requesting `25m` CPU and `100Mi` memory. Preserve
+the single-replica RollingUpdate strategy with one surge Pod and zero
+unavailable Pods. Wait for the replacement before counting recovered capacity.
+
+```sh
+kubectl -n cert-manager rollout status deployment/cert-manager-cainjector \
+  --timeout=180s
+kubectl -n cert-manager get pods \
+  -l app.kubernetes.io/component=cainjector -o wide
+kubectl -n kube-system get lease cert-manager-cainjector-leader-election \
+  -o jsonpath='{.spec.holderIdentity}{" "}{.spec.renewTime}{"\n"}'
+kubectl -n cert-manager logs deployment/cert-manager-cainjector --since=5m
+kubectl -n cert-manager get deployments
+kubectl get clusterissuers
+kubectl get issuers,certificates -A
+kubectl get clusterissuer letsencrypt-cloudflare -o json | \
+  kubectl apply --server-side --dry-run=server \
+    --field-manager=argocd-controller -f -
+```
+
+The chart has no injector readiness probe. Check that the old Pod is gone and
+the new one runs off `zimaboard-2` with the reviewed Harbor digest. Check the
+lease twice at least 10 seconds apart. Its holder must identify the replacement
+and its renewal timestamp must advance. Verify the admission dry run, existing
+issuer and certificate readiness, injected CA bundles and private HTTPS routes.
+If Argo runs the unchanged startup API check hook, require success.
+
+Stop on any health failure. Revert the injector placement and resource requests
+through a protected PR and repeat the checks after sync. For an image failure,
+restore the verified digest in Harbor before retrying. Keep the other chart
+components and all certificate resources intact.
+
 ## Persistent Data
 
 Never delete PVCs as part of rollback unless the operator explicitly chooses
