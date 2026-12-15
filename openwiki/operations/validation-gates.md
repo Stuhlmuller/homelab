@@ -885,10 +885,12 @@ tag, permits an empty server-side dry-run patch and requires the identical real
 empty patch to receive the specific admission denial. Its `apply` mode verifies
 the protected tag's administration permission without changing resources.
 
-During the CI API migration both the operator and dedicated ProxyGroup
-must pass the identity and authorization checks. Verify the fixed URL,
-tag, class and authenticated mode before sending requests to the second
-endpoint. Keep the current operator route in place until both roles pass.
+The runner pins the authenticated `homelab-ci-api` service, including the
+maintenance DNS checks and the protected AdGuard recovery allowlist. The
+access check requires matching ProxyGroup URL, tag, class, authenticated mode
+and readiness before checking the scoped identity. There is no runtime
+fallback. Preserve the direct LAN recovery path. See the
+[rollback procedure](../../docs/ci-cd.md#dedicated-ci-api-proxygroup).
 
 ## Entra owner conversion and Octelium identity checks
 

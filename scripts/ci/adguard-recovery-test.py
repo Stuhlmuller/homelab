@@ -23,8 +23,8 @@ class RecoveryTests(unittest.TestCase):
         for cluster in (
                 {'server': 'https://example.invalid'},
                 {'server': 'http://10.1.0.199:6443'},
-                {'server': 'https://homelab-tailscale-operator.tail67beb.ts.net.example.invalid'},
-                {'server': 'https://homelab-tailscale-operator.tail67beb.ts.net',
+                {'server': 'https://homelab-ci-api.tail67beb.ts.net.example.invalid'},
+                {'server': 'https://homelab-ci-api.tail67beb.ts.net',
                  'insecure-skip-tls-verify': True},
                 {'server': 'https://10.1.0.199:6443', 'tls-server-name': 'example.invalid'}):
             with self.subTest(cluster=cluster), patch.object(RECOVERY.CHECK, 'run',

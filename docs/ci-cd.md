@@ -433,7 +433,7 @@ also enrolls with the production identity. A reviewed main merge requests
 the check with a [short-lived Talos reader](repo-rules.md#cilium-route-preflight).
 
 For the Kubernetes jobs, [the runner helper](../scripts/ci/install-kubeconfig.sh)
-writes a temporary runner kubeconfig for the Tailscale operator API proxy. The
+writes a temporary runner kubeconfig for the dedicated Tailscale API proxy. The
 proxy authenticates the runner's tailnet identity, and
 [the access check](../scripts/ci/tailscale-access-check.py) verifies its
 Kubernetes group and authorization. Inspect the enrollment and identity
@@ -503,8 +503,8 @@ reconciliation.
 
 The [standalone chart](../clusters/homelab/apps/tailscale/ci-api-proxy/README.md)
 registers an authenticated `homelab-ci-api` ProxyGroup and ProxyClass. The
-default render is empty. Keep the existing operator proxy and CI transport
-running through activation. Kuma monitors the native StatefulSet
+default render is empty. Argo CD holds the enable flag and image digest at
+runtime. Kuma monitors the native StatefulSet
 `tailscale/homelab-ci-api` independently of the operator Deployment. Missing
 series report unhealthy before the StatefulSet exists. Zero desired replicas,
 a shortfall in ready or updated replicas and stale samples also fail the check.
@@ -515,15 +515,18 @@ Harbor `k8s-proxy` digest supplied at runtime, a namespace pull reference,
 AppProject admission and scoped tailnet policy. Verify the image and capacity
 before enrolling. Keep the digest out of Git and Terraform.
 
-Kuma measures Kubernetes readiness. Before moving clients, the protected
-runner checks the dedicated ProxyGroup's observed URL, authentication mode,
-tag, class and readiness through the existing operator endpoint. Both endpoints
-must pass identity, read and server dry-run checks. Plan must receive the
-specific admission denial on both endpoints. Apply must verify its declared
-permissions on both. Keep the runner configuration unchanged until both roles
-pass. If activation fails, keep the operator route and monitor intact. Revert
-dual verification through review before withdrawing the dedicated proxy,
-then restore its staged monitor entry while preserving history.
+Kuma measures Kubernetes readiness. Each runner also requires the fixed
+dedicated server with TLS verification, the observed URL, auth mode, tag,
+class and current readiness. The runner checks its impersonated group,
+reads the Application and submits a server dry run. Plan must receive the
+specific denial on a live empty patch. Apply must verify its declared
+permissions. A failure stops the job without falling back to the operator.
+
+Keep the original operator endpoint available during migration. To roll back,
+verify its health over the LAN and restore the reviewed runner endpoint, DNS
+checks, recovery allowlist and matching maintenance script checksum together.
+Verify protected Plan and Apply before withdrawing a proxy. Never change a
+checksum to accept an unreviewed script.
 
 ## Retired standalone deployments
 

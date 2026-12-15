@@ -1,12 +1,13 @@
-# Inactive CI Kubernetes API proxy
+# Dedicated CI Kubernetes API proxy
 
-This standalone chart stages native `ProxyClass/homelab-ci-api` and
+This standalone chart owns native `ProxyClass/homelab-ci-api` and
 `ProxyGroup/homelab-ci-api`. It is absent from the active Tailscale Application
-and Kustomization, and `enabled: false` renders no resources. The current
-operator API proxy, operator settings, exit-node Connector, signer ProxyClass,
-RBAC, credentials, workflows and infrastructure inputs remain unchanged.
+and Kustomization, and `enabled: false` renders no resources. The separate
+Application uses runtime parameters for activation and the image digest.
+[CI runner checks and rollback](../../../../../docs/ci-cd.md#dedicated-ci-api-proxygroup)
+cover the client route.
 
-The staged group uses `type: kube-apiserver`, explicit `mode: auth`, one replica
+The group uses `type: kube-apiserver`, explicit `mode: auth`, one replica
 and hostname `homelab-ci-api`. Its devices use only `tag:homelab-ci-api`, replacing
 the generic tag default. The service identity is exactly `svc:homelab-ci-api`.
 This one-replica profile does not establish high availability or failover.
@@ -58,7 +59,7 @@ or wrong-type values fail before resources are emitted. Tests use only authored
 synthetic checksums and make no pulls, controller calls or network requests.
 Existing signer/operator sources are rendered separately to check isolation.
 
-## Gates before separate activation
+## Activation and recovery checks
 
 - Deliver and verify the protected tailnet policy first: the operator owns
   the dedicated tag, service approval targets exactly `svc:homelab-ci-api`, and
@@ -73,8 +74,11 @@ Existing signer/operator sources are rendered separately to check isolation.
   those dependencies. Verify the exact runtime image can be pulled on eligible
   nodes without changing the operator's image/defaults.
 - After separate protected activation, require current-generation
-  `ProxyClassReady`, `ProxyGroupReady`, `ProxyGroupAvailable`,
-  `KubeAPIServerProxyValid` and `KubeAPIServerProxyConfigured` conditions. Check
+  `ProxyClassReady`, `ProxyGroupReady`, `KubeAPIServerProxyValid` and
+  `KubeAPIServerProxyConfigured` conditions. Require `ProxyGroupAvailable`
+  true. The pinned [operator](https://github.com/tailscale/tailscale/blob/53a0d659/cmd/k8s-operator/proxygroup.go#L472)
+  omits its observed generation, so verify the current StatefulSet generation
+  and revision independently. Check
   generated StatefulSet imageID, pull reference, selector, resource requests,
   exactly one Ready replica, dedicated device tag and native service ownership.
   Verify the status URL instead of constructing a guessed endpoint.
