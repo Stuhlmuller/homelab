@@ -203,7 +203,12 @@ later passed protected `all` publication and authenticated Harbor pulls in
 Private application ingress uses Tailscale and Traefik. The scoped public
 Funnel callbacks and the shared `public-tunnel` Cloudflare connector have
 separate route inventories. Protected GitHub Actions use GitHub OIDC to reach
-Kubernetes through the authenticated Tailscale operator API proxy. The
+Kubernetes through the dedicated authenticated Tailscale API ProxyGroup.
+The [operator](../../clusters/homelab/apps/tailscale/values.yaml) pulls from
+the Harbor Docker Hub cache and runs on the larger node pool to reserve
+memory on the smallest worker for the Cilium agent and Envoy. A restart
+temporarily pauses operator reconciliation. Verify the independent API proxy,
+DNS, routes and existing proxy identities across the restart. The
 Octelium cluster/API routes and Cordium runner were retired. For current
 routes, access boundaries, and acceptance, see the
 [Tailscale and Traefik ingress guide](../../docs/networking-tailnet-ingress.md#route-inventory)
