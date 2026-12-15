@@ -23,6 +23,7 @@ spec:
       labels:
         app.kubernetes.io/name: openwiki
     spec:
+      serviceAccountName: openwiki-viewer
       automountServiceAccountToken: false
       # Prefer larger hosts while retaining every existing fallback node.
       affinity:

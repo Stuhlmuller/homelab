@@ -6,6 +6,7 @@ components:
   - ../../../../projects/openwiki-viewer
 resources:
   - namespace.yaml
+  - serviceaccount.yaml
   - deployment.yaml
   - service.yaml
   - networkpolicy.yaml
