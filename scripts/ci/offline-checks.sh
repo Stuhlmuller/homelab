@@ -789,6 +789,7 @@ python3 -I scripts/ci/media-postgres-recovery-test.py
 echo "::endgroup::"
 
 echo "::group::DNS NetworkPolicy peers"
+python3 -I scripts/ci/coredns-placement-test.py
 yq -e '.metadata.namespace == "kube-system" and
   (.spec.selector | keys | length) == 1 and
   .spec.selector."k8s-app" == "kube-dns"' \

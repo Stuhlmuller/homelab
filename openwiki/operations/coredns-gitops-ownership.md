@@ -31,6 +31,78 @@ the declaration alone does not complete it. Follow the [current DNS
 checks](#traefik-routing-change). The [archived platform DNS runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/dns/README.md)
 records the original handoff checks.
 
+## Placement and node maintenance
+
+The [Deployment](../../clusters/homelab/platform/dns/coredns-deployment.yaml)
+prefers the existing `homelab.stuhlmuller.dev/batch-memory=6gi-plus` pool
+(`acer`, `zimaboard-0`, `zimaboard-1`). This leaves memory on the smallest
+worker for Cilium. Native required hostname anti-affinity matches every
+`k8s-app=kube-dns` Pod in `kube-system`, including old rollout revisions.
+It prevents two DNS replicas sharing a node. The node preference is soft:
+another Linux node remains eligible when the larger pool is unavailable.
+
+Two replicas, `maxSurge: 1`, `maxUnavailable: 0` and `minReadySeconds: 30`
+allow one replacement to become steadily Ready before an available old
+replica is removed. No new controller or Talos change is involved. This
+[Deployment strategy](https://v1-34.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-update-deployment)
+needs a third distinct schedulable host: hard anti-affinity also excludes
+nodes hosting old revisions. Terminating Pods can consume resources beyond
+the surge count until their 30-second grace period ends. These settings
+govern Deployment updates; they do not provide a PodDisruptionBudget for drains.
+
+`platform-dns` automatically follows `main`. Before merge, refresh these gates
+and coordinate one workload at a time; do not overlap the DNS rollout with
+drains, Cilium changes or other capacity moves:
+
+1. Verify both current DNS replicas and Service endpoints are Ready on distinct
+   hosts. Verify the six resources still belong to `platform-dns` and Talos
+   bootstrap DNS remains disabled. Preserve the image digest, Corefile, Service
+   address, selectors, RBAC and namespace.
+2. Inspect node labels, taints, scheduling state, pressure and current requests.
+   Require three distinct usable hosts, including larger nodes able to host the
+   surge. On a host without an existing DNS Pod, reserve at least the declared
+   `100m` CPU, `70Mi` memory request and one Pod slot, with operational headroom
+   for the `170Mi` memory limit and any terminating Pods. The pool label does
+   not reserve capacity. A Pending surge is a stop condition, not a reason to
+   delete an old DNS Pod or weaken anti-affinity.
+3. Before sync, start continuous UDP and TCP DNS checks through `10.96.0.10`
+   from existing cluster clients. Check the Kubernetes Service name, a public
+   name and `harbor.stinkyboi.com`; retain the expected private Harbor answer.
+   Observe the rollout, individual readiness and EndpointSlices:
+
+   ```sh
+   kubectl -n kube-system get deployment coredns --watch
+   kubectl -n kube-system get pods -l k8s-app=kube-dns -o wide --watch
+   kubectl -n kube-system get endpointslices -l kubernetes.io/service-name=kube-dns --watch
+   ```
+
+   Run the watches in separate terminals. Require at least two available DNS
+   replicas and two Ready Service endpoints on distinct hosts throughout the
+   replacement. Stop further maintenance on any DNS, readiness or API failure;
+   preserve healthy old Pods and repair capacity or revert the placement through
+   reviewed GitOps. A rollout-status success alone does not prove uninterrupted DNS.
+4. Accept only after two updated replicas are stably Ready on separate larger
+   nodes, the old revision has terminated, `platform-dns` is Healthy/Synced at
+   the reviewed revision, and DNS, canonical Harbor TLS and registry access
+   checks pass. If the scheduler uses the small-node fallback, DNS availability
+   can recover but the Cilium capacity gate remains unmet. During later node
+   maintenance, operate on one host only and restore two independent Ready DNS
+   replicas before changing another host.
+
+Routine CoreDNS pulls use the Harbor mirror with the same digest as the
+[upstream catalog entry](../../scripts/config/harbor-images.json). Pre-pull
+the exact Harbor digest on every eligible node, one at a time, while both
+existing replicas serve. Verify the CRI reference, digest and node registry
+route before rollout. Retain the existing `IfNotPresent` policy. Cached
+layers can disappear after garbage collection or node replacement.
+
+For manual [bootstrap or disaster recovery](../../docs/harbor-image-mirroring.md#bootstrap-and-recovery)
+when Harbor itself needs DNS, recover DNS using the trusted offline image
+and matching digest before restarting Harbor. Keep the exception local to
+recovery. Reconcile the reviewed Harbor reference and verify fresh DNS and
+registry requests before returning to normal operation. Never add a routine
+upstream fallback or a bootstrap job to CI.
+
 ## DNS policy peer dependency
 
 Nine [repository-owned DNS egress policies](../../docs/evidence/openclaw-enterprise-policy-review.json)
@@ -87,11 +159,10 @@ The upgrade processes both objects rather than merging their desired content.
    six-resource overlay through the existing `platform-dns` Application.
    The image digest intentionally replaces the Pods while preserving the same
    image content. `maxUnavailable: 0` keeps two available replicas while one
-   replacement starts; `maxSurge: 25%` permits one additional Pod. Before sync,
-   verify a Ready, schedulable node matching the Pod constraints has at least
-   `100m` CPU, `70Mi` memory, and one Pod slot beyond existing requests; also check
-   current node pressure. The audit found this request headroom on all four nodes,
-   but it must be rechecked at rollout. DNS Service addressing, Corefile, and all
+   replacement starts; `maxSurge: 1` permits one additional non-terminating Pod
+   and `minReadySeconds: 30` requires sustained readiness. Apply the
+   [placement and capacity gates](#placement-and-node-maintenance), including
+   a third distinct eligible host for required anti-affinity. DNS Service addressing, Corefile, and all
    other Pod-template fields must remain unchanged.
 2. Require the Application to be `Healthy` and `Synced` at the reviewed commit.
    Check that all six actual resources carry their exact Argo tracking IDs:
