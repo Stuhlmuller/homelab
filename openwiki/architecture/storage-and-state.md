@@ -191,13 +191,19 @@ indefinite unattended identity remain unresolved.
 ## Durable Storage
 
 Kagent still uses a 1Gi PostgreSQL `emptyDir`; replacing its database Pod loses
-the only source-configured copy. The shared publisher now accepts checksummed
-`globals.sql` and `kagent.dump` sets, with synthetic isolated-restore coverage for
-representative session state. This installs no capture, credentials, schedule or
-durable volume. Keep the database alive through final capture and verified
-retrieval/restore before any storage handoff. Review identity/policy access and
-the retained NFSv4.1 target separately. See
-[Kagent backup prerequisites](../../docs/kagent.md#offline-backup-and-restore-support).
+the only source-configured copy. The #2467 operator rehearsal captured through
+the existing PostgreSQL 18 local socket, published to the existing S3 backup
+infrastructure with approved operator SSO, retrieved exact immutable bytes and
+restored in a separate quota-bound namespace. The Unix-only Talos seccomp
+boundary blocked IPv4/IPv6 sockets before archive transfer; the scratch Pod had
+no production PVCs or credentials. All 15 tables, two sequences, schema and
+database ownership matched; scratch crash recovery and `pg_amcheck` passed.
+The temporary namespace was removed and production data/backups retained.
+No restored Kagent application startup, QNAP qualification, final writer fence
+or production cutover was established. No scheduled producer or durable Kagent
+volume is installed. Keep the current database Pod alive through a fresh final
+fenced capture and verified retrieval/restore before any storage handoff. See
+[Kagent operator recovery](../../docs/kagent.md#operator-capture-and-exact-version-retrieval).
 
 Fleet keeps dedicated MySQL and Redis state on retained `nfs-default` claims.
 The [nightly MySQL job](../../clusters/homelab/apps/fleet/backup-cronjob.yaml)

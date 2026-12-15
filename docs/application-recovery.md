@@ -25,8 +25,9 @@ with status 0 and leaves the repository journal untouched.
 
 This is a **staged implementation, not operational recovery proof**. Source was
 revalidated at `32dc911c8f86638ae2e2012afbe7f80c4d3f17b3` on 2026-09-29.
-No live cluster, S3 bucket, operator-managed backup, or recovery secret was
-inspected. Whether Rodman already maintains an independent backup is **unknown**;
+That source review inspected no live cluster, S3 bucket, operator-managed
+backup or recovery secret. Later workload-specific evidence is recorded below
+and in the linked runbooks. Other independent backup coverage remains **unknown**;
 confirm its destination, credential custody, last retrieved version and restore
 record before creating another destination. No spending or permission change is
 approved by this document.
@@ -46,7 +47,7 @@ require their own copies.
 | State and source | Current source-declared coverage | Proposed RPO / RTO | Remaining recovery requirement |
 | --- | --- | --- | --- |
 | Media PostgreSQL (`apps/media-postgres`) | Six nightly DB dumps + globals to QNAP; active data on Acer | 24h / 8h | All six are required by publisher; separate `pg_dump` snapshots do not establish cross-database atomicity. Fence all media writers for coordinated app/config recovery |
-| Kagent PostgreSQL (`apps/kagent`) | Ephemeral database; offline `globals.sql` + `kagent.dump` publication contract and synthetic restore only | Not established | Keep the current Pod alive through verified capture/retrieval and isolated restore; no producer, backup schedule, durable target or live restore established. See [Kagent prerequisites](kagent.md#offline-backup-and-restore-support) |
+| Kagent PostgreSQL (`apps/kagent`) | Ephemeral database; operator online capture, exact-version S3 retrieval and contained PostgreSQL 18 database restore passed in #2467 | Not established | Keep the current Pod and backups; no scheduled producer or durable target. Restored application startup, final writer fence, QNAP qualification and cutover remain separate. See [Kagent operator recovery](kagent.md#operator-capture-and-exact-version-retrieval) |
 | AFFiNE (`apps/affine`) | NFS PostgreSQL 16/pgvector, blobs and config; dormant [protected paired checkpoint](affine-checkpoint.md) | 24h / 8h | Paired publication adapter accepts `globals.sql`, `affine.dump`, `blobs.tar`, `config.tar`, `capture.json`; fence all writers and verify the fence live, then capture one window; preserve ECDSA signing key and extensions. Ephemeral Redis/queued work loss needs approval |
 | Multica backend (`apps/multica`) | NFS pgvector PostgreSQL and uploads, no automatic independent capture | 24h / 8h | Paired adapter requires `globals.sql`, `multica.dump`, `uploads.tar`, `capture.json`; fence API/workers, retain JWT/DB secret dependencies; prove records refer to recovered uploads |
 | Multica runtime (`apps/multica`, runtime manifests) | Node-local runtime PVC, PAT and native OAuth/session material | No loss accepted / 8h | Stop runtime before capture; separately approve recovery or re-enrollment of credentials; never export OAuth to SSM to make backup easier |
@@ -222,7 +223,15 @@ the `kagent` logical-backup contract. The synthetic test is not a containment
 launcher for real archives. It validates the data path, not an Octelium server,
 Multica or Kagent application startup, or a complete live Kagent schema.
 
-Use a disposable VM or proven network namespace for real archives. Restore SQL
+Kagent also has an
+[operator capture and contained restore procedure](kagent.md#operator-capture-and-exact-version-retrieval)
+using the existing PostgreSQL container's Unix socket, approved operator SSO and
+a separately verified Unix-only seccomp boundary. Its #2467 database restore
+passed; restored Kagent application startup and production cutover remain
+untested.
+
+Use a disposable VM or proven network namespace for other real archives.
+The Unix-only exception above covers only the tested Kagent procedure. Restore SQL
 can execute programs. Give the isolated restore private scratch and bounded
 CPU, memory, and disk. Exclude external network access, production PVCs, AWS
 and Kubernetes credentials, host or shared PID namespaces, public log
