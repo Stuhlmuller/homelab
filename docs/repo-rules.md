@@ -776,6 +776,29 @@ overrides, restore sync to reviewed main and verify the new endpoint, image
 ID, health and a second authenticated pull. If recovery stalls, retain the
 last working replica and check registry and Core health before retrying.
 
+## Harbor PostgreSQL recovery
+
+Harbor needs its database to serve authenticated pulls. First check the
+[declared database image](../clusters/homelab/apps/harbor/postgres.yaml)
+in each eligible worker cache using `talosctl -n NODE image list`. Keep
+clients stopped and hold sync for recovery. Select one verified worker
+and the original retained claim. Check that no earlier writer or mount
+remains. Never start PostgreSQL on an empty replacement directory.
+
+If all caches are cold, the manual disaster recovery exception permits
+an operator to run
+`talosctl -n NODE image pull docker.io/library/postgres@sha256:DIGEST`
+on one eligible worker with an independent route. Substitute the reviewed
+digest and verify it locally before temporarily using the cached reference
+with `IfNotPresent`. Keep this outside CI and leave fallback disabled.
+
+Verify database identity, schema and consistency before restoring clients.
+Once Harbor serves pulls, warm the declared reference and verify an offline
+start of that image without mounting data. Restore reviewed placement,
+image and sync with one clean database restart. Check the same binding,
+database health, authenticated pulls and backup completion. If database
+identity or consistency differs, keep writers stopped and retain all copies.
+
 ## Harbor Valkey recovery
 
 Before replacing the Harbor Redis Pod, use the reviewed Valkey image from
