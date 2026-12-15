@@ -736,6 +736,10 @@ state, per-agent SQLite databases and native Codex state use the three retained
 local claims on `zimaboard-1`. Its UID-private identity coordinator used a
 shared Pod-local 16 MiB volume because the NAS reports anonymous ownership.
 Preserve the single-writer and `Recreate` constraints for a reviewed recovery.
+The retirement reader is temporarily held at zero replicas for Cilium
+capacity; retain all five claims and the stopped writers. Follow the
+[hold and resume checks](../operations/openclaw-runtime-state.md#temporary-retirement-reader-hold)
+before running dependent archive or restore operations.
 See [Storage And State](../architecture/storage-and-state.md#stateful-apps).
 
 ### Cordium CI execution contract

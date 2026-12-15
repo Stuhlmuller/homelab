@@ -17,6 +17,48 @@ native Codex state. Restoring the versioned off-NAS archive into separate
 scratch was verified. The [isolated compatible boot](../../docs/evidence/openclaw-enterprise-acceptance.md)
 remains unproven.
 
+## Temporary retirement-reader hold
+
+The [retirement reader](../../clusters/homelab/apps/openclaw/retirement-reader.yaml)
+is declared at zero replicas for the temporary
+[#2467 Cilium capacity window](https://github.com/Stuhlmuller/homelab/issues/2467).
+This releases `128Mi` and `25m` of requests on `zimaboard-1` after the Pod
+terminates; its physical memory gain must be measured separately. Keep the
+legacy gateway stopped and its backup CronJob suspended. Keep all three local
+claims, the original `openclaw` NAS claim and `openclaw-retirement-archive`
+bound, with their existing contents, retention and access modes intact.
+
+Before stopping this idle reader, check for attached sessions, active
+processes and queued or running archive, restore or cache operations. Its
+`/private` and `/tmp` share an `emptyDir`. Stop if there are scratch files to
+preserve. Require the stopped gateway and backup writer, no other claim
+writers and the four read-only source mounts. Match all four PVC and PV
+identities against the versioned [off-NAS publication and isolated restore](../../docs/evidence/openclaw-enterprise-acceptance.md).
+Verify the exact archive version still exists and the private receipt
+matches the final digest. Keep version IDs and receipts outside Git.
+
+The [retirement status check](../../scripts/openclaw-retirement-status.py)
+also binds the historical application template. The stopped template now
+references Harbor at the same digest and has a different assistant checksum.
+It fails the historical check even with the original bound volumes. Keep
+archive publication, restoration and writer activation blocked until a
+reviewed compatibility check reconciles both identities. Preserve the
+original evidence and do not substitute a new baseline for a historical one.
+
+After sync, verify zero reader Pods, the five retained bound claims and the
+unchanged stopped gateway and backup writer. Retirement status, archive and
+cache-transfer tools require one Ready reader and intentionally fail closed
+during this hold; do not bypass their checks or start dependent operations.
+
+Resume the reader after the Cilium capacity window closes and before any
+dependent operation. Restore only this Deployment to one replica through a
+protected PR, first checking `zimaboard-1` has room for its requests, measured
+startup demand and current batch/network reservations. Verify GitOps sync,
+the Ready reader on `zimaboard-1`, original claim bindings and read-only source
+mounts, then capture a fresh retirement-status receipt before resuming an
+archive or restore. Preserve `Recreate`, policy and all storage declarations;
+resuming the reader does not resume the legacy gateway or backup writer.
+
 ## Direct Mount Identity
 
 Talos kubelet mount namespaces can expose empty overlay directories through
