@@ -613,9 +613,17 @@ another eligible node. Verify the tailnet DNS path after rescheduling.
 
 ## Harbor Startup Dependencies
 
-[CoreDNS](../../clusters/homelab/platform/dns/coredns-deployment.yaml),
+[CoreDNS](../../clusters/homelab/platform/dns/coredns-deployment.yaml)
+and the cert-manager CA injector use Harbor mirror references. Mirror
+content must be available before a node loses its local cache. DNS needs
+a separate manual recovery path if Harbor cannot start. CoreDNS prefers
+the larger nodes and requires distinct hosts across revisions. Check a third
+eligible host before rollout, allow one surge Pod and require 30 seconds
+of readiness. Confirm both DNS replicas serve on larger nodes before
+counting recovered capacity. See the [DNS rollout gates](../operations/coredns-gitops-ownership.md#placement-and-node-maintenance).
+
 [External Secrets](../../clusters/homelab/apps/external-secrets/values.yaml),
-[cert-manager](../../clusters/homelab/apps/cert-manager/values-v1.20.3.yaml),
+[remaining cert-manager components](../../clusters/homelab/apps/cert-manager/values-v1.20.3.yaml),
 and the [NFS provisioner](../../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)
 use upstream digest pins. Harbor needs them to resolve cluster service names,
 read secrets, issue certificates, and provision new NFS claims on a cold
