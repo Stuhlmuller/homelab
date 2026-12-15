@@ -687,6 +687,32 @@ gh secret list --repo Stuhlmuller/homelab --env homelab-production --json name |
 ---
 *Last updated: 2026‑12‑06*
 
+## Harbor registry recovery
+
+Harbor cannot serve its own registry images during a cold start. The
+singleton uses Recreate and the retained `harbor-registry` claim. Before
+stopping it, pause publication, confirm idle workers and verify the exact
+`registry.registry.image` and `registry.controller.image` references in
+[the chart values](../clusters/homelab/apps/harbor/values.yaml) on every
+eligible node. Use the tokenless pull checks in [nginx recovery](#harbor-nginx-recovery)
+for both images. Require the cached-only checks again if GC ran. Keep
+`IfNotPresent`. Do not start another writer while the old mount is active.
+
+For manual bootstrap or disaster recovery, hold automated sync. Choose a
+single node with both verified cache entries. If either is missing across
+the available nodes, follow the same local disaster recovery procedure as
+nginx for `docker.io/goharbor/registry-photon@sha256:DIGEST` and
+`docker.io/goharbor/harbor-registryctl@sha256:DIGEST`, each with its own
+reviewed digest. Verify the cache identities before temporarily selecting
+the node and cached references. Never put these overrides in CI or enable
+upstream fallback. Preserve the original volume and binding.
+
+Check both containers, the registry endpoint, Harbor health and a full
+authenticated pull. Warm both declared references, restore the reviewed
+configuration and sync, then repeat those checks. On failure stop the
+writer, verify mount release and restore the last verified pair on one
+node. Never substitute an empty registry or delete its claim.
+
 ## Harbor nginx recovery
 
 The registry needs nginx to serve its own image. Before an nginx change,
