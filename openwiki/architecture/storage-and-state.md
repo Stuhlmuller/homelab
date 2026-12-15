@@ -479,11 +479,13 @@ write durability for the `/homelab` export.
 
 The rehearsal's [Talos seccomp profile](../../docs/storage-nfs.md#media-postgresql-restore-isolation)
 allows Unix sockets and blocks IP socket creation. Its delivery is scoped to
-`acer`, `zimaboard-0` and `zimaboard-1`, with unchanged profile content and explicit
-Talos 1.11.3, containerd 2.1.4, Linux `6.12.52-talos` and `amd64` gates.
-Worker 0 eligibility enables a separate isolated cross-worker WAL rehearsal;
-it does not install the profile or qualify recovery. Verify materialized
-readback and kernel socket restrictions before that rehearsal. The scheduled
+`acer` and all three workers for isolated recovery testing, with unchanged
+profile content and explicit Talos 1.11.3, containerd
+2.1.4, Linux `6.12.52-talos`, `amd64`, node name/address/role and pressure
+gates. Worker 0 and worker 2 eligibility enables separate isolated cross-worker
+WAL rehearsals; it does not install the profile or qualify recovery. The
+nix-builder profile remains restricted to workers 0 and 1. Verify materialized
+readback and kernel socket restrictions before either rehearsal. The scheduled
 restore keeps its existing worker 1 destination and time; the active writer
 stays on its existing claim. Before mutation, an unchanged STATE-only boot may
 expose only active resource version `1`; later versions require the persistent

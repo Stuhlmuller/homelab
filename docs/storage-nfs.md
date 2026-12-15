@@ -395,38 +395,40 @@ policy-capable CNI. Argo CD applies the accounts and policies before both
 schedules, including when the recovery overlay suspends them.
 
 The QNAP restore rehearsal uses a [Talos seccomp declaration](../clusters/homelab/talos/patches/media-postgres-seccomp.yaml)
-whose delivery is scoped to `acer`, `zimaboard-0` and `zimaboard-1`. Every
-target must report Talos 1.11.3, containerd 2.1.4, Linux kernel
-`6.12.52-talos` and `amd64`.
-A December 15, 2026 read-only comparison found that platform on both workers;
-the helper rechecks it before and after an apply. The profile permits Unix
-sockets for local PostgreSQL checks and blocks IP socket creation. Its content
-and pinned digest are unchanged. The builder profile remains restricted to the
-two workers; `zimaboard-2` and other recovery-profile targets remain excluded. Matching platform versions permit delivery, not acceptance of a
-cross-worker PostgreSQL WAL recovery rehearsal.
+whose delivery is scoped to `acer`, `zimaboard-0`, `zimaboard-1` and
+`zimaboard-2` for isolated recovery testing. Every target must match its
+reviewed Kubernetes node name, InternalIP and role, report
+Talos 1.11.3, containerd 2.1.4, Linux kernel `6.12.52-talos`,
+`amd64`, and no node pressure. The helper rechecks those facts and boot
+identity before and after an apply. The profile permits Unix sockets for local
+PostgreSQL and Valkey checks and blocks IP socket creation. Its content and pinned digest
+are unchanged. The nix-builder profile remains restricted to `zimaboard-0` and
+`zimaboard-1`, and refuses `zimaboard-2`. Profile delivery does not install or
+start a workload and does not qualify PostgreSQL recovery.
 
-The scheduled restore remains on `zimaboard-1` at its existing time. Install
-and verify the same profile on `zimaboard-0` before a separately isolated
-cross-worker rehearsal. Do not change the production database, scheduled
+The scheduled restore remains on `zimaboard-1` at its existing time. Profile
+delivery to `zimaboard-0` and `zimaboard-2` only prepares separate isolated
+cross-worker recovery tests. Do not change the production database, scheduled
 restore destination, network settings or other profiles as part of delivery.
 Check destination capacity, backup freshness and the exclusive batch slot;
 serialize rehearsal writers and retain the original data and backups.
 
-Preview worker 0's machine configuration with authenticated access and a Talos
+Preview a target's machine configuration with authenticated access and a Talos
 1.11.3 client. Replace the executable path with the installed client path.
 
 ```sh
 nix develop --command python3 -I scripts/talos-nix-builder-seccomp.py \
-  --profile media-postgres --node 10.1.0.200 --talosconfig ~/.talos/config \
+  --profile media-postgres --node 10.1.0.202 --talosconfig ~/.talos/config \
   --talosctl /path/to/talosctl-1.11.3
 ```
 
-The preview validates the rendered machine configuration without applying it.
-After protected merge, use a clean checkout of exact current `main`:
+The preview validates `zimaboard-2`'s rendered machine configuration without
+applying it. After protected merge, use a clean checkout of exact current
+`main` and the same node argument:
 
 ```sh
 nix develop --command python3 -I scripts/talos-nix-builder-seccomp.py \
-  --profile media-postgres --node 10.1.0.200 --talosconfig ~/.talos/config \
+  --profile media-postgres --node 10.1.0.202 --talosconfig ~/.talos/config \
   --talosctl /path/to/talosctl-1.11.3 \
   --execute --expected-sha "$(git rev-parse HEAD)"
 ```
@@ -454,7 +456,7 @@ Independently read back only the public profile:
 
 ```sh
 /path/to/talosctl-1.11.3 --talosconfig ~/.talos/config \
-  --endpoints 10.1.0.199 --nodes 10.1.0.200 \
+  --endpoints 10.1.0.199 --nodes 10.1.0.202 \
   read /var/lib/kubelet/seccomp/profiles/media-postgres-unix-only.json |
   python3 -I -c '
 import json, sys
@@ -465,8 +467,8 @@ print("reviewed media PostgreSQL profile verified")
 '
 ```
 
-Require an isolated kernel check on worker 0 showing Unix sockets work and
-IPv4/IPv6 socket creation is denied before running PostgreSQL there. Then
+Require an isolated kernel check on the selected worker showing Unix sockets
+work and IPv4/IPv6 socket creation is denied before running PostgreSQL there. Then
 verify committed-row WAL recovery, integrity and exclusive writer handoff on
 the isolated NFSv4.1 copy. Installing a profile, process restart and node-loss
 recovery are separate acceptance steps.
