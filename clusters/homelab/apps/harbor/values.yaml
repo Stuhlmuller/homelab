@@ -68,9 +68,9 @@ nginx:
     failureThreshold: 3
 portal:
   image:
-    repository: docker.io/goharbor/harbor-portal
+    repository: harbor.stinkyboi.com/proxy-dockerhub/goharbor/harbor-portal
     tag: v2.15.2@sha256:b811b67f7a7f6f1614e4bdf7478b207d13e8aa3f815ff6ad84f216a5098d213d
-  serviceAccountName: harbor
+  serviceAccountName: harbor-portal
   replicas: 1
   resources:
     requests: {cpu: 25m, memory: 32Mi}

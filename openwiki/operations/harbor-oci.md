@@ -242,6 +242,13 @@ the reviewed full catalog passed protected publication and authenticated Harbor
 pulls in [run `40011909180`](https://github.com/Stuhlmuller/homelab/actions/runs/40011909180),
 while consuming-reference cutover remains pending.
 
+The [portal](../../clusters/homelab/apps/harbor/values.yaml) uses the Docker Hub
+proxy through its [tokenless ServiceAccount](../../clusters/homelab/apps/harbor/proxy-pull.yaml).
+Verify the running digest through Harbor before switching. Keep the same
+digest and `IfNotPresent` during the registry move. Check the new endpoint,
+portal HTTPS, and all eight Harbor components afterward. The portal still
+needs a runtime update owner. The Core updater covers Core only.
+
 Private Harbor HTTPS uses the canonical `harbor.stinkyboi.com` host and
 Traefik. Traefik passes native Authorization headers so Harbor can
 authenticate Docker, Helm, ORAS and containerd. Registration is disabled and
