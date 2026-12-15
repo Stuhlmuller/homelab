@@ -239,11 +239,14 @@ assert inventory.enrollment_report([enrollment_items[0]], "fixture", [paused_ent
 ambiguous_entry = copy.deepcopy(enrollment_entry)
 ambiguous_entry["image_update"]["images"].append({"alias": "second", "image_name": "harbor.stinkyboi.com/homelab/example:other"})
 assert inventory.enrollment_report([enrollment_items[0]], "fixture", [ambiguous_entry])["images"][0]["ownership"] == "ambiguous-candidates"
-for unknown_image in ("busybox", "localhost:5000/example:v1"):
+assert all(row["harbor_reference"] for row in gap_report["images"] if row["runtime_mapping_candidates"])
+for unknown_image in ("busybox", "localhost:5000/example:v1", "harbor.stinkyboi.com.example.org/team/app",
+                      "example.org/harbor.stinkyboi.com/team/app", "harbor.stinkyboi.com:5000/team/app"):
     report = inventory.enrollment_report([admission_object("Pod", "unknown", admission_spec(unknown_image))],
                                          "fixture", [enrollment_entry])
     assert report["images"][0]["ownership"] == "not-established"
     assert report["images"][0]["storage_sources"] == []
+    assert report["images"][0]["harbor_reference"] is False
 for resources, entries in (([], [enrollment_entry]), (admission_items, []),
                            (admission_items, [enrollment_entry, enrollment_entry]),
                            ([enrollment_items[0], enrollment_items[0]], [enrollment_entry]),

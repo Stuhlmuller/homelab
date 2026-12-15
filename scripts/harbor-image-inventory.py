@@ -260,7 +260,7 @@ def enrollment_report(documents, application, entries):
                 rows.append({
                     "kind": kind, "namespace": namespace, "name": name,
                     "container_type": field, "container": container_name, "image": image,
-                    "harbor_reference": image.startswith("harbor.stinkyboi.com/"),
+                    "harbor_reference": registry == "harbor.stinkyboi.com",
                     "runtime_mapping_candidates": sorted(candidates),
                     "ownership": "candidate-only" if len(candidates) == 1 else
                                  "ambiguous-candidates" if candidates else "not-established",
