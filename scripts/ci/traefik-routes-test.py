@@ -57,6 +57,21 @@ ROUTERS = HTTP["routers"]
 
 
 class RouteTests(unittest.TestCase):
+    def test_only_signer_funnel_selects_the_dedicated_proxy_class(self):
+        manifest = ROOT / "clusters/homelab/apps/traefik/funnel.yaml"
+        ingresses = json.loads(subprocess.check_output(
+            ["yq", "ea", "-o=json", "[.]", str(manifest)], text=True))
+        selected = {}
+        for obj in ingresses:
+            metadata = obj["metadata"]
+            proxy = metadata.get("labels", {}).get("tailscale.com/proxy-class")
+            if proxy is not None:
+                self.assertEqual(obj["kind"], "Ingress")
+                self.assertEqual(metadata["namespace"], "traefik")
+                self.assertNotIn(metadata["name"], selected)
+                selected[metadata["name"]] = proxy
+        self.assertEqual(selected, {"codex-signer": "codex-signer"})
+
     def test_signer_proxy_class_uses_shared_digest_and_rejects_invalid_pins(self):
         chart = ROOT / "clusters/homelab/apps/tailscale/proxyclasses"
         values = ROOT / "clusters/homelab/apps/tailscale/values.yaml"

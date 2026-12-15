@@ -72,6 +72,8 @@ kind: Ingress
 metadata:
   name: codex-signer
   namespace: traefik
+  labels:
+    tailscale.com/proxy-class: codex-signer
   annotations:
     tailscale.com/funnel: "true"
     tailscale.com/tags: tag:homelab-funnel
