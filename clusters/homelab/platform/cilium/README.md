@@ -70,7 +70,7 @@ helm template cilium cilium --repo https://helm.cilium.io --version 1.20.5 \
 
 The trial uses `10.245.0.0/16` as a second Pod CIDR and UDP 8473 for its VXLAN
 overlay. Verify that the CIDR is unused by cluster, LAN and tailnet routes and
-that the port is available across nodes before registering the chart.
+that the port is available across nodes before activating the chart.
 The Homelab values keep operator replicas off the smallest worker,
 `zimaboard-2`. The hosted lab measured 170 MiB for its worker agent and
 12 MiB for Envoy. Measure host headroom and Cilium working sets under live
@@ -78,6 +78,34 @@ load before advancing node cutover.
 The [coexistence registration gates](../../../../docs/argocd-app-onboarding.md#cilium-manual-coexistence-registration)
 record the explicit requests, chart side effects and outstanding live acceptance.
 
+### Check both tunnels before admission
+
+Run these read-only checks from the authenticated operator LAN connection.
+Keep the output private. Compare the Flannel backend with the actual sockets,
+including kernel sockets without an owning process.
+
+```sh
+kubectl -n kube-system get configmap kube-flannel-cfg -o json |
+  jq -e '.data["net-conf.json"] | fromjson | .Backend'
+for ip in 10.1.0.199 10.1.0.200 10.1.0.201 10.1.0.202; do
+  talosctl -e "$ip" -n "$ip" netstat --udp --all --extend
+  talosctl -e "$ip" -n "$ip" get links -o yaml
+  talosctl -e "$ip" -n "$ip" get nftableschains.net.talos.dev -o yaml
+done
+```
+
+Expect Flannel VXLAN on UDP 4789 and no local IPv4 or IPv6 bind on UDP 8473
+before the first admission. Inspect host ports, host-network workloads and
+inter-node firewall rules. Stop on a conflict. Socket inventory and the
+protected route receipt cannot establish packet delivery. Verify UDP 8473
+in both directions between each pair of node addresses with an isolated
+operator test before sync. Stop the test and recheck that the port is free.
+
+After each admission, check the new tunnel and agent health on that node.
+Compare Flannel links, MTUs, routes and sockets with the baseline. Keep
+testing the existing Pod and Service paths. Once two agents are available,
+verify cross-node Cilium health traffic as well. On rollback, compare against
+the saved baseline and investigate residual devices before readmission.
 
 ## Protected route preflight
 
@@ -140,7 +168,9 @@ in the application backup bucket. Match `sourceSha`, `runId` and `runAttempt`
 to the job, and verify the exact object's version, KMS encryption and SHA-256
 checksum. Initial success requires `phase=route-check`. Installed-pilot success
 requires `phase=pilot-route-check` and `detail=verified-scoped-acer-pilot`
-(with a trailing newline). Both require `format=1`,
+with a trailing newline. Staged success requires `phase=staged-route-check`
+and `detail=verified-staged-coexistence-routes` with a trailing newline.
+All three require `format=1`,
 `stage=cilium-route-preflight`, `exitCode=0` and `verified=true`.
 Keep receipts and route inventories private. Record the job URL, revision,
 attempt and gate outcome in [#2467](https://github.com/Stuhlmuller/homelab/issues/2467).

@@ -565,9 +565,12 @@ aliases and their CI grant. On December 13 the operator applied the four aliases
 single `tag:homelab-ci-apply` grant for TCP 50000 on those nodes. Tailscale
 validated the retrieved policy, including denial of SSH, direct Kubernetes
 API access and access from the plan identity. The rest of the declared
-policy drift is outside the Cilium change. The protected receipt is for an
-absent Cilium DaemonSet. Overlay activation needs a separate check that
-accounts for the pilot's routes. The preflight checks the runner's allowed prefixes for the
+policy drift is outside the Cilium change. The initial, installed-pilot and staged
+[route checks](../../clusters/homelab/platform/cilium/README.md#protected-route-preflight)
+have distinct receipts. Only the staged mode accepts the new registration
+over the last successful pilot sync. Verify
+[both tunnel ports](../../clusters/homelab/platform/cilium/README.md#check-both-tunnels-before-admission)
+separately. The preflight checks the runner's allowed prefixes for the
 reviewed router and rejects competing routes before enabling subnet
 acceptance. It verifies that decision again before reading any Talos route
 inventory. [December 3 run](https://github.com/Stuhlmuller/homelab/actions/runs/47077371225)
