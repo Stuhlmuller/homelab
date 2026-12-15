@@ -116,9 +116,9 @@ core:
     failureThreshold: 6
 jobservice:
   image:
-    repository: docker.io/goharbor/harbor-jobservice
+    repository: harbor.stinkyboi.com/proxy-dockerhub/goharbor/harbor-jobservice
     tag: v2.15.2@sha256:f71a4452a095bcd2a8f0683648a3ae28415432df87ccfb00ec7625f3e340a598
-  serviceAccountName: harbor
+  serviceAccountName: harbor-jobservice
   replicas: 1
   existingSecret: harbor-secrets
   # checkov:skip=CKV_SECRET_6: Public key within the referenced Secret.

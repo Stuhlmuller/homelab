@@ -393,6 +393,16 @@ and a fresh Prometheus scrape. If startup fails, stop further changes and
 restore the previously verified image from the node cache through a reviewed
 revert. Keep direct upstream fallback disabled.
 
+Jobservice pulls from the Docker Hub proxy with a dedicated tokenless
+ServiceAccount. Its single writer uses Recreate. Keep the retained job
+logs claim bound. Before replacement, check for active jobs, test the
+registry and verify a cached-only start of the same image on each node.
+If the cache is missing during cold recovery, restore the
+[registry path](../../docs/repo-rules.md#harbor-nginx-recovery) first.
+Leave Jobservice stopped until the image can be pulled through Harbor.
+After startup verify its endpoint, log volume, scan scheduling and backup
+hook. Preserve the claim if rolling back to a verified cached image.
+
 The Harbor nginx Deployment uses the Docker Hub proxy and its own
 `harbor-nginx` ServiceAccount with API token mounting disabled. Both
 `/v2/` and `/service/token` pass through nginx. Keep the rolling surge
