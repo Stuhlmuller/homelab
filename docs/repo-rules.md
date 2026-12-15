@@ -55,6 +55,14 @@ these claims as part of migration or recovery. Retention cannot protect
 against disk loss. Keep independent backups and require a separate approved
 data disposition before any cleanup.
 
+### Prometheus local directory preparation
+
+Prepare the [dedicated TSDB leaf](storage-nfs.md#prometheus-local-storage-exception)
+manually on `acer` after verifying the same XFS device from Talos and the
+kubelet. Keep this operation outside CI. Expose only the empty leaf to the
+test Pod, never its parent. Leave the live claim unchanged until the target
+passes the remount checks and the offline backup passes isolated replay.
+
 ### QNAP provisioner bootstrap and disaster recovery
 
 The [child Application](../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)

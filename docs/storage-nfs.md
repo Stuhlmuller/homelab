@@ -794,20 +794,33 @@ backup off the node. Alertmanager has a separate claim.
 Before use, check the health, free bytes and inodes of `/var` on `acer`,
 including compaction, other local workloads and recovery scratch. A static
 PV advertises capacity without enforcing a disk quota. Verify the exact
-path `/var/lib/prometheus-tsdb` is unused. Prepare it manually on that node
+path `/var/lib/kubelet/prometheus-tsdb` is unused. Prepare it manually on that node
 and confirm an empty directory, no symlinks and write access for UID 1000
 and GID 2000. Kubernetes cannot create this native local volume's directory.
 Stop if the path is missing, points elsewhere or contains unexpected data.
 
-The prebound claim is
-`tsdb-local-prometheus-prometheus-kube-prometheus-prometheus-0`.
+The first reserved PV at `/var/lib/prometheus-tsdb` is unusable. Talos
+reported XFS under `/var`, but the kubelet mounted its container overlay
+into the probe Pod. Keep the empty `tsdb-local` claim bound and unused.
+The PV source is immutable. Never mount the kubelet parent into a Pod.
+
+For the replacement, check `/proc/1/mountinfo` and the kubelet process
+mount table using authenticated Talos access. The selected leaf must
+resolve to the same writable XFS device in both namespaces. Verify the
+Pod mount in `/proc/self/mountinfo` as well. Test directory and file
+sync, atomic rename, exclusive locking and memory-mapped writes with
+synthetic files under the Prometheus UID and GID. Compare a fresh read
+after remount with the original bytes before accepting the target.
+
+The replacement claim is
+`tsdb-acer-prometheus-prometheus-kube-prometheus-prometheus-0`.
 Verify its binding and node affinity with the original NFS claim still
 bound. Staging leaves the active values and retention unchanged. During
 approved downtime, stop the writer cleanly, verify the fence, take a
 complete offline backup and test isolated replay before changing the claim
 template. Confirm both claims survive scale-down and controller recreation.
 
-A separate activation change must set the template name to `tsdb-local`
+A separate activation change must set the template name to `tsdb-acer`
 and class to `prometheus-tsdb-local`. Verify the resulting mount, historical
 and recent samples, fresh targets and rule evaluations. If the target
 fails before accepting writes, stop it and revert to the preserved source.
