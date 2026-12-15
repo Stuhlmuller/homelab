@@ -713,7 +713,18 @@ The [Cilium migration trial](../../scripts/ci/cilium-migration-check.py)
 tests ambient traffic across Flannel and Cilium in disposable Kind, then
 repeats the checks after worker rollback. Require the Multus attachment,
 positive probes, and destination ztunnel rejections for plaintext and an
-unlisted identity. The [cutover runbook](../../clusters/homelab/platform/cilium/README.md)
+unlisted identity. Before the existing reboot case, the same disposable trial
+also attempts a no-reboot primary-delegate round trip. It retains original
+Flannel Pod/container identities, monitors cross-node and DNS-backed Service
+traffic, restarts only the trial worker's Cilium, Multus and Istio CNI Pods,
+and verifies fresh ambient Pods with identity allow/deny checks. Deleting an
+old Flannel Pod after the handoff must remove its original host-local lease.
+Rollback requires the captured generated Cilium file's exact hash, leaves
+other CNI files in place and proves fresh Flannel allocation. The Kind node
+container ID/start time must remain unchanged. This test cannot authorize a
+Talos host-file change or replace live qualification; its extra runtime and
+the no-reboot network path need a successful hosted trial before acceptance.
+The [cutover runbook](../../clusters/homelab/platform/cilium/README.md)
 covers live route, capacity and secondary network checks.
 The [local pilot route check](../../docs/repo-rules.md#cilium-route-preflight)
 accounts for the single kernel route owned by the acer pilot. The protected
