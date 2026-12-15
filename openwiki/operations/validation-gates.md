@@ -684,6 +684,11 @@ callback path after cutover. No webhook POST or redelivery is part of preflight.
 Keep raw CI auth keys out of arguments, temporary files and public logs.
 Credential-bearing command failures require private output handling.
 
+The [Tailscale proxy image checks](../../docs/networking-tailnet-ingress.md#tailscale-proxy-image-migration)
+cover both container images, the shared digest, cache use and scoped pull
+reader. Registering the class leaves existing parents and routes unchanged.
+Verify each parent separately when adopting it.
+
 The earlier Phase 2a cutover retired the public DNS restoration workflow and
 helper, changed internal CoreDNS routing, and introduced n8n's Funnel URL.
 Verify Funnel readiness before n8n changes `N8N_WEBHOOK_URL`, because startup

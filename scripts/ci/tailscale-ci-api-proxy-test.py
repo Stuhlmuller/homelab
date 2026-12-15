@@ -202,9 +202,19 @@ class APIProxyTest(unittest.TestCase):
         )
         self.assertCountEqual(
             [(item["kind"], item["metadata"]["name"]) for item in classes],
-            [("ProxyClass", name) for name in ("codex-signer", "adguard-dns", "tailnet-dns")],
+            [("ProxyClass", name) for name in ("codex-signer", "adguard-dns", "tailnet-dns", "harbor-proxy")],
         )
         digest = documents((APP / "values.yaml").read_text())[0]["proxyConfig"]["image"]["digest"]
+        staged, = [item for item in classes if item["metadata"]["name"] == "harbor-proxy"]
+        container = {
+            "image": f"harbor.stinkyboi.com/proxy-dockerhub/tailscale/tailscale@{digest}",
+            "imagePullPolicy": "IfNotPresent",
+        }
+        self.assertEqual(staged["spec"], {"statefulSet": {"pod": {
+            "imagePullSecrets": [{"name": "harbor-proxy-dockerhub-pull"}],
+            "tailscaleContainer": container,
+            "tailscaleInitContainer": container,
+        }}})
         expected = f"harbor.stinkyboi.com/mirror/docker.io/tailscale/tailscale@{digest}"
         for name, namespace in (("adguard-dns", "automation"), ("tailnet-dns", "tailnet-dns")):
             with self.subTest(resolver=name):

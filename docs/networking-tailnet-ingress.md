@@ -11,6 +11,22 @@ control routes were withdrawn. The
 [retirement record](https://github.com/Stuhlmuller/homelab/issues/2307) tracks
 remaining cleanup and retained recovery data.
 
+## Tailscale proxy image migration
+
+The [proxy chart](../clusters/homelab/apps/tailscale/proxyclasses/templates/proxyclasses.yaml)
+provides an opt-in `harbor-proxy` class for standard Tailscale proxies.
+It reuses the operator proxy digest for both the main and init containers.
+The kubelet uses the existing scoped Docker Hub proxy reader. An exact
+cached image remains usable during registry recovery.
+
+Before assigning the class to a parent, require a Ready ProxyClass and
+ExternalSecret and verify the exact digest through Harbor on eligible nodes.
+Move one parent at a time. Preserve placement, routes, Tailscale device
+identity and the existing access boundary. Verify the new Pod image IDs,
+its Cilium endpoint and application traffic before continuing. Restore the
+previous parent selection on regression. Leave DNS, signer and CI proxies
+on their dedicated classes.
+
 ## Mastodon declaration
 
 Mastodon browser and native clients use `mastodon.stinkyboi.com` through
