@@ -28,9 +28,10 @@ class FakeAWS:
         self.lose_ack = False
         self.wrong_version = False
         self.calls = []
+        self.check_calls = 0
 
     def check(self):
-        pass
+        self.check_calls += 1
 
     def meta(self, version, data):
         return {'VersionId': version, 'ContentLength': len(data),
@@ -128,7 +129,16 @@ class PublicationTests(unittest.TestCase):
     def make_source(self, app):
         sums = []
         for name in APP.CONTRACTS[app]:
-            data = b'synthetic fixture: ' + name.encode()
+            if name == 'capture.json' and app in APP.STOPPED_CONFIG_SOURCES:
+                expected = APP.STOPPED_CONFIG_SOURCES[app]
+                data = json.dumps({
+                    'format': 1, 'app': app, 'namespace': expected['namespace'], 'pvc': expected['pvc'],
+                    'pvc_uid': '123e4567-e89b-12d3-a456-426614174000',
+                    'captured_at': self.source.name, 'writers_fenced': True,
+                    'approved_fence_reference': 'reviewed synthetic fence fixture',
+                }, sort_keys=True, separators=(',', ':')).encode() + b'\n'
+            else:
+                data = b'synthetic fixture: ' + name.encode()
             (self.source / name).write_bytes(data)
             sums.append(f'{hashlib.sha256(data).hexdigest()}  {name}\n')
         (self.source / 'SHA256SUMS').write_text(''.join(sums))
@@ -235,6 +245,122 @@ class PublicationTests(unittest.TestCase):
             APP.main()
         self.assertEqual(error.exception.code, 2)
         provider.assert_not_called()
+
+    def test_stopped_config_capture_contract_binds_app_pvc_uid_and_fence(self):
+        for app in APP.STOPPED_CONFIG_SOURCES:
+            with self.subTest(app=app):
+                self.make_source(app)
+                capture_path = self.source / 'capture.json'
+                valid = json.loads(capture_path.read_text())
+                self.assertEqual(APP.load(APP.prepare(self.source, self.workspace, app))['app'], app)
+                for field, value in (
+                        ('app', 'wrong-app'), ('namespace', 'wrong-namespace'), ('pvc', 'wrong-pvc'),
+                        ('pvc_uid', 'not-a-uid'), ('captured_at', '20000101T000000Z'),
+                        ('writers_fenced', False), ('approved_fence_reference', ' ')):
+                    invalid = dict(valid)
+                    invalid[field] = value
+                    capture_path.write_text(json.dumps(invalid, sort_keys=True, separators=(',', ':')) + '\n')
+                    sums = []
+                    for name in APP.CONTRACTS[app]:
+                        data = (self.source / name).read_bytes()
+                        sums.append(f'{hashlib.sha256(data).hexdigest()}  {name}\n')
+                    (self.source / 'SHA256SUMS').write_text(''.join(sums))
+                    with self.subTest(field=field), self.assertRaises(ValueError):
+                        APP.prepare(self.source, self.workspace, app)
+                capture_path.write_text(json.dumps(valid, sort_keys=True, separators=(',', ':')) + '\n')
+                sums = []
+                for name in APP.CONTRACTS[app]:
+                    data = (self.source / name).read_bytes()
+                    sums.append(f'{hashlib.sha256(data).hexdigest()}  {name}\n')
+                (self.source / 'SHA256SUMS').write_text(''.join(sums))
+
+    def test_stopped_config_create_only_publishes_versioned_readback(self):
+        for app in APP.STOPPED_CONFIG_SOURCES:
+            with self.subTest(app=app):
+                self.make_source(app)
+                prepared = self.prepare(app)
+                self.aws = ConditionalAWS()
+                argv = ['application-backup.py', 'publish', '--app', app, '--create-only',
+                        '--workspace', str(self.workspace), '--id', prepared.name, '--aws-cli', '/fixture/aws']
+                self.addCleanup(os.umask, os.umask(0o077))
+                with patch.object(sys, 'argv', argv), patch.object(APP.OFFSITE, 'AWS', return_value=self.aws), \
+                        redirect_stdout(io.StringIO()):
+                    self.assertEqual(APP.main(), 0)
+                expected_keys = {f'applications/{app}/{prepared.name}/{name}'
+                                 for name in APP.CONTRACTS[app]} | {
+                                     f'applications/{app}/{prepared.name}/complete.json'}
+                self.assertEqual(set(self.aws.objects), expected_keys)
+                self.assertEqual(self.aws.calls.count('put-object'), len(expected_keys))
+                self.assertEqual(self.aws.calls.count('get-object'), len(expected_keys))
+                versions = dict(self.aws.objects)
+                APP.publish(prepared, self.workspace, self.aws, create_only=True, expected_app=app)
+                self.assertEqual(self.aws.objects, versions)
+                recovered = APP.retrieve(app, prepared.name, self.workspace, self.aws)
+                self.assertEqual((recovered / 'capture.json').read_bytes(), (prepared / 'capture.json').read_bytes())
+
+    def test_stopped_config_publish_requires_create_only_before_cloud_calls(self):
+        for app in APP.STOPPED_CONFIG_SOURCES:
+            with self.subTest(app=app):
+                self.make_source(app)
+                prepared = self.prepare(app)
+                self.aws = FakeAWS()
+                with self.assertRaisesRegex(ValueError, 'requires create-only'):
+                    APP.publish(prepared, self.workspace, self.aws, expected_app=app)
+                self.assertEqual(self.aws.check_calls, 0)
+                self.assertEqual(self.aws.calls, [])
+
+    def test_stopped_config_capture_rejects_nil_uuid_and_oversize_before_json_parse(self):
+        app = 'nofx'
+        capture_path = self.source / 'capture.json'
+        self.make_source(app)
+        capture = json.loads(capture_path.read_text())
+        capture['pvc_uid'] = '00000000-0000-0000-0000-000000000000'
+        with self.assertRaisesRegex(ValueError, 'requires the PVC UID'):
+            APP.validate_stopped_config_capture(app, self.source.name, capture)
+        capture_path.write_bytes(b'{' * 16385)
+        with patch.object(APP.json, 'loads', side_effect=AssertionError('oversized JSON was parsed')) as parse:
+            with self.assertRaisesRegex(ValueError, 'oversized capture record'):
+                APP.load_stopped_config_capture(app, self.source.name, capture_path)
+            parse.assert_not_called()
+
+    def test_stopped_config_publish_and_retrieve_reject_oversized_capture(self):
+        app = 'home-assistant'
+        self.make_source(app)
+        prepared = self.prepare(app)
+        record = APP.load(prepared)
+        capture_path = prepared / 'capture.json'
+        capture_path.write_bytes(b'{' * 16385)
+        self.aws = FakeAWS()
+        with patch.object(APP, 'load', return_value=record):
+            with self.assertRaisesRegex(ValueError, 'oversized capture record'):
+                APP.publish(prepared, self.workspace, self.aws, create_only=True, expected_app=app)
+        self.assertEqual(self.aws.check_calls, 0)
+        self.assertEqual(self.aws.calls, [])
+
+        capture_path.write_bytes(b'')
+        capture_path.write_text(json.dumps({
+            'format': 1, 'app': app, 'namespace': 'home-assistant', 'pvc': 'home-assistant-config',
+            'pvc_uid': '123e4567-e89b-12d3-a456-426614174000', 'captured_at': self.source.name,
+            'writers_fenced': True, 'approved_fence_reference': 'reviewed synthetic fence fixture',
+        }, sort_keys=True, separators=(',', ':')) + '\n')
+        sums = []
+        for name in APP.CONTRACTS[app]:
+            data = (self.source / name).read_bytes()
+            sums.append(f'{hashlib.sha256(data).hexdigest()}  {name}\n')
+        (self.source / 'SHA256SUMS').write_text(''.join(sums))
+        prepared = self.prepare(app)
+        self.aws = ConditionalAWS()
+        APP.publish(prepared, self.workspace, self.aws, create_only=True, expected_app=app)
+        original_download = APP.download
+
+        def oversized_download(aws, key, item, path):
+            original_download(aws, key, item, path)
+            if key.endswith('/capture.json'):
+                path.write_bytes(b'{' * 16385)
+
+        with patch.object(APP, 'download', side_effect=oversized_download):
+            with self.assertRaisesRegex(ValueError, 'oversized capture record'):
+                APP.retrieve(app, prepared.name, self.workspace, self.aws)
 
     def test_remote_only_retrieval_and_resumable_success(self):
         prepared = self.prepare()

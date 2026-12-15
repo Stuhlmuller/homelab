@@ -11,6 +11,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import uuid
 from datetime import datetime, timezone
 
 SPEC = importlib.util.spec_from_file_location('etcd_offsite', Path(__file__).with_name('etcd-offsite-backup.py'))
@@ -30,7 +31,14 @@ CONTRACTS = {
     'immich-valkey': ('dump.rdb', 'capture.json'),
     'media-postgres': ('globals.sql', 'sonarr-main.dump', 'sonarr-log.dump',
                        'radarr-main.dump', 'radarr-log.dump', 'prowlarr-main.dump', 'prowlarr-log.dump'),
+    'home-assistant': ('config.tar', 'capture.json'),
+    'nofx': ('data.tar', 'capture.json'),
 }
+STOPPED_CONFIG_SOURCES = {
+    'home-assistant': {'namespace': 'home-assistant', 'pvc': 'home-assistant-config'},
+    'nofx': {'namespace': 'nofx', 'pvc': 'nofx-data'},
+}
+CREATE_ONLY_APPS = {'kagent', 'octelium-rscstore', *STOPPED_CONFIG_SOURCES}
 MAX_SET_BYTES = {app: 5 * 1024**3 for app in CONTRACTS}
 # Two fixed halves keep each S3 PutObject below 5 GiB. A complete PVC archive
 # can exceed 5 GiB once tar headers are included; the 10 GiB cap fails closed.
@@ -61,6 +69,35 @@ def fresh(stamp):
     age = now() - captured(stamp)
     if not -300 <= age <= MAX_AGE:
         raise ValueError('source recovery point is stale or in the future')
+
+
+def validate_stopped_config_capture(app, source_id, capture):
+    """Validate immutable source identity and operator fence for stopped PVC copies."""
+    expected = STOPPED_CONFIG_SOURCES[app]
+    fields = {'format', 'app', 'namespace', 'pvc', 'pvc_uid', 'captured_at',
+              'writers_fenced', 'approved_fence_reference'}
+    if (not isinstance(capture, dict) or set(capture) != fields
+            or type(capture.get('format')) is not int or capture['format'] != 1
+            or capture.get('app') != app
+            or capture.get('namespace') != expected['namespace']
+            or capture.get('pvc') != expected['pvc']
+            or capture.get('captured_at') != source_id
+            or capture.get('writers_fenced') is not True
+            or not isinstance(capture.get('approved_fence_reference'), str)
+            or not capture['approved_fence_reference'].strip()):
+        raise ValueError('stopped config capture identity or reviewed writer fence is invalid')
+    try:
+        pvc_uid = uuid.UUID(capture['pvc_uid'])
+        if str(pvc_uid) != capture['pvc_uid'].lower() or pvc_uid.int == 0:
+            raise ValueError
+    except (ValueError, AttributeError, TypeError):
+        raise ValueError('stopped config capture requires the PVC UID') from None
+
+
+def load_stopped_config_capture(app, source_id, path):
+    if path.stat().st_size > 16384:
+        raise ValueError('oversized capture record')
+    validate_stopped_config_capture(app, source_id, json.loads(path.read_text()))
 
 
 def canonical(value):
@@ -146,6 +183,8 @@ def prepare(source, workspace, app):
             raise ValueError('Valkey requires a checked RDB with an isolated restore comparison')
         if app == 'octelium-rscstore':
             RSC.validate_bundle(pending, capture)
+    if app in STOPPED_CONFIG_SOURCES:
+        load_stopped_config_capture(app, source.name, pending / 'capture.json')
     record = {'format': 1, 'app': app, 'captured_at': source.name, 'objects': objects}
     identifier = source.name + '-' + hashlib.sha256(canonical(record)).hexdigest()
     write(pending / 'source.json', canonical(record))
@@ -247,10 +286,14 @@ def publish(directory, workspace, aws, *, create_only=False, expected_app=None):
     record = load(directory)
     if expected_app is not None and record['app'] != expected_app:
         raise ValueError('application differs from preparation')
+    if record['app'] in STOPPED_CONFIG_SOURCES:
+        if not create_only:
+            raise ValueError('stopped config publication requires create-only mode')
+        load_stopped_config_capture(record['app'], record['captured_at'], directory / 'capture.json')
     fresh(record['captured_at'])
     aws.check()
     prefix = f"applications/{record['app']}/{directory.name}"
-    recover_existing = create_only and record['app'] == 'kagent'
+    recover_existing = create_only and record['app'] in {'kagent', *STOPPED_CONFIG_SOURCES}
     manifest = {'format': 1, 'app': record['app'], 'captured_at': record['captured_at'], 'objects': {}}
     scratch = Path(tempfile.mkdtemp(prefix='.partial-verification-', dir=workspace))
     for name, digest in record['objects'].items():
@@ -303,6 +346,8 @@ def retrieve(app, identifier, workspace, aws):
         raise ValueError('wrong application')
     for name, item in record['objects'].items():
         download(aws, f'{prefix}/{name}', item, scratch / name)
+    if app in STOPPED_CONFIG_SOURCES:
+        load_stopped_config_capture(app, identifier[:16], scratch / 'capture.json')
     OFFSITE.save(scratch / 'retrieval.json', {'id': identifier, 'marker_version': version,
                  'destination': aws.target, 'verified_at': now(), 'application_restore_tested': False})
     complete = scratch.with_name(scratch.name.replace('.partial-', '', 1))
@@ -363,10 +408,10 @@ def main():
     parser.add_argument('--profile', default='application-backup')
     parser.add_argument('--metrics', type=Path)
     parser.add_argument('--create-only', action='store_true',
-                        help='publish a Kagent or Octelium resource-store backup using conditional PUTs')
+                        help='publish Kagent, Octelium resource-store, or stopped config backup using conditional PUTs')
     args = parser.parse_args()
-    if args.create_only and (args.command != 'publish' or args.app not in ('kagent', 'octelium-rscstore')):
-        parser.error('--create-only requires publish --app kagent or octelium-rscstore')
+    if args.create_only and (args.command != 'publish' or args.app not in CREATE_ONLY_APPS):
+        parser.error('--create-only requires publish with a supported create-only application')
     os.umask(0o077)
     success, stamp = False, 0
     try:

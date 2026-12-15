@@ -58,6 +58,7 @@ require their own copies.
 | Dispatcharr (`apps/dispatcharr`) | NFS PostgreSQL and runtime files; paired publication contract is dormant | 24h / 8h | Capture `globals.sql`, `dispatcharr.dump`, `data.tar` and a reviewed writer-fence attestation from one stopped state; independently restore with private provider credentials. No producer, offsite receipt or restore drill exists |
 | OpenClaw (legacy, stopped; `apps/openclaw`) | Three retained local mounts on one node, NAS workspace/config and an independently verified versioned off-NAS retirement archive | Original proposal 24h / 8h; current retained-recovery target unconfirmed | Keep original writers fenced and claims read-only. Recover exact archive versions into isolated scratch and verify all roots and both SQLite databases. See the [legacy acceptance record](evidence/openclaw-enterprise-acceptance.md) |
 | NOFX (`apps/nofx`) | Runtime/config PVC, SQLite and simulation state, and sensitive API keys | 24h / 8h | Stop writers or use SQLite online backup API and preserve DB/WAL consistency. Disable trading and callbacks during a drill |
+| Home Assistant (`apps/home-assistant`) | Retained local `home-assistant-config` PVC; native Home Assistant backups remain available | Not established | Keep the native backup and emergency kit. A stopped full-claim archive can be published as a second recovery copy; prove an isolated restore and SQLite integrity before storage work |
 
 <!-- markdownlint-enable MD013 -->
 | Sonarr and Radarr config, downloads and media | Nightly config archives on separate claims on the same QNAP; media on QNAP `/media` | Config 24h / 8h; bulk-media loss undecided | Restore to each QNAP claim's `active/` directory using the [config recovery procedure](storage-nfs.md#radarr-and-sonarr-configuration-recovery) and pair with the media DB recovery point |
@@ -89,7 +90,8 @@ captures. Most sets are capped at 5 GiB. The retained two-part rscstore format
 allows 10 GiB plus its receipt, with each S3 object at most 5 GiB. Media sets
 require all six dumps. Each `pg_dump` gives an individual database a consistent
 snapshot.
-The publisher does not execute SQL, `pg_restore`, or tar extraction.
+The publisher does not execute SQL, run `pg_restore`, inspect SQLite or
+extract tar archives.
 
 For paired captures, keep application writers fenced across **both** DB dump and
 blob/config copy, including workers, webhooks, cron tasks and registry GC. Write
@@ -120,8 +122,9 @@ a lost upload response is recovered by checking existing object metadata.
 A failed final marker download may leave a valid remote completion marker; a
 subsequent check must still retrieve and verify it.
 
-Kagent publication can opt into `publish --app kagent --create-only` for a
-prefix-scoped publisher. Every object, including `complete.json`, starts with
+For Kagent, a prefix-scoped publisher can opt into `publish --create-only`.
+Stopped Home Assistant and NOFX captures require this flag. In create-only
+mode every object, including `complete.json`, starts with
 `PutObject If-None-Match: *`; no missing-key HEAD is required. If a response is
 lost, the failed attempt retains private scratch. Retry the **same** prepared ID
 and workspace while its original capture remains fresh. Only the service's
@@ -135,13 +138,14 @@ An access/credential error, timeout, unknown service response, concurrent-delete
 conflict, mismatched object or failed exact-version read is terminal for that
 attempt. Do not reinterpret `403` as absence, retry without the conditional
 header, edit capture timestamps or weaken verification. A later retry remains
-conditional; an expired recovery point requires a new capture with the old
-copies retained. This opt-in changes no other application's publication behavior,
-and the existing Octelium resource-store mode keeps its original behavior.
-Recovery requires `GetObject` on the confirmed existing Kagent keys and
-`GetObjectVersion` for pinned reads; it does not require a missing-key HEAD or
-unrestricted bucket listing. `check` separately requires prefix-scoped listing.
-No role, credential, scheduled publisher or restore grant is installed here.
+conditional. An expired recovery point requires a fresh capture. Retain all
+previous copies. Octelium resource-store publication keeps its existing
+collision handling.
+Create-only retry needs the existing operator profile to authorize its target
+application prefix, including versioned reads after a confirmed collision. It
+does not require a missing-key HEAD or bucket listing. `check` separately
+requires prefix-scoped listing. This change installs no role, credential,
+scheduled publisher or restore grant. Stop if authorization is insufficient.
 
 AWS conditional-create semantics are documented in
 [conditional writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html).
@@ -158,6 +162,74 @@ incomplete multipart uploads. The manual publisher has no deletion operation.
 `retention-plan` lists candidates older than 30 days while protecting the newest
 seven sets. It does not prune. Manage disposable local verification copies
 separately from retained S3 versions.
+
+### Stopped configuration captures
+
+Use these operator-only captures as additional off-node copies. Keep native
+backups, original claims and all S3 versions.
+
+| App and namespace | Source PVC | Whole-claim archive |
+| --- | --- | --- |
+| `home-assistant` | `home-assistant-config` | `config.tar` |
+| `nofx` | `nofx-data` | `data.tar` |
+
+Stop the writers cleanly and verify the maintenance fence excludes replacement
+writers. Confirm the claim UID and mount the entire claim read-only. Include
+SQLite sidecars and hidden files. Use a private mode-0700 directory outside
+Git named for the UTC capture time. Keep sensitive paths out of public logs.
+
+Record the observed identity, time and reviewed fence in `capture.json`.
+The operator attests to the fence. The publisher validates the record and
+checksums but cannot observe live writers. Replace the example values with
+the actual capture details. Include exactly the archive and `capture.json`
+in `SHA256SUMS`. Use the ID returned by `prepare` in both later commands.
+
+```json
+{
+  "format": 1,
+  "app": "nofx",
+  "namespace": "nofx",
+  "pvc": "nofx-data",
+  "pvc_uid": "00000000-0000-4000-8000-000000000001",
+  "captured_at": "20261215T030000Z",
+  "writers_fenced": true,
+  "approved_fence_reference": "reviewed maintenance record"
+}
+```
+
+Use a mode-0700 workspace outside Git and run the existing publisher explicitly:
+
+```sh
+umask 077
+python3 -I scripts/application-backup.py prepare --app nofx \
+  --source /private/capture/20261215T030000Z \
+  --workspace /private/application-backups
+python3 -I scripts/application-backup.py publish --app nofx --create-only \
+  --workspace /private/application-backups --id CAPTURE-CONTENT-ID
+python3 -I scripts/application-backup.py retrieve --app nofx \
+  --workspace /private/application-backups --id CAPTURE-CONTENT-ID
+```
+
+For Home Assistant, change the app, namespace, claim and archive together.
+Keep private scratch and any versions created after an error. Assign each
+fresh capture a new UTC ID.
+
+After versioned retrieval, verify the receipt against the observed source UID.
+Inspect archive membership before extracting into separate quota-bound scratch
+in an isolated namespace. Keep production claims unmounted there. Compare the
+extracted tree, then verify representative state and contained app startup.
+
+- Home Assistant uses SQLite WAL. Preserve committed transactions in `-wal`
+  and retain `-shm` with the database. Run `PRAGMA integrity_check` on the
+  restored copy and independently compare recorder history.
+- NOFX stores SQLite at `/app/data/data.db`. Check journal mode on scratch,
+  preserve all sidecars and never discard a hot rollback journal. Keep traders,
+  simulations, callbacks and exchange egress disabled. Verify SQLite integrity,
+  allocations, intents, orders and fills separately.
+
+On failure, stop the scratch instance and preserve the evidence. Before any
+storage cutover, prove rollback with the original claim fenced. Reconcile
+any writes accepted by a replacement before reopening the original.
 
 ## Manual publication and retrieval
 
