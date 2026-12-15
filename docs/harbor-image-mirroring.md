@@ -965,15 +965,32 @@ each partition once. This upper bound includes partition metadata and gaps.
 Space inside an existing filesystem cannot host another partition. Stop if
 the parent or partition mapping is ambiguous.
 
-1. Inventory the exact digests and requested references for the installer,
-   kubelet, sandbox, control plane, CNI, DNS, secret management, storage,
-   ingress, and all Harbor startup containers and hooks. Include the retained
-   recovery Core image, matching configuration and storage recovery material.
-   Compare the active workload requests with both `talosctl images list` and
-   `talosctl images list --namespace system`. The defaults from this Talos
-   release list Kubernetes `v1.34.1` while the running cluster uses
-   `v1.34.11`. Check the running versions before building any media. Confirm
-   the exact installation image separately from the running image stores.
+1. From reviewed `main`, use the operator's Kubernetes context for this
+   cluster and the privately retained active Talos machine config for each
+   node. Run this read-only inventory for each config and keep the output
+   outside Git.
+
+   ```sh
+   python3 -I scripts/talos-harbor-mirrors.py \
+     --bootstrap-inventory /absolute/private/active-machine-config.yaml
+   ```
+
+   The report uses the same bootstrap inventory as the strict mirror guard.
+   It validates controller and hook identities and lists each regular and
+   init container slot with its exact requested reference. It uses the
+   supplied Talos config for configured system images and matching client
+   defaults for omitted fields. Worker configs do not add unset control-plane
+   images. Update the declared inventory and capture it again when the
+   bootstrap dependency set changes, including a CNI migration.
+
+   Compare requests with `talosctl images list` and
+   `talosctl images list --namespace system`. Resolve and verify the digests
+   behind tag-only requests. On Talos 1.11.3 the client defaults include
+   Kubernetes v1.34.1, while the installed Kubernetes components request
+   v1.34.11. Resolve any discrepancy against the running version before
+   building media. Check the installer separately and include the
+   retained recovery Core image, any recovery-only aliases, matching
+   configuration, and storage recovery material.
 2. Verify the Talos cache media and every required manifest, platform, config,
    layer, and reference before use. Qualify a compatible existing ISO or USB
    image-cache source without requiring a node disk change. Talos 1.11.3

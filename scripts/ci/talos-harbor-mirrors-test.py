@@ -31,6 +31,29 @@ PRIVATE_REGISTRY_HOST = {"ip": "10.96.0.50", "aliases": [rollout.REGISTRY_HOST]}
 ORIGINAL = [{"version": "v1alpha1", "machine": {"type": "worker"},
              "cluster": {"secret": "PrivateSecret-do-not-log", "controlPlane": {"endpoint": "https://10.1.0.199:6443"}}},
             {"apiVersion": "v1alpha1", "kind": "UserVolumeConfig", "name": "keep-this-volume"}]
+INDEPENDENT_IMAGE = f"123456789012.dkr.ecr.us-west-2.amazonaws.com/bootstrap@sha256:{DIGEST}"
+TALOS_BOOT_IMAGES = {
+    "pod sandbox": "registry.k8s.io/pause:3.10",
+    "kubelet": "ghcr.io/siderolabs/kubelet:v1.34.1",
+    "apiServer": "registry.k8s.io/kube-apiserver:v1.34.1",
+    "controllerManager": "registry.k8s.io/kube-controller-manager:v1.34.1",
+    "scheduler": "registry.k8s.io/kube-scheduler:v1.34.1",
+    "etcd": "gcr.io/etcd-development/etcd:v3.6.5",
+}
+
+
+def bootstrap_workload(namespace, selector, image=INDEPENDENT_IMAGE, init_image=None):
+    kind, name = selector.split("/")
+    kind = {"deployment": "Deployment", "daemonset": "DaemonSet", "statefulset": "StatefulSet", "job": "Job"}[kind]
+    pod = {"containers": [{"name": "main", "image": image}]}
+    if init_image:
+        pod["initContainers"] = [{"name": "init", "image": init_image}]
+    return {"apiVersion": "batch/v1" if kind == "Job" else "apps/v1", "kind": kind,
+            "metadata": {"name": name, "namespace": namespace}, "spec": {"template": {"spec": pod}}}
+
+
+def bootstrap_list(items):
+    return json.dumps({"apiVersion": "v1", "kind": "List", "items": items})
 
 
 def resource_stream(current, *, persistent=True, version=1, mismatch=False):
@@ -115,21 +138,13 @@ class RolloutTest(unittest.TestCase):
                     verify.assert_called_once_with(SHA)
 
     def test_bootstrap_image_routes_include_live_init_containers_and_rendered_hooks(self):
-        independent = f"123456789012.dkr.ecr.us-west-2.amazonaws.com/bootstrap@sha256:{DIGEST}"
-
-        def workload(name, image=independent, init_image=None):
-            pod = {"containers": [{"image": image}]}
-            if init_image:
-                pod["initContainers"] = [{"image": init_image}]
-            return {"metadata": {"name": name}, "spec": {"template": {"spec": pod}}}
-
         for scenario, expected in (
             ("independent", None),
-            ("direct", "harbor/harbor-core"),
-            ("init", "kube-system/kube-multus-ds"),
-            ("hook", "harbor/backup-job"),
+            ("direct", "harbor/deployment/harbor-core"),
+            ("init", "kube-system/daemonset/kube-multus-ds"),
+            ("hook", "harbor/job/harbor-postgres-backup-initial"),
             ("talos", "Talos pod sandbox"),
-            ("wildcard", "traefik/traefik"),
+            ("wildcard", "traefik/deployment/traefik"),
             ("missing", "Incomplete Harbor bootstrap workload inventory in argocd"),
         ):
             with self.subTest(scenario=scenario):
@@ -139,6 +154,8 @@ class RolloutTest(unittest.TestCase):
                     mirrors[registry] = {"endpoints": [f"https://{rollout.REGISTRY_HOST}/v2"]}
 
                 def run(*command):
+                    if command == ("talosctl", "images", "default"):
+                        return "\n".join(TALOS_BOOT_IMAGES.values())
                     self.assertEqual(command[:3], ("kubectl", "get", "--namespace"))
                     self.assertEqual(command[-2:], ("-o", "json"))
                     namespace, names = command[3], command[4:-2]
@@ -148,15 +165,16 @@ class RolloutTest(unittest.TestCase):
                         if scenario == "missing" and namespace == "argocd":
                             continue
                         image = (f"{rollout.REGISTRY_HOST}/homelab/core"
-                                 if name == "deployment/harbor-core" and scenario == "direct" else independent)
+                                 if name == "deployment/harbor-core" and scenario == "direct" else INDEPENDENT_IMAGE)
                         init = ("ghcr.io/k8snetworkplumbingwg/multus-cni:tag"
                                 if name == "daemonset/kube-multus-ds" and scenario == "init" else None)
-                        items.append(workload(name.split("/")[1], image, init))
-                    return json.dumps(items[0] if len(items) == 1 else {"items": items})
+                        items.append(bootstrap_workload(namespace, name, image, init))
+                    return json.dumps(items[0]) if len(items) == 1 else bootstrap_list(items)
 
                 def documents(path):
-                    image = "library/postgres:18" if scenario == "hook" and path.name == "backup-job.yaml" else independent
-                    return [workload(path.stem, image)]
+                    image = ("library/postgres:18" if scenario == "hook" and path.name == "backup-job.yaml"
+                             else INDEPENDENT_IMAGE)
+                    return [bootstrap_workload("harbor", rollout.BOOTSTRAP_HOOKS[path.name], image)]
 
                 with patch.object(rollout, "run", run), patch.object(rollout, "documents", documents):
                     if expected:
@@ -164,6 +182,102 @@ class RolloutTest(unittest.TestCase):
                             rollout.require_independent_bootstrap(mirrors, ORIGINAL[0])
                     else:
                         rollout.require_independent_bootstrap(mirrors, ORIGINAL[0])
+
+    def test_bootstrap_inventory_rejects_missing_wrong_or_duplicate_workload_identities(self):
+        selectors = ("daemonset/flannel", "deployment/coredns")
+        for scenario in ("missing", "wrong name", "wrong kind", "wrong namespace", "wrong group", "duplicate"):
+            with self.subTest(scenario=scenario):
+                flannel, coredns = [bootstrap_workload("kube-system", name) for name in selectors]
+                invalid = [flannel, coredns]
+                if scenario == "missing":
+                    invalid.pop()
+                elif scenario == "wrong name":
+                    coredns["metadata"]["name"] = "other"
+                elif scenario == "wrong kind":
+                    coredns["kind"] = "DaemonSet"
+                elif scenario == "wrong namespace":
+                    coredns["metadata"]["namespace"] = "default"
+                elif scenario == "wrong group":
+                    coredns["apiVersion"] = "v1"
+                else:
+                    invalid[1] = flannel
+                with self.assertRaisesRegex(RuntimeError, "Incomplete Harbor bootstrap workload inventory in kube-system"):
+                    list(rollout.bootstrap_pod_images(invalid, "kube-system", selectors))
+
+    def test_bootstrap_inventory_rejects_invalid_pods_and_preserves_hook_init_slots(self):
+        for pod in ({}, {"containers": []}, {"containers": None}, {"containers": ["not a container"]},
+                    {"containers": [{"name": "main"}]}, {"containers": [{"name": "main", "image": 1}]},
+                    {"containers": [{"name": "main", "image": "https://registry/image"}]},
+                    {"containers": [{"name": "main", "image": INDEPENDENT_IMAGE}], "initContainers": None},
+                    {"containers": [{"name": "main", "image": INDEPENDENT_IMAGE}],
+                     "initContainers": [{"name": "main", "image": INDEPENDENT_IMAGE}]}):
+            with self.subTest(pod=pod):
+                workload = bootstrap_workload("harbor", "job/harbor-bootstrap")
+                workload["spec"]["template"]["spec"] = pod
+                with self.assertRaisesRegex(RuntimeError, "Invalid .*containers|Invalid .*initContainers"):
+                    list(rollout.bootstrap_pod_images([workload], "harbor", ("job/harbor-bootstrap",)))
+        hook = bootstrap_workload("harbor", "job/harbor-bootstrap", init_image=INDEPENDENT_IMAGE)
+        self.assertEqual(list(rollout.bootstrap_pod_images([hook], "harbor", ("job/harbor-bootstrap",))), [
+            ("harbor/job/harbor-bootstrap", "containers/main", INDEPENDENT_IMAGE),
+            ("harbor/job/harbor-bootstrap", "initContainers/init", INDEPENDENT_IMAGE),
+        ])
+        with self.assertRaisesRegex(RuntimeError, "Incomplete Harbor bootstrap workload inventory in harbor"):
+            list(rollout.bootstrap_pod_images([hook, hook], "harbor", ("job/harbor-bootstrap",)))
+
+    def test_bootstrap_inventory_rejects_missing_or_ambiguous_talos_defaults(self):
+        for defaults in ("", (TALOS_BOOT_IMAGES["pod sandbox"] + "\n") * 2):
+            with self.subTest(defaults=defaults), patch.object(rollout, "run", return_value=defaults) as run:
+                with self.assertRaisesRegex(RuntimeError, "Expected one Talos default image for pod sandbox"):
+                    rollout.bootstrap_images(ORIGINAL[0])
+                run.assert_called_once_with("talosctl", "images", "default")
+
+    def test_bootstrap_inventory_entry_point_is_role_aware_and_uses_committed_hooks(self):
+        configured_kubelet = "ghcr.io/siderolabs/kubelet:v1.34.11"
+        configured_api = "registry.k8s.io/kube-apiserver:v1.34.11"
+        path = Path("/unused/bootstrap-test-machine.yaml")
+        read_documents = rollout.documents
+
+        def run(*command):
+            if command == ("talosctl", "version", "--client", "--short"):
+                return "Talos v1.11.3\n"
+            if command == ("talosctl", "validate", "--config", str(path), "--mode", "metal", "--strict"):
+                return ""
+            if command == ("talosctl", "images", "default"):
+                return "\n".join(TALOS_BOOT_IMAGES.values())
+            if command[0] == "yq":
+                return subprocess.check_output(command, text=True)
+            self.assertEqual(command[:3], ("kubectl", "get", "--namespace"))
+            namespace = command[3]
+            self.assertEqual(command[4:-2], rollout.BOOTSTRAP_WORKLOADS[namespace])
+            return bootstrap_list([bootstrap_workload(namespace, name) for name in command[4:-2]])
+
+        sentinel = ORIGINAL[0]["cluster"]["secret"]
+        for role in ("worker", "controlplane"):
+            with self.subTest(role=role):
+                config = {"version": "v1alpha1", "machine": {"type": role, "kubelet": {"image": configured_kubelet}},
+                          "cluster": {"secret": sentinel}}
+                if role == "controlplane":
+                    config["cluster"]["apiServer"] = {"image": configured_api}
+
+                def documents(filename):
+                    return [config] if filename == path else read_documents(filename)
+
+                with patch.object(rollout, "run", run), patch.object(rollout, "documents", documents), \
+                        patch.object(sys, "argv", ["talos-harbor-mirrors.py", "--bootstrap-inventory", str(path)]), \
+                        contextlib.redirect_stdout(io.StringIO()) as output:
+                    rollout.main()
+                self.assertNotIn(sentinel, output.getvalue())
+                report = json.loads(output.getvalue())
+                self.assertEqual(report["machine_type"], role)
+                images = {row["owner"]: row["reference"] for row in report["images"]}
+                expected = {"Talos kubelet": configured_kubelet, "Talos pod sandbox": TALOS_BOOT_IMAGES["pod sandbox"]}
+                if role == "controlplane":
+                    expected.update({f"Talos {name}": TALOS_BOOT_IMAGES[name]
+                                     for name in ("controllerManager", "scheduler", "etcd")})
+                    expected["Talos apiServer"] = configured_api
+                self.assertEqual({owner: image for owner, image in images.items() if owner.startswith("Talos ")}, expected)
+                self.assertTrue(images["harbor/job/harbor-bootstrap"].startswith(f"{rollout.REGISTRY_HOST}/"))
+                self.assertTrue(images["harbor/job/harbor-postgres-backup-initial"].startswith(f"{rollout.REGISTRY_HOST}/"))
 
     def test_codeberg_mirror_has_matching_upstream_recovery(self):
         def mirrors(name):

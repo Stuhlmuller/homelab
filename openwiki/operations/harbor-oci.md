@@ -1839,6 +1839,12 @@ before restarting Redis.
 
 ## Core recovery placement
 
+Use the [read-only bootstrap image inventory](../../docs/harbor-image-mirroring.md#independent-talos-boot-qualification)
+with each node's active Talos config to prepare recovery media. It shares exact
+Kubernetes workload and Harbor hook identity checks with the strict mirror
+guard and records each regular and init container reference. Verify tag
+digests, the installer and recovery-only aliases before building the cache.
+
 [Multus](../../clusters/homelab/platform/multus/multus.yaml) uses the same
 GHCR digest with `IfNotPresent` in both containers. A retained CRI cache
 covers warm reboots. Independent cold boot needs both image slots before

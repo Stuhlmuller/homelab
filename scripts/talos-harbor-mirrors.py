@@ -27,9 +27,15 @@ REGISTRY_HOST = "harbor.stinkyboi.com"
 REGISTRY_USERNAME = "robot$mirror+pull"
 MIRROR_CATALOG = Path("scripts/config/harbor-images.json")
 SHA256 = re.compile(r"sha256:[0-9a-f]{64}")
+REPOSITORY_COMPONENT = r"[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*"
+IMAGE_TAG = r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}"
 CATALOG_SOURCE = re.compile(
-    r"(?P<repository>[a-z0-9.-]+(?:/[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*)+)"
-    r"(?::(?P<tag>[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}))?@(?P<digest>sha256:[0-9a-f]{64})"
+    rf"(?P<repository>[a-z0-9.-]+(?:/{REPOSITORY_COMPONENT})+)"
+    rf"(?::(?P<tag>{IMAGE_TAG}))?@(?P<digest>{SHA256.pattern})"
+)
+BOOTSTRAP_IMAGE = re.compile(
+    rf"(?:[a-z0-9][a-z0-9.-]*:[0-9]+/)?{REPOSITORY_COMPONENT}(?:/{REPOSITORY_COMPONENT})*"
+    rf"(?::{IMAGE_TAG})?(?:@{SHA256.pattern})?"
 )
 INDEX_TYPES = (
     "application/vnd.oci.image.index.v1+json",
@@ -52,6 +58,22 @@ BOOTSTRAP_WORKLOADS = {
     "traefik": ("deployment/traefik",),
     "harbor": ("deployment/harbor-core", "deployment/harbor-nginx", "deployment/harbor-jobservice",
                "deployment/harbor-registry", "statefulset/harbor-postgres", "statefulset/harbor-redis"),
+}
+BOOTSTRAP_HOOKS = {
+    "bootstrap-job.yaml": "job/harbor-bootstrap",
+    "backup-job.yaml": "job/harbor-postgres-backup-initial",
+}
+BOOTSTRAP_KINDS = {
+    "DaemonSet": "apps/v1",
+    "Deployment": "apps/v1",
+    "StatefulSet": "apps/v1",
+    "Job": "batch/v1",
+}
+TALOS_CONTROL_PLANE_IMAGES = {
+    "apiServer": "registry.k8s.io/kube-apiserver",
+    "controllerManager": "registry.k8s.io/kube-controller-manager",
+    "scheduler": "registry.k8s.io/kube-scheduler",
+    "etcd": "gcr.io/etcd-development/etcd",
 }
 _UNCHANGED = object()
 
@@ -487,33 +509,89 @@ def image_routes_to_harbor(image, mirrors):
     return registry.split(":", 1)[0].rstrip(".") in harbor_hosts or bool(endpoints & harbor_hosts)
 
 
-def require_independent_bootstrap(mirrors, config):
-    """Refuse registry routes that make the Harbor startup path depend on Harbor."""
-    images = {
-        ("Talos pod sandbox", "registry.k8s.io/pause:3.10"),
-        ("Talos kubelet", config["machine"].get("kubelet", {}).get("image") or "ghcr.io/siderolabs/kubelet"),
-    }
-    for component in ("apiServer", "controllerManager", "scheduler", "etcd"):
-        image = config.get("cluster", {}).get(component, {}).get("image")
-        if image:
-            images.add((f"Talos {component}", image))
+def bootstrap_pod_images(resources, namespace, selectors):
+    """Verify the exact workload set and retain every requested image slot."""
+    remaining = set(selectors)
+    incomplete = f"Incomplete Harbor bootstrap workload inventory in {namespace}"
+    if not isinstance(resources, list):
+        raise RuntimeError(incomplete)
+    for resource in resources:
+        if not isinstance(resource, dict) or not isinstance(resource.get("metadata"), dict):
+            raise RuntimeError(incomplete)
+        kind = resource.get("kind")
+        metadata = resource["metadata"]
+        if (not isinstance(kind, str) or kind not in BOOTSTRAP_KINDS
+                or resource.get("apiVersion") != BOOTSTRAP_KINDS[kind]
+                or metadata.get("namespace") != namespace
+                or not isinstance(metadata.get("name"), str)):
+            raise RuntimeError(incomplete)
+        selector = f"{kind.lower()}/{metadata['name']}"
+        if selector not in remaining:
+            raise RuntimeError(incomplete)
+        remaining.remove(selector)
+        owner = f"{namespace}/{selector}"
+        pod = resource["spec"]["template"]["spec"]
+        if not isinstance(pod, dict):
+            raise RuntimeError(f"Invalid pod template for {owner}")
+        names = set()
+        for field in ("containers", "initContainers"):
+            containers = pod.get(field, [])
+            if not isinstance(containers, list) or (field == "containers" and not containers):
+                raise RuntimeError(f"Invalid {field} for {owner}")
+            for container in containers:
+                if not isinstance(container, dict):
+                    raise RuntimeError(f"Invalid {field} entry for {owner}")
+                name, image = container.get("name"), container.get("image")
+                if (not isinstance(name, str) or not re.fullmatch(r"[a-z0-9](?:[-a-z0-9]{0,61}[a-z0-9])?", name)
+                        or name in names or not isinstance(image, str) or not BOOTSTRAP_IMAGE.fullmatch(image)):
+                    raise RuntimeError(f"Invalid or duplicate {field} entry for {owner}")
+                names.add(name)
+                yield owner, f"{field}/{name}", image
+    if remaining:
+        raise RuntimeError(incomplete)
+
+
+def bootstrap_images(config):
+    """Collect the Talos roots, live workload templates and committed Harbor hooks."""
+    machine = config["machine"]
+    role = machine["type"]
+    if role not in ("worker", "controlplane"):
+        raise RuntimeError("Invalid Talos node role for Harbor bootstrap inventory")
+    defaults = run("talosctl", "images", "default").splitlines()
+
+    def talos_image(component, repository, configured=""):
+        if configured == "":
+            matches = [image for image in defaults if image.rpartition(":")[0] == repository]
+            if len(matches) != 1:
+                raise RuntimeError(f"Expected one Talos default image for {component}")
+            configured = matches[0]
+        if not isinstance(configured, str) or not BOOTSTRAP_IMAGE.fullmatch(configured):
+            raise RuntimeError(f"Invalid Talos image for {component}")
+        return f"Talos {component}", "image", configured
+
+    images = [
+        talos_image("pod sandbox", "registry.k8s.io/pause"),
+        talos_image("kubelet", "ghcr.io/siderolabs/kubelet", machine.get("kubelet", {}).get("image", "")),
+    ]
+    for component, repository in TALOS_CONTROL_PLANE_IMAGES.items():
+        image = config.get("cluster", {}).get(component, {}).get("image", "")
+        # Keep checking explicit references on workers without inventing control-plane defaults for them.
+        if role == "controlplane" or image != "":
+            images.append(talos_image(component, repository, image))
     for namespace, names in BOOTSTRAP_WORKLOADS.items():
         result = json.loads(run("kubectl", "get", "--namespace", namespace, *names, "-o", "json"))
-        workloads = result.get("items", [result])
-        if len(workloads) != len(names):
+        if not isinstance(result, dict):
             raise RuntimeError(f"Incomplete Harbor bootstrap workload inventory in {namespace}")
-        for workload in workloads:
-            owner = f"{namespace}/{workload['metadata']['name']}"
-            pod = workload["spec"]["template"]["spec"]
-            for container in pod["containers"] + pod.get("initContainers", []):
-                images.add((owner, container["image"]))
-    for filename in ("bootstrap-job.yaml", "backup-job.yaml"):
-        for job in documents(ROOT / "clusters/homelab/apps/harbor" / filename):
-            pod = job["spec"]["template"]["spec"]
-            for container in pod["containers"] + pod.get("initContainers", []):
-                images.add((f"harbor/{job['metadata']['name']}", container["image"]))
+        images.extend(bootstrap_pod_images(result.get("items", [result]), namespace, names))
+    for filename, selector in BOOTSTRAP_HOOKS.items():
+        hooks = documents(ROOT / "clusters/homelab/apps/harbor" / filename)
+        images.extend(bootstrap_pod_images(hooks, "harbor", (selector,)))
+    return sorted(images)
 
-    blocked = {owner for owner, image in images if image_routes_to_harbor(image, mirrors)}
+
+def require_independent_bootstrap(mirrors, config):
+    """Refuse registry routes that make the Harbor startup path depend on Harbor."""
+    blocked = {owner for owner, _, image in bootstrap_images(config) if image_routes_to_harbor(image, mirrors)}
     if blocked:
         raise BootstrapRouteError("Harbor bootstrap image routes depend on Harbor: " + ", ".join(sorted(blocked)))
 
@@ -747,8 +825,7 @@ def reconcile(node, execute, expected, rollback, talosconfig=None, registry_host
     talosconfig = Path(talosconfig or ROOT / ".talos/talosconfig").expanduser().resolve()
     if not talosconfig.is_file():
         raise RuntimeError("The selected Talos client configuration is unavailable")
-    if not re.search(r"^Talos v1\.11\.3$", run("talosctl", "version", "--client", "--short"), re.MULTILINE):
-        raise RuntimeError("This rollout requires talosctl 1.11.3")
+    verify_talos_client()
     if execute:
         verify_main(expected)
         if not rollback and registry_host_only:
@@ -872,6 +949,23 @@ def reconcile(node, execute, expected, rollback, talosconfig=None, registry_host
     print(f"{NODES[node]}: {'config applied; no reboot verified' if execute else 'config validated only'} Harbor {'hostname' if registry_host_only else 'mirrors'}{' rollback' if rollback else ''}")
 
 
+def verify_talos_client():
+    if not re.search(r"^Talos v1\.11\.3$", run("talosctl", "version", "--client", "--short"), re.MULTILINE):
+        raise RuntimeError("This rollout requires talosctl 1.11.3")
+
+
+def report_bootstrap_inventory(path):
+    verify_talos_client()
+    run("talosctl", "validate", "--config", str(path), "--mode", "metal", "--strict")
+    configs = [document for document in documents(path) if document.get("version") == "v1alpha1"]
+    if len(configs) != 1:
+        raise RuntimeError("Expected exactly one v1alpha1 document")
+    images = bootstrap_images(configs[0])
+    print(json.dumps({"machine_type": configs[0]["machine"]["type"],
+                      "images": [{"owner": owner, "slot": slot, "reference": image}
+                                 for owner, slot, image in images]}, indent=2))
+
+
 def main():
     global TALOSCTL
     parser = argparse.ArgumentParser(description=__doc__)
@@ -879,6 +973,8 @@ def main():
     target.add_argument("--node", choices=NODES)
     target.add_argument("--verify-catalog", action="store_true",
                         help="Read and verify every cataloged mirror image through Harbor without using Talos")
+    target.add_argument("--bootstrap-inventory", type=Path, metavar="MACHINE_CONFIG",
+                        help="Report bootstrap image slots from a local Talos config and live Kubernetes workloads")
     parser.add_argument("--talosconfig", type=Path, default=ROOT / ".talos/talosconfig",
                         help="Private Talos client config (default: repository .talos/talosconfig)")
     parser.add_argument("--talosctl", default="talosctl", help="Talos 1.11.3 executable (default: talosctl on PATH)")
@@ -909,6 +1005,13 @@ def main():
                 args.prepull_active_harbor_runtime, args.prepull_maintenance_runtime)):
             parser.error("--verify-catalog cannot be combined with node operations")
         verify_catalog(args.expected_sha, args.registry_auth_file)
+        return
+    if args.bootstrap_inventory:
+        if any((args.execute, args.audit, args.expected_sha, args.rollback, args.registry_host_only,
+                args.registry_auth_file, args.prepull_registry_runtime, args.prepull_active_harbor_runtime,
+                args.prepull_maintenance_runtime)):
+            parser.error("--bootstrap-inventory cannot be combined with mirror, catalog or pre-pull options")
+        report_bootstrap_inventory(args.bootstrap_inventory.expanduser().resolve())
         return
     if args.prepull_registry_runtime or args.prepull_active_harbor_runtime or args.prepull_maintenance_runtime:
         if args.audit or args.rollback or args.registry_host_only or args.registry_auth_file:
