@@ -158,20 +158,78 @@ traffic.
 
 ### Codex service destinations
 
-The `tag:homelab-ci-apply` devices can reach the homelab ingress, operator,
-Funnel hosts, and exit-node connector, plus the named NAS and cluster hosts in
-`scripts/config/tailscale-policy.json`. The NAS remains user-owned and untagged;
-`homelab-nas` names its Tailscale IP, while `homelab-nas-lan` names its LAN IP.
-The cluster host aliases cover the control plane and three workers. These are
-explicit destinations so Codex does not receive access to all tailnet members
-or the full `10.1.0.0/24` route. Service authentication and Kubernetes RBAC
-still apply after network access is allowed.
+The [operator policy](../scripts/config/tailscale-policy.json) grants apply
+TCP 50000 to four named Talos hosts. The operator proxy remains reachable over
+TCP 443 for plan and apply. Apply keeps ingress HTTPS and TCP/UDP DNS.
+Cordium keeps ingress HTTPS. Preserve the member grant and existing subnet,
+exit-node and service approvals.
 
-The grant permits all ports on those named homelab destinations. Review a new
-destination's owner and address before adding it, and update the two Tailscale
-signing/approval guards and the policy tests with the same change. Check the NAS
-alias when replacing the NAS. The `tag:homelab-ci-plan` and
-`tag:homelab-ci-cordium` identities keep their existing narrow grants.
+The [inactive policy fragments](../scripts/config/tailscale-policy-staged.json)
+preserve the broader named-host proposal from #1878 and the hosted Renovate
+relay from #2127, including their separate tests. Neither was present in the
+operator's live policy at review. Terragrunt reads only the operator policy.
+Do not concatenate the fragments into it. Enabling either requires a separate
+review of destinations, tests and effective access. The ingress canary signer
+and host approval checks must continue to reject the production policy.
+
+### Prepared CI API Service policy
+
+The [source policy](../scripts/config/tailscale-policy.json) prepares
+`svc:homelab-ci-api` for a separate authenticated Kubernetes API ProxyGroup.
+The only new grant gives the plan/apply tags `tcp:443` to that Service. The
+operator owns `tag:homelab-ci-api`. Only devices with that tag automatically
+receive host approval for `svc:homelab-ci-api`. This approves no other Service,
+subnet route or exit node. No CI grant targets the raw proxy-device tag.
+The existing member wildcard also reaches the Service. Enforce authenticated
+proxy mode and retain Kubernetes RBAC. No member gains a new Kubernetes role.
+The policy removes `tag:ci`, `tag:k8s` and `tag:k8s-operator` as sources of the
+all-destination grant. Native policy evaluation showed that those machines
+would otherwise inherit access to both the Service and raw proxy devices.
+Routing approvals do not require general access initiated by the router.
+
+Before enforcement, inventory current owners of all three tags and verify
+that no required connections originate from them on the tailnet. Add exact
+destinations through review if any do. Confirm direct authenticated LAN
+access, the old API endpoint, subnet route, DNS, private HTTPS and the
+operator reconciliation baseline. Repeat those checks after applying and
+before enrolling a proxy. Keep an independently verified copy of the prior
+policy private for rollback. If critical service checks regress, restore that
+exact policy through the operator unit and verify recovery. Reverting to the
+previous Git file alone could activate unrelated grants.
+
+[Pinned operator v1.102.3](https://github.com/tailscale/tailscale/blob/53a0d659afa51835dd7a9283873cca44261454f8/cmd/k8s-operator/api-server-proxy-pg.go)
+uses `spec.kubeAPIServer.hostname: homelab-ci-api` to select that Service name.
+Set `spec.tags: [tag:homelab-ci-api]` explicitly before device enrollment.
+These tags replace the general `tag:k8s` default on both devices and Service.
+Enrolled device tags cannot be changed through the ProxyGroup. Exact
+[Service-host approval and Service grants](https://tailscale.com/docs/features/tailscale-services#configure-service-access)
+are native policy features. Granting the tag would also expose raw
+devices carrying that tag.
+
+Before creating the ProxyGroup, deliver this policy through the existing
+operator unit. Inspect the full plan for drift. Require a reviewed, encrypted
+execution plan containing only the ACL resource and the verified policy diff.
+Never include unrelated DNS, identity, key or settings changes.
+The operator creates and owns the Service. Native policy tests cover TCP 443, denied UDP
+443/other ports, raw proxy-device access, unrelated CI identities and the new
+proxy identity's lack of LAN/DNS/ingress authority. Run the offline tests from the repository root.
+
+```sh
+nix develop --command python3 -I scripts/ci/tailscale-access-check-test.py
+```
+
+Offline assertions do not validate the live policy evaluator or prove Service
+availability. Protected policy validation must accept the staged rules before
+activation. Keep the old authenticated endpoint serving throughout Service
+enrollment, signing and authenticated plan/apply plus plan write-denial tests.
+Endpoint cutover and operator relocation require separate delivery and
+continuity evidence. To abandon preparation, revert the new tag, exact
+auto-approver, grant and associated policy tests through the same protected
+path. After activation, first restore/verify the old endpoint and remove all
+new-Service consumers before reverting. Retain enrolled devices and state
+until their rollback requirements are resolved.
+
+### Subnet router
 
 The `tailscale` Argo CD Application owns the operator and
 `homelab-exit-node` Connector. It advertises `10.1.0.0/24` and exit-node routing

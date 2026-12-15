@@ -238,6 +238,21 @@ Apply retains cluster administration for bootstrap and RBAC ownership;
 Cordium has no Kubernetes binding. Verify authenticated plan/apply and denial
 checks over the declared operator proxy.
 
+The [prepared API Service policy](../../docs/networking-tailnet-ingress.md#prepared-ci-api-service-policy)
+adds plan/apply TCP 443 to `svc:homelab-ci-api`. The operator owns the
+dedicated `tag:homelab-ci-api`, which auto-approves hosts for that exact Service
+only. Explicit ProxyGroup tags must replace the general `tag:k8s` default.
+There is no raw-device CI grant, route/exit-node approval or new proxy outbound
+authority. Remove the three machine sources from the wildcard before
+enrollment. The existing member wildcard still requires authenticated proxy
+mode and Kubernetes authorization. The broader apply grants and hosted
+Renovate policy stay [inactive](../../scripts/config/tailscale-policy-staged.json).
+The policy creates no Service and changes no current endpoint or
+Kubernetes authorization. Protected policy acceptance precedes separately
+reviewed enrollment, signing, authentication/denial checks and endpoint cutover.
+Keep the old proxy online for rollback. Offline tests prove source boundaries,
+not live policy acceptance or availability.
+
 The tailnet resolver uses the declared `traefik-private` hostname annotation.
 Routine verification follows the [current ingress runbook](../../docs/networking-tailnet-ingress.md#direct-resolver-verification).
 The earlier public DNS retirement used the scoped cert-manager Cloudflare

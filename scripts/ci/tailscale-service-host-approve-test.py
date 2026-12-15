@@ -99,6 +99,11 @@ def node_fixtures():
 
 
 class PolicyBoundary(TestCase):
+    def test_operator_api_policy_cannot_authorize_the_ingress_canary(self):
+        current = json.loads((ROOT / "scripts/config/tailscale-policy.json").read_text())
+        with self.assertRaises(APPROVAL.GUARDS.Failure):
+            APPROVAL.policy_contract(current, current)
+
     def test_scoped_test_client_only(self):
         wanted = policy()
         APPROVAL.policy_contract(wanted, copy.deepcopy(wanted))

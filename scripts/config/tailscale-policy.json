@@ -28,11 +28,8 @@
     "tag:codex-cloud-signer": [
       "autogroup:admin"
     ],
-    "tag:homelab-ci-renovate": [
-      "autogroup:admin"
-    ],
-    "tag:homelab-harbor-registry": [
-      "autogroup:admin"
+    "tag:homelab-ci-api": [
+      "tag:k8s-operator"
     ]
   },
   "acls": [],
@@ -65,6 +62,9 @@
     "services": {
       "tag:ci": [
         "tag:ci"
+      ],
+      "svc:homelab-ci-api": [
+        "tag:homelab-ci-api"
       ]
     }
   },
@@ -89,10 +89,7 @@
   "grants": [
     {
       "src": [
-        "autogroup:member",
-        "tag:k8s",
-        "tag:k8s-operator",
-        "tag:ci"
+        "autogroup:member"
       ],
       "dst": [
         "*"
@@ -177,37 +174,22 @@
         "tag:homelab-ci-apply"
       ],
       "dst": [
-        "tag:k8s",
-        "tag:homelab-funnel",
-        "homelab-nas",
-        "homelab-nas-lan",
         "homelab-control-plane",
         "homelab-worker-0",
         "homelab-worker-1",
         "homelab-worker-2"
       ],
       "ip": [
-        "*"
+        "tcp:50000"
       ]
     },
     {
       "src": [
+        "tag:homelab-ci-plan",
         "tag:homelab-ci-apply"
       ],
       "dst": [
-        "tag:homelab-ingress",
-        "tag:k8s-operator"
-      ],
-      "ip": [
-        "*"
-      ]
-    },
-    {
-      "src": [
-        "tag:homelab-ci-renovate"
-      ],
-      "dst": [
-        "tag:homelab-harbor-registry"
+        "svc:homelab-ci-api"
       ],
       "ip": [
         "tcp:443"
@@ -215,21 +197,6 @@
     }
   ],
   "tests": [
-    {
-      "src": "tag:homelab-ci-renovate",
-      "accept": [
-        "tag:homelab-harbor-registry:443"
-      ],
-      "deny": [
-        "tag:homelab-harbor-registry:53",
-        "tag:homelab-harbor-registry:80",
-        "tag:homelab-ingress:443",
-        "tag:homelab-ingress:53",
-        "tag:k8s-operator:443",
-        "homelab-control-plane:6443",
-        "homelab-nas-lan:2049"
-      ]
-    },
     {
       "src": "tag:homelab-ci-plan",
       "accept": [
@@ -247,18 +214,17 @@
         "tag:k8s-operator:443",
         "tag:homelab-ingress:443",
         "tag:homelab-ingress:53",
-        "homelab-nas:443",
-        "homelab-nas-lan:2049",
-        "homelab-control-plane:6443",
+        "homelab-control-plane:50000",
         "homelab-worker-0:50000",
         "homelab-worker-1:50000",
-        "homelab-worker-2:50000",
-        "tag:k8s:443",
-        "tag:homelab-funnel:443",
-        "tag:homelab-ingress:80"
+        "homelab-worker-2:50000"
       ],
       "deny": [
-        "100.64.0.1:443"
+        "tag:homelab-ci-cordium:443",
+        "tag:codex-cloud:443",
+        "10.1.0.2:2049",
+        "homelab-control-plane:6443",
+        "tag:homelab-ingress:80"
       ]
     },
     {
@@ -269,7 +235,9 @@
       "deny": [
         "tag:k8s-operator:443",
         "10.1.0.199:6443",
-        "tag:homelab-ingress:53"
+        "tag:homelab-ingress:53",
+        "svc:homelab-ci-api:443",
+        "tag:homelab-ci-api:443"
       ]
     },
     {
@@ -280,13 +248,88 @@
       ],
       "deny": [
         "10.1.0.199:6443",
-        "tag:homelab-ingress:80"
+        "tag:homelab-ingress:80",
+        "svc:homelab-ci-api:443",
+        "tag:homelab-ci-api:443"
+      ]
+    },
+    {
+      "src": "tag:homelab-ci-plan",
+      "proto": "tcp",
+      "accept": [
+        "svc:homelab-ci-api:443"
+      ],
+      "deny": [
+        "svc:homelab-ci-api:53",
+        "svc:homelab-ci-api:80",
+        "tag:homelab-ci-api:443"
+      ]
+    },
+    {
+      "src": "tag:homelab-ci-plan",
+      "proto": "udp",
+      "deny": [
+        "svc:homelab-ci-api:443"
+      ]
+    },
+    {
+      "src": "tag:homelab-ci-apply",
+      "proto": "tcp",
+      "accept": [
+        "svc:homelab-ci-api:443"
+      ],
+      "deny": [
+        "svc:homelab-ci-api:53",
+        "svc:homelab-ci-api:80",
+        "tag:homelab-ci-api:443"
+      ]
+    },
+    {
+      "src": "tag:homelab-ci-apply",
+      "proto": "udp",
+      "deny": [
+        "svc:homelab-ci-api:443"
+      ]
+    },
+    {
+      "src": "tag:homelab-ci-api",
+      "deny": [
+        "tag:k8s-operator:443",
+        "tag:homelab-ingress:443",
+        "tag:homelab-ingress:53",
+        "homelab-control-plane:6443",
+        "10.1.0.2:2049"
+      ]
+    },
+    {
+      "src": "tag:k8s",
+      "deny": [
+        "svc:homelab-ci-api:443",
+        "tag:homelab-ci-api:443",
+        "homelab-control-plane:6443",
+        "10.1.0.2:2049"
+      ]
+    },
+    {
+      "src": "tag:k8s-operator",
+      "deny": [
+        "svc:homelab-ci-api:443",
+        "tag:homelab-ci-api:443",
+        "homelab-control-plane:6443",
+        "10.1.0.2:2049"
+      ]
+    },
+    {
+      "src": "tag:ci",
+      "deny": [
+        "svc:homelab-ci-api:443",
+        "tag:homelab-ci-api:443",
+        "homelab-control-plane:6443",
+        "10.1.0.2:2049"
       ]
     }
   ],
   "hosts": {
-    "homelab-nas": "100.111.238.93",
-    "homelab-nas-lan": "10.1.0.2",
     "homelab-control-plane": "10.1.0.199",
     "homelab-worker-0": "10.1.0.200",
     "homelab-worker-1": "10.1.0.201",
