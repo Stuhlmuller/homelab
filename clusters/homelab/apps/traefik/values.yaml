@@ -10,6 +10,8 @@ controllers:
     serviceAccount:
       identifier: traefik
     pod:
+      # Keep the original 30s shutdown budget after the 10s endpoint drain.
+      terminationGracePeriodSeconds: 40
       affinity:
         podAntiAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
@@ -36,6 +38,10 @@ controllers:
           type: RuntimeDefault
     containers:
       app:
+        lifecycle:
+          preStop:
+            sleep:
+              seconds: 10
         image:
           # Traefik serves the node route to Harbor; pre-pull its Harbor image before self-cutover.
           repository: harbor.stinkyboi.com/mirror/docker.io/library/traefik
