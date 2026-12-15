@@ -222,19 +222,19 @@ constructs the direct Harbor mirror image without another image pin. Missing
 or invalid digests stop rendering. Only this class selects the larger
 `batch-memory=6gi-plus` pool, without pinning a hostname.
 
-Deliver the class and its Application source first, without the Ingress label.
-Then verify `kubectl get proxyclass codex-signer -o yaml` reports
-`status.conditions` Ready for the current generation and the expected image
-and selector. In a separate later PR, add
-`tailscale.com/proxy-class: codex-signer` only to this Ingress's labels.
-Before that follow-up, recheck the signer Application and backend Service are
-absent (as observed December 14); stop if signer authentication has become
-active. Confirm headroom and a verified pull of the class's exact Harbor image
-on each eligible node. The class alone has no consumer and does not restart a
-proxy or enable the signer. The Traefik renderer tests reject invalid shared
-digests, and the existing Conftest gate renders this chart with shared values.
+Only the [signer Ingress](../../clusters/homelab/apps/traefik/funnel.yaml)
+selects `tailscale.com/proxy-class: codex-signer`. Keep the class and its
+Application source in place before applying the label. Check
+`kubectl get proxyclass codex-signer -o yaml` for `ProxyClassReady=True`
+at the current generation and verify its image and selector. The Traefik
+tests reject invalid shared digests and check that other callbacks remain on
+the shared defaults. Conftest renders the class with those shared values.
 
-The label follow-up restarts this single proxy and briefly interrupts its
+Before moving the proxy, confirm the signer Application and backend Service
+are absent. If signer authentication becomes active, preserve the working
+callback until a separate handoff is verified. Check headroom and a full
+pull of the exact Harbor image on each eligible node. Applying the label
+restarts the single signer proxy and briefly interrupts its
 dormant callback transport. Keep the Ingress, generated StatefulSet and state
 Secret intact. Verify its replacement is Ready on a larger node, uses the
 class's exact Harbor image, and retains the Ingress hostname and tailnet
