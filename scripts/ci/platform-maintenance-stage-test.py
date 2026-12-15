@@ -1166,6 +1166,90 @@ class FirstWorkerReadinessTests(unittest.TestCase):
         self.assertEqual(verify(pods, [service], [group, v6]), [])
         self.assertRegex("\n".join(verify(pods, [service], [group])), "IPv6 has no current Ready endpoint")
 
+    def test_downtime_check_rejects_terminating_job_pods_and_unretained_or_unbound_claims(self):
+        pod = self.pod("target", "zimaboard-0")
+        pod["spec"]["volumes"] = [{"name": "data", "persistentVolumeClaim": {"claimName": "data"}}]
+        pvc = {"metadata": {"namespace": "app", "name": "data", "uid": "claim-uid"},
+               "status": {"phase": "Bound"}, "spec": {"volumeName": "volume"}}
+        pv = {"metadata": {"name": "volume"}, "status": {"phase": "Bound"},
+              "spec": {"persistentVolumeReclaimPolicy": "Retain",
+                       "claimRef": {"namespace": "app", "name": "data", "uid": "claim-uid"}}}
+        verify = self.api["downtime_findings"]
+        findings, claims = verify([pod], [pvc], [pv])
+        self.assertEqual(findings, [])
+        self.assertEqual(claims, {("app", "data")})
+
+        terminating = json.loads(json.dumps(pod))
+        terminating["metadata"]["deletionTimestamp"] = "now"
+        job = json.loads(json.dumps(pod))
+        job["metadata"]["ownerReferences"] = [{"kind": "Job", "uid": "job", "controller": True}]
+        findings, _ = verify([terminating, job], [pvc], [pv])
+        self.assertRegex("\n".join(findings), "already terminating")
+        self.assertRegex("\n".join(findings), "Active batch Job Pod")
+
+        cases = (
+            ([], [pv], "missing PVC"),
+            ([dict(pvc, status={"phase": "Pending"})], [pv], "not Bound"),
+            ([pvc], [], "no matching PersistentVolume"),
+            ([pvc], [dict(pv, spec={**pv["spec"], "persistentVolumeReclaimPolicy": "Delete"})],
+             "reclaim policy is not Retain"),
+            ([dict(pvc, metadata={**pvc["metadata"], "deletionTimestamp": "now"})], [pv],
+             "PVC app/data is already terminating"),
+            ([dict(pvc, metadata={key: value for key, value in pvc["metadata"].items() if key != "uid"})], [pv],
+             "matching Bound PersistentVolume claim reference"),
+            ([pvc], [dict(pv, metadata={**pv["metadata"], "deletionTimestamp": "now"})],
+             "matching Bound PersistentVolume claim reference"),
+            ([pvc], [dict(pv, spec={**pv["spec"], "claimRef": {"namespace": "app", "name": "other", "uid": "claim-uid"}})],
+             "matching Bound PersistentVolume claim reference"),
+        )
+        for bad_pvcs, bad_pvs, expected in cases:
+            with self.subTest(expected=expected):
+                findings, _ = verify([pod], bad_pvcs, bad_pvs)
+                self.assertRegex("\n".join(findings), expected)
+
+    def test_downtime_impact_lists_related_services_without_empty_selector_matches(self):
+        target = self.pod("target", "zimaboard-0")
+        target["metadata"]["uid"] = "target-uid"
+        target["metadata"]["labels"] = {"app": "sample"}
+        selected = {"metadata": {"namespace": "app", "name": "selected"},
+                    "spec": {"selector": {"app": "sample"}}}
+        empty = {"metadata": {"namespace": "app", "name": "empty"}, "spec": {}}
+        slice_for_target = {"metadata": {"namespace": "app", "labels": {"kubernetes.io/service-name": "endpoint-only"}},
+                            "endpoints": [{"targetRef": {"kind": "Pod", "uid": "target-uid"}}]}
+        affected_pods, affected_services = self.api["target_impact"](
+            [target], [selected, empty], [slice_for_target])
+        self.assertEqual(affected_pods, ["app/target"])
+        self.assertEqual(affected_services, ["app/endpoint-only", "app/selected"])
+
+    def test_downtime_check_skips_survivor_gate_and_never_drains(self):
+        check = self.api["check_first_worker"]
+        read = mock.Mock(return_value=[])
+        kube, main, hold = mock.Mock(), mock.Mock(), mock.Mock()
+        helpers = {"run": mock.Mock(return_value=SHA), "check_main": main,
+                   "require_manual_overlay": mock.Mock(), "require_nodes_and_daemonsets": mock.Mock(),
+                   "complete": read, "get": mock.Mock(), "survival_findings": mock.Mock(
+                       side_effect=AssertionError("survivor gate must not run")), "kube": kube}
+        loaded = {"reviewed_sources": mock.Mock(return_value=[]), "verify_agentbox_hold": hold}
+        with (mock.patch.dict(check.__globals__, helpers), mock.patch("runpy.run_path", return_value=loaded),
+              mock.patch("builtins.print") as output):
+            check(SHA, allow_downtime=True)
+        self.assertEqual(main.call_args_list, [mock.call(SHA), mock.call(SHA)])
+        hold.assert_called_once()
+        kube.assert_not_called()
+        output.assert_any_call(mock.ANY)
+        self.assertTrue(any("Downtime impact" in str(call.args[0]) for call in output.call_args_list))
+        self.assertTrue(any("no drain or evictions requested" in str(call.args[0]) for call in output.call_args_list))
+        self.assertIn(mock.call("persistentvolumeclaims", "-A"), read.call_args_list)
+        self.assertIn(mock.call("persistentvolumes"), read.call_args_list)
+
+    def test_downtime_claim_consumer_inventory_includes_off_worker_mounts(self):
+        target = self.pod("target", "zimaboard-0")
+        target["spec"]["volumes"] = [{"persistentVolumeClaim": {"claimName": "data"}}]
+        other = self.pod("other", "zimaboard-1")
+        other["spec"]["volumes"] = [{"persistentVolumeClaim": {"claimName": "data"}}]
+        consumers = self.api["claim_consumers"]([target, other], {("app", "data")})
+        self.assertEqual(consumers[("app", "data")], {"app/target@zimaboard-0", "app/other@zimaboard-1"})
+
     def overlay(self):
         sources = [{"repoURL": "https://helm.cilium.io", "chart": "cilium", "targetRevision": "1.20.5",
                     "helm": {"releaseName": "cilium", "valueFiles": [
@@ -1350,6 +1434,13 @@ class FirstWorkerReadinessTests(unittest.TestCase):
                             entry()
                         inspector.assert_not_called()
                 command.assert_not_called()
+
+    def test_allow_downtime_requires_read_only_check_flag(self):
+        with (mock.patch("sys.argv", ["evacuate", "--expected-sha", SHA, "--allow-downtime"]),
+              mock.patch.dict(os.environ, {}, clear=True),
+              self.assertRaises(SystemExit) as raised):
+            self.api["main"]()
+        self.assertEqual(raised.exception.code, 2)
 
     def test_readiness_stops_before_dry_run_for_drift_nodeconfig_and_lost_holds(self):
         check = self.api["check_first_worker"]

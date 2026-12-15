@@ -584,6 +584,11 @@ is a local operator action. Install and verify it before any change that
 disables pilot policy. Retain it through coexistence and rollback until an
 enforcing network is qualified. Keep it outside CI and preserve both claims.
 
+The [downtime handoff](../clusters/homelab/platform/cilium/README.md#in-place-handoff)
+is also operator-local. Run its read-only first-worker check on reviewed main.
+Keep NodeConfig creation, node labels, installer restarts and rollback outside
+CI. Verify direct LAN recovery and protect QNAP writers on every node.
+
 The protected initial check requires an absent Cilium DaemonSet. Once the
 acer pilot is installed, keep that check intact and inspect the live routes
 locally from reviewed main with authenticated Kubernetes and Talos clients.
