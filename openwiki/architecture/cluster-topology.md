@@ -622,12 +622,16 @@ eligible host before rollout, allow one surge Pod and require 30 seconds
 of readiness. Confirm both DNS replicas serve on larger nodes before
 counting recovered capacity. See the [DNS rollout gates](../operations/coredns-gitops-ownership.md#placement-and-node-maintenance).
 
-[External Secrets](../../clusters/homelab/apps/external-secrets/values.yaml),
-[remaining cert-manager components](../../clusters/homelab/apps/cert-manager/values-v1.20.3.yaml),
+The [External Secrets certificate controller](../../clusters/homelab/apps/external-secrets/values.yaml)
+uses Harbor at its existing digest and prefers larger nodes. Verify the image
+before moving the controller. Follow the [certificate-controller rollout checks](secrets-and-identity.md#boundary).
+
+The main External Secrets controller and webhook,
+[remaining cert-manager components](../../clusters/homelab/apps/cert-manager/values-v1.20.3.yaml)
 and the [NFS provisioner](../../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)
-use upstream digest pins. Harbor needs them to resolve cluster service names,
-read secrets, issue certificates, and provision new NFS claims on a cold
-installation. A bound NFS claim mounts without waiting for the provisioner.
+use upstream digest pins. Harbor needs them to read secrets, issue certificates
+and provision new NFS claims on a cold installation. A bound NFS claim mounts
+without waiting for the provisioner.
 
 Traefik's registry listener uses the Istio ambient dataplane. Its
 [Istio control plane and CNI](../../IaC/homelab/us-west-2/apps/istio/stack.hcl),
