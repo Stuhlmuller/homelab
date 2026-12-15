@@ -499,19 +499,28 @@ use the protected `Terragrunt Apply` workflow for an authorized reconciliation
 at the current `main` SHA. Use `argocd_app=nofx` for an exact NOFX registration
 reconciliation.
 
-### Inactive dedicated API ProxyGroup
+### Dedicated CI API ProxyGroup
 
-The [native CI API proxy chart](../clusters/homelab/apps/tailscale/ci-api-proxy/README.md)
-stages a separate authenticated `homelab-ci-api` ProxyGroup and ProxyClass. It is
-unreferenced and disabled; the existing operator API proxy and CI transport
-remain the active path. The staged group uses one replica, the larger-node
-selector, explicit CPU/memory reservations and only `tag:homelab-ci-api`.
-Its runtime Harbor `k8s-proxy` digest is required when enabled; no runtime image
-pin is stored here. The class references the separately prepared namespace pull
-Secret without creating credentials. Tailnet policy, AppProject admission,
-image/pull qualification and live positive/negative authorization remain
-separate protected gates. Do not enroll the group before those gates or switch
-workflows as part of this source-only preparation.
+The [standalone chart](../clusters/homelab/apps/tailscale/ci-api-proxy/README.md)
+registers an authenticated `homelab-ci-api` ProxyGroup and ProxyClass. The
+default render is empty. Keep the existing operator proxy and CI transport
+running through activation. Kuma monitors the native StatefulSet
+`tailscale/homelab-ci-api` independently of the operator Deployment. Missing
+series report unhealthy before the StatefulSet exists. Zero desired replicas,
+a shortfall in ready or updated replicas and stale samples also fail the check.
+
+The group uses one replica, the larger-node pool, explicit CPU and memory
+reservations and only `tag:homelab-ci-api`. Activation requires a verified
+Harbor `k8s-proxy` digest supplied at runtime, a namespace pull reference,
+AppProject admission and scoped tailnet policy. Verify the image and capacity
+before enrolling. Keep the digest out of Git and Terraform.
+
+Kuma measures Kubernetes readiness. Before moving clients, verify the observed
+status URL, authenticated identity, reads and server dry runs through the
+protected plan and apply paths. Require the exact plan write denial and positive
+apply authorization. If activation fails, keep the operator route and monitor
+intact. Disable the separate monitor and restore its staged catalog entry
+through review, preserving its history.
 
 ## Retired standalone deployments
 
