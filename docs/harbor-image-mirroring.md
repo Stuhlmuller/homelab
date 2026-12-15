@@ -991,19 +991,57 @@ the parent or partition mapping is ambiguous.
    building media. Check the installer separately and include the
    retained recovery Core image, any recovery-only aliases, matching
    configuration, and storage recovery material.
-2. Verify the Talos cache media and every required manifest, platform, config,
-   layer, and reference before use. Qualify a compatible existing ISO or USB
-   image-cache source without requiring a node disk change. Talos 1.11.3
-   prepends its loopback registry when the local image cache is ready and keeps
-   the configured `skipFallback` setting. See the [Talos 1.11 image cache guide](https://docs.siderolabs.com/talos/v1.11/configure-your-talos-cluster/images-container-runtime/image-cache)
-   and [pinned resolver configuration](https://github.com/siderolabs/talos/blob/v1.11.3/internal/app/machined/pkg/controllers/cri/registries_config.go#L88-L114).
+2. Record a private reviewed JSON digest map from trusted image metadata
+   independent of the cache. Set `installer` to the installer reference and
+   include that reference under `images`. Verify the installer provenance
+   and version separately. Its request must be distinct from any running
+   workload or system image. Each `images` key is an exact
+   requested reference and its value is the independently verified top-level
+   `sha256:` digest. Include every reference from all four reports and every
+   recovery-only alias, including the retained Core image. Keep each alias as
+   its own key when requests use different repository names or tags.
+
+   ```json
+   {
+     "installer": "factory.talos.dev/metal-installer/<schematic>:v1.11.3",
+     "images": {
+       "factory.talos.dev/metal-installer/<schematic>:v1.11.3": "sha256:<reviewed installer digest>",
+       "registry.k8s.io/pause:3.10": "sha256:<reviewed pause digest>"
+     }
+   }
+   ```
+
+   Verify from the read-only ISO or USB mount using the unpacked
+   `imagecache` directory that contains `manifests/` and `blob/`.
+   `talosctl images cache-create` produces an OCI wrapper. The verifier
+   reads the filesystem layout that the Talos registry actually serves.
+
+   ```sh
+   python3 -I scripts/talos-harbor-mirrors.py \
+     --verify-bootstrap-cache /absolute/private/mounted-iso/imagecache \
+     --inventory /absolute/private/acer-inventory.json \
+     --inventory /absolute/private/zimaboard-0-inventory.json \
+     --inventory /absolute/private/zimaboard-1-inventory.json \
+     --inventory /absolute/private/zimaboard-2-inventory.json \
+     --digest-map /absolute/private/reviewed-digests.json
+   ```
+
+   The command works offline. It hashes the top-level manifest and any tag
+   alias, verifies the selected `linux/amd64` manifest, and checks the size
+   and SHA-256 of the config and every layer. An image index must identify one
+   compatible manifest. Each checked path must contain regular files under
+   the cache root without symbolic links. Talos 1.11.3 prepends its loopback
+   registry when the local image cache is ready and preserves `skipFallback`.
+   See the [Talos 1.11 image cache guide](https://docs.siderolabs.com/talos/v1.11/configure-your-talos-cluster/images-container-runtime/image-cache),
+   [cache layout](https://github.com/siderolabs/talos/blob/v1.11.3/pkg/imager/cache/cache.go#L110-L210),
+   and [resolver configuration](https://github.com/siderolabs/talos/blob/v1.11.3/internal/app/machined/pkg/controllers/cri/registries_config.go#L88-L114).
 3. Rehearse on an isolated system with empty `system` and `cri` image stores,
    Harbor unavailable at startup, and upstream registry access blocked. Record
    cache readiness and the expected root with `talosctl get imagecacheconfig`,
    local pulls with `talosctl logs registryd`, and recovery through control
    plane, networking, and a healthy Harbor registry challenge. Existing CRI
-   pulls and warm reboots do not establish independent cold boot. Preserve live
-   node caches and disks.
+   pulls, warm reboots, and offline cache verification do not establish
+   independent cold boot. Preserve live node caches and disks.
 
 Keep strict mirrors held until the independent bootstrap guard passes and the
 reviewed publication bundle has its separate protected full-catalog receipt.

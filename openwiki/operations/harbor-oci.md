@@ -1842,8 +1842,11 @@ before restarting Redis.
 Use the [read-only bootstrap image inventory](../../docs/harbor-image-mirroring.md#independent-talos-boot-qualification)
 with each node's active Talos config to prepare recovery media. It shares exact
 Kubernetes workload and Harbor hook identity checks with the strict mirror
-guard and records each regular and init container reference. Verify tag
-digests, the installer and recovery-only aliases before building the cache.
+guard and records each regular and init container reference. Use the offline
+cache verifier with those reports and an independently reviewed digest map
+that includes the installer and recovery aliases. Verify the mounted cache's
+exact references, `linux/amd64` manifests, configs, and layer bytes before
+rehearsing cold boot.
 
 [Multus](../../clusters/homelab/platform/multus/multus.yaml) uses the same
 GHCR digest with `IfNotPresent` in both containers. A retained CRI cache
