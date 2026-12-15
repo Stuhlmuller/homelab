@@ -687,8 +687,9 @@ Credential-bearing command failures require private output handling.
 The [Tailscale proxy image checks](../../docs/networking-tailnet-ingress.md#tailscale-proxy-image-migration)
 cover both container images, the shared digest, cache use and scoped pull
 reader. The [n8n callback](../../docs/networking-tailnet-ingress.md#n8n-webhook-callback)
-and both GitHub callbacks select the class independently. The signer
-retains its dedicated class. Verify
+and both GitHub callbacks select the class independently. The private
+Traefik Service uses the same class for its main and init containers.
+The signer retains its dedicated class. Verify
 device identity, image digest, private-route denial and the Cilium endpoint
 after adoption. Keep webhook registration unchanged.
 

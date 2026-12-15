@@ -34,6 +34,13 @@ route before and after reconciliation. Use read-only HTTP requests to
 check that only the callback path reaches the application. Avoid webhook
 redelivery because it can trigger a merge.
 
+The private Traefik Service selects the class with the
+[Tailscale Service annotation](https://tailscale.com/docs/kubernetes-operator/concepts/proxyclass).
+Keep its device, hostname, approved tags, DNS names, ports and load balancer
+class unchanged. Use direct LAN access for recovery. After replacement,
+verify both DNS routes, the private UI and an authenticated Harbor pull.
+The node registry path uses its dedicated listener during maintenance.
+
 The subnet router and exit node share one Connector. Its `spec.proxyClass`
 selects the Harbor images without changing the advertised routes. Before
 restarting it, verify authenticated Kubernetes and Talos access directly
