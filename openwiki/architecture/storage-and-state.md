@@ -1046,9 +1046,12 @@ path.
 The first scheduled NFS archive, `20260731T103003Z.tar.gz`, completed and passed
 the CronJob's archive listing validation.
 
-The retained `deluge-config-qnap` claim provides an independent restore target.
-The Deployment and daily backup still use `deluge-config-local` as their
-source. At 03:50 Pacific, `deluge-config-restore-verification` restores the
+The retained `deluge-config-qnap` claim provides an independent restore target
+on `nfs-default` (NFSv3), matching the earlier #2287 proposal. A separate
+retained 5 GiB `deluge-config-nfs41` claim now reserves the `qnap-nfs41-retain`
+class for later rehearsal. No workload uses it. The Deployment and daily
+backup still use `deluge-config-local` as their source. At 03:50 Pacific,
+`deluge-config-restore-verification` restores the
 current archive into the separate `deluge-restore-scratch` QNAP claim. It starts
 the pinned Deluge image with the QNAP launcher and checks the expected torrent
 count via authenticated RPC, then checks HTTP readiness and reports elapsed

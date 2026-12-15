@@ -203,9 +203,13 @@ python3 -I scripts/ci/deluge-restore-verification-test.py
 kubectl kustomize clusters/homelab/apps/deluge |
   yq ea -o=json -I=0 '[.]' - |
   jq -e '
+    . as $all |
     [.[] | select(.metadata.name == "deluge-config-restore-verification")] as $objects |
     [.[] | select(.kind == "CronJob" and .metadata.name == "deluge-config-backup")] as $backups |
     [.[] | select(.kind == "CronJob" and .metadata.name == "deluge-config-restore-verification")] as $restore_jobs |
+    [$all[] | select(.kind == "PersistentVolumeClaim" and .metadata.name == "deluge-config-nfs41")] as $nfs41_claims |
+    [$all[] | select(.kind == "PersistentVolumeClaim" and (.metadata.name == "deluge-config" or .metadata.name == "deluge-config-qnap"))] as $nfs3_claims |
+    [$all[] | select(.kind == "PersistentVolume" and .metadata.name == "deluge-config-local")] as $local_pvs |
     $backups[0].spec.jobTemplate.spec.template as $backup_template |
     $backup_template.spec as $backup_pod |
     $restore_jobs[0].spec.jobTemplate.spec.template as $restore_template |
@@ -213,6 +217,17 @@ kubectl kustomize clusters/homelab/apps/deluge |
     ($objects[] | select(.kind == "NetworkPolicy") | .spec) as $policy |
     ($backups | length) == 1 and
     ($restore_jobs | length) == 1 and
+    ($nfs41_claims | length) == 1 and
+    $nfs41_claims[0].spec.storageClassName == "qnap-nfs41-retain" and
+    $nfs41_claims[0].spec.accessModes == ["ReadWriteOnce"] and
+    $nfs41_claims[0].spec.resources.requests.storage == "5Gi" and
+    $nfs41_claims[0].metadata.annotations["argocd.argoproj.io/sync-options"] == "Prune=false,Delete=false" and
+    ([ $all[] | .. | objects | select((.persistentVolumeClaim? | .claimName?) == "deluge-config-nfs41") ] | length) == 0 and
+    ($nfs3_claims | map(.metadata.name) | sort) == ["deluge-config", "deluge-config-qnap"] and
+    all($nfs3_claims[]; .spec.storageClassName == "nfs-default") and
+    ($local_pvs | length) == 1 and
+    $local_pvs[0].spec.hostPath.path == "/var/lib/deluge" and
+    $local_pvs[0].spec.nodeAffinity.required.nodeSelectorTerms[0].matchExpressions[0].values == ["zimaboard-0"] and
     $backups[0].metadata.labels == {
       "app.kubernetes.io/name": "deluge-config-backup",
       "app.kubernetes.io/part-of": "homelab-media",
@@ -254,6 +269,7 @@ kubectl kustomize clusters/homelab/apps/deluge |
     $pod.initContainers[2].restartPolicy == "Always" and
     ($pod.containers | map(.name)) == ["verify"] and
     $pod.containers[0].securityContext.capabilities.drop == ["ALL"] and
+    ($backup_pod.volumes | map(.persistentVolumeClaim.claimName? // empty) | sort) == ["deluge-config", "deluge-config-local"] and
     ($pod.volumes | map(.persistentVolumeClaim // empty)) == [
       {"claimName": "deluge-config", "readOnly": true},
       {"claimName": "deluge-restore-scratch"}
@@ -264,6 +280,8 @@ kubectl kustomize clusters/homelab/apps/deluge |
     ($policy.policyTypes | sort) == ["Egress", "Ingress"] and
     ($policy | (has("egress") or has("ingress")) | not)
   ' >/dev/null
+yq -e '.persistence.config.existingClaim == "deluge-config-local"' \
+  clusters/homelab/apps/deluge/values.yaml >/dev/null
 echo "::group::Paused BusyBox canary and staged isolation"
 busybox_canary=clusters/homelab/apps/image-updater-busybox-canary
 terragrunt --working-dir IaC/homelab/us-west-2/apps/image-updater-busybox-canary/argocd \

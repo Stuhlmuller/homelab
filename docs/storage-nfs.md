@@ -310,6 +310,10 @@ exceptions are:
   receipt.
 - `deluge-config-local`, a retained static `hostPath` PV on `zimaboard-0`
   for active Deluge configuration. Deluge writes archives to its NFS claim.
+- `deluge-config-nfs41` is a separate retained 5 GiB `ReadWriteOnce` claim
+  for future Deluge NFSv4.1 rehearsal. It has no workload consumer. The
+  existing `deluge-config` archive claim and `deluge-config-qnap` target remain
+  on `nfs-default` (NFSv3). Keep both when revisiting #2287.
 - `radarr-config-local` and `sonarr-config-local` are retained static
   `hostPath` PVs on `zimaboard-0` from the previous configuration layout.
   The active Radarr and Sonarr configuration uses QNAP. See
