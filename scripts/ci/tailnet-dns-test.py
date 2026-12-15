@@ -21,7 +21,7 @@ CHART_INVENTORY = ROOT / "scripts/config/harbor-image-charts.json"
 ARGO_SELF_MANAGEMENT = ROOT / "clusters/homelab/argocd/self-management"
 CHART_REPOSITORY = "codeberg.org/k8s-gateway/charts"
 CHART_OCI_DIGEST = "sha256:b02209df03b08706179875b6e1887cb6064a589b591a0ce1e809a354811e37a7"
-IMAGE = ("codeberg.org/k8s-gateway/k8s_gateway:1.9.0@"
+IMAGE = ("harbor.stinkyboi.com/mirror/codeberg.org/k8s-gateway/k8s_gateway:1.9.0@"
          "sha256:0b556f261d46873d7d2e86e5d345bb99db30de6b3869b83e32d273a466e980e4")
 CORDIUM_RULE = r"^[^.]+\.cordium\.stinkyboi\.com$"
 OCE_RULE = r"^agent-[0-9a-f]{32}\.agents\.oce\.stinkyboi\.com$"

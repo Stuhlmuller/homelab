@@ -796,6 +796,15 @@ completed at exact `main` `5558f8c1` with matching digest and a complete
 authenticated Harbor pull. It does not prove full-catalog coverage or live
 resolver health.
 
+The [private DNS gateway](../../clusters/homelab/platform/tailnet-dns/values.yaml)
+uses that Codeberg mirror at the same digest. Verify the exact image on each
+eligible node with an authenticated pull before rollout. Keep the private
+names, two replicas and both Tailscale Services intact. Check both endpoints
+and test private A and AAAA answers over UDP and TCP plus public fallthrough.
+If the new image cannot start, preserve the serving replica and restore the
+previously verified cached image through reviewed rollback. Keep the DNS
+route to Harbor working during recovery.
+
 The fixed `prometheus` scope selects only the catalog's pinned
 `quay.io/prometheus/prometheus:v3.11.3-distroless` digest through
 [`harbor-prometheus-images.json`](../../scripts/config/harbor-prometheus-images.json).
