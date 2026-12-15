@@ -21,6 +21,160 @@
 - Operators perform bootstrap, local Terragrunt runs, and manual apply steps on a trusted LAN machine or via approved manual `terraform apply` commands.
 - All operational dispatches must be documented in `docs/repo-rules.md` with owner, purpose, and authorization requirements.
 
+### External Secrets bootstrap and disaster recovery
+
+The ESO certificate controller normally pulls its pinned image through Harbor.
+Without its webhook TLS, ESO cannot create Harbor's required Secrets. An
+authorized operator breaks this bootstrap cycle locally with the **same chart
+archive and image digest**, overriding only `certController.image.repository`.
+This is a manual maintenance path, never a pipeline or automatic fallback.
+
+Use reviewed current `main`, the Nix toolchain and authenticated direct LAN
+access. Verify target identity, capacity and absence of concurrent maintenance.
+The target node must already have a trusted upstream route independent of Harbor,
+or a verified, compatible [offline image cache](harbor-image-mirroring.md#independent-talos-boot-qualification).
+An explicit Harbor image is not redirected by the Talos mirror rollback patch.
+Do not disable TLS, signature/admission checks, webhook validation or protections.
+Stop if independent image transport is unavailable.
+
+Prepare outside Git. Run these Bash commands from the repository root; for
+offline operation, replace only `helm pull` with copying the trusted archive
+to `$chart`, retaining the checksum check:
+
+```bash
+set -euo pipefail
+umask 077
+scratch="$(mktemp -d)"
+chart="$scratch/external-secrets-2.0.1.tgz"
+helm pull external-secrets --repo https://charts.external-secrets.io \
+  --version 2.0.1 --destination "$scratch"
+expected="$(jq -er '.charts[] | select(.chart == "external-secrets" and .version == "2.0.1") | .sha256' scripts/config/harbor-helm-charts.json)"
+printf '%s  %s\n' "$expected" "$chart" | sha256sum --check --status
+values=clusters/homelab/apps/external-secrets/values.yaml
+upstream="$(yq -er '.image.repository' "$values")"
+tag="$(yq -er '.certController.image.tag' "$values")"
+test "$tag" = "$(yq -er '.image.tag' "$values")"
+mirror_image="$(yq -er '.certController.image.repository' "$values"):$tag"
+upstream_image="$upstream:$tag"
+helm template external-secrets "$chart" --namespace external-secrets \
+  --kube-version 1.34.11 --include-crds -f "$values" \
+  --set-string "certController.image.repository=$upstream" >"$scratch/upstream.yaml"
+test -s "$scratch/upstream.yaml"
+if grep -Fq 'harbor.stinkyboi.com/' "$scratch/upstream.yaml"; then exit 1; fi
+helm template external-secrets "$chart" --namespace external-secrets \
+  --kube-version 1.34.11 --include-crds -f "$values" >"$scratch/normal.yaml"
+```
+
+Inspect both full renders: the only difference must be the certificate
+controller image repository, retaining
+`v2.0.1@sha256:e4ca217803202017da604dc2e7627d37c32ed57bd70e34585dbcd39b065ea23f`.
+The upstream render must contain no Harbor image reference. Keep both renders
+and recovery evidence private. Do not change the committed normal values.
+
+For the **Argo hold**, if `argocd/external-secrets` exists, save its spec and stop on
+an active operation. Pause only automated sync with UID/resource-version
+preconditions. Review and server-dry-run the patch before applying it; recheck
+the hold before and after each mutation. Coordinate registration applies so
+they cannot restore automation during recovery. If the Application is absent,
+defer its registration until normal Harbor pulls work.
+
+```bash
+kubectl -n argocd get application external-secrets -o json >"$scratch/app.json"
+jq -e '.operation == null and (.status.operationState.phase // "") != "Running" and .spec.syncPolicy.automated.enabled == true' "$scratch/app.json" >/dev/null
+jq '[{"op":"test","path":"/metadata/uid","value":.metadata.uid},
+     {"op":"test","path":"/metadata/resourceVersion","value":.metadata.resourceVersion},
+     {"op":"replace","path":"/spec/syncPolicy/automated/enabled","value":false}]' \
+  "$scratch/app.json" >"$scratch/hold.json"
+kubectl -n argocd patch application external-secrets --type=json --patch-file="$scratch/hold.json" --dry-run=server
+kubectl -n argocd patch application external-secrets --type=json --patch-file="$scratch/hold.json"
+```
+
+If already held, preserve the original hold and its owner; do not later enable
+automation on their behalf. Keep any existing sync options and overrides.
+
+**First installation** requires ESO to be absent. Create the namespace and apply
+the full upstream render, retaining CRDs and webhook validation. This creates
+Kubernetes resources directly, not a separate Helm-managed release:
+
+```bash
+kubectl create namespace external-secrets --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply --server-side --dry-run=server -f "$scratch/upstream.yaml"
+kubectl apply --server-side -f "$scratch/upstream.yaml"
+kubectl -n external-secrets get deployment external-secrets-cert-controller -o json >"$scratch/controller.json"
+```
+
+On an **existing cluster**, preserve the chart and healthy components.
+Verify the failed controller is blocked on the declared Harbor image. Save its
+Deployment privately and patch only its `cert-controller` container image:
+
+```bash
+kubectl -n external-secrets get deployment external-secrets-cert-controller -o json >"$scratch/controller.json"
+jq -e --arg image "$mirror_image" '.spec.template.spec.containers | length == 1 and .[0].name == "cert-controller" and .[0].image == $image' "$scratch/controller.json" >/dev/null
+jq --arg image "$upstream_image" '[
+  {"op":"test","path":"/metadata/uid","value":.metadata.uid},
+  {"op":"test","path":"/metadata/resourceVersion","value":.metadata.resourceVersion},
+  {"op":"test","path":"/spec/template/spec/containers/0/image","value":.spec.template.spec.containers[0].image},
+  {"op":"replace","path":"/spec/template/spec/containers/0/image","value":$image}]' \
+  "$scratch/controller.json" >"$scratch/recover.json"
+kubectl -n external-secrets patch deployment external-secrets-cert-controller --type=json --patch-file="$scratch/recover.json" --dry-run=server
+kubectl -n external-secrets patch deployment external-secrets-cert-controller --type=json --patch-file="$scratch/recover.json"
+```
+
+Require successful rollout of `external-secrets-cert-controller`,
+`external-secrets-webhook` and `external-secrets`, matching running image digests,
+current webhook CA bundles, and successful server-side validation through both
+ESO webhooks. Continue the existing credential-materialization and Harbor
+bootstrap procedure; retain all Secrets, CRDs and bindings. Require
+`ClusterSecretStore/aws-ssm` Ready and `harbor/harbor-secrets` Ready without
+printing Secret contents. Stop on drift or degradation; retain the Argo hold.
+
+**Restore normal operation** after Harbor health and a complete authenticated pull of the exact
+mirror digest pass. Restore only the controller image, including after first
+installation. Require the saved controller UID and current upstream image:
+
+```bash
+kubectl -n external-secrets get deployment external-secrets-cert-controller -o json >"$scratch/restore-controller.json"
+jq -e --slurpfile old "$scratch/controller.json" --arg before "$upstream_image" \
+  '.metadata.uid == $old[0].metadata.uid and (.spec.template.spec.containers | length == 1 and .[0].name == "cert-controller" and .[0].image == $before)' "$scratch/restore-controller.json" >/dev/null
+jq --arg image "$mirror_image" '[
+  {"op":"test","path":"/metadata/uid","value":.metadata.uid},
+  {"op":"test","path":"/metadata/resourceVersion","value":.metadata.resourceVersion},
+  {"op":"test","path":"/spec/template/spec/containers/0/image","value":.spec.template.spec.containers[0].image},
+  {"op":"replace","path":"/spec/template/spec/containers/0/image","value":$image}]' \
+  "$scratch/restore-controller.json" >"$scratch/restore-image.json"
+kubectl -n external-secrets patch deployment external-secrets-cert-controller --type=json --patch-file="$scratch/restore-image.json" --dry-run=server
+kubectl -n external-secrets patch deployment external-secrets-cert-controller --type=json --patch-file="$scratch/restore-image.json"
+kubectl -n external-secrets rollout status deployment/external-secrets-cert-controller --timeout=180s
+kubectl -n external-secrets rollout status deployment/external-secrets-webhook --timeout=180s
+kubectl -n external-secrets rollout status deployment/external-secrets --timeout=180s
+kubectl apply --dry-run=server -f clusters/homelab/apps/external-secrets/cluster-secret-store.yaml
+kubectl apply --dry-run=server -f clusters/homelab/apps/harbor/externalsecret.yaml
+kubectl wait clustersecretstore/aws-ssm --for=condition=Ready --timeout=120s
+kubectl -n harbor wait externalsecret/harbor-secrets --for=condition=Ready --timeout=120s
+```
+
+For an Application paused here, restore only the automation flag after verifying
+its saved UID, no operation and unchanged spec apart from the hold:
+
+```bash
+kubectl -n argocd get application external-secrets -o json >"$scratch/restore-app.json"
+jq -e --slurpfile old "$scratch/app.json" '
+  .metadata.uid == $old[0].metadata.uid and .operation == null and
+  (.status.operationState.phase // "") != "Running" and
+  .spec == ($old[0].spec | .syncPolicy.automated.enabled = false)' "$scratch/restore-app.json" >/dev/null
+jq '[{"op":"test","path":"/metadata/uid","value":.metadata.uid},
+     {"op":"test","path":"/metadata/resourceVersion","value":.metadata.resourceVersion},
+     {"op":"replace","path":"/spec/syncPolicy/automated/enabled","value":true}]' \
+  "$scratch/restore-app.json" >"$scratch/resume.json"
+kubectl -n argocd patch application external-secrets --type=json --patch-file="$scratch/resume.json" --dry-run=server
+kubectl -n argocd patch application external-secrets --type=json --patch-file="$scratch/resume.json"
+```
+
+Do not replay the saved Application object. Require Healthy/Synced at reviewed
+`main`, the normal Harbor controller image, healthy webhooks and continuing
+secret reconciliation. Otherwise keep the hold and record the exact blocker.
+No CRD/Secret deletion or uninstallation is part of recovery.
+
 ### Harbor Core bootstrap and disaster recovery
 
 Only an authorized Harbor recovery operator may use this path for first
