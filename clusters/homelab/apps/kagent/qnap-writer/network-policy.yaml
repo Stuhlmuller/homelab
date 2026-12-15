@@ -1,0 +1,91 @@
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: kagent-postgres-qnap
+  namespace: kagent
+spec:
+  selector:
+    matchLabels: {app.kubernetes.io/name: kagent-postgres-qnap}
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: kagent-postgres-qnap-allow
+  namespace: kagent
+spec:
+  selector:
+    matchLabels: {app.kubernetes.io/name: kagent-postgres-qnap}
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/kagent/sa/kagent-controller
+              - cluster.local/ns/kagent/sa/kagent-postgres-backup
+      to:
+        - operation:
+            ports: ["5432"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: kagent-postgres-qnap-deny
+  namespace: kagent
+spec:
+  selector:
+    matchLabels: {app.kubernetes.io/name: kagent-postgres-qnap}
+  action: DENY
+  # DENY takes precedence over the namespace-wide kagent-private ALLOW.
+  rules:
+    - from:
+        - source:
+            notPrincipals:
+              - cluster.local/ns/kagent/sa/kagent-controller
+              - cluster.local/ns/kagent/sa/kagent-postgres-backup
+    - to:
+        - operation:
+            notPorts: ["5432"]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kagent-postgres-qnap
+  namespace: kagent
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: kagent-postgres-qnap}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    # Istio authenticates the enclosed destination port and ServiceAccount.
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: kagent
+              app.kubernetes.io/instance: kagent
+              app.kubernetes.io/component: controller
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: kagent-postgres-backup
+      ports:
+        - {protocol: TCP, port: 15008}
+  egress: []
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kagent-postgres-backup-qnap-egress
+  namespace: kagent
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: kagent-postgres-backup}
+  policyTypes: [Egress]
+  egress:
+    # Without namespaceSelector, the destination is only in this namespace.
+    # The backup component owns its ServiceAccount and other egress grants.
+    - to:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: kagent-postgres-qnap}
+      ports:
+        - {protocol: TCP, port: 15008}

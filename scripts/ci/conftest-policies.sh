@@ -43,15 +43,22 @@ helm template image-updater-canary "$canary" --namespace automation \
 rendered_files+=("$rendered_dir/curl-bootstrap.yaml" "$rendered_dir/curl-deployment.yaml")
 
 # The Kagent database chart shares one runtime image. Scan a fully rendered
-# suspended backup with a synthetic digest in addition to raw source checks.
+# suspended backup and zero-replica writer with a synthetic digest in addition to raw source checks.
 kagent_chart=clusters/homelab/apps/kagent/database-chart
-kagent_fixture="$rendered_dir/kagent-backup.yaml"
+kagent_fixture="$rendered_dir/kagent-database.yaml"
 helm template kagent-database "$kagent_chart" --namespace kagent \
-  --set backup.enabled=true \
+  --set backup.enabled=true --set writer.enabled=true \
   --set-string "image.ref=harbor.stinkyboi.com/mirror/docker.io/library/postgres:18-bookworm@sha256:$(printf '%064d' 0)" \
   >"$kagent_fixture"
 test -s "$kagent_fixture"
-checkov --config-file .checkov.yaml --framework kubernetes --file "$kagent_fixture"
+# Evaluate the workload and its selected policies in the same Checkov graph.
+kagent_graph="$rendered_dir/kagent"
+mkdir "$kagent_graph"
+cp "$kagent_fixture" "$kagent_graph/database.yaml"
+for component in backup qnap-writer; do
+  kubectl kustomize "clusters/homelab/apps/kagent/$component" >"$kagent_graph/$component.yaml"
+done
+checkov --config-file .checkov.yaml --framework kubernetes --directory "$kagent_graph"
 rendered_files+=("$kagent_fixture")
 
 homepage=clusters/homelab/apps/homepage
