@@ -167,6 +167,12 @@ batch jobs that could exhaust the smallest worker. Its 1.28 GiB allocatable
 memory cannot cover even a single Fleet backup at its 2 GiB limit. The label
 does not reserve free memory. Keep the live Descheduler headroom check.
 
+The [kagent controller](../../clusters/homelab/apps/kagent/values.yaml) prefers
+these larger nodes through native chart affinity with weight 100. This is a
+preference, so `zimaboard-2` remains a fallback. Its memory request and limit
+stay unchanged. The UI, generated agents and PostgreSQL keep their
+existing placement. See the [rollout checks](../../docs/kagent.md).
+
 For recurring backups, include the [exclusive batch component](../../clusters/homelab/components/exclusive-batch/kustomization.yaml)
 and label participating CronJobs `homelab.stuhlmuller.dev/batch: exclusive`.
 It applies the label to each Pod and requires [Pod anti-affinity](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#inter-pod-affinity-and-anti-affinity)
