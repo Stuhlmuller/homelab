@@ -403,7 +403,7 @@ checks those source declarations; it does not prove rollout.
 | `cert-manager`         | `cert-manager`     | `clusters/homelab/apps/cert-manager`            | `IaC/homelab/us-west-2/apps/cert-manager/argocd`         | cert-manager `v1.20.3`; controller, webhook, CA injector, ACME solver, and startup API check images digest-pinned; controller-managed certificates                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | external-secrets                                                                                                    |
 | `istio` | `istio-system` | `clusters/homelab/apps/istio` | `IaC/homelab/us-west-2/apps/istio/argocd` | Shared ingress gateway, IPv4-only ambient CNI and ztunnel, explicit CNI config rollout annotation, and homelab requests of `512Mi` for Istiod and `256Mi` per ztunnel Pod. Istiod alone softly prefers Acer, with [surge and rollback checks](../../docs/runtime-isolation.md#istiod-placement-and-rollback) | cert-manager |
 | `tailscale` | `tailscale` | `clusters/homelab/apps/tailscale` | `IaC/homelab/us-west-2/apps/tailscale/argocd` | Authenticated operator API proxy for scoped CI, application and DNS proxies, and exit-node/LAN routing. Operator and exit-node proxy use `1.102.3`; no persistent application state | external-secrets |
-| `tailscale-ci-api-proxy` | `tailscale` | `clusters/homelab/apps/tailscale/ci-api-proxy` | `IaC/homelab/us-west-2/apps/tailscale-ci-api-proxy/argocd` | Staged native authenticated Kubernetes API proxy; Argo automated sync, pruning, and retries disabled. Runtime Helm parameters are omitted from Terraform desired state. Activation gates remain outstanding | tailscale |
+| `tailscale-ci-api-proxy` | `tailscale` | `clusters/homelab/apps/tailscale/ci-api-proxy` | `IaC/homelab/us-west-2/apps/tailscale-ci-api-proxy/argocd` | Authenticated Kubernetes API proxy. The chart renders nothing by default. Automated sync, pruning and retries stay disabled. Terraform omits runtime Helm parameters. Kuma checks the StatefulSet. Protected plan and apply checks verify endpoint access. | tailscale, prometheus |
 | `octelium-public` | `octelium-public` | `clusters/homelab/apps/octelium-public` | `IaC/homelab/us-west-2/apps/octelium-public/argocd` | Retained Application with only the Namespace in its Kustomization. Former connector, API and client transport were retired. Remove the registration only after its remaining stack dependencies are migrated | external-secrets, istio |
 | `public-tunnel` | `public-tunnel` | `clusters/homelab/apps/public-tunnel` | `IaC/homelab/us-west-2/apps/public-tunnel/argocd` | Shared `cloudflared` connector. Routes scoped Mastodon federation/media, Fleet device check-in, and retained n8n and Policy Bot callbacks through Istio. OpenWiki and Bazel cache are separate declared service origins. The [ingress allowlist](../../clusters/homelab/apps/public-tunnel/configmap.yaml) ends in a 404 fallback | external-secrets, istio |
 | `prometheus`           | `monitoring`       | `clusters/homelab/apps/prometheus`              | `IaC/homelab/us-west-2/apps/prometheus/argocd`           | persistent metrics, Alertmanager state, Argo CD scrape config, Alertmanager Discord/OpenClaw notification secrets, hourly unresolved-alert reminders, and explicit recovery revisions for hung operator and kube-state-metrics pods                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | external-secrets, platform-storage                                                                                  |
@@ -951,7 +951,7 @@ no new public route. These are desired-state declarations, not a live rollout
 receipt.
 
 The [catalog](../../clusters/homelab/apps/uptime-kuma/monitors.json) classifies
-76 app entries and defines 72 monitors, with 63 enabled. Compass monitors the
+77 app entries and defines 73 monitors, with 54 enabled. Compass monitors the
 `monitoring/homepage` Deployment. Argo CD Image Updater monitors the
 `argocd/argocd-image-updater-controller` Deployment. Descheduler's former
 Deployment monitor stays paused to preserve history. The
@@ -966,6 +966,14 @@ source timestamps within two configured scrape periods. Authentication
 redirects, missing data and zero desired replicas fail health checks. Workload
 signals cover the stated workload condition. Browser workflows require
 separate checks.
+
+The dedicated Tailscale CI API proxy has its own readiness monitor for
+`StatefulSet/tailscale/homelab-ci-api`. The operator Deployment monitor remains
+separate. Missing metrics before the StatefulSet exists intentionally report
+unhealthy. Kuma checks desired, ready and updated counts.
+Protected plan and apply identities must separately prove authenticated API
+access, scoped identity and the plan-denial/apply-authorization boundaries
+before the endpoint is used.
 
 Checks run every 60 seconds, reconciliation every 300 seconds and retention is
 30 days. Stable ownership keys preserve IDs/history and leave unowned monitors

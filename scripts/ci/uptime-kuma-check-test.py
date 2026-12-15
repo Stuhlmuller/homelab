@@ -50,6 +50,30 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unclassified"):
             CHECK.validate(self.catalog, live_names=live_names + ["unrelated-live-application"])
 
+    def test_dedicated_ci_api_proxy_has_separate_exact_statefulset_coverage(self):
+        app = next(a for a in self.catalog["apps"] if a["id"] == "tailscale-ci-api-proxy")
+        monitor = next(m for m in self.catalog["monitors"] if m["key"] == "tailscale-ci-api-proxy-workloads")
+        self.assertEqual(app["lifecycle"], "active")
+        self.assertEqual(app["monitorIds"], ["tailscale-ci-api-proxy-workloads"])
+        self.assertTrue(monitor["enabled"])
+        self.assertEqual(monitor["ownerAppIds"], ["tailscale-ci-api-proxy"])
+        target = [{"kind": "statefulset", "namespace": "tailscale", "name": "homelab-ci-api"}]
+        self.assertEqual(monitor["workloads"], target)
+        self.assertEqual(monitor["sourceSignals"], CHECK.signals_for(target))
+        operator = next(m for m in self.catalog["monitors"] if m["key"] == "tailscale-workloads")
+        self.assertEqual(operator["ownerAppIds"], ["tailscale"])
+        self.assertEqual(operator["workloads"], [
+            {"kind": "deployment", "namespace": "tailscale", "name": "operator"},
+        ])
+        self.assertEqual(CHECK.validate(self.catalog), self.original_counts)
+
+        wrong_target = copy.deepcopy(self.catalog)
+        candidate = next(m for m in wrong_target["monitors"]
+                         if m["key"] == "tailscale-ci-api-proxy-workloads")
+        candidate["workloads"][0]["name"] = "operator"
+        with self.assertRaisesRegex(ValueError, "workload source cadence/identity"):
+            CHECK.validate(wrong_target)
+
     def test_missing_child_is_rejected_before_live_sync(self):
         self.catalog["apps"] = [a for a in self.catalog["apps"] if a["id"] != "agentbox-local-path-provisioner"]
         with self.assertRaisesRegex(ValueError, "unclassified source/live application"):
@@ -463,6 +487,7 @@ class PrometheusPredicateTests(unittest.TestCase):
             sources = CHECK.signals_for([w])
             expr = f"({CHECK.health_query(sources, [w])}) == bool 1"
             for label, values, expected in [
+                ("missing", None, 0),
                 ("ready", [1, 1, 1], 1),
                 ("zero", [0, 0, 0], 0),
                 ("partial", [2, 1, 2], 0),
@@ -472,7 +497,7 @@ class PrometheusPredicateTests(unittest.TestCase):
                     {
                         "name": kind + " " + label,
                         "interval": "1s",
-                        "input_series": [
+                        "input_series": [] if values is None else [
                             {"series": CHECK.selector(sig), "values": str(value)} for sig, value in zip(sources, values)
                         ],
                         "promql_expr_test": [

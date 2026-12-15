@@ -2636,6 +2636,12 @@ compares the controller monitor with the rendered Deployment. Prometheus
 evaluation tests the 15-second source boundary at ages 30 and 31 seconds.
 Native adapter tests cover ownership, duplicate preflight, uncertain adds,
 settings retention and serialized repeatability.
+
+The dedicated CI API proxy catalog test binds its monitor to the exact native
+`StatefulSet/tailscale/homelab-ci-api` while preserving the separate operator
+Deployment monitor. Prometheus fixtures require a missing StatefulSet to fail
+health. Authenticated endpoint proof remains a
+separate protected plan/apply rollout gate.
 The backup test also renders the app overlay to verify the active CronJob's
 exclusive-batch affinity, preserved Acer source PVC and deadlines, and that the
 one-shot initial backup and staged restore Job remain outside the component.
