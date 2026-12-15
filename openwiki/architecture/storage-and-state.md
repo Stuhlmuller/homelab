@@ -384,7 +384,10 @@ archive access with the NAS identity on an isolated claim. Check dropped
 capabilities, disabled privilege escalation and runtime-default seccomp
 without changing ownership on the live export.
 
-The inactive Cordium workspaces retain their local volumes. The
+The inactive Cordium workspaces retain their local volumes.
+The [provisioner and its helper](../../clusters/homelab/platform/storage/cordium-local-path-provisioner-application.yaml)
+pull from Harbor. Verify the helper with a tokenless, volume-free image
+check. Leave the workspaces stopped and their claims intact. The
 `cordium-local` StorageClass dynamically provisions disposable `hostPath`
 volumes under `/var/lib/cordium-workspaces` on `zimaboard-1`. Rootless Podman
 requires private ownership and mode bits for its runtime directory, which the
