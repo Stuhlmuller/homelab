@@ -57,7 +57,14 @@ test('keeps Nix updates reviewed and preserves image ownership', () => {
       {
         matchManagers: ['nix'],
         groupName: 'Nix toolchain',
+        pinDigests: false,
         automerge: false,
+      },
+      {
+        matchManagers: ['custom.regex'],
+        matchDatasources: ['docker'],
+        matchFileNames: config.customManagers[0].managerFilePatterns,
+        pinDigests: false,
       },
     ],
     'preserve automerge outside the exact Image Updater and Nix rules',
