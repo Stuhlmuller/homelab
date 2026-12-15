@@ -638,6 +638,12 @@ AdGuard is placed away from `zimaboard-2` to reserve memory for the planned
 Cilium agent and Envoy. Its NFS-backed work volume permits rescheduling to
 another eligible node. Verify the tailnet DNS path after rescheduling.
 
+The [secondary private resolver](../../docs/networking-tailnet-ingress.md#secondary-private-resolver)
+selects the same gateway Pods as the original through a distinct tailnet
+proxy. The [Service](../../clusters/homelab/platform/tailnet-dns/secondary.yaml)
+does not enroll its address in client DNS settings. Check both transports
+and proxy placement before changing the restricted zone.
+
 ## Harbor Startup Dependencies
 
 [CoreDNS](../../clusters/homelab/platform/dns/coredns-deployment.yaml)
