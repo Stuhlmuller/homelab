@@ -375,7 +375,16 @@ def source_ownership_rows(paths):
                 own = {key: child for key, child in value.items()
                        if key in {"image", "registry", "repository", "tag", "digest", "sha", "newName", "newTag", "name"}
                        and not isinstance(child, (dict, list))}
-                images.update(coverage.declared_images(own)[0])
+                if isinstance(own.get("image"), str) and any(character.isspace() for character in own["image"]):
+                    own.pop("image")  # Preserve literal-field scope; Helm expressions require renders.
+                if (kustomize and re.fullmatch(r"/\d+/images/\d+", slot)
+                        and "newName" not in own and (own.get("newTag") or own.get("digest"))):
+                    own["newName"] = own.get("name")
+                if own.get("sha") and not own.get("digest"):
+                    own["digest"] = "sha256:" + str(own["sha"]).removeprefix("sha256:")
+                # Read complete declared fields; the general catalog scanner also
+                # finds native-image substrings, which cannot prove a registry.
+                images.update(coverage.RUNTIME_POLICY.references(own))
                 if str(value.get("name", "")).endswith("IMAGE") and isinstance(value.get("value"), str):
                     images.update(runtime_references({"name": value["name"], "value": value["value"]}))
                 for key, child in value.items():
@@ -389,11 +398,15 @@ def source_ownership_rows(paths):
             elif isinstance(value, str):
                 images.update(runtime_references(value))
             for image in sorted(images):
-                if image.startswith("harbor.stinkyboi.com/"):
-                    if not HARBOR_REPOSITORY_REFERENCE.fullmatch(image.split("/", 1)[1]):
-                        raise AdmissionInventoryError("maintained source has an invalid Harbor reference")
+                registry, separator, reference = image.partition("/")
+                if registry == "harbor.stinkyboi.com":
+                    if not separator or not HARBOR_REPOSITORY_REFERENCE.fullmatch(reference):
+                        raise AdmissionInventoryError(f"maintained source has an invalid Harbor reference: {source} {slot}")
                     rows.append({"source": source, "slot": slot, "image": image, "held": held})
         for index, document in enumerate(entry["documents"]):
+            kustomize = isinstance(document, dict) and document.get("kind") in {"Kustomization", "Component"}
+            if isinstance(document, dict) and not document.get("kind"):
+                kustomize = Path(source).name.lower() in {"kustomization.yaml", "kustomization.yml"}
             slot = "/" + str(entry["document"])
             if index:
                 slot += "/embedded-values/" + str(index - 1)

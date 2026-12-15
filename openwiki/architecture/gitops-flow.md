@@ -135,6 +135,9 @@ updates. Automatic Renovate writing requires exact native slot extraction and
 resolved `automerge: true`. The report retains
 init/job references and keeps custom release/bundle adoption unproven; a
 publication receipt or digest lookup does not establish an automatic owner.
+Maintained Kustomize overrides include original `name` with `newTag`/`digest`,
+including both staged Deluge active-active overlays. Harbor membership requires
+the exact parsed registry, never a matching substring in another image ref.
 For non-image Nix and HCL OCI Helm inputs, Renovate keeps version/lock ownership
 with scoped rules that avoid unsupported digest insertion. Nix retains native
 lock-file maintenance and revision/NAR integrity; Helm retains exact chart

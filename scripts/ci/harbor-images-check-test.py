@@ -942,5 +942,43 @@ spec:
     assert len(source_rows) == 4
     assert {row["slot"].split("/")[1] for row in source_rows} == {"0", "1"}
     assert len({row["slot"] for row in source_rows}) == 4
+    digest = "sha256:" + "a" * 64
+    fixture.write_text(json.dumps({"kind": "Kustomization", "images": [
+        {"name": "harbor.stinkyboi.com/homelab/tagged", "newTag": "v1"},
+        {"name": "harbor.stinkyboi.com/homelab/pinned", "digest": digest},
+        {"name": "harbor.stinkyboi.com/homelab/both", "newTag": "v1", "digest": digest},
+        {"name": "upstream/image", "newName": "harbor.stinkyboi.com/homelab/renamed", "newTag": "v2"},
+        {"name": "harbor.stinkyboi.com/homelab/outbound", "newName": "registry.example/other/image", "newTag": "v2"},
+    ]}))
+    assert {row["image"] for row in inventory.source_ownership_rows([fixture])} == {
+        "harbor.stinkyboi.com/homelab/tagged:v1", "harbor.stinkyboi.com/homelab/pinned@" + digest,
+        "harbor.stinkyboi.com/homelab/both@" + digest, "harbor.stinkyboi.com/homelab/renamed:v2",
+    }
+    # Complete image fields must not manufacture Harbor refs from host/path substrings.
+    native_image = "harbor.stinkyboi.com/homelab/chainguard/python:latest@" + digest
+    deceptive = ["evil" + native_image, "registry.example/" + native_image,
+                 native_image.replace(".com/", ".com.evil.example/"),
+                 native_image.replace(".com/", ".com:443/"), "https://" + native_image,
+                 'harbor.stinkyboi.com/homelab/app@sha256:{{ last .Values.image }}']
+    fixture.write_text(json.dumps({"kind": "Pod", "spec": {"containers": [
+        {"image": image} for image in [native_image, *deceptive]]}}))
+    assert [row["image"] for row in inventory.source_ownership_rows([fixture])] == [native_image]
+    fixture.write_text(json.dumps({"kind": "Pod", "spec": {"containers": [
+        {"image": "harbor.stinkyboi.com/homelab/invalid:bad!tag"}]}}))
+    try:
+        inventory.source_ownership_rows([fixture])
+    except inventory.AdmissionInventoryError:
+        pass
+    else:
+        raise AssertionError("Malformed exact Harbor reference entered the source inventory")
     inventory.coverage.ROOT = real_root
+# Both maintained active-active overrides must reach native Kustomize ownership.
+deluge_overrides = [real_root / "clusters/homelab/apps/deluge/active-active" / suffix
+                   for suffix in ("kustomization.yaml", "canary/kustomization.yaml")]
+source_rows = inventory.source_ownership_rows(deluge_overrides)
+assert len(source_rows) == 2
+for path in deluge_overrides:
+    image = inventory.coverage.yaml_documents([path])[0]["images"][0]
+    assert any(row["source"] == str(path.relative_to(real_root)) and row["slot"] == "/0/images/0"
+               and row["image"] == image["name"] + ":" + image["newTag"] for row in source_rows)
 print("Harbor image coverage regression check passed")

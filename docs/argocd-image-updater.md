@@ -173,6 +173,19 @@ Runtime enrollment is limited to its declared Helm parent
 field or standard Kustomize container target. Multiple extraction managers still
 count as one Renovate owner.
 
+Kustomize `images` entries retain the effective `newName` or original `name`
+with `newTag` and/or `digest`; a separate digest takes precedence over a tag.
+Native Renovate rejects separate `newTag` plus `digest`, so that shape never
+establishes its owner. Only complete references whose parsed registry equals
+`harbor.stinkyboi.com` enter the report; host lookalikes and Harbor text inside
+another registry's path do not. Unrendered Helm expressions require renders.
+
+The #2617 inventory fix against source baseline `fc669ac7207d` reports **213**
+unique maintained slots: **2 declared automatic, 152 dry-run, 42 held,
+6 unestablished and 11 unowned**, with no competing owners. Both staged Deluge
+active-active Kustomize overrides are included in the dry-run count. This is
+a source snapshot, including staged files; rerun the command for current counts.
+
 Write-enabled Renovate is `declared-automatic` only when the matching native
 dependency resolves `automerge: true`. Resolved `false` is `review-only`;
 missing, conflicting or non-boolean evidence is `unestablished`. A full dry run

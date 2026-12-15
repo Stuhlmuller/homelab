@@ -173,3 +173,28 @@ test('native review-only rule and custom slots cannot become automatic ownership
   assert.deepEqual(conflicting.dependencies[0].managers, ['helm-values', 'kubernetes']);
   assert.equal(conflicting.dependencies[0].automerge, null);
 });
+
+test('native Kustomize name-only overrides retain exact source ownership', async () => {
+  const { evaluateRows } = await import('./renovate-image-ownership.mjs');
+  const { parseSingleYaml } = await moduleAt('util/yaml.js');
+  for (const source of ['clusters/homelab/apps/deluge/active-active/kustomization.yaml',
+    'clusters/homelab/apps/deluge/active-active/canary/kustomization.yaml']) {
+    const image = parseSingleYaml(await fs.readFile(source, 'utf8')).images[0];
+    const report = await evaluateRows([{ source, slot: '/0/images/0', image: `${image.name}:${image.newTag}` }]);
+    assert.equal(report.dependencies.length, 1, source);
+    assert.deepEqual(report.dependencies[0].managers, ['kustomize']);
+    assert.equal(report.dependencies[0].repository, image.name);
+    assert.equal(report.mode, 'dry-run');
+  }
+  const source = 'clusters/homelab/apps/fixture/kustomization.yaml';
+  const digest = `sha256:${'a'.repeat(64)}`;
+  const images = [{ name: 'harbor.stinkyboi.com/homelab/tagged', newTag: 'v1' },
+    { name: 'harbor.stinkyboi.com/homelab/pinned', digest },
+    { name: 'harbor.stinkyboi.com/homelab/both', newTag: 'v1', digest }];
+  const rows = images.map((image, index) => ({ source, slot: `/0/images/${index}`,
+    image: image.name + (image.digest ? `@${image.digest}` : `:${image.newTag}`) }));
+  const report = await evaluateRows(rows, undefined, async () => JSON.stringify({ kind: 'Kustomization', images }));
+  assert.deepEqual(report.dependencies.map((dependency) => dependency.slot), ['/0/images/0', '/0/images/1']);
+  // Native Renovate rejects separate newTag+digest; never claim that writer.
+  assert.ok(!report.dependencies.some((dependency) => dependency.slot === '/0/images/2'));
+});
