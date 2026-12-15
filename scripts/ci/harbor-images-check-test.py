@@ -2,6 +2,7 @@
 """One offline regression check for image aliases, nested values and stale charts."""
 
 import contextlib
+import copy
 import importlib.util
 import io
 import json
@@ -202,6 +203,65 @@ admission_items[0]["spec"]["ephemeralContainers"] = [admission_container(
 admission_items[-2]["spec"]["jobTemplate"]["spec"]["template"]["spec"]["initContainers"] = [
     admission_container("harbor.stinkyboi.com/proxy-quay/org/init:v2", "init")]
 admission_list = {"apiVersion": "v1", "kind": "List", "items": admission_items}
+
+# Enrollment diagnostics consume the same validated shared-unit inputs as the
+# ownership gate. A repository match must never claim a rendered slot is owned.
+enrollment_entry = {"manifest": {"metadata": {"name": "fixture"}}, "image_update": {
+    "images": [{"alias": "app", "image_name": "harbor.stinkyboi.com/homelab/example:stable"}]}}
+enrollment_items = copy.deepcopy(admission_items)
+enrollment_items[0]["spec"]["volumes"] = [
+    {"name": "data", "persistentVolumeClaim": {"claimName": "private-claim"}},
+    {"name": "scratch", "emptyDir": {}},
+    {"name": "credential", "secret": {"secretName": "private-secret"}},
+]
+enrollment_items[0]["spec"]["containers"][0]["env"] = [{"name": "SECRET", "value": "never-output"}]
+next(item for item in enrollment_items if item["kind"] == "StatefulSet")["spec"]["volumeClaimTemplates"] = [
+    {"metadata": {"name": "data"}}]
+enrollment_items[2]["spec"]["template"]["spec"]["volumes"] = [
+    {"name": "data", "hostPath": {"path": "/private/data"}}]
+gap_report = inventory.enrollment_report([{"kind": "List", "items": enrollment_items}],
+                                         "fixture", [enrollment_entry])
+assert gap_report["objects_checked"] == len(admission_kinds)
+assert len(gap_report["images"]) == len(admission_kinds) + 3
+assert gap_report["runtime_enrollment"] == "declared"
+assert {row["ownership"] for row in gap_report["images"]} == {"candidate-only", "not-established"}
+assert all(row["backup_restore_gate"] == "not-established-by-render-or-ownership" for row in gap_report["images"])
+assert {source for row in gap_report["images"] for source in row["storage_sources"]} == {
+    "persistentVolumeClaim", "hostPath", "volumeClaimTemplate", "emptyDir"}
+assert not any(value in json.dumps(gap_report) for value in
+               ("private-claim", "private-secret", "never-output", "/private/data"))
+assert inventory.enrollment_report([enrollment_items[0]], "fixture", [{
+    "manifest": {"metadata": {"name": "fixture"}}}])["runtime_enrollment"] == "absent"
+paused_entry = copy.deepcopy(enrollment_entry)
+paused_entry["image_update_handoff"] = paused_entry.pop("image_update")
+paused_entry["image_update_handoff"]["paused"] = True
+assert inventory.enrollment_report([enrollment_items[0]], "fixture", [paused_entry])["runtime_enrollment"] == "paused-handoff"
+ambiguous_entry = copy.deepcopy(enrollment_entry)
+ambiguous_entry["image_update"]["images"].append({"alias": "second", "image_name": "harbor.stinkyboi.com/homelab/example:other"})
+assert inventory.enrollment_report([enrollment_items[0]], "fixture", [ambiguous_entry])["images"][0]["ownership"] == "ambiguous-candidates"
+assert all(row["harbor_reference"] for row in gap_report["images"] if row["runtime_mapping_candidates"])
+for unknown_image in ("busybox", "localhost:5000/example:v1", "harbor.stinkyboi.com.example.org/team/app",
+                      "example.org/harbor.stinkyboi.com/team/app", "harbor.stinkyboi.com:5000/team/app"):
+    report = inventory.enrollment_report([admission_object("Pod", "unknown", admission_spec(unknown_image))],
+                                         "fixture", [enrollment_entry])
+    assert report["images"][0]["ownership"] == "not-established"
+    assert report["images"][0]["storage_sources"] == []
+    assert report["images"][0]["harbor_reference"] is False
+for resources, entries in (([], [enrollment_entry]), (admission_items, []),
+                           (admission_items, [enrollment_entry, enrollment_entry]),
+                           ([enrollment_items[0], enrollment_items[0]], [enrollment_entry]),
+                           ([{"kind": "List", "items": enrollment_items,
+                              "metadata": {"remainingItemCount": 1}}], [enrollment_entry]),
+                           ([admission_object("Pod", "bad", admission_spec(
+                               "example.org/app:bad?tag@sha256:" + "a" * 64))], [enrollment_entry]),
+                           ([admission_object("Pod", "invalid", admission_spec("https://user:secret@example.org/app"))], [enrollment_entry])):
+    try:
+        inventory.enrollment_report(resources, "fixture", entries)
+    except inventory.AdmissionInventoryError:
+        pass
+    else:
+        raise AssertionError("accepted invalid enrollment report input")
+
 admission_report = inventory.admission_inventory(admission_list, "target")
 assert admission_report["objects_checked"] == len(admission_kinds)
 assert admission_report["image_references_checked"] == len(admission_kinds) + 3

@@ -163,14 +163,153 @@ def runtime_references(value):
     return {image for image in found if image != "auto"}
 
 
+def enrollment_report(documents, application, entries):
+    """Compare one supplied Application render with validated shared-unit inputs.
+
+    A repository match is only a candidate: a rendered slot does not carry the
+    source Helm/Kustomize field that an updater writes. Never infer Renovate
+    ownership or recovery readiness from the absence of native enrollment.
+    """
+    matching = [entry for entry in entries
+                if entry.get("manifest", {}).get("metadata", {}).get("name") == application]
+    if len(matching) != 1:
+        raise AdmissionInventoryError("application must identify exactly one resolved shared-unit Application")
+    entry = matching[0]
+    enrollment = entry.get("image_update") or entry.get("image_update_handoff") or {}
+    handoff = "image_update_handoff" in entry
+    mappings = enrollment.get("images", [])
+    rows = []
+    objects = 0
+    pending = list(documents)
+    seen = set()
+    while pending:
+        resource = pending.pop(0)
+        if resource is None:
+            continue
+        if not isinstance(resource, dict):
+            raise AdmissionInventoryError("render contains an invalid resource")
+        if resource.get("kind") == "List":
+            if (not isinstance(resource.get("items"), list) or resource.get("metadata", {}).get("continue")
+                    or resource.get("metadata", {}).get("remainingItemCount")):
+                raise AdmissionInventoryError("render contains an invalid or truncated List")
+            pending[0:0] = resource["items"]
+            continue
+        kind = resource.get("kind")
+        if kind not in ADMISSION_KINDS:
+            continue
+        metadata = _required_mapping(resource.get("metadata"), "rendered workload metadata")
+        name = metadata.get("name")
+        namespace = metadata.get("namespace") or entry.get("manifest", {}).get("spec", {}).get(
+            "destination", {}).get("namespace", "")
+        # Only public object identifiers and image references leave this helper.
+        # Never serialize annotations, Secret data, volume paths or env values.
+        if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9][a-z0-9.-]*", name):
+            raise AdmissionInventoryError("rendered workload requires a literal object name")
+        if not isinstance(namespace, str) or (namespace and not re.fullmatch(r"[a-z0-9][a-z0-9-]*", namespace)):
+            raise AdmissionInventoryError("rendered workload namespace is invalid")
+        key = (kind, namespace, name)
+        if key in seen:
+            raise AdmissionInventoryError("render contains duplicate workload identities")
+        seen.add(key)
+        pod = _template_spec(resource, kind)
+        storage = set()
+        volumes = pod.get("volumes", [])
+        if not isinstance(volumes, list) or any(not isinstance(volume, dict) for volume in volumes):
+            raise AdmissionInventoryError("rendered workload volumes are invalid")
+        for volume in volumes:
+            if "persistentVolumeClaim" in volume:
+                storage.add("persistentVolumeClaim")
+            elif "emptyDir" in volume:
+                storage.add("emptyDir")
+            elif "hostPath" in volume:
+                storage.add("hostPath")
+            elif "nfs" in volume:
+                storage.add("nfs")
+            elif set(volume) - {"name", "emptyDir", "configMap", "secret", "projected", "downwardAPI"}:
+                storage.add("other-volume-source")
+        if kind == "StatefulSet" and resource.get("spec", {}).get("volumeClaimTemplates"):
+            storage.add("volumeClaimTemplate")
+        objects += 1
+        for field in ("containers", "initContainers", "ephemeralContainers"):
+            containers = pod.get(field, [])
+            if not isinstance(containers, list) or (field == "containers" and not containers):
+                raise AdmissionInventoryError("rendered workload containers are invalid")
+            for container in containers:
+                if not isinstance(container, dict):
+                    raise AdmissionInventoryError("rendered container is invalid")
+                image, container_name = container.get("image"), container.get("name")
+                normalized = coverage.normalize(image) if isinstance(image, str) else ""
+                # Digest normalization drops the tag. Check the original as
+                # well so invalid tag text cannot leak into the report.
+                if not isinstance(image, str) or not re.fullmatch(r"[A-Za-z0-9._/@:-]+", image):
+                    raise AdmissionInventoryError("invalid rendered image")
+                tag = image.split("@", 1)[0].rsplit("/", 1)[-1]
+                if ":" in tag and not re.fullmatch(r"[^:]+:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}", tag):
+                    raise AdmissionInventoryError("invalid rendered image tag")
+                registry, _, reference = normalized.partition("/")
+                if (not re.fullmatch(r"[a-z0-9][a-z0-9.-]*(?::[0-9]+)?", registry)
+                        or not HARBOR_REPOSITORY_REFERENCE.fullmatch("registry/" + reference)
+                        or not isinstance(container_name, str)
+                        or not re.fullmatch(r"[a-z0-9][a-z0-9-]*", container_name)):
+                    raise AdmissionInventoryError("rendered container requires a literal name and OCI image")
+                repository = normalized.split("@", 1)[0]
+                if ":" in repository.rsplit("/", 1)[-1]:
+                    repository = repository.rsplit(":", 1)[0]
+                candidates = [mapping["alias"] for mapping in mappings
+                              if mapping["image_name"].rsplit(":", 1)[0] == repository]
+                rows.append({
+                    "kind": kind, "namespace": namespace, "name": name,
+                    "container_type": field, "container": container_name, "image": image,
+                    "harbor_reference": registry == "harbor.stinkyboi.com",
+                    "runtime_mapping_candidates": sorted(candidates),
+                    "ownership": "candidate-only" if len(candidates) == 1 else
+                                 "ambiguous-candidates" if candidates else "not-established",
+                    "storage_sources": sorted(storage),
+                    "backup_restore_gate": "not-established-by-render-or-ownership",
+                })
+    if not rows:
+        raise AdmissionInventoryError("render contains no workload image slots")
+    return {
+        "application": application, "objects_checked": objects,
+        "scope": "supplied-render-only",
+        "runtime_enrollment": "paused-handoff" if handoff else
+                              "paused" if enrollment.get("paused") else
+                              "declared" if enrollment else "absent",
+        "limits": ["Render provenance and completeness are operator supplied.",
+                   "Repository matches do not prove ownership of a rendered slot.",
+                   "Other update owners, dynamic images and live state are not assessed.",
+                   "Storage declarations do not prove statelessness, backups or restore integrity.",
+                   "Stable-channel semantics and major-update safety are not assessed."],
+        "images": sorted(rows, key=lambda row: tuple(row[key] for key in
+                         ("namespace", "kind", "name", "container_type", "container"))),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--render", action="append", default=[], metavar="FILE")
     parser.add_argument("--pods", type=Path, help="JSON from kubectl get pods -A -o json")
+    parser.add_argument("--enrollment-report", metavar="APPLICATION",
+                        help="report gaps for one shared-unit Application using only supplied --render files")
     parser.add_argument("--admission-namespace", help="opt in to a namespace-scoped Harbor admission preflight")
     parser.add_argument("--admission-inventory", metavar="FILE|-",
                         help="JSON List from kubectl; use - to read standard input")
     args = parser.parse_args()
+    if args.enrollment_report is not None:
+        if not args.render or args.pods or args.admission_namespace or args.admission_inventory:
+            parser.error("enrollment report requires --render and cannot use Pod or admission inventory")
+        policy_spec = importlib.util.spec_from_file_location(
+            "ownership", Path(__file__).with_name("ci") / "argocd-image-updater-policy.py")
+        policy = importlib.util.module_from_spec(policy_spec)
+        policy_spec.loader.exec_module(policy)
+        entries, _ = policy.load_configuration()
+        try:
+            report = enrollment_report(coverage.yaml_documents([Path(path) for path in args.render]),
+                                       args.enrollment_report, entries)
+        except AdmissionInventoryError as error:
+            parser.error(str(error))
+        print(json.dumps(report, indent=2))
+        return
     admission_requested = args.admission_namespace is not None or args.admission_inventory is not None
     if admission_requested:
         if args.admission_namespace is None or args.admission_inventory is None:

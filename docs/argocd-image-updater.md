@@ -149,6 +149,39 @@ its config before restoring pruning and resuming updates.
 
 ## Enroll a workload
 
+Before preparing enrollment, compare the Application's normal combined render
+(including chart hooks and companion manifests) with its resolved ownership
+inputs. The existing inventory helper has a diagnostic mode:
+
+```sh
+nix develop --command python3 scripts/harbor-image-inventory.py \
+  --enrollment-report APP --render /tmp/APP-render.yaml
+```
+
+Repeat `--render` for additional parts of that same Application. This mode uses
+only the supplied renders and validates current shared-unit ownership inputs
+through the normal policy checker. It does not enumerate the fleet or retrieve
+live state. Keep generated reports outside Git. The output includes object and
+container identifiers, image references, matching native updater aliases and
+storage source types. It omits Secret data, environment values and volume paths.
+
+`candidate-only` means the repository matches a declared native mapping for
+that Application. It does **not** prove that the mapping's Helm/Kustomize field
+owns this rendered slot. Multiple matches are ambiguous. `not-established`
+does not assign the image to Renovate or another writer. Review the exact source
+field and the existing ownership exclusion before changing either owner.
+Standalone ImageUpdater resources outside shared-unit Application inputs are
+outside this mode's scope.
+
+Review claims, claim templates, host paths, NFS and other volume sources.
+Check `emptyDir` separately for session data or queued work lost on restart. An empty storage list does not prove statelessness.
+The report marks backup/restore gating as unestablished: renders and ownership
+inputs cannot prove recent backups, isolated restore integrity, channel stability
+or major-version compatibility. Obtain those component-specific prerequisites
+before enabling stateful updates. This report neither enforces a promotion gate
+nor authorizes enrollment. Dynamic operator images and render completeness still
+require their existing inventory checks.
+
 Use the shared `argocd-app` Terragrunt unit and add `image_update` to its stack
 values. This example uses placeholders, not a recommended channel:
 
