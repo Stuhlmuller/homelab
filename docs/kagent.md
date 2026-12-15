@@ -90,6 +90,75 @@ preservation, database ownership and migration state through the real publicatio
 and retrieval path. It does not establish a production backup, compatibility with
 the complete installed Kagent schema, application startup or a live restore.
 
+### Inactive scheduled logical capture
+
+The [backup component](../clusters/homelab/apps/kagent/backup/kustomization.yaml)
+is outside the active Kagent Kustomization. The [database chart](../clusters/homelab/apps/kagent/database-chart/Chart.yaml)
+omits the CronJob by default and renders it suspended when enabled. It creates no running backup, claim, credential or policy change
+until a later reviewed GitOps activation. Keep the existing database Pod intact.
+
+The [native producer](../clusters/homelab/apps/kagent/backup/README.md) stages a
+03:15 America/Los_Angeles daily capture with `concurrencyPolicy: Forbid`, a
+15-minute deadline, no retry and the same required host anti-affinity as other
+exclusive batch Jobs. The chart accepts one runtime `image.ref` for PostgreSQL.
+Supply a Harbor reference matching the verified writer image when enabling
+`backup.enabled`. Require a digest and client/server major compatibility.
+Keep the reference in Argo CD. Never put the resolved value in Git or Terraform.
+The separate component generates a stable ConfigMap name for the chart.
+The tokenless `kagent-postgres-backup` identity uses the existing password file contract.
+Projection mode 0440 is group-readable through fsGroup 65534. The private
+passfile stays in bounded memory-backed scratch; service links are disabled.
+No AWS identity, credential, environment configuration or workflow is added.
+The inactive policy patches add only that identity to both database Istio
+ALLOW and DENY exemptions on TCP 5432, with corresponding HBONE transport
+rules. STRICT mTLS remains required. Backup ingress is denied; its only
+declared Pod egress is database HBONE and CoreDNS. The default Flannel CNI does
+not enforce NetworkPolicy; verify the complete policy boundary under Cilium.
+
+The separate retained `kagent/kagent-postgres-backup-nfs41` claim requests 5Gi
+from `qnap-nfs41-retain`. It is neither writer PGDATA nor recovery scratch.
+QNAP all-squash uses UID/GID 65534. The producer fails on an unsafe effective
+NFS mount, captures full globals/database, validates the archive TOC and
+checksums, then publishes a private completed UTC directory. It preserves
+partial and completed sets and never prunes: automatic capture cannot know
+which set has an independent retained offsite copy. The provisioner does not
+enforce physical capacity; monitor NAS space and review retention separately.
+
+Before activation, qualify the fresh backup volume identity, actual capacity,
+owner/permissions, effective NFSv4.1 hard mount and remote locking. Render the
+current app with the component and the separate chart with a synthetic digest.
+Check for only the intended policy additions
+and an unchanged production database Pod template. Run both checks.
+
+```sh
+nix develop --command python3 -I scripts/ci/kagent-postgres-backup-test.py
+nix develop --command bash scripts/ci/conftest-policies.sh
+```
+
+A later protected activation must first install the component **still
+suspended**, verify its storage and mTLS controls, and test the exact CronJob
+Pod template with a bounded operator-created Job. Require full capture,
+checksum verification, existing S3 exact-version retrieval and isolated
+PostgreSQL 18 restore before separately enabling its schedule. Confirm ordinary
+controller database access still works and an unrelated identity remains denied.
+The pre-cutover writer fence and final capture remain separate.
+
+Offsite publication remains the approved operator SSO-only procedure below.
+There is no reviewed in-cluster role for `applications/kagent/*`; this profile
+must not reuse an unrelated workload identity or introduce static AWS keys.
+A capture on QNAP shares the target's failure domain. Before production cutover,
+establish the required offsite publication cadence, stale/missing-capture and
+restore-verification alerts, independent recovery and post-write rollback.
+Existing Job-failure alerts cover failed Jobs, not a missing schedule or stale
+S3 recovery point. `application-backup.py check --metrics` needs an actual scrape
+path; nodeExporter is disabled, so a textfile alone is not monitoring.
+
+Rollback before activation needs only removal of the unused component. After
+activation, suspend the CronJob through GitOps; preserve the database Pod,
+backup claim/PV, completed captures and S3 versions. Revert only the dedicated
+backup policy additions after its Pods are stopped. Do not remove the namespace
+or weaken the existing controller identity restrictions.
+
 ### Operator capture and exact-version retrieval
 
 For an authorized maintenance task, capture through `kubectl exec` into the
@@ -241,7 +310,21 @@ fingerprint and database owner matched; sorting complete COPY records accounted
 for eight records whose output order differed. Scratch crash recovery preserved
 the fingerprints and `pg_amcheck` passed. PostgreSQL stopped cleanly and the
 temporary namespace was removed. Opening or running restored Kagent software
-was not tested. QNAP durability, application recovery and final handoff remain unverified.
+was not tested.
+
+The [QNAP rehearsal](https://github.com/Stuhlmuller/homelab/issues/2467#issuecomment-7725167963)
+used the [dedicated recovery namespace and retained scratch claim](../openwiki/runbooks/kagent-postgres-storage.md).
+Keep this namespace and both retained claims. Remove only the exact temporary
+Pods after checking their identities, database shutdown and writer lock release.
+Keep archives, sockets and private comparison files in bounded Pod scratch.
+Use a fresh private directory on the recovery claim for each restored data directory.
+
+The two-worker synthetic test verified remote locks in both directions, WAL
+recovery after an immediate stop and rollback of an interrupted transaction.
+The subsequent single-worker restore matched the real recovery point before
+and after an immediate restart and passed `pg_amcheck`. This covers process
+failure. A lost host still needs independent fencing before writer recovery.
+Application startup and the final fenced handoff remain open.
 
 ### Final handoff remains separate
 
