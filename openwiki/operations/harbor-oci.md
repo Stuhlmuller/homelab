@@ -246,6 +246,10 @@ Private Harbor HTTPS uses the canonical `harbor.stinkyboi.com` host and
 Traefik. Traefik passes native Authorization headers so Harbor can
 authenticate Docker, Helm, ORAS and containerd. Registration is disabled and
 administrators manage project creation. The `homelab` project is private.
+Harbor PostSync robot credential refresh uses one PATCH with a 30-second
+transport timeout. Other API calls, including readiness checks, retain their
+10-second timeout. A timeout fails the attempt without a second PATCH.
+After a successful refresh the client reads back the permissions.
 
 In-cluster DNS rewrites the canonical hostname to `traefik-private`. Talos
 node pulls use the separate registry-only Service and host DNS mapping below.

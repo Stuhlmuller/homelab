@@ -284,7 +284,8 @@ class Client:
         self.headers = {"Authorization": f"Basic {credential}", "Accept": "application/json"}
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
 
-    def request(self, method, path, body=None, expected=(200,), json_response=True, *, readiness=False):
+    def request(self, method, path, body=None, expected=(200,), json_response=True, *, readiness=False,
+                transport_timeout=10):
         headers = dict(self.headers)
         data = None
         if body is not None:
@@ -295,7 +296,7 @@ class Client:
         started = time.monotonic_ns()
         phase = "open"
         try:
-            with self.opener.open(req, timeout=10) as response:
+            with self.opener.open(req, timeout=transport_timeout) as response:
                 status = response.status
                 phase = "body-read"
                 raw = response.read(MAX_RESPONSE_BYTES + 1)
@@ -652,7 +653,7 @@ def reconcile_robot(client, project_name, name, robot, password):
     validate_robot(robot, name, project_name, identifier)
     if not robot_matches(robot, desired):
         client.request("PUT", path, desired, json_response=False)
-    client.request("PATCH", path, {"secret": password})
+    client.request("PATCH", path, {"secret": password}, transport_timeout=30)
     verified, _ = client.request("GET", path)
     validate_robot(verified, name, project_name, identifier)
     if not robot_matches(verified, desired):
