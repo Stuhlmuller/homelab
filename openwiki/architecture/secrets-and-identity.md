@@ -162,6 +162,13 @@ memory request means only measured physical usage can be recovered on
 `zimaboard-2`, not scheduler reservations. Verify the replacement's actual node
 before counting any gain.
 
+Cold bootstrap and registry outages use the [manual ESO recovery path](../../docs/repo-rules.md#external-secrets-bootstrap-and-disaster-recovery):
+render the same verified chart and digest with only the certificate controller
+repository overridden upstream, using independent trusted transport or verified
+offline cache. Hold Argo during recovery, change only the failed controller on
+an existing cluster, then restore Harbor and verify webhooks and reconciliation
+before releasing the hold. Normal operation retains the Harbor image.
+
 Before rollout, verify the exact Harbor image is available and the destination
 has measured headroom for overlap. Keep the single-replica RollingUpdate
 defaults: one surge Pod and zero unavailable after percentage rounding. The
