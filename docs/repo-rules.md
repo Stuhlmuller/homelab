@@ -21,6 +21,40 @@
 - Operators perform bootstrap, local Terragrunt runs, and manual apply steps on a trusted LAN machine or via approved manual `terraform apply` commands.
 - All operational dispatches must be documented in `docs/repo-rules.md` with owner, purpose, and authorization requirements.
 
+### Protect existing local workspace volumes
+
+The storage operator can protect individual bound volumes during authorized
+maintenance. Keep both AgentBox pilot claims and the two inactive Cordium
+local claims under the [migration hold](https://github.com/Stuhlmuller/homelab/issues/2467).
+Their StorageClasses still default to `Delete` for new volumes.
+
+On the trusted LAN host, verify the cluster and owner handoff first. Work on
+one stopped workspace at a time. Compare the claim UID, PV UID and node
+against the private inventory. Require both objects to be Bound, with no
+deletion in progress and no Pod referencing the claim. A same-name claim
+with a different UID belongs to a different binding.
+
+```sh
+kubectl -n "$namespace" get pvc "$claim" -o json |
+  jq '{uid:.metadata.uid, volume:.spec.volumeName, phase:.status.phase}'
+kubectl get pv "$volume" -o json |
+  jq '{uid:.metadata.uid, claim:.spec.claimRef, phase:.status.phase,
+       policy:.spec.persistentVolumeReclaimPolicy}'
+```
+
+For each verified existing local volume still set to `Delete`, preview a
+[Kubernetes reclaim policy change](https://kubernetes.io/docs/tasks/administer-cluster/change-pv-reclaim-policy/)
+with `kubectl patch pv --type=json --dry-run=server`. Test the private PV UID,
+resource version, claim UID and current policy in the patch before replacing
+only `/spec/persistentVolumeReclaimPolicy` with `Retain`. Repeat the same
+conditional patch without dry-run and verify the binding and all other spec
+fields are identical. Stop on a mismatch. Keep receipts private.
+
+Leave retention in place during rollback and after resumption. Never delete
+these claims as part of migration or recovery. Retention cannot protect
+against disk loss. Keep independent backups and require a separate approved
+data disposition before any cleanup.
+
 ### QNAP provisioner bootstrap and disaster recovery
 
 The [child Application](../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)

@@ -266,8 +266,10 @@ qualified-node label. Helpers do not receive system-critical priority.
 
 Local-path storage is tied to its node, is not replicated, and does not enforce
 the PVC's requested byte capacity. The 5 GiB claim is a planning allocation;
-monitor actual node disk use. Stopping a box keeps its PVC; destroying it
-deletes the PVC and, with this class's `Delete` reclaim policy, its directory.
+monitor actual node disk use. Stopping a box keeps its PVC. Destroying a box
+can remove the claim and, by default, the backing directory. Both existing
+pilot volumes have a separate [retention hold](repo-rules.md#protect-existing-local-workspace-volumes).
+Preserve both claims, their directories and their off-node backups.
 Use disposable repositories and accounts for the initial pilot. Node loss or
 loss of its local data is not an automatic failover/recovery path.
 
@@ -529,5 +531,5 @@ boxes consume a published digest, retain the image and pull credentials until
 those boxes have stopped using them. With no pilot activation, reverting the
 foundation removes only its staged registration/authorization proposal. After activation,
 first stop owned boxes, protect any data to retain, and follow a reviewed
-decommission plan; the local-path `Delete` policy makes PVC destruction
-irreversible without a separate backup.
+decommission plan. Check each volume's actual reclaim policy and keep the
+migration hold intact.

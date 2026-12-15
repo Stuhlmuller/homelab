@@ -384,17 +384,19 @@ archive access with the NAS identity on an isolated claim. Check dropped
 capabilities, disabled privilege escalation and runtime-default seccomp
 without changing ownership on the live export.
 
-Cordium Workspaces are the deliberate exception to the NFS default. The
+The inactive Cordium workspaces retain their local volumes. The
 `cordium-local` StorageClass dynamically provisions disposable `hostPath`
 volumes under `/var/lib/cordium-workspaces` on `zimaboard-1`. Rootless Podman
 requires private ownership and mode bits for its runtime directory, which the
-QNAP NFSv3 export does not preserve. These volumes use a `Delete` reclaim
-policy and have no replication or backup; they are development scratch space,
-not durable workload storage. The provisioner and its `hostPath` helper Pods
+QNAP NFSv3 export does not preserve. Both existing local volumes and the
+two AgentBox pilot volumes have an individual
+[retention hold](../../docs/repo-rules.md#protect-existing-local-workspace-volumes).
+Both classes still default to `Delete` for new claims. Local retention alone
+cannot recover a lost node. The provisioner and its `hostPath` helper Pods
 run in the dedicated privileged `cordium-storage` namespace so the broader
 `storage` namespace can keep baseline Pod Security enforcement.
 
-The deployed Cordium v0.12.7 supervisor places the rootless Podman graphroot
+The Cordium v0.12.7 supervisor places the rootless Podman graphroot
 under `/octelium/podman`. Talos confirmed that the older QNAP-backed Workspace
 mounts `/octelium` over NFS. Starting in v0.16.0, Cordium can provision separate
 persistent Volume PVCs. A candidate layout puts durable workspace data on a
