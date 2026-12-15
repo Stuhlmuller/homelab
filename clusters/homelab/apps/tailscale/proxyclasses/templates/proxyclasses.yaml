@@ -54,3 +54,20 @@ spec:
         resources:
           requests: {cpu: 20m, memory: 80Mi}
 # {{- end }}
+---
+# Opt in one parent at a time. Leave the operator default unchanged.
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyClass
+metadata:
+  name: harbor-proxy
+spec:
+  statefulSet:
+    pod:
+      imagePullSecrets:
+        - name: harbor-proxy-dockerhub-pull
+      tailscaleInitContainer:
+        image: '{{ printf "harbor.stinkyboi.com/proxy-dockerhub/tailscale/tailscale@%s" $digest }}'
+        imagePullPolicy: IfNotPresent
+      tailscaleContainer:
+        image: '{{ printf "harbor.stinkyboi.com/proxy-dockerhub/tailscale/tailscale@%s" $digest }}'
+        imagePullPolicy: IfNotPresent
