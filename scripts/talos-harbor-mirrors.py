@@ -1088,14 +1088,22 @@ def cache_reference_path(reference):
         registry, repository = first, rest
     else:
         registry = "docker.io"
-    if registry == "index.docker.io":
-        registry = "docker.io"
-    if registry == "docker.io" and "/" not in repository:
+    # Talos rewriteRegistry preserves an explicitly supplied index.docker.io.
+    if registry in ("docker.io", "index.docker.io") and "/" not in repository:
         repository = "library/" + repository
     if ":" in registry:
         host, port = registry.rsplit(":", 1)
         registry = f"{host}_{port}_"
     return ("manifests", registry, *repository.split("/")), tag or ("" if digest else "latest")
+
+
+@contextlib.contextmanager
+def cache_subdirectory(parent, name):
+    child = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
+    try:
+        yield child
+    finally:
+        os.close(child)
 
 
 def cache_file(root, path, digest, size=None, *, structured=False):
@@ -1105,8 +1113,7 @@ def cache_file(root, path, digest, size=None, *, structured=False):
         for name in path[:-1]:
             if name not in os.listdir(directory):
                 raise CacheVerificationError("Required cache directory is missing")
-            directory = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
-            opened.callback(os.close, directory)
+            directory = opened.enter_context(cache_subdirectory(directory, name))
         if path[-1] not in os.listdir(directory):
             raise CacheVerificationError("Required cache file is missing")
         source = opened.enter_context(regular_cache_file(path[-1], directory))
@@ -1128,8 +1135,7 @@ def cache_file(root, path, digest, size=None, *, structured=False):
                 computed.update(chunk)
         if length != file_size or "sha256:" + computed.hexdigest() != digest:
             raise CacheVerificationError("Cached file bytes differ from the required digest")
-    if structured:
-        return cache_json(raw)
+    return cache_json(raw) if structured else None
 
 
 def cache_descriptor(descriptor):

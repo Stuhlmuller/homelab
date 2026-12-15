@@ -153,6 +153,20 @@ class OfflineCacheTest(unittest.TestCase):
                 self.assertRaises(SystemExit):
             rollout.main()
 
+    def test_explicit_docker_index_requires_its_own_cache_directory(self):
+        mapping, _, _ = self.fixture()
+        reference = "index.docker.io/library/bootstrap:latest"
+        mapping["images"][reference] = mapping["images"].pop("bootstrap")
+        self.write(self.digest_map, mapping)
+        self.write(self.report, self.report_for_role("controlplane", reference))
+        with self.assertRaisesRegex(rollout.CacheVerificationError, "Required cache directory is missing"):
+            self.verify()
+        manifests = self.cache / "manifests"
+        (manifests / "docker.io").rename(manifests / "index.docker.io")
+        self.assertIn("Verified 4 exact bootstrap cache references", self.verify())
+        self.assertEqual(rollout.cache_reference_path("index.docker.io/bootstrap"),
+                         (("manifests", "index.docker.io", "library", "bootstrap"), "latest"))
+
     def test_verifier_rejects_incomplete_inventory_and_digest_map(self):
         for case, error in (("missing image", "Reviewed digest missing for"),
                             ("installer", "Expected an installer"),
