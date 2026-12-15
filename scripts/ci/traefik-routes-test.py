@@ -75,6 +75,7 @@ class RouteTests(unittest.TestCase):
             "codex-signer": "codex-signer",
             "n8n-webhook": "harbor-proxy",
             "bulldozer-hook": "harbor-proxy",
+            "policy-bot-hook": "harbor-proxy",
         })
 
     def test_signer_proxy_class_uses_shared_digest_and_rejects_invalid_pins(self):

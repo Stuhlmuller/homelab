@@ -28,6 +28,8 @@ kind: Ingress
 metadata:
   name: policy-bot-hook
   namespace: traefik
+  labels:
+    tailscale.com/proxy-class: harbor-proxy
   annotations:
     tailscale.com/funnel: "true"
     tailscale.com/tags: tag:homelab-funnel
