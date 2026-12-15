@@ -40,6 +40,35 @@ Distinguish a suspended schedule, a missed start, and a Job that started but
 failed. Check the next hourly slot after fixing the owning declaration.
 [Alert rules](../clusters/homelab/apps/prometheus/renovate-prometheusrules.yaml)
 
+## Verify Harbor lookups
+
+The hourly runner reads the existing Docker Hub proxy robot from a
+[read-only mount](secrets-aws-ssm.md#renovate-harbor-reader). The
+[Docker client](https://github.com/renovatebot/renovate/blob/44.167.4/lib/modules/datasource/docker/common.ts)
+uses a repository path for tag challenges and the base `/v2/` for manifest
+challenges. The Docker host rule therefore matches the HTTPS registry API
+prefix. Harbor limits this robot to pull access in `proxy-dockerhub`.
+Keep the token realm on the canonical Harbor host. No public listener or
+hosted runner change is required for the cluster job.
+
+```sh
+kubectl -n automation get externalsecret harbor-proxy-dockerhub-pull
+kubectl -n automation get cronjob renovate
+```
+
+Check for a Ready reader and a completed run after the reviewed revision
+syncs. Correlate the runner's lookup warnings with Harbor access logs by
+time, client and repository. An initial HTTP 401 can start a normal token
+exchange. Require subsequent 200 responses on the private tag lists and
+manifests and continued mirror discovery. Check a known upstream stable tag
+and digest, since a cached-only tag list can also return 200. A successful
+Job alone does not prove discovery. Keep logs and package names private.
+
+On failure keep the writer disabled. Revert the mount and host rule together
+by reviewed PR and verify the next scheduled dry run. Preserve the shared
+reader and all cache claims. Reverting restores the prior anonymous lookup
+gap for private images.
+
 ## Check memory during a run
 
 The hourly dry run requests 1 GiB and has a 3,328 MiB memory limit. The old
