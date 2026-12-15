@@ -46,6 +46,7 @@ require their own copies.
 | State and source | Current source-declared coverage | Proposed RPO / RTO | Remaining recovery requirement |
 | --- | --- | --- | --- |
 | Media PostgreSQL (`apps/media-postgres`) | Six nightly DB dumps + globals to QNAP; active data on Acer | 24h / 8h | All six are required by publisher; separate `pg_dump` snapshots do not establish cross-database atomicity. Fence all media writers for coordinated app/config recovery |
+| Kagent PostgreSQL (`apps/kagent`) | Ephemeral database; offline `globals.sql` + `kagent.dump` publication contract and synthetic restore only | Not established | Keep the current Pod alive through verified capture/retrieval and isolated restore; no producer, backup schedule, durable target or live restore established. See [Kagent prerequisites](kagent.md#offline-backup-and-restore-support) |
 | AFFiNE (`apps/affine`) | NFS PostgreSQL 16/pgvector, blobs and config; dormant [protected paired checkpoint](affine-checkpoint.md) | 24h / 8h | Paired publication adapter accepts `globals.sql`, `affine.dump`, `blobs.tar`, `config.tar`, `capture.json`; fence all writers and verify the fence live, then capture one window; preserve ECDSA signing key and extensions. Ephemeral Redis/queued work loss needs approval |
 | Multica backend (`apps/multica`) | NFS pgvector PostgreSQL and uploads, no automatic independent capture | 24h / 8h | Paired adapter requires `globals.sql`, `multica.dump`, `uploads.tar`, `capture.json`; fence API/workers, retain JWT/DB secret dependencies; prove records refer to recovered uploads |
 | Multica runtime (`apps/multica`, runtime manifests) | Node-local runtime PVC, PAT and native OAuth/session material | No loss accepted / 8h | Stop runtime before capture; separately approve recovery or re-enrollment of credentials; never export OAuth to SSM to make backup easier |
@@ -215,8 +216,11 @@ The restore fixture creates socket-only disposable PostgreSQL clusters, dumps
 synthetic records and key bytes, traverses the real preparation/publication/
 retrieval logic with mocked S3, then restores records and checks a paired upload
 against its database hash. It takes no production input, mounts or credentials.
-The synthetic test is not a containment launcher for real archives. It validates
-the data path, not an Octelium server or Multica application startup.
+The synthetic test also covers representative Kagent session, event, task,
+checkpoint, sharing and migration state, including database ownership, through
+the `kagent` logical-backup contract. The synthetic test is not a containment
+launcher for real archives. It validates the data path, not an Octelium server,
+Multica or Kagent application startup, or a complete live Kagent schema.
 
 Use a disposable VM or proven network namespace for real archives. Restore SQL
 can execute programs. Give the isolated restore private scratch and bounded

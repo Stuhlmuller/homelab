@@ -26,6 +26,7 @@ CONTRACTS = {
     'multica': ('globals.sql', 'multica.dump', 'uploads.tar', 'capture.json'),
     'affine': ('globals.sql', 'affine.dump', 'blobs.tar', 'config.tar', 'capture.json'),
     'dispatcharr': ('globals.sql', 'dispatcharr.dump', 'data.tar', 'capture.json'),
+    'kagent': ('globals.sql', 'kagent.dump'),
     'media-postgres': ('globals.sql', 'sonarr-main.dump', 'sonarr-log.dump',
                        'radarr-main.dump', 'radarr-log.dump', 'prowlarr-main.dump', 'prowlarr-log.dump'),
 }
@@ -83,7 +84,7 @@ def safe_source(path):
 
 
 def prepare(source, workspace, app):
-    """Copy only the existing CronJob's completed, checksummed file allowlist."""
+    """Copy only a completed recovery set's checksummed file allowlist."""
     if app not in CONTRACTS:
         raise ValueError('unsupported application')
     fresh(source.name)
