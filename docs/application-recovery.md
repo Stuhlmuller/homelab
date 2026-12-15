@@ -119,6 +119,29 @@ a lost upload response is recovered by checking existing object metadata.
 A failed final marker download may leave a valid remote completion marker; a
 subsequent check must still retrieve and verify it.
 
+Kagent publication can opt into `publish --app kagent --create-only` for a
+prefix-scoped publisher. Every object, including `complete.json`, starts with
+`PutObject If-None-Match: *`; no missing-key HEAD is required. If a response is
+lost, the failed attempt retains private scratch. Retry the **same** prepared ID
+and workspace while its original capture remains fresh. Only the service's
+confirmed `PreconditionFailed` permits discovery of an existing object. Recovery
+checks its checksum, length, KMS/bucket-key metadata and non-null version, pins
+and rechecks that version, then downloads and hashes its bytes before accepting
+it. A successful receipt still requires verification of every payload and the
+completion marker. Existing objects and versions are never replaced or deleted.
+
+An access/credential error, timeout, unknown service response, concurrent-delete
+conflict, mismatched object or failed exact-version read is terminal for that
+attempt. Do not reinterpret `403` as absence, retry without the conditional
+header, edit capture timestamps or weaken verification. A later retry remains
+conditional; an expired recovery point requires a new capture with the old
+copies retained. This opt-in changes no other application's publication behavior,
+and the existing Octelium resource-store mode keeps its original behavior.
+Recovery requires `GetObject` on the confirmed existing Kagent keys and
+`GetObjectVersion` for pinned reads; it does not require a missing-key HEAD or
+unrestricted bucket listing. `check` separately requires prefix-scoped listing.
+No role, credential, scheduled publisher or restore grant is installed here.
+
 AWS conditional-create semantics are documented in
 [conditional writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html).
 PostgreSQL explains per-database snapshot consistency in

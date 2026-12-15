@@ -20,6 +20,66 @@ offsite = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(offsite)
 
 
+class ConditionalResponseTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        executable = Path(self.temporary.name) / 'aws'
+        executable.write_text('never executed; subprocess is mocked')
+        executable.chmod(0o700)
+        self.client = offsite.AWS(executable, 'fixture', offsite.destination())
+        self.arguments = ['--key', 'applications/kagent/synthetic/globals.sql', '--if-none-match', '*']
+
+    def test_only_opted_in_s3_precondition_failure_is_classified(self):
+        result = subprocess.CompletedProcess([], 254, stdout='', stderr=(
+            'An error occurred (PreconditionFailed) when calling the PutObject operation: synthetic-private-detail'))
+        for opted in (False, True):
+            with self.subTest(opted=opted), patch.object(offsite.subprocess, 'run', return_value=result), \
+                    self.assertRaises(ValueError) as error:
+                self.client.call('s3api', 'put-object', self.arguments, conditional_conflicts=opted)
+            self.assertIs(type(error.exception), offsite.ConditionalPutConflict if opted else ValueError)
+            self.assertNotIn('synthetic-private-detail', str(error.exception))
+            self.assertEqual(str(error.exception), 'AWS put-object failed; retain local files and check the existing session')
+
+    def test_auth_unknown_concurrent_delete_and_nested_errors_stay_terminal(self):
+        errors = [
+            'An error occurred (AccessDenied) when calling the PutObject operation: private-detail',
+            'An error occurred (ExpiredToken) when calling the PutObject operation: private-detail',
+            'An error occurred (ConditionalRequestConflict) when calling the PutObject operation: private-detail',
+            'An error occurred (InternalError) when calling the PutObject operation: private-detail',
+            'Error when retrieving credentials from custom-process: An error occurred (PreconditionFailed) when calling the PutObject operation: private-detail',
+            'An error occurred (PreconditionFailed) when calling the PutObject operation: private-detail\nAn error occurred (AccessDenied)',
+        ]
+        for stderr in errors:
+            result = subprocess.CompletedProcess([], 254, stdout='', stderr=stderr)
+            with self.subTest(stderr=stderr), patch.object(offsite.subprocess, 'run', return_value=result), \
+                    self.assertRaises(ValueError) as error:
+                self.client.call('s3api', 'put-object', self.arguments, conditional_conflicts=True)
+            self.assertIs(type(error.exception), ValueError)
+            self.assertNotIn('private-detail', str(error.exception))
+
+    def test_conflict_classification_cannot_be_used_for_other_requests(self):
+        cases = [
+            ('s3api', 'head-object', self.arguments), ('sts', 'put-object', self.arguments),
+            ('s3api', 'put-object', []), ('s3api', 'put-object', ['--if-none-match']),
+            ('s3api', 'put-object', ['--if-none-match', 'other']),
+            ('s3api', 'put-object', ['--if-none-match', '*', '--if-none-match', '*']),
+        ]
+        with patch.object(offsite.subprocess, 'run') as run:
+            for service, operation, arguments in cases:
+                with self.subTest(service=service, operation=operation, arguments=arguments), \
+                        self.assertRaisesRegex(ValueError, 'requires a conditional PutObject'):
+                    self.client.call(service, operation, arguments, conditional_conflicts=True)
+            with self.assertRaisesRegex(ValueError, 'requires a conditional PutObject'):
+                self.client.call('s3api', 'put-object', self.arguments, missing=True, conditional_conflicts=True)
+        run.assert_not_called()
+
+    def test_unconfirmed_timeout_is_not_reclassified_as_a_conflict(self):
+        with patch.object(offsite.subprocess, 'run', side_effect=subprocess.TimeoutExpired(['fixture'], 600)), \
+                self.assertRaises(subprocess.TimeoutExpired):
+            self.client.call('s3api', 'put-object', self.arguments, conditional_conflicts=True)
+
+
 class PublicationFixture(unittest.TestCase):
     def test_destination_rejects_extra_hcl(self):
         with tempfile.TemporaryDirectory() as directory:
