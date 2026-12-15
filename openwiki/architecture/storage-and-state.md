@@ -1160,7 +1160,10 @@ message under the exact published image. See the [kubelet mount implementation](
 
 The [staged static volume](../../clusters/homelab/apps/prometheus/local-tsdb-storage.yaml)
 reserves a retained, prebound 50 GiB claim on `acer` for the TSDB because
-Prometheus excludes NFS. It has no consumer at this stage. Before changing
+Prometheus excludes NFS. The original `tsdb-local` probe saw the kubelet
+overlay. Leave that empty claim unused. The `tsdb-acer` replacement uses
+only a dedicated child of the Talos XFS mount at `/var/lib/kubelet`.
+Verify the device inside a Pod before writing any data. Before changing
 the live claim template, follow the [local storage checks](../../docs/storage-nfs.md#prometheus-local-storage-exception)
 for node health, directory preparation, offline backup, isolated replay and
 rollback. Keep the original claim and Alertmanager storage unchanged.
