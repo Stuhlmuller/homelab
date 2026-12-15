@@ -74,6 +74,11 @@ isolated restore matches every key/value/TTL, and a supported destination
 transfer is verified. The current Istio policy admits only Immich clients, so
 Valkey peer replication or `MIGRATE` needs a narrowly reviewed temporary
 identity allowance. See the [Immich runbook](../../clusters/homelab/apps/immich/README.md#valkey-placement-and-queue-preservation).
+An inactive NFS writer guard is staged separately under `immich-valkey`; it
+requires an exact hard NFSv4.1 `/data` mount, a private UID/GID 65534 subtree,
+native RDB and complete RESP-based AOF validation, and a persistent marker that
+blocks unclean restart. It is not wired into active Kustomize. The preseed RDB
+is not rollback after AOF writes; see the guard section in the Immich runbook.
 
 [Maintainerr's SQLite backup](../../docs/maintainerr.md) uses the online backup
 API and verifies snapshot integrity on QNAP. Its shared bootstrap uses Node's

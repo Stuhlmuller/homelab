@@ -64,6 +64,51 @@ Restore through a private Unix socket on a distinct target and verify
 routing before switching. Do not grant general peer access or restart the
 original. Keep the server paused until its separate resume window.
 
+### Inactive NFS Valkey writer guard
+
+The [writer guard](qnap-writer/writer.pl) is not referenced by the active
+Immich Kustomization or Valkey Deployment. It is a reviewed startup boundary
+for the retained `immich-valkey-data-nfs41` claim. Adding this file does not
+mount the claim or change the running memory-only queue.
+
+The guard requires UID/GID `65534`, one hard writable NFSv4.1 mount exactly at
+`/data` with `local_lock=none`, and a private `/data/immich-valkey` subtree owned
+by that identity. The subtree contains only `dump.rdb`, `writer.lock`, and
+`appendonlydir/`; unrelated synthetic drill directories elsewhere on the PVC
+are untouched. All private files are single-link regular files with mode
+`0600`, and private directories use `0700`. The mount root's provisioned mode
+is preserved.
+
+Before starting Valkey, the guard checks `dump.rdb` with `valkey-check-rdb` and
+the complete AOF manifest with `valkey-check-aof`, without repair flags. It
+requires one nonempty RESP `.base.aof`; a `.base.rdb` preamble is rejected, and
+an empty incremental AOF after rewrite is allowed. Valkey is fixed to
+`appendonly yes`, `appendfsync always`, `aof-use-rdb-preamble no`, and
+`aof-load-truncated no`. The guard takes a nonblocking writer lock and creates
+an atomic durable `writer.active` marker before data/integrity checks. It keeps
+the lock through the server child. A failed data/integrity check or unclean exit
+leaves the marker in place and blocks restart. There is no automatic stale
+takeover or repair. Mount and path validation fail before writing. After a clean
+shutdown, it syncs the NFS data, rechecks both native formats, then removes its
+own marker and releases the lock.
+
+The preseeded `dump.rdb` is not a rollback copy after Valkey accepts writes.
+Retain the complete AOF and off-volume backup and use isolated restore for
+recovery. The guard adds no bind override or auth setting. Preserve the existing
+Istio/NetworkPolicy boundary when a separately reviewed workload integration
+is prepared. Any mount stall can block the hard-mount process.
+
+Run the offline regression checks with the same Perl modules as the image.
+
+```sh
+perl -c clusters/homelab/apps/immich/qnap-writer/writer.pl
+python3 -I scripts/ci/immich-valkey-qnap-writer-test.py
+```
+
+These tests use synthetic local files and fake checker executables. They do not
+prove the admitted image's modules or native checker behavior on QNAP. Keep the
+guard inactive until exact-image, NFS, restore and protected rollout checks pass.
+
 ## Capacity pause
 
 The server is at zero replicas to free 768 MiB of requested memory during
