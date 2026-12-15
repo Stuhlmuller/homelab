@@ -413,6 +413,13 @@ Leave Jobservice stopped until the image can be pulled through Harbor.
 After startup verify its endpoint, log volume, scan scheduling and backup
 hook. Preserve the claim if rolling back to a verified cached image.
 
+The Trivy adapter has its own tokenless ServiceAccount for the Docker Hub
+proxy. Check the scan queue and verify the image on each eligible node.
+Roll the singleton StatefulSet with the existing claim. Verify the previous
+mount is gone, the new scanner is healthy and an image scan completes.
+Keep the claim intact on rollback. If Harbor is down, restore the registry
+path before starting a scanner without a cached image.
+
 The Harbor nginx Deployment uses the Docker Hub proxy and its own
 `harbor-nginx` ServiceAccount with API token mounting disabled. Both
 `/v2/` and `/service/token` pass through nginx. Keep the rolling surge
