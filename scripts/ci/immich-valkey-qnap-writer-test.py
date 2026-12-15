@@ -149,7 +149,7 @@ class WriterGuardTests(unittest.TestCase):
             self.assertNotEqual(perl(check, *fixture.args()).returncode, 0)
             self.assertEqual(marker.read_bytes(), before)
 
-    def test_aof_requires_complete_manifest_and_nonempty_plain_resp_base(self):
+    def test_aof_requires_complete_manifest_and_plain_resp_base(self):
         with tempfile.TemporaryDirectory(prefix="immich-valkey-aof-") as directory:
             fixture = Fixture(Path(directory) / "pvc")
             check = 'manifest_members(shift, int(shift), int(shift), shift);'
@@ -164,7 +164,7 @@ class WriterGuardTests(unittest.TestCase):
                 (good_manifest.replace("appendonly.aof.2.incr.aof", "../outside"), good_base),
                 (good_manifest + "\n", good_base),
                 (good_manifest.replace("\n", "\n\n", 1), good_base),
-                (good_manifest, b""),
+                (good_manifest, b"unexpected"),
                 (good_manifest, b"VALKEY0001rdb-preamble"),
             ]:
                 manifest.write_text(manifest_value)
@@ -185,6 +185,34 @@ class WriterGuardTests(unittest.TestCase):
             increment.write_bytes(b"")
             increment.chmod(0o600)
             self.assertEqual(perl(check, *args).returncode, 0, "empty increment after rewrite is valid")
+
+    def test_empty_resp_rewrite_still_requires_the_native_multipart_check(self):
+        with tempfile.TemporaryDirectory(prefix="immich-valkey-empty-") as directory:
+            fixture = Fixture(Path(directory) / "pvc")
+            aof = fixture.data / "appendonlydir"
+            base = aof / "appendonly.aof.2.base.aof"
+            base.write_bytes(b"")
+            check = 'manifest_members(shift, int(shift), int(shift), shift);'
+            args = (fixture.data, fixture.uid, fixture.gid, fixture.device())
+            self.assertEqual(perl(check, *args).returncode, 0)
+            (aof / "appendonly.aof.2.incr.aof").write_bytes(b"")
+            self.assertEqual(perl(check, *args).returncode, 0)
+            marker = fixture.data / "writer.active"
+            marker.touch(mode=0o600)
+            log = Path(directory) / "checks"
+            env = dict(os.environ, CHECK_LOG=str(log), REQUIRE_MARKER=str(marker))
+            rdb = fake_tool(directory, "valkey-check-rdb")
+            for code in (0, 1):
+                checker = fake_tool(directory, "valkey-check-aof", code)
+                result = perl('integrity_check(shift, shift, shift, int(shift), int(shift), int(shift), shift);',
+                              fixture.data, rdb, checker, fixture.uid, fixture.gid,
+                              fixture.device(), fixture.mount, env=env)
+                self.assertEqual(result.returncode == 0, code == 0, result.stderr)
+                self.assertEqual(json.loads(log.read_text().splitlines()[-1]),
+                                 ["valkey-check-aof", str(aof / "appendonly.aof.manifest")])
+                self.assertTrue(marker.is_file())
+            base.unlink()
+            self.assertNotEqual(perl(check, *args).returncode, 0)
 
     def test_native_checkers_receive_dump_and_full_manifest_without_repair_flags(self):
         with tempfile.TemporaryDirectory(prefix="immich-valkey-check-") as directory:

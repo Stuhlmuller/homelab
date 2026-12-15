@@ -98,7 +98,6 @@ sub manifest_members {
         $bases++ if $type eq 'b';
         my $path = "$aof/$name";
         my @info = private_path($path, 'file', 0600, $uid, $gid, $device);
-        reject() if $type eq 'b' && $info[7] == 0;
         push @members, [$name, $type, $info[7]];
     }
     reject() unless @members && ($bases // 0) == 1;
@@ -110,11 +109,14 @@ sub manifest_members {
     my @base_opened = stat($base_file);
     reject() unless $base_opened[0] == $base_before[0] && $base_opened[1] == $base_before[1]
         && $base_opened[7] == $base->[2];
+    # A RESP rewrite of an empty store can emit zero bytes. Require actual
+    # EOF for that case, then validate the complete manifest as usual.
     my $first;
-    reject() unless sysread($base_file, $first, 1) == 1;
+    my $count = sysread($base_file, $first, 1);
     close($base_file) or reject();
-    # RDB-preamble AOF bases begin with VALKEY/REDIS magic; this store uses RESP.
-    reject() unless $first eq '*';
+    reject() unless defined($count) && ($base->[2] == 0
+        ? $count == 0
+        : $count == 1 && $first eq '*');
     opendir(my $dir, $aof) or reject();
     my @entries = sort grep { $_ ne '.' && $_ ne '..' } readdir($dir);
     closedir($dir) or reject();

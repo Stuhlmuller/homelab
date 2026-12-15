@@ -81,8 +81,12 @@ is preserved.
 
 Before starting Valkey, the guard checks `dump.rdb` with `valkey-check-rdb` and
 the complete AOF manifest with `valkey-check-aof`, without repair flags. It
-requires one nonempty RESP `.base.aof`; a `.base.rdb` preamble is rejected, and
-an empty incremental AOF after rewrite is allowed. Valkey is fixed to
+requires one RESP `.base.aof` and rejects a `.base.rdb` preamble. An
+[empty database rewrite](https://github.com/valkey-io/valkey/blob/9.1.2/src/aof.c#L2452-L2473)
+can leave a zero-byte base or increment. Both still require the full native
+check. An empty file alone cannot prove expected key counts. Compare records
+with the verified source during recovery before reopening access.
+Valkey is fixed to
 `appendonly yes`, `appendfsync always`, `aof-use-rdb-preamble no`, and
 `aof-load-truncated no`. The guard takes a nonblocking writer lock and creates
 an atomic durable `writer.active` marker before data/integrity checks. It keeps
