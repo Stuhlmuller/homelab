@@ -74,16 +74,31 @@ load before advancing node cutover.
 
 ## Protected route preflight
 
-For initial installation include `[cilium-preflight]` in the reviewed
-squash commit title or body. That check requires no agent. For the installed
-acer pilot include both `[cilium-preflight]` and `[acer-pilot]` in the
-squash commit title. The pilot check compares live chart and values sources
-against the generated Application and verifies the pilot's sole local route. The
-[migration workflow](../../../../.github/workflows/cilium-migration-check.yml)
-runs the protected job on the path-filtered push to `main`. Pull requests
-run the disposable trials. After merge, while Deployment Checks run, use
-the [operator procedure](../../../../docs/repo-rules.md#cilium-route-preflight)
-to provision the one-hour reader certificate. Remove it when the job finishes.
+The [migration workflow](../../../../.github/workflows/cilium-migration-check.yml)
+runs disposable coexistence and egress trials on matching pull requests and
+pushes. Its protected preflight runs only on a push to `main` in
+`Stuhlmuller/homelab` whose head commit message contains `[cilium-preflight]`
+and whose changed paths match the workflow filter. This README matches
+`clusters/homelab/platform/cilium/**`. A wiki-only merge does not trigger it.
+Preserve the markers in the reviewed squash commit when merging.
+
+For initial installation, include `[cilium-preflight]` in the squash title or
+body. That mode requires an absent Cilium DaemonSet. For an installed acer
+pilot, put both `[cilium-preflight]` and `[acer-pilot]` on the first line of
+the squash commit. A pilot marker only elsewhere in the message fails validation.
+The pilot mode requires the live Application's sources to match the generated
+current-main sources, manual sync, Healthy/Synced status at that revision,
+no active operation and a successful last operation. It also requires the sole Ready acer agent,
+policy enforcement, no migration selectors or CiliumNodeConfigs, and exactly
+one permitted kernel-local pilot route across all four node inventories.
+It does not qualify the four-node overlay.
+
+After merge, while Deployment Checks run, use the
+[operator procedure](../../../../docs/repo-rules.md#cilium-route-preflight)
+to provision the one-hour reader certificate. Remove it after success, failure
+or cancellation. The protected job requires successful Deployment Checks and
+uses the `homelab-production` environment. If `main` advances, use another
+reviewed matching merge and fresh reader.
 
 Deployment Checks run before the protected job. The job rechecks `main`
 after preparing its tools. The pinned Tailscale CLI uses GitHub OIDC to join
@@ -103,7 +118,14 @@ networks. Expect a successful
 receipt with a verified SHA-256 checksum before continuing the rollout.
 The receipt is under
 `openclaw-enterprise/platform/<sha>/<run-id>/cilium-route-preflight-<attempt>.json`
-in the application backup bucket. Inspect failed receipts privately.
+in the application backup bucket. Match `sourceSha`, `runId` and `runAttempt`
+to the job, and verify the exact object's version, KMS encryption and SHA-256
+checksum. Initial success requires `phase=route-check`. Installed-pilot success
+requires `phase=pilot-route-check` and `detail=verified-scoped-acer-pilot`
+(with a trailing newline). Both require `format=1`,
+`stage=cilium-route-preflight`, `exitCode=0` and `verified=true`.
+Keep receipts and route inventories private. Record the job URL, revision,
+attempt and gate outcome in [#2467](https://github.com/Stuhlmuller/homelab/issues/2467).
 
 ### First sync on acer
 
@@ -119,6 +141,62 @@ check has `stage=cilium-route-preflight`, `phase=route-check`,
 `exitCode=0` and `verified=true`. Keep node route inventories private.
 Track the actual first sync and its live acceptance in the pilot issue.
 
+
+## Gates from active pilot to first worker
+
+Use authenticated direct LAN access for operator maintenance and recovery once
+proven. On macOS, inspect routes without stopping Tailscale or changing its
+preferences. The addresses below come from the
+[reviewed node inventory](../../../../scripts/config/platform-maintenance.json).
+Recheck it before execution.
+
+```sh
+networksetup -listallhardwareports
+for address in 10.1.0.199 10.1.0.200 10.1.0.201 10.1.0.202; do
+  route -n get "$address"
+  talosctl --endpoints "$address" --nodes "$address" get machinestatus
+done
+kubectl --request-timeout=15s --server=https://10.1.0.199:6443 auth whoami
+kubectl --request-timeout=15s --server=https://10.1.0.199:6443 get --raw=/readyz
+kubectl --request-timeout=15s --server=https://10.1.0.199:6443 get nodes
+```
+
+Require physical LAN routes, an authenticated Kubernetes identity, a ready
+API and four Ready nodes in both inventories. Keep detailed output private.
+Follow [operator access](../../../../ONBOARDING.md#operator-kubernetes-access)
+if authentication needs repair. Keep TLS verification enabled.
+
+The operator can recover over the LAN with a single Tailscale router.
+Hosted runners still depend on the approved Connector and API proxy.
+
+1. Verify the protected installed-pilot receipt on current main before changing
+   the overlay. Coordinate with the pilot owner. Check both claims, their PV
+   bindings and scale retention. Quiesce the box and follow the
+   [maintenance hold](#protect-agentbox-during-overlay-migration) below.
+2. Back up the two volumes separately to the application backup bucket. The
+   runtime mounts only the workspace claim. Include the historical data claim.
+   Retrieve each encrypted version by ID and verify its checksum. Restore into
+   separate empty volumes in an isolated namespace with its own quota. Compare
+   file hashes, ownership, permissions and links against the stopped sources.
+   Retain both original claims and backups. Record the handoff in #2467.
+3. Verify the hold again, including the inference proxy. Review the exact
+   coexistence values, images, route inventory, UDP 8473, capacity and rollback.
+   Follow the [dual-overlay guide](https://docs.cilium.io/en/stable/installation/k8s-install-migration/).
+   Migration from chained Cilium needs separate qualification. Keep automatic
+   sync off and migration selectors absent. After manual sync, require
+   Healthy/Synced at the reviewed revision and four Ready instances each of
+   Cilium, Envoy, Flannel, Multus and kube-proxy.
+4. Prefer `zimaboard-0`, `zimaboard-1`, `zimaboard-2`, then `acer` if safe.
+   Relocate one workload at a time. Before each drain, verify delivery through
+   DNS and private ingress, authentication, monitoring, backups, Harbor and
+   GitOps on surviving nodes. Verify the hosted runner route before and after
+   moving the Connector. Treat the sole control plane separately. Repeat
+   Pod, Service, Istio identity and Multus checks after each transition.
+
+The [protected evacuation helper](../../../../scripts/cilium-evacuate-worker.py)
+targets `zimaboard-2`, requires automatic sync and rejects existing
+CiliumNodeConfigs. Review and test the operator path for the intended node
+and overlay before any drain. Keep the protected checks intact.
 
 ## Protect AgentBox during overlay migration
 

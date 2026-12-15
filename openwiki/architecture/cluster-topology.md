@@ -510,18 +510,25 @@ scoped production Tailscale CI identity for Kubernetes and authenticates
 directly to the Talos control plane over the verified Tailscale subnet route.
 It keeps revision-bound route evidence in a private receipt.
 
-The [first-worker evacuation](../../scripts/cilium-evacuate-worker.py) checks
-that Cilium has reconciled the exact reviewed `main` revision and that a
-Ready `homelab-exit-node` Connector proxy is off `zimaboard-2` before and after
-live drain. Stage workload relocations one at a time and verify the tailnet
-route to Talos with an authenticated client before evacuation and again
-before cutover. See the [rollout checkpoints](../../clusters/homelab/platform/cilium/README.md#rollout-checkpoints).
+Use the [pilot-to-worker gates](../../clusters/homelab/platform/cilium/README.md#gates-from-active-pilot-to-first-worker)
+to verify independent LAN recovery, the current installed-pilot receipt,
+both volume restores and the manual coexistence overlay. A single Connector
+can serve the hosted runners while an operator uses authenticated LAN access.
+Protect the approved route, API proxy, private DNS and ingress before moving
+their hosting node. Verify them again from a tailnet client after each move.
+
+Prefer workers `zimaboard-0`, `zimaboard-1`, `zimaboard-2`, then `acer`
+when capacity and continuity checks pass. The
+[protected evacuation command](../../scripts/cilium-evacuate-worker.py)
+targets `zimaboard-2`, checks its Connector survives on another node,
+requires automatic sync and rejects existing CiliumNodeConfigs. Review
+the operator path before draining a different worker.
 
 The [first-sync handoff](../../clusters/homelab/platform/cilium/README.md#first-sync-on-acer)
-assigns the initial manual Cilium sync to the acer AgentBox pilot after the
-protected route check. The four-node rollout stays on hold.
-The [December 13 protected route check](https://github.com/Stuhlmuller/homelab/actions/runs/49180690162/job/151297958873)
-passed for the first sync. The acer pilot depends on active enforcement.
+used the [December 13 protected route check](https://github.com/Stuhlmuller/homelab/actions/runs/49180690162/job/151297958873).
+The installed pilot needs its own [protected check](../../clusters/homelab/platform/cilium/README.md#protected-route-preflight)
+with both `[cilium-preflight]` and `[acer-pilot]` in the squash subject.
+Verify the private receipt against the merged SHA and run attempt.
 [Hold both pilot namespaces and the inference proxy](../../clusters/homelab/platform/cilium/README.md#protect-agentbox-during-overlay-migration)
 before changing to the overlay that disables enforcement. The operator-local
 gate checks both effective quotas, reconciled zero replicas, the scoped
