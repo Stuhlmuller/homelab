@@ -1027,6 +1027,15 @@ recovery set. Cash-spot allocations, order intents, and append-only fills share
 that database; retain them during rollback and keep OKX traders stopped on
 earlier images that cannot reconcile owned spot state. The root filesystem
 remains read-only. See [NOFX](../apps/nofx.md).
+The operator-only `application-backup.py` contract adds a checksummed `data.tar`
+and identity-bound `capture.json` for stopped captures of the `nofx-data` claim.
+It requires the namespace, PVC name and UID, capture UTC, and reviewed writer
+fence, then uses create-only versioned S3 publication/readback. It does not
+inspect SQLite or prove a restore. Preserve WAL and rollback-journal files.
+Verify the journal mode on scratch. Keep trading and callbacks
+disabled during an isolated restore, then verify application ledger/order
+invariants on scratch. This set supplements existing local and native backups
+and has no schedule or active wiring.
 The first rollout is registered as stateful but should
 stay in the stateful workload gate until PVC smoke testing and backup/restore
 expectations are recorded in `docs/storage-nfs.md`.
@@ -1339,6 +1348,13 @@ PostgreSQL 14.23. Home Assistant supports PostgreSQL for new recorder state
 and documents that migrating existing recorder history between engines is
 unsupported. Preserve the verified SQLite archive when evaluating a change
 of recorder backend.
+The operator-only `application-backup.py` contract additionally publishes a
+stopped full-claim `config.tar` for the `home-assistant-config` PVC with a
+checksummed, namespace/PVC/UID-bound fence receipt. It supplements native
+Home Assistant archives and does not inspect or restore SQLite. Capture the
+whole claim, including WAL sidecars. Validate history after restoring to
+isolated scratch with the sidecars present. Source PVCs and all backup versions
+stay intact through restore, rollback and acceptance.
 [SQLite WAL documentation](https://sqlite.org/wal.html) and
 [Home Assistant Recorder](https://www.home-assistant.io/integrations/recorder/).
 
