@@ -188,6 +188,13 @@ for the bootstrap chart's literal `global.image.tag`. The full catalog keeps
 v3.4.2 for rollback alongside v3.4.14. Use protected Harbor publication and
 authenticated pull verification before applying a new bootstrap image tag.
 
+The [Argo CD registration](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
+selects Harbor for Dex and its Argo CD init container. Dex inherits the chart
+tag. The init container inherits the global Argo CD tag. Compare both mirror
+digests with the reviewed catalog and test a pull on each eligible node.
+Verify the OIDC discovery endpoint and private sign-in route after the
+rollout. See [Dex recovery](../../docs/repo-rules.md#argo-cd-dex-recovery).
+
 ## Historical pod image entries
 
 Argo CD can list images from retained terminal pods. A one-time GitOps Job

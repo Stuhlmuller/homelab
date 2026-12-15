@@ -301,7 +301,12 @@ def chart_sources():
         charts.append({"source": str(enterprise.relative_to(ROOT)), "repoURL": repository,
                        "chart": "git:" + path, "targetRevision": revision})
     bootstrap = ROOT / ARGOCD_BOOTSTRAP
-    fields = dict(re.findall(r'(repository|chart|chart_version)\s*=\s*"([^\"]+)"', bootstrap.read_text()))
+    # The generated registration and nested image overrides also set repository.
+    header = re.search(r"(?m)^inputs\s*=\s*\{([^{}]*)", bootstrap.read_text())
+    fields = dict(re.findall(r'^\s*(repository|chart|chart_version)\s*=\s*"([^"]+)"',
+                             header[1] if header else "", re.MULTILINE))
+    if set(fields) != {"repository", "chart", "chart_version"}:
+        raise SystemExit(f"{ARGOCD_BOOTSTRAP}: keep literal chart inputs before nested values")
     charts.append({"source": str(bootstrap.relative_to(ROOT)), "repoURL": fields["repository"],
                    "chart": fields["chart"], "targetRevision": fields["chart_version"]})
     for path in sorted((ROOT / "clusters").rglob("*-application.yaml")):
