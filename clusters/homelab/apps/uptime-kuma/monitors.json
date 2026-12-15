@@ -650,6 +650,13 @@
       ]
     },
     {
+      "id": "tailscale-ci-api-proxy",
+      "lifecycle": "staged",
+      "source": "IaC/homelab/us-west-2/apps/tailscale-ci-api-proxy/stack.hcl",
+      "reason": "Automatic sync is disabled and the default chart is empty. Add authenticated endpoint monitoring before enabling the dedicated proxy.",
+      "monitorIds": []
+    },
+    {
       "id": "traefik",
       "lifecycle": "active",
       "source": "IaC/homelab/us-west-2/apps/traefik/stack.hcl",

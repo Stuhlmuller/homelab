@@ -415,6 +415,30 @@ def main():
                 assert effective_image(api.objects[app_path]) == digest_c, api.requests[-1]
                 assert updater_path not in api.objects
                 assert render_source(api.objects[app_path])['targetRevision'] == 'release'
+                # The standalone proxy has a digest and an enable switch.
+                # Exercise a second edit after the default-mode handoff.
+                if renderer == 'helm' and not companion:
+                    live = api.objects[app_path]
+                    overrides = [
+                        {'name': 'image.digest', 'value': 'sha256:' + 'e' * 64},
+                        {'name': 'enabled', 'value': 'true'},
+                    ]
+                    render_source(live)['helm']['parameters'] = deepcopy(overrides)
+                    api.external_image = deepcopy(overrides)
+                    api.external_sources = deepcopy(live['spec'].get('sources'))
+                    source['targetRevision'] = 'maintenance'
+                    save()
+                    run('apply', '-auto-approve', '-input=false')
+                    assert render_source(api.objects[app_path])['targetRevision'] == 'maintenance'
+                    assert images(api.objects[app_path]) == overrides
+                    assert updater_path not in api.objects
+                    source['targetRevision'] = 'release'
+                    set_runtime_image(api.objects[app_path], digest_c)
+                    api.external_image = deepcopy(images(api.objects[app_path]))
+                    api.external_sources = deepcopy(api.objects[app_path]['spec'].get('sources'))
+                    save()
+                    run('apply', '-auto-approve', '-input=false')
+                    assert effective_image(api.objects[app_path]) == digest_c
                 config['image_update'] = enrollment
                 save()
                 run('plan', '-input=false', '-out=reenroll.plan')
