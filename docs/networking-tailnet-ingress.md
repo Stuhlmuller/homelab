@@ -23,6 +23,28 @@ the fixed public-DNS retirement inventory.
 See the [current Mastodon operator guidance](../openwiki/workloads/inventory.md#mastodon)
 for release prerequisites and database recovery.
 
+## DNS proxy placement
+
+The [proxy classes](../clusters/homelab/apps/tailscale/proxyclasses/templates/proxyclasses.yaml)
+for `tailnet-dns` and `adguard-dns` use the operator's shared Tailscale image
+digest through Harbor for both the init and proxy containers. Each class
+reserves 20m CPU and 80 MiB on the larger nodes. Required hostname
+anti-affinity separates each resolver's primary and secondary proxies using
+the operator's Service ownership labels. A class alone creates no proxy and
+changes no resolver. The two resolvers have different duties. Keep global
+AdGuard DNS separate from the restricted private zone.
+
+For each resolver, first check that its class is Ready. Create the secondary
+Service with the same backend and TCP/UDP ports, a distinct tailnet name and
+the matching `tailscale.com/proxy-class` label. Check the exact Service UID,
+proxy placement, image IDs, peer identity and both DNS transports before
+adding its address to the corresponding nameserver list. Verify from a
+connected client, including private answers, filtering and public lookups.
+Only after proving independent resolution may the original proxy move.
+Change one endpoint at a time. If validation fails, keep the original
+nameserver in service and remove the unverified address before withdrawing
+its proxy. Never remove a class still referenced by a Service.
+
 ## DNS Model
 
 The separate [tailnet resolver](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/tailnet-dns/README.md)

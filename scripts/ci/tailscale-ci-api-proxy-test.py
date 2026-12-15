@@ -185,7 +185,7 @@ class APIProxyTest(unittest.TestCase):
         self.assertEqual(values["operatorConfig"]["defaultTags"], ["tag:k8s-operator"])
         self.assertEqual(values["proxyConfig"]["defaultTags"], "tag:k8s")
         self.assertEqual(values["apiServerProxyConfig"]["mode"], "true")
-        signer = documents(
+        classes = documents(
             subprocess.check_output(
                 [
                     "helm",
@@ -200,10 +200,38 @@ class APIProxyTest(unittest.TestCase):
                 text=True,
             )
         )
-        self.assertEqual(
-            [(item["kind"], item["metadata"]["name"]) for item in signer],
-            [("ProxyClass", "codex-signer")],
+        self.assertCountEqual(
+            [(item["kind"], item["metadata"]["name"]) for item in classes],
+            [("ProxyClass", name) for name in ("codex-signer", "adguard-dns", "tailnet-dns")],
         )
+        digest = documents((APP / "values.yaml").read_text())[0]["proxyConfig"]["image"]["digest"]
+        expected = f"harbor.stinkyboi.com/mirror/docker.io/tailscale/tailscale@{digest}"
+        for name, namespace in (("adguard-dns", "automation"), ("tailnet-dns", "tailnet-dns")):
+            with self.subTest(resolver=name):
+                resource, = [item for item in classes if item["metadata"]["name"] == name]
+                pod = resource["spec"]["statefulSet"]["pod"]
+                self.assertEqual(pod["nodeSelector"], {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"})
+                for container in ("tailscaleContainer", "tailscaleInitContainer"):
+                    self.assertEqual(pod[container]["image"], expected)
+                    self.assertEqual(pod[container]["imagePullPolicy"], "Always")
+                self.assertEqual(pod["tailscaleContainer"]["resources"]["requests"],
+                                 {"cpu": "20m", "memory": "80Mi"})
+                anti = pod["affinity"]["podAntiAffinity"]
+                self.assertEqual(anti["requiredDuringSchedulingIgnoredDuringExecution"], [{
+                    "topologyKey": "kubernetes.io/hostname",
+                    "labelSelector": {
+                        "matchLabels": {
+                            "tailscale.com/managed": "true",
+                            "tailscale.com/parent-resource-type": "svc",
+                            "tailscale.com/parent-resource-ns": namespace,
+                        },
+                        "matchExpressions": [{
+                            "key": "tailscale.com/parent-resource",
+                            "operator": "In",
+                            "values": [name, name + "-secondary"],
+                        }],
+                    },
+                }])
         registration = (
             ROOT / "IaC/homelab/us-west-2/apps/tailscale/stack.hcl"
         ).read_text()
