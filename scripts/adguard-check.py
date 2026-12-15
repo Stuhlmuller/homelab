@@ -30,6 +30,12 @@ SIGNER = DNS.SIGNER
 FILTER_URL = 'https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt'
 ADMIN_URL = 'https://adguard.stinkyboi.com'
 CACHE_METHOD = 'macOS dscacheutil flush and mDNSResponder HUP before each sample pair and private/MagicDNS lookup'
+ADGUARD_SERVICES = (
+    ('adguard-dns', 'homelab-adguard'),
+    ('adguard-dns-secondary', 'homelab-adguard-secondary'),
+)
+SECONDARY_TARGET = ('automation', 'svc', 'adguard-dns-secondary',
+                    'homelab-adguard-secondary', 'tag:homelab-ingress')
 
 
 class Failure(Exception):
@@ -70,7 +76,7 @@ def validate_local_mode(status, lock):
     return lock['Enabled']
 
 
-def unlocked_identity(peer):
+def unlocked_identity(peer, hostname='homelab-adguard'):
     """Validate public proxy/peer identity without relying on Lock peer lists."""
     require(isinstance(peer, dict), 'Missing AdGuard peer identity')
     key, addresses = peer.get('PublicKey'), peer.get('TailscaleIPs')
@@ -79,7 +85,7 @@ def unlocked_identity(peer):
             and isinstance(key, str) and re.fullmatch(r'nodekey:[0-9a-f]{64}', key)
             and key != 'nodekey:' + '0' * 64
             and isinstance(peer.get('DNSName'), str)
-            and peer['DNSName'].rstrip('.') == 'homelab-adguard.' + SIGNER.TAILNET
+            and peer['DNSName'].rstrip('.') == hostname + '.' + SIGNER.TAILNET
             and peer.get('Tags') == ['tag:homelab-ingress']
             and peer.get('Online') is True and peer.get('Expired') is not True,
             'AdGuard public peer identity differs')
@@ -96,16 +102,17 @@ def unlocked_identity(peer):
             'node_id': peer['NodeID'], 'tags': list(peer['Tags']), 'addresses': sorted(addresses)}
 
 
-def validate_unlocked_peer(local, local_lock, service, pod, proxy, proxy_lock):
+def validate_unlocked_peer(local, local_lock, service, pod, proxy, proxy_lock,
+                           service_name='adguard-dns', hostname='homelab-adguard'):
     require(validate_local_mode(local, local_lock) is False
             and validate_local_mode(proxy, proxy_lock) is False,
             'Client and AdGuard proxy must both explicitly report disabled Lock')
     try:
         metadata, pod_meta = service['metadata'], pod['metadata']
-        require(metadata.get('name') == 'adguard-dns' and metadata.get('namespace') == 'automation'
+        require(metadata.get('name') == service_name and metadata.get('namespace') == 'automation'
                 and isinstance(metadata.get('uid'), str) and bool(metadata['uid'])
                 and not metadata.get('deletionTimestamp'), 'Unexpected AdGuard Service identity')
-        expected = {'tailscale.com/managed': 'true', 'tailscale.com/parent-resource': 'adguard-dns',
+        expected = {'tailscale.com/managed': 'true', 'tailscale.com/parent-resource': service_name,
                     'tailscale.com/parent-resource-ns': 'automation',
                     'tailscale.com/parent-resource-type': 'svc', 'app': metadata['uid']}
         require(pod_meta.get('namespace') == 'tailscale'
@@ -115,7 +122,7 @@ def validate_unlocked_peer(local, local_lock, service, pod, proxy, proxy_lock):
                 and any(c.get('type') == 'Ready' and c.get('status') == 'True'
                         for c in pod.get('status', {}).get('conditions', [])),
                 'AdGuard proxy must be ready and owned by the exact Service')
-        identity = unlocked_identity(proxy['Self'])
+        identity = unlocked_identity(proxy['Self'], hostname)
         peers = local.get('Peer')
         require(isinstance(peers, dict) and all(isinstance(p, dict) for p in peers.values()),
                 'Missing local AdGuard peer map')
@@ -123,7 +130,7 @@ def validate_unlocked_peer(local, local_lock, service, pod, proxy, proxy_lock):
         require(len(matches) == 1, 'Exactly one matching local AdGuard peer is required')
         map_key, peer = matches[0]
         require(map_key == identity['node_key'] and peer.get('InNetworkMap') is True
-                and unlocked_identity(peer) == identity, 'Local peer differs from the AdGuard proxy')
+                and unlocked_identity(peer, hostname) == identity, 'Local peer differs from the AdGuard proxy')
         published = service['status']['loadBalancer']['ingress']
         require(isinstance(published, list)
                 and any(entry.get('hostname') == identity['dns'] for entry in published)
@@ -135,7 +142,7 @@ def validate_unlocked_peer(local, local_lock, service, pod, proxy, proxy_lock):
         raise Failure('Malformed AdGuard identity observation') from None
 
 
-def inspect_adguard_peer():
+def inspect_adguard_peer(service_name='adguard-dns', hostname='homelab-adguard'):
     """Read only the fixed AdGuard target; shared signing callers remain strict."""
     def read(args):
         try:
@@ -151,15 +158,19 @@ def inspect_adguard_peer():
         return status, lock, validate_local_mode(status, lock)
 
     local, lock, enabled = local_observation()
+    require((service_name, hostname) in ADGUARD_SERVICES, 'Unexpected AdGuard Service target')
     if enabled:
-        peer = SIGNER.inspect_target(SIGNER.ADGUARD_TARGET, SIGNER.local_signer())
+        target = SIGNER.ADGUARD_TARGET if service_name == 'adguard-dns' else SECONDARY_TARGET
+        peer = SIGNER.inspect_target(target, SIGNER.local_signer())
         require(peer.get('signed') is True, 'Locked AdGuard proxy must have a verified signature')
+        require(peer.get('dns') == hostname + '.' + SIGNER.TAILNET,
+                'Signed AdGuard proxy identity differs from its Service')
         peer = dict(peer, lock_enabled=True)
     else:
-        service_args = ['kubectl', '-n', 'automation', 'get', 'service', 'adguard-dns', '-o', 'json']
+        service_args = ['kubectl', '-n', 'automation', 'get', 'service', service_name, '-o', 'json']
         service = read(service_args)
         selector = ('tailscale.com/managed=true,tailscale.com/parent-resource-ns=automation,'
-                    'tailscale.com/parent-resource=adguard-dns,tailscale.com/parent-resource-type=svc')
+                    'tailscale.com/parent-resource=' + service_name + ',tailscale.com/parent-resource-type=svc')
         pods = read(['kubectl', '-n', 'tailscale', 'get', 'pods', '-l', selector, '-o', 'json']).get('items')
         require(isinstance(pods, list) and len(pods) == 1 and isinstance(pods[0], dict),
                 'Exactly one managed AdGuard proxy is required')
@@ -170,7 +181,7 @@ def inspect_adguard_peer():
         prefix = ['kubectl', '-n', 'tailscale', 'exec', metadata['name'], '-c', 'tailscale', '--', 'tailscale']
         proxy = read([*prefix, 'status', '--json'])
         proxy_lock = read([*prefix, 'lock', 'status', '--json'])
-        peer = validate_unlocked_peer(local, lock, service, pod, proxy, proxy_lock)
+        peer = validate_unlocked_peer(local, lock, service, pod, proxy, proxy_lock, service_name, hostname)
         require(read(service_args) == service, 'AdGuard Service changed during identity verification')
     require(local_observation()[2] is enabled, 'Tailnet Lock mode changed during identity verification')
     return peer
@@ -191,7 +202,59 @@ def subset(expected, actual):
     return type(expected) is type(actual) and expected == actual
 
 
-def validate_snapshot(revision, server, source, objects, app, peer):
+def validate_service_spec(expected, actual):
+    """Allow the API-assigned IPv4 and defaults, never extra ports or selectors."""
+    require(isinstance(actual, dict) and isinstance(expected, dict)
+            and expected.get('type') == 'LoadBalancer'
+            and expected.get('loadBalancerClass') == 'tailscale'
+            and expected.get('allocateLoadBalancerNodePorts') is False
+            and all('nodePort' not in port for port in expected['ports']),
+            'Unexpected AdGuard load balancer or node port behavior')
+    defaults = {
+        'internalTrafficPolicy': 'Cluster', 'externalTrafficPolicy': 'Cluster',
+        'sessionAffinity': 'None', 'publishNotReadyAddresses': False,
+        'ipFamilyPolicy': 'SingleStack', 'ipFamilies': ['IPv4'],
+    }
+    try:
+        ipv4 = str(ipaddress.IPv4Address(actual.get('clusterIP')))
+    except ValueError:
+        raise Failure('Missing or malformed AdGuard cluster IP') from None
+    projected = {**defaults, **expected, 'clusterIP': ipv4, 'clusterIPs': [ipv4]}
+    require({**defaults, **actual} == projected, 'AdGuard Service differs from reviewed source')
+
+
+def validate_peer_receipt(peer, hostname, published_ip):
+    require(isinstance(peer, dict) and type(peer.get('lock_enabled')) is bool
+            and type(peer.get('signed')) is bool and peer['signed'] is peer['lock_enabled']
+            and peer.get('dns') == hostname + '.' + SIGNER.TAILNET,
+            'AdGuard proxy requires explicit verified mode and its applicable signature')
+    if peer['signed']:
+        require(isinstance(peer.get('node_key'), str)
+                and re.fullmatch(r'nodekey:[0-9a-f]{64}', peer['node_key'])
+                and peer['node_key'] != 'nodekey:' + '0' * 64
+                and isinstance(peer.get('rotation_key'), str)
+                and re.fullmatch(r'tlpub:[0-9a-f]{64}', peer['rotation_key'])
+                and isinstance(peer.get('pod_uid'), str) and bool(peer['pod_uid']),
+                'Signed AdGuard identity tuple is incomplete or malformed')
+    else:
+        require(isinstance(peer.get('node_key'), str)
+                and re.fullmatch(r'nodekey:[0-9a-f]{64}', peer['node_key'])
+                and peer['node_key'] != 'nodekey:' + '0' * 64
+                and isinstance(peer.get('device_id'), str) and bool(peer['device_id'])
+                and type(peer.get('node_id')) is int and peer['node_id'] > 0
+                and peer.get('tags') == ['tag:homelab-ingress']
+                and isinstance(peer.get('pod_uid'), str) and bool(peer['pod_uid']),
+                'Unlocked AdGuard identity tuple is incomplete or malformed')
+    if not peer['signed'] or 'addresses' in peer:
+        addresses = peer.get('addresses')
+        require(isinstance(addresses, list) and bool(addresses)
+                and len(addresses) == len(set(addresses))
+                and published_ip in addresses,
+                'AdGuard peer identity does not include its exact published address')
+
+
+def validate_snapshot(revision, server, source, objects, app, peer,
+                      secondary_server=None, secondary_peer=None):
     require(re.fullmatch('[0-9a-f]{40}', revision) is not None, 'Invalid source revision')
     for key, expected in source.items():
         live = objects[key]
@@ -216,17 +279,57 @@ def validate_snapshot(revision, server, source, objects, app, peer):
             and subset({'status': 'Synced', 'revisions': [revision]}, app.get('status', {}).get('sync', {}))
             and app.get('status', {}).get('health', {}).get('status') == 'Healthy',
             'AdGuard Application must be healthy at reviewed current main')
-    require(isinstance(peer, dict) and type(peer.get('lock_enabled')) is bool
-            and type(peer.get('signed')) is bool and peer['signed'] is peer['lock_enabled']
-            and peer.get('dns') == 'homelab-adguard.' + SIGNER.TAILNET,
-            'AdGuard proxy requires explicit verified mode and its applicable signature')
-    return {'source_revision': revision, 'deployed_revision': revision,
+    validate_peer_receipt(peer, 'homelab-adguard', server)
+    secondary_receipt = None
+    if secondary_server is not None:
+        secondary_key = ('Service', 'adguard-dns-secondary')
+        require(secondary_key in source and secondary_key in objects,
+                'Reviewed source must declare adguard-dns-secondary')
+        secondary = objects[secondary_key]
+        secondary_meta = secondary.get('metadata', {})
+        try:
+            parsed_secondary = ipaddress.ip_address(secondary_server)
+            require(parsed_secondary.version == 4 and parsed_secondary in DNS.MESH,
+                    'Secondary AdGuard address must be a tailnet IPv4')
+        except ValueError:
+            raise Failure('Invalid secondary AdGuard address') from None
+        require(secondary_meta.get('namespace') == 'automation'
+                and isinstance(secondary_meta.get('uid'), str) and bool(secondary_meta['uid'])
+                and not secondary_meta.get('deletionTimestamp')
+                and secondary_meta.get('annotations', {}).get('tailscale.com/hostname')
+                    == 'homelab-adguard-secondary'
+                and secondary_meta.get('annotations', {}).get('tailscale.com/tags')
+                    == 'tag:homelab-ingress',
+                'Secondary AdGuard Service differs from its exact reviewed source')
+        validate_service_spec(source[secondary_key].get('spec'), secondary.get('spec'))
+        addresses = secondary.get('status', {}).get('loadBalancer', {}).get('ingress', [])
+        published = {entry.get('ip') for entry in addresses if isinstance(entry, dict) and entry.get('ip')}
+        require(published == {secondary_server}, 'Secondary AdGuard Service address differs')
+        validate_peer_receipt(secondary_peer, 'homelab-adguard-secondary', secondary_server)
+        identity_fields = ('node_key', 'rotation_key', 'device_id', 'node_id', 'dns', 'pod_uid')
+        shared_identity = [field for field in identity_fields
+                           if peer.get(field) is not None and secondary_peer.get(field) is not None]
+        primary_addresses = set(peer.get('addresses', []))
+        secondary_addresses = set(secondary_peer.get('addresses', []))
+        require(bool(shared_identity)
+                and all(peer.get(field) != secondary_peer.get(field) for field in shared_identity)
+                and primary_addresses.isdisjoint(secondary_addresses)
+                and peer['lock_enabled'] is secondary_peer['lock_enabled']
+                and service['metadata']['uid'] != secondary_meta['uid']
+                and server != secondary_server,
+                'AdGuard resolver identities and addresses must be distinct')
+        secondary_receipt = {'service_uid': secondary_meta['uid'], 'server': secondary_server,
+                             'peer': secondary_peer}
+    result = {'source_revision': revision, 'deployed_revision': revision,
             'config_revision': deployment['spec']['template']['metadata']['annotations']['homelab.stuhlmuller.dev/config-revision'],
             'config_digest': digest(eso['spec']), 'source_digest': digest(list(source.values())),
             'service_uid': service['metadata']['uid'], 'server': server, 'peer': peer}
+    if secondary_receipt is not None:
+        result['secondary'] = secondary_receipt
+    return result
 
 
-def snapshot(server):
+def snapshot(server, secondary_server=None):
     revision = SIGNER.GUARDS.verify_main()
     context = run(['kubectl', 'config', 'view', '--minify', '-o', 'jsonpath={.clusters[0].cluster.server}']).strip()
     require(context == 'https://10.1.0.199:6443', 'Acceptance requires the authenticated homelab API')
@@ -234,11 +337,19 @@ def snapshot(server):
     objects = {key: json.loads(run(['kubectl', '-n', 'automation', 'get', key[0], key[1], '-o', 'json'])) for key in source}
     app = json.loads(run(['kubectl', '-n', 'argocd', 'get', 'application', 'adguard', '-o', 'json']))
     peer = inspect_adguard_peer()
+    secondary_peer = (inspect_adguard_peer('adguard-dns-secondary', 'homelab-adguard-secondary')
+                      if secondary_server is not None else None)
     # Identity collection independently reads the Service and binds it to the
     # exact managed proxy. Re-read to reject a concurrent replacement.
     require(json.loads(run(['kubectl', '-n', 'automation', 'get', 'service', 'adguard-dns', '-o', 'json']))
             == objects[('Service', 'adguard-dns')], 'DNS Service changed during identity verification')
-    return validate_snapshot(revision, server, source, objects, app, peer)
+    if secondary_server is not None:
+        require(json.loads(run(['kubectl', '-n', 'automation', 'get', 'service',
+                                'adguard-dns-secondary', '-o', 'json']))
+                == objects[('Service', 'adguard-dns-secondary')],
+                'Secondary DNS Service changed during identity verification')
+    return validate_snapshot(revision, server, source, objects, app, peer,
+                             secondary_server, secondary_peer)
 
 
 def read_password(path):
@@ -361,10 +472,13 @@ def direct_samples(server, names, private_ip, blocked, query=dns_answer):
             require(query(server, name, 'AAAA', tcp) == ('NOERROR', set()), 'Private AAAA must be NODATA')
 
 
-def verify(server, password_file, blocked='doubleclick.net'):
+def verify(server, password_file, blocked='doubleclick.net', secondary_server=None):
     require(re.fullmatch(r'[a-z0-9.-]+', blocked) is not None, 'Invalid blocked test name')
+    if secondary_server is not None:
+        require(secondary_server != server and re.fullmatch(r'[0-9.]+', secondary_server) is not None,
+                'Paired AdGuard resolvers must have distinct fixed IPv4 addresses')
     start, utc = time.monotonic(), datetime.now(timezone.utc).isoformat()
-    before = snapshot(server)
+    before = snapshot(server) if secondary_server is None else snapshot(server, secondary_server)
     api = Admin(read_password(password_file))
     verify_admin(api)
     filters = api.get('filtering/status')
@@ -375,7 +489,11 @@ def verify(server, password_file, blocked='doubleclick.net'):
     traefik = DNS.service('traefik', 'traefik-private')
     names, private_ip = DNS.declared_names(traefik), DNS.published_ip(traefik)
     direct_samples(server, names, private_ip, blocked)
-    require(snapshot(server) == before, 'Source, configuration or endpoint changed during direct acceptance')
+    if secondary_server is not None:
+        direct_samples(secondary_server, names, private_ip, blocked)
+    after = snapshot(server) if secondary_server is None else snapshot(server, secondary_server)
+    require(after == before,
+            'Source, configuration or endpoint changed during direct acceptance')
     require(time.monotonic() - start <= 300, 'Direct acceptance exceeded its validity window')
     return {**before, 'mode': 'direct', 'started_at': utc,
             'completed_at': datetime.now(timezone.utc).isoformat(), 'blocked_name': blocked,
@@ -469,21 +587,35 @@ def validate_client_evidence(value):
             'Direct queries or incomplete metadata cannot count as normal-client acceptance')
 
 
-def verify_client(server, password_file, blocked='doubleclick.net'):
+def expected_global_nameservers(server, secondary_server=None):
+    addresses = [server] if secondary_server is None else [server, secondary_server]
+    require(len(set(addresses)) == len(addresses), 'AdGuard resolver addresses must be distinct')
+    addresses.sort()
+    return [{'address': address, 'use_with_exit_node': True} for address in addresses]
+
+
+def validate_global_nameservers(desired, server, secondary_server=None):
+    require(desired.get('nameservers') == expected_global_nameservers(server, secondary_server),
+            'Reviewed global DNS policy must contain exactly the observed AdGuard resolver set')
+
+
+def verify_client(server, password_file, blocked='doubleclick.net', secondary_server=None):
     initial = inspect_client()
-    direct = verify(server, password_file, blocked)
+    direct = (verify(server, password_file, blocked) if secondary_server is None
+              else verify(server, password_file, blocked, secondary_server))
     spec = importlib.util.spec_from_file_location('dns_control', ROOT / 'scripts/adguard-dns-cutover.py')
     control = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(control)
     reader = control.DNSReader(SIGNER)
     desired = control.read_source_policy(direct['source_revision'])
-    require(desired['magic_dns'] is True and desired['override_local_dns'] is True
-            and desired['nameservers'] == [{'address': server, 'use_with_exit_node': True}]
-            and reader.read() == desired, 'Client acceptance requires the exact active reviewed AdGuard DNS policy')
+    require(desired['magic_dns'] is True and desired['override_local_dns'] is True,
+            'Client acceptance requires enabled MagicDNS and local DNS override')
+    validate_global_nameservers(desired, server, secondary_server)
+    require(reader.read() == desired, 'Client acceptance requires the exact active reviewed AdGuard DNS policy')
     started = datetime.now(timezone.utc).isoformat()
     client_samples(blocked, direct['private_names'], direct['private_ip'], initial['magic_name'], initial['magic_ips'])
     require(inspect_client() == initial and reader.read() == desired, 'Client or DNS policy changed during system-resolver acceptance')
-    fresh = snapshot(server)
+    fresh = snapshot(server) if secondary_server is None else snapshot(server, secondary_server)
     require(all(fresh[k] == direct[k] for k in fresh), 'Source or endpoint changed during client acceptance')
     result = {**direct, 'mode': 'client', 'client_acceptance': True,
             'system_sample_count_per_name': 10,
@@ -498,13 +630,17 @@ def verify_client(server, password_file, blocked='doubleclick.net'):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--server', required=True, help='Observed AdGuard Service tailnet IPv4')
+    parser.add_argument('--secondary-server', help='Observed paired adguard-dns-secondary tailnet IPv4')
     parser.add_argument('--password-file', required=True, type=Path, help='Private mode-0600 credential file')
     parser.add_argument('--blocked-name', default='doubleclick.net', help='Name verified against the active enabled filter')
     parser.add_argument('--mode', choices=['direct', 'client'], default='direct')
     parser.add_argument('--receipt', type=Path, help='New private receipt outside the repository')
     args = parser.parse_args(argv)
     try:
-        result = (verify_client if args.mode == 'client' else verify)(args.server, args.password_file, args.blocked_name)
+        verifier = verify_client if args.mode == 'client' else verify
+        result = (verifier(args.server, args.password_file, args.blocked_name)
+                  if args.secondary_server is None else
+                  verifier(args.server, args.password_file, args.blocked_name, args.secondary_server))
         if args.receipt is not None:
             path = SIGNER.OAUTH.receipt_path(args.receipt)
             SIGNER.OAUTH.save_receipt(path, result, first=True)
