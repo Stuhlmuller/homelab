@@ -18,15 +18,24 @@ CONFIG = Path(__file__).resolve().parents[1] / "config"
 
 
 class AccessCheckTest(unittest.TestCase):
-    def test_operator_policy_preserves_only_live_talos_routes_and_member_wildcard(self):
+    def test_operator_policy_preserves_talos_routes_and_scopes_member_destinations(self):
         policy = json.loads((CONFIG / "tailscale-policy.json").read_text())
         hosts = {"homelab-control-plane": "10.1.0.199", **{
             f"homelab-worker-{i}": f"10.1.0.{200+i}" for i in range(3)
         }}
         self.assertEqual(policy["hosts"], hosts)
         self.assertEqual(policy["acls"], [])
-        self.assertEqual([g for g in policy["grants"] if "*" in g["dst"] or "*" in g["ip"]],
-                         [{"src": ["autogroup:member"], "dst": ["*"], "ip": ["*"]}])
+        self.assertFalse(any("*" in grant["dst"] for grant in policy["grants"]))
+        destinations = [
+            "autogroup:member", "autogroup:internet", "10.1.0.0/24",
+            "tag:k8s-operator", "tag:k8s", "tag:ci", "tag:homelab-ingress",
+            "tag:homelab-funnel", "tag:homelab-ci-plan", "tag:homelab-ci-apply",
+            "tag:homelab-ci-cordium", "tag:codex-cloud", "tag:codex-cloud-signer",
+        ]
+        self.assertEqual([g for g in policy["grants"] if "*" in g["ip"]],
+                         [{"src": ["autogroup:member"], "dst": destinations, "ip": ["*"]}])
+        member = [g for g in policy["grants"] if "autogroup:member" in g["src"]]
+        self.assertEqual({dst for g in member for dst in g["dst"]}, set(destinations))
         self.assertEqual([g for g in policy["grants"] if "tag:homelab-ci-apply" in g["src"]], [
             {"src": ["tag:homelab-ci-plan", "tag:homelab-ci-apply"],
              "dst": ["tag:k8s-operator"], "ip": ["tcp:443"]},
@@ -62,8 +71,10 @@ class AccessCheckTest(unittest.TestCase):
         self.assertTrue({"svc:homelab-ci-api:443", "tag:homelab-ci-api:443",
                          "homelab-nas-lan:2049", "homelab-control-plane:6443"}.issubset(relay["deny"]))
         self.assertEqual(policy["tagOwners"]["tag:homelab-ingress"], ["tag:k8s-operator"])
-        self.assertTrue(any("autogroup:member" in grant["src"] and "*" in grant["dst"]
-                            and "*" in grant["ip"] for grant in policy["grants"]))
+        self.assertFalse(any("autogroup:member" in grant["src"] for grant in stage["grants"]))
+        for grant in policy["grants"]:
+            if "autogroup:member" in grant["src"]:
+                self.assertTrue({"*", "tag:homelab-ci-api", "svc:homelab-ci-api"}.isdisjoint(grant["dst"]))
         self.assertFalse(any("tag:homelab-dns" in grant["dst"] for grant in policy["grants"]))
         ci_dns = [grant for grant in policy["grants"]
                   if any(src.startswith("tag:homelab-ci-") for src in grant["src"])

@@ -161,7 +161,7 @@ traffic.
 The [operator policy](../scripts/config/tailscale-policy.json) grants apply
 TCP 50000 to four named Talos hosts. The operator proxy remains reachable over
 TCP 443 for plan and apply. Apply keeps ingress HTTPS and TCP/UDP DNS.
-Cordium keeps ingress HTTPS. Preserve the member grant and existing subnet,
+Cordium keeps ingress HTTPS. Preserve approved member destinations and existing subnet,
 exit-node and service approvals.
 
 The [inactive policy fragments](../scripts/config/tailscale-policy-staged.json)
@@ -180,8 +180,21 @@ The only new grant gives the plan/apply tags `tcp:443` to that Service. The
 operator owns `tag:homelab-ci-api`. Only devices with that tag automatically
 receive host approval for `svc:homelab-ci-api`. This approves no other Service,
 subnet route or exit node. No CI grant targets the raw proxy-device tag.
-The existing member wildcard also reaches the Service. Enforce authenticated
-proxy mode and retain Kubernetes RBAC. No member gains a new Kubernetes role.
+An all-destination member grant also reaches new Services and their raw
+devices. The explicit member list preserves member-owned devices, the current
+non-proxy tags, the approved LAN and exit-node internet access. It excludes
+the dedicated proxy tag and Service. New destinations need separate review.
+Use authenticated proxy mode and retain Kubernetes RBAC.
+
+Before applying a change to this list, compare all authorized device tags,
+approved routes and Services with the intended coverage. Run the native
+policy evaluator with private test cases for each device owner. Include every
+current device address, the DNS and private ingress tags, the operator, LAN
+hosts and both IP families through the exit node. Require denials for the
+dedicated Service and device TCP 443. Never publish the test identities or
+device list. Stop on any unexpected change to existing access. For rollback
+keep the new proxy offline and restore the prior effective policy through
+the operator unit.
 The policy removes `tag:ci`, `tag:k8s` and `tag:k8s-operator` as sources of the
 all-destination grant. Native policy evaluation showed that those machines
 would otherwise inherit access to both the Service and raw proxy devices.

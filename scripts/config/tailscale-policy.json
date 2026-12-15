@@ -92,7 +92,19 @@
         "autogroup:member"
       ],
       "dst": [
-        "*"
+        "autogroup:member",
+        "autogroup:internet",
+        "10.1.0.0/24",
+        "tag:k8s-operator",
+        "tag:k8s",
+        "tag:ci",
+        "tag:homelab-ingress",
+        "tag:homelab-funnel",
+        "tag:homelab-ci-plan",
+        "tag:homelab-ci-apply",
+        "tag:homelab-ci-cordium",
+        "tag:codex-cloud",
+        "tag:codex-cloud-signer"
       ],
       "ip": [
         "*"

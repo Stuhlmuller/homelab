@@ -244,8 +244,9 @@ dedicated `tag:homelab-ci-api`, which auto-approves hosts for that exact Service
 only. Explicit ProxyGroup tags must replace the general `tag:k8s` default.
 There is no raw-device CI grant, route/exit-node approval or new proxy outbound
 authority. Remove the three machine sources from the wildcard before
-enrollment. The existing member wildcard still requires authenticated proxy
-mode and Kubernetes authorization. The broader apply grants and hosted
+enrollment. Explicit member destinations preserve the existing LAN, exit
+node, member devices and named tags while excluding the dedicated proxy
+devices and Service. Verify both paths with private owner-specific tests. The broader apply grants and hosted
 Renovate policy stay [inactive](../../scripts/config/tailscale-policy-staged.json).
 The policy creates no Service and changes no current endpoint or
 Kubernetes authorization. Protected policy acceptance precedes separately
