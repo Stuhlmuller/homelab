@@ -396,6 +396,16 @@ failure, or absent active config stops the operation. The same checks run before
 and after apply; scope, identity, no-reboot and native-pull gates remain intact.
 Offline regression covers these cases without proving a live node rollout.
 
+Harbor PostgreSQL uses the same Docker Hub proxy digest as its backup
+Job, with a separate tokenless `harbor-postgres` ServiceAccount. Before
+stopping the database, verify a recent backup and its isolated restore.
+Require the current image to start with `imagePullPolicy: Never` on every
+eligible worker. Stop client writes, verify a clean database shutdown
+and confirm the old mount is gone before accepting the new writer.
+Check the retained claim, database identity, consistency, service health
+and a new backup. Follow [database recovery](../../docs/repo-rules.md#harbor-postgresql-recovery)
+if the image is missing or startup fails.
+
 The Harbor exporter uses the existing `proxy-dockerhub` cache. Its dedicated
 `harbor-exporter` ServiceAccount disables API token mounting and references
 only the Docker Hub proxy reader. Verify the same digest, a Ready endpoint

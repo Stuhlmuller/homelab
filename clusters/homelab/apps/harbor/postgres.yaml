@@ -1,4 +1,15 @@
 apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: harbor-postgres
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+automountServiceAccountToken: false
+imagePullSecrets:
+  - name: harbor-proxy-dockerhub-pull
+---
+apiVersion: v1
 kind: ConfigMap
 metadata:
   name: harbor-postgres-config
@@ -44,7 +55,7 @@ spec:
         app.kubernetes.io/name: harbor-postgres
         app.kubernetes.io/part-of: harbor
     spec:
-      serviceAccountName: harbor
+      serviceAccountName: harbor-postgres
       automountServiceAccountToken: false
       affinity:
         nodeAffinity:
@@ -65,7 +76,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: postgres
-          image: docker.io/library/postgres:18.6-bookworm@sha256:afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c
+          image: harbor.stinkyboi.com/proxy-dockerhub/library/postgres:18.6-bookworm@sha256:afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c
           imagePullPolicy: IfNotPresent
           args:
             - -c
