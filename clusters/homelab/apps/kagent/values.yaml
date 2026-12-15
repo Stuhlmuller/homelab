@@ -41,6 +41,7 @@ controller:
       readOnly: true
 
 ui:
+  replicas: 0
   startupProbe:
     httpGet:
       path: /health
