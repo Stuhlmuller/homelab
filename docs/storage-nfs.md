@@ -268,13 +268,37 @@ zero completions. Compare repeated windows across members. An outlier is a
 reason to investigate the bay. Confirm drive health separately. See the
 [Linux I/O counter definitions](https://docs.kernel.org/admin-guide/iostats.html).
 
-Hold new copies and writer changes while pool warnings, unexplained stalls
-or correlated probe failures persist. Preserve snapshots, active mounts and
-backups. Before resuming a single workload, verify physical space for the
-copy and rollback, stable latency through a normal backup window, healthy
-clients and an isolated restore from an independent backup. Repeat the
-workload's own locking, fencing and crash tests. A passing rollback-journal
-canary leaves WAL and node-loss recovery unverified.
+### Decide whether a workload can move
+
+Use the current QNAP latency and reliability as the operating baseline.
+Do not wait for a faster backup window. A slow sample or pool warning
+triggers investigation of the affected operation. Stop if free physical
+space cannot cover the copy and rollback, writes fail, a critical service
+loses coverage or data integrity is uncertain. Keep snapshots, original
+claims and backups intact.
+
+For [the cutover](https://github.com/Stuhlmuller/homelab/issues/2467), use
+existing hardware and retained NFSv4.1 targets. Exclude iSCSI. Move one
+workload at a time and record the evidence against the reviewed revision.
+
+1. Verify the source and target claim UIDs, separate backing paths, actual
+   NFSv4.1 mount options and available physical space. Check a fresh
+   independent backup by restoring it in isolation and validating the
+   application's data.
+2. Prove remote lock exclusion, a single writer across restarts, crash
+   recovery and safe handoff after loss of the original writer. Exercise
+   the workload's actual storage engine and journal format. The SQLite
+   rollback-journal canary cannot establish WAL or node-loss safety.
+3. Fence writers before the final copy. Verify consistency and rollback
+   before reopening writes. Check service health and retained state on each
+   eligible node, one placement at a time. Once the target accepts writes,
+   fence it and reconcile those writes before returning to an older copy.
+4. If a check fails before cutover, keep the source authoritative. After
+   cutover, preserve both copies and identify the latest committed state
+   before recovery. Record the workload, failed check, smallest necessary
+   local path, backup and recovery method, owner and retest condition.
+   Continue with the next independent workload. Keep paused applications
+   inactive.
 
 ## Static And Local Volume Exceptions
 

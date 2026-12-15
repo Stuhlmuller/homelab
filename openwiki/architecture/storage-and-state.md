@@ -295,10 +295,9 @@ swap was 881.99 MB, and bay 2 peaked at 3,520 ms versus 31–233 ms on other
 bays; SMART remained Good. These observations establish a storage capacity and
 latency incident, not a proven disk fault.
 
-QTS reported the pool warning from 03:15–19 UTC. Hold storage cutovers until
-off-pool backup coverage, physical pool capacity,
-and latency are verified. Do not prune snapshots or shrink volumes
-opportunistically; follow [QNAP's free-space recovery order](https://www.qnap.com/en-us/how-to/faq/article/correct-order-operations-recover-free-space-read-delete-mode)
+QTS reported the pool warning from 03:15–19 UTC. Check physical space and
+off-pool backups for each move. Preserve existing volumes and snapshots.
+Review [QNAP's free-space recovery order](https://www.qnap.com/en-us/how-to/faq/article/correct-order-operations-recover-free-space-read-delete-mode)
 with the NAS operator. Use the read-only
 [NFS latency triage](../../docs/storage-nfs.md#read-only-nfs-latency-triage)
 on affected Talos nodes and correlate its host-wide counters with application
@@ -307,9 +306,12 @@ latency. It cannot identify an individual PVC or NAS disk.
 At 23:16 UTC, the bay 2 member again showed multi-second mean I/O times
 during Grafana, Langfuse and Sure Redis probe failures. The 23:17 scheduled
 NFSv4.1 pair passed within 118 seconds. The earlier SMART summary and this
-canary do not settle the pool warning or explain the stalls. Repeat the
+canary do not settle the pool warning or explain the stalls. Use the
 [paired NAS and client checks](../../docs/storage-nfs.md#check-the-nas-during-the-same-interval)
-under ordinary backup load before attempting a move.
+to diagnose specific failures. The December 15 operating decision accepts
+existing latency and keeps the [workload safety checks](../../docs/storage-nfs.md#decide-whether-a-workload-can-move)
+in force. A failed workload can retain its minimum local state while
+independent work continues.
 
 ### QNAP PVC canary
 
@@ -597,18 +599,17 @@ preserve guest traversal/read access and directory write access for sidecars.
 
 ## Stateful Workload Gate
 
-The existing QNAP is also an unproven iSCSI block-storage candidate for
-monitoring. See [QNAP Block Storage Candidate For Monitoring](../operations/qnap-monitoring-block-storage-research-2026-09-12.md)
-for pinned driver compatibility, missing Talos/NAS prerequisites, and retained
-restore/fencing gates. No storage class or active workload has changed.
+Use QNAP NFSv4.1 on existing hardware for this migration. The
+[earlier block storage study](../operations/qnap-monitoring-block-storage-research-2026-09-12.md)
+is historical. Do not deploy iSCSI. Keep monitoring available and preserve
+the original time series through any storage change.
 
 On December 1, 2026 Pacific, the cluster had 73 QNAP NFS PVs and 21 node-local
 PVs, with 20 of the latter bound. Seven local claims were tied to
 `zimaboard-0`. The QNAP iSCSI port refused a connection and authenticated
 Talos inventory reported no system extensions on any node. These checks
-establish that the candidate block-storage path is unavailable. Confirm QTS
-pool capacity and add the managed portal and Talos initiator before testing a
-disposable volume. Migrate one workload at a time with a verified restore and
+establish that the candidate block-storage path is unavailable.
+Migrate one workload at a time with a verified restore and
 retain the source claim until functional acceptance. Remove workload node
 selectors after their storage can attach on the intended destination.
 
