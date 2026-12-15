@@ -74,6 +74,7 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(selected, {
             "codex-signer": "codex-signer",
             "n8n-webhook": "harbor-proxy",
+            "bulldozer-hook": "harbor-proxy",
         })
 
     def test_signer_proxy_class_uses_shared_digest_and_rejects_invalid_pins(self):

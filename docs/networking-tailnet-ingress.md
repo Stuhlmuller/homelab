@@ -27,6 +27,11 @@ its Cilium endpoint and application traffic before continuing. Restore the
 previous parent selection on regression. Leave DNS, signer and CI proxies
 on their dedicated classes.
 
+The Bulldozer callback uses this class. Compare the Funnel device and
+route before and after reconciliation. Use read-only HTTP requests to
+check that only the callback path reaches the application. Avoid webhook
+redelivery because it can trigger a merge.
+
 ## Mastodon declaration
 
 Mastodon browser and native clients use `mastodon.stinkyboi.com` through
