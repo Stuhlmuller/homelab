@@ -46,6 +46,34 @@ ClusterIssuer, Order, Challenge, or generated TLS Secret resources. Verify all
 Issuers report Ready and existing Certificates remain Ready after either
 direction.
 
+### Webhook placement
+
+The two webhook replicas must run on distinct hosts, including during
+replacement. They prefer nodes labeled
+`homelab.stuhlmuller.dev/batch-memory=6gi-plus`. Allow a third eligible
+host for surge. Reserve 25m CPU and 48Mi memory per Pod alongside scheduled
+Jobs, Cilium and eviction headroom. Verify a full pull of the same digest from
+Harbor on each destination before moving the webhook.
+
+The rolling strategy permits one surge Pod and zero unavailable Pods. The
+disruption budget keeps one replica available during voluntary eviction.
+For the initial move from a singleton, check both replacement Pods reach
+readiness before the original retires. Watch EndpointSlices and exercise
+certificate-resource admission continuously using server dry runs. The old Pod
+has no preStop delay, so check for transient failures during endpoint removal.
+Stop other maintenance on admission errors, missing endpoints or TLS regression.
+Never relax webhook failure policies. Verify unchanged CA bundles, Ready
+Issuers and Certificates, two serving hosts and one allowed disruption.
+
+If placement stalls, retain the healthy endpoints. Correct capacity first.
+Revert the placement fields through protected GitOps if needed, preserving
+the working Harbor digest, admission policies and serving configuration.
+For an empty node during Harbor disaster recovery, use the
+[manual recovery procedure](harbor-image-mirroring.md#bootstrap-and-recovery).
+Only during that recovery, restore the equivalent upstream repository at
+the same digest. Mirror rollback alone cannot rewrite a literal Harbor image.
+Retain CRDs, all certificate resources and generated TLS Secrets throughout.
+
 ### CA injector placement
 
 The injector pulls the same digest through Harbor and prefers nodes labeled
