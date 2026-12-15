@@ -267,7 +267,8 @@ def rendered_contract():
     require(service["spec"]["type"] == "LoadBalancer"
             and service["spec"]["loadBalancerClass"] == "tailscale"
             and service["metadata"]["annotations"] == {
-                "tailscale.com/hostname": "homelab-dns", "tailscale.com/tags": "tag:homelab-ingress"},
+                "tailscale.com/hostname": "homelab-dns", "tailscale.com/tags": "tag:homelab-ingress",
+                "tailscale.com/proxy-class": "tailnet-dns"},
             "DNS Service must use its unique hostname and operator-owned ingress tag")
     require({(p["protocol"], p["port"], p["targetPort"]) for p in service["spec"]["ports"]}
             == {("UDP", 53, 1053), ("TCP", 53, 1053)}, "DNS requires UDP and TCP 53")

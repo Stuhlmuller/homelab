@@ -20,6 +20,7 @@ service:
   loadBalancerClass: tailscale
   annotations:
     tailscale.com/hostname: homelab-dns
+    tailscale.com/proxy-class: tailnet-dns
     tailscale.com/tags: tag:homelab-ingress
 servers:
   - zones: [{zone: ., use_tcp: true}]

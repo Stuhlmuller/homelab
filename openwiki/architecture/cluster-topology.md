@@ -609,11 +609,12 @@ scope once it passes resolution checks and clients receive its address.
   The local machine configs are `.talos/controlplane.yaml` and
   `.talos/worker.yaml`.
 - Protected Terragrunt plan and apply jobs use
-  `homelab-tailscale-operator.tail67beb.ts.net` with distinct GitHub runner
-  identities.
+  [the dedicated API proxy](../../clusters/homelab/apps/tailscale/ci-api-proxy/README.md)
+  with distinct GitHub runner identities.
 - Private application ingress uses `homelab-ingress.tail67beb.ts.net`
   through Traefik. The separate `homelab-dns` proxy serves UDP and TCP 53 for
-  tailnet application DNS.
+  tailnet application DNS. Its [Service annotation](../../clusters/homelab/platform/tailnet-dns/values.yaml)
+  selects the same host separation rule as its secondary proxy.
 
 The previous control-plane address `10.1.0.216` is stale. If it appears in
 Talos config, kubeconfig, service-account issuer discovery, OIDC setup, or
