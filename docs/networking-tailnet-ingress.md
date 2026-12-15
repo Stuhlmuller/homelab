@@ -103,6 +103,43 @@ nameserver. Leave global AdGuard and existing DNS settings intact if
 any check fails. To roll back an unused secondary, revert only its Service
 through GitOps and verify the original still resolves over both transports.
 
+## Changing DNS proxy membership
+
+The [operator module](../IaC/terragrunt-catalog/modules/tailscale-access/main.tf)
+owns the complete DNS setting. Both global servers must filter through
+AdGuard. Both restricted servers must answer the private zone. Clients may
+use any configured server. A second proxy protects the network path only.
+The two global proxies still depend on a single AdGuard backend.
+
+From a clean, reviewed main checkout, check the Service addresses, proxy
+identities, placement and backends as described below. Use the private DNS
+checks for both restricted servers. With a private mode-0600 administrator
+file outside Git, verify both global servers together.
+
+```sh
+nix develop --command python3 -I scripts/adguard-check.py \
+  --server '<observed-primary-ip>' --secondary-server '<observed-secondary-ip>' \
+  --password-file '<private-admin-file>' --receipt '<new-private-direct-receipt>'
+```
+
+Run the operator unit's tests and plan locally. Inspect a fresh encrypted
+plan for `tailscale_dns_configuration.homelab`. Compare the prior main
+policy with live settings and the exact new policy with the plan. Require
+only the intended DNS update, no other drift, unchanged MagicDNS, override,
+search paths and exit-node flags. Stop for any unexpected route, grant or
+device change. Apply only that reviewed plan. Read back the native settings
+and repeat the plan to check for drift.
+
+Repeat direct checks and run the [macOS client check](../specs/20261115-185603-adguard-tailnet-dns/quickstart.md#dns-cutover-and-user-acceptance)
+with both server arguments, `--mode client` and a new receipt. Record actual
+exit-node coverage. Check private HTTPS from a connected client while each
+proxy moves. Keep the other proxy serving and stop after any failed check.
+
+For rollback, verify the surviving endpoints first. Revert the affected
+nameserver change through a reviewed PR, plan and apply the inverse change
+alone. Confirm client resolution before reverting any Service. Keep all
+devices referenced by DNS online during rollback.
+
 ## Direct resolver verification
 
 Use a connected, authorized tailnet client with read-only Kubernetes access.

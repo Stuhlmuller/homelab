@@ -120,6 +120,54 @@ class DirectCheck(unittest.TestCase):
                     with self.assertRaisesRegex(CHECK.Failure, 'changed'):
                         CHECK.verify('100.99.0.1', Path('/unused'))
 
+    def test_paired_acceptance_samples_both_fixed_resolvers_and_rechecks_both(self):
+        before = {'source_revision': 'a' * 40, 'service_uid': 'primary', 'server': '100.99.0.1',
+                  'peer': {'lock_enabled': False, 'signed': False, 'node_key': 'nodekey:' + 'b' * 64},
+                  'secondary': {'service_uid': 'secondary', 'server': '100.99.0.2',
+                                'peer': {'lock_enabled': False, 'signed': False,
+                                         'node_key': 'nodekey:' + 'c' * 64}}}
+        with patch.object(CHECK, 'snapshot', side_effect=[before, before]) as snapshot, \
+                patch.object(CHECK, 'read_password', return_value='fixture1' * 4), \
+                patch.object(CHECK, 'Admin'), patch.object(CHECK, 'verify_admin'), \
+                patch.object(CHECK, 'validate_filter'), \
+                patch.object(CHECK.DNS, 'selected_services', return_value={('traefik', 'traefik-private')}), \
+                patch.object(CHECK.DNS, 'service', return_value={}), \
+                patch.object(CHECK.DNS, 'declared_names', return_value=['adguard.stinkyboi.com']), \
+                patch.object(CHECK.DNS, 'published_ip', return_value='100.99.0.3'), \
+                patch.object(CHECK, 'digest', return_value='digest'), \
+                patch.object(CHECK, 'direct_samples') as samples:
+            result = CHECK.verify('100.99.0.1', Path('/unused'), secondary_server='100.99.0.2')
+        self.assertEqual(result['secondary'], before['secondary'])
+        self.assertEqual([call.args[0] for call in samples.call_args_list], ['100.99.0.1', '100.99.0.2'])
+        self.assertEqual(snapshot.call_args_list[0].args, ('100.99.0.1', '100.99.0.2'))
+        self.assertEqual(snapshot.call_args_list[1].args, ('100.99.0.1', '100.99.0.2'))
+
+    def test_global_resolver_policy_is_exact_and_primary_remains_required(self):
+        self.assertEqual(CHECK.expected_global_nameservers('100.99.0.1'),
+                         [{'address': '100.99.0.1', 'use_with_exit_node': True}])
+        self.assertEqual(CHECK.expected_global_nameservers('100.99.0.1', '100.99.0.2'),
+                         [{'address': '100.99.0.1', 'use_with_exit_node': True},
+                          {'address': '100.99.0.2', 'use_with_exit_node': True}])
+        reordered = {'nameservers': [
+            {'address': '100.99.0.2', 'use_with_exit_node': True},
+            {'address': '100.99.0.9', 'use_with_exit_node': True}]}
+        self.assertEqual(CHECK.expected_global_nameservers('100.99.0.9', '100.99.0.2'),
+                         reordered['nameservers'])
+        CHECK.validate_global_nameservers(reordered, '100.99.0.9', '100.99.0.2')
+        with self.assertRaises(CHECK.Failure):
+            CHECK.expected_global_nameservers('100.99.0.2', '100.99.0.2')
+        for nameservers in (
+            [], [{'address': '100.99.0.2', 'use_with_exit_node': True}],
+            [{'address': '100.99.0.1', 'use_with_exit_node': True},
+             {'address': '100.99.0.2', 'use_with_exit_node': True},
+             {'address': '100.99.0.3', 'use_with_exit_node': True}],
+            [{'address': '100.99.0.1', 'use_with_exit_node': True},
+             {'address': '100.99.0.3', 'use_with_exit_node': True}],
+        ):
+            with self.subTest(nameservers=nameservers), self.assertRaises(CHECK.Failure):
+                CHECK.validate_global_nameservers({'nameservers': nameservers},
+                                                   '100.99.0.1', '100.99.0.2')
+
     def test_admin_rejects_redirect_instead_of_forwarding_credentials(self):
         with self.assertRaises(CHECK.Failure):
             CHECK.NoRedirect().redirect_request(None, None, 302, 'redirect', {}, 'https://example.com')
@@ -236,6 +284,9 @@ class DirectCheck(unittest.TestCase):
         source, objects, app, locked = self.snapshot_fixture()
         for enabled in (False, True):
             peer = dict(locked, lock_enabled=enabled, signed=enabled)
+            if not enabled:
+                peer.update(device_id='device', node_id=7, tags=['tag:homelab-ingress'],
+                            addresses=['100.99.0.1'])
             self.assertEqual(CHECK.validate_snapshot('a' * 40, '100.99.0.1', source, objects, app, peer)['peer'], peer)
         cases = [dict(locked, lock_enabled=v) for v in (None, 0, 1, 'true', 'false')]
         cases += [dict(locked, signed=v) for v in (None, 0, 1, 'true', False)]
@@ -245,9 +296,85 @@ class DirectCheck(unittest.TestCase):
             with self.subTest(peer=peer), self.assertRaises(CHECK.Failure):
                 CHECK.validate_snapshot('a' * 40, '100.99.0.1', source, objects, app, peer)
 
+    def paired_snapshot_fixture(self):
+        source, objects, app, peer = self.snapshot_fixture()
+        key = ('Service', 'adguard-dns-secondary')
+        service = {'apiVersion': 'v1', 'kind': 'Service',
+                   'metadata': {'name': key[1], 'namespace': 'automation',
+                                'annotations': {'tailscale.com/hostname': 'homelab-adguard-secondary',
+                                                'tailscale.com/tags': 'tag:homelab-ingress'}},
+                   'spec': {'type': 'LoadBalancer', 'loadBalancerClass': 'tailscale',
+                            'allocateLoadBalancerNodePorts': False,
+                            'selector': {'app.kubernetes.io/name': 'adguard'},
+                            'ports': [{'name': 'dns-udp', 'port': 53, 'targetPort': 'dns-udp',
+                                       'protocol': 'UDP'},
+                                      {'name': 'dns-tcp', 'port': 53, 'targetPort': 'dns-tcp',
+                                       'protocol': 'TCP'}]}}
+        source[key] = copy.deepcopy(service)
+        service['metadata']['uid'] = 'secondary-service'
+        service['spec'].update({
+            'clusterIP': '10.43.8.20', 'clusterIPs': ['10.43.8.20'],
+            'internalTrafficPolicy': 'Cluster', 'ipFamilies': ['IPv4'],
+            'ipFamilyPolicy': 'SingleStack', 'sessionAffinity': 'None',
+            'externalTrafficPolicy': 'Cluster', 'publishNotReadyAddresses': False,
+        })
+        service['status'] = {'loadBalancer': {'ingress': [{'ip': '100.99.0.2'}]}}
+        objects[key] = service
+        secondary_peer = {'signed': True, 'lock_enabled': True,
+                          'dns': 'homelab-adguard-secondary.tail67beb.ts.net',
+                          'node_key': 'nodekey:' + 'd' * 64,
+                          'rotation_key': 'tlpub:' + 'e' * 64, 'pod_uid': 'secondary-proxy',
+                          'addresses': ['100.99.0.2']}
+        return source, objects, app, peer, secondary_peer
+
+    def test_paired_snapshot_requires_reviewed_secondary_and_distinct_verified_identity(self):
+        source, objects, app, peer, secondary = self.paired_snapshot_fixture()
+        result = CHECK.validate_snapshot('a' * 40, '100.99.0.1', source, objects, app, peer,
+                                          '100.99.0.2', secondary)
+        self.assertEqual(result['secondary']['server'], '100.99.0.2')
+        self.assertEqual(result['secondary']['service_uid'], 'secondary-service')
+        mutations = [
+            lambda s, o, p, x: s.pop(('Service', 'adguard-dns-secondary')),
+            lambda s, o, p, x: o[('Service', 'adguard-dns-secondary')]['metadata']['annotations'].update(
+                {'tailscale.com/hostname': 'wrong'}),
+            lambda s, o, p, x: o[('Service', 'adguard-dns-secondary')]['metadata']['annotations'].update(
+                {'tailscale.com/tags': 'tag:other'}),
+            lambda s, o, p, x: o[('Service', 'adguard-dns-secondary')]['spec'].update(type='ClusterIP'),
+            lambda s, o, p, x: o[('Service', 'adguard-dns-secondary')]['spec'].update(clusterIPs=['10.43.8.21']),
+            lambda s, o, p, x: o[('Service', 'adguard-dns-secondary')]['spec'].update(publishNotReadyAddresses=True),
+            lambda s, o, p, x: o[('Service', 'adguard-dns-secondary')]['spec'].update(externalTrafficPolicy='Local'),
+            lambda s, o, p, x: o[('Service', 'adguard-dns-secondary')]['spec']['selector'].update(
+                {'app.kubernetes.io/name': 'other'}),
+            lambda s, o, p, x: o[('Service', 'adguard-dns-secondary')]['spec']['ports'][0].update(port=54),
+            lambda s, o, p, x: o[('Service', 'adguard-dns-secondary')]['spec']['ports'][0].update(nodePort=30053),
+            lambda s, o, p, x: o[('Service', 'adguard-dns-secondary')]['spec'].update(
+                allocateLoadBalancerNodePorts=True),
+            lambda s, o, p, x: o[('Service', 'adguard-dns-secondary')]['status']['loadBalancer']['ingress']
+                .append({'ip': '100.99.0.3'}),
+            lambda s, o, p, x: o[('Service', 'adguard-dns-secondary')]['metadata'].update(uid='service'),
+            lambda s, o, p, x: x.update(node_key=p['node_key']),
+            lambda s, o, p, x: x.update(rotation_key=p['rotation_key']),
+            lambda s, o, p, x: x.update(pod_uid=p['pod_uid']),
+            lambda s, o, p, x: x.update(dns=p['dns']),
+            lambda s, o, p, x: x.update(lock_enabled=False),
+            lambda s, o, p, x: x.update(signed=False),
+            lambda s, o, p, x: x.update(lock_enabled=False, signed=False),
+            lambda s, o, p, x: x.update(node_key='invalid'),
+            lambda s, o, p, x: x.update(rotation_key='invalid'),
+            lambda s, o, p, x: x.update(addresses=['100.99.0.3']),
+        ]
+        for mutate in mutations:
+            data = copy.deepcopy((source, objects, peer, secondary))
+            mutate(*data)
+            with self.subTest(mutate=mutate), self.assertRaises(CHECK.Failure):
+                CHECK.validate_snapshot('a' * 40, '100.99.0.1', data[0], data[1], app,
+                                        data[2], '100.99.0.2', data[3])
+
     def test_snapshot_uses_mode_aware_collector_and_retains_source_service_guards(self):
         source, objects, app, locked = self.snapshot_fixture()
         peer = dict(locked, lock_enabled=False, signed=False)
+        peer.update(device_id='device', node_id=7, tags=['tag:homelab-ingress'],
+                    addresses=['100.99.0.1'])
         for change_service in (False, True):
             last = copy.deepcopy(objects[('Service', 'adguard-dns')])
             if change_service:
@@ -266,6 +393,39 @@ class DirectCheck(unittest.TestCase):
                     self.assertEqual(CHECK.snapshot('100.99.0.1')['peer'], peer)
                 inspect.assert_called_once_with()
                 main.assert_called_once_with()
+
+    def test_source_documents_retains_both_rendered_adguard_services(self):
+        primary = {'kind': 'Service', 'metadata': {'name': 'adguard-dns'}}
+        secondary = {'kind': 'Service', 'metadata': {'name': 'adguard-dns-secondary'}}
+        with patch.object(CHECK, 'run', side_effect=['rendered yaml', json.dumps([primary, secondary])]) as run:
+            source = CHECK.source_documents()
+        self.assertIn(('Service', 'adguard-dns'), source)
+        self.assertIn(('Service', 'adguard-dns-secondary'), source)
+        self.assertEqual(run.call_args_list[0].args[0][1], 'kustomize')
+
+    def test_paired_snapshot_rechecks_secondary_service_identity(self):
+        source, objects, app, peer, secondary = self.paired_snapshot_fixture()
+        service = objects[('Service', 'adguard-dns-secondary')]
+        for changed in (False, True):
+            last = copy.deepcopy(service)
+            if changed:
+                last['metadata']['uid'] = 'replacement'
+            responses = ['https://10.1.0.199:6443',
+                         *[json.dumps(value) for value in objects.values()], json.dumps(app),
+                         json.dumps(objects[('Service', 'adguard-dns')]), json.dumps(last)]
+            with patch.object(CHECK.SIGNER.GUARDS, 'verify_main', return_value='a' * 40), \
+                    patch.object(CHECK, 'source_documents', return_value=source), \
+                    patch.object(CHECK, 'run', side_effect=responses), \
+                    patch.object(CHECK, 'inspect_adguard_peer', side_effect=[peer, secondary]) as inspect:
+                if changed:
+                    with self.assertRaises(CHECK.Failure):
+                        CHECK.snapshot('100.99.0.1', '100.99.0.2')
+                else:
+                    result = CHECK.snapshot('100.99.0.1', '100.99.0.2')
+                    self.assertEqual(result['secondary']['peer'], secondary)
+                self.assertEqual(inspect.call_args_list[0].args, ())
+                self.assertEqual(inspect.call_args_list[1].args,
+                                 ('adguard-dns-secondary', 'homelab-adguard-secondary'))
 
     def test_unlocked_client_still_requires_policy_samples_and_fresh_identity(self):
         client = {'os': 'Darwin', 'os_version': '15.0', 'client_version': '1.102.4',
@@ -426,6 +586,37 @@ class PeerIdentity(unittest.TestCase):
             with self.assertRaises(CHECK.Failure):
                 CHECK.validate_unlocked_peer(*args)
 
+    def test_secondary_unlocked_target_keeps_service_pod_tag_and_hostname_binding(self):
+        args = self.arguments()
+        service, pod = args[2], args[3]
+        service['metadata']['name'] = 'adguard-dns-secondary'
+        service['status']['loadBalancer']['ingress'] = [
+            {'hostname': 'homelab-adguard-secondary.' + CHECK.SIGNER.TAILNET},
+            {'ip': '100.99.0.2'}]
+        pod['metadata']['labels'].update({
+            'tailscale.com/parent-resource': 'adguard-dns-secondary', 'app': 'secondary-service'})
+        service['metadata']['uid'] = 'secondary-service'
+        peer = args[4]['Self']
+        peer.update({'ID': 'secondary-device', 'NodeID': 8,
+                     'PublicKey': 'nodekey:' + 'c' * 64,
+                     'DNSName': 'homelab-adguard-secondary.' + CHECK.SIGNER.TAILNET + '.',
+                     'TailscaleIPs': ['100.99.0.2']})
+        args[0]['Peer'] = {peer['PublicKey']: dict(peer, InNetworkMap=True)}
+        result = CHECK.validate_unlocked_peer(*args, 'adguard-dns-secondary',
+                                               'homelab-adguard-secondary')
+        self.assertEqual(result['dns'], 'homelab-adguard-secondary.' + CHECK.SIGNER.TAILNET)
+        for mutate in (lambda a: a[3]['metadata']['labels'].update(
+                           {'tailscale.com/parent-resource': 'adguard-dns'}),
+                       lambda a: a[4]['Self'].update(
+                           DNSName='homelab-adguard.' + CHECK.SIGNER.TAILNET),
+                       lambda a: a[2]['status']['loadBalancer']['ingress'][0].update(
+                           hostname='homelab-adguard.' + CHECK.SIGNER.TAILNET)):
+            changed = copy.deepcopy(args)
+            mutate(changed)
+            with self.assertRaises(CHECK.Failure):
+                CHECK.validate_unlocked_peer(*changed, 'adguard-dns-secondary',
+                                             'homelab-adguard-secondary')
+
     def test_present_optional_lock_keys_must_match(self):
         for index in (1, 5):
             for key in (None, '', 'nodekey:' + 'c' * 64):
@@ -499,6 +690,21 @@ class PeerIdentity(unittest.TestCase):
                     patch.object(CHECK.SIGNER, method, side_effect=CHECK.SIGNER.GUARDS.Failure('strict guard')):
                 with self.assertRaises(CHECK.SIGNER.GUARDS.Failure):
                     CHECK.inspect_adguard_peer()
+
+    def test_enabled_secondary_collector_uses_only_its_fixed_signed_target(self):
+        local = {'BackendState': 'Running', 'CurrentTailnet': {'MagicDNSSuffix': CHECK.SIGNER.TAILNET},
+                 'Self': {'Online': True}}
+        signed = {'signed': True, 'dns': 'homelab-adguard-secondary.' + CHECK.SIGNER.TAILNET,
+                  'node_key': 'nodekey:' + 'd' * 64, 'rotation_key': 'tlpub:' + 'e' * 64,
+                  'pod_uid': 'secondary-proxy'}
+        responses = [local, {'Enabled': True}, local, {'Enabled': True}]
+        with patch.object(CHECK, 'run', side_effect=[json.dumps(value) for value in responses]), \
+                patch.object(CHECK.SIGNER, 'local_signer', return_value={'fixture': True}) as signer, \
+                patch.object(CHECK.SIGNER, 'inspect_target', return_value=signed) as inspect:
+            result = CHECK.inspect_adguard_peer('adguard-dns-secondary', 'homelab-adguard-secondary')
+        self.assertTrue(result['signed'])
+        signer.assert_called_once_with()
+        inspect.assert_called_once_with(CHECK.SECONDARY_TARGET, {'fixture': True})
 
 
 if __name__ == '__main__':

@@ -998,7 +998,7 @@ reserves scheduler capacity for routine use, with extra room for filter
 processing spikes that can interrupt DNS.
 
 [AdGuard Home](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/adguard/README.md) declares one
-nonroot replica, a DNS-only `homelab-adguard` Tailscale proxy and private
+nonroot replica, two DNS-only Tailscale proxies and private
 `adguard.stinkyboi.com` administration through Traefik. Public upstreams are
 Cloudflare malware resolvers; private `stinkyboi.com` queries use the existing
 cluster-local tailnet resolver. MagicDNS and the existing split-DNS policy are
@@ -1007,17 +1007,15 @@ full client IPs. Restart clears the query log, and file query logging
 is disabled. Dashboard statistics use a one-day interval and are stored
 alongside the filter cache on the retained 1 GiB NFS claim.
 
-Source registration does not activate global tailnet DNS. After image publication,
-GitOps rollout, verified peer identity and live direct/admin/recovery checks,
-a separate reviewed change must use the observed proxy address. The guarded
-saved-plan helper applies only that DNS policy change. Native macOS client checks
-then verify normal resolver use; exit-node acceptance requires a selected,
-supported exit node. The [targeted deployment](https://github.com/Stuhlmuller/homelab/actions/runs/44233104891)
-succeeded. The owner reports passing Mac direct UDP/TCP/admin acceptance at
-`a249d5a9f126349004f524087cc508a30697835d` and isolated replacement/restore
-verification with a private receipt. The reviewed cutover source selects the
-observed `100.79.255.15` proxy; actual saved-plan activation and normal-client
-acceptance remain pending. Global DNS has not been switched. Explicit ExternalSecret remote-reference defaults prevent
+The [DNS policy](../../IaC/terragrunt-catalog/modules/tailscale-access/main.tf)
+pairs `homelab-adguard` and `homelab-adguard-secondary` for global filtering.
+The restricted private zone uses its own pair of gateway proxies. Both
+AdGuard proxies share one backend and work volume. Run the
+[membership checks](../../docs/networking-tailnet-ingress.md#changing-dns-proxy-membership)
+before moving a proxy. Device membership, live DNS policy, normal macOS
+resolution and selected-exit-node behavior need separate evidence.
+
+Explicit ExternalSecret remote-reference defaults prevent
 admission defaulting from leaving Argo CD OutOfSync. Isolated recovery accepts
 the direct API or the declared authenticated Tailscale operator proxy with TLS
 verification enabled; it records and rechecks the selected endpoint. This does

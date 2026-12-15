@@ -38,10 +38,20 @@ resource "tailscale_dns_configuration" "homelab" {
     use_with_exit_node = true
   }
 
+  nameservers {
+    address            = "100.71.144.79"
+    use_with_exit_node = true
+  }
+
   split_dns {
     domain = "stinkyboi.com"
     nameservers {
       address            = "100.71.150.27"
+      use_with_exit_node = true
+    }
+
+    nameservers {
+      address            = "100.83.239.77"
       use_with_exit_node = true
     }
   }
