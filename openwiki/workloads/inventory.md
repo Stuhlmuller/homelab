@@ -610,6 +610,21 @@ Multica PostgreSQL uses SQL-query readiness, 30-minute recovery windows, and
 120-second shutdown grace on its retained NFS PVC. This is a probe hardening
 change; storage migration and restore verification remain separate work.
 
+[Multica frontend placement](../../clusters/homelab/apps/multica/values.yaml)
+prefers larger nodes and a different hostname from the previous frontend.
+Both preferences allow fallback. The [0.4.29 template](https://github.com/multica-ai/multica/blob/v0.4.29/deploy/helm/multica/templates/frontend.yaml)
+has no HTTP readiness probe. A new Pod may receive traffic before it can
+serve requests. During maintenance, monitor private HTTPS throughout the
+rollout and verify HTTP directly on the replacement. Stop and revert the
+placement change if service fails to recover. Check the actual destination
+before counting capacity and leave the backend and database untouched.
+
+The existing frontend also triggers restricted Pod Security warnings in
+`ai`. Its chart omits the non-root, seccomp, privilege escalation and
+capability settings. Verify image support and test the restricted security
+context in the chart before tightening enforcement. Keep the existing
+namespace checks in place.
+
 Before shutdown, legacy OpenClaw's managed `gh` and Git HTTPS helper renewed homelab-scoped GitHub App
 tokens from the existing mounted key, using temporary private CLI config files.
 It also mounted a repository-managed assistant bundle using OpenRouter's
