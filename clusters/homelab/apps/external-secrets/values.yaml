@@ -1,13 +1,22 @@
 installCRDs: true
 replicaCount: 1
-# Own the existing one-replica rollout defaults before changing strategy.
+# The previous reconciler does not elect a leader. Stop it before replacement.
 strategy:
-  type: RollingUpdate
-  rollingUpdate:
-    maxSurge: 1
-    maxUnavailable: 0
+  type: Recreate
+leaderElect: true
+# Prefer larger hosts; keep every existing Linux recovery host eligible.
+affinity:
+  nodeAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        preference:
+          matchExpressions:
+            - key: homelab.stuhlmuller.dev/batch-memory
+              operator: In
+              values:
+                - 6gi-plus
 image:
-  repository: ghcr.io/external-secrets/external-secrets
+  repository: harbor.stinkyboi.com/mirror/ghcr.io/external-secrets/external-secrets
   tag: v2.0.1@sha256:e4ca217803202017da604dc2e7627d37c32ed57bd70e34585dbcd39b065ea23f
 serviceAccount:
   create: true
