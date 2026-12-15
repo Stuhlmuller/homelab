@@ -31,8 +31,7 @@ class CaptureTest(unittest.TestCase):
         self.work.mkdir()
         self.backup = self.root / "backup"
         self.backup.mkdir()
-        self.password = self.root / "password"
-        self.password.write_text("synthetic:password\\with-escape")
+        self.fixture = b"synthetic:password\\with-escape"
         self.mounts = self.root / "mounts"
         self.mounts.write_text(
             f"nas:/synthetic {self.backup} nfs4 rw,hard,vers=4.1,local_lock=none 0 0\n"
@@ -110,9 +109,14 @@ if not dst.exists():src.rename(dst)
         path.chmod(0o755)
 
     def capture(self):
+        # Model the file projection with a private pipe, including empty input.
+        reader, writer = os.pipe()
+        self.addCleanup(os.close, reader)
+        with os.fdopen(writer, "wb") as stream:
+            stream.write(self.fixture)
         script = (BASE / "backup" / "capture.sh").read_text()
         for original, target in [
-            ("/run/secrets/kagent-postgres/password", self.password),
+            ("/run/secrets/kagent-postgres/password", f"/dev/fd/{reader}"),
             ("/proc/mounts", self.mounts),
             ("/backup", self.backup),
             ("/work", self.work),
@@ -120,6 +124,7 @@ if not dst.exists():src.rename(dst)
             script = script.replace(original, str(target))
         return subprocess.run(
             ["sh", "-c", script],
+            pass_fds=(reader,),
             capture_output=True,
             timeout=10,
             env={
@@ -188,9 +193,13 @@ if not dst.exists():src.rename(dst)
         self.assertFalse(self.completed.exists())
 
     def test_empty_and_multiline_auth_fail_without_leaking(self):
-        for password in ("", "REPLACE_ME", "synthetic\nsecond-line"):
-            with self.subTest(password=password):
-                self.password.write_text(password)
+        for kind, invalid in [
+            ("empty", b""),
+            ("placeholder", b"REPLACE_ME"),
+            ("multiline", b"synthetic\nsecond-line"),
+        ]:
+            with self.subTest(kind=kind):
+                self.fixture = invalid
                 self.assert_private_failure()
                 self.assertFalse(self.completed.exists())
 
