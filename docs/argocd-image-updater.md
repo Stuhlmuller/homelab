@@ -166,12 +166,28 @@ read. It reports each maintained Harbor image slot, including init containers,
 jobs and suspended templates, as `declared-automatic`, `dry-run`, `held`,
 `review-only`, `unowned`, `unestablished` or `ambiguous`. Renovate must extract
 the exact source slot: an in-memory scalar probe must change only that existing
-native dependency's identity. A file/repository match alone never covers an
-image variable or custom bundle field. File/repository candidates with unproven
-slots, aliases or embedded values stay `unestablished`, with no claimed owner.
+native dependency's identity. Shared Helm values aliases can instead use a
+native update round trip: the resolved image at that exact slot must change to
+the probe version and re-extract successfully. Native update scratch files stay
+in a temporary directory and are removed. A file/repository match alone never
+covers an image variable or custom bundle field. Unsupported aliases and
+embedded values stay unestablished, with no claimed owner.
 Runtime enrollment is limited to its declared Helm parent
 field or standard Kustomize container target. Multiple extraction managers still
 count as one Renovate owner.
+
+For a direct local Kustomize resource, a tag-only `images` override can own its
+effective output. The report runs `kubectl kustomize` on a temporary copy of the
+declared local resources, components and ConfigMap files. It requires changing
+the bootstrap slot to leave its rendered image unchanged, then changing the
+canonical override to change that exact rendered resource and container. Proven
+bootstrap Renovate writers appear under `ineffective_writers`; the effective
+owner names its override source and slot. Native runtime Image Updater claims
+remain competing candidates because source rendering cannot prove runtime
+overrides ineffective. Multiple proven build contexts remain ambiguous.
+Unavailable tools, remote resources, Helm generation, secret generators,
+unsupported graphs and digest overrides establish no override proof. This is
+local rendering only; no Kubernetes context or API request is used.
 
 Kustomize `images` entries retain the effective `newName` or original `name`
 with `newTag` and/or `digest`; a separate digest takes precedence over a tag.

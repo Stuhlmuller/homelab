@@ -169,6 +169,14 @@ gates, stable-major compatibility, other writers, dynamic images and live state
 unestablished. Keep reports outside Git and verify those gaps before enrollment.
 This diagnostic does not change update or rollout policy.
 
+Maintained-source ownership also proves supported Helm image aliases through
+native Renovate update round trips. For direct local Kustomize resources, paired
+native renders distinguish effective tag override owners from ineffective
+bootstrap source writers. Runtime updater claims remain competing candidates;
+unsupported graphs remain unestablished. See the
+[ownership proof boundaries](../../docs/argocd-image-updater.md#enroll-a-workload).
+These are source diagnostics, not release adoption or active rollout evidence.
+
 The retired Octelium and Cordium images were removed from the Harbor mirror
 publication and admission rewrite catalogs. Historical registry artifacts
 remain subject to the existing retention policy.

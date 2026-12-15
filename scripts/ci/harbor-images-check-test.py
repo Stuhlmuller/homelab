@@ -905,6 +905,31 @@ assert inventory.ownership_report([custom_row], [kustomize_owner], no_renovate)[
 assert owner_status([])["owner_gap"] is True
 assert owner_status([])["status"] == "unowned"
 assert owner_status([owner_entry], renovate_owner)["status"] == "ambiguous"
+# A native render-proven override owns effective output; bootstrap writers are
+# explicitly retained as ineffective rather than counted as competing owners.
+override_row = {**standard_row, "held": False}
+canonical = {**renovate_owner["dependencies"][0], "source": "clusters/homelab/apps/fixture/kustomization.yaml",
+             "slot": "/0/images/0", "managers": ["kustomize"]}
+proof = {**override_row, "owner_source": canonical["source"], "owner_slot": canonical["slot"],
+         "owner_image": canonical["image"], "effective_image": canonical["image"],
+         "proof": "native-kustomize-render-roundtrip"}
+bootstrap = {**renovate_owner["dependencies"][0], "slot": override_row["slot"]}
+overridden = {**renovate_owner, "dependencies": [bootstrap, canonical], "overrides": [proof]}
+result = inventory.ownership_report([override_row], [], overridden)["images"][0]
+assert result["status"] == "dry-run" and result["owner_gap"] is False
+assert result["owners"][0]["source"] == canonical["source"]
+assert {writer["owner"] for writer in result["ineffective_writers"]} == {"renovate"}
+assert result["override_proofs"] == [proof]
+# A declared runtime override is not a source-file edit and must remain a
+# competing candidate; source-only rendering cannot prove it ineffective.
+result = inventory.ownership_report([override_row], [kustomize_owner], overridden)["images"][0]
+assert result["status"] == "ambiguous"
+# Multiple build contexts stay ambiguous; a missing canonical eligible writer
+# cannot be invented from an override proof alone.
+result = inventory.ownership_report([override_row], [], {**overridden, "overrides": [proof, proof]})["images"][0]
+assert result["status"] == "ambiguous"
+result = inventory.ownership_report([override_row], [], {**overridden, "dependencies": [bootstrap]})["images"][0]
+assert result["status"] == "unowned" and result["owner_gap"] is True
 assert owner_status([owner_entry], held=True)["status"] == "held"
 paused_owner = copy.deepcopy(owner_entry)
 paused_owner["image_update"]["paused"] = True
