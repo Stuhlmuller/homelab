@@ -153,6 +153,7 @@ def require_nodes_and_daemonsets(nodes, daemonsets, pods):
                 != [hosts[meta["name"]]["address"]]):
             raise ValueError(f"{meta['name']} must be the expected Ready, unpressured, uncordoned, unmigrated node")
     required = {("kube-system", name) for name in ("cilium", "cilium-envoy", "kube-flannel", "kube-multus-ds", "kube-proxy")}
+    required |= {("istio-system", name) for name in ("istio-cni-node", "ztunnel")}
     found = set()
     for daemonset in daemonsets:
         meta, status = daemonset["metadata"], daemonset["status"]
@@ -180,7 +181,7 @@ def require_nodes_and_daemonsets(nodes, daemonsets, pods):
             if len(covered) != len(NODES) or set(covered) != NODES:
                 raise ValueError(f"DaemonSet {'/'.join(key)} lacks current Ready Pods on all four nodes")
     if not required <= found:
-        raise ValueError("Cilium, Envoy, Flannel, Multus and kube-proxy DaemonSets are required")
+        raise ValueError("Required DaemonSets are missing: " + ", ".join("/".join(key) for key in sorted(required - found)))
 
 
 def survival_findings(pods, services, slices):
