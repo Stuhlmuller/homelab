@@ -9,6 +9,7 @@ metadata:
     app.kubernetes.io/part-of: tailscale
     homelab.stuhlmuller.dev/role: exit-node
 spec:
+  proxyClass: harbor-proxy
   hostname: homelab-exit-node
   tags:
     - tag:k8s

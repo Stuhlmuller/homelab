@@ -692,6 +692,10 @@ retains its dedicated class. Verify
 device identity, image digest, private-route denial and the Cilium endpoint
 after adoption. Keep webhook registration unchanged.
 
+The [Connector](../../clusters/homelab/apps/tailscale/exit-node-connector.yaml)
+also uses the Harbor proxy class. Compare the subnet and exit routes with
+their approved values and keep the protected route checks in place.
+
 The earlier Phase 2a cutover retired the public DNS restoration workflow and
 helper, changed internal CoreDNS routing, and introduced n8n's Funnel URL.
 Verify Funnel readiness before n8n changes `N8N_WEBHOOK_URL`, because startup
