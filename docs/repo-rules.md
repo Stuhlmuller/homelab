@@ -79,6 +79,27 @@ Remove the local override and reconcile the reviewed bootstrap release.
 Check the Dex rollout, both image IDs, issuer discovery and sign-in. Retain
 working operator access until these checks pass.
 
+### Argo CD Redis recovery
+
+Redis uses the chart tag and a dedicated ServiceAccount without an API
+token. Its pre-upgrade secret initialization Job has a separate identity
+and needs API access. Verify the Redis and Job image digests and caches
+on every eligible node before replacing the singleton. Keep direct
+LAN access. Do not roll other Argo CD components during this change.
+
+During manual bootstrap or disaster recovery only, restore Harbor first
+when possible. If no worker has the image and GitOps needs Redis to restore
+Harbor, use a local Helm override only for the missing images. The chart
+defaults are `ecr-public.aws.com/docker/library/redis` for
+`redis.image.repository` and `quay.io/argoproj/argocd` for
+`redisSecretInit.image.repository`. Keep the approved digests, identities
+and chart. Stop on any unrelated release
+change. Never enable node fallback or run bootstrap in CI.
+
+Once Harbor is healthy, verify the mirror digest and pulls. Remove the
+temporary override and reconcile the reviewed release. Check Redis readiness,
+Argo CD health, sign-in and a fresh comparison against main.
+
 ### QNAP provisioner bootstrap and disaster recovery
 
 The [child Application](../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)

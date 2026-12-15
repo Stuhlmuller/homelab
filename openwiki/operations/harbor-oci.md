@@ -195,6 +195,13 @@ digests with the reviewed catalog and test a pull on each eligible node.
 Verify the OIDC discovery endpoint and private sign-in route after the
 rollout. See [Dex recovery](../../docs/repo-rules.md#argo-cd-dex-recovery).
 
+Argo CD Redis inherits the chart tag from the same release. It uses the
+Harbor mirror and a dedicated tokenless identity. Its pre-upgrade Job
+uses the Argo CD mirror with the existing Job identity. Verify both image
+digests, successful Job completion, Redis readiness and a fresh Argo CD
+comparison after rollout.
+See [Redis recovery](../../docs/repo-rules.md#argo-cd-redis-recovery).
+
 ## Historical pod image entries
 
 Argo CD can list images from retained terminal pods. A one-time GitOps Job
