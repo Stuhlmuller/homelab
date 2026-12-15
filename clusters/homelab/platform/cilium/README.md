@@ -5,8 +5,9 @@
 The [container trial](../../../../scripts/ci/cilium-migration-check.py) uses a
 dedicated disposable Kind cluster. Run it with
 `nix develop --command python3 -I scripts/ci/cilium-migration-check.py` on
-a Linux host with Docker. The manual Application adds the
-AgentBox overlay last. The [operator runbook](../../../../docs/agentbox-pilot.md#container-only-pilot-on-acer)
+a Linux host with Docker. The pilot trial retains its original AgentBox overlay;
+the staged manual Application now selects the separate coexistence overlay.
+The [operator runbook](../../../../docs/agentbox-pilot.md#container-only-pilot-on-acer)
 owns attachment, admission and verification. Keep the primary network
 and policy outside automatic sync.
 
@@ -52,7 +53,9 @@ cluster. A dummy client in Kind cannot establish acceptance of the live runtime.
 ## Overlay migration
 
 `values-migration.yaml` renders the initial overlay for chart 1.20.5.
-The `platform-cilium` registration has automatic sync disabled. The trial values keep kube-proxy,
+The `platform-cilium` registration orders migration, homelab and coexistence
+values, with automatic sync, pruning, self-heal and retries disabled. Registration
+does not change the running pilot. The trial values keep kube-proxy,
 disable Cilium policy enforcement during coexistence, and let Flannel and
 Multus own the active CNI configuration. Talos supplies cgroup v2 and agents
 run without the kernel-module loading capability.
@@ -60,7 +63,9 @@ run without the kernel-module loading capability.
 ```sh
 helm template cilium cilium --repo https://helm.cilium.io --version 1.20.5 \
   --namespace kube-system --kube-version 1.34.11 \
-  -f clusters/homelab/platform/cilium/values-migration.yaml
+  -f clusters/homelab/platform/cilium/values-migration.yaml \
+  -f clusters/homelab/platform/cilium/values-homelab.yaml \
+  -f clusters/homelab/platform/cilium/values-coexistence.yaml
 ```
 
 The trial uses `10.245.0.0/16` as a second Pod CIDR and UDP 8473 for its VXLAN
@@ -70,6 +75,8 @@ The Homelab values keep operator replicas off the smallest worker,
 `zimaboard-2`. The hosted lab measured 170 MiB for its worker agent and
 12 MiB for Envoy. Measure host headroom and Cilium working sets under live
 load before advancing node cutover.
+The [coexistence registration gates](../../../../docs/argocd-app-onboarding.md#cilium-manual-coexistence-registration)
+record the explicit requests, chart side effects and outstanding live acceptance.
 
 
 ## Protected route preflight
@@ -92,6 +99,17 @@ no active operation and a successful last operation. It also requires the sole R
 policy enforcement, no migration selectors or CiliumNodeConfigs, and exactly
 one permitted kernel-local pilot route across all four node inventories.
 It does not qualify the four-node overlay.
+These pilot checks require the last reviewed pilot-shaped `main` sources
+(`migration`, `homelab`, `agentbox`). The staged coexistence source triple
+(`migration`, `homelab`, `coexistence`) intentionally fails that pilot contract.
+Retain the installed-pilot receipt with its matching revision. After the
+manual registration changes, require a new protected receipt using
+`[cilium-preflight] [staged-coexistence]` on the first line. Argo must be
+Healthy and OutOfSync because the comparison now includes Envoy while the
+last successful sync still describes the original pilot. Reject unrelated
+drift, active operations, migration labels, coexistence labels and endpoints.
+Check the exact [receipt fields](../../../../docs/repo-rules.md#cilium-route-preflight)
+and keep both receipts private.
 
 After merge, while Deployment Checks run, use the
 [operator procedure](../../../../docs/repo-rules.md#cilium-route-preflight)
@@ -130,10 +148,12 @@ attempt and gate outcome in [#2467](https://github.com/Stuhlmuller/homelab/issue
 ### First sync on acer
 
 The [AgentBox pilot](https://github.com/Stuhlmuller/homelab/issues/2451)
-owns the first manual sync of `platform-cilium`. Hold the four-node
-coexistence sync and all node migration labels. Before the pilot sync,
-verify that the Application selects the reviewed acer-only values and
-that automatic sync is disabled.
+owned the first manual sync of `platform-cilium`, using the acer-only values.
+The following is the retained first-sync procedure, not permission to activate
+the staged coexistence source. Hold the four-node coexistence sync and all node
+migration labels until the [handoff gates](#gates-from-active-pilot-to-first-worker)
+pass. A future pilot restoration must reselect its reviewed acer-only sources
+with automatic sync disabled and pass current qualification.
 
 Give the pilot operator the protected job URL, merged SHA and run attempt.
 Match them to the checksum-verified private receipt. A successful route
@@ -170,7 +190,7 @@ The operator can recover over the LAN with a single Tailscale router.
 Hosted runners still depend on the approved Connector and API proxy.
 
 1. Verify the protected installed-pilot receipt on current main before changing
-   the overlay. Coordinate with the pilot owner. Check both claims, their PV
+   the Application registration. Coordinate with the pilot owner. Check both claims, their PV
    bindings and scale retention. Quiesce the box and follow the
    [maintenance hold](#protect-agentbox-during-overlay-migration) below.
 2. Back up the two volumes separately to the application backup bucket. The
@@ -183,9 +203,10 @@ Hosted runners still depend on the approved Connector and API proxy.
    coexistence values, images, route inventory, UDP 8473, capacity and rollback.
    Follow the [dual-overlay guide](https://docs.cilium.io/en/stable/installation/k8s-install-migration/).
    Migration from chained Cilium needs separate qualification. Keep automatic
-   sync off and migration selectors absent. After manual sync, require
-   Healthy/Synced at the reviewed revision and four Ready instances each of
-   Cilium, Envoy, Flannel, Multus and kube-proxy.
+   sync off and primary migration selectors absent. Verify the staged route
+   receipt against current main. Follow the [node admission procedure](../../../../docs/argocd-app-onboarding.md#cilium-manual-coexistence-registration).
+   After all four admissions, require Healthy/Synced at the reviewed revision
+   and four Ready instances each of Cilium, Envoy, Flannel, Multus and kube-proxy.
 4. Prefer `zimaboard-0`, `zimaboard-1`, `zimaboard-2`, then `acer` if safe.
    Relocate one workload at a time. Before each drain, verify delivery through
    DNS and private ingress, authentication, monitoring, backups, Harbor and

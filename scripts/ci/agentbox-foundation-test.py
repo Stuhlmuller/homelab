@@ -7,9 +7,11 @@ These are rendered-source checks, not live admission/CNI/Kata acceptance.
 import ipaddress
 import json
 import runpy
+import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -350,6 +352,89 @@ class FoundationContract(unittest.TestCase):
         self.assertNotIn("roles", project)
 
 
+class CiliumCoexistenceRegistration(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        temporary = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(temporary.cleanup)
+        root = Path(temporary.name).resolve()
+        subprocess.run(["git", "init", "-q", str(root)], check=True)
+        files = [Path(name) for name in (
+            "root.hcl", "kubernetes-provider.hcl", "stack-defaults.hcl",
+            "homelab/account.hcl", "homelab/us-west-2/region.hcl")]
+        apps = Path("homelab/us-west-2/apps")
+        files.extend(apps / name / file for name in ("platform-dns", "platform-cilium")
+                     for file in ("stack.hcl", "terragrunt.stack.hcl"))
+        for path in files:
+            target = root / "IaC" / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / "IaC" / path, target)
+        unit = Path("IaC/terragrunt-catalog/units/live/argocd-app")
+        shutil.copytree(ROOT / unit, root / unit)
+        # Existing source mechanism generates only this isolated registration.
+        render = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["reviewed_sources"]
+        render(root)
+        output = subprocess.check_output([
+            "terragrunt", "--log-disable", "--working-dir",
+            str(root / "IaC" / apps / "platform-cilium/argocd"),
+            "render", "--json", "--write=false", "--no-color"], text=True, timeout=60)
+        cls.app = json.loads(output)["inputs"]["manifest"]
+        cls.values = documents((ROOT / "clusters/homelab/platform/cilium/values-coexistence.yaml").read_text())[0]
+
+    def test_registration_is_manual_and_has_no_cutover_source(self):
+        self.assertEqual(self.app["metadata"]["name"], "platform-cilium")
+        self.assertEqual(self.app["spec"]["destination"]["namespace"], "kube-system")
+        chart, values = self.app["spec"]["sources"]
+        self.assertEqual(chart["chart"], "cilium")
+        self.assertEqual(chart["helm"]["valueFiles"], [
+            f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
+            for name in ("migration", "homelab", "coexistence")])
+        self.assertEqual(values, {"repoURL": "https://github.com/Stuhlmuller/homelab.git",
+                                  "targetRevision": "main", "ref": "values"})
+        policy = self.app["spec"]["syncPolicy"]
+        self.assertFalse(any(policy["automated"].values()))
+        self.assertEqual(policy["retry"]["limit"], 0)
+        self.assertEqual(policy["syncOptions"], ["CreateNamespace=false", "ServerSideApply=true"])
+
+    def test_coexistence_preserves_cni_ownership_and_bounds_side_effects(self):
+        baseline = documents((ROOT / "clusters/homelab/platform/cilium/values-migration.yaml").read_text())[0]
+        self.assertIs(baseline["kubeProxyReplacement"], False)
+        self.assertEqual(baseline["policyEnforcementMode"], "never")
+        self.assertEqual(baseline["cni"], {"customConf": True, "exclusive": False, "uninstall": False})
+        self.assertIs(baseline["operator"]["unmanagedPodWatcher"]["restart"], False)
+        gate = {"homelab.stuhlmuller.dev/cilium-coexistence": "enabled"}
+        self.assertEqual(self.values["nodeSelector"], gate)
+        self.assertEqual(self.values["envoy"]["nodeSelector"], gate)
+        self.assertTrue({"cni", "k8s", "kubeProxyReplacement",
+                         "policyEnforcementMode"}.isdisjoint(self.values))
+        operator = self.values["operator"]
+        self.assertEqual(operator["replicas"], 2)
+        for flag in ("setNodeTaints", "removeNodeTaints", "setNodeNetworkStatus"):
+            self.assertIs(operator[flag], False)
+        self.assertEqual(self.values["hubble"], {"enabled": False})
+        self.assertEqual(self.values["tls"], {"readSecretsOnlyFromSecretsNamespace": True,
+                                             "secretSync": {"enabled": False}})
+        for resources, memory in ((self.values["resources"], "384Mi"),
+                                  (operator["resources"], "128Mi"),
+                                  (self.values["envoy"]["resources"], "128Mi")):
+            self.assertEqual(resources, {"requests": {"cpu": "100m", "memory": memory}})
+
+    def test_pilot_trial_does_not_inherit_coexistence_values(self):
+        trial = runpy.run_path(str(ROOT / "scripts/ci/cilium-migration-check.py"))
+        install = trial["install_cilium"]
+        commands = []
+        install.__globals__["run"] = lambda *args, **kwargs: commands.append(args) or "rendered"
+        pilot_values = str(ROOT / "clusters/homelab/platform/cilium/values-agentbox.yaml")
+        for pilot, settings, expected in (
+                (False, (), ("migration", "coexistence")),
+                (True, ("-f", pilot_values), ("migration", "agentbox"))):
+            commands.clear()
+            install(["kubectl"], Path("chart.tgz"), *settings, pilot=pilot)
+            command = commands[0]
+            self.assertEqual([Path(command[i + 1]).name for i, value in enumerate(command)
+                              if value == "-f"], [f"values-{name}.yaml" for name in expected])
+
+
 class CiliumOverlayHold(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -467,6 +552,131 @@ class CiliumOverlayHold(unittest.TestCase):
             endpoints.write_text(json.dumps({"items": []}))
             result = subprocess.run(hold_command, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
+
+
+class TransitionAgents(unittest.TestCase):
+    def setUp(self):
+        self.trial = runpy.run_path(str(ROOT / "scripts/ci/cilium-migration-check.py"))
+        self.verify = self.trial["verify_transition_agents"]
+        self.config = {"policy-enforcement": "never", "RoutingMode": "tunnel"}
+        self.status = {"kube-proxy-replacement": {"mode": "False"}, "cni-chaining": {"mode": "none"}}
+        self.nodes = [self.trial["CONTROL"], self.trial["WORKER"]]
+        self.verify.__globals__["run"] = self.command
+
+    def command(self, *args, **_kwargs):
+        if "get" in args:
+            return json.dumps({"items": [
+                {"metadata": {"name": "agent-" + node}, "spec": {"nodeName": node}} for node in self.nodes]})
+        return json.dumps(self.config if "config" in args else self.status)
+
+    def test_secondary_overlay_and_scoped_pilot_states_are_accepted(self):
+        self.verify(["kubectl"], pilot=False)
+        self.nodes = [self.trial["CONTROL"]]
+        self.verify(["kubectl"], pilot=False, nodes=self.nodes)
+        self.config.update({"policy-enforcement": "always", "RoutingMode": "native"})
+        self.status["cni-chaining"]["mode"] = "generic-veth"
+        self.verify(["kubectl"], pilot=True)
+
+    def test_stale_policy_or_routing_after_apply_is_rejected(self):
+        for key, value in (("policy-enforcement", "always"), ("RoutingMode", "native")):
+            with self.subTest(key=key):
+                original = self.config[key]
+                self.config[key] = value
+                with self.assertRaisesRegex(AssertionError, "did not load"):
+                    self.verify(["kubectl"], pilot=False)
+                self.config[key] = original
+
+    def test_kube_proxy_replacement_or_missing_status_is_rejected(self):
+        for status in ({"mode": "True"}, {}):
+            with self.subTest(status=status):
+                self.status["kube-proxy-replacement"] = status
+                with self.assertRaisesRegex(AssertionError, "replaced kube-proxy"):
+                    self.verify(["kubectl"], pilot=False)
+
+    def test_incomplete_all_node_rollout_and_incomplete_rollback_are_rejected(self):
+        self.nodes.pop()
+        with self.assertRaisesRegex(AssertionError, "node scope"):
+            self.verify(["kubectl"], pilot=False)
+        self.nodes.append(self.trial["WORKER"])
+        with self.assertRaisesRegex(AssertionError, "node scope"):
+            self.verify(["kubectl"], pilot=True)
+
+    def test_lingering_chaining_is_rejected(self):
+        self.status["cni-chaining"]["mode"] = "generic-veth"
+        with self.assertRaisesRegex(AssertionError, "chaining mode"):
+            self.verify(["kubectl"], pilot=False)
+
+    def test_loaded_pilot_without_always_policy_is_rejected(self):
+        self.nodes = [self.trial["CONTROL"]]
+        self.config["RoutingMode"] = "native"
+        self.status["cni-chaining"]["mode"] = "generic-veth"
+        with self.assertRaisesRegex(AssertionError, "did not load"):
+            self.verify(["kubectl"], pilot=True)
+
+
+class TransitionControls(unittest.TestCase):
+    def test_traffic_failure_prevents_upgrade(self):
+        trial = runpy.run_path(str(ROOT / "scripts/ci/cilium-migration-check.py"))
+        monitor = trial["continuous_controls"]
+
+        def unavailable(*_args):
+            raise RuntimeError("fixture connection lost")
+
+        monitor.__wrapped__.__globals__["probe"] = unavailable
+        with self.assertRaisesRegex(AssertionError, "control monitor failed"):
+            with monitor(["kubectl"], "10.244.0.2", "10.244.1.2"):
+                self.fail("transition started without working controls")
+
+    def test_trial_uses_real_source_order_and_kind_image_substitutions(self):
+        trial = runpy.run_path(str(ROOT / "scripts/ci/cilium-migration-check.py"))
+        install = trial["install_cilium"]
+        commands = []
+        install.__globals__["run"] = lambda *args, **_kwargs: commands.append(args) or "rendered"
+        for pilot, last in ((True, "agentbox"), (False, "coexistence")):
+            with self.subTest(pilot=pilot):
+                commands.clear()
+                settings = ("-f", str(trial["CILIUM_DIR"] / "values-agentbox.yaml")) if pilot else ()
+                install(["kubectl"], Path("chart.tgz"), *settings, pilot=pilot, homelab=True)
+                command = commands[0]
+                values = [Path(command[index + 1]).name for index, argument in enumerate(command)
+                          if argument == "-f"]
+                self.assertEqual(values, [f"values-{name}.yaml" for name in ("migration", "homelab", last)])
+                for image in ("image.repository=quay.io/cilium/cilium",
+                              "envoy.image.repository=quay.io/cilium/cilium-envoy",
+                              "operator.image.repository=quay.io/cilium/operator"):
+                    self.assertIn(image, command)
+
+    def test_quota_probes_are_independent_of_network_admission(self):
+        trial = runpy.run_path(str(ROOT / "scripts/ci/cilium-migration-check.py"))
+        verify = trial["verify_maintenance_holds"]
+        verify.__globals__["run"] = lambda *_args, **_kwargs: ""
+        verify.__globals__["read_maintenance_quota"] = lambda _, ns: {
+            "metadata": {"uid": ns}, "spec": {"hard": {"pods": "0"}}, "status": {"used": {"pods": "0"}}}
+        quotas = {ns: ns for ns in PILOTS}
+        with patch.object(subprocess, "run") as create:
+            create.return_value = subprocess.CompletedProcess([], 1, "", "exceeded quota: cilium-maintenance")
+            verify(["kubectl"], quotas, running=False)
+            self.assertEqual(create.call_count, len(quotas))
+            for call in create.call_args_list:
+                candidate = json.loads(call.kwargs["input"])
+                self.assertIn("--dry-run=server", call.args[0])
+                self.assertNotIn("annotations", candidate["metadata"])
+                self.assertEqual(candidate["spec"]["serviceAccountName"], "default")
+            create.return_value = subprocess.CompletedProcess([], 1, "", "AgentBox overlay maintenance hold")
+            with self.assertRaisesRegex(AssertionError, "not denied by cilium-maintenance"):
+                verify(["kubectl"], quotas, running=False)
+
+    def test_retained_envoy_daemonset_must_have_no_pods_after_rollback(self):
+        trial = runpy.run_path(str(ROOT / "scripts/ci/cilium-migration-check.py"))
+        verify = trial["verify_envoy_scope"]
+        verify.__globals__["run"] = lambda *_args: json.dumps({"items": []})
+        verify(["kubectl"], ())
+        for node in (trial["CONTROL"], trial["WORKER"]):
+            with self.subTest(node=node):
+                verify.__globals__["run"] = lambda *_args, node=node: json.dumps({
+                    "items": [{"metadata": {"deletionTimestamp": "pending"}, "spec": {"nodeName": node}}]})
+                with self.assertRaisesRegex(AssertionError, "Envoy did not converge"):
+                    verify(["kubectl"], ())
 
 
 if __name__ == "__main__":

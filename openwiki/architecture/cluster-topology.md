@@ -507,8 +507,15 @@ identifies the active claim and the consumed quota.
 The [platform-cilium Terragrunt stack](../../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)
 declares the Cilium 1.20.5 Argo CD Application in `kube-system`, after
 `platform-dns`. Automatic sync is disabled. The coexistence values
-preserve Flannel, Multus, and kube-proxy. The final pilot overlay restricts
-Cilium to acer and enforces policy on the opted-in veth. The standalone node migration manifest is outside the Application's
+preserve Flannel, Multus, and kube-proxy. The retained pilot overlay restricts
+Cilium to acer and enforces policy on the opted-in veth. The staged registration
+now selects a separate, manual [four-node coexistence overlay](../../clusters/homelab/platform/cilium/values-coexistence.yaml).
+The operator first verifies the staged route receipt. A separate
+`homelab.stuhlmuller.dev/cilium-coexistence` label admits agents and Envoy
+on one node at a time while Flannel remains primary. The unchanged pilot
+values support rollback. [Coexistence onboarding](../../docs/argocd-app-onboarding.md#cilium-manual-coexistence-registration)
+records chart side effects, resource reservations and the unresolved protected
+acceptance, restore, hold and capacity gates. The standalone node migration manifest is outside the Application's
 sources. Use the [Cilium rollout checkpoints](../../clusters/homelab/platform/cilium/README.md#rollout-checkpoints)
 to qualify live activation and node cutover separately. The protected route
 preflight runs in the existing Cilium migration workflow. It uses the

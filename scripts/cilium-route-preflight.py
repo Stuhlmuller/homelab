@@ -4,6 +4,7 @@
 import argparse
 import ipaddress
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -98,14 +99,34 @@ def reviewed_sources(root):
     return json.loads(rendered)["inputs"]["manifest"]["spec"]["sources"]
 
 
-def check_pilot_config(app, config, revision, declared):
+def check_pilot_config(app, config, revision, declared, *, staged=False):
     sources = app["spec"]["sources"]
     chart, values = sources
     expected = [f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
                 for name in ("migration", "homelab", "agentbox")]
     status = app["status"]
+    expected_sync = "Synced"
+    if staged:
+        # The comparison must describe the new registration. The last real
+        # sync must still describe precisely the enforcing pilot it replaces.
+        operation = status["operationState"]
+        result = operation["syncResult"]
+        policy = app["spec"]["syncPolicy"]
+        compared = status["sync"]["comparedTo"]
+        revision_pair = result["revisions"]
+        if (compared["sources"] != sources or compared["destination"] != app["spec"]["destination"]
+                or app["spec"]["destination"] != {"namespace": "kube-system", "server": "https://kubernetes.default.svc"}
+                or policy["automated"]["prune"] is not False or policy["automated"]["selfHeal"] is not False
+                or policy["retry"]["limit"] != 0 or status.get("conditions")
+                or operation["operation"]["sync"].get("dryRun", False)
+                or len(revision_pair) != 2 or revision_pair[0] != chart["targetRevision"]
+                or not re.fullmatch("[0-9a-f]{40}", revision_pair[1])
+                or result["sources"] != [dict(chart, helm={"releaseName": "cilium", "valueFiles": expected}), values]):
+            raise ValueError("Expected a manual registration over the last successful pilot sync")
+        expected = [*expected[:2], "$values/clusters/homelab/platform/cilium/values-coexistence.yaml"]
+        expected_sync = "OutOfSync"
     if (sources != declared or app.get("operation") or app["spec"]["syncPolicy"]["automated"]["enabled"] is not False
-            or status["health"]["status"] != "Healthy" or status["sync"]["status"] != "Synced"
+            or status["health"]["status"] != "Healthy" or status["sync"]["status"] != expected_sync
             or status["operationState"]["phase"] != "Succeeded"
             or chart["repoURL"] != "https://helm.cilium.io" or chart["chart"] != "cilium"
             or chart["helm"] != {"releaseName": "cilium", "valueFiles": expected}
@@ -121,7 +142,7 @@ def check_pilot_config(app, config, revision, declared):
         raise ValueError("Unexpected live Cilium pilot configuration")
 
 
-def inspect_pilot(pool, protected_reader=None):
+def inspect_pilot(pool, protected_reader=None, *, staged=False):
     """Read-only diagnostic with an optional protected runner transport."""
     def get(*args):
         return json.loads(subprocess.check_output(
@@ -130,14 +151,30 @@ def inspect_pilot(pool, protected_reader=None):
     root = Path(__file__).resolve().parents[1]
     hosts = json.loads((root / "scripts/config/platform-maintenance.json").read_text())["expectedStart"]["nodes"]
     transport = []
+    if staged and not protected_reader:
+        raise ValueError("Staged preflight requires the protected transport")
     if protected_reader:
         revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True, timeout=10).strip()
         check_pilot_config(get("application.argoproj.io", "platform-cilium", "-n", "argocd"),
-                           get("configmap", "cilium-config", "-n", "kube-system"), revision, reviewed_sources(root))
+                           get("configmap", "cilium-config", "-n", "kube-system"), revision, reviewed_sources(root),
+                           staged=staged)
+        if staged:
+            endpoints = get("ciliumendpoints", "-A")
+            if endpoints["items"] != [] or endpoints["metadata"].get("continue"):
+                raise ValueError("Coexistence requires zero CiliumEndpoints")
+            if get("daemonsets", "-n", "kube-system", "--field-selector", "metadata.name=cilium-envoy")["items"]:
+                raise ValueError("Coexistence rollout has already started")
+            operator = get("deployment", "cilium-operator", "-n", "kube-system")
+            if (operator["spec"]["replicas"] != 1
+                    or operator["metadata"]["generation"] != operator["status"]["observedGeneration"]
+                    or any(operator["status"][key] != 1 for key in (
+                        "replicas", "readyReplicas", "updatedReplicas", "availableReplicas"))):
+                raise ValueError("Expected one available pilot operator")
         transport = ["--talosconfig", str(protected_reader), "--endpoints", hosts["acer"]["address"]]
     nodes = get("nodes")["items"]
     if (len(nodes) != len(hosts) or {n["metadata"]["name"] for n in nodes} != set(hosts)
             or any("io.cilium.migration/cilium-default" in n["metadata"]["labels"] for n in nodes)
+            or any("homelab.stuhlmuller.dev/cilium-coexistence" in n["metadata"]["labels"] for n in nodes)
             or get("ciliumnodeconfigs", "-A")["items"]):
         raise ValueError("Unexpected inventory or migration already in progress")
     agent = get("daemonset", "cilium", "-n", "kube-system")
@@ -168,18 +205,20 @@ def inspect_pilot(pool, protected_reader=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pool", required=True, type=ipaddress.ip_network)
-    parser.add_argument("--inspect-acer-pilot", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--inspect-acer-pilot", action="store_true")
+    mode.add_argument("--inspect-staged-coexistence", action="store_true")
     parser.add_argument("--protected-reader", type=Path, help="verified temporary Talos reader for the pilot job")
     parser.add_argument("--nodes", type=Path)
     parser.add_argument("--service-cidrs", type=Path)
     parser.add_argument("--node-routes", action="append", metavar="NODE=FILE",
                         help="one file per node containing one Talos route prefix per line")
     args = parser.parse_args()
-    if args.inspect_acer_pilot:
+    if args.inspect_acer_pilot or args.inspect_staged_coexistence:
         if args.nodes or args.service_cidrs or args.node_routes:
             parser.error("Live pilot inspection cannot use snapshot inputs")
         try:
-            inspect_pilot(args.pool, args.protected_reader)
+            inspect_pilot(args.pool, args.protected_reader, staged=args.inspect_staged_coexistence)
         except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
             raise SystemExit(f"Pilot route inspection failed: {error}") from None
         return
