@@ -102,11 +102,21 @@ recovery. The guard adds no bind override or auth setting. Preserve the existing
 Istio/NetworkPolicy boundary when a separately reviewed workload integration
 is prepared. Any mount stall can block the hard-mount process.
 
+An independent retained NFSv4.1 backup claim and daily RDB capture component
+are staged under [`valkey-backup/`](valkey-backup/README.md). The active
+Kustomization omits this component and its CronJob is suspended. Each capture runs
+the native checker and starts the exact RDB in an isolated TCP-disabled Valkey
+process. This is only a local copy on the same NAS, with no pruning or offsite
+publication. Keep the manual versioned S3 capture and exact isolated comparison
+as the independent migration gate. Do not enable the schedule until QNAP space,
+restore compatibility and an independent retained copy are verified.
+
 Run the offline regression checks with the same Perl modules as the image.
 
 ```sh
 perl -c clusters/homelab/apps/immich/qnap-writer/writer.pl
 python3 -I scripts/ci/immich-valkey-qnap-writer-test.py
+python3 -I scripts/ci/immich-valkey-backup-test.py
 ```
 
 These tests use synthetic local files and fake checker executables. They do not

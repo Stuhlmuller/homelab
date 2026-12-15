@@ -61,6 +61,18 @@ done
 checkov --config-file .checkov.yaml --framework kubernetes --directory "$kagent_graph"
 rendered_files+=("$kagent_fixture")
 
+# Exercise the dormant queue backup with its own identity and selected policies.
+immich_graph="$rendered_dir/immich-valkey"
+mkdir "$immich_graph"
+kubectl kustomize clusters/homelab/apps/immich/valkey-backup >"$immich_graph/component.yaml"
+helm template immich-valkey clusters/homelab/apps/immich/valkey-chart --namespace immich \
+  --set backup.enabled=true \
+  --set-string "image.ref=harbor.stinkyboi.com/mirror/docker.io/valkey/valkey:9@sha256:$(printf '%064d' 0)" \
+  >"$immich_graph/backup.yaml"
+test -s "$immich_graph/backup.yaml"
+checkov --config-file .checkov.yaml --framework kubernetes --directory "$immich_graph"
+rendered_files+=("$immich_graph/backup.yaml")
+
 homepage=clusters/homelab/apps/homepage
 helm template compass "$homepage" --namespace monitoring >"$rendered_dir/compass-bootstrap.yaml"
 helm template compass "$homepage" --namespace monitoring \
