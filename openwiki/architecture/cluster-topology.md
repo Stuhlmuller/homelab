@@ -53,6 +53,26 @@ identifies `zimaboard-0` and `zimaboard-1` as possible additional members.
 It separates potential API/etcd quorum improvement from the unresolved workload
 capacity, eMMC qualification, endpoint, and restore requirements; no roles changed.
 
+## Small-disk Worker Image Headroom
+
+Only `zimaboard-1` and `zimaboard-2` have the prepared
+[75/65 kubelet image GC overlay](../../clusters/homelab/talos/patches/worker-small-disk-image-gc.yaml).
+It is source-only preparation, with no automatic application. Follow the
+[render and maintenance gates](../../ONBOARDING.md#small-disk-worker-image-headroom).
+Talos permits the config update without a host reboot but restarts kubelet;
+activation needs a controlled one-node window and verified workload, storage
+and service continuity. Existing eviction settings and other nodes stay unchanged.
+
+The supplied Cilium preparation observations were approximately 4.95 GB free
+of 28.91 GB on `zimaboard-2` and 6.5 GB free of 29 GB on `zimaboard-1`, with
+effective GC 85/80 and an imagefs eviction floor of 15%. That leaves only
+approximately 0.61 GB and 2.15 GB above that floor before cold image expansion.
+Refresh these measurements before use. GC 75/65 aims to reclaim unused images
+earlier, but cannot guarantee enough reclaimable storage. Cilium admission
+still requires measured compressed/expanded image headroom, inodes and growth
+margin, with successful native GC and no pressure. Track activation and
+acceptance in [#2467](https://github.com/Stuhlmuller/homelab/issues/2467).
+
 ## Worker Recovery History
 
 On December 1, 2026, `zimaboard-0` stopped posting kubelet heartbeats under
