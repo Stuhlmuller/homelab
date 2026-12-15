@@ -175,6 +175,24 @@ inputs = {
         }
       }
 
+      redisSecretInit = {
+        image = {
+          repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
+        }
+      }
+
+      redis = {
+        image = {
+          repository = "harbor.stinkyboi.com/mirror/ecr-public.aws.com/docker/library/redis"
+        }
+        automountServiceAccountToken = false
+        serviceAccount = {
+          create                       = true
+          name                         = "argocd-redis"
+          automountServiceAccountToken = false
+        }
+      }
+
       controller = {
         replicas            = 2
         podManagementPolicy = "Parallel"
