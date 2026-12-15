@@ -547,17 +547,28 @@ class PeerTests(unittest.TestCase):
             "path": "^/(ac|cas)/[a-f0-9]{64}$",
             "service": "http://bazel-cache.public-tunnel.svc.cluster.local:8080",
         }, {"hostname": host, "service": "http_status:404"}])
-        resources = {item["kind"]: item["spec"] for item in
-                     documents(APPS / "public-tunnel/bazel-cache/resources.yaml")}
-        self.assertEqual(resources["NetworkPolicy"]["ingress"], [{
-            "from": [peer("octelium-public", labels={
+        docs = documents(APPS / "public-tunnel/bazel-cache/resources.yaml")
+        self.assertCountEqual([doc["kind"] for doc in docs], [
+            "ExternalSecret", "Deployment", "ServiceAccount", "Service", "NetworkPolicy",
+        ])
+        resources = {item["kind"]: item["spec"] for item in docs if item["kind"] != "ServiceAccount"}
+        net = resources["NetworkPolicy"]
+        self.assertEqual(set(net["policyTypes"]), {"Ingress", "Egress"})
+        self.assertEqual(net.get("egress", []), [])
+        self.assertEqual(net["ingress"], [{
+            "from": [peer("public-tunnel", labels={
                 "app.kubernetes.io/name": "cloudflared",
-                "app.kubernetes.io/part-of": "octelium-public",
+                "app.kubernetes.io/part-of": "public-tunnel",
             })],
             "ports": [{"port": 8080, "protocol": "TCP"}],
         }])
         pod = resources["Deployment"]["template"]["spec"]
+        self.assertEqual(pod["serviceAccountName"], "bazel-cache")
         self.assertFalse(pod["automountServiceAccountToken"])
+        service_account, = [item for item in docs if item["kind"] == "ServiceAccount"]
+        self.assertEqual(service_account["metadata"]["name"], "bazel-cache")
+        self.assertEqual(service_account["metadata"]["namespace"], "public-tunnel")
+        self.assertFalse(service_account["automountServiceAccountToken"])
         self.assertEqual(pod["containers"][0]["args"], [
             "--dir=/data", "--max_size=2", "--http_address=0.0.0.0:8080",
             "--grpc_address=none", "--profile_address=none", "--htpasswd_file=/auth/htpasswd",
