@@ -167,6 +167,30 @@ class OfflineCacheTest(unittest.TestCase):
         self.assertEqual(rollout.cache_reference_path("index.docker.io/bootstrap"),
                          (("manifests", "index.docker.io", "library", "bootstrap"), "latest"))
 
+    def test_cache_closes_nested_descriptors_on_verification_failure(self):
+        _, selected, _ = self.fixture()
+        opened = []
+        original = os.open
+
+        def observe(*args, **kwargs):
+            fd = original(*args, **kwargs)
+            opened.append(fd)
+            return fd
+
+        root = os.open(self.cache, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            path = selected.relative_to(self.cache).parts
+            with patch.object(os, "open", side_effect=observe), \
+                    self.assertRaisesRegex(rollout.CacheVerificationError, "differ from the required digest"):
+                rollout.cache_file(root, path, "sha256:" + "0" * 64)
+            self.assertEqual(len(opened), len(path))
+            os.fstat(root)
+            for fd in opened:
+                with self.assertRaises(OSError):
+                    os.fstat(fd)
+        finally:
+            os.close(root)
+
     def test_verifier_rejects_incomplete_inventory_and_digest_map(self):
         for case, error in (("missing image", "Reviewed digest missing for"),
                             ("installer", "Expected an installer"),

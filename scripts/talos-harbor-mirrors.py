@@ -1107,16 +1107,16 @@ def cache_subdirectory(parent, name):
 
 
 def cache_file(root, path, digest, size=None, *, structured=False):
+    name, *tail = path
+    if name not in os.listdir(root):
+        kind = "directory" if tail else "file"
+        raise CacheVerificationError(f"Required cache {kind} is missing")
+    if tail:
+        with cache_subdirectory(root, name) as child:
+            return cache_file(child, tail, digest, size, structured=structured)
+
     computed = hashlib.sha256()
-    with contextlib.ExitStack() as opened:
-        directory = root
-        for name in path[:-1]:
-            if name not in os.listdir(directory):
-                raise CacheVerificationError("Required cache directory is missing")
-            directory = opened.enter_context(cache_subdirectory(directory, name))
-        if path[-1] not in os.listdir(directory):
-            raise CacheVerificationError("Required cache file is missing")
-        source = opened.enter_context(regular_cache_file(path[-1], directory))
+    with regular_cache_file(name, root) as source:
         file_size = os.fstat(source.fileno()).st_size
         if size is not None and file_size != size:
             raise CacheVerificationError("Cached file size differs from its descriptor")
