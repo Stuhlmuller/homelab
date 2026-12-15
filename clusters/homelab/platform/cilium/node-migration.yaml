@@ -8,6 +8,8 @@ spec:
     matchLabels:
       io.cilium.migration/cilium-default: "true"
   defaults:
+    # Physical LAN MTU. Cilium subtracts VXLAN overhead from this value.
+    mtu: "1500"
     write-cni-conf-when-ready: /host/etc/cni/net.d/05-cilium.conflist
     custom-cni-conf: "false"
     cni-chaining-mode: none

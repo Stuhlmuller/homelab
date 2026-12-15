@@ -371,6 +371,30 @@ with `socketLB.hostNamespaceOnly: true` and `cni.exclusive: false` before
 disabling kube-proxy. Repeat ambient enrollment and traffic checks after
 both installers restart.
 
+## Verify the physical MTU
+
+The [node configuration](node-migration.yaml) specifies the measured 1500-byte
+LAN MTU. Cilium subtracts 50 bytes for IPv4 VXLAN. During coexistence, automatic
+selection also considered Flannel and a residual 1280-byte WireGuard device.
+The resulting 1230-byte route rejected 1252-byte UDP payloads with
+`EMSGSIZE` while TCP health checks still passed.
+
+Before changing this value verify all LAN interfaces and direct, unfragmented
+1500-byte IPv4 traffic. For example, on the operator Mac run
+`ping -D -c 2 -s 1472 <node-ip>` for each node. Stop on a smaller underlay.
+Server dry-run and apply only the reviewed NodeConfig. Recreate one agent
+at a time while its node is cordoned. Check
+`cilium-dbg shell -- db/show mtu` in that agent. Expect device MTU 1500 and
+route MTU 1450. Verify a fresh Pod's route and a 1350-byte UDP payload with
+fragmentation disabled. Recheck live tunnels, DNS, mesh and storage before
+reopening scheduling. Existing sandboxes can retain their old route.
+Check them individually and recreate affected workloads one at a time.
+
+If traffic regresses, stop and restore the reviewed prior NodeConfig and
+restart only the affected agents sequentially. Retest fresh sandboxes and
+preserve the original overlay. Carry the explicit underlay MTU into the
+steady-state chart before removing the migration selector.
+
 ## In-place handoff
 
 Use this local path for the approved downtime window in
