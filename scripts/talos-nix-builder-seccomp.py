@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install only a reviewed seccomp profile on its eligible workers."""
+"""Install only a reviewed seccomp profile on its eligible nodes."""
 import argparse
 import copy
 import hashlib
@@ -15,11 +15,12 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "nix-builder-containerd-2.1.4.json"
-NODES = ("10.1.0.200", "10.1.0.201")
+WORKER_NODES = ("10.1.0.200", "10.1.0.201")
+NODES = ("10.1.0.199", *WORKER_NODES)
 MEDIA_NAME = "media-postgres-unix-only.json"
 MEDIA_PROFILE_SHA256 = "de89c55c215c18aee77f294f8f7f47fcbb53595ac7af7d6a1c33d6c46baa6b67"
-PROFILES = {"nix-builder": (NAME, NODES),
-            "media-postgres": (MEDIA_NAME, ("10.1.0.200", "10.1.0.201"))}
+PROFILES = {"nix-builder": (NAME, WORKER_NODES),
+            "media-postgres": (MEDIA_NAME, NODES)}
 spec = importlib.util.spec_from_file_location("talos_operator", ROOT / "scripts/talos-harbor-mirrors.py")
 operator = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(operator)

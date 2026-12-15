@@ -395,13 +395,14 @@ policy-capable CNI. Argo CD applies the accounts and policies before both
 schedules, including when the recovery overlay suspends them.
 
 The QNAP restore rehearsal uses a [Talos seccomp declaration](../clusters/homelab/talos/patches/media-postgres-seccomp.yaml)
-whose delivery is scoped to `zimaboard-0` and `zimaboard-1`. Both workers must
-report Talos 1.11.3, containerd 2.1.4, Linux kernel `6.12.52-talos` and `amd64`.
+whose delivery is scoped to `acer`, `zimaboard-0` and `zimaboard-1`. Every
+target must report Talos 1.11.3, containerd 2.1.4, Linux kernel
+`6.12.52-talos` and `amd64`.
 A December 15, 2026 read-only comparison found that platform on both workers;
 the helper rechecks it before and after an apply. The profile permits Unix
 sockets for local PostgreSQL checks and blocks IP socket creation. Its content
-and pinned digest are unchanged. Other nodes and profiles are outside this
-scope. Matching platform versions permit delivery, not acceptance of a
+and pinned digest are unchanged. The builder profile remains restricted to the
+two workers; `zimaboard-2` and other recovery-profile targets remain excluded. Matching platform versions permit delivery, not acceptance of a
 cross-worker PostgreSQL WAL recovery rehearsal.
 
 The scheduled restore remains on `zimaboard-1` at its existing time. Install
@@ -487,6 +488,94 @@ nix develop --command python3 -I scripts/talos-nix-builder-seccomp.py \
 The helper requires exact file `NotFound` readback after removal; transport or
 authentication errors do not prove absence. Verify the same boot identity,
 Ready/pressure conditions, unrelated profiles and the retained data afterward.
+
+### Acer recovery containment preparation
+
+Eligibility for `acer` (`10.1.0.199`) stages the **same** Unix-only profile for
+future same-host, read-only Grafana SQLite backup containment. It installs no
+profile, starts no recovery Pod, reads no database and changes no Grafana,
+PostgreSQL or monitoring workload. The scheduled media restore stays on
+`zimaboard-1`. Profile installation and backup/restore acceptance are separate.
+
+Acer is the single control plane. Before any later operator preview/apply:
+
+1. Save and independently verify a fresh
+   [off-node etcd snapshot](talos-etcd-backup.md#save-a-backup), retain prior
+   copies and confirm the existing private recovery material remains available.
+   Keep snapshots outside Git and the cluster. Profile removal is not an etcd
+   restore operation; an etcd restore requires its separate recovery procedure.
+2. Verify direct authenticated LAN Kubernetes/Talos access, healthy etcd, Ready
+   control plane, no node pressure and adequate memory/disk headroom. Preserve
+   the current boot identity and the readiness of Grafana, Prometheus and
+   Alertmanager. Stop if any baseline is degraded or changes during delivery.
+   The profile helper enforces node/boot/pressure checks but does **not** create
+   the required snapshot or verify application/etcd service health for you.
+3. Use a clean checkout of the reviewed current `main`, Talos client 1.11.3 and
+   the supported private client configuration. Keep all other maintenance,
+   drains, reboots and control-plane configuration changes out of this step.
+
+Read-only operator health checks, to be run separately from this source change:
+
+```sh
+kubectl get --raw='/readyz?verbose'
+kubectl get node acer
+kubectl -n monitoring get deployment grafana
+kubectl -n monitoring get statefulsets
+/path/to/talosctl-1.11.3 --talosconfig ~/.talos/config \
+  --endpoints 10.1.0.199 --nodes 10.1.0.199 etcd status
+```
+
+Require API readiness success, a healthy etcd leader/member, unchanged boot and
+available monitoring replicas; readiness alone does not prove alert delivery.
+Follow the [control-plane runbook](talos-control-plane-maintenance.md#operator-talos-access)
+for authenticated health inspection and recovery access. Record only sanitized
+health evidence, never client credentials, raw machine config or snapshot data.
+
+Preview the exact Acer candidate, then apply only after protected delivery and
+completion of those operator gates:
+
+```sh
+nix develop --command python3 -I scripts/talos-nix-builder-seccomp.py \
+  --profile media-postgres --node 10.1.0.199 --talosconfig ~/.talos/config \
+  --talosctl /path/to/talosctl-1.11.3
+nix develop --command python3 -I scripts/talos-nix-builder-seccomp.py \
+  --profile media-postgres --node 10.1.0.199 --talosconfig ~/.talos/config \
+  --talosctl /path/to/talosctl-1.11.3 \
+  --execute --expected-sha "$(git rev-parse HEAD)"
+```
+
+Only the existing reviewed profile may be added. Strict metal validation,
+current-main checks, active/persistent agreement, profile hash, unchanged boot
+and bounded exact materialized readback remain mandatory. The helper uses
+`apply-config --mode no-reboot`; do not substitute another mode, drain Acer or
+restart etcd/Grafana to make delivery succeed. Re-run the health baseline and
+the independent profile readback command above with `--nodes 10.1.0.199`.
+Stop further work on any failed check; retain private evidence.
+
+Before any future backup, separately prove AF_UNIX works and IPv4/IPv6 TCP and
+UDP socket creation is denied in its exact contained process on Acer. A
+matching profile file alone is insufficient. Keep source PVC access read-only,
+exclude production credentials and inherited socket descriptors, bound the
+probe's CPU/memory/storage and keep private outputs out of logs/termination
+messages. The profile blocks process-created IP sockets; kernel NFS traffic
+and filesystem access need their own verified boundaries. It does not make
+SQLite-on-NFS safe, prove a consistent capture or authorize a database query.
+Grafana and alert evaluation remain running until an independently verified
+capture, isolated restore and monitoring-continuity handoff are accepted.
+
+Rollback keeps the same snapshot, health and no-reboot gates. First stop and
+remove profile selection from any separately authorized recovery workloads;
+retain all production claims, source data and backups. The existing guard
+blocks removal while **any** Pod or media Job/CronJob template references the
+profile, including worker 1's scheduled restore. Do not weaken that guard or
+remove unrelated workloads to bypass it. If future Grafana batch templates
+are introduced outside `media`, clear their references as well before removal.
+It is safe to leave an unused profile installed while those conditions hold.
+Once all references are clear, preview the same Acer command with `--rollback`,
+then add `--execute --expected-sha "$(git rev-parse HEAD)"` from current `main`.
+Require exact `NotFound` readback, unchanged boot, healthy etcd/API/monitoring
+and unchanged unrelated configuration afterward. A transport failure is not
+proof of removal; do not retry with a reboot.
 
 ## Validation
 
