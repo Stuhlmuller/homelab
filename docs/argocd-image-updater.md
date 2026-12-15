@@ -149,6 +149,58 @@ its config before restoring pruning and resuming updates.
 
 ## Enroll a workload
 
+For maintained source coverage, use the existing inventory helper with the
+installed Renovate package matching the version declared in its CronJob
+(use the [isolated native test setup](renovate.md#nix-and-oci-helm-update-ownership)):
+
+```sh
+nix develop --command python3 scripts/harbor-image-inventory.py \
+  --ownership-report /ABSOLUTE/TEMP/node_modules/renovate > /tmp/harbor-ownership.json
+```
+
+This diagnostic resolves the existing native enrollment policy and evaluates
+the repository's actual Renovate managers, file matching and package rules.
+It calls only the exported pure runner policy, never its credential-loading
+callback. No Secrets, private acceptance caches, live state or registries are
+read. It reports each maintained Harbor image slot, including init containers,
+jobs and suspended templates, as `declared-automatic`, `dry-run`, `held`,
+`review-only`, `unowned`, `unestablished` or `ambiguous`. Renovate must extract
+the exact source slot: an in-memory scalar probe must change only that existing
+native dependency's identity. A file/repository match alone never covers an
+image variable or custom bundle field. File/repository candidates with unproven
+slots, aliases or embedded values stay `unestablished`, with no claimed owner.
+Runtime enrollment is limited to its declared Helm parent
+field or standard Kustomize container target. Multiple extraction managers still
+count as one Renovate owner.
+
+Kustomize `images` entries retain the effective `newName` or original `name`
+with `newTag` and/or `digest`; a separate digest takes precedence over a tag.
+Native Renovate rejects separate `newTag` plus `digest`, so that shape never
+establishes its owner. Only complete references whose parsed registry equals
+`harbor.stinkyboi.com` enter the report; host lookalikes and Harbor text inside
+another registry's path do not. Unrendered Helm expressions require renders.
+
+The #2617 inventory fix against source baseline `fc669ac7207d` reports **213**
+unique maintained slots: **2 declared automatic, 152 dry-run, 42 held,
+6 unestablished and 11 unowned**, with no competing owners. Both staged Deluge
+active-active Kustomize overrides are included in the dry-run count. This is
+a source snapshot, including staged files; rerun the command for current counts.
+
+Write-enabled Renovate is `declared-automatic` only when the matching native
+dependency resolves `automerge: true`. Resolved `false` is `review-only`;
+missing, conflicting or non-boolean evidence is `unestablished`. A full dry run
+remains `dry-run` even when automerge resolves true. The report separates a
+missing/competing owner from the absence of an enabled automatic writer.
+
+The scope includes staged source files; source membership is not proof of
+active Application membership. Chart defaults absent from maintained files
+still require the rendered inventory below. Standalone native updaters outside
+shared-unit enrollment and hosted writers are not established by this report.
+Publication receipts and custom image/bundle matches never prove automatic
+latest-stable adoption or paired-release safety. The explicit release-adoption
+gap remains open until that publisher/consumer path has independent evidence.
+Keep reports outside Git; they include public source identities and image refs.
+
 Before preparing enrollment, compare the Application's normal combined render
 (including chart hooks and companion manifests) with its resolved ownership
 inputs. The existing inventory helper has a diagnostic mode:
