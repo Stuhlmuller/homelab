@@ -165,6 +165,13 @@ gateway generation and its Langfuse trace. Follow the
 | kagent | `/homelab/kagent/litellm-token` | The private assistant calls `openrouter/free` with its own inference-only key. |
 | n8n | `/homelab/n8n/litellm-token` | Secret-backed OpenAI credential override targets LiteLLM. One-time workflow conversion overlays have been removed. The gateway key never enters workflow JSON. |
 
+The [assistant](../../clusters/homelab/apps/kagent/agent.yaml) uses the
+controller's Go runtime version through the Harbor mirror. Soft preferences
+favor larger nodes and keep a rolling replacement off the old Pod's node
+when capacity permits. Check the generated Deployment's image, placement
+and agent card after reconciliation. Revert the Agent change through Git
+if the replacement cannot become Ready.
+
 The [Kagent alert adapter](../../docs/kagent.md#argo-cd-health-alert-triage)
 uses the same inference-only route. It stages synthetic Argo CD health
 notifications with only fixed health and lifecycle values in model input.
