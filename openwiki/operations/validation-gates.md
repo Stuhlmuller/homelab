@@ -1748,6 +1748,15 @@ Render app-template 4.4.0 and the Deluge Kustomization, verifying that app and
 daemon-metrics both mount `/scripts/daemon-status.py` and retain their existing
 timeouts and VPN gating.
 
+Gluetun must accept both the UI and exporter on its Pod interface. Cilium
+assigns a /32, so a same-node scrape cannot rely on a connected Pod subnet.
+Keep VPN input separate and leave outbound subnet exceptions unset. The
+[Deluge ingress policy](../../clusters/homelab/apps/deluge/networkpolicy.yaml)
+selects Prometheus by namespace and service account on TCP 9797. This identity
+check takes effect only after Cilium enforcement starts. During coexistence
+the port is reachable on the cluster network. Do not add a router-IP exception
+for traffic translated from Flannel.
+
 After reviewed Argo reconciliation, run
 `kubectl -n media exec deploy/deluge -c app -- timeout 25s python3 -B /scripts/daemon-status.py`.
 Require zero exit status, expected torrent count, healthy cached RPC/VPN
