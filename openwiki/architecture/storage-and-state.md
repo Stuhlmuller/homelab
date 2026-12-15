@@ -1164,6 +1164,25 @@ verified backups, and an isolated restore before any reviewed rollout. Do not
 use Acer's unverified storage or reduce retention to bypass those requirements.
 
 
+### Prometheus maintenance window
+
+The [chart values](../../clusters/homelab/apps/prometheus/values.yaml)
+temporarily request zero Prometheus replicas for offline backup and
+recovery. Existing samples remain on the retained claim. Queries, scraping
+and rule evaluation stop during this window. Use authenticated Kubernetes
+and Talos checks over the LAN. Keep the operator, Alertmanager and monitoring
+configuration intact. Do not alter dependent checks to mask the outage.
+
+Before copying data, require a successful termination, no remaining writer
+or replacement, zero desired replicas on both the custom resource and the
+StatefulSet, and unchanged source PVC and PV identities. Abort on a failed
+shutdown or uncertain ownership. Keep backup and replay evidence private.
+If recovery fails before any target accepts writes, verify the original
+binding and revert the zero replica setting through Git. After restart,
+verify historical and recent queries, fresh scrapes and rule evaluations.
+Record the sampling gap in [the migration issue](https://github.com/Stuhlmuller/homelab/issues/2467).
+
+
 ## Harbor registry state
 
 [Harbor's current state contract](../operations/harbor-oci.md#identity-and-state)
