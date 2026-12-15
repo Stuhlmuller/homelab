@@ -79,13 +79,15 @@ def query(port, name, kind=1, transport="UDP"):
 
 def bind_upstream_servers(udp_handler, tcp_handler):
     """An ephemeral UDP port may already belong to an unrelated TCP listener."""
-    for attempt in range(UPSTREAM_BIND_ATTEMPTS):
+    attempts_left = UPSTREAM_BIND_ATTEMPTS
+    while True:
         with ExitStack() as listeners:
             udp = listeners.enter_context(socketserver.ThreadingUDPServer(("0.0.0.0", 0), udp_handler))
             try:
                 tcp = socketserver.ThreadingTCPServer(udp.server_address, tcp_handler)
             except OSError as error:
-                if error.errno != errno.EADDRINUSE or attempt + 1 == UPSTREAM_BIND_ATTEMPTS:
+                attempts_left -= 1
+                if error.errno != errno.EADDRINUSE or attempts_left <= 0:
                     raise
                 continue
             listeners.pop_all()
