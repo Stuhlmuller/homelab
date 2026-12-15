@@ -44,7 +44,9 @@ The native round-trip fixture reproduces rejected digest insertion, updates
 and re-extracts every authored OCI chart version, and verifies Nix lock
 readback and its enabled native maintenance owner. It models the external Nix
 command's output; it does not fetch dependencies, execute Nix, authenticate or
-write a branch. The next scheduled dry run must separately prove complete
+write a branch. Ownership fixtures also prove native review-only rules remain
+nonautomatic and custom slots cannot borrow a container's owner in the same
+file. The next scheduled dry run must separately prove complete
 discovery and branch generation. Keep the writer boundary unchanged until
 the activation gates pass.
 

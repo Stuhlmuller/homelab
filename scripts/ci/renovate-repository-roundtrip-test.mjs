@@ -116,3 +116,60 @@ test('digest pinning remains enabled for workload images and unrelated managers'
     assert.equal(resolved.enabled, true);
   }
 });
+
+test('ownership inventory uses native defaults and preserves exact runtime-owner exclusions', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const source = 'clusters/homelab/apps/adguard/deployment.yaml';
+  const excluded = 'clusters/homelab/apps/harbor/values.yaml';
+  const images = [...(await fs.readFile(source, 'utf8')).matchAll(/image: (harbor\S+)/g)].map((match) => match[1]);
+  const report = JSON.parse(execFileSync(process.execPath,
+    ['scripts/ci/renovate-image-ownership.mjs', packageRoot], {
+      input: JSON.stringify([
+        { source, slot: '/0/spec/template/spec/containers/0', image: images[1] },
+        { source, slot: '/0/spec/template/spec/initContainers/0', image: images[0] },
+        { source: excluded, slot: '/0/core/image', image: 'harbor.stinkyboi.com/homelab/homelab-harbor-core:stable' },
+      ]), encoding: 'utf8',
+    }));
+  assert.equal(report.mode, 'dry-run');
+  assert.equal(report.version, declaredVersion);
+  // Main and init-container dependencies remain eligible with the native empty
+  // enabledManagers default; the exact enrolled Core reference stays excluded.
+  for (const repository of ['mirror/docker.io/adguard/adguardhome', 'mirror/docker.io/library/python']) {
+    assert.ok(report.dependencies.some((dependency) => dependency.source === source &&
+      dependency.repository === `harbor.stinkyboi.com/${repository}` && dependency.managers.includes('kubernetes')));
+  }
+  assert.ok(!report.dependencies.some((dependency) => dependency.source === excluded &&
+    dependency.repository === 'harbor.stinkyboi.com/homelab/homelab-harbor-core'));
+});
+
+test('native review-only rule and custom slots cannot become automatic ownership', async () => {
+  const { evaluateRows, config: inventoryConfig } = await import('./renovate-image-ownership.mjs');
+  const { mergeChildConfig } = await moduleAt('config/utils.js');
+  const source = 'clusters/homelab/apps/fixture/deployment.yaml';
+  const repository = 'harbor.stinkyboi.com/homelab/fixture';
+  const image = `${repository}:1.0.0`;
+  const content = `apiVersion: v1\nkind: Pod\nmetadata:\n  annotations:\n    source: &shared ${image}\nspec:\n  containers:\n    - name: app\n      image: ${image}\n      env:\n        - name: BUNDLE_IMAGE\n          value: ${image}\n  initContainers:\n    - name: alias\n      image: *shared\nbundle:\n  repository: ${repository}\n  tag: 1.0.0\n`;
+  const policy = mergeChildConfig(inventoryConfig, { dryRun: null, packageRules: [{
+    matchDatasources: ['docker'], matchPackageNames: [repository], automerge: false,
+  }] });
+  const rows = ['/0/spec/containers/0', '/0/spec/containers/0/env/0', '/0/bundle', '/0/spec/initContainers/0']
+    .map((slot) => ({ source, slot, image }));
+  const report = await evaluateRows(rows, policy, async () => content);
+  assert.equal(report.mode, 'write-enabled');
+  assert.equal(report.dependencies.length, 1);
+  assert.equal(report.dependencies[0].slot, rows[0].slot);
+  assert.equal(report.dependencies[0].automerge, false);
+  assert.deepEqual(report.unproven.map((row) => row.slot).sort(), rows.slice(1).map((row) => row.slot).sort());
+  const automatic = await evaluateRows(rows, mergeChildConfig(policy, { packageRules: [{
+    matchDatasources: ['docker'], matchPackageNames: [repository], automerge: true,
+  }] }), async () => content);
+  assert.equal(automatic.dependencies.length, 1);
+  assert.equal(automatic.dependencies[0].automerge, true);
+  const conflicting = await evaluateRows(rows.map((row) => ({ ...row,
+    source: 'clusters/homelab/apps/fixture/values.yaml' })), mergeChildConfig(policy, { packageRules: [
+    { matchManagers: ['kubernetes'], automerge: false },
+    { matchManagers: ['helm-values'], automerge: true },
+  ] }), async () => content);
+  assert.deepEqual(conflicting.dependencies[0].managers, ['helm-values', 'kubernetes']);
+  assert.equal(conflicting.dependencies[0].automerge, null);
+});

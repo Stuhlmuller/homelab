@@ -13,6 +13,8 @@ import json
 from pathlib import Path
 import re
 import sys
+import subprocess
+from collections import Counter
 
 
 spec = importlib.util.spec_from_file_location(
@@ -285,6 +287,120 @@ def enrollment_report(documents, application, entries):
     }
 
 
+def ownership_report(rows, native, renovate, suspended=False):
+    """Partition maintained source references; never treat publication as ownership."""
+    eligible = {(row["source"], row["slot"], row["image"]): row
+                for row in renovate["dependencies"]}
+    unproven = {(row["source"], row["slot"], row["image"]): row
+                for row in renovate.get("unproven", [])}
+    claims = {}
+    for entry in native:
+        enrollment = entry.get("image_update") or entry.get("image_update_handoff")
+        if not enrollment:
+            continue
+        app = entry["manifest"]
+        sync = app.get("spec", {}).get("syncPolicy", {}).get("automated", {}).get("enabled")
+        for image in enrollment["images"]:
+            helm = image.get("helm") or {}
+            field = helm.get("name") or helm.get("spec")
+            target_slot = "/0" + "".join("/" + part for part in field.split(".")[:-1]) if field else None
+            for source in image["source_paths"]:
+                key = (source, image["image_name"].rsplit(":", 1)[0])
+                claims.setdefault(key, []).append({"owner": "argocd-image-updater",
+                    "application": app["metadata"]["name"],
+                    "held": enrollment.get("paused", False) or "image_update_handoff" in entry or sync is False,
+                    "automatic_sync": sync is True, "target_slot": target_slot,
+                    "kustomize_target": isinstance(image.get("kustomize"), dict)})
+    result = []
+    for row in rows:
+        repository = row["image"].split("@", 1)[0]
+        if ":" in repository.rsplit("/", 1)[-1]:
+            repository = repository.rsplit(":", 1)[0]
+        key = row["source"], repository
+        owners = [claim for claim in claims.get(key, []) if (
+            row["slot"] == claim["target_slot"] if claim["target_slot"] is not None else
+            claim["kustomize_target"] and re.fullmatch(
+                r"/\d+/(?:[^/]+/)*(?:containers|initContainers|ephemeralContainers)/\d+", row["slot"]))]
+        dependency = eligible.get((row["source"], row["slot"], row["image"]))
+        if dependency:
+            owners.append({"owner": "renovate", "mode": renovate.get("mode"),
+                           "held": suspended, "managers": dependency["managers"],
+                           "automerge": dependency.get("automerge")})
+        candidate = unproven.get((row["source"], row["slot"], row["image"]))
+        status = "unestablished" if candidate else "unowned"
+        if len(owners) > 1:
+            status = "ambiguous"
+        elif row["held"] or any(owner["held"] for owner in owners):
+            status = "held"
+        elif owners:
+            owner = owners[0]
+            if owner["owner"] == "renovate":
+                status = "unestablished"
+                if owner["mode"] == "dry-run":
+                    status = "dry-run"
+                elif owner["mode"] == "write-enabled":
+                    if owner["automerge"] is True:
+                        status = "declared-automatic"
+                    elif owner["automerge"] is False:
+                        status = "review-only"
+            else:
+                status = "declared-automatic" if owner["automatic_sync"] else "unestablished"
+        result.append({**row, "repository": repository, "owners": owners, "status": status,
+            "renovate_slot_candidate": candidate,
+            "owner_gap": len(owners) != 1,
+            "automatic_update_gap": status != "declared-automatic",
+            "release_adoption": "not-established"})
+    return {"scope": "maintained-source-only", "renovate_version": renovate["version"],
+        "limits": ["Includes maintained files even when not registered or rendered by an active Application.",
+                   "Declared ownership is not deployed health, successful lookup or latest-stable adoption proof.",
+                   "Publication receipts and matching repositories do not establish an automatic release owner.",
+                   "Renovate requires exact native slot extraction and resolved automerge=true for declared automatic writing.",
+                   "Init containers, jobs and source image slots are retained; custom runtime bundles need separate release proof.",
+                   "Chart defaults absent from maintained files require supplied renders; live and hosted writers are not assessed."],
+        "summary": dict(sorted(Counter(row["status"] for row in result).items())),
+        "images": sorted(result, key=lambda row: (row["source"], row["slot"], row["image"]))}
+
+
+def source_ownership_rows(paths):
+    expression = '[{"source": filename, "document": documentIndex, "documents": [., (.. | select(tag == "!!map" and has("helm")) | .helm.values | select(tag == "!!str") | from_yaml)]}]'
+    documents = json.loads(subprocess.check_output(
+        ["yq", "ea", "-o=json", "-I=0", expression, *map(str, sorted(set(paths)))], text=True))
+    rows = []
+    for entry in documents:
+        source = str(Path(entry["source"]).relative_to(coverage.ROOT))
+        def walk(value, slot, held=False):
+            images = set()
+            if isinstance(value, dict):
+                held = held or value.get("replicas") == 0 or value.get("suspend") is True
+                own = {key: child for key, child in value.items()
+                       if key in {"image", "registry", "repository", "tag", "digest", "sha", "newName", "newTag", "name"}
+                       and not isinstance(child, (dict, list))}
+                images.update(coverage.declared_images(own)[0])
+                if str(value.get("name", "")).endswith("IMAGE") and isinstance(value.get("value"), str):
+                    images.update(runtime_references({"name": value["name"], "value": value["value"]}))
+                for key, child in value.items():
+                    if isinstance(child, (dict, list)):
+                        walk(child, slot + "/" + str(key), held)
+                    elif isinstance(child, str) and key in {"args", "value"}:
+                        images.update(runtime_references(child))
+            elif isinstance(value, list):
+                for index, child in enumerate(value):
+                    walk(child, slot + "/" + str(index), held)
+            elif isinstance(value, str):
+                images.update(runtime_references(value))
+            for image in sorted(images):
+                if image.startswith("harbor.stinkyboi.com/"):
+                    if not HARBOR_REPOSITORY_REFERENCE.fullmatch(image.split("/", 1)[1]):
+                        raise AdmissionInventoryError("maintained source has an invalid Harbor reference")
+                    rows.append({"source": source, "slot": slot, "image": image, "held": held})
+        for index, document in enumerate(entry["documents"]):
+            slot = "/" + str(entry["document"])
+            if index:
+                slot += "/embedded-values/" + str(index - 1)
+            walk(document, slot)
+    return rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--render", action="append", default=[], metavar="FILE")
@@ -294,7 +410,19 @@ def main():
     parser.add_argument("--admission-namespace", help="opt in to a namespace-scoped Harbor admission preflight")
     parser.add_argument("--admission-inventory", metavar="FILE|-",
                         help="JSON List from kubectl; use - to read standard input")
+    parser.add_argument("--ownership-report", metavar="RENOVATE_PACKAGE",
+                        help="classify maintained Harbor source slots using validated native inputs and installed Renovate")
     args = parser.parse_args()
+    if args.ownership_report:
+        if args.render or args.pods or args.enrollment_report or args.admission_namespace or args.admission_inventory:
+            parser.error("ownership report accepts only maintained source and a Renovate package directory")
+        entries, _ = coverage.RUNTIME_POLICY.load_configuration()
+        rows = source_ownership_rows(coverage.manifest_paths())
+        native = subprocess.check_output(["node", str(Path(__file__).with_name("ci") / "renovate-image-ownership.mjs"),
+                                          args.ownership_report], input=json.dumps(rows), text=True)
+        cronjob = coverage.yaml_documents([coverage.ROOT / "clusters/homelab/apps/renovate/cronjob.yaml"])[0]
+        print(json.dumps(ownership_report(rows, entries, json.loads(native), cronjob["spec"].get("suspend", False)), indent=2))
+        return
     if args.enrollment_report is not None:
         if not args.render or args.pods or args.admission_namespace or args.admission_inventory:
             parser.error("enrollment report requires --render and cannot use Pod or admission inventory")
