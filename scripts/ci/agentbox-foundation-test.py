@@ -5,12 +5,14 @@ These are rendered-source checks, not live admission/CNI/Kata acceptance.
 """
 
 import ipaddress
+from contextlib import nullcontext
 import json
 import runpy
 import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 from unittest.mock import patch
 from pathlib import Path
 
@@ -614,7 +616,225 @@ class TransitionAgents(unittest.TestCase):
             self.verify(["kubectl"], pilot=True)
 
 
+class NoRebootDelegateTrial(unittest.TestCase):
+    def setUp(self):
+        self.trial = runpy.run_path(str(ROOT / "scripts/ci/cilium-migration-check.py"))
+        self.kubectl = ["kubectl", "--kubeconfig", "/tmp/disposable-kind-config", "--context",
+                        "kind-" + self.trial["CLUSTER"]]
+        self.generated = json.dumps({"name": "cilium", "cniVersion": "1.0.0",
+                                     "plugins": [{"type": "cilium-cni"}]}) + "\n"
+
+    def test_retirement_rejects_other_contexts_and_non_generated_configurations(self):
+        retire = self.trial["retire_trial_cilium_config"]
+        command = mock.Mock()
+        with patch.dict(retire.__globals__, {"run": command}):
+            for client in (["kubectl"], ["kubectl", "--context", "homelab"],
+                           ["kubectl", "--kubeconfig", "relative", "--context", "kind-" + self.trial["CLUSTER"]]):
+                with self.subTest(client=client), self.assertRaisesRegex(AssertionError, "disposable Kind"):
+                    retire(client, self.generated)
+            for content in ({"name": "flannel", "plugins": [{"type": "cilium-cni"}]},
+                            {"name": "cilium", "plugins": [{"type": "flannel"}, {"type": "cilium-cni"}]}):
+                with self.subTest(content=content), self.assertRaisesRegex(AssertionError, "unexpected generated"):
+                    retire(self.kubectl, json.dumps(content))
+        command.assert_not_called()
+
+    def test_retirement_shell_moves_only_exact_bytes_and_refuses_existing_backup(self):
+        retire = self.trial["retire_trial_cilium_config"]
+        with tempfile.TemporaryDirectory() as directory:
+            source, backup = Path(directory) / "05-cilium.conflist", Path(directory) / "retained"
+
+            def docker(*args):
+                self.assertEqual(args[:3], ("docker", "exec", self.trial["WORKER"]))
+                self.assertEqual(args[7], "/etc/cni/net.d/05-cilium.conflist")
+                self.assertEqual(args[9], "/var/tmp/05-cilium.no-reboot-trial-backup")
+                result = subprocess.run([*args[3:7], str(source), args[8], str(backup)],
+                                        capture_output=True, text=True)
+                if result.returncode:
+                    raise RuntimeError("fixture ownership check rejected retirement")
+                return result.stdout
+
+            with patch.dict(retire.__globals__, {"run": docker}):
+                source.write_text(self.generated)
+                retire(self.kubectl, self.generated)
+                self.assertFalse(source.exists())
+                self.assertEqual(backup.read_text(), self.generated)
+                source.write_text(self.generated)
+                with self.assertRaises(RuntimeError):
+                    retire(self.kubectl, self.generated)
+                backup.unlink()
+                source.write_text(self.generated + " ")
+                with self.assertRaises(RuntimeError):
+                    retire(self.kubectl, self.generated)
+                self.assertTrue(source.exists())
+                self.assertFalse(backup.exists())
+
+    def test_primary_delegate_comes_from_multus_reference_not_new_filename_order(self):
+        delegate = self.trial["multus_delegate"]
+        current = "10-flannel.conflist"
+
+        def command(*args):
+            if "find" in args:
+                return "/etc/cni/net.d/00-multus.conf\n/etc/cni/net.d/05-cilium.conflist\n/etc/cni/net.d/10-flannel.conflist\n"
+            if args[-1].endswith("00-multus.conf"):
+                return json.dumps({"type": "multus-shim", "clusterNetwork": "/host/etc/cni/net.d/" + current})
+            return json.dumps({"name": "flannel" if "flannel" in args[-1] else "cilium"})
+
+        with patch.dict(delegate.__globals__, {"run": command}):
+            self.assertEqual(delegate(self.trial["WORKER"])["name"], "flannel")
+            current = "05-cilium.conflist"
+            self.assertEqual(delegate(self.trial["WORKER"])["name"], "cilium")
+
+    def test_endpoint_publication_must_complete_before_get_and_traffic(self):
+        wait = self.trial["wait_trial_endpoint"]
+        for name in ("hot-migrated", "mesh-hot-migrated", "migrated", "mesh-migrated"):
+            with self.subTest(name=name):
+                get = mock.Mock()
+                resource = "ciliumendpoint/" + name
+                with patch.dict(wait.__globals__, {"run": get}):
+                    wait(self.kubectl, name)
+                    self.assertEqual(get.call_args_list, [
+                        mock.call(*self.kubectl, "wait", resource, "--for=create", "--timeout=60s"),
+                        mock.call(*self.kubectl, "get", resource)])
+                    get.reset_mock()
+                    get.side_effect = RuntimeError("timed out")
+                    with self.assertRaisesRegex(RuntimeError, "timed out"):
+                        wait(self.kubectl, name)
+                    self.assertEqual(get.call_count, 1)
+
+    def test_wait_for_multus_regeneration_requires_a_valid_selected_delegate(self):
+        wait = self.trial["wait_worker_delegate"]
+        selected = {"plugins": [{"type": "cilium-cni"}]}
+        for error in (AssertionError("missing"), json.JSONDecodeError("partial", "{", 1),
+                      RuntimeError("file disappeared"), {"type": "flannel"}):
+            for expires in (False, True):
+                with self.subTest(error=error, expires=expires):
+                    read = mock.Mock(side_effect=[error, selected])
+                    clock = mock.Mock()
+                    clock.monotonic.side_effect = [0, 60 if expires else 1]
+                    with patch.dict(wait.__globals__, {"multus_delegate": read, "time": clock}):
+                        if expires:
+                            with self.assertRaises(AssertionError if isinstance(error, dict) else type(error)):
+                                wait("cilium-cni")
+                        else:
+                            self.assertEqual(wait("cilium-cni"), selected)
+                    self.assertEqual(read.call_count, 1 if expires else 2)
+
+    def test_daemon_restart_targets_one_current_worker_pod(self):
+        restart = self.trial["worker_daemon"]
+        calls, count = [], 0
+
+        def command(*args, **_kwargs):
+            nonlocal count
+            calls.append(args)
+            if "get" in args and "ds/kube-multus-ds" in args:
+                return json.dumps({"metadata": {"uid": "daemon"}})
+            if "get" in args and "pods" in args:
+                count += 1
+                return json.dumps({"items": [{"metadata": {"name": "multus-worker", "uid": str(count),
+                    "ownerReferences": [{"kind": "DaemonSet", "controller": True, "uid": "daemon"}]},
+                    "spec": {"nodeName": self.trial["WORKER"]},
+                    "status": {"conditions": [{"type": "Ready", "status": "True"}]}}]})
+            return ""
+
+        with patch.dict(restart.__globals__, {"run": command}):
+            restart(self.kubectl, "kube-system", "kube-multus-ds", "app=multus", restart=True)
+        deletes = [args for args in calls if "delete" in args]
+        self.assertEqual(len(deletes), 1)
+        self.assertIn("pod/multus-worker", deletes[0])
+        for args in calls:
+            if "pods" in args:
+                self.assertIn("spec.nodeName=" + self.trial["WORKER"], args)
+        self.assertFalse(any("restart" in args for args in calls))
+
+    def test_round_trip_keeps_original_controls_and_uses_no_node_restart(self):
+        qualify = self.trial["qualify_no_reboot_delegate"]
+        calls = []
+
+        def command(*args, **_kwargs):
+            calls.append(args)
+            if args[:2] == ("docker", "inspect"):
+                return "same-worker-start"
+            if args[:3] == ("docker", "exec", self.trial["WORKER"]) and "cat" in args:
+                return self.generated
+            if "get" in args and any(arg.startswith("pod/") for arg in args):
+                name = next(arg[4:] for arg in args if arg.startswith("pod/"))
+                return json.dumps({"metadata": {"uid": name}, "status": {"podIP": "10.244.1.2",
+                    "conditions": [{"type": "Ready", "status": "True"}],
+                    "containerStatuses": [{"name": "control", "containerID": name, "restartCount": 0}]}})
+            if "exec" in args and args[-1] == "/tmp/cilium/config-map/custom-cni-conf":
+                return "true"
+            return ""
+
+        flannel = {"name": "cbr0", "plugins": [{"type": "flannel"}]}
+        addresses = {"hot-delete": "10.244.1.8", "hot-migrated": "10.245.1.8", "hot-restored": "10.244.1.9"}
+        helpers = {"run": command, "worker_daemon": mock.Mock(return_value="agent"),
+                   "wait_worker_delegate": mock.Mock(side_effect=[flannel, flannel, {}, flannel]),
+                   "ambient_endpoint": mock.Mock(), "continuous_controls": lambda *_a, **_k: nullcontext(),
+                   "endpoint": lambda _k, name, *_a, **_kw: ipaddress.ip_address(addresses[name]),
+                   "probe": mock.Mock(), "verify_ambient_worker": mock.Mock(), "check_primary_chain": mock.Mock(),
+                   "retire_trial_cilium_config": mock.Mock()}
+        with patch.dict(qualify.__globals__, helpers), patch("builtins.print"):
+            qualify(self.kubectl, "10.244.0.2", "10.244.1.2")
+        self.assertFalse(any(args[:2] == ("docker", "restart") for args in calls))
+        helpers["retire_trial_cilium_config"].assert_called_once_with(self.kubectl, self.generated)
+        self.assertEqual(helpers["worker_daemon"].call_count, 6)
+        self.assertEqual(helpers["verify_ambient_worker"].call_args_list, [
+            mock.call(self.kubectl, "hot-migrated", "10.244.0.2", "10.245.0.0/16", managed=True),
+            mock.call(self.kubectl, "hot-restored", "10.244.0.2", "10.244.0.0/16")])
+        helpers["probe"].assert_any_call(self.kubectl, "worker", ipaddress.ip_address("10.245.1.8"), 8080)
+        helpers["probe"].assert_any_call(self.kubectl, "hot-migrated", "10.244.1.2", 8080)
+
+    def test_daemon_restart_refuses_foreign_unready_or_ambiguous_worker_pods(self):
+        restart = self.trial["worker_daemon"]
+        for failure in ("foreign owner", "noncontroller", "other node", "unready", "two Pods"):
+            with self.subTest(failure=failure):
+                pod = {"metadata": {"name": "worker-pod", "uid": "old", "ownerReferences": [
+                    {"kind": "DaemonSet", "controller": True, "uid": "daemon"}]},
+                    "spec": {"nodeName": self.trial["WORKER"]},
+                    "status": {"conditions": [{"type": "Ready", "status": "True"}]}}
+                if failure == "foreign owner":
+                    pod["metadata"]["ownerReferences"][0]["uid"] = "foreign"
+                elif failure == "noncontroller":
+                    pod["metadata"]["ownerReferences"][0]["controller"] = False
+                elif failure == "other node":
+                    pod["spec"]["nodeName"] = self.trial["CONTROL"]
+                elif failure == "unready":
+                    pod["status"]["conditions"][0]["status"] = "False"
+                command = mock.Mock(side_effect=[json.dumps({"metadata": {"uid": "daemon"}}),
+                    json.dumps({"items": [pod, pod] if failure == "two Pods" else [pod]})])
+                with patch.dict(restart.__globals__, {"run": command}), self.assertRaisesRegex(AssertionError, "owner-bound"):
+                    restart(self.kubectl, "kube-system", "kube-multus-ds", "app=multus", restart=True)
+                self.assertTrue(all("get" in call.args for call in command.call_args_list))
+
+
 class TransitionControls(unittest.TestCase):
+    def test_new_service_must_serve_before_the_transition(self):
+        trial = runpy.run_path(str(ROOT / "scripts/ci/cilium-migration-check.py"))
+        wait = trial["wait_control_service"]
+        for expires in (False, True):
+            with self.subTest(expires=expires):
+                command = mock.Mock()
+                probe = mock.Mock(side_effect=[RuntimeError("not yet serving"), None])
+                clock = mock.Mock()
+                clock.monotonic.side_effect = [0, 31 if expires else 1]
+                with patch.dict(wait.__globals__, {"run": command, "probe": probe, "time": clock}):
+                    if expires:
+                        with self.assertRaisesRegex(RuntimeError, "not yet serving"):
+                            wait(("kubectl",), "10.244.1.2")
+                    else:
+                        wait(("kubectl",), "10.244.1.2")
+                self.assertIn("--for=jsonpath={.subsets[0].addresses[0].ip}=10.244.1.2", command.call_args.args)
+                self.assertEqual(probe.call_count, 1 if expires else 2)
+
+    def test_monitor_uses_the_no_reboot_controls_and_service(self):
+        trial = runpy.run_path(str(ROOT / "scripts/ci/cilium-migration-check.py"))
+        monitor, probe = trial["continuous_controls"], mock.Mock()
+        with patch.dict(monitor.__wrapped__.__globals__, {"probe": probe}):
+            with monitor(["kubectl"], "10.244.0.2", "10.244.1.2", names=("legacy", "worker"), service="hot-control"):
+                pass
+        self.assertEqual(probe.call_args_list[:3], [mock.call(["kubectl"], "legacy", "10.244.1.2", 8080),
+            mock.call(["kubectl"], "worker", "10.244.0.2", 8080), mock.call(["kubectl"], "legacy", "hot-control", 443)])
+
     def test_traffic_failure_prevents_upgrade(self):
         trial = runpy.run_path(str(ROOT / "scripts/ci/cilium-migration-check.py"))
         monitor = trial["continuous_controls"]
