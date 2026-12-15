@@ -1908,6 +1908,15 @@ Generated SSM parameters are a separately applied prerequisite for merging the
 Harbor consumers. The pilot remains unselected and no publication success or
 live account/Kata acceptance is implied by these source declarations.
 
+## Shared Cloudflare connector
+
+The [Cloudflared Deployment](../../clusters/homelab/apps/public-tunnel/deployment.yaml)
+pulls through `proxy-dockerhub` with the project reader in `public-tunnel`.
+The image source changes independently of its version. Image Updater is
+not enrolled yet. Verify both runtime digests, two Ready replicas and
+the [public cache route](../../clusters/homelab/apps/public-tunnel/README.md#harbor-docker-hub-reader)
+before moving another workload.
+
 ## Harbor job pulls
 
 The [Docker Hub proxy reader](../../clusters/homelab/apps/harbor/proxy-pull.yaml)
