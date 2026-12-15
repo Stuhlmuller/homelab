@@ -142,6 +142,18 @@ with Argo CD. The public Cloudflare Tunnel forwards this exact hostname to the
 viewer Service. The namespace's network policy allows that connector and
 blocks pod egress. The app has no persistent state.
 
+The viewer softly prefers `homelab.stuhlmuller.dev/batch-memory=6gi-plus`
+nodes during Cilium staging. Its image, requests and read-only site stay
+unchanged. One surge Pod and zero unavailable Pods preserve the existing
+backend until `/graph.json` is Ready for ten seconds. Replacement Pods keep
+serving for a ten-second native preStop sleep before nginx's graceful stop;
+the forty-second grace preserves thirty seconds for shutdown. This hook does
+not retrofit the previous Pod. During the first move, sample `/` and
+`/graph.json` through the existing origin across old-Pod termination, watch
+Ready endpoints, and stop on any failed request. Verify actual placement
+before counting recovered capacity; the preference permits fallback nodes.
+This placement change retains the viewer and its existing route declarations.
+
 To publish updated pages, stage any new Markdown files, regenerate the viewer
 with the pinned exporter, and include the changed output in the wiki PR.
 
