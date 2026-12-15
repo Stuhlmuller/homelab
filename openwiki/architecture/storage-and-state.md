@@ -317,6 +317,16 @@ failure.
 
 `platform-storage` owns the parent Argo CD Application, and the child
 `nfs-subdir-external-provisioner` Application owns the StorageClass.
+The provisioner pulls through Harbor and prefers larger nodes. During a
+replacement, new claim provisioning pauses until the one controller is Ready.
+Existing NAS mounts stay in place. The [manual recovery procedure](../../docs/repo-rules.md#qnap-provisioner-bootstrap-and-disaster-recovery)
+covers a Harbor bootstrap cycle. This placement change leaves existing
+volumes, export versions, default class and retention unchanged.
+The existing Deployment runs as root and its server dry run warns on the
+restricted Pod Security profile. Before tightening it, prove create and
+archive access with the NAS identity on an isolated claim. Check dropped
+capabilities, disabled privilege escalation and runtime-default seccomp
+without changing ownership on the live export.
 
 Cordium Workspaces are the deliberate exception to the NFS default. The
 `cordium-local` StorageClass dynamically provisions disposable `hostPath`

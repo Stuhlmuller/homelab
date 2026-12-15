@@ -21,6 +21,29 @@
 - Operators perform bootstrap, local Terragrunt runs, and manual apply steps on a trusted LAN machine or via approved manual `terraform apply` commands.
 - All operational dispatches must be documented in `docs/repo-rules.md` with owner, purpose, and authorization requirements.
 
+### QNAP provisioner bootstrap and disaster recovery
+
+The [child Application](../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)
+pulls the provisioner through Harbor. Existing NFS mounts use the NAS directly.
+Before replacement, require no pending claim, provisioning, deletion or backup
+operations. Save the PV and PVC identities, bindings and reclaim policies
+privately. Check the QNAP export and an authenticated pull of the exact image
+on the destination. Keep the existing single-replica `Recreate` strategy.
+
+If Harbor needs a new claim before it can serve that image, recover manually
+from a verified independent cache or trusted bootstrap route. Use the same
+chart and digest. Hold automated sync on the parent and child before a
+temporary override. For an existing Deployment, dry-run then change only the
+provisioner container image repository back to `registry.k8s.io/sig-storage/nfs-subdir-external-provisioner`.
+For a first install use that repository override on the reviewed chart render.
+Keep the tag and digest, provisioner identity, export, mount options and
+retention unchanged. Never delete or reinitialize an existing claim.
+
+After Harbor recovers, restore the exact Git image on the single Deployment,
+verify readiness, mounted data, bindings and the next scheduled QNAP canary.
+Resume child then parent reconciliation and verify both Applications. Stop on
+binding drift or failed data checks. Keep this procedure outside CI/CD.
+
 ### External Secrets bootstrap and disaster recovery
 
 The ESO certificate controller and validating webhook normally pull their
