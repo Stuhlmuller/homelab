@@ -130,9 +130,11 @@ def proven_attempt(run):
 
 
 def needs_publication(head, run_number):
+    # A status-filtered query can omit a newly completed publication.
+    # Verify completed successes locally before comparing the exact attempt.
     runs = github_rows(
         f"/workflows/{WORKFLOW.rsplit('/', 1)[1]}/runs"
-        "?branch=main&event=push&status=success&per_page=20",
+        "?branch=main&event=push&per_page=100",
         "workflow_runs",
     )
     candidates = sorted(
@@ -140,7 +142,7 @@ def needs_publication(head, run_number):
         key=lambda run: positive_int(run["run_number"]),
         reverse=True,
     )
-    for run in candidates:
+    for run in candidates[:20]:
         base = run["head_sha"]
         if not re.fullmatch(r"[a-f0-9]{40}", base):
             raise ValueError("Invalid publication revision")

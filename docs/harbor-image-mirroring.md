@@ -1081,9 +1081,12 @@ Git commands and redirected requests do not inherit it. A missing token
 stops the check before any HTTP request. There is no registry access.
 The comparison requires a full checkout, an ancestor with matching inputs and
 a completed scope check plus either both publication jobs successful or
-both skipped. An unchanged run can carry the earlier result forward. With
-no matching evidence in the last 20 successful runs, build again. A metadata
-error fails the check. The scope step retries transport failures and HTTP
+both skipped. An unchanged run can carry the earlier result forward.
+The [workflow runs API](https://docs.github.com/en/rest/actions/workflow-runs#list-workflow-runs-for-a-workflow)
+can omit a recent success when filtered by status. Read up to 100 main pushes
+and select the 20 most recent completed successes locally. If none supplies
+matching evidence, build again. A metadata error fails the check.
+The scope step retries transport failures and HTTP
 502, 503 and 504 twice unless GitHub signals a retry delay or exhausted quota.
 Check the reported failure category before rerunning the current revision.
 For a rate limit, wait for the [GitHub API limit](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)
