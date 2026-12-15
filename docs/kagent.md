@@ -42,6 +42,8 @@ is replaced. Agent and model definitions live in Git. PostgreSQL syncs
 before the controller. After PostgreSQL pod replacement, increment the
 controller’s database migration revision in Git so that the controller
 initializes the new database on startup.
+Reinitialization does not recover history. For preservation or durability work,
+keep the current database Pod alive until its final capture is verified.
 
 PostgreSQL requires ambient mTLS from the `kagent-controller` service account
 on TCP 5432. The native NetworkPolicy declares controller-only ingress on
@@ -65,6 +67,44 @@ Confirm the reply and the corresponding LiteLLM generation attributed to
 LiteLLM app-identity rollout revision causes a fresh startup when that import
 changes. Roll back the workload through a reviewed Git revert. Keep shared
 CRDs until their custom resources have been removed through GitOps.
+
+## Offline backup and restore support
+
+The shared [application backup tooling](application-recovery.md) accepts a
+`kagent` recovery set containing exactly `globals.sql` and `kagent.dump`, with
+`SHA256SUMS`, in a completed UTC-named directory. Use PostgreSQL 18 native
+`pg_dump --format=custom` for the entire database and `pg_dumpall` with
+`--globals-only --no-role-passwords` for roles/grants. The normal `prepare`,
+`publish` and `retrieve` commands accept `--app kagent`; no producer, schedule,
+credential projection, storage claim or policy grant is installed by this support.
+
+Preserve every schema/table, including migration state, conversations/events,
+sessions, tasks, sharing, push configuration and any checkpoint/memory state.
+Do not infer emptiness from disabled agents. Dumps can contain confidential
+messages and access tokens: keep captures, comparisons and restore logs private.
+Restore the existing credential dependency separately; globals omit passwords.
+
+The synthetic restore fixture uses only authored data and mocked S3. It checks
+representative session/event/task relationships, checkpoint payloads, share-token
+preservation, database ownership and migration state through the real publication
+and retrieval path. It does not establish a production backup, compatibility with
+the complete installed Kagent schema, application startup or a live restore.
+
+Before activation, review the capture and offsite-access path. The current
+PostgreSQL allow/deny policies permit only the controller identity; a future
+backup Job needs its own reviewed identity, file-backed credential projection
+and matching scoped policies. Do not impersonate the controller or relax mTLS.
+The backup adapter alone does not prove access to the Kagent S3 prefix.
+
+For a final handoff, stop new UI, alert-adapter and PR-publisher requests, fence
+controller/agent writes and keep PostgreSQL running while capturing. Deleting
+that Pod first destroys its `emptyDir`. Verify checksums and retrieve the exact
+published versions, then restore into isolated PostgreSQL 18 scratch with no
+production Service, credentials, controller or resolver. Compare the complete
+schema, migration versions, ownership and private record/relationship baselines.
+Keep the source alive until this succeeds. A retained NFSv4.1 target, safe
+single-writer startup, capacity, fencing, cutover and post-write rollback remain
+separate protected work. No staged application is activated here.
 
 ## Automatic PR conflict repair
 

@@ -190,6 +190,15 @@ indefinite unattended identity remain unresolved.
 
 ## Durable Storage
 
+Kagent still uses a 1Gi PostgreSQL `emptyDir`; replacing its database Pod loses
+the only source-configured copy. The shared publisher now accepts checksummed
+`globals.sql` and `kagent.dump` sets, with synthetic isolated-restore coverage for
+representative session state. This installs no capture, credentials, schedule or
+durable volume. Keep the database alive through final capture and verified
+retrieval/restore before any storage handoff. Review identity/policy access and
+the retained NFSv4.1 target separately. See
+[Kagent backup prerequisites](../../docs/kagent.md#offline-backup-and-restore-support).
+
 Fleet keeps dedicated MySQL and Redis state on retained `nfs-default` claims.
 The [nightly MySQL job](../../clusters/homelab/apps/fleet/backup-cronjob.yaml)
 writes a transaction-consistent dump to a separate retained NFS claim with
