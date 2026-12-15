@@ -783,13 +783,38 @@ coverage and identifies retained recovery data for retired workloads.
 
 <!-- markdownlint-enable MD013 -->
 
-Prometheus still runs on its retained NFS claim with 15-day retention and no
-remote write. An independent backup and restore remain unverified. Preserve
-retention and keep the existing Prometheus collecting and evaluating until
-replacement monitoring is verified. Confirm uninterrupted collection and
-alert evaluation through the handoff. Keep the original data through
-[the storage move (#867)](https://github.com/Stuhlmuller/homelab/issues/867)
-and the [capacity rollout (#2467)](https://github.com/Stuhlmuller/homelab/issues/2467).
+### Prometheus local storage exception
+
+The live TSDB remains on the original NFS claim with 15-day retention and
+no remote write. The [staged target](../clusters/homelab/apps/prometheus/local-tsdb-storage.yaml)
+reserves a separate 50 GiB claim on `acer`. The upstream TSDB excludes NFS,
+including NFSv4.1. Only the live TSDB needs the local exception. Keep its
+backup off the node. Alertmanager has a separate claim.
+
+Before use, check the health, free bytes and inodes of `/var` on `acer`,
+including compaction, other local workloads and recovery scratch. A static
+PV advertises capacity without enforcing a disk quota. Verify the exact
+path `/var/lib/prometheus-tsdb` is unused. Prepare it manually on that node
+and confirm an empty directory, no symlinks and write access for UID 1000
+and GID 2000. Kubernetes cannot create this native local volume's directory.
+Stop if the path is missing, points elsewhere or contains unexpected data.
+
+The prebound claim is
+`tsdb-local-prometheus-prometheus-kube-prometheus-prometheus-0`.
+Verify its binding and node affinity with the original NFS claim still
+bound. Staging leaves the active values and retention unchanged. During
+approved downtime, stop the writer cleanly, verify the fence, take a
+complete offline backup and test isolated replay before changing the claim
+template. Confirm both claims survive scale-down and controller recreation.
+
+A separate activation change must set the template name to `tsdb-local`
+and class to `prometheus-tsdb-local`. Verify the resulting mount, historical
+and recent samples, fresh targets and rule evaluations. If the target
+fails before accepting writes, stop it and revert to the preserved source.
+After new writes, capture the target and reconcile the divergent history
+before restoring service. Never run both writers against the same data.
+See [the rollout](https://github.com/Stuhlmuller/homelab/issues/2467) and
+[the storage move](https://github.com/Stuhlmuller/homelab/issues/867).
 
 ## Validation Notes
 
