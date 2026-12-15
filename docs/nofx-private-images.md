@@ -231,6 +231,39 @@ For a fresh
 must pass before scoring; publication and Pod readiness do not establish a valid
 competition result. Live activation remains a user action.
 
+## Verify a stopped-source backup and isolated restore
+
+[`scripts/nofx-backup-verify.py`](../scripts/nofx-backup-verify.py) is an offline,
+read-only acceptance check for an operator-managed copy of the stopped
+`/app/data` volume and its independent isolated restore. It does not create or
+publish a backup, restore files, access S3, or prove that live writers were
+fenced. Stop the backend cleanly after the trader and simulation checks above and
+keep callbacks and trading disabled during the capture and restore.
+
+Run against the two read-only data roots.
+
+```sh
+python3 -I scripts/nofx-backup-verify.py SOURCE_TREE ISOLATED_RESTORE_TREE
+```
+
+Replace the uppercase arguments with operator-local paths. A verified result
+requires byte-for-byte file equality, matching file and directory modes, a
+read-only SQLite `integrity_check`, `DELETE` journal mode, no SQLite sidecars,
+no backtest lock marker, and zero running traders or running/paused backtests
+in both databases. It rejects symlinks, special files, hard links, missing or
+extra files, and changes between the two reads of each tree. The verifier checks
+[SQLite header bytes 18 and 19](https://www.sqlite.org/fileformat.html#file_format_version_numbers)
+before opening either database so a rejected WAL copy stays untouched.
+Output contains only aggregate results or a failure reason. Keep both
+trees and the backup originals after the check. Verify offsite retention,
+secret recovery and service recovery separately.
+
+Run the synthetic checks locally.
+
+```sh
+python3 -I scripts/ci/nofx-backup-verify-test.py
+```
+
 ## Recovery token rotation and failure modes
 
 Before expiry, create a replacement dedicated token, update the same protected

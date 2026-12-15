@@ -182,6 +182,7 @@ python3 -I scripts/ci/application-backup-test.py
 python3 -I scripts/ci/octelium-rscstore-capture-test.py
 python3 -I scripts/ci/octelium-rscstore-backup-receipt-test.py
 python3 -I scripts/ci/application-backup-restore-test.py
+python3 -I scripts/ci/nofx-backup-verify-test.py
 python3 scripts/ci/job-alert-recovery-check.py
 python3 scripts/ci/renovate-alert-check.py
 python3 -I scripts/ci/harbor-scan-health-check.py

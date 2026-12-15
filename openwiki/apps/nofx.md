@@ -618,6 +618,16 @@ cash-spot images without `0015` lack its entry protection bound.
 Native pending orders require explicit operator review before any rollback.
 One backend execution process is required until a durable execution lease exists.
 
+For a stopped-source copy and independent isolated restore, use the offline
+[backup verifier](../../scripts/nofx-backup-verify.py) after the fresh
+zero-trader, zero-active/paused-backtest, and no-lock checks in the
+[NOFX runbook](../../docs/nofx-private-images.md#verify-a-stopped-source-backup-and-isolated-restore).
+It compares the full `/app/data` tree and modes, checks SQLite integrity and
+`DELETE` journal mode, rejects journals and unsafe filesystem entries, and
+requires exact restored content. It does not make the copy, prove the live
+writer fence, or establish independent retention. Keep the original volume and
+backup after verification.
+
 The leaderboard marks failed/timeout/nonfinite account reads unavailable and
 uses original allocation for owned returns. Previous whole-account equity curves
 are not presented as per-agent history. A missing configuration or rejected
