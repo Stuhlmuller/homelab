@@ -457,6 +457,17 @@ The [CI access runbook](../../docs/ci-cd.md#kubernetes-ci-access) covers
 current OIDC enrollment and Kubernetes verification. The public Harbor
 mirror retains its separate signed production enrollment key.
 
+The [inactive CI API proxy chart](../../clusters/homelab/apps/tailscale/ci-api-proxy/README.md)
+prepares native `homelab-ci-api` ProxyGroup/ProxyClass resources without changing
+the operator, current proxy, Connector or signer. It is unreferenced, disabled,
+requires a runtime Harbor `k8s-proxy` digest and references the separately owned
+pull Secret. Its one replica selects the larger-node pool with explicit
+reservations, uses auth mode and only the dedicated `tag:homelab-ci-api`.
+Protected policy delivery must establish operator tag ownership, exact
+`svc:homelab-ci-api` approval and narrowly scoped plan/apply TCP 443 access before
+device creation. AppProject admission and live pull/readiness/authorization
+acceptance remain separate; no existing CI route is switched here.
+
 ### Pending n8n signed Emergency callback
 
 Before Traefik containment on 2026-10-31, read-only GitHub delivery detail

@@ -499,6 +499,20 @@ use the protected `Terragrunt Apply` workflow for an authorized reconciliation
 at the current `main` SHA. Use `argocd_app=nofx` for an exact NOFX registration
 reconciliation.
 
+### Inactive dedicated API ProxyGroup
+
+The [native CI API proxy chart](../clusters/homelab/apps/tailscale/ci-api-proxy/README.md)
+stages a separate authenticated `homelab-ci-api` ProxyGroup and ProxyClass. It is
+unreferenced and disabled; the existing operator API proxy and CI transport
+remain the active path. The staged group uses one replica, the larger-node
+selector, explicit CPU/memory reservations and only `tag:homelab-ci-api`.
+Its runtime Harbor `k8s-proxy` digest is required when enabled; no runtime image
+pin is stored here. The class references the separately prepared namespace pull
+Secret without creating credentials. Tailnet policy, AppProject admission,
+image/pull qualification and live positive/negative authorization remain
+separate protected gates. Do not enroll the group before those gates or switch
+workflows as part of this source-only preparation.
+
 ## Retired standalone deployments
 
 Terragrunt Plan and Apply retain their validation checks. The standalone
