@@ -416,9 +416,18 @@ write durability for the `/homelab` export.
 
 The rehearsal's [Talos seccomp profile](../../docs/storage-nfs.md#media-postgresql-restore-isolation)
 allows Unix sockets and blocks IP socket creation. Its delivery is scoped to
-`zimaboard-1` and precedes the GitOps change that selects it for the restore
-Job. The active PostgreSQL StatefulSet stays on its existing claim during this
-rehearsal.
+`zimaboard-0` and `zimaboard-1`, with unchanged profile content and explicit
+Talos 1.11.3, containerd 2.1.4, Linux `6.12.52-talos` and `amd64` gates.
+Worker 0 eligibility enables a separate isolated cross-worker WAL rehearsal;
+it does not install the profile or qualify recovery. Verify materialized
+readback and kernel socket restrictions before that rehearsal. The scheduled
+restore keeps its existing worker 1 destination and time; the active writer
+stays on its existing claim. Before mutation, an unchanged STATE-only boot may
+expose only active resource version `1`; later versions require the persistent
+counterpart. Every mutation requires equivalent active/persistent readback,
+with the existing boot/config race checks retained. The helper's global rollback guard still refuses
+profile removal while any Pod or media Job/CronJob template references it,
+including worker 1's scheduled verifier.
 
 Harbor's staged PostgreSQL move must preserve the database and registry blobs
 through the same write fence. Qualify Registry and Jobservice restart images on

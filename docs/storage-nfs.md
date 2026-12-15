@@ -386,22 +386,98 @@ policy-capable CNI. Argo CD applies the accounts and policies before both
 schedules, including when the recovery overlay suspends them.
 
 The QNAP restore rehearsal uses a [Talos seccomp declaration](../clusters/homelab/talos/patches/media-postgres-seccomp.yaml)
-qualified for `zimaboard-1` on Talos 1.11.3 and containerd 2.1.4. The profile
-permits Unix sockets for local PostgreSQL checks and blocks IP socket creation.
-Preview the machine configuration with authenticated access and a Talos
+whose delivery is scoped to `zimaboard-0` and `zimaboard-1`. Both workers must
+report Talos 1.11.3, containerd 2.1.4, Linux kernel `6.12.52-talos` and `amd64`.
+A December 15, 2026 read-only comparison found that platform on both workers;
+the helper rechecks it before and after an apply. The profile permits Unix
+sockets for local PostgreSQL checks and blocks IP socket creation. Its content
+and pinned digest are unchanged. Other nodes and profiles are outside this
+scope. Matching platform versions permit delivery, not acceptance of a
+cross-worker PostgreSQL WAL recovery rehearsal.
+
+The scheduled restore remains on `zimaboard-1` at its existing time. Install
+and verify the same profile on `zimaboard-0` before a separately isolated
+cross-worker rehearsal. Do not change the production database, scheduled
+restore destination, network settings or other profiles as part of delivery.
+Check destination capacity, backup freshness and the exclusive batch slot;
+serialize rehearsal writers and retain the original data and backups.
+
+Preview worker 0's machine configuration with authenticated access and a Talos
 1.11.3 client. Replace the executable path with the installed client path.
 
 ```sh
 nix develop --command python3 -I scripts/talos-nix-builder-seccomp.py \
-  --profile media-postgres --node 10.1.0.201 --talosconfig ~/.talos/config \
+  --profile media-postgres --node 10.1.0.200 --talosconfig ~/.talos/config \
   --talosctl /path/to/talosctl-1.11.3
 ```
 
-The preview validates the rendered machine configuration. Deliver the profile
-from the reviewed commit with the helper's `--execute --expected-sha` options
-and verify readback before reconciling the separate restore Job. Revert workload
-selection and wait for pods and the media Job and CronJob templates to clear
-their references before using `--rollback`.
+The preview validates the rendered machine configuration without applying it.
+After protected merge, use a clean checkout of exact current `main`:
+
+```sh
+nix develop --command python3 -I scripts/talos-nix-builder-seccomp.py \
+  --profile media-postgres --node 10.1.0.200 --talosconfig ~/.talos/config \
+  --talosctl /path/to/talosctl-1.11.3 \
+  --execute --expected-sha "$(git rev-parse HEAD)"
+```
+
+The helper preserves active/persistent config equality, the reviewed profile
+hash, strict metal validation, current-main and boot/config race checks. It
+uses `no-reboot`, preserves unrelated config and waits for the materialized
+profile to match.
+
+An unchanged STATE-only boot can expose only active `v1alpha1` at integer
+resource version `1`, without a `persistent` resource. Talos 1.11.3's
+[acquisition controller](https://github.com/siderolabs/talos/blob/v1.11.3/internal/app/machined/pkg/controllers/config/acquire.go#L188-L193)
+does not republish config already loaded solely from STATE; its pinned
+[COSI runtime](https://github.com/cosi-project/runtime/blob/v1.10.7/pkg/state/impl/inmem/collection.go#L128-L198)
+creates version `1` and increments every update. As in the existing Harbor
+operator helper, only that exact initial version is accepted without a
+persistent counterpart. Missing, malformed or later versions fail closed.
+When both resources exist, every normalized document must match. After any
+configuration mutation, both resources are mandatory and must match the
+candidate; the boot exception cannot pass post-apply readback. Keep boot and
+configuration race checks intact. Do not mount STATE or print private config
+to work around an unavailable direct file read.
+
+Independently read back only the public profile:
+
+```sh
+/path/to/talosctl-1.11.3 --talosconfig ~/.talos/config \
+  --endpoints 10.1.0.199 --nodes 10.1.0.200 \
+  read /var/lib/kubelet/seccomp/profiles/media-postgres-unix-only.json |
+  python3 -I -c '
+import json, sys
+with open("clusters/homelab/talos/patches/media-postgres-seccomp.yaml") as source:
+    expected = json.load(source)["machine"]["seccompProfiles"][0]["value"]
+assert json.load(sys.stdin) == expected, "profile readback differs"
+print("reviewed media PostgreSQL profile verified")
+'
+```
+
+Require an isolated kernel check on worker 0 showing Unix sockets work and
+IPv4/IPv6 socket creation is denied before running PostgreSQL there. Then
+verify committed-row WAL recovery, integrity and exclusive writer handoff on
+the isolated NFSv4.1 copy. Installing a profile, process restart and node-loss
+recovery are separate acceptance steps.
+
+For removal, first revert workload selection through reviewed GitOps and wait
+for all referencing Pods and media Job/CronJob templates to clear. The existing
+rollback guard is global: even a completed Job or the scheduled worker 1
+CronJob reference blocks removal from worker 0. Leave an unused profile
+installed until that separate rollback is safe; do not weaken this guard.
+Once references are clear, preview with `--rollback`, then use:
+
+```sh
+nix develop --command python3 -I scripts/talos-nix-builder-seccomp.py \
+  --profile media-postgres --node 10.1.0.200 --talosconfig ~/.talos/config \
+  --talosctl /path/to/talosctl-1.11.3 \
+  --rollback --execute --expected-sha "$(git rev-parse HEAD)"
+```
+
+The helper requires exact file `NotFound` readback after removal; transport or
+authentication errors do not prove absence. Verify the same boot identity,
+Ready/pressure conditions, unrelated profiles and the retained data afterward.
 
 ## Validation
 
