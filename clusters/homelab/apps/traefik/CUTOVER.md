@@ -108,8 +108,8 @@ nix develop --command python3 -I scripts/ci/n8n-github-webhooks-test.py
 ## Cutover order
 
 1. Keep working operator access. Before changing Harbor DNS, verify the merged
-   Traefik registry policies allow the four exact LAN, four `cni0` bridge and
-   four `flannel.1` overlay addresses on port 9443. Host-to-ClusterIP SNAT can
+   Traefik registry policies allow the four exact LAN, four `cni0` bridge,
+   four `flannel.1` and four `cilium_host` addresses on port 9443. Host-to-ClusterIP SNAT can
    select a bridge source locally or an overlay source across nodes. Wait for
    Argo convergence, then use the reviewed Talos host-only helper, workers first,
    and prove uncached image pulls from every node. Do not advance the remaining
@@ -226,6 +226,30 @@ GitOps convergence, repeat the worker-first
 successful pull with registry manifest/blob requests from the matching node's
 LAN, bridge or overlay address. A policy rejection requires the declared
 host-only rollback; do not change DNS or advance to the next node.
+
+## Node pulls during Cilium migration
+
+When Traefik runs on Cilium, the host registry connection can arrive from
+`cilium_host` even for a remote endpoint. A healthy private web listener does
+not prove this path. Compare the four addresses below with both registry
+rules before moving Traefik, after node replacement or IPAM changes, and
+before scheduling new pulls.
+
+```sh
+kubectl get ciliumnodes -o json | jq -r '
+  .items[] | .metadata.name as $node | .spec.addresses[]
+  | select(.type == "CiliumInternalIP") | [$node, .ip] | @tsv'
+talosctl -n <node-ip> get addresses | grep cilium_host
+```
+
+Require one matching IPv4 address per node and no overlap with Pod IPs.
+If an address changes, stop the rollout and replace the stale /32 through
+review in both policies and the boundary test before the old IP can be
+reused. Retain the Flannel sources only while Flannel remains a recovery
+path. Never grant a Pod subnet. After Argo sync, verify actual Harbor pulls
+on each node and check the destination ztunnel for rejections on TCP 9443.
+If the change regresses pulls, restore the last working Traefik network
+path before reverting its matching source rules.
 
 ## Observed node readiness interruption
 
