@@ -126,6 +126,7 @@ python3 -I scripts/ci/fleet-bootstrap-test.py
 python3 -I scripts/ci/fleet-backup-test.py
 python3 -I scripts/ci/immich-backup-test.py
 python3 -I scripts/ci/postgres-backup-publication-test.py
+python3 -I scripts/ci/kagent-postgres-backup-test.py
 python3 -I scripts/ci/fleet-apple-csr-test.py
 python3 -I scripts/ci/fleet-free-setup-test.py
 python3 -I scripts/ci/fleet-google-login-test.py

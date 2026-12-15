@@ -199,13 +199,25 @@ boundary blocked IPv4/IPv6 sockets before archive transfer; the scratch Pod had
 no production PVCs or credentials. All 15 tables, two sequences, schema and
 database ownership matched; scratch crash recovery and `pg_amcheck` passed.
 The temporary namespace was removed and production data/backups retained.
-No restored Kagent application startup, QNAP qualification, final writer fence
-or production cutover was established. The [retained storage profile](../runbooks/kagent-postgres-storage.md)
-provisions a future writer claim and a separate isolated recovery claim.
-Neither has an application consumer. Scheduled backup production remains open.
+The [retained storage profile](../runbooks/kagent-postgres-storage.md)
+now provides two bound claims. On the recovery claim, separate workers proved
+mutual lock exclusion and PostgreSQL WAL recovery after an immediate stop.
+The [real recovery drill](https://github.com/Stuhlmuller/homelab/issues/2467#issuecomment-7725167963)
+matched the immutable S3 set before and after an immediate restart. Keep both
+claims and the recovery namespace. The writer target has no consumer.
+Node-loss fencing, restored application startup and final cutover remain open.
 Keep the current database Pod alive through final fenced capture, verified
 retrieval, restore and application acceptance. See
 [Kagent operator recovery](../../docs/kagent.md#operator-capture-and-exact-version-retrieval).
+
+Kagent's [staged scheduled capture](../../docs/kagent.md#inactive-scheduled-logical-capture)
+adds an unused backup component and suspended native CronJob with a separate
+retained QNAP claim. It uses the existing password file, dedicated tokenless
+identity and scoped database mTLS/HBONE policies. No active Kustomization
+references it. Synthetic capture/policy tests are separate from live acceptance;
+activation still needs storage qualification, a real capture/restore, monitoring,
+operator SSO offsite cadence and post-write rollback. Completed and partial
+captures are retained without automatic pruning. It grants no AWS access.
 
 Fleet keeps dedicated MySQL and Redis state on retained `nfs-default` claims.
 The [nightly MySQL job](../../clusters/homelab/apps/fleet/backup-cronjob.yaml)

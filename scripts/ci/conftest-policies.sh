@@ -42,6 +42,18 @@ helm template image-updater-canary "$canary" --namespace automation \
   >"$rendered_dir/curl-deployment.yaml"
 rendered_files+=("$rendered_dir/curl-bootstrap.yaml" "$rendered_dir/curl-deployment.yaml")
 
+# The Kagent database chart shares one runtime image. Scan a fully rendered
+# suspended backup with a synthetic digest in addition to raw source checks.
+kagent_chart=clusters/homelab/apps/kagent/database-chart
+kagent_fixture="$rendered_dir/kagent-backup.yaml"
+helm template kagent-database "$kagent_chart" --namespace kagent \
+  --set backup.enabled=true \
+  --set-string "image.ref=harbor.stinkyboi.com/mirror/docker.io/library/postgres:18-bookworm@sha256:$(printf '%064d' 0)" \
+  >"$kagent_fixture"
+test -s "$kagent_fixture"
+checkov --config-file .checkov.yaml --framework kubernetes --file "$kagent_fixture"
+rendered_files+=("$kagent_fixture")
+
 homepage=clusters/homelab/apps/homepage
 helm template compass "$homepage" --namespace monitoring >"$rendered_dir/compass-bootstrap.yaml"
 helm template compass "$homepage" --namespace monitoring \
