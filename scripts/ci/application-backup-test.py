@@ -72,6 +72,47 @@ class FakeAWS:
         return self.meta('wrong-version' if self.wrong_version else version, data)
 
 
+class ConditionalAWS(FakeAWS):
+    """Scoped provider: existing writes return 412; missing HEAD is forbidden."""
+    def __init__(self):
+        super().__init__()
+        self.requests = []
+        self.conflicts = set()
+        self.lose_key = None
+        self.deny_put = False
+        self.metadata_updates = {}
+        self.pinned_updates = {}
+
+    def call(self, service, operation, args=(), missing=False, *, conditional_conflicts=False):
+        self.requests.append((operation, list(args), conditional_conflicts))
+        if operation == 'list-objects-v2':
+            return super().call(service, operation, args, missing)
+        key = args[args.index('--key') + 1]
+        if operation == 'put-object':
+            assert conditional_conflicts
+            assert args[args.index('--if-none-match') + 1] == '*'
+            if self.deny_put:
+                self.calls.append(operation)
+                raise ValueError('AWS put-object failed; denied')
+            if key in self.objects:
+                self.calls.append(operation)
+                self.conflicts.add(key)
+                raise APP.OFFSITE.ConditionalPutConflict('confirmed conditional conflict')
+            if self.lose_key and key.endswith(self.lose_key):
+                self.lose_ack = True
+                self.lose_key = None
+        if operation == 'head-object' and '--version-id' not in args:
+            assert key in self.conflicts or key.endswith('/complete.json'), 'unversioned HEAD before confirmed conflict'
+            if key not in self.objects:
+                raise ValueError('scoped HEAD denied for missing key')
+        result = super().call(service, operation, args, missing)
+        if operation == 'head-object':
+            result.update(self.metadata_updates)
+            if '--version-id' in args:
+                result.update(self.pinned_updates)
+        return result
+
+
 class PublicationTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
@@ -94,6 +135,106 @@ class PublicationTests(unittest.TestCase):
 
     def prepare(self, app='octelium'):
         return APP.prepare(self.source, self.workspace, app)
+
+    def kagent_conditional(self):
+        self.make_source('kagent')
+        self.aws = ConditionalAWS()
+        return self.prepare('kagent')
+
+    def test_kagent_conditional_cli_creates_and_repeats_without_overwrite(self):
+        prepared = self.kagent_conditional()
+        argv = ['application-backup.py', 'publish', '--app', 'kagent', '--create-only',
+                '--workspace', str(self.workspace), '--id', prepared.name, '--aws-cli', '/fixture/aws']
+        self.addCleanup(os.umask, os.umask(0o077))
+        for retry in (False, True):
+            with self.subTest(retry=retry), patch.object(sys, 'argv', argv), \
+                    patch.object(APP.OFFSITE, 'AWS', return_value=self.aws), redirect_stdout(io.StringIO()):
+                self.assertEqual(APP.main(), 0)
+            self.assertEqual(len(self.aws.objects), 3)
+        self.assertEqual(self.aws.requests[0][0], 'put-object')
+        puts = [args for operation, args, opted in self.aws.requests if operation == 'put-object']
+        self.assertEqual(len(puts), 6)
+        self.assertTrue(all(args[args.index('--if-none-match')+1] == '*' for args in puts))
+        self.assertTrue(all(opted for operation, _, opted in self.aws.requests if operation == 'put-object'))
+        for operation, args, _ in self.aws.requests:
+            if operation == 'get-object':
+                self.assertIn('--version-id', args)
+        self.assertFalse(json.loads((prepared / 'publication.json').read_text())['application_restore_tested'])
+
+    def test_kagent_lost_payload_response_reconciles_exact_version_on_retry(self):
+        prepared = self.kagent_conditional()
+        self.aws.lose_key = '/globals.sql'
+        with self.assertRaisesRegex(ValueError, 'lost PUT response'):
+            APP.publish(prepared, self.workspace, self.aws, create_only=True)
+        original = dict(self.aws.objects)
+        self.assertFalse((prepared / 'publication.json').exists())
+        self.assertFalse(any(key.endswith('/complete.json') for key in self.aws.objects))
+        APP.publish(prepared, self.workspace, self.aws, create_only=True)
+        self.assertEqual(len(self.aws.objects), 3)
+        self.assertTrue(all(self.aws.objects[key] == value for key, value in original.items()))
+        recovered = APP.retrieve('kagent', prepared.name, self.workspace, self.aws)
+        self.assertEqual((recovered / 'kagent.dump').read_bytes(), (self.source / 'kagent.dump').read_bytes())
+
+    def test_kagent_lost_marker_response_reconciles_without_changing_versions(self):
+        prepared = self.kagent_conditional()
+        self.aws.lose_key = '/complete.json'
+        with self.assertRaisesRegex(ValueError, 'lost PUT response'):
+            APP.publish(prepared, self.workspace, self.aws, create_only=True)
+        original = dict(self.aws.objects)
+        self.assertEqual(len(original), 3)
+        self.assertFalse((prepared / 'publication.json').exists())
+        APP.publish(prepared, self.workspace, self.aws, create_only=True)
+        self.assertEqual(self.aws.objects, original)
+
+    def test_kagent_existing_mismatch_and_unpinned_metadata_fail_closed(self):
+        prepared = self.kagent_conditional()
+        first = 'applications/kagent/' + prepared.name + '/globals.sql'
+        data = (prepared / 'globals.sql').read_bytes()
+        failures = [
+            {'ChecksumSHA256': 'wrong'}, {'ContentLength': len(data)+1},
+            {'ServerSideEncryption': 'AES256'}, {'BucketKeyEnabled': False},
+            {'VersionId': 'null'}, {'VersionId': ''}, {'VersionId': None},
+        ]
+        for updates in failures:
+            self.aws = ConditionalAWS()
+            self.aws.objects[first] = ('existing-version', data)
+            self.aws.metadata_updates = updates
+            with self.subTest(updates=updates), self.assertRaises(ValueError):
+                APP.publish(prepared, self.workspace, self.aws, create_only=True)
+            self.assertEqual(self.aws.objects, {first: ('existing-version', data)})
+            self.assertFalse((prepared / 'publication.json').exists())
+
+    def test_kagent_recovered_version_and_download_bytes_are_verified(self):
+        prepared = self.kagent_conditional()
+        first = 'applications/kagent/' + prepared.name + '/globals.sql'
+        for variant in ('version', 'bytes'):
+            self.aws = ConditionalAWS()
+            self.aws.objects[first] = ('existing-version', (prepared / 'globals.sql').read_bytes())
+            if variant == 'version':
+                self.aws.pinned_updates = {'VersionId': 'different-version'}
+            else:
+                self.aws.corrupt = True
+            with self.subTest(variant=variant), self.assertRaises(ValueError):
+                APP.publish(prepared, self.workspace, self.aws, create_only=True)
+            self.assertFalse(any(key.endswith('/complete.json') for key in self.aws.objects))
+            self.assertFalse((prepared / 'publication.json').exists())
+
+    def test_kagent_denied_put_never_probes_or_recovers(self):
+        prepared = self.kagent_conditional()
+        self.aws.deny_put = True
+        with self.assertRaises(ValueError):
+            APP.publish(prepared, self.workspace, self.aws, create_only=True)
+        self.assertEqual(self.aws.calls, ['put-object'])
+        self.assertFalse((prepared / 'publication.json').exists())
+
+    def test_conditional_flag_remains_unavailable_to_other_apps(self):
+        argv = ['application-backup.py', 'publish', '--app', 'media-postgres', '--create-only',
+                '--workspace', str(self.workspace)]
+        with patch.object(sys, 'argv', argv), patch.object(APP.OFFSITE, 'AWS') as provider, \
+                redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
+            APP.main()
+        self.assertEqual(error.exception.code, 2)
+        provider.assert_not_called()
 
     def test_remote_only_retrieval_and_resumable_success(self):
         prepared = self.prepare()

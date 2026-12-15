@@ -217,13 +217,21 @@ are outside that recovery point. Do not treat it as the final fenced handoff.
 Use the content ID returned by `prepare` for both commands below:
 
 ```sh
-python3 -I scripts/application-backup.py publish --app kagent \
+python3 -I scripts/application-backup.py publish --app kagent --create-only \
   --workspace "$private_root/publication-$stamp" --id CAPTURE-CONTENT-ID \
   --aws-cli /absolute/path/aws --profile APPROVED-PUBLISHER-PROFILE
 python3 -I scripts/application-backup.py retrieve --app kagent \
   --workspace "$private_root/retrieval-$stamp" --id CAPTURE-CONTENT-ID \
   --aws-cli /absolute/path/aws --profile APPROVED-READER-PROFILE
 ```
+
+`--create-only` uses conditional creation for payloads and the completion marker.
+After a lost response, retry the same prepared ID and private workspace. A
+confirmed existing-key conflict is accepted only after exact metadata/version
+checks and a full download/hash match. Other errors stop the attempt; never
+switch to an unconditional write or change the capture time. See the
+[shared publication contract](application-recovery.md#publication-and-retention-design).
+This installs no in-cluster AWS identity or automatic offsite schedule.
 
 Verify `publication.json`, `complete.json` and `retrieval.json` in private
 scratch: exact completion-marker/member versions, byte counts, SHA-256 hashes

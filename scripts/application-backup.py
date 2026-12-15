@@ -192,18 +192,34 @@ def load(directory):
     return record
 
 
-def upload(aws, key, path, digest, *, create_only=False):
+def upload(aws, key, path, digest, *, create_only=False, recover_existing=False):
+    if recover_existing and not create_only:
+        raise ValueError('Existing-object recovery requires conditional creation')
     args = ['--key', key, '--checksum-mode', 'ENABLED']
     # Scoped CI cannot probe a missing key with an unversioned HEAD. A fresh
     # publication uses a conditional PUT and verifies only the returned version.
     metadata = None if create_only else aws.call('s3api', 'head-object', args, missing=True)
     if metadata is None:
-        response = aws.call('s3api', 'put-object', [
+        arguments = [
             '--key', key, '--body', str(path), '--if-none-match', '*',
             '--checksum-algorithm', 'SHA256', '--checksum-sha256', OFFSITE.checksum(digest),
             '--server-side-encryption', 'aws:kms', '--ssekms-key-id',
             f"arn:aws:kms:{aws.target['region']}:{aws.target['account_id']}:alias/aws/s3",
-            '--bucket-key-enabled'])
+            '--bucket-key-enabled']
+        try:
+            if recover_existing:
+                response = aws.call('s3api', 'put-object', arguments, conditional_conflicts=True)
+            else:
+                response = aws.call('s3api', 'put-object', arguments)
+        except OFFSITE.ConditionalPutConflict:
+            if not recover_existing:
+                raise
+            # Only a definitive 412 permits discovery. Pin and independently
+            # recheck that version; publish() then downloads and hashes its bytes.
+            metadata = aws.call('s3api', 'head-object', args)
+            version = OFFSITE.object_metadata(metadata, digest)
+            pinned = aws.call('s3api', 'head-object', [*args, '--version-id', version])
+            return OFFSITE.object_metadata(pinned, digest, version)
         version = response.get('VersionId')
         if not version or version == 'null':
             raise ValueError('unversioned upload')
@@ -229,12 +245,14 @@ def publish(directory, workspace, aws, *, create_only=False, expected_app=None):
     fresh(record['captured_at'])
     aws.check()
     prefix = f"applications/{record['app']}/{directory.name}"
+    recover_existing = create_only and record['app'] == 'kagent'
     manifest = {'format': 1, 'app': record['app'], 'captured_at': record['captured_at'], 'objects': {}}
     scratch = Path(tempfile.mkdtemp(prefix='.partial-verification-', dir=workspace))
     for name, digest in record['objects'].items():
         if load(directory) != record:
             raise ValueError('source changed during publication')
-        version = upload(aws, f'{prefix}/{name}', directory / name, digest, create_only=create_only)
+        version = upload(aws, f'{prefix}/{name}', directory / name, digest, create_only=create_only,
+                         recover_existing=recover_existing)
         item = {'digest': digest, 'version_id': version}
         download(aws, f'{prefix}/{name}', item, scratch / name)
         manifest['objects'][name] = item
@@ -246,7 +264,7 @@ def publish(directory, workspace, aws, *, create_only=False, expected_app=None):
     write(scratch / 'complete.json', canonical(manifest))
     digest = OFFSITE.digest(scratch / 'complete.json')
     version = upload(aws, f'{prefix}/complete.json', scratch / 'complete.json', digest,
-                     create_only=create_only)
+                     create_only=create_only, recover_existing=recover_existing)
     download(aws, f'{prefix}/complete.json', {'digest': digest, 'version_id': version}, scratch / 'marker-check.json')
     OFFSITE.save(directory / 'publication.json', {'destination': aws.target, 'id': directory.name,
                  'marker_version': version, 'verified_at': now(), 'application_restore_tested': False})
@@ -340,10 +358,10 @@ def main():
     parser.add_argument('--profile', default='application-backup')
     parser.add_argument('--metrics', type=Path)
     parser.add_argument('--create-only', action='store_true',
-                        help='publish a fresh Octelium resource-store backup using conditional PUTs')
+                        help='publish a Kagent or Octelium resource-store backup using conditional PUTs')
     args = parser.parse_args()
-    if args.create_only and (args.command != 'publish' or args.app != 'octelium-rscstore'):
-        parser.error('--create-only requires publish --app octelium-rscstore')
+    if args.create_only and (args.command != 'publish' or args.app not in ('kagent', 'octelium-rscstore')):
+        parser.error('--create-only requires publish --app kagent or octelium-rscstore')
     os.umask(0o077)
     success, stamp = False, 0
     try:

@@ -210,6 +210,14 @@ Keep the current database Pod alive through final fenced capture, verified
 retrieval, restore and application acceptance. See
 [Kagent operator recovery](../../docs/kagent.md#operator-capture-and-exact-version-retrieval).
 
+The shared publisher's Kagent `--create-only` mode supports safe retries after
+lost conditional-PUT responses. Only a confirmed existing-key conflict permits
+metadata discovery; the selected immutable version and downloaded bytes must
+match before success. Access errors, concurrent-delete conflicts and mismatches
+fail closed. This source change installs no AWS role, credential or schedule
+and changes no other workload's publication behavior. See the
+[publication contract](../../docs/application-recovery.md#publication-and-retention-design).
+
 Kagent's [staged scheduled capture](../../docs/kagent.md#inactive-scheduled-logical-capture)
 adds an unused backup component and suspended native CronJob with a separate
 retained QNAP claim. It uses the existing password file, dedicated tokenless
