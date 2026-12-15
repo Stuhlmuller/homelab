@@ -208,6 +208,7 @@ kubectl kustomize clusters/homelab/apps/deluge |
     [.[] | select(.kind == "CronJob" and .metadata.name == "deluge-config-backup")] as $backups |
     [.[] | select(.kind == "CronJob" and .metadata.name == "deluge-config-restore-verification")] as $restore_jobs |
     [$all[] | select(.kind == "PersistentVolumeClaim" and .metadata.name == "deluge-config-nfs41")] as $nfs41_claims |
+    [$all[] | select(.kind == "PersistentVolumeClaim" and .metadata.name == "deluge-restore-scratch-nfs41")] as $nfs41_scratch_claims |
     [$all[] | select(.kind == "PersistentVolumeClaim" and (.metadata.name == "deluge-config" or .metadata.name == "deluge-config-qnap"))] as $nfs3_claims |
     [$all[] | select(.kind == "PersistentVolume" and .metadata.name == "deluge-config-local")] as $local_pvs |
     $backups[0].spec.jobTemplate.spec.template as $backup_template |
@@ -217,12 +218,18 @@ kubectl kustomize clusters/homelab/apps/deluge |
     ($objects[] | select(.kind == "NetworkPolicy") | .spec) as $policy |
     ($backups | length) == 1 and
     ($restore_jobs | length) == 1 and
+    $restore_jobs[0].spec.jobTemplate.spec.template.spec.initContainers[1].command == ["python3", "-I", "/rehearsal/prepare-restore-rehearsal.py"] and
     ($nfs41_claims | length) == 1 and
     $nfs41_claims[0].spec.storageClassName == "qnap-nfs41-retain" and
     $nfs41_claims[0].spec.accessModes == ["ReadWriteOnce"] and
     $nfs41_claims[0].spec.resources.requests.storage == "5Gi" and
     $nfs41_claims[0].metadata.annotations["argocd.argoproj.io/sync-options"] == "Prune=false,Delete=false" and
-    ([ $all[] | .. | objects | select((.persistentVolumeClaim? | .claimName?) == "deluge-config-nfs41") ] | length) == 0 and
+    ($nfs41_scratch_claims | length) == 1 and
+    $nfs41_scratch_claims[0].spec.storageClassName == "qnap-nfs41-retain" and
+    $nfs41_scratch_claims[0].spec.accessModes == ["ReadWriteOnce"] and
+    $nfs41_scratch_claims[0].spec.resources.requests.storage == "1Gi" and
+    $nfs41_scratch_claims[0].metadata.annotations["argocd.argoproj.io/sync-options"] == "Prune=false,Delete=false" and
+    ([ $all[] | .. | objects | select((.persistentVolumeClaim? | .claimName?) == "deluge-config-nfs41" or (.persistentVolumeClaim? | .claimName?) == "deluge-restore-scratch-nfs41") ] | length) == 0 and
     ($nfs3_claims | map(.metadata.name) | sort) == ["deluge-config", "deluge-config-qnap"] and
     all($nfs3_claims[]; .spec.storageClassName == "nfs-default") and
     ($local_pvs | length) == 1 and
