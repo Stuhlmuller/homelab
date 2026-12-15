@@ -1411,6 +1411,8 @@ class ApplyCheckpointTest(unittest.TestCase):
                             "GIT_CONFIG_NOSYSTEM": "1", "GITHUB_REPOSITORY": "Stuhlmuller/homelab",
                             "GITHUB_ENV": str(self.root / "github.env")}
         self.git("init", "-qb", "main")
+        # Finish commit maintenance before TemporaryDirectory removes .git.
+        self.git("config", "maintenance.autoDetach", "false")
         (self.root / self.workflow.parent).mkdir(parents=True)
         self.legacy = self.commit("on: workflow_dispatch\n")
         self.ambiguous = self.commit("on:\n  workflow_dispatch:\n    inputs:\n      existing_argocd_only: {}\n")
