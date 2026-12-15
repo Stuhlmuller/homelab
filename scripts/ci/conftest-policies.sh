@@ -49,6 +49,11 @@ helm template compass "$homepage" --namespace monitoring \
   >"$rendered_dir/compass-deployment.yaml"
 rendered_files+=("$rendered_dir/compass-bootstrap.yaml" "$rendered_dir/compass-deployment.yaml")
 
+helm template tailscale-proxyclasses clusters/homelab/apps/tailscale/proxyclasses \
+  --namespace tailscale --values clusters/homelab/apps/tailscale/values.yaml \
+  >"$rendered_dir/tailscale-proxyclasses.yaml"
+rendered_files+=("$rendered_dir/tailscale-proxyclasses.yaml")
+
 if ((${#rendered_files[@]} > 0)); then
   conftest test --policy policy --output github "${rendered_files[@]}"
 fi

@@ -214,8 +214,37 @@ addresses. See the
 The four declared Funnel hosts are `n8n-webhook.tail67beb.ts.net`,
 `policy-bot-hook.tail67beb.ts.net`, `bulldozer-hook.tail67beb.ts.net`, and
 `codex-signer.tail67beb.ts.net`. Codex Signer accepts only POST
-`/webhooks/tailscale`. n8n accepts the three declared webhook path families. Its `N8N_WEBHOOK_URL` points both production
-and temporary test callbacks at Funnel; `N8N_EDITOR_BASE_URL` keeps the editor
+`/webhooks/tailscale`. The Tailscale Application owns a small
+[`ProxyClass` chart](../../clusters/homelab/apps/tailscale/proxyclasses/Chart.yaml)
+that renders only `codex-signer`. Its fourth Helm source reads the existing
+`proxyConfig.image.repository` and digest from shared `values.yaml`; it
+constructs the direct Harbor mirror image without another image pin. Missing
+or invalid digests stop rendering. Only this class selects the larger
+`batch-memory=6gi-plus` pool, without pinning a hostname.
+
+Deliver the class and its Application source first, without the Ingress label.
+Then verify `kubectl get proxyclass codex-signer -o yaml` reports
+`status.conditions` Ready for the current generation and the expected image
+and selector. In a separate later PR, add
+`tailscale.com/proxy-class: codex-signer` only to this Ingress's labels.
+Before that follow-up, recheck the signer Application and backend Service are
+absent (as observed December 14); stop if signer authentication has become
+active. Confirm headroom and a verified pull of the class's exact Harbor image
+on each eligible node. The class alone has no consumer and does not restart a
+proxy or enable the signer. The Traefik renderer tests reject invalid shared
+digests, and the existing Conftest gate renders this chart with shared values.
+
+The label follow-up restarts this single proxy and briefly interrupts its
+dormant callback transport. Keep the Ingress, generated StatefulSet and state
+Secret intact. Verify its replacement is Ready on a larger node, uses the
+class's exact Harbor image, and retains the Ingress hostname and tailnet
+identity. Reverting only the label restores the shared proxy defaults through
+another restart; do not delete generated resources. The operator, other
+proxies, routes and callback access rules remain unchanged.
+
+n8n accepts the three declared webhook path families. Its `N8N_WEBHOOK_URL`
+points both production and temporary test callbacks at Funnel;
+`N8N_EDITOR_BASE_URL` keeps the editor
 private. Legacy `WEBHOOK_URL` alone leaves test callbacks on the private editor
 host in n8n 2.43.7. Refresh the editor and restart the test listener after changing
 the callback base. Each GitHub App callback accepts exactly

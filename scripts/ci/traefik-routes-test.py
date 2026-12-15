@@ -57,6 +57,44 @@ ROUTERS = HTTP["routers"]
 
 
 class RouteTests(unittest.TestCase):
+    def test_signer_proxy_class_uses_shared_digest_and_rejects_invalid_pins(self):
+        chart = ROOT / "clusters/homelab/apps/tailscale/proxyclasses"
+        values = ROOT / "clusters/homelab/apps/tailscale/values.yaml"
+        command = ["helm", "template", "tailscale-proxyclasses", str(chart),
+                   "--namespace", "tailscale", "--values", str(values)]
+        rendered = subprocess.check_output(command, text=True)
+        documents = json.loads(subprocess.check_output(
+            ["yq", "ea", "-o=json", "[.]", "-"], input=rendered, text=True))
+        proxy, = documents
+        self.assertEqual(proxy["kind"], "ProxyClass")
+        self.assertEqual(proxy["metadata"], {"name": "codex-signer"})
+        image = read_yaml(str(values))["proxyConfig"]["image"]
+        self.assertEqual(proxy["spec"], {"statefulSet": {"pod": {
+            "nodeSelector": {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"},
+            "tailscaleContainer": {"image":
+                f"harbor.stinkyboi.com/mirror/docker.io/tailscale/tailscale@{image['digest']}"}}}})
+        origin = "docker.io/tailscale/tailscale"
+        mirror = "harbor.stinkyboi.com/mirror/" + origin
+        for repository in (origin, mirror):
+            rendered = subprocess.check_output(
+                [*command, "--set-string", f"proxyConfig.image.repository={repository}"], text=True)
+            self.assertIn(f"{mirror}@{image['digest']}", rendered)
+            self.assertNotIn("/mirror/harbor.", rendered)
+        invalid = subprocess.run(
+            [*command, "--set-string", "proxyConfig.image.repository=docker.io/other/image"],
+            capture_output=True, text=True, check=False)
+        self.assertNotEqual(invalid.returncode, 0)
+        self.assertIn("unexpected proxyConfig.image.repository", invalid.stderr)
+        for digest in ("", "latest", "sha256:short", image["digest"].upper(),
+                       image["digest"] + "extra"):
+            with self.subTest(digest=digest):
+                result = subprocess.run(
+                    [*command, "--set-string", f"proxyConfig.image.digest={digest}"],
+                    capture_output=True, text=True, check=False)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("proxyConfig.image.digest", result.stderr)
+                self.assertFalse(result.stdout.strip())
+
     def test_controller_rolls_out_without_a_fixed_hostname(self):
         values = read_yaml("clusters/homelab/apps/traefik/values.yaml")
         controller = values["controllers"]["traefik"]
