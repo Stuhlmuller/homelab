@@ -140,6 +140,7 @@ class RouteTests(unittest.TestCase):
                           if route.get("service") == "maintainerr"], ["maintainerr"])
         private = read_yaml("clusters/homelab/apps/traefik/values.yaml")["service"]["private"]
         self.assertEqual(private["loadBalancerClass"], "tailscale")
+        self.assertEqual(private["annotations"]["tailscale.com/proxy-class"], "harbor-proxy")
         self.assertEqual(private["annotations"]["tailscale.com/tags"], "tag:homelab-ingress")
         policies = json.loads(subprocess.check_output([
             "yq", "ea", "-o=json", "[.]",
