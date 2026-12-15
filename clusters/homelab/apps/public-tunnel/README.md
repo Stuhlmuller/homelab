@@ -20,13 +20,20 @@ The [ExternalSecret](harbor-pull-secret.yaml) projects the existing
 project-only `proxy-dockerhub` reader into this namespace. Its exact parameter,
 name, target, Docker config type, and single-key mapping are allowed by the
 scoped reader rule in [`policy/kubernetes.rego`](../../../../policy/kubernetes.rego).
-The projection leaves workloads, service accounts, routes and the shared
-tunnel deployment unchanged.
 
-After sync, confirm the ExternalSecret is Ready and verify target name and type
-without reading Secret data. Test the credential with a short-lived Pod that
-uses `imagePullSecrets` without mounting the Secret. Verify that pull before
-migrating the connector.
+[Cloudflared](deployment.yaml) uses the reader through `imagePullSecrets`.
+Check that the ExternalSecret is Ready and the generated Secret has type
+`kubernetes.io/dockerconfigjson` without printing its contents. Before a
+rollout, run the intended image with `--version` in a disposable Pod. Use
+the pull reader without mounting it or the tunnel credentials. Compare
+the runtime digest with the reviewed image.
+
+The Deployment keeps two replicas available and allows one surge Pod.
+Check `kubectl -n public-tunnel rollout status deployment/cloudflared`,
+both Pods for readiness and matching runtime digests. Verify the public cache
+serves the empty CAS object and returns 404 for `/status`. If the new
+Pods cannot pull, keep the old connectors serving and repair the reader.
+For a bad release, restore the previous verified image through Harbor.
 
 ## Provision tunnel credentials
 
