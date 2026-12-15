@@ -1,5 +1,5 @@
-# Apply only to zimaboard-1 and zimaboard-2 after their per-node patch.
-# Source-only preparation: activation restarts kubelet even with no-reboot.
+# Apply to one Zimaboard worker at a time after any per-node patch.
+# Manual activation restarts kubelet even with no-reboot. See ONBOARDING.md.
 machine:
   kubelet:
     extraConfig:

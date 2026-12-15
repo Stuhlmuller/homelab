@@ -348,19 +348,22 @@ talosctl machineconfig patch .talos/worker.yaml \
 ### Small-disk worker image headroom
 
 The [image GC overlay](clusters/homelab/talos/patches/worker-small-disk-image-gc.yaml)
-is prepared only for `zimaboard-1` and `zimaboard-2`, whose image filesystems
+covers all three Zimaboard workers, whose image filesystems
 are approximately 29 GB. It starts kubelet image garbage collection at 75%
 used and targets 65% used. It merges two native kubelet configuration fields;
 existing eviction thresholds, storage, authentication and flags are preserved.
-It is not applied automatically. Keep `acer` and `zimaboard-0` unchanged.
+It is not applied automatically. Keep the larger `acer` control plane unchanged.
 
 Render and strict-validate locally, selecting one approved node:
 
 ```sh
 node=zimaboard-2
-case "$node" in zimaboard-1|zimaboard-2) ;; *) exit 1 ;; esac
-talosctl machineconfig patch .talos/worker.yaml \
-  --patch "@clusters/homelab/talos/patches/worker-$node.yaml" \
+case "$node" in
+  zimaboard-0) set -- ;; # The base file already selects this worker.
+  zimaboard-1|zimaboard-2) set -- --patch "@clusters/homelab/talos/patches/worker-$node.yaml" ;;
+  *) exit 1 ;;
+esac
+talosctl machineconfig patch .talos/worker.yaml "$@" \
   --patch @clusters/homelab/talos/patches/worker-small-disk-image-gc.yaml \
   --output "/private/tmp/worker-$node.yaml"
 talosctl validate --config "/private/tmp/worker-$node.yaml" --mode metal --strict
@@ -378,13 +381,14 @@ rather than silently changing existing arguments.
 `.machine.kubelet` updates with `--mode=no-reboot`, but its
 [service controller](https://github.com/siderolabs/talos/blob/v1.11.3/internal/app/machined/pkg/controllers/k8s/kubelet_service.go#L167-L201)
 stops and starts kubelet after rewriting its configuration. No host reboot is
-needed for these two fields; this does not qualify a restart during active
-maintenance. Keep this overlay unapplied until the maintenance owner accepts
-one node's interruption and recovery checks.
+needed for these two fields. Schedule one worker at a time and check
+the active maintenance window and recovery path first.
 
 Before that window, verify independent authenticated LAN access, Ready nodes,
-healthy runtime and storage, no concurrent maintenance, and continuity of
-critical services on surviving nodes. Verify an independent digest-pinned
+healthy runtime and storage, and no concurrent maintenance. During an
+authorized downtime window, keep recovery access working and verify affected
+services after restart. Otherwise require continuity on surviving nodes.
+Verify an independent digest-pinned
 re-pull path for current and rollback images; GC can reclaim unused caches.
 Record boot ID, Pod UIDs/container IDs,
 restart counts, PVC/PV UIDs and bindings, mounted-data integrity and effective
