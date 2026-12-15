@@ -368,16 +368,20 @@ case "$stage" in
       .head_commit.message as $message | ($message | split("\n")[0]) as $subject |
       ($message | ascii_downcase | contains("[acer-pilot]")) as $pilot |
       ($message | ascii_downcase | contains("[staged-coexistence]")) as $staged |
-      if $pilot and $staged then "invalid"
-      elif $pilot or $staged then
+      ($message | ascii_downcase | contains("[steady-cni]")) as $steady |
+      ([$pilot, $staged, $steady] | map(select(.)) | length) as $markers |
+      if $markers > 1 then "invalid"
+      elif $pilot or $staged or $steady then
         if ($subject | contains("[cilium-preflight]") and contains("[acer-pilot]")) then "pilot"
         elif ($subject | contains("[cilium-preflight]") and contains("[staged-coexistence]")) then "staged"
+        elif ($subject | contains("[cilium-preflight]") and contains("[steady-cni]")) then "steady"
         else "invalid" end
       else "initial" end
     ' "$GITHUB_EVENT_PATH")"
     case "$inspection" in
       pilot) mode=--inspect-acer-pilot; marker=verified-scoped-acer-pilot ;;
       staged) mode=--inspect-staged-coexistence; marker=verified-staged-coexistence-routes ;;
+      steady) mode=--inspect-staged-steady; marker=verified-staged-steady-cni ;;
       initial) ;;
       *) exit 1 ;;
     esac

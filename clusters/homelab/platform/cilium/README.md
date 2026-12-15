@@ -182,10 +182,33 @@ checksum. Initial success requires `phase=route-check`. Installed-pilot success
 requires `phase=pilot-route-check` and `detail=verified-scoped-acer-pilot`
 with a trailing newline. Staged success requires `phase=staged-route-check`
 and `detail=verified-staged-coexistence-routes` with a trailing newline.
-All three require `format=1`,
-`stage=cilium-route-preflight`, `exitCode=0` and `verified=true`.
+The later steady stage uses `phase=steady-route-check` and
+`detail=verified-staged-steady-cni` with a trailing newline. All modes require
+`format=1`, `stage=cilium-route-preflight`, `exitCode=0` and `verified=true`.
 Keep receipts and route inventories private. Record the job URL, revision,
 attempt and gate outcome in [#2467](https://github.com/Stuhlmuller/homelab/issues/2467).
+
+### Protected steady CNI transition
+
+After all four nodes use Cilium as primary CNI, retain the successful
+coexistence receipt and request a separate protected check with
+`[cilium-preflight] [steady-cni]` on the reviewed squash subject. This mode
+requires the exact `migration`, `homelab`, `steady` desired source order, the
+last successful `migration`, `homelab`, `coexistence` sync, current Cilium and
+Envoy coverage on all nodes, the retained `MTU=1500` CiliumNodeConfig, and
+healthy Flannel, kube-proxy, Multus and Istio DaemonSets. It also performs
+authenticated Talos reads for all four LAN addresses.
+
+The steady overlay keeps manual Argo sync, Cilium MTU 1500, nonexclusive
+Multus-compatible CNI writes, and kube-proxy replacement disabled. Cilium and
+Envoy use `OnDelete` so syncing the changed chart does not restart every node.
+After the receipt, sync manually, retain migration and coexistence labels, then
+restart one Cilium agent at a time. Verify Ready, effective MTU, generated CNI
+config, Multus primary and secondary networks, Istio identity, and Pod/Service/DNS
+traffic before advancing. Restart Envoy one node at a time only when its Pod
+template changes. Keep the NodeConfig until chart-owned settings are proven on
+all four nodes; remove it and its labels in a separate reviewed step. Flannel
+retirement, policy activation and kube-proxy replacement remain separate.
 
 ### First sync on acer
 

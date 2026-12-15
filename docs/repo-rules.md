@@ -629,13 +629,28 @@ For the manual coexistence registration, first retain the successful
 installed-pilot receipt on its original revision. After registration and
 before adding any coexistence labels, use a new reviewed squash subject
 containing `[cilium-preflight] [staged-coexistence]`. Never combine the
-two stage markers. The protected job requires the exact current-main
+stage markers. The protected job requires the exact current-main
 coexistence comparison, a healthy manual Application with only the earlier
 pilot sync completed, zero endpoints, the enforcing acer-only agent,
 one operator, no Envoy DaemonSet and the same route checks. Confirm the
 proposed diff locally. Expect phase `staged-route-check`, exit zero,
 `verified: true` and detail `verified-staged-coexistence-routes`.
 Any other receipt stops activation. Neither mode changes a node.
+
+For the later steady CNI registration, first retain the accepted coexistence
+receipt, then use a separate subject containing `[cilium-preflight] [steady-cni]`.
+The protected check requires the exact `migration`, `homelab`, `steady` desired
+source order and the last successful `migration`, `homelab`, `coexistence` sync.
+It verifies all four primary Cilium labels, the retained `MTU=1500`
+`CiliumNodeConfig`, current Cilium/Envoy/Flannel/kube-proxy/Multus/Istio
+DaemonSets, and authenticated Talos reads on every node. The steady chart uses
+manual Argo sync and `OnDelete` for Cilium and Envoy; it does not restart a
+fleet. After syncing, retain both node labels and restart only one node's Cilium
+and Envoy Pods at a time, verifying the replacement before advancing. Remove
+the temporary NodeConfig and selectors only in a separately reviewed step
+after chart-owned MTU and CNI configuration are effective on every node. Flannel,
+policy enforcement, and kube-proxy replacement remain separate stages.
+Expect detail `verified-staged-steady-cni` in the private receipt.
 
 The local result cannot replace the protected receipt. No route check alone
 qualifies the overlay. Verify LAN and tailnet routing, UDP 8473, workspace

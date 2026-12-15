@@ -19,7 +19,7 @@ inputs = {
           valueFiles = [
             "$values/clusters/homelab/platform/cilium/values-migration.yaml",
             "$values/clusters/homelab/platform/cilium/values-homelab.yaml",
-            "$values/clusters/homelab/platform/cilium/values-coexistence.yaml",
+            "$values/clusters/homelab/platform/cilium/values-steady.yaml",
           ]
         }
       },

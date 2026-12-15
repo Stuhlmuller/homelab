@@ -237,13 +237,13 @@ class PlatformStageTests(unittest.TestCase):
             self.assertEqual(chart["chart"], "cilium")
             self.assertEqual(chart["helm"]["valueFiles"], [
                 f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
-                for name in ("migration", "homelab", "coexistence")])
+                for name in ("migration", "homelab", "steady")])
             self.assertEqual(values["targetRevision"], "main")
             self.assertTrue((root / "IaC" / apps / "platform-dns/argocd/terragrunt.hcl").is_file())
             # Preserve clean generation of the original pilot contract after
             # the current registration advances to a different manual stage.
             pilot = root / "IaC" / apps / "platform-cilium/stack.hcl"
-            pilot.write_text(pilot.read_text().replace("values-coexistence.yaml", "values-agentbox.yaml"))
+            pilot.write_text(pilot.read_text().replace("values-steady.yaml", "values-agentbox.yaml"))
             pilot_chart, pilot_values = render(root)
             self.assertEqual(pilot_chart["helm"]["valueFiles"], [
                 f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
@@ -318,6 +318,208 @@ class PlatformStageTests(unittest.TestCase):
                 (config["data"], "routing-mode", "tunnel"), (candidate[0]["helm"], "parameters", [{}])):
             with self.subTest(key=key), mock.patch.dict(target, {key: value}), self.assertRaises(ValueError):
                 check(app, config, SHA, declared, staged=True)
+
+    def test_steady_transition_requires_manual_new_sources_over_current_coexistence(self):
+        check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check_steady_transition"]
+
+        def sources(last):
+            paths = [f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
+                     for name in ("migration", "homelab", last)]
+            return [{"repoURL": "https://helm.cilium.io", "chart": "cilium", "targetRevision": "1.20.5",
+                     "helm": {"releaseName": "cilium", "valueFiles": paths}},
+                    {"repoURL": "https://github.com/Stuhlmuller/homelab.git", "ref": "values", "targetRevision": "main"}]
+
+        candidate, previous = sources("steady"), sources("coexistence")
+        destination = {"server": "https://kubernetes.default.svc", "namespace": "kube-system"}
+        policy = {"automated": {"allowEmpty": False, "enabled": False, "prune": False, "selfHeal": False},
+                  "retry": {"backoff": {"duration": "30s", "factor": 2, "maxDuration": "2m"}, "limit": 0},
+                  "syncOptions": ["CreateNamespace=false", "ServerSideApply=true"]}
+        result = {"sources": previous, "revisions": ["1.20.5", "b" * 40]}
+        operation = {"phase": "Succeeded", "operation": {"sync": {}}, "syncResult": result}
+        app = {"metadata": {"name": "platform-cilium", "namespace": "argocd", "labels": {
+                    "app.kubernetes.io/managed-by": "terragrunt", "app.kubernetes.io/part-of": "homelab"}},
+               "spec": {"sources": candidate, "destination": destination, "syncPolicy": policy},
+               "status": {"health": {"status": "Healthy"},
+                          "sync": {"status": "OutOfSync", "revisions": ["1.20.5", SHA],
+                                   "comparedTo": {"sources": candidate, "destination": destination}},
+                          "operationState": operation}}
+        config = {"metadata": {"name": "cilium-config", "namespace": "kube-system", "labels": {},
+                               "annotations": {"argocd.argoproj.io/tracking-id":
+                                               "platform-cilium:/ConfigMap:kube-system/cilium-config"}},
+                  "data": {"routing-mode": "tunnel", "tunnel-protocol": "vxlan",
+                           "kube-proxy-replacement": "false", "custom-cni-conf": "true",
+                           "enable-policy": "never"}}
+        check(app, config, SHA, candidate)
+        mutations = (
+            (app["spec"]["syncPolicy"]["automated"], "prune", True),
+            (app["status"]["sync"], "status", "Synced"),
+            (app["status"]["sync"]["comparedTo"], "sources", previous),
+            (result, "sources", candidate),
+            (config["data"], "kube-proxy-replacement", "true"),
+            (config["metadata"], "annotations", {}),
+            (config["data"], "mtu", "1280"),
+        )
+        for target, key, value in mutations:
+            with self.subTest(key=key), mock.patch.dict(target, {key: value}), self.assertRaises(ValueError):
+                check(app, config, SHA, candidate)
+
+    def test_steady_node_gate_rejects_drift_from_live_daemonset_shapes(self):
+        verify = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check_steady_node_state"]
+        hosts = ("acer", "zimaboard-0", "zimaboard-1", "zimaboard-2")
+        nodes = [{"metadata": {"name": node, "labels": {
+            "io.cilium.migration/cilium-default": "true",
+            "homelab.stuhlmuller.dev/cilium-coexistence": "enabled"}}, "spec": {}, "status": {"conditions": [
+                {"type": "Ready", "status": "True"}, {"type": "MemoryPressure", "status": "False"},
+                {"type": "DiskPressure", "status": "False"}, {"type": "PIDPressure", "status": "False"}]}}
+            for node in hosts]
+        config = {"metadata": {"name": "homelab-primary-cni-cutover", "namespace": "kube-system"}, "spec": {
+            "nodeSelector": {"matchLabels": {"io.cilium.migration/cilium-default": "true"}},
+            "defaults": {"mtu": "1500", "write-cni-conf-when-ready": "/host/etc/cni/net.d/05-cilium.conflist",
+                         "custom-cni-conf": "false", "cni-chaining-mode": "none", "cni-exclusive": "false"}}}
+        shapes = {
+            ("kube-system", "cilium"): ({"k8s-app": "cilium"},
+                {"homelab.stuhlmuller.dev/cilium-coexistence": "enabled", "kubernetes.io/os": "linux"}, 2),
+            ("kube-system", "cilium-envoy"): ({"k8s-app": "cilium-envoy"},
+                {"homelab.stuhlmuller.dev/cilium-coexistence": "enabled", "kubernetes.io/os": "linux"}, 2),
+            ("kube-system", "kube-flannel"): ({"k8s-app": "flannel", "tier": "node"}, {}, 1),
+            ("kube-system", "kube-proxy"): ({"k8s-app": "kube-proxy", "tier": "node"}, {}, 1),
+            ("kube-system", "kube-multus-ds"): ({"name": "multus"}, {}, 1),
+            ("istio-system", "istio-cni-node"): ({"k8s-app": "istio-cni-node"}, {"kubernetes.io/os": "linux"}, 1),
+            ("istio-system", "ztunnel"): ({"app": "ztunnel"}, {"kubernetes.io/os": "linux"}, 1),
+        }
+        daemonsets = []
+        for (namespace, name), (selector, node_selector, unavailable) in shapes.items():
+            daemonsets.append({"metadata": {"namespace": namespace, "name": name, "generation": 2},
+                               "spec": {"selector": {"matchLabels": selector},
+                                        "template": {"spec": {"nodeSelector": node_selector or None}},
+                                        "updateStrategy": {"type": "RollingUpdate", "rollingUpdate": {
+                                            "maxSurge": 0, "maxUnavailable": unavailable}}},
+                               "status": {"observedGeneration": 2, "desiredNumberScheduled": 4,
+                                          "currentNumberScheduled": 4, "numberReady": 4,
+                                          "updatedNumberScheduled": 4, "numberAvailable": 4,
+                                          "numberMisscheduled": 0}})
+        operator = {"metadata": {"name": "cilium-operator", "namespace": "kube-system", "generation": 2},
+                    "spec": {"replicas": 2, "selector": {"matchLabels": {
+                        "io.cilium/app": "operator", "name": "cilium-operator"}},
+                        "template": {"spec": {"affinity": {"nodeAffinity": {
+                            "requiredDuringSchedulingIgnoredDuringExecution": {"nodeSelectorTerms": [{
+                                "matchExpressions": [{"key": "kubernetes.io/hostname", "operator": "NotIn",
+                                                      "values": ["zimaboard-2"]}]}]}}}}}},
+                    "status": {"observedGeneration": 2, "replicas": 2, "readyReplicas": 2,
+                               "updatedReplicas": 2, "availableReplicas": 2}}
+        verify(nodes, [config], daemonsets, [operator])
+        with self.assertRaisesRegex(ValueError, "all four reviewed nodes"):
+            verify(nodes[:-1], [config], daemonsets, [operator])
+        drifted = json.loads(json.dumps(daemonsets))
+        drifted[0]["spec"]["template"]["spec"]["nodeSelector"] = {"homelab.stuhlmuller.dev/cilium-coexistence": "enabled"}
+        with self.assertRaisesRegex(ValueError, "differs from the ready live baseline"):
+            verify(nodes, [config], drifted, [operator])
+
+    def test_steady_routes_preserve_existing_prefix_checks_and_reject_new_overlap(self):
+        api = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))
+        check_routes = api["steady_routes"]
+        check = api["check"]
+        pool = ipaddress.ip_network("10.245.0.0/16")
+        hosts = ("acer", "zimaboard-0", "zimaboard-1", "zimaboard-2")
+        cilium_addresses = ("10.245.0.59", "10.245.1.101", "10.245.2.117", "10.245.3.92")
+        nodes, cilium_nodes, snapshots = [], [], {}
+        for i, (name, address) in enumerate(zip(hosts, cilium_addresses)):
+            uid = f"node-{i}"
+            nodes.append({"metadata": {"name": name, "uid": uid}, "spec": {"podCIDRs": [f"10.244.{i+1}.0/24"]}})
+            cilium_nodes.append({"kind": "CiliumNode", "metadata": {"name": name, "ownerReferences": [
+                {"kind": "Node", "name": name, "uid": uid}]}, "spec": {
+                    "ipam": {"podCIDRs": [f"10.245.{i}.0/24"]},
+                    "addresses": [{"type": "CiliumInternalIP", "ip": address}]}})
+            snapshots[name] = [{"metadata": {"type": "RouteStatuses.net.talos.dev", "phase": "running"},
+                                "spec": {"dst": "10.1.0.0/24", "type": "unicast", "table": "main", "gateway": "10.1.0.1"}},
+                               {"metadata": {"type": "RouteStatuses.net.talos.dev", "phase": "running"},
+                                "spec": {"dst": f"{address}/32", "src": address, "gateway": "", "family": "inet4",
+                                         "outLinkName": "cilium_host", "table": "local", "type": "local",
+                                         "scope": "host", "protocol": "kernel"}}]
+            local = snapshots[name][-1]
+            snapshots[name].append({"metadata": local["metadata"], "spec": {
+                "dst": "", "family": "inet4", "flags": "", "gateway": "", "outLinkIndex": 1,
+                "outLinkName": "lo", "priority": 0, "protocol": "kernel", "scope": "host",
+                "src": "", "table": "RoutingTable(252)", "type": "local"}})
+            snapshots[name].append({"metadata": local["metadata"], "spec": dict(
+                local["spec"], table="main", type="unicast", scope="link", src="")})
+            for j in range(4):
+                snapshots[name].append({"metadata": local["metadata"], "spec": dict(
+                    local["spec"], dst=f"10.245.{j}.0/24", table="main", type="unicast",
+                    gateway=address, scope="global")})
+        bad = json.loads(json.dumps(snapshots))
+        bad["acer"][2]["spec"]["table"] = "main"
+        with self.assertRaisesRegex(ValueError, "Unrecognized empty"):
+            check_routes(pool, nodes, cilium_nodes, bad)
+        for field, value in (("outLinkName", "eth0"), ("gateway", "10.1.0.1"), ("dst", "10.245.0.9/32")):
+            bad = json.loads(json.dumps(snapshots))
+            bad["acer"][-1]["spec"][field] = value
+            with self.assertRaisesRegex(ValueError, "Unexpected host route"):
+                check_routes(pool, nodes, cilium_nodes, bad)
+        bad = json.loads(json.dumps(snapshots))
+        bad["acer"].pop()
+        with self.assertRaisesRegex(ValueError, "Missing Cilium"):
+            check_routes(pool, nodes, cilium_nodes, bad)
+        retained = check_routes(pool, nodes, cilium_nodes, snapshots)
+        services = [{"metadata": {"name": "kubernetes"}, "spec": {"cidrs": ["10.96.0.0/12"]}}]
+        self.assertEqual(check(pool, nodes, services, retained), [])
+        overlap = [{"metadata": {"name": "kubernetes"}, "spec": {"cidrs": ["10.245.0.0/16"]}}]
+        self.assertEqual(check(pool, nodes, overlap, retained), [("kubernetes Service CIDR", "10.245.0.0/16")])
+        bad = json.loads(json.dumps(snapshots))
+        bad["acer"].append({"metadata": {"type": "RouteStatuses.net.talos.dev", "phase": "running"},
+                            "spec": {"dst": "10.245.99.0/24", "type": "unicast", "table": "main",
+                                     "gateway": "10.1.0.1"}})
+        with self.assertRaisesRegex(ValueError, "Unexpected host route inside"):
+            check_routes(pool, nodes, cilium_nodes, bad)
+
+    def test_steady_inspection_reuses_acer_endpoint_and_service_route_inventories(self):
+        api = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))
+        hosts = {name: f"10.1.0.{199 + index}" for index, name in enumerate(
+            ("acer", "zimaboard-0", "zimaboard-1", "zimaboard-2"))}
+        nodes = {"items": [{"metadata": {"name": name}, "status": {"addresses": [
+            {"type": "InternalIP", "address": address}]}} for name, address in hosts.items()]}
+        payloads = {
+            ("application.argoproj.io", "platform-cilium", "-n", "argocd"): {},
+            ("configmap", "cilium-config", "-n", "kube-system"): {},
+            ("nodes",): nodes,
+            ("ciliumnodeconfigs", "-A"): {"items": []},
+            ("daemonsets", "-A"): {"items": []},
+            ("deployment", "cilium-operator", "-n", "kube-system"): {},
+            ("ciliumnodes",): {"items": []},
+            ("servicecidrs",): {"items": [{"metadata": {"name": "kubernetes"},
+                                               "spec": {"cidrs": ["10.96.0.0/12"]}}]},
+        }
+        calls = []
+        route_mock = mock.Mock(return_value={name: ["10.1.0.0/24"] for name in hosts})
+        cidr_check_mock = mock.Mock(return_value=[])
+        def check_output(args, **kwargs):
+            calls.append((args, kwargs))
+            if args[0] == "git":
+                return SHA
+            if args[0] == "kubectl":
+                key = tuple(args[3:-2])
+                return json.dumps(payloads[key]).encode()
+            if args[0] == "talosctl":
+                return b"route-inventory\n"
+            if args[0] == "jq":
+                return b"[]"
+            raise AssertionError(args[0])
+        module_globals = api["inspect_staged_steady"].__globals__
+        with (mock.patch.dict(module_globals, {"reviewed_sources": mock.Mock(return_value=[]),
+                                   "check_steady_transition": mock.Mock(),
+                                   "check_steady_node_state": mock.Mock(),
+                                   "steady_routes": route_mock,
+                                   "check": cidr_check_mock}),
+              mock.patch.object(api["subprocess"], "check_output", side_effect=check_output)):
+            api["inspect_staged_steady"](ipaddress.ip_network("10.245.0.0/16"), Path("protected-reader"))
+        talos = [args for args, _ in calls if args[0] == "talosctl"]
+        self.assertEqual(len(talos), 4)
+        self.assertTrue(all(args[args.index("--endpoints") + 1] == hosts["acer"] for args in talos))
+        self.assertEqual({args[args.index("--nodes") + 1] for args in talos}, set(hosts.values()))
+        self.assertTrue(all("--talosconfig" in args for args in talos))
+        route_mock.assert_called_once()
+        cidr_check_mock.assert_called_once()
+        self.assertEqual(cidr_check_mock.call_args.args[2], payloads[("servicecidrs",)]["items"])
 
     def test_live_pilot_route_requires_unique_exact_kernel_host_route_and_owner(self):
         api = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))
@@ -515,20 +717,24 @@ GITHUB_EVENT_PATH="$work/event.json"
 message='[cilium-preflight]'
 if [[ "$fixture_phase" == pilot-* ]]; then message="$message [acer-pilot]"; fi
 if [[ "$fixture_phase" == staged-* ]]; then message="$message [staged-coexistence]"; fi
+if [[ "$fixture_phase" == steady-* ]]; then message="$message [steady-cni]"; fi
 if [[ "$fixture_phase" == staged-both ]]; then message="$message [acer-pilot]"; fi
 if [[ "$fixture_phase" == staged-split ]]; then message=$'[cilium-preflight]\\n[staged-coexistence]'; fi
+if [[ "$fixture_phase" == steady-split ]]; then message=$'[cilium-preflight]\\n[steady-cni]'; fi
+if [[ "$fixture_phase" == steady-both ]]; then message="$message [staged-coexistence]"; fi
 if [[ "$fixture_phase" == pilot-split ]]; then message=$'[acer-pilot]\\n[cilium-preflight]'; fi
 jq -n --arg msg "$message" --arg sha "$GITHUB_SHA" \
   '{ref:"refs/heads/main",head_commit:{id:$sha,message:$msg}}' >"$GITHUB_EVENT_PATH"
 python3() {
   expected=--inspect-acer-pilot
   if [[ "$fixture_phase" == staged-* ]]; then expected=--inspect-staged-coexistence; fi
+  if [[ "$fixture_phase" == steady-* ]]; then expected=--inspect-staged-steady; fi
   [[ "$1" == -I && "$2" == scripts/cilium-route-preflight.py && "$3" == --pool &&
      "$4" == 10.245.0.0/16 && "$5" == "$expected" && "$6" == --protected-reader &&
      "$7" == "$work/talosconfig" ]] || return 99
   echo private-output
   echo private-error >&2
-  [[ "$fixture_phase" == pilot-matched || "$fixture_phase" == staged-matched ]]
+  [[ "$fixture_phase" == pilot-matched || "$fixture_phase" == staged-matched || "$fixture_phase" == steady-matched ]]
 }
 stage=cilium-route-preflight
 GITHUB_RUN_ATTEMPT=1
@@ -545,7 +751,7 @@ kubectl() {
   case "$*" in
     *"get daemonset cilium"*)
       case "$fixture_phase" in
-        present|pilot-matched|pilot-drift|pilot-split|staged-both|staged-split|staged-matched|staged-drift) echo daemonset.apps/cilium;;
+        present|pilot-matched|pilot-drift|pilot-split|staged-both|staged-split|staged-matched|staged-drift|steady-both|steady-split|steady-matched|steady-drift) echo daemonset.apps/cilium;;
         dns) echo 'lookup sensitive-fixture: no such host' >&2; return 49;;
       esac
       return 0;;
@@ -564,6 +770,10 @@ kubectl() {
                 ("staged-absent", "cilium-daemonset-check", 1, ""),
                 ("staged-matched", "staged-route-check", 0, "verified-staged-coexistence-routes\n"),
                 ("staged-drift", "staged-route-check", 1, "staged-verification-failed\n"),
+                ("steady-matched", "steady-route-check", 0, "verified-staged-steady-cni\n"),
+                ("steady-drift", "steady-route-check", 1, "steady-verification-failed\n"),
+                ("steady-split", "cilium-daemonset-check", 1, ""),
+                ("steady-both", "cilium-daemonset-check", 1, ""),
                 ("pilot-split", "cilium-daemonset-check", 1, ""),
                 ("pilot-absent", "cilium-daemonset-check", 1, ""),
                 ("pilot-matched", "pilot-route-check", 0, "verified-scoped-acer-pilot\n"),
