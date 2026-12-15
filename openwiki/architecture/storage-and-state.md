@@ -79,6 +79,11 @@ requires an exact hard NFSv4.1 `/data` mount, a private UID/GID 65534 subtree,
 native RDB and complete RESP-based AOF validation, and a persistent marker that
 blocks unclean restart. It is not wired into active Kustomize. The preseed RDB
 is not rollback after AOF writes; see the guard section in the Immich runbook.
+A separate suspended backup component stages daily point-in-time RDB copies to
+a retained NFSv4.1 claim and smoke-loads each candidate through a TCP-disabled
+isolated Valkey process. It is not active Kustomize, has no pruning or offsite
+publisher, and does not replace the independently verified S3 capture and
+full key/value/TTL comparison required for migration.
 
 [Maintainerr's SQLite backup](../../docs/maintainerr.md) uses the online backup
 API and verifies snapshot integrity on QNAP. Its shared bootstrap uses Node's
