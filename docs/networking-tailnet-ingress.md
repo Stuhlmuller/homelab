@@ -131,7 +131,7 @@ require the normal backend response.
 | Application UIs | Approved `*.stinkyboi.com` application names | Private Traefik and application authentication |
 | OpenClaw Enterprise native Agent | `agent-<32-hex>.agents.oce.stinkyboi.com` | Private Traefik to the Enterprise API, with Agent permissions checked by the application |
 | Legacy OpenClaw | `openclaw.stinkyboi.com` | Retained private route to the suspended legacy Service |
-| CI Kubernetes | `homelab-tailscale-operator.tail67beb.ts.net` | Authenticated operator API proxy with scoped CI tags and Kubernetes RBAC |
+| CI Kubernetes | `homelab-ci-api.tail67beb.ts.net` | Dedicated authenticated ProxyGroup with scoped CI tags and Kubernetes RBAC |
 | n8n webhooks | `n8n-webhook.tail67beb.ts.net` | Path-limited Funnel callbacks |
 | Policy Bot webhook | `policy-bot-hook.tail67beb.ts.net` | Funnel GitHub App callback |
 | Bulldozer webhook | `bulldozer-hook.tail67beb.ts.net` | Funnel GitHub App callback |
@@ -159,8 +159,9 @@ traffic.
 ### Codex service destinations
 
 The [operator policy](../scripts/config/tailscale-policy.json) grants apply
-TCP 50000 to four named Talos hosts. The operator proxy remains reachable over
-TCP 443 for plan and apply. Apply keeps ingress HTTPS and TCP/UDP DNS.
+TCP 50000 to four named Talos hosts. Plan and apply reach
+`svc:homelab-ci-api` over TCP 443. The original operator proxy remains
+authorized during rollback verification. Jobs never select it automatically. Apply keeps ingress HTTPS and TCP/UDP DNS.
 Cordium keeps ingress HTTPS. Preserve approved member destinations and existing subnet,
 exit-node and service approvals.
 
@@ -321,7 +322,7 @@ Authorization headers pass unchanged; Harbor enforces registry credentials and
 keeps self-registration disabled. Internal Pod DNS reaches `traefik-private`;
 Talos pulls use the restricted registry listener. Private image and chart
 publishers verify the apply identity, reach Kubernetes through the Tailscale
-operator proxy, and open a reviewed TLS loopback port-forward to
+dedicated API proxy, and open a reviewed TLS loopback port-forward to
 `traefik-private`. Public mirror jobs use direct Harbor HTTPS over the tailnet.
 See the [publishing runbook](harbor-image-mirroring.md).
 

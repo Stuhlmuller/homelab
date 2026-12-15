@@ -32,7 +32,7 @@ with (root / 'calls').open('a') as log:
             self.assertEqual(result.returncode, 0, result.stderr)
             calls = [json.loads(line) for line in (root / "calls").read_text().splitlines()]
             self.assertEqual(calls[0], ["config", "set-cluster", "homelab-ci",
-                                       "--server=https://homelab-tailscale-operator.tail67beb.ts.net"])
+                                       "--server=https://homelab-ci-api.tail67beb.ts.net"])
             self.assertIn(["config", "set-credentials", "homelab-ci", "--username=tailscale"], calls)
             self.assertFalse(any("--token" in arg or "insecure" in arg for call in calls for arg in call))
             self.assertEqual((root / ".kube/config").stat().st_mode & 0o777, 0o600)

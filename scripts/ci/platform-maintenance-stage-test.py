@@ -601,11 +601,11 @@ sudo() {
   esac
 }
 resolvectl() {
-  [[ "$*" == "query --interface=tailscale0 --cache=no --type=A homelab-tailscale-operator.tail67beb.ts.net" ]]
+  [[ "$*" == "query --interface=tailscale0 --cache=no --type=A homelab-ci-api.tail67beb.ts.net" ]]
   [[ -f "$work/default" && -f "$work/domain" && -f "$work/dns" ]]
 }
 getent() {
-  [[ "$*" == "ahostsv4 homelab-tailscale-operator.tail67beb.ts.net" ]]
+  [[ "$*" == "ahostsv4 homelab-ci-api.tail67beb.ts.net" ]]
   [[ -f "$work/dns" ]]
 }
 talosctl() { printf '{"roles":["%s"]}' "$reader_role"; }

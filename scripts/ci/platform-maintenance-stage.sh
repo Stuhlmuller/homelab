@@ -197,8 +197,8 @@ scope_cilium_api_dns() {
     sudo resolvectl dns tailscale0 100.100.100.100
     # Require a fresh lookup through the link, then verify the host resolver used by kubectl.
     resolvectl query --interface=tailscale0 --cache=no --type=A \
-      homelab-tailscale-operator.tail67beb.ts.net >/dev/null
-    getent ahostsv4 homelab-tailscale-operator.tail67beb.ts.net >/dev/null
+      homelab-ci-api.tail67beb.ts.net >/dev/null
+    getent ahostsv4 homelab-ci-api.tail67beb.ts.net >/dev/null
 }
 
 read_cilium_api() {

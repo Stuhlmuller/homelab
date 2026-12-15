@@ -1314,7 +1314,7 @@ approved_cilium_route_preflight if {
 	input.name == "Cilium migration trial"
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "702766541407cfacc32e67071bafa3c97d56cd40aa8c9a03e9f99c693b517a6b"
+	crypto.sha256(json.marshal(canonical)) == "7b2975fc51d13e341f5551bfb639b3fe1d00cfcc30ab44e92d2448dd5cf51f0b"
 }
 
 deny contains "Cilium route preflight requires the exact reviewed read-only production merge contract" if {

@@ -13,7 +13,7 @@ if [[ "${1:-}" == --tailscale ]]; then
   umask 077
   install -m 0700 -d "$HOME/.kube"
   kubectl config set-cluster homelab-ci \
-    --server=https://homelab-tailscale-operator.tail67beb.ts.net >/dev/null
+    --server=https://homelab-ci-api.tail67beb.ts.net >/dev/null
   # A nonsecret username keeps kubectl from prompting on an unattended runner.
   kubectl config set-credentials homelab-ci --username=tailscale >/dev/null
   kubectl config set-context homelab-ci --cluster=homelab-ci --user=homelab-ci >/dev/null
