@@ -888,7 +888,11 @@ in `argocd` for each project and uses its namespaced Role to read those
 credentials. Homepage separately uses only the GHCR project's password through
 its `monitoring/homepage-harbor-pull` ExternalSecret; Kubernetes uses that
 namespace-local Secret for the Pod image pull. The curl canary has a separate
-`automation/harbor-proxy-dockerhub-pull` kubelet reader. The
+`automation/harbor-proxy-dockerhub-pull` kubelet reader. The hourly Renovate
+container also mounts this project reader for [private tag and digest
+lookups](../../docs/renovate.md#verify-harbor-lookups). Keep its
+[rotation and removal](../../docs/secrets-aws-ssm.md#renovate-harbor-reader)
+coordinated with the canary. The
 [SSM allowlist](../../policy/kubernetes.rego) binds this access to the exact
 ExternalSecret, target name, Docker config type and Docker Hub proxy key. See
 [Harbor generated credentials](../../docs/secrets-aws-ssm.md).

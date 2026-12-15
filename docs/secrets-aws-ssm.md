@@ -778,6 +778,26 @@ reviewed reintroduction of the same limited role, a later ExternalSecret
 refresh, and a Job using the same App identity before retiring the grant again.
 See the [Renovate runbook](renovate.md).
 
+### Renovate Harbor reader
+
+The [hourly runner](../clusters/homelab/apps/renovate/cronjob.yaml) also
+consumes the existing [canary reader](../clusters/homelab/apps/argocd-image-updater/proxy-readers-externalsecrets.yaml)
+in `automation`. Only the main container mounts the
+`harbor-proxy-dockerhub-pull` Secret's `.dockerconfigjson` key at
+`/var/run/secrets/renovate-harbor/config.json` read-only. Its registry
+robot can pull from the entire Docker Hub proxy project. The cache
+initializer and acceptance observer do not receive this mount. The
+[runner configuration](../clusters/homelab/apps/renovate/config.js)
+checks the project path and robot identity before requesting a GitHub
+App token. No additional SSM read or Kubernetes Secret API grant is needed.
+
+The shared ExternalSecret refreshes on change. During rotation advance its
+revision alongside the other Docker Hub readers and verify the next hourly
+[registry lookups](renovate.md#verify-harbor-lookups) and the canary pull.
+Retain this projection while either consumer needs it.
+
+### Renovate acceptance observer
+
 The temporary acceptance observer uses a separate, read-only GitHub App. Its
 two Standard SecureString placeholders must first be created by a reviewed
 apply of `IaC/homelab/us-west-2/shared/aws-ssm-parameters`. From the exact
