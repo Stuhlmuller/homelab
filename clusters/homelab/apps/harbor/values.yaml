@@ -53,9 +53,9 @@ metrics:
       release: prometheus
 nginx:
   image:
-    repository: docker.io/goharbor/nginx-photon
+    repository: harbor.stinkyboi.com/proxy-dockerhub/goharbor/nginx-photon
     tag: v2.15.2@sha256:0ccc1eca228ecea120d7ad9e4386b8e86ced200212f00060a9abc753dbe7f17f
-  serviceAccountName: harbor
+  serviceAccountName: harbor-nginx
   replicas: 1
   resources:
     requests: {cpu: 25m, memory: 32Mi}

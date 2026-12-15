@@ -687,6 +687,32 @@ gh secret list --repo Stuhlmuller/homelab --env homelab-production --json name |
 ---
 *Last updated: 2026‑12‑06*
 
+## Harbor nginx recovery
+
+The registry needs nginx to serve its own image. Before an nginx change,
+verify the single replica can surge by one with zero unavailable. Check the
+proxy reader is Ready. On each eligible node, run a disposable Pod with the
+exact [chart image](../clusters/homelab/apps/harbor/values.yaml), no volumes,
+no API token and only `/bin/sh -ec 'exit 0'`. Use the Docker Hub proxy reader
+for an `Always` pull, then repeat with `Never`. Require exit zero and the
+expected image digest for both. Remove each test Pod before proceeding.
+
+If Harbor is down, hold automated sync. Check `talosctl -n NODE image list`
+for the exact Harbor reference and digest. Temporarily place the singleton
+on a verified node with `IfNotPresent`. Caches can be garbage-collected.
+If every copy is missing, use the manual bootstrap or disaster recovery
+path only. On one recovery node with an independent trusted upstream route,
+run `talosctl -n NODE image pull docker.io/goharbor/nginx-photon@sha256:DIGEST`
+using the reviewed digest. Verify it locally and temporarily use that cached
+reference for nginx on that node. Stop on a mismatch. Keep the override
+private and out of CI. Never enable upstream fallback.
+
+Check the nginx endpoint, Harbor health and an authenticated full pull.
+Warm the declared Harbor image again, remove temporary placement and image
+overrides, restore sync to reviewed main and verify the new endpoint, image
+ID, health and a second authenticated pull. If recovery stalls, retain the
+last working replica and check registry and Core health before retrying.
+
 ## Harbor Valkey recovery
 
 Before replacing the Harbor Redis Pod, use the reviewed Valkey image from
