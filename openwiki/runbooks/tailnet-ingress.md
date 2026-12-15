@@ -143,12 +143,39 @@ replica to `zimaboard-1`. The Harbor image pull for ztunnel depended on the
 registry listener that ztunnel helped serve.
 [#1698](https://github.com/Stuhlmuller/homelab/pull/1698) points the Istio
 registration at the same ztunnel digest on Docker Hub to break that dependency.
-The [Traefik values](../../clusters/homelab/apps/traefik/values.yaml) let the
-scheduler place the replica and allow one surge Pod with zero unavailable Pods.
-For a placement rollout, confirm ztunnel readiness and image provenance on
-every eligible node. Verify the replacement Pod, normal tailnet HTTPS, public
-callbacks, and a fresh Harbor pull through the registry listener. Revert the
-placement through GitOps if the replacement fails.
+The [Traefik values](../../clusters/homelab/apps/traefik/values.yaml) prefer
+nodes labeled `homelab.stuhlmuller.dev/batch-memory=6gi-plus`, leaving the
+smallest worker available for Cilium. Two replicas use required hostname
+anti-affinity across revisions, with one surge Pod and zero unavailable
+Pods. Both read the same projected routes and TLS Secret. Neither runs
+ACME or owns a local data store. They share the same Service addresses.
+Existing connections can still close during a rollout.
+
+Require at least three eligible hosts during updates, with enough room on
+distinct hosts for both new replicas during the initial expansion.
+Before a placement rollout, confirm ztunnel readiness and room for each `128Mi`,
+`50m` Pod plus measured peak usage and the destination's Cilium and batch
+reservations. Verify the exact image digest exists in Harbor. A fresh
+target-node pull must succeed through the still-Ready old registry backend.
+Do not stop or evict that backend first. A failed pull must leave it serving.
+Count recovered capacity only after both replicas are Ready off `zimaboard-2`
+and the old Pod has terminated. Preference alone does not guarantee placement.
+
+Keep the private, Funnel and registry Service selectors and IPs unchanged.
+Require `internalTrafficPolicy: Cluster` on all three and
+`externalTrafficPolicy: Cluster` on the private Service; a local-only policy
+could strand the Tailscale proxy when its backend moves. DNS watches the private
+Service, not individual Pod addresses, so the placement change requires no DNS
+or Tailscale device change. During and after overlap, verify Ready
+EndpointSlices, canonical TLS, private application sign-in, DNS, callbacks
+and a full authenticated Harbor pull through the registry listener.
+The readiness probe requires four consecutive successes. Kubelet can
+accelerate checks during startup, so this does not provide a fixed delay.
+A passing `/ping` verifies only the process. Test each new Pod directly
+through a local port-forward using the canonical hostname for TLS and
+verify that each Service has both Ready endpoints on distinct nodes.
+Keep credentials and pull receipts private. Revert placement through
+GitOps on a health regression and keep one backend serving during recovery.
 
 The private listener matches exact
 `agent-<32 hex>.agents.oce.stinkyboi.com` hostnames for the Enterprise API.

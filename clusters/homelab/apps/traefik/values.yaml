@@ -2,6 +2,7 @@ serviceAccount:
   traefik: {}
 controllers:
   traefik:
+    replicas: 2
     strategy: RollingUpdate
     rollingUpdate:
       surge: 1
@@ -9,6 +10,23 @@ controllers:
     serviceAccount:
       identifier: traefik
     pod:
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app.kubernetes.io/controller: traefik
+                  app.kubernetes.io/instance: traefik
+                  app.kubernetes.io/name: traefik
+              topologyKey: kubernetes.io/hostname
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: homelab.stuhlmuller.dev/batch-memory
+                    operator: In
+                    values: [6gi-plus]
       automountServiceAccountToken: false
       securityContext:
         runAsUser: 65532
@@ -20,7 +38,7 @@ controllers:
       app:
         image:
           # Traefik serves the node route to Harbor; pre-pull its Harbor image before self-cutover.
-          repository: docker.io/library/traefik
+          repository: harbor.stinkyboi.com/mirror/docker.io/library/traefik
           tag: v3.7.14@sha256:575fa15b135078fe5e50aa847987d96dbddd7b093c172429618404df73f3fa7c
         args:
           - --global.checknewversion=false
@@ -60,6 +78,7 @@ controllers:
             custom: true
             spec:
               httpGet: {path: /ping, port: 9000}
+              successThreshold: 4
               periodSeconds: 10
               timeoutSeconds: 3
           liveness:
