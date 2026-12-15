@@ -16,7 +16,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "nix-builder-containerd-2.1.4.json"
 WORKER_NODES = ("10.1.0.200", "10.1.0.201")
-NODES = ("10.1.0.199", *WORKER_NODES)
+NODES = ("10.1.0.199", *WORKER_NODES, "10.1.0.202")
 MEDIA_NAME = "media-postgres-unix-only.json"
 MEDIA_PROFILE_SHA256 = "de89c55c215c18aee77f294f8f7f47fcbb53595ac7af7d6a1c33d6c46baa6b67"
 PROFILES = {"nix-builder": (NAME, WORKER_NODES),
@@ -103,6 +103,12 @@ def ready(node, *, profile="nix-builder"):
             info.get("kernelVersion") != "6.12.52-talos" or
             info.get("architecture") != "amd64" or info.get("operatingSystem") != "linux"):
         raise RuntimeError("Media profile requires reviewed Linux kernel and architecture")
+    if profile == "media-postgres":
+        labels = data["metadata"]["labels"]
+        control_plane = ("node-role.kubernetes.io/control-plane" in labels or
+                         "node-role.kubernetes.io/master" in labels)
+        if control_plane != (node == "10.1.0.199"):
+            raise RuntimeError("Media profile target does not match its reviewed node role")
     conditions = {item["type"]: item["status"] for item in data["status"]["conditions"]}
     if any(conditions.get(kind) != "False" for kind in
            ("MemoryPressure", "DiskPressure", "PIDPressure", "NetworkUnavailable")):
