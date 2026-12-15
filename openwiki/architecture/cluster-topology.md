@@ -685,8 +685,9 @@ Ready admission backend and room for surge. The single main reconciler uses
 `Recreate` plus native election, briefly pausing refreshes without overlapping
 writers; existing Secrets remain intact. Follow the [component rollout and recovery checks](secrets-and-identity.md#boundary).
 
-Some [cert-manager components](../../clusters/homelab/apps/cert-manager/values-v1.20.3.yaml)
-still use upstream digest pins. The [NFS provisioner](../../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)
+The cert-manager controller, CA injector, and webhook use Harbor mirror
+references at their existing digests. The ACME solver and startup API check
+retain upstream digest pins. The [NFS provisioner](../../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)
 pulls through Harbor. Existing bound NFS claims can mount while the provisioner
 is offline. Provisioning new claims on a cold installation requires the
 [manual provisioner recovery path](../../docs/repo-rules.md#qnap-provisioner-bootstrap-and-disaster-recovery).

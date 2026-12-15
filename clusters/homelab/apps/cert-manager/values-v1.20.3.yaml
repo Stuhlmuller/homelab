@@ -1,7 +1,7 @@
 installCRDs: true
 replicaCount: 1
 image:
-  repository: quay.io/jetstack/cert-manager-controller
+  repository: harbor.stinkyboi.com/mirror/quay.io/jetstack/cert-manager-controller
   digest: sha256:6c13d61e0348a5bc3477f8ea9a928624300b30d19b1c72a7d2b90372fc713db4
 webhook:
   replicaCount: 2
