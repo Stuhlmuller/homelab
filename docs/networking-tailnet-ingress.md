@@ -27,7 +27,9 @@ its Cilium endpoint and application traffic before continuing. Restore the
 previous parent selection on regression. Leave DNS, signer and CI proxies
 on their dedicated classes.
 
-The Bulldozer callback uses this class. Compare the Funnel device and
+The Bulldozer and Policy Bot callbacks use this class. Keep an inactive
+backend at zero replicas. Its callback has no serving endpoints, so a
+gateway error is expected until activation. Compare the Funnel device and
 route before and after reconciliation. Use read-only HTTP requests to
 check that only the callback path reaches the application. Avoid webhook
 redelivery because it can trigger a merge.
