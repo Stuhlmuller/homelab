@@ -865,6 +865,7 @@ yq -e '
   ([.spec.conditions[].namespaces[] | select(. == "public-tunnel")] | length) == 1 and
   ([.spec.conditions[].namespaces[] | select(. == "cordium-runners")] | length) == 1
 ' clusters/homelab/apps/external-secrets/cluster-secret-store.yaml >/dev/null
+python3 -I scripts/ci/external-secrets-recovery-test.py
 echo "::endgroup::"
 
 echo "::group::Prowlarr config normalization"
