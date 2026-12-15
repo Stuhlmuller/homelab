@@ -427,6 +427,16 @@ dedicated API proxy, and open a reviewed TLS loopback port-forward to
 `traefik-private`. Public mirror jobs use direct Harbor HTTPS over the tailnet.
 See the [publishing runbook](harbor-image-mirroring.md).
 
+## AdGuard proxy maintenance
+
+The [primary Service](../clusters/homelab/apps/adguard/service.yaml)
+uses the same `adguard-dns` class as its secondary. Preserve both devices
+and keep the secondary online during maintenance. Recheck published
+addresses, filtering and public answers after any operator rollout. If the
+primary fails, keep the verified secondary online and revert the class
+label through GitOps. A DNS proxy move requires no change to the backend
+Deployment, administrator route or persistent data.
+
 ## Acceptance And Rollback
 
 Verify the affected private hosts, Fleet check-in, per-node Harbor pulls,
