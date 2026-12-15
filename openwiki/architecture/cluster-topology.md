@@ -649,11 +649,12 @@ eligible host before rollout, allow one surge Pod and require 30 seconds
 of readiness. Confirm both DNS replicas serve on larger nodes before
 counting recovered capacity. See the [DNS rollout gates](../operations/coredns-gitops-ownership.md#placement-and-node-maintenance).
 
-The [External Secrets certificate controller](../../clusters/homelab/apps/external-secrets/values.yaml)
-uses Harbor at its existing digest and prefers larger nodes. Verify the image
-before moving the controller. Follow the [certificate-controller rollout checks](secrets-and-identity.md#boundary).
+The [External Secrets certificate controller and validating webhook](../../clusters/homelab/apps/external-secrets/values.yaml)
+use Harbor at their existing digest and prefer larger nodes. Verify the image
+before moving either component, with one surge slot and a Ready admission
+backend preserved. Follow the [component rollout and recovery checks](secrets-and-identity.md#boundary).
 
-The main External Secrets controller and webhook,
+The main External Secrets controller,
 [remaining cert-manager components](../../clusters/homelab/apps/cert-manager/values-v1.20.3.yaml)
 and the [NFS provisioner](../../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)
 use upstream digest pins. Harbor needs them to read secrets, issue certificates

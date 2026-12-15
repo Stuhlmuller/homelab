@@ -923,6 +923,20 @@ If Harbor is unavailable before planned Registry or Jobservice maintenance,
 postpone the maintenance. Never use the direct Docker Hub maintenance pre-pull
 to work around the registry or strict mirror gates.
 
+External Secrets' certificate controller and validating webhook both use the
+same pinned image through Harbor. Follow the [manual ESO bootstrap and disaster
+recovery procedure](repo-rules.md#external-secrets-bootstrap-and-disaster-recovery)
+to render both repositories upstream at that same digest when Harbor cannot
+start. Keep the main controller, TLS validation, CRDs and Secrets intact.
+For offline recovery, the trusted chart archive and compatible independent
+Talos cache must cover the exact GHCR recovery reference, its platform, config
+and every layer; a cached Harbor reference alone does not prove that path.
+First installation uses the full verified upstream render. Existing-cluster
+recovery changes only failed components, one at a time, under the Argo hold.
+Restore the selected components to their normal Harbor references after full
+pull and admission checks, then verify exact GitOps reconciliation before
+releasing the hold. Never disable admission to break the bootstrap cycle.
+
 ### Independent Talos boot qualification
 
 The December 14, 2026 readback at 19:20 UTC covered all four Talos `v1.11.3`

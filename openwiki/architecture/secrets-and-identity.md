@@ -153,27 +153,31 @@ Secrets. External Secrets itself uses a Kubernetes Secret created through the
 after placeholder SSM parameters exist and real credential values are injected
 outside git.
 
-The [External Secrets certificate controller](../../clusters/homelab/apps/external-secrets/values.yaml)
-uses its existing digest through Harbor and prefers the existing
+The [External Secrets certificate controller and validating webhook](../../clusters/homelab/apps/external-secrets/values.yaml)
+use their existing digest through Harbor and prefer the existing
 `homelab.stuhlmuller.dev/batch-memory=6gi-plus` nodes during Cilium staging.
-Other nodes remain eligible. Only that controller moves; the main controller,
-webhook, credential contract and resource requests are unchanged. Its zero
-memory request means only measured physical usage can be recovered on
+Other nodes remain eligible. The main controller, credential contract and
+resource requests are unchanged. Both moved components still request zero
+memory, so only measured physical usage can be recovered on
 `zimaboard-2`, not scheduler reservations. Verify the replacement's actual node
 before counting any gain.
 
 Cold bootstrap and registry outages use the [manual ESO recovery path](../../docs/repo-rules.md#external-secrets-bootstrap-and-disaster-recovery):
-render the same verified chart and digest with only the certificate controller
-repository overridden upstream, using independent trusted transport or verified
-offline cache. Hold Argo during recovery, change only the failed controller on
-an existing cluster, then restore Harbor and verify webhooks and reconciliation
-before releasing the hold. Normal operation retains the Harbor image.
+render the same verified chart and digest with both component repositories
+overridden upstream, using independent trusted transport or verified offline
+cache for the exact recovery reference. Hold Argo during recovery and change
+only failed components on an existing cluster, keeping healthy ones intact.
+Restore the selected components to Harbor and verify admission and
+reconciliation before releasing the hold.
 
 Before rollout, verify the exact Harbor image is available and the destination
-has measured headroom for overlap. Keep the single-replica RollingUpdate
-defaults: one surge Pod and zero unavailable after percentage rounding. The
-existing `/readyz` probe gates replacement. After sync, require the certificate
-controller Ready, healthy webhook admission, current webhook CA bundles and
+has measured headroom for overlap. The webhook explicitly keeps one surge Pod
+and zero unavailable Pods with one replica; the certificate controller retains
+the equivalent RollingUpdate defaults. Their existing `/readyz` probes gate
+replacement. The webhook checks its TLS certificate, but readiness alone does
+not prove admission continuity. Sample server-side SecretStore and
+ExternalSecret validation through old-Pod termination; require a Ready webhook
+endpoint throughout, current CA bundles, the certificate controller Ready and
 continued ExternalSecret reconciliation. Stop on degradation; revert the
 placement and image source through a protected PR, retaining the same digest
 and all existing Secrets and CRDs.
