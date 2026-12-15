@@ -3,7 +3,7 @@ type: app
 title: "NOFX"
 description: "NOFX access, Harbor images, cash-spot competition, SQLite persistence, UI request failures, and partial free-model acceptance."
 tags: ["homelab", "navigation"]
-workload_status: active
+workload_status: suspended
 updated: 2026-10-17
 verified:
   - by: openwiki/0.7.0
@@ -21,6 +21,24 @@ generated: { by: "codex", at: "2026-10-19T07:08:11.339Z" }
 ---
 
 # NOFX
+
+## Temporary maintenance hold for #2467
+
+The source declares `nofx-backend` and `nofx-frontend` at zero replicas and
+adds `ResourceQuota/nofx-maintenance` with `pods: "0"` to block replacement
+Pods. This reversible hold retains the `nofx-data` PVC, configuration, route,
+Services, identities and authorization policies. The Kuma catalog pauses only
+NOFX's workload and HTTP monitors while retaining their history. These source
+changes prepare a stopped-source backup and capacity release. They do not
+record that the live suspension, capture or restore has occurred.
+
+Before applying the hold, verify zero traders, zero running or paused
+simulations, and no locks, and start a temporary read-only idle capture Pod.
+Read the PVC only after both Deployments have stopped and a separate Pod-create
+probe proves the quota blocks replacements.
+Retain the source PVC and all S3 versions through an isolated restore and
+integrity check. The [NOFX maintenance procedure](../../docs/nofx-private-images.md#temporary-maintenance-suspension-for-2467)
+records stop, capture, acceptance and resume gates.
 
 NOFX is deployed as a homelab trading app at `https://nofx.stinkyboi.com`.
 Tailnet DNS answers this name privately, and Traefik routes its HTTPS

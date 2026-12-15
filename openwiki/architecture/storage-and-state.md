@@ -1038,6 +1038,11 @@ Verify the journal mode on scratch. Keep trading and callbacks
 disabled during an isolated restore, then verify application ledger/order
 invariants on scratch. This set supplements existing local and native backups
 and has no schedule or active wiring.
+The reversible #2467 maintenance source sets both NOFX Deployments to zero and
+adds a namespaced `pods: "0"` ResourceQuota while retaining the PVC and all
+application access policies. A read-only idle capture Pod must predate the
+quota, and copying starts only after stopped writers and quota enforcement are
+verified. See the [NOFX maintenance procedure](../../docs/nofx-private-images.md#temporary-maintenance-suspension-for-2467).
 The first rollout is registered as stateful but should
 stay in the stateful workload gate until PVC smoke testing and backup/restore
 expectations are recorded in `docs/storage-nfs.md`.

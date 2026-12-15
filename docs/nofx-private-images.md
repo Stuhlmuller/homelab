@@ -231,6 +231,50 @@ For a fresh
 must pass before scoring; publication and Pod readiness do not establish a valid
 competition result. Live activation remains a user action.
 
+## Temporary maintenance suspension for #2467
+
+The temporary [NOFX maintenance revision](../clusters/homelab/apps/nofx/deployment.yaml)
+sets both Deployments to zero and adds a namespaced `ResourceQuota` with
+`pods: "0"`. It retains the `nofx-data` claim, application configuration,
+Services, private route, identities and policies. The quota blocks replacement
+Pods. The Kuma catalog pauses only the three NOFX monitors and retains their
+history.
+
+Do not merge until a fresh authenticated read shows every trader stopped, no
+running or paused simulations/backtests, and no heartbeat/backtest lock. Keep
+trading, exchange callbacks and external actions disabled. Stop cleanly if any
+state is ambiguous. Confirm the existing `nofx-data` PVC and configuration are
+present and record the PVC UID for the capture receipt.
+
+Before merging, start a temporary idle capture Pod with a read-only mount of
+the whole PVC. Disable token automount and drop all capabilities. It must not open SQLite, run NOFX,
+or write to the claim. Once the revision syncs, wait until both Deployments
+report zero desired and available replicas and their writer Pods have exited.
+Then verify the quota is present with exactly `hard.pods: "0"` and that a
+separate Pod-create admission probe is rejected by this quota. The pre-existing
+idle reader is the only Pod allowed to remain; quota usage may therefore show
+that one Pod. Do not read or copy the PVC before both Deployments are stopped
+and the quota rejection is proven.
+
+Capture the complete claim, including SQLite sidecars, with the existing
+operator S3 backup path. Keep the source, S3 versions and local backup. Restore
+into a separate namespace with its own quota, never mounting the production
+claim there. Run the offline backup verifier and the isolated application,
+SQLite integrity, ledger/order ownership and rollback checks before accepting
+the capture. Keep trading, callbacks and exchange egress disabled throughout.
+The existing
+[`application-backup.py` NOFX procedure](application-recovery.md#stopped-configuration-captures)
+publishes and retrieves a checksummed, create-only, versioned S3 set. Verify
+the writer fence and isolated restore separately.
+
+Resume after backup/restore acceptance passes and capacity is available for
+NOFX; Cilium status alone does not require keeping NOFX paused. In one reviewed
+source revision, remove `maintenance-quota.yaml`, restore both Deployment
+replicas to one, and restore the NOFX monitor catalog lifecycle and enabled
+monitors. Reconcile through Argo CD, verify both workloads and private HTTPS,
+and verify all traders remain stopped. Never delete or replace the original
+PVC.
+
 ## Verify a stopped-source backup and isolated restore
 
 [`scripts/nofx-backup-verify.py`](../scripts/nofx-backup-verify.py) is an offline,
