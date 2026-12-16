@@ -210,6 +210,37 @@ template changes. Keep the NodeConfig until chart-owned settings are proven on
 all four nodes; remove it and its labels in a separate reviewed step. Flannel
 retirement, policy activation and kube-proxy replacement remain separate.
 
+#### Final comparison and rollback
+
+Check the old Pod IPs and current endpoint owners before the manual sync.
+Keep the protected job on the reviewed main revision until its receipt and
+temporary reader cleanup have been verified. Repeat the comparison if main
+changes before activation. Capture both resource lists in a private operator
+directory outside Git with the direct LAN context selected.
+
+```sh
+set -eu
+umask 077
+evidence="$(mktemp -d)"
+kubectl get pods -A -o json >"$evidence/pods.json"
+kubectl get ciliumendpoints -A -o json >"$evidence/endpoints.json"
+python3 -I scripts/cilium-cutover-check.py --cidr 10.245.0.0/16 \
+  --pods "$evidence/pods.json" --endpoints "$evidence/endpoints.json"
+```
+
+If a held workload has no running Pods, record its retained state and
+recovery point separately. Do not start a paused workload to satisfy this
+check. A green endpoint comparison covers neither host-network Pods nor
+secondary attachments. Verify direct authenticated Kubernetes and Talos
+access and check a real secondary interface before changing the next node.
+
+If a replacement agent cannot restore connectivity, stop the rollout.
+Keep the remaining nodes unchanged. Revert the steady source selection
+through review, reconcile the prior coexistence values and verify the
+retained NodeConfig before restarting the affected agent. Recheck its
+routes, new Pod sandbox, DNS and cross-node traffic before resuming.
+Retain Flannel, Multus and kube-proxy throughout this recovery.
+
 ### First sync on acer
 
 The [AgentBox pilot](https://github.com/Stuhlmuller/homelab/issues/2451)
