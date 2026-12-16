@@ -37,6 +37,8 @@ jobs:
         uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
         with:
           persist-credentials: false
+      - name: Configure Docker for public images
+        uses: ./.github/actions/public-docker
 
       - name: Run VPN Health Tests
         run: python3 -B -m unittest discover -s projects/deluge-vpn -p 'test_*.py'

@@ -155,6 +155,8 @@ checksum/signature verification. Existing retry and job limits still apply.
 GitHub Actions runs the [offline checks](../scripts/ci/offline-validation.sh)
 directly on the runner. Provider initialization, live plans, and cluster
 checks run separately with their existing access controls.
+Public-image validation jobs use an isolated Docker client configuration for
+anonymous pulls of pinned images.
 
 - Pull-request validation runs without commit-status write permission. The
   [native Chainguard receipt verifier](../.github/workflows/harbor-native-chainguard-receipt-provenance.yml)

@@ -1237,7 +1237,7 @@ approved_cilium_route_preflight if {
 	input.name == "Cilium migration trial"
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "f2050e6c0b0cd0a098554f273df8e7aab3eeeea79924f63820aea3e3e66e4057"
+	crypto.sha256(json.marshal(canonical)) == "7cf6ad1c0231d56d63c6822581a06813cec8a668b9c470ae627a3cb8567a804e"
 }
 
 deny contains "Cilium route preflight requires the exact reviewed read-only production merge contract" if {
@@ -1261,8 +1261,8 @@ approved_tailnet_kubernetes_workflow if {
 
 approved_tailnet_harbor_publishers if {
 	expected := {
-		"AgentBox Runtime Image": "312a35f98d1a9fc4ec501cff30ec8d4a4b101d79bb3deb9d0c7fe0c42acbfbe2",
-		"Deluge VPN Image": "813ad1efe27e38444790d0e8e06348682b0ff5ca1416f9a21258d6b095babf00",
+		"AgentBox Runtime Image": "cbd5a77a056d87fbb0ae499b20c1ba95eb0648f7faf1bfea531af92d530e9a03",
+		"Deluge VPN Image": "d47d3984607c5dfa0a7da8b009e0e3fb9f685601cd376576960285cf21dc29bc",
 		"Harbor Core Images": "77842b0dc22d7243da292556ac4c2393cf389ef5fe89f396c96ca6cea889f8d3",
 		"NOFX Images": "5ff1935bd36f87fec21a5def326ad8420bfe273112340ea0d450ef0fb9b4a15b",
 		"OpenClaw Enterprise Images": "0d20f1f102b5bb13a1a91f8882e71b9fee1e5c9738ab2a0f27522dc025b8a3ac",

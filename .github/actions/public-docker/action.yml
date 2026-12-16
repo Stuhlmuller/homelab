@@ -1,0 +1,13 @@
+name: Configure Docker for public images
+description: Use an isolated anonymous Docker client config for jobs that pull public images
+runs:
+  using: composite
+  steps:
+    - name: Create Docker client config
+      shell: bash
+      run: |
+        set -euo pipefail
+        config="$(mktemp -d "$RUNNER_TEMP/public-docker.XXXXXX")"
+        # An explicit empty registry entry prevents credential-helper auto-detection.
+        printf '%s\n' '{"auths":{"https://index.docker.io/v1/":{}}}' >"$config/config.json"
+        printf 'DOCKER_CONFIG=%s\n' "$config" >>"$GITHUB_ENV"

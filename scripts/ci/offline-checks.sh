@@ -1291,13 +1291,13 @@ while read -r workflow expected_hash; do
     exit 1
   }
 done <<'EOF'
-.github/workflows/agentbox-images.yml fb9c67db15ba5b4fe191e97e0826d0ef8c3ca1424b6f56fcb90f298744d966f7
+.github/workflows/agentbox-images.yml 449f8cada2e722e49edc245afb1f38ed5f4243ef9b2b0bee10ec067ef63fec73
 .github/workflows/affine-paired-checkpoint.yml 5488694cc9e07a5deefbd9715b1d1345bf1aa0917bd6ba6bac4854e211874e87
-.github/workflows/cilium-migration-check.yml 65957cd012d2c568609a9c19d269a50aa0c984713d5868042a2281f3641eebb6
+.github/workflows/cilium-migration-check.yml 97ba91d627e5aaed4eddb298aab5d0e108290ad12fc14a6e2a8c1bed92af932e
 .github/workflows/codex-review-gate.yml 8169b12c7d6ea1a3ecfcefff9c32cbbb50d1f123cde2af6afc949f685defece1
 .github/workflows/bulldozer-credential.yml 6dadb2ee378c574a2da4472c1d0d3c07dbcf16790eee872a865fb16afab26c1c
 .github/workflows/deluge-vpn-credentials.yml 82b53560b950e645a707604d690670a1215f14a87be545d0b95a66aaf824a955
-.github/workflows/deluge-vpn-image.yml 336328e0925d8e19a10b342bb09cfaa02397bdc9e01e8616e7a252069b8f46e9
+.github/workflows/deluge-vpn-image.yml c596ffdb8bed95d31a097752cbaca247408d38920451998e4a1e7f1d70c4a967
 .github/workflows/deployment-checks.yml 28aa817df1cd8e86beeb51836b3012c7910e54d51502215ec8c7341724492337
 .github/workflows/entra-oidc-verify.yml ff7b5f747f6d3d01d40286df3f4bedc956145bfc06f2952016fab10b5538e0ab
 .github/workflows/codeql.yml 5f8f1d38c38311c32c39b6cc54ee90b792680d9db0c846d46470177e487dd254
@@ -1320,8 +1320,8 @@ done <<'EOF'
 .github/workflows/terragrunt-apply.yml 631df88bf32dff69eb4171f529ab35892d04fdf02cfa4a495705787395168869
 .github/workflows/terragrunt-plan.yml a9cd39958e10bc13d08dc145f2540e42c3d330b3d5bcd2f56d707001ee104b2e
 .github/workflows/openclaw-config.yml 3016fdfe8f25f8eb0163edbc01cc7cfc6e9946e73cc6f93f926cb0055bb3e381
-.github/workflows/openclaw-enterprise-operator-smoke.yml df985e38e4f9db59df7c6f415ed2720eaa9425e13ff85f66b9d030ad7ad164b9
-.github/workflows/validate.yml efcc165baa566c2f5fa8ee9d186da819f73e677bfd7dacc5d38261a622d47069
+.github/workflows/openclaw-enterprise-operator-smoke.yml 7140885c7e3a106d972ee320a77c2469517efb58e882b4232ebac4fbc0c025d0
+.github/workflows/validate.yml 8b007798d6be0ca3dd963804bf501621840c3a0b6e60b01be5897b42e4b1bc1f
 EOF
 echo "::endgroup::"
 
