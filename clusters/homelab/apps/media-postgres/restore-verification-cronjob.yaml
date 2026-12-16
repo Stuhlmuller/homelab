@@ -4,7 +4,7 @@ metadata:
   name: media-postgres-restore-verification
   namespace: media
   annotations:
-    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/sync-wave: "-3"
 spec:
   podSelector:
     matchLabels:
@@ -21,6 +21,7 @@ metadata:
   labels:
     app.kubernetes.io/name: media-postgres-restore-verification
     app.kubernetes.io/part-of: homelab-media
+    homelab.stuhlmuller.dev/batch: exclusive
 spec:
   schedule: "45 4 * * *"
   timeZone: America/Los_Angeles
@@ -38,6 +39,7 @@ spec:
             app.kubernetes.io/name: media-postgres-restore-verification
             app.kubernetes.io/part-of: homelab-media
         spec:
+          serviceAccountName: media-postgres-restore-verification
           automountServiceAccountToken: false
           nodeSelector:
             kubernetes.io/hostname: zimaboard-1
@@ -95,7 +97,7 @@ spec:
                 readOnly: true
             - name: target
               persistentVolumeClaim:
-                claimName: media-postgres-qnap
+                claimName: media-postgres-restore-nfs41
             - name: work
               emptyDir:
                 sizeLimit: 1Gi

@@ -3,9 +3,106 @@ variable "manifest" {
   type        = any
 
   validation {
+    condition = var.image_update == null || (
+      can(regex("^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", var.manifest.metadata.name)) &&
+      try(var.manifest.metadata.namespace, "") == "argocd"
+    )
+    error_message = "Enrollment requires an exact named Application in the argocd namespace."
+  }
+
+  validation {
     condition     = try(var.manifest.apiVersion, null) == "argoproj.io/v1alpha1" && try(var.manifest.kind, null) == "Application"
     error_message = "manifest must be an argoproj.io/v1alpha1 Application."
   }
+}
+
+variable "image_update" {
+  description = "Explicit mutable image selectors and their exclusively owned source files. No resolved workload digests are stored here."
+  type = object({
+    paused = optional(bool, false)
+    images = list(object({
+      alias            = string
+      image_name       = string
+      source_paths     = set(string)
+      use_proxy_reader = optional(bool, false)
+      force_update     = optional(bool, false)
+      helm = optional(object({
+        name = optional(string)
+        tag  = optional(string)
+        spec = optional(string)
+      }))
+      kustomize = optional(object({ name = string }))
+    }))
+  })
+
+  default = null
+
+  validation {
+    condition = var.image_update == null ? true : alltrue([for image in var.image_update.images :
+      !startswith(image.image_name, "harbor.stinkyboi.com/homelab/") || can(regex(
+        "^harbor\\.stinkyboi\\.com/homelab/[a-z0-9]+(([._]|__|-+)[a-z0-9]+)*:stable$",
+        image.image_name
+      ))
+    ])
+    error_message = "Signed homelab images require a single repository name and the verified stable channel."
+  }
+
+  validation {
+    condition = var.image_update == null ? true : (
+      length(var.image_update.images) > 0 &&
+      length(distinct([for image in var.image_update.images : image.alias])) == length(var.image_update.images) &&
+      alltrue([for image in var.image_update.images :
+        can(regex("^[a-zA-Z0-9][a-zA-Z0-9-._]*$", image.alias)) &&
+        can(regex("^[^@[:space:]]+/[^@[:space:]:]+:[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}$", image.image_name))
+      ])
+    )
+    error_message = "Provide at least one unique alias and explicit repository:mutable-tag image (no digest or implicit latest)."
+  }
+
+  validation {
+    condition = var.image_update == null ? true : alltrue([for image in var.image_update.images :
+      length(image.source_paths) > 0 && alltrue([for path in image.source_paths :
+        startswith(path, "clusters/homelab/") &&
+        !can(regex("(^|/)\\.\\.?(/|$)|[\\\\*?\\[\\]{}]|//", path)) &&
+        can(regex("\\.ya?ml$", path))
+      ])
+    ])
+    error_message = "source_paths must be exact clusters/homelab YAML files without traversal, backslashes or glob patterns."
+  }
+
+  validation {
+    condition = var.image_update == null ? true : alltrue([for image in var.image_update.images :
+      (image.helm != null) != (image.kustomize != null) &&
+      (image.helm == null ? true : (
+        image.helm.spec != null ? (
+          image.helm.spec != "" && image.helm.name == null && image.helm.tag == null
+          ) : (
+          try(length(image.helm.name) > 0, false) && try(length(image.helm.tag) > 0, false) &&
+          image.helm.name != image.helm.tag
+        )
+      )) &&
+      (image.kustomize == null ? true : can(regex("^[^@[:space:]=]+$", image.kustomize.name)))
+    ])
+    error_message = "Each image needs exactly one explicit Helm spec or name/tag mapping, or a Kustomize image name."
+  }
+
+  validation {
+    condition = var.image_update == null ? true : alltrue([for image in var.image_update.images :
+      !image.use_proxy_reader || can(regex(
+        "^harbor\\.stinkyboi\\.com/(proxy-ghcr|proxy-quay|proxy-dockerhub)/[a-z0-9]+(([._]|__|-+)[a-z0-9]+)*(/[a-z0-9]+(([._]|__|-+)[a-z0-9]+)*)*:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$",
+        image.image_name
+      ))
+    ])
+    error_message = "use_proxy_reader requires a valid repository and tag in one of the three Harbor proxy projects."
+  }
+
+  validation {
+    condition = var.image_update == null ? true : alltrue([for image in var.image_update.images :
+      !image.force_update || (image.use_proxy_reader && image.helm != null && image.helm.spec != null)
+    ])
+    error_message = "force_update requires an approved Harbor proxy reader and one combined Helm spec image target."
+  }
+
 }
 
 variable "image_update_handoff" {
@@ -15,6 +112,7 @@ variable "image_update_handoff" {
 
   validation {
     condition = var.image_update_handoff == null ? true : (
+      var.image_update == null &&
       try(var.image_update_handoff.paused == true, false) &&
       !contains(try(keys(var.manifest.spec.source.helm), []), "parameters") &&
       !contains(try(keys(var.manifest.spec.source.kustomize), []), "images") &&

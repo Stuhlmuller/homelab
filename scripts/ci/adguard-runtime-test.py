@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Run the pinned AdGuard image against synthetic DNS/filter servers, never production."""
 import base64
+from contextlib import ExitStack
 import copy
+import errno
 import http.server
 import importlib.util
 import ipaddress
@@ -15,6 +17,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 import urllib.error
 import urllib.request
 
@@ -22,6 +25,7 @@ spec = importlib.util.spec_from_file_location("adguard_manifest", Path(__file__)
 manifest = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(manifest)
 IMAGE = "docker.io/adguard/adguardhome:v0.107.80@" + manifest.DIGEST
+UPSTREAM_BIND_ATTEMPTS = 8
 
 
 def docker(*args):
@@ -73,6 +77,23 @@ def query(port, name, kind=1, transport="UDP"):
     return flags & 15, answers
 
 
+def bind_upstream_servers(udp_handler, tcp_handler):
+    """An ephemeral UDP port may already belong to an unrelated TCP listener."""
+    attempts_left = UPSTREAM_BIND_ATTEMPTS
+    while True:
+        with ExitStack() as listeners:
+            udp = listeners.enter_context(socketserver.ThreadingUDPServer(("0.0.0.0", 0), udp_handler))
+            try:
+                tcp = socketserver.ThreadingTCPServer(udp.server_address, tcp_handler)
+            except OSError as error:
+                attempts_left -= 1
+                if error.errno != errno.EADDRINUSE or attempts_left <= 0:
+                    raise
+                continue
+            listeners.pop_all()
+            return udp, tcp
+
+
 class Upstream:
     def __init__(self, private=False):
         self.private, self.fail, self.names = private, False, []
@@ -90,9 +111,8 @@ class Upstream:
                 data = owner.answer(read_exact(self.request, size))
                 self.request.sendall(struct.pack("!H", len(data)) + data)
 
-        self.udp = socketserver.ThreadingUDPServer(("0.0.0.0", 0), UDP)
+        self.udp, self.tcp = bind_upstream_servers(UDP, TCP)
         self.port = self.udp.server_address[1]
-        self.tcp = socketserver.ThreadingTCPServer(("0.0.0.0", self.port), TCP)
         for server in (self.udp, self.tcp):
             threading.Thread(target=server.serve_forever, daemon=True).start()
 
@@ -120,6 +140,44 @@ class Upstream:
         for server in (self.udp, self.tcp):
             server.shutdown()
             server.server_close()
+
+
+class UpstreamPortAllocationTests(unittest.TestCase):
+    def test_collision_releases_udp_before_retry(self):
+        failed, retry = mock.MagicMock(), mock.MagicMock()
+        failed.__enter__.return_value = failed
+        retry.__enter__.return_value = retry
+        retry.server_address = ("0.0.0.0", 31001)
+
+        def reserve_udp(*args):
+            if failed.__enter__.called:
+                failed.__exit__.assert_called_once()
+                return retry
+            return failed
+
+        collision = OSError(errno.EADDRINUSE, "fixture collision")
+        tcp = mock.Mock()
+        with mock.patch.object(socketserver, "ThreadingUDPServer", side_effect=reserve_udp), mock.patch.object(
+                socketserver, "ThreadingTCPServer", side_effect=[collision, tcp]) as factory:
+            self.assertEqual(bind_upstream_servers(None, None), (retry, tcp))
+        retry.__exit__.assert_not_called()
+        factory.assert_called_with(retry.server_address, None)
+
+    def test_retries_only_collisions_and_propagates_the_last_error(self):
+        for code, count in [(errno.EADDRINUSE, UPSTREAM_BIND_ATTEMPTS), (errno.EACCES, 1)]:
+            error = OSError(code, "fixture failure")
+            with self.subTest(code=code), mock.patch.object(
+                    socketserver, "ThreadingTCPServer", side_effect=error) as factory:
+                with self.assertRaises(OSError) as raised:
+                    bind_upstream_servers(None, None)
+                self.assertIs(raised.exception, error)
+                self.assertEqual(factory.call_count, count)
+
+    def test_dns_answers_over_both_transports(self):
+        upstream = Upstream()
+        self.addCleanup(upstream.close)
+        for transport in ("UDP", "TCP"):
+            self.assertEqual(query(upstream.port, "example.test", transport=transport), (0, ["198.51.100.7"]))
 
 
 class Runtime:

@@ -1,4 +1,18 @@
 apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: multica-postgres-strict-mtls
+  namespace: ai
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: multica
+      app.kubernetes.io/instance: multica
+      app.kubernetes.io/component: postgres
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:
   name: multica-frontend-allow-required-clients
@@ -53,3 +67,7 @@ spec:
         - source:
             principals:
               - cluster.local/ns/ai/sa/default
+      to:
+        - operation:
+            ports:
+              - '5432'

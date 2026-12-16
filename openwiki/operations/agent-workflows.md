@@ -39,7 +39,8 @@ separate. A durable runner must resume pending work after checks or dependencies
 change; instructions alone do not schedule another agent session.
 
 The [planner](../../scripts/pr-delivery.py) orders live PR dependencies and
-records checkout-local branch ownership and continuation. Its output is
+records checkout-local branch ownership and continuation. It resolves stacked
+base branches through same-repository open PRs or their merge history. Its output is
 advisory: protected merge still verifies signatures, reviews, integration
 identities, and activation gates. Check results preserve the issuing App, so a
 newer same-name result from another App cannot hide a required App's failure.

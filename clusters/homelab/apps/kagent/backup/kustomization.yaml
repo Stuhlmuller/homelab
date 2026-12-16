@@ -1,0 +1,56 @@
+# Inactive component: not referenced by the running Kagent Kustomization.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+configMapGenerator:
+  - name: kagent-postgres-backup-code
+    namespace: kagent
+    options:
+      disableNameSuffixHash: true
+    files:
+      - capture.sh
+resources:
+  - resources.yaml
+  - network-policy.yaml
+patches:
+  - target:
+      group: security.istio.io
+      version: v1
+      kind: AuthorizationPolicy
+      name: kagent-postgres-allow
+    patch: |-
+      - op: add
+        path: /spec/rules/0/from/0/source/principals/-
+        value: cluster.local/ns/kagent/sa/kagent-postgres-backup
+  - target:
+      group: security.istio.io
+      version: v1
+      kind: AuthorizationPolicy
+      name: kagent-postgres-deny
+    patch: |-
+      - op: add
+        path: /spec/rules/0/from/0/source/notPrincipals/-
+        value: cluster.local/ns/kagent/sa/kagent-postgres-backup
+  - target:
+      group: networking.k8s.io
+      version: v1
+      kind: NetworkPolicy
+      name: kagent-postgres
+    patch: |-
+      - op: add
+        path: /spec/ingress/-
+        value:
+          from:
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: kagent-postgres-backup
+          ports:
+            - {protocol: TCP, port: 15008}
+  - target:
+      group: networking.k8s.io
+      version: v1
+      kind: NetworkPolicy
+      name: kagent-private
+    patch: |-
+      - op: add
+        path: /spec/podSelector/matchExpressions/0/values/-
+        value: kagent-postgres-backup

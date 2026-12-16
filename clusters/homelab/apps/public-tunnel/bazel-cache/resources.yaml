@@ -50,6 +50,7 @@ spec:
       labels:
         app.kubernetes.io/name: bazel-cache
     spec:
+      serviceAccountName: bazel-cache
       enableServiceLinks: false
       automountServiceAccountToken: false
       securityContext:
@@ -111,6 +112,15 @@ spec:
             secretName: bazel-cache-auth
 ---
 apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: bazel-cache
+  namespace: public-tunnel
+  labels:
+    app.kubernetes.io/name: bazel-cache
+automountServiceAccountToken: false
+---
+apiVersion: v1
 kind: Service
 metadata:
   name: bazel-cache
@@ -140,11 +150,11 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: octelium-public
+              kubernetes.io/metadata.name: public-tunnel
           podSelector:
             matchLabels:
               app.kubernetes.io/name: cloudflared
-              app.kubernetes.io/part-of: octelium-public
+              app.kubernetes.io/part-of: public-tunnel
       ports:
         - port: 8080
           protocol: TCP

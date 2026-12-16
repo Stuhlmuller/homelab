@@ -19,6 +19,9 @@ inputs = {
           valueFiles = [
             "$values/clusters/homelab/platform/cilium/values-migration.yaml",
             "$values/clusters/homelab/platform/cilium/values-homelab.yaml",
+            "$values/clusters/homelab/platform/cilium/values-steady.yaml",
+            "$values/clusters/homelab/platform/cilium/values-kube-proxy-replacement.yaml",
+            "$values/clusters/homelab/platform/cilium/values-policy-audit.yaml",
           ]
         }
       },
@@ -30,15 +33,17 @@ inputs = {
     ]
     syncPolicy = {
       automated = {
-        enabled = false
-        prune   = false
+        enabled  = false
+        prune    = false
+        selfHeal = false
       }
+      retry       = { limit = 0 }
       syncOptions = ["CreateNamespace=false", "ServerSideApply=true"]
     }
     info = [
       {
         name  = "activation"
-        value = "automatic sync disabled for staged coexistence rollout"
+        value = "manual L3/L4 policy audit only after protected route receipt and LAN recovery checks, one node at a time"
       }
     ]
   }

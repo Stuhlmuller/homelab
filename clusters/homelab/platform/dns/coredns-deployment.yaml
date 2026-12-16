@@ -17,6 +17,7 @@ metadata:
     checkov.io/skip6: CKV_K8S_23=Preserve the existing image-selected UID during adoption; adding runAsNonRoot would change the Pod template.
     checkov.io/skip7: CKV2_K8S_6=Adoption preserves existing cluster DNS reachability; introducing network policy requires a separate validated DNS rollout.
 spec:
+  minReadySeconds: 30
   progressDeadlineSeconds: 600
   replicas: 2
   revisionHistoryLimit: 10
@@ -25,7 +26,7 @@ spec:
       k8s-app: kube-dns
   strategy:
     rollingUpdate:
-      maxSurge: 25%
+      maxSurge: 1
       maxUnavailable: 0
     type: RollingUpdate
   template:
@@ -34,17 +35,21 @@ spec:
         k8s-app: kube-dns
     spec:
       affinity:
-        podAntiAffinity:
+        nodeAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
-            - podAffinityTerm:
-                labelSelector:
-                  matchExpressions:
-                    - key: k8s-app
-                      operator: In
-                      values:
-                        - kube-dns
-                topologyKey: kubernetes.io/hostname
+            - preference:
+                matchExpressions:
+                  - key: homelab.stuhlmuller.dev/batch-memory
+                    operator: In
+                    values:
+                      - 6gi-plus
               weight: 100
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  k8s-app: kube-dns
+              topologyKey: kubernetes.io/hostname
       containers:
         - args:
             - -conf
@@ -52,7 +57,7 @@ spec:
           env:
             - name: GOMEMLIMIT
               value: 161MiB
-          image: registry.k8s.io/coredns/coredns:v1.12.4@sha256:986f04c2e15e147d00bdd51e8c51bcef3644b13ff806be7d2ff1b261d6dfbae1
+          image: harbor.stinkyboi.com/mirror/registry.k8s.io/coredns/coredns:v1.12.4@sha256:986f04c2e15e147d00bdd51e8c51bcef3644b13ff806be7d2ff1b261d6dfbae1
           imagePullPolicy: IfNotPresent
           livenessProbe:
             failureThreshold: 5

@@ -56,7 +56,7 @@ elif name == "gh":
             sys.exit(1)
         state.setdefault("secrets", []).append(args[2])
         action = {"secret": args[2], "length": len(value)}
-        if args[2] == "OCE_TALOSCONFIG_B64":
+        if args[2] in {"OCE_TALOSCONFIG_B64", "CILIUM_TALOSCONFIG_B64"}:
             decoded = base64.b64decode(value, validate=True)
             action["contains_operator_cert"] = b"OWNER_CERT" in decoded
         record(action)
@@ -103,8 +103,10 @@ elif name == "talosctl":
     config = args[args.index("--talosconfig") + 1]
     if "config" in args and "info" in args:
         generated = config.endswith("/talosconfig")
-        print(json.dumps({"roles": ["os:admin"],
-            "endpoints": ["talos-api.homelab.local.stinkyboi.com"] if generated else ["10.1.0.199"],
+        issued_role = state.get("issued_role") if generated else None
+        endpoint = "talos-api.homelab.local.stinkyboi.com" if issued_role == "os:admin" else "10.1.0.199"
+        print(json.dumps({"roles": [issued_role or "os:admin"],
+            "endpoints": [endpoint],
             "nodes": ["10.1.0.199"], "certNotAfter": "2026-11-19"}))
     elif "config" in args and "new" in args:
         if state.get("issuance_failure"):
@@ -114,9 +116,12 @@ elif name == "talosctl":
         key = "OWNER_KEY" if state.get("same_identity") else "NEW_KEY"
         output.write_text(json.dumps({"context": "homelab",
             "contexts": {"homelab": {"crt": cert, "key": key}}}))
+        state["issued_role"] = args[args.index("--roles") + 1]
         record({"talos_new": args})
     elif "config" in args and ("endpoint" in args or "node" in args):
         pass
+    elif args[-4:] == ["get", "routes", "-o", "json"]:
+        record({"route_read": config})
     elif "version" in args:
         if state.get("client_test_failure") and config.endswith("/talosconfig"):
             sys.exit(1)
@@ -214,6 +219,17 @@ class CredentialPublisherTests(unittest.TestCase):
         self.assertLess(next(i for i, item in enumerate(actions) if "talos_new" in item),
             next(i for i, item in enumerate(actions) if "secret" in item))
         self.assertNotIn("OWNER_CERT", result.stdout + result.stderr)
+
+    def test_route_reader_is_short_lived_and_published_after_reading_routes(self):
+        result = self.run_mode("cilium-route-reader", "--operator-talosconfig", str(self.operator))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        actions = self.state()["actions"]
+        issued = next(item["talos_new"] for item in actions if "talos_new" in item)
+        self.assertEqual(issued[issued.index("--roles") + 1], "os:reader")
+        self.assertEqual(issued[issued.index("--crt-ttl") + 1], "1h")
+        self.assertIn("route_read", actions[-2])
+        self.assertEqual(actions[-1]["secret"], "CILIUM_TALOSCONFIG_B64")
+        self.assertFalse(actions[-1]["contains_operator_cert"])
 
     def test_talos_issuance_failure_never_publishes_owner_identity(self):
         self.state_path.write_text(json.dumps({"issuance_failure": True}))

@@ -2,9 +2,20 @@
 set -euo pipefail
 diagnostic_file=''
 encrypted_report=''
+[[ "$(uname -s)" == Linux ]]
+if [[ "${1:-}" == --local-recovery ]]; then
+  [[ -z "${CI:-}${GITHUB_ACTIONS:-}" && "$#" -eq 2 && "$2" == --require-zero-matches ]] || {
+    echo 'Use --local-recovery --require-zero-matches outside CI.' >&2
+    exit 2
+  }
+  shift
+  scratch_parent="${TMPDIR:-/tmp}"
+else
+  [[ "${GITHUB_ACTIONS:-}" == true ]]
+  scratch_parent="${RUNNER_TEMP:?GitHub runner temporary directory required}"
+fi
 if [[ "$#" -ge 2 && "$1" == '--encrypted-report' ]]; then
   encrypted_report="$2"
-  rm -f -- "$encrypted_report"
   shift 2
 fi
 if [[ "$#" -ge 2 && "$1" == '--diagnostic-file' ]]; then
@@ -21,10 +32,11 @@ record_stage() {
     printf '%s\n' "$1" >"$diagnostic_file"
   fi
 }
-[[ "${GITHUB_ACTIONS:-}" == true && "$(uname -s)" == Linux ]]
-: "${RUNNER_TEMP:?GitHub runner temporary directory required}"
+if [[ -n "$encrypted_report" ]]; then
+  rm -f -- "$encrypted_report"
+fi
 umask 077
-scratch="$(mktemp -d "${RUNNER_TEMP}/harbor-core-scan.XXXXXX")"
+scratch="$(mktemp -d "$scratch_parent/harbor-core-scan.XXXXXX")"
 mkdir "$scratch/reports"
 cleanup() {
   status=$?

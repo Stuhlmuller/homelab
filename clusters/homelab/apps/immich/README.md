@@ -8,6 +8,142 @@ Machine learning and its dependent search and face features are disabled
 to fit the available memory. Photo uploads, browsing, and sharing within
 the private network use the normal Immich server.
 
+## Valkey placement and queue preservation
+
+Valkey has no persistent volume. It disables snapshots and AOF, so replacing
+its Pod loses the queue. Keep the Immich server paused and Valkey running.
+Verify the source UID, zero server replicas, no active writers, the client
+authorization policy, key count, expirations and available memory before
+capture. Record the private fence reference. Stop on new clients or writes.
+
+Use [Valkey CLI](https://valkey.io/topics/cli/) in the pinned Pod. Confirm
+diskless synchronization, checksums and enough free tmpfs and cgroup memory
+for a fork and the RDB. Write to a regular file. With diskless synchronization,
+streaming this build directly to stdout left a 40-byte EOF marker in the copy.
+Check the regular file before transferring it. Keep all data and checksums
+private on an encrypted operator volume outside Git.
+
+```sh
+set -eu
+umask 077
+capture=$(date -u +%Y%m%dT%H%M%SZ)
+mkdir -m 700 "$capture"
+kubectl -n immich exec "$verified_pod" -- sh -ec '
+  umask 077
+  test "$(stat -f -c %T /dev/shm)" = tmpfs
+  tmp=$(mktemp -d /dev/shm/immich.XXXXXXXX)
+  trap '\''rm -f "$tmp/dump.rdb" && rmdir "$tmp"'\'' EXIT
+  valkey-cli --rdb "$tmp/dump.rdb" >/dev/null
+  valkey-check-rdb "$tmp/dump.rdb" >/dev/null
+  sha256sum "$tmp/dump.rdb" >&2
+  cat "$tmp/dump.rdb"
+' >"$capture/dump.rdb" 2>"$capture.check"
+(cd "$capture" && shasum -a 256 dump.rdb)
+```
+
+Compare the transferred SHA-256 with the private check log. Repeat the
+source checks. Restore the copy using the same admitted image in a separate
+namespace with a single-Pod quota, no service, no credentials, RAM scratch,
+the verified Unix-only seccomp profile and Valkey TCP port zero. Verify that
+IP sockets fail before loading any data. Run `valkey-check-rdb` and compare
+all key names, types, values and expirations through a private Unix socket.
+Stop the restore cleanly and remove only the verified scratch namespace.
+Keep the source and all backups.
+
+Record `capture.json` with `captured_at` matching the UTC directory name,
+`writers_fenced` true, a nonempty `approved_fence_reference`, the independently
+verified `checked_rdb_sha256` and `isolated_restore_matches` true. These are
+operator attestations. The publisher verifies their presence and digest
+binding. Generate `SHA256SUMS` over `dump.rdb` and `capture.json` and follow
+[manual publication](../../../../docs/application-recovery.md#manual-publication-and-retention)
+with `--app immich-valkey`. Retrieve the exact versioned set in a fresh private
+workspace. Repeat the isolated restore from that copy before any transfer.
+
+The current mesh policy admits only the Immich server to the queue.
+Restore through a private Unix socket on a distinct target and verify
+routing before switching. Do not grant general peer access or restart the
+original. Keep the server paused until its separate resume window.
+
+### Inactive NFS Valkey writer guard
+
+The [writer guard](qnap-writer/writer.pl) is not referenced by the active
+Immich Kustomization or Valkey Deployment. It is a reviewed startup boundary
+for the retained `immich-valkey-data-nfs41` claim. Adding this file does not
+mount the claim or change the running memory-only queue.
+
+The guard requires UID/GID `65534`, one hard writable NFSv4.1 mount exactly at
+`/data` with `local_lock=none`, and a private `/data/immich-valkey` subtree owned
+by that identity. The subtree contains only `dump.rdb`, `writer.lock`, and
+`appendonlydir/`; unrelated synthetic drill directories elsewhere on the PVC
+are untouched. All private files are single-link regular files with mode
+`0600`, and private directories use `0700`. The mount root's provisioned mode
+is preserved.
+
+Before starting Valkey, the guard checks `dump.rdb` with `valkey-check-rdb` and
+the complete AOF manifest with `valkey-check-aof`, without repair flags. It
+requires one RESP `.base.aof` and rejects a `.base.rdb` preamble. An
+[empty database rewrite](https://github.com/valkey-io/valkey/blob/9.1.2/src/aof.c#L2452-L2473)
+can leave a zero-byte base or increment. Both still require the full native
+check. An empty file alone cannot prove expected key counts. Compare records
+with the verified source during recovery before reopening access.
+Valkey is fixed to
+`appendonly yes`, `appendfsync always`, `aof-use-rdb-preamble no`, and
+`aof-load-truncated no`. The guard takes a nonblocking writer lock and creates
+an atomic durable `writer.active` marker before data/integrity checks. It keeps
+the lock through the server child. A failed data/integrity check or unclean exit
+leaves the marker in place and blocks restart. There is no automatic stale
+takeover or repair. Mount and path validation fail before writing. After a clean
+shutdown, it syncs the NFS data, rechecks both native formats, then removes its
+own marker and releases the lock.
+
+The preseeded `dump.rdb` is not a rollback copy after Valkey accepts writes.
+Retain the complete AOF and off-volume backup and use isolated restore for
+recovery. The guard adds no bind override or auth setting. Preserve the existing
+Istio/NetworkPolicy boundary when a separately reviewed workload integration
+is prepared. Any mount stall can block the hard-mount process.
+
+An independent retained NFSv4.1 backup claim and daily RDB capture component
+are staged under [`valkey-backup/`](valkey-backup/README.md). The active
+Kustomization omits this component and its CronJob is suspended. Each capture runs
+the native checker and starts the exact RDB in an isolated TCP-disabled Valkey
+process. This is only a local copy on the same NAS, with no pruning or offsite
+publication. Keep the manual versioned S3 capture and exact isolated comparison
+as the independent migration gate. Do not enable the schedule until QNAP space,
+restore compatibility and an independent retained copy are verified.
+
+Run the offline regression checks with the same Perl modules as the image.
+
+```sh
+perl -c clusters/homelab/apps/immich/qnap-writer/writer.pl
+python3 -I scripts/ci/immich-valkey-qnap-writer-test.py
+python3 -I scripts/ci/immich-valkey-backup-test.py
+```
+
+These tests use synthetic local files and fake checker executables. They do not
+prove the admitted image's modules or native checker behavior on QNAP. Keep the
+guard inactive until exact-image, NFS, restore and protected rollout checks pass.
+
+## Capacity pause
+
+The server is at zero replicas to free 768 MiB of requested memory during
+[the migration](https://github.com/Stuhlmuller/homelab/issues/2467). Uploads,
+including mobile uploads, browsing and background processing are unavailable.
+Keep Valkey running to preserve the queue. PostgreSQL and its scheduled
+backup continue independently. Keep all four claims bound, including the
+unused QNAP database target and the new NFSv4.1 queue target. Check the last backup and the
+two running services.
+
+```sh
+kubectl -n immich get deployment,statefulset,pvc,cronjob
+kubectl -n immich get jobs --sort-by=.metadata.creationTimestamp
+```
+
+Before resuming, verify available capacity, the library mount, the latest
+successful database dump and the existing image. Restore one server replica
+in `server.yaml` and its workload in the [Kuma catalog](../uptime-kuma/monitors.json)
+in one reviewed revert. Follow the delivery checks below and verify queued
+work and upload completion before closing the maintenance window.
+
 ## Access and first setup
 
 Use [Immich](https://immich.stinkyboi.com) on the homelab tailnet. The
@@ -31,14 +167,27 @@ and upload and download a disposable image to verify the storage path.
 - The 20 GiB PostgreSQL claim is node-local and advisory. A Talos wipe or
   disk failure on `acer` requires a database restore. Argo CD preserves both
   claims and their namespaces or storage resources on removal.
+- `immich-valkey-data-nfs41` is a retained 1 GiB `ReadWriteOnce` claim on
+  `qnap-nfs41-retain`. It remains unmounted. Valkey runs
+  memory-only until a separately reviewed cutover verifies NFS-backed
+  persistence and recovery. The requested size is advisory and does not quota
+  the QNAP export.
 - External Secrets projects separate generated PostgreSQL credentials.
   Only PostgreSQL and the backup job mount the administrator password.
   Immich uses a non-superuser database owner. PostgreSQL initializes
   VectorChord and earthdistance before Immich starts. Review extension
   upgrades and database password rotation as database migrations.
 - The backup CronJob writes daily PostgreSQL custom-format archives to
-  `/data/postgres-dumps` and keeps approximately two weeks. It validates
-  the archive table of contents before publishing each file. The database
+  `/data/postgres-dumps` and keeps approximately two weeks. It uses
+  [exclusive batch placement](../../../../openwiki/architecture/cluster-topology.md#workload-scheduling)
+  on nodes with the `6gi-plus` label. Check `kubectl -n immich get jobs,pods -o wide`
+  for a completed backup on one of those nodes. Each backup Pod
+  makes up to five authenticated database checks before starting the dump.
+  Before publishing,
+  it requires table definitions and data entries for the Immich user, asset,
+  album and migration tables. An initialized library can have zero photos.
+  A database that only contains the PostgreSQL extensions fails this check.
+  A failed backup preserves earlier archives. The database
   archive contains private metadata and must be protected like the photos.
   Keep an independent copy of the library and a matching database archive
   to recover from NAS loss. Before relying on this recovery path, restore

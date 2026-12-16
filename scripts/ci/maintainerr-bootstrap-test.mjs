@@ -2,11 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
-import { copyFile, mkdtemp, mkdir, writeFile, rm, symlink } from 'node:fs/promises';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { copyFile, mkdtemp, mkdir, readFile, readdir, rm, symlink, utimes, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { Api, SafeError, validateCollections, reconcile, readArrKey } from '../../clusters/homelab/apps/maintainerr/bootstrap.mjs';
+import { fileURLToPath } from 'node:url';
+import { Api, SafeError, backup, validateCollections, reconcile, readArrKey } from '../../clusters/homelab/apps/maintainerr/bootstrap.mjs';
 
 test('entrypoint runs through Kubernetes projected ConfigMap symlinks', async t => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'maintainerr-projection-'));
@@ -18,7 +19,100 @@ test('entrypoint runs through Kubernetes projected ConfigMap symlinks', async t 
   await symlink('..data/bootstrap.mjs', path.join(root, 'bootstrap.mjs'));
   const result = spawnSync(process.execPath, [path.join(root, 'bootstrap.mjs'), 'unsupported'], { encoding: 'utf8' });
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /Usage: bootstrap.mjs reconcile\|verify\|backup/);
+  assert.match(result.stderr, /Usage: bootstrap.mjs reconcile\|verify\|backup\|initial-backup/);
+});
+
+class FakeDatabase {
+  async backup(filename) {
+    await writeFile(filename, 'verified snapshot');
+  }
+  pragma() {
+    return 'ok';
+  }
+  close() {}
+}
+
+for (const prune of [false, true]) {
+  test(`${prune ? 'scheduled' : 'initial'} backup handles aged archives according to retention mode`, async t => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'maintainerr-backup-'));
+    const mask = process.umask();
+    t.after(async () => {
+      process.umask(mask);
+      await rm(root, { recursive: true, force: true });
+    });
+    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-14T12:00:00Z') });
+    const aged = '20261124T120000Z.sqlite';
+    const fresh = '20261213T120000Z.sqlite';
+    const partial = aged + '.partial';
+    const current = '20261214T120000Z.sqlite';
+    const oldTime = new Date('2026-11-24T12:00:00Z');
+    for (const name of [aged, partial, fresh]) {
+      await writeFile(path.join(root, name), name);
+    }
+    await utimes(path.join(root, aged), oldTime, oldTime);
+    await utimes(path.join(root, partial), oldTime, oldTime);
+    await utimes(path.join(root, fresh), new Date(), new Date());
+
+    const options = prune ? { Database: FakeDatabase } : { prune: false, Database: FakeDatabase };
+    await backup(root, root, options);
+    const expected = prune ? [partial, fresh, current] : [aged, partial, fresh, current];
+    assert.deepEqual((await readdir(root)).sort(), expected);
+    assert.equal(await readFile(path.join(root, current), 'utf8'), 'verified snapshot');
+    for (const name of expected.filter(name => name !== current)) {
+      assert.equal(await readFile(path.join(root, name), 'utf8'), name);
+    }
+
+    if (!prune) {
+      await writeFile(path.join(root, current), 'existing archive');
+      await assert.rejects(backup(root, root, options), /initial backup archive already exists/);
+      assert.equal(await readFile(path.join(root, current), 'utf8'), 'existing archive');
+      assert.deepEqual((await readdir(root)).sort(), expected);
+      await rm(path.join(root, current));
+      await writeFile(path.join(root, current + '.partial'), 'interrupted');
+      await assert.rejects(backup(root, root, options), /initial backup archive already exists/);
+      assert.equal(await readFile(path.join(root, current + '.partial'), 'utf8'), 'interrupted');
+    }
+  });
+}
+
+test('rendered backup workloads use distinct tokenless identities under the shared deny policy', () => {
+  const overlay = fileURLToPath(new URL('../../clusters/homelab/apps/maintainerr', import.meta.url));
+  const rendered = execFileSync('kubectl', ['kustomize', overlay]);
+  const resources = JSON.parse(execFileSync('yq', ['eval-all', '-o=json', '[.]', '-'], {
+    input: rendered,
+    encoding: 'utf8',
+  }));
+  const find = (kind, name) => resources.find(resource => resource.kind === kind && resource.metadata.name === name);
+  const policy = find('NetworkPolicy', 'maintainerr-config-backup');
+  assert.equal(policy.metadata.namespace, 'media');
+  assert.deepEqual(policy.spec.podSelector, {
+    matchLabels: { 'app.kubernetes.io/name': 'maintainerr-config-backup' },
+  });
+  assert.deepEqual(new Set(policy.spec.policyTypes), new Set(['Ingress', 'Egress']));
+  assert.deepEqual(policy.spec.ingress ?? [], []);
+  assert.deepEqual(policy.spec.egress ?? [], []);
+
+  const cron = find('CronJob', 'maintainerr-config-backup');
+  const hook = find('Job', 'maintainerr-initial-backup');
+  assert.equal(hook.metadata.annotations['argocd.argoproj.io/hook'], 'PostSync');
+  assert.equal(hook.metadata.annotations['argocd.argoproj.io/hook-delete-policy'], 'BeforeHookCreation');
+  for (const [workload, pod, command] of [
+    [cron, cron.spec.jobTemplate.spec.template, 'backup'],
+    [hook, hook.spec.template, 'initial-backup'],
+  ]) {
+    const name = workload.metadata.name;
+    const account = find('ServiceAccount', name);
+    assert.equal(workload.metadata.namespace, 'media');
+    assert.equal(account.metadata.namespace, 'media');
+    assert.equal(account.metadata.annotations['argocd.argoproj.io/sync-wave'], '-2');
+    assert.equal(account.automountServiceAccountToken, false);
+    assert.equal(pod.spec.serviceAccountName, name);
+    assert.equal(pod.spec.automountServiceAccountToken, false);
+    assert.equal(pod.metadata.labels['app.kubernetes.io/name'], 'maintainerr-config-backup');
+    assert.deepEqual(pod.spec.containers[0].command, ['node', '/bootstrap/bootstrap.mjs', command]);
+    assert.ok(!resources.some(resource => resource.subjects?.some(subject =>
+      subject.kind === 'ServiceAccount' && subject.name === name)));
+  }
 });
 
 class FakeApi {

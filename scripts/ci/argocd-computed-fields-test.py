@@ -16,9 +16,8 @@ def main():
     # Keep the actual HCL expression and locals; no copied Python implementation.
     locals_blocks = re.findall(r"(?ms)^locals \{.*?^\}", source)
     fields = re.findall(r"(?m)^  computed_fields\s*= (.+)$", source)
-    manifest = re.findall(r'(?ms)^variable "manifest" \{.*?^\}',
-                          (MODULE / "variables.tf").read_text())
-    assert len(locals_blocks) == len(fields) == len(manifest) == 1
+    variables = (MODULE / "variables.tf").read_text()
+    assert len(locals_blocks) == len(fields) == 1
     cases = [
         ({}, []),
         ({"sources": []}, []),
@@ -29,10 +28,13 @@ def main():
         ({"sources": [{"path": "."}, {"path": None}]}, []),
         ({"sources": [{"directory": {}, "path": "explicit"}, {"chart": "chart", "path": "."},
                       {"ref": "values"}]}, [1, 2]),
+        # Default mode leaves Helm parameters out so controller-owned runtime
+        # overrides remain absent from the provider's desired apply payload.
+        ({"source": {"helm": {}}}, []),
     ]
     with tempfile.TemporaryDirectory(prefix="argocd-computed-fields-") as directory:
         scratch = Path(directory)
-        (scratch / "main.tf").write_text(manifest[0] + "\n" + locals_blocks[0] + "\n")
+        (scratch / "main.tf").write_text(variables + "\n" + locals_blocks[0] + "\n")
         for spec, indices in cases:
             (scratch / "terraform.tfvars.json").write_text(json.dumps({"manifest": {
                 "apiVersion": "argoproj.io/v1alpha1", "kind": "Application", "spec": spec,

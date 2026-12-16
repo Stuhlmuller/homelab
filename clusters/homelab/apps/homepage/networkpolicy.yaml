@@ -8,9 +8,6 @@ spec:
     matchLabels:
       app.kubernetes.io/name: homepage
       app.kubernetes.io/instance: compass
-  policyTypes: [Ingress]
-  ingress:
-    # Istio AuthorizationPolicy restricts the mesh callers by service account.
-    - ports:
-        - protocol: TCP
-          port: 3000
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress: []

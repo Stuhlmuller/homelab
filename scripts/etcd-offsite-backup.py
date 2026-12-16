@@ -94,6 +94,10 @@ def save(path, value):
     backup.sync_directory(path.parent)
 
 
+class ConditionalPutConflict(ValueError):
+    """A conditional S3 PutObject definitively found an existing current key."""
+
+
 class AWS:
     """Fixed AWS API operations through an explicit existing file-backed profile."""
 
@@ -110,7 +114,15 @@ class AWS:
         # credentials, config selectors, endpoints, or other AWS overrides.
         self.environment = {k: v for k, v in os.environ.items() if not k.startswith("AWS_")}
 
-    def call(self, service, operation, arguments=(), missing=False):
+    def call(self, service, operation, arguments=(), missing=False, *, conditional_conflicts=False):
+        if conditional_conflicts:
+            conditional = list(arguments)
+            if (missing or (service, operation) != ("s3api", "put-object") or
+                    conditional.count("--if-none-match") != 1):
+                raise ValueError("Conflict classification requires a conditional PutObject")
+            index = conditional.index("--if-none-match")
+            if index + 1 == len(conditional) or conditional[index + 1] != "*":
+                raise ValueError("Conflict classification requires a conditional PutObject")
         endpoint = f"https://{service if service == 'sts' else 's3'}.{self.target['region']}.amazonaws.com"
         command = [str(self.executable), "--profile", self.profile,
                    "--region", self.target["region"], "--endpoint-url", endpoint,
@@ -125,7 +137,14 @@ class AWS:
         if result.returncode:
             if missing and re.search(r"\((404|NoSuchKey|NotFound)\)", result.stderr):
                 return None
-            raise ValueError(f"AWS {operation} failed; retain local files and check the existing session")
+            message = f"AWS {operation} failed; retain local files and check the existing session"
+            # Opt-in only: preserve legacy errors for all other callers. Match
+            # the service error itself, never credential-helper or transport text.
+            if conditional_conflicts and re.fullmatch(
+                    r"An error occurred \(PreconditionFailed\) when calling the PutObject operation:[^\r\n]*",
+                    result.stderr.strip()):
+                raise ConditionalPutConflict(message)
+            raise ValueError(message)
         value = json.loads(result.stdout)
         if not isinstance(value, dict):
             raise ValueError("unexpected AWS metadata response")
@@ -171,7 +190,8 @@ def load(directory, target, require_files=True):
                 or not 0 < expected["bytes"] <= 5 * 1024 ** 3
                 or not re.fullmatch(r"[0-9a-f]{64}", expected["sha256"])):
             raise ValueError("invalid publication object digest")
-        if require_files and expected != digest(directory / name):
+        # The snapshot's whole-file and embedded digests are checked together below.
+        if require_files and name != backup.SNAPSHOT and expected != digest(directory / name):
             raise ValueError("publication file changed since the receipt was created")
         version = item.get("version_id")
         if version is not None and (not isinstance(version, str) or not version or version == "null"):
@@ -238,13 +258,19 @@ def prepare(source, destination_path, target):
         sync_file(publication / name)
     if backup.verify(publication) != original:
         raise ValueError("working copy differs from the verified original")
+    snapshot_digest = {key: original["integrity"][key] for key in ("bytes", "sha256")}
     identifier = uuid.uuid4().hex
     value = {
         "format": 1, "id": identifier, "destination": target,
         "prefix": f"etcd/{original['integrity']['sha256']}/{identifier}",
         "source_integrity": original["integrity"], "status": "incomplete",
-        "objects": {name: {"digest": digest(publication / name), "version_id": None}
-                    for name in FILES},
+        "objects": {
+            name: {
+                "digest": snapshot_digest if name == backup.SNAPSHOT else digest(publication / name),
+                "version_id": None,
+            }
+            for name in FILES
+        },
     }
     save(publication / RECEIPT, value)
     backup.sync_directory(publication.parent)

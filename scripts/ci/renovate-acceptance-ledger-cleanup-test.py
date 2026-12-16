@@ -51,6 +51,8 @@ class LedgerCleanup(unittest.TestCase):
         self.base = Path(self.temp.name)
         self.ledger = self.base / "ledger"
         self.ledger.mkdir(mode=0o700)
+        # The temporary parent can supply a different group on macOS.
+        os.chown(self.ledger, -1, os.getgid())
         self.private = self.ledger / "private"
         self.private.mkdir(mode=0o700)
         self.input = self.private / "ledger.json"

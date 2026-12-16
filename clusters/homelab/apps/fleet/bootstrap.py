@@ -2,7 +2,7 @@
 """Create Fleet's first administrator through the private Service exactly once.
 
 Passwords and API tokens stay in memory; no response bodies enter Job logs.
-Fleet closes both setup routes once any user exists. Repeated syncs preserve
+Fleet closes both setup routes once any user exists. Repeated manual runs preserve
 accounts, passwords, enrollment secrets, and settings changed in Fleet.
 """
 

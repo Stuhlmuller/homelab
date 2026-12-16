@@ -30,6 +30,11 @@ def api(path, paginate=False):
     return json.loads(command(*args))
 
 
+def repository_branch_pulls(pulls, branch):
+    return [pr for pr in pulls if pr["head"]["ref"] == branch
+            and (pr["head"].get("repo") or {}).get("full_name") == REPO]
+
+
 def dependencies(pr, prs):
     parents = set()
     for line in (pr.get("body") or "").splitlines():
@@ -39,8 +44,7 @@ def dependencies(pr, prs):
                 raise ValueError(f"PR #{pr['number']}: malformed Depends-On line")
             parents.add(int(match[1]))
     if pr["base"]["ref"] != "main":
-        matches = [p for p in prs.values() if p["head"]["ref"] == pr["base"]["ref"]
-                   and (p["head"].get("repo") or {}).get("full_name") == REPO]
+        matches = repository_branch_pulls(prs.values(), pr["base"]["ref"])
         if len(matches) != 1:
             raise ValueError(f"PR #{pr['number']}: base needs manual identification")
         parents.add(matches[0]["number"])
@@ -174,13 +178,13 @@ def live_snapshot(roots=None):
         if pr["state"] != "open":
             continue
         base = pr["base"]["ref"]
-        if base != "main" and not any(p["head"]["ref"] == base for p in prs.values()):
+        if base != "main" and not repository_branch_pulls(prs.values(), base):
             # Pass branch names as API parameters, never shell source or URL fragments.
             pages = json.loads(command("gh", "api", "--method", "GET",
                                        f"repos/{REPO}/pulls", "-f", "state=all",
                                        "-f", f"head=Stuhlmuller:{base}",
                                        "-f", "per_page=100", "--paginate", "--slurp"))
-            candidates = [p for page in pages for p in page]
+            candidates = repository_branch_pulls((p for page in pages for p in page), base)
             if len(candidates) != 1:
                 raise ValueError(f"PR #{number}: base branch has ambiguous history")
             prs[candidates[0]["number"]] = candidates[0]

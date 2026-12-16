@@ -1,6 +1,12 @@
 # Private application routes and the two reviewed public callback surfaces.
 http:
   routers:
+    sure:
+      entryPoints:
+        - websecure
+      rule: Host(`sure.stinkyboi.com`) && !PathRegexp(`(?i)^/+(registration|api/+v1/+auth/+signup)([/.]|$)`)
+      tls: {}
+      service: sure
     immich:
       entryPoints: [websecure]
       # First administrator setup and pre-admin restore require an operator port-forward.
@@ -75,6 +81,11 @@ http:
       entryPoints: [websecure]
       rule: Host(`harbor.stinkyboi.com`)
       service: harbor
+      tls: {}
+    kagent:
+      entryPoints: [websecure]
+      rule: Host(`kagent.stinkyboi.com`)
+      service: kagent
       tls: {}
     langfuse:
       entryPoints: [websecure]
@@ -179,6 +190,10 @@ http:
     mastodon:
       serverName: mastodon.stinkyboi.com
   services:
+    sure:
+      loadBalancer:
+        servers:
+          - url: http://sure.sure.svc.cluster.local:3000
     immich:
       loadBalancer:
         servers:
@@ -239,6 +254,10 @@ http:
       loadBalancer:
         servers:
           - url: http://harbor.harbor.svc.cluster.local:80
+    kagent:
+      loadBalancer:
+        servers:
+          - url: http://kagent-ui.kagent.svc.cluster.local:8080
     langfuse:
       loadBalancer:
         servers:

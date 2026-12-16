@@ -15,11 +15,11 @@ sync disabled and no admitted node; until it passes the canary gates below,
 `NetworkPolicy` objects are documentation placeholders rather than a reliable
 isolation control.
 
-Current enforced controls are therefore:
+Current entry points and controls are:
 
-- Octelium app access and reviewed public callback routes through the
-  `octelium-public` tunnel and Istio ingress gateway, as documented in
-  `docs/networking-tailnet-ingress.md`;
+- Private app access through Tailscale and Traefik. Reviewed public routes use
+  path-limited Funnel or the shared Cloudflare connector. The
+  [ingress guide](networking-tailnet-ingress.md) lists their route owners.
 - workload-scoped Istio policy only where the namespace is explicitly
   mesh-enrolled and the gateway path is proven to keep working;
 - namespace Pod Security labels that are explicit in repo-owned namespace
@@ -35,6 +35,57 @@ owner below. Baseline namespaces warn and audit against the stricter
 `restricted` profile so future chart changes surface before becoming runtime
 assumptions.
 
+## Istiod placement and rollback
+
+The shared [Istio values](../clusters/homelab/apps/istio/values.yaml) use only
+`pilot.affinity` to prefer `acer` with weight 100. Istiod 1.27.3 natively
+[merges the `pilot` scope](https://github.com/istio/istio/blob/1.27.3/manifests/charts/istio-control/istio-discovery/templates/zzy_descope_legacy.yaml)
+before rendering its Deployment. Other Istio charts keep their placement.
+Other eligible nodes remain fallbacks. Count the released capacity only
+after the old Pod exits and the new Pod is Ready on Acer.
+
+Requests remain 500m CPU / 512Mi memory. The existing HPA remains 1–5 replicas,
+the PDB keeps `minAvailable: 1`, and readiness remains `/ready` on port 8080.
+The native 100% surge / 25% unavailable strategy permits one surge and zero
+unavailable Pods at one replica. The [chart strategy](https://github.com/istio/istio/blob/1.27.3/manifests/charts/istio-control/istio-discovery/templates/deployment.yaml)
+and [graceful server shutdown](https://github.com/istio/istio/blob/1.27.3/pilot/pkg/bootstrap/server.go#L647-L703)
+remain unchanged. Verify live traffic during the rollout.
+
+Before merging, require a healthy current istiod endpoint, usable Acer labels
+and taints, actual HPA demand, and Acer surge headroom for the full request
+plus the Cilium and recurring-work reserves. Keep the old Pod while a
+replacement is Pending or unready. Do not delete it or drain its node to
+force placement. Watch these resources during and after Argo reconciliation.
+
+```sh
+kubectl -n istio-system rollout status deployment/istiod --timeout=180s
+kubectl -n istio-system get pods -l app=istiod -o wide
+kubectl -n istio-system get deployment/istiod hpa/istiod pdb/istiod
+kubectl -n istio-system get endpointslices -l kubernetes.io/service-name=istiod
+```
+
+Require the new Acer Pod and endpoint to remain Ready, no availability gap,
+unchanged private routes, and the existing [pilot DNS, traffic and strict mTLS
+acceptance](../clusters/homelab/platform/cilium/README.md#rollout-checkpoints).
+Stop further migration on any regression. Argo owns this same-version values
+change. The disabled [platform version ladder](../scripts/config/platform-maintenance.json)
+and [Istio upgrade activation](../clusters/homelab/apps/istio/upgrade-1.28.10.json)
+remain separate and disabled. This change does not authorize an upgrade.
+
+Rollback through a reviewed revert of only `pilot.affinity`, after confirming
+fallback nodes can accommodate the request and all reserves. Verify the same
+readiness, endpoint and traffic checks again. Removing a preference does not
+force the replacement back to its earlier node. Keep HPA, PDB, resources,
+images and mTLS policy intact throughout recovery.
+
+Image ownership stays in the Istio [stack's `pilot.image` Helm parameter](../IaC/homelab/us-west-2/apps/istio/stack.hcl).
+That parameter takes precedence over the values file. A later explicit Harbor
+reference therefore requires a separate Terragrunt-owned Application change,
+using the existing catalog's exact tag/digest and reviewed publication/pull
+evidence. Preserve the cold-start recovery path because Harbor's registry listener
+uses this ambient dataplane. Existing Talos registry mirrors can route an
+upstream image reference through Harbor without changing its declared identity.
+
 ## Istio Ambient Service Access
 
 Istio ambient is enabled in the app namespaces where the current traffic graph
@@ -42,32 +93,36 @@ is known well enough to enforce with Layer 4 identity policy:
 
 - `ai` has a namespace default-deny `AuthorizationPolicy`; only the explicit
   workload allow rules below should accept inbound mesh traffic.
-- `affine` has a namespace default-deny policy, allows the Istio gateway to the
-  server, and allows only the `affine` service account to reach its PostgreSQL
-  and Redis pods.
+- `affine` has a namespace default-deny policy, allows the private Traefik
+  principal and retains an Istio gateway grant to the server. Only the `affine`
+  service account can reach its PostgreSQL and Redis pods.
 - `automation` and `monitoring` are ambient-enrolled, but enforcement starts
   with selected workload policies instead of a namespace default-deny. Policy
   Bot callback traffic, monitoring operator webhooks, and other controller
   paths need live source-identity validation before those namespaces move to
   full default-deny.
 
-The current service access contract is:
+Selected repository-declared authorization grants are below. A retained
+compatibility grant describes what a policy permits. The [route inventory](networking-tailnet-ingress.md#route-inventory)
+owns which entry points serve traffic.
 
 | Destination workload | Namespace | Allowed source principal | Reason |
 |----------------------|-----------|--------------------------|--------|
-| `affine` | `affine` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Public Octelium transport with AFFiNE-owned authentication through the Istio gateway. |
+| `affine` | `affine` | `cluster.local/ns/traefik/sa/traefik` | Private Traefik access with AFFiNE-owned authentication. |
+| `affine` | `affine` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Retained gateway grant. |
 | `affine-postgres`, `affine-redis` | `affine` | `cluster.local/ns/affine/sa/affine` | AFFiNE server and migration access to dedicated state services. |
-| `litellm` | `ai` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Octelium service-proxy app access through the Istio gateway. |
-| `litellm` | `ai` | `cluster.local/ns/ai/sa/openclaw` | OpenClaw model gateway calls. |
-| `openclaw` | `ai` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Octelium service-proxy app access through the Istio gateway. |
-| `openclaw` | `ai` | `cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-alertmanager` | Alertmanager direct `/hooks/agent` delivery. |
-| `n8n` | `automation` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Octelium service-proxy app access and reviewed n8n webhook callback traffic forwarded through the Istio gateway. |
+| `litellm` | `ai` | `cluster.local/ns/traefik/sa/traefik` | Private ingress to the model gateway. |
+| `litellm` | `ai` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Retained gateway grant. |
+| `litellm` | `ai` | `cluster.local/ns/ai/sa/openclaw` | Retained grant for the paused legacy OpenClaw workload. |
+| `n8n` | `automation` | `cluster.local/ns/traefik/sa/traefik` | Private editor access and the declared Funnel callback paths. |
+| `n8n` | `automation` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Gateway hop for reviewed shared-connector callbacks. |
 | `n8n` | `automation` | `cluster.local/ns/automation/sa/n8n` | Authenticated n8n workflows calling the same instance through its in-cluster Service. |
-| `grafana` | `monitoring` | `cluster.local/ns/ai/sa/openclaw` | Authenticated homelab monitoring through Grafana datasource queries. |
-| `grafana` | `monitoring` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Octelium service-proxy app access through the Istio gateway. |
+| `grafana` | `monitoring` | `cluster.local/ns/ai/sa/openclaw` | Retained grant for the paused legacy OpenClaw workload. |
+| `grafana` | `monitoring` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Retained gateway grant. |
+| `grafana` | `monitoring` | `cluster.local/ns/traefik/sa/traefik` | Private Traefik access. |
 | `grafana` | `monitoring` | `cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-prometheus` | Prometheus scrapes Grafana metrics. |
-| Homepage (`compass` Service) | `monitoring` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Octelium service-proxy app access through the Istio gateway. |
-| Homepage (`compass` Service) | `monitoring` | `cluster.local/ns/traefik/sa/traefik` | Tailnet browser access through Traefik. |
+| Homepage (`compass` Service) | `monitoring` | `cluster.local/ns/istio-system/sa/istio-ingressgateway` | Gateway path, constrained to application TCP 3000 by AuthorizationPolicy. |
+| Homepage (`compass` Service) | `monitoring` | `cluster.local/ns/traefik/sa/traefik` | Tailnet browser path, constrained to application TCP 3000 by AuthorizationPolicy. |
 | `prometheus` | `monitoring` | `cluster.local/ns/monitoring/sa/grafana` | Grafana Prometheus datasource queries. |
 | `prometheus` | `monitoring` | `cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-prometheus` | Prometheus self-scrape and in-stack access. |
 | `alertmanager` | `monitoring` | `cluster.local/ns/monitoring/sa/grafana` | Grafana Alertmanager datasource and contact point. |
@@ -75,23 +130,50 @@ The current service access contract is:
 | `alertmanager` | `monitoring` | `cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-alertmanager` | Alertmanager peer traffic if replicas increase. |
 | `kube-state-metrics` | `monitoring` | `cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-prometheus` | Prometheus metrics scrape. |
 
-These policies are inbound controls on selected destination workloads. They do
-not replace egress controls, and they do not make Kubernetes `NetworkPolicy`
-effective on flannel. Keep new service-to-service paths out of the mesh until
-the source service account, destination selector, and rollback path are
-documented in the same change.
+Istio checks the authenticated caller and inner application port. Cilium
+controls network ingress and egress. The Homepage chart closes both
+directions and grants [specific paths](../clusters/homelab/apps/homepage/cilium-networkpolicy.yaml).
+Traefik and the Istio ingress gateway must match workload labels and service
+accounts on HBONE TCP 15008. Ambient probes use `169.254.7.127/32` on
+TCP 3000. Egress allows CoreDNS and the translated Kubernetes API on TCP
+6443. Verify the actual endpoint identities, DNS, API discovery, probes and
+authorized routes after sync. Document each new path and its rollback
+before enabling it.
 
-`n8n-postgres` has a repository-owned `NetworkPolicy` that allows PostgreSQL
-traffic only from pods labeled `app.kubernetes.io/name=n8n`. Because the
-current CNI does not enforce `NetworkPolicy`, treat that policy as desired
-intent until a repo-owned enforcing dataplane or matching Istio authorization
-policy is added and validated.
+The n8n database runs under a dedicated tokenless ServiceAccount without
+application RBAC grants. Both Pods use ambient mode. Cilium evaluates the
+[HBONE connection](https://istio.io/latest/docs/ambient/usage/networkpolicy/)
+on TCP 15008. A NetworkPolicy closes both directions. The Cilium policy
+permits only the n8n client in the same namespace and matches both workload
+labels and ServiceAccounts. The database initiates no outbound connections.
+Istio requires strict mTLS and checks the n8n principal on TCP 5432.
+Readiness and backup commands run inside the database Pod.
+
+Before changing the database identity, verify both Pods have ambient
+redirection and verify a fresh PostgreSQL backup. Keep the paired checkpoint
+requirement for upgrades. Check the claim binding, both ExternalSecrets, database
+readiness and a new n8n database connection after sync. Check that a separate
+test identity cannot complete the same connection. During Cilium audit,
+verify the transport verdict separately from Istio authorization. For rollback,
+revert the policy and identity change together through GitOps. Preserve the
+claim and wait for the single database writer to become Ready again.
+
+Langfuse uses ambient redirection and namespace-wide strict mTLS. Cilium
+permits HBONE from LiteLLM, Uptime Kuma and both ingress gateways to web.
+Only web and worker may reach the three data stores. Istio checks the
+authenticated principal and each destination port. The stores have no
+outbound clients. Health probes retain their component-specific ports.
+
+Check the five endpoint identities, database connections, web health and
+fresh ingestion before and after a policy change. Verify each allowed
+transport and an unrelated identity denial separately. Revert the policy
+change in Git if an expected client fails. Keep the writer Pods and claims
+in place. Web and worker still share an account and the stores currently
+use the default account. Update the Cilium selectors alongside any future
+identity change, one backed-up writer at a time.
 
 Ambient is intentionally not enabled for:
 
-- `langfuse`, because its dedicated single-node data stores use the ordinary
-  Kubernetes service path; mesh enrollment needs a complete store-to-web/worker
-  identity policy and rollback plan;
 - `media`, because Deluge Gluetun/WireGuard and the current media app traffic
   model still need a repo-owned waypoint or equivalent policy design before
   re-enrollment;
@@ -100,6 +182,55 @@ Ambient is intentionally not enabled for:
 - `istio-system`, `octelium`, `octelium-client`, and `tailscale`, because they
   are privileged networking infrastructure rather than ordinary application
   namespaces.
+
+### Qualify ambient CNI enrollment
+
+On December 5, Fleet and Immich backup Pods on Acer logged database
+connection failures 440–813 ms before Istio logged their ambient `pod-add`.
+The node had both a Multus-only `00-multus.conf` and a chained
+`00-multus.conflist`. Istio logged that the standalone file took precedence.
+Earlier worker failures exhibited the same sequence. [Workload recovery evidence](https://github.com/Stuhlmuller/homelab/issues/2194)
+
+The pinned Istio CNI can render a preferred owned chain that copies
+`00-multus.conf`. Its readiness check then requires a `plugins` array in the
+source. Multus v4.3.0 generates a standalone source without that array, so
+the installer can write the preferred chain and still fail readiness. The
+staged Istio 1.28.10 installer has the same source requirement. Treat this
+configuration as rejected for rollout. [Istio installer validation](https://github.com/istio/istio/blob/1.27.3/cni/pkg/install/install.go#L369-L383)
+[Multus config generator](https://github.com/k8snetworkplumbingwg/multus-cni/blob/v4.3.0/pkg/server/config/generator.go#L41-L65)
+
+Istio 1.30.9 supports standalone input in the owned-chain path. A reviewed
+upgrade to a supported release with that behavior can reopen the design.
+The installer removes its owned file on graceful shutdown, so qualify the
+runtime's fallback selection and scheduling during restart. [Istio 1.30 backport](https://github.com/istio/istio/pull/62943)
+[Installer cleanup](https://github.com/istio/istio/blob/1.30.9/cni/pkg/install/install.go)
+[Supported Istio releases](https://istio.io/latest/docs/releases/supported-releases/)
+
+An alternative to qualify is explicit Istio chaining into the
+`10-flannel.conflist` delegate selected by Multus. A Flannel restart can
+rewrite the delegate before Istio restores the plugin. The production CNI
+DaemonSet consumes one ConfigMap. A revised shared ConfigMap can reach newly
+created pods on any node even with an `OnDelete` update strategy. An isolated
+worker handoff needs separate config ownership and a scheduling fence. A
+second Helm release alone renders the same resource names.
+[Istio chart resource name](https://github.com/istio/istio/blob/1.27.3/manifests/charts/istio-cni/templates/_helpers.tpl#L1-L3)
+[Istio CNI ConfigMap input](https://github.com/istio/istio/blob/1.27.3/manifests/charts/istio-cni/templates/daemonset.yaml#L150-L153)
+[Istio CNI node-agent upgrade](https://istio.io/latest/docs/ambient/upgrade/helm/#cni-node-agent)
+
+Before any production change, use an isolated Flannel and Multus cluster to
+verify the loaded containerd chain in both startup orders and across each
+agent restart. Require default networking, a secondary attachment, DNS, and
+first-connection identity checks from fresh short-lived Pods. Use the Fleet
+and Immich backup authorization policies as the acceptance contract. The
+existing Cilium coexistence fixture covers Flannel and Multus without Istio.
+
+The platform owner must choose a worker with measured capacity, establish
+one installer owner per node, and fence new workload scheduling throughout
+the tested handoff. Require evidence of a working rollback to the prior
+CNI configuration before expanding beyond that worker. Reopen scheduling
+after verifying the exact loaded chain, ambient identity, service connectivity
+and registry authentication. Verify checked Fleet and Immich archives on
+their next scheduled runs before calling the incident resolved.
 
 ## Privileged Workloads
 
@@ -210,7 +341,7 @@ Stage it in reviewed source before cutting over:
    allowed tailnet clients and the independent registry/Funnel paths. Set a
    no-surge rollout or prove measured two-Pod capacity before the live switch.
 3. Replace the current DNS and internal-client contracts in source. The
-   [`tailnet-dns` resolver](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/tailnet-dns/README.md)
+   [`tailnet-dns` resolver](networking-tailnet-ingress.md#dns-model)
    now publishes the `traefik-private` LoadBalancer status IP; its endpoint contract assumes an operator proxy.
    A candidate is a [Tailscale Service](https://tailscale.com/docs/features/tailscale-services)
    named `svc:homelab-private-ingress` with only `tcp:443`, declared through the
@@ -234,13 +365,14 @@ Stage it in reviewed source before cutting over:
    must have no public `fallthrough` or `forward`; prove the pinned resolver
    returns no address for absent or unready endpoints after its 30-second
    cache bound. Keep its allowlist, Traefik routes, and Service annotation in
-   sync. Run the negative tailnet probe immediately after test-peer withdrawal,
+   sync. Include a concrete `*.agents.oce.stinkyboi.com` child in the positive DNS
+   tests. Run the negative tailnet probe immediately after test-peer withdrawal,
    before the old A record expires. Longer client caches make the TailVIP
    traffic test necessary even if DNS is withdrawn. The
-   [CoreDNS rewrites](../clusters/homelab/platform/dns/coredns-configmap.yaml)
-   for `harbor.stinkyboi.com` and `octelium-api.stinkyboi.com` currently target
-   that Service; preserve it until both reviewed internal replacements and
-   Harbor node pulls and native Octelium clients pass.
+   [CoreDNS rewrite](../clusters/homelab/platform/dns/coredns-configmap.yaml)
+   sends `harbor.stinkyboi.com` to the private Traefik Service for Kubernetes
+   clients. Preserve that path until a reviewed replacement passes authenticated
+   registry pulls. Talos nodes use their separate node-only registry Service.
 4. Before the Service or DNS change, resolve the credential, client, and access
    gates. Narrow the current broad tailnet grant so the canary device and
    Service are denied by default. Add a reviewed `svc:homelab-private-ingress`
@@ -256,18 +388,18 @@ Stage it in reviewed source before cutting over:
    client version that needs no `accept-routes` setting.
 5. Validate the new peer and DNS from a trusted tailnet client, then change
    the declared private DNS path while the old controller still serves. Create
-   a separate internal Service for the accepted Harbor/API callers, then
+   a separate internal Service for the accepted in-cluster Harbor callers, then
    retire the old operator LoadBalancer through GitOps after acceptance.
    [Kubernetes does not permit changing a set `loadBalancerClass`](https://kubernetes.io/docs/concepts/services-networking/service/#specifying-class-of-load-balancer-implementation),
    so do not try to convert that Service in place. Keep a reviewed rollback to
    its previous Service and DNS declarations until the new path survives
    restart and client acceptance.
-   Retire the 18 old Octelium/Istio app routes and broad app gateway only after
-   each caller passes on the new path. Preserve named native Octelium control
-   paths and separately reviewed callbacks. Require
+   Retire residual legacy app routes and the broad app gateway only after
+   their supported callers pass on the reviewed path. Preserve separately
+   reviewed public callbacks. Require
    `scripts/ci/legacy-ingress-retirement-check.py --retired` and negative
-   in-cluster bypass probes. The current [audit](../scripts/ci/legacy-ingress-retirement-check.py)
-   reports 54 legacy source entries.
+   in-cluster bypass probes. Use the checker’s default mode to inventory current
+   legacy source entries.
 
 This route addresses the private Traefik listener only. It does not enforce
 general `NetworkPolicy`, narrow the generated broad egress rules, or prove

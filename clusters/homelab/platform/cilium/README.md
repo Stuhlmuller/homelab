@@ -1,7 +1,70 @@
 # Cilium migration trial
 
+## AgentBox network qualification
+
+The [container trial](../../../../scripts/ci/cilium-migration-check.py) uses a
+dedicated disposable Kind cluster. Run it with
+`nix develop --command python3 -I scripts/ci/cilium-migration-check.py` on
+a Linux host with Docker. The pilot trial retains its original AgentBox overlay;
+the staged manual Application now selects the separate coexistence overlay.
+The [operator runbook](../../../../docs/agentbox-pilot.md#container-only-pilot-on-acer)
+owns attachment, admission and verification. Keep the primary network
+and policy outside automatic sync.
+
+The manual operator applies [runtime policy](agentbox-isolation.yaml) as two
+policies: namespace-wide ingress/egress default deny, and DNS plus public IPv4
+TCP 443 only for the `agentbox-runtime` service account. The public TLS grant
+supports native login, provider APIs, public connectors, HTTPS Git, and
+arbitrary public sites whose destinations change. It is not an FQDN allowlist;
+private, loopback, link-local, carrier-grade NAT, benchmark and reserved IPv4
+ranges remain excluded. IPv6, SSH Git and private connectors are not allowed.
+
+Pod policy does not control containerd image downloads, which use the node
+network before a Pod endpoint exists. The pilot uses a project-scoped Harbor
+pull credential and a digest-pinned image. Its separate admission policy
+requires that exact Harbor image, so it currently denies direct-registry image
+references. Keep that admission check enabled; Cilium egress policy does not
+provide the image-source guarantee.
+
+The disposable trial applies
+[identity-policy fixture](agentbox-policy-trial.yaml) in a second namespace.
+It retains namespace-wide default deny, proves DNS-only access for
+`agentbox-client`, public DNS and certificate-verified HTTPS for
+`agentbox-runtime`, and denial of public TLS for both the default and
+DNS-only identities. It checks ingress denial for each identity and Cilium
+policy-drop counters. Before creating Kind, the trial requires its default-deny
+and runtime CNP specs to match the operator source. Neither fixture is part of
+automatic Argo sync; the runtime policy is applied only through the operator
+runbook.
+
+Multus can regenerate `00-multus.conf` ahead of the Istio chain. The
+[pilot delegate](agentbox-primary.yaml) runs Istio directly after Cilium,
+preserves Flannel's `cbr0` leases and attaches Cilium to the primary veth.
+The trial checks containerd's loaded plugins before and after Multus
+restarts. It requires both blocked HTTP exchanges and Cilium policy drops. [Cilium](values-agentbox.yaml)
+uses a separate pool for its host address and leaves Service translation to
+kube-proxy. Only [pilot policy](agentbox-isolation.yaml) controls these endpoints.
+
+The current AgentBox and inference manifests stay at zero replicas through the
+primary-CNI transition. Their pod templates omit both Multus network
+annotations, so a later resume uses the ordinary Cilium primary selected by
+Multus and Istio ambient enrollment. The legacy NAD and scoped Cilium overlay
+remain available for rollback until retirement. Restore their
+matching admission and workload manifests from the prior reviewed revision.
+Do not resume either workload until Cilium primary, ambient identity, DNS and
+the existing isolation policy pass post-steady verification.
+
+Before activation, verify enrollment across both installers' restarts,
+mesh identity from the first connection, and Cilium policy verdicts.
+Check ordinary traffic on both nodes and exercise rollback on an isolated
+cluster. A dummy client in Kind cannot establish acceptance of the live runtime.
+
+## Overlay migration
+
 `values-migration.yaml` renders the initial overlay for chart 1.20.5.
-The `platform-cilium` registration has automatic sync disabled. The trial values keep kube-proxy,
+The `platform-cilium` registration orders migration, homelab and coexistence
+values, with automatic sync, pruning, self-heal and retries disabled. Registration
+does not change the running pilot. The trial values keep kube-proxy,
 disable Cilium policy enforcement during coexistence, and let Flannel and
 Multus own the active CNI configuration. Talos supplies cgroup v2 and agents
 run without the kernel-module loading capability.
@@ -9,56 +72,654 @@ run without the kernel-module loading capability.
 ```sh
 helm template cilium cilium --repo https://helm.cilium.io --version 1.20.5 \
   --namespace kube-system --kube-version 1.34.11 \
-  -f clusters/homelab/platform/cilium/values-migration.yaml
+  -f clusters/homelab/platform/cilium/values-migration.yaml \
+  -f clusters/homelab/platform/cilium/values-homelab.yaml \
+  -f clusters/homelab/platform/cilium/values-coexistence.yaml
 ```
 
 The trial uses `10.245.0.0/16` as a second Pod CIDR and UDP 8473 for its VXLAN
 overlay. Verify that the CIDR is unused by cluster, LAN and tailnet routes and
-that the port is available across nodes before registering the chart.
+that the port is available across nodes before activating the chart.
 The Homelab values keep operator replicas off the smallest worker,
 `zimaboard-2`. The hosted lab measured 170 MiB for its worker agent and
 12 MiB for Envoy. Measure host headroom and Cilium working sets under live
 load before advancing node cutover.
+The [coexistence registration gates](../../../../docs/argocd-app-onboarding.md#cilium-manual-coexistence-registration)
+record the explicit requests, chart side effects and outstanding live acceptance.
 
+### Check both tunnels before admission
+
+Run these read-only checks from the authenticated operator LAN connection.
+Keep the output private. Compare the Flannel backend with the actual sockets,
+including kernel sockets without an owning process.
+
+```sh
+kubectl -n kube-system get configmap kube-flannel-cfg -o json |
+  jq -e '.data["net-conf.json"] | fromjson | .Backend'
+for ip in 10.1.0.199 10.1.0.200 10.1.0.201 10.1.0.202; do
+  talosctl -e "$ip" -n "$ip" netstat --udp --all --extend
+  talosctl -e "$ip" -n "$ip" get links -o yaml
+  talosctl -e "$ip" -n "$ip" get nftableschains.net.talos.dev -o yaml
+done
+```
+
+Expect Flannel VXLAN on UDP 4789 and no local IPv4 or IPv6 bind on UDP 8473
+before the first admission. Inspect host ports, host-network workloads and
+inter-node firewall rules. Stop on a conflict. Socket inventory and the
+protected route receipt cannot establish packet delivery. Verify UDP 8473
+in both directions between each pair of node addresses with an isolated
+operator test before sync. Stop the test and recheck that the port is free.
+
+After each admission, check the new tunnel and agent health on that node.
+Compare Flannel links, MTUs, routes and sockets with the baseline. Keep
+testing the existing Pod and Service paths. Once two agents are available,
+verify cross-node Cilium health traffic as well. On rollback, compare against
+the saved baseline and investigate residual devices before readmission.
 
 ## Protected route preflight
 
-Before the live rollout, dispatch the [Cilium migration workflow](../../../../.github/workflows/cilium-migration-check.yml)
-against the current reviewed commit.
+The [migration workflow](../../../../.github/workflows/cilium-migration-check.yml)
+runs disposable coexistence and egress trials on matching pull requests and
+pushes. Its protected preflight runs only on a push to `main` in
+`Stuhlmuller/homelab` whose head commit message contains `[cilium-preflight]`
+and whose changed paths match the workflow filter. This README matches
+`clusters/homelab/platform/cilium/**`. A wiki-only merge does not trigger it.
+Preserve the markers in the reviewed squash commit when merging.
 
-```sh
-sha="$(gh api repos/Stuhlmuller/homelab/git/ref/heads/main --jq .object.sha)"
-gh workflow run cilium-migration-check.yml --repo Stuhlmuller/homelab --ref main -f "expected_sha=$sha"
-```
+For initial installation, include `[cilium-preflight]` in the squash title or
+body. That mode requires an absent Cilium DaemonSet. For an installed acer
+pilot, put both `[cilium-preflight]` and `[acer-pilot]` on the first line of
+the squash commit. A pilot marker only elsewhere in the message fails validation.
+The pilot mode requires the live Application's sources to match the generated
+current-main sources, manual sync, Healthy/Synced status at that revision,
+no active operation and a successful last operation. It also requires the sole Ready acer agent,
+policy enforcement, no migration selectors or CiliumNodeConfigs, and exactly
+one permitted kernel-local pilot route across all four node inventories.
+It does not qualify the four-node overlay.
+These pilot checks require the last reviewed pilot-shaped `main` sources
+(`migration`, `homelab`, `agentbox`). The staged coexistence source triple
+(`migration`, `homelab`, `coexistence`) intentionally fails that pilot contract.
+Retain the installed-pilot receipt with its matching revision. After the
+manual registration changes, require a new protected receipt using
+`[cilium-preflight] [staged-coexistence]` on the first line. Argo must be
+Healthy and OutOfSync because the comparison now includes Envoy while the
+last successful sync still describes the original pilot. Reject unrelated
+drift, active operations, migration labels, coexistence labels and endpoints.
+Check the exact [receipt fields](../../../../docs/repo-rules.md#cilium-route-preflight)
+and keep both receipts private.
+
+After merge, while Deployment Checks run, use the
+[operator procedure](../../../../docs/repo-rules.md#cilium-route-preflight)
+to provision the one-hour reader certificate. Remove it after success, failure
+or cancellation. The protected job requires successful Deployment Checks and
+uses the `homelab-production` environment. If `main` advances, use another
+reviewed matching merge and fresh reader.
 
 Deployment Checks run before the protected job. The job rechecks `main`
-after preparing its tools, uses the scoped production Tailscale CI identity
-for Kubernetes, and reads Talos route inventories with mTLS through the
-verified Tailscale subnet route to the control plane. It checks that the trial
-CIDR does not overlap any of the observed networks. Expect a successful
+after preparing its tools. The pinned Tailscale CLI uses GitHub OIDC to join
+as an ephemeral apply runner with subnet routes and DNS disabled. The GitHub
+action adds `--accept-routes` during enrollment, which conflicts with this
+preflight's initial routing requirement. See the
+[action's enrollment arguments](https://github.com/tailscale/github-action/blob/d1b6cd204f8dceda5b3eaad7f1f767be390056cd/src/main.ts#L870-L879).
+It verifies that the scoped CI identity sees only the approved router offering
+the exact subnet, using the prefixes Tailscale uses for routing. It checks the
+same router and the host routes after enabling subnet acceptance.
+
+The dedicated Kubernetes API [Tailscale Service](https://tailscale.com/docs/features/tailscale-services)
+can also publish host routes. The preflight binds its one online host to
+the authenticated ProxyGroup device addresses, DNS name and dedicated tag.
+Require both exact MagicDNS host routes, IPv4 /32 and IPv6 /128.
+The preflight rejects any other route owner, extra prefix or changed host
+identity. A private receipt records `verifiedApiHostCount` after both
+snapshots agree. If the count of LAN owners exceeds one, reconcile the
+advertisements with their owners before retrying. Never accept a second
+router based on its tag alone.
+
+Tailscale
+[reapplies DNS on a route change](https://github.com/tailscale/tailscale/blob/v1.102.3/wgengine/userspace.go#L904-L926),
+so the runner restores its per-link MagicDNS settings and verifies that the
+Kubernetes API name resolves before reading the inventories. Talos route
+reads use mTLS. The trial CIDR must avoid all observed
+networks. Expect a successful
 **Protected Cilium Route Preflight** job and a matching versioned private
 receipt with a verified SHA-256 checksum before continuing the rollout.
 The receipt is under
 `openclaw-enterprise/platform/<sha>/<run-id>/cilium-route-preflight-<attempt>.json`
-in the application backup bucket. Inspect failed receipts privately.
+in the application backup bucket. Match `sourceSha`, `runId` and `runAttempt`
+to the job, and verify the exact object's version, KMS encryption and SHA-256
+checksum. Initial success requires `phase=route-check`. Installed-pilot success
+requires `phase=pilot-route-check` and `detail=verified-scoped-acer-pilot`
+with a trailing newline. Staged success requires `phase=staged-route-check`
+and `detail=verified-staged-coexistence-routes` with a trailing newline.
+The later steady stage uses `phase=steady-route-check` and
+`detail=verified-staged-steady-cni` with a trailing newline. All modes require
+`format=1`, `stage=cilium-route-preflight`, `exitCode=0` and `verified=true`.
+Keep receipts and route inventories private. Record the job URL, revision,
+attempt and gate outcome in [#2467](https://github.com/Stuhlmuller/homelab/issues/2467).
 
+### Protected steady CNI transition
+
+After all four nodes use Cilium as primary CNI, retain the successful
+coexistence receipt and request a separate protected check with
+`[cilium-preflight] [steady-cni]` on the reviewed squash subject. This mode
+requires the exact `migration`, `homelab`, `steady` desired source order, the
+last successful `migration`, `homelab`, `coexistence` sync, current Cilium and
+Envoy coverage on all nodes, the retained `MTU=1500` CiliumNodeConfig, and
+healthy Flannel, kube-proxy, Multus and Istio DaemonSets. It also performs
+authenticated Talos reads for all four LAN addresses.
+
+The steady overlay keeps manual Argo sync, Cilium MTU 1500, nonexclusive
+Multus-compatible CNI writes, and kube-proxy replacement disabled. Cilium and
+Envoy use `OnDelete` so syncing the changed chart does not restart every node.
+After the receipt, sync manually, retain migration and coexistence labels, then
+restart one Cilium agent at a time. Verify Ready, effective MTU, generated CNI
+config, Multus primary and secondary networks, Istio identity, and Pod/Service/DNS
+traffic before advancing. Restart Envoy one node at a time only when its Pod
+template changes. Keep the NodeConfig until chart-owned settings are proven on
+all four nodes; remove it and its labels in a separate reviewed step. Flannel
+retirement, policy activation and kube-proxy replacement remain separate.
+
+#### Final comparison and rollback
+
+Check the old Pod IPs and current endpoint owners before the manual sync.
+Keep the protected job on the reviewed main revision until its receipt and
+temporary reader cleanup have been verified. Repeat the comparison if main
+changes before activation. Capture both resource lists in a private operator
+directory outside Git with the direct LAN context selected.
+
+```sh
+set -eu
+umask 077
+evidence="$(mktemp -d)"
+kubectl get pods -A -o json >"$evidence/pods.json"
+kubectl get ciliumendpoints -A -o json >"$evidence/endpoints.json"
+python3 -I scripts/cilium-cutover-check.py --cidr 10.245.0.0/16 \
+  --pods "$evidence/pods.json" --endpoints "$evidence/endpoints.json"
+```
+
+If a held workload has no running Pods, record its retained state and
+recovery point separately. Do not start a paused workload to satisfy this
+check. A green endpoint comparison covers neither host-network Pods nor
+secondary attachments. Verify direct authenticated Kubernetes and Talos
+access and check a real secondary interface before changing the next node.
+
+If an agent fails, stop the rollout and keep the other nodes unchanged.
+The old coexistence values alone select automatic rolling updates.
+Preserve both `OnDelete` strategies throughout recovery. Prepare a reviewed
+change to the [registration](../../../../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)
+that selects the migration, homelab and coexistence files in order, then
+applies these overrides last. Include this final values file beside the
+chart overlays in the recovery PR. Keep automated sync disabled.
+
+Use the private directory above and set `chart` to the verified 1.20.5
+archive. Check the rendered strategies before changing the registration.
+
+```sh
+set -eu
+cat >"$evidence/manual-restarts.yaml" <<'ROLLBACK'
+rollOutCiliumPods: false
+updateStrategy:
+  type: OnDelete
+  rollingUpdate: null
+envoy:
+  rollOutPods: false
+  updateStrategy:
+    type: OnDelete
+    rollingUpdate: null
+ROLLBACK
+# Require the checksum-verified chart from the protected trial.
+base=clusters/homelab/platform/cilium
+helm template cilium "$chart" --namespace kube-system \
+  -f "$base/values-migration.yaml" -f "$base/values-homelab.yaml" \
+  -f "$base/values-coexistence.yaml" -f "$evidence/manual-restarts.yaml" \
+  >"$evidence/rollback.yaml"
+yq ea -o=json '[select(.kind == "DaemonSet")]' "$evidence/rollback.yaml" |
+  jq -e '
+    (map(.metadata.name) | sort) == ["cilium","cilium-envoy"] and
+    all(.[]; .spec.updateStrategy == {"type":"OnDelete"} and
+      .spec.template.spec.nodeSelector["homelab.stuhlmuller.dev/cilium-coexistence"] == "enabled")
+  '
+yq ea 'select(.kind == "DaemonSet")' "$evidence/rollback.yaml" |
+  kubectl -n kube-system apply --server-side --dry-run=server \
+    --field-manager=argocd-controller -f -
+```
+
+Stop if the check fails, a node lacks either retained migration label,
+or the Argo CD diff differs from this preview. Verify the MTU NodeConfig
+and record current Pod UIDs. After review and protected delivery, sync
+manually. Verify both live DaemonSets still use `OnDelete`, no Pod has
+been replaced automatically and the retained NodeConfig still selects
+all four nodes. Restart only the affected node's agent. Check its routes,
+new Pod sandbox, DNS and cross-node traffic before any further change.
+Keep Flannel, Multus and kube-proxy throughout recovery.
+
+#### Remove the temporary node override
+
+This is a separate reviewed maintenance step after the steady sync and
+all four agent and Envoy handoffs. Keep the
+[override manifest](node-migration.yaml) for recovery. The operator owns
+the live object and both labels. Argo CD owns the chart settings.
+
+Use the direct LAN context. Verify the protected steady receipt against
+the last successful sync revision, reader removal and no subsequent changes
+to the chart or its registration. Require a Healthy, Synced
+`platform-cilium` Application with the steady values last, automatic sync
+disabled and no operation pending. Compare its last sync sources with the
+desired sources. Check all seven network DaemonSets on all four nodes,
+including ownership and readiness of each current Pod.
+
+```sh
+set -eu
+umask 077
+evidence="$(mktemp -d)"
+check_network_controllers() {
+  kubectl get daemonsets -A -o json | jq -e '
+    [.items[] | select(
+      (.metadata.namespace == "kube-system" and
+       (.metadata.name | IN("cilium","cilium-envoy","kube-flannel","kube-proxy","kube-multus-ds"))) or
+      (.metadata.namespace == "istio-system" and
+       (.metadata.name | IN("istio-cni-node","ztunnel"))))] |
+    length == 7 and all(.[];
+      .status.observedGeneration == .metadata.generation and
+      .status.desiredNumberScheduled == 4 and .status.numberAvailable == 4 and
+      .status.numberReady == 4 and .status.updatedNumberScheduled == 4)'
+}
+check_network_controllers
+kubectl -n kube-system get ds cilium cilium-envoy -o json | jq -e '
+  (.items | length == 2) and all(.items[];
+    .spec.updateStrategy.type == "OnDelete" and
+    .spec.template.spec.nodeSelector == {"kubernetes.io/os":"linux"})'
+kubectl -n kube-system get cm cilium-config -o json | jq -e '
+  .data | .mtu == "1500" and .["custom-cni-conf"] == "false" and
+  .["cni-exclusive"] == "false" and .["enable-policy"] == "never" and
+  .["kube-proxy-replacement"] == "false" and
+  .["write-cni-conf-when-ready"] == "/host/etc/cni/net.d/05-cilium.conflist"'
+```
+
+Confirm the effective MTU, non-chained primary CNI, Multus delegation,
+Istio enrollment, routes and DNS on each node. Verify the four expected
+nodes are Ready with both labels. Keep Flannel and kube-proxy. Stop on
+unrelated changes, abnormal traffic or missing recovery access.
+
+Remove only the exact override. Do the server preview and live request
+with the same preconditions. Do not remove labels while the object exists.
+
+```sh
+manifest=clusters/homelab/platform/cilium/node-migration.yaml
+kubectl create --dry-run=client -f "$manifest" -o json >"$evidence/want.json"
+kubectl get ciliumnodeconfigs -A -o json |
+  jq -e --slurpfile want "$evidence/want.json" '
+    select((.items | length) == 1) | .items[0] |
+    select(.metadata.name == $want[0].metadata.name and
+      .metadata.namespace == $want[0].metadata.namespace and
+      .spec == $want[0].spec and .metadata.deletionTimestamp == null) |
+    {apiVersion:"v1",kind:"DeleteOptions",
+     preconditions:{uid:.metadata.uid,resourceVersion:.metadata.resourceVersion}}' \
+  >"$evidence/remove.json"
+uri=/apis/cilium.io/v2/namespaces/kube-system/ciliumnodeconfigs/homelab-primary-cni-cutover
+jq '.dryRun=["All"]' "$evidence/remove.json" |
+  kubectl delete --raw "$uri" -f - >/dev/null
+kubectl delete --raw "$uri" -f "$evidence/remove.json" >/dev/null
+kubectl get ciliumnodeconfigs -A -o json | jq -e '.items | length == 0'
+check_network_controllers
+```
+
+Start with `zimaboard-0`. Repeat the following block manually for
+`zimaboard-1`, `zimaboard-2` and `acer`, only after verifying the previous
+node. Require the same node identity recorded at handoff.
+
+```sh
+node=zimaboard-0
+kubectl get node "$node" -o json |
+  jq -e '[
+    {op:"test",path:"/metadata/uid",value:.metadata.uid},
+    {op:"test",path:"/metadata/resourceVersion",value:.metadata.resourceVersion},
+    {op:"test",path:"/metadata/labels/io.cilium.migration~1cilium-default",value:"true"},
+    {op:"test",path:"/metadata/labels/homelab.stuhlmuller.dev~1cilium-coexistence",value:"enabled"},
+    {op:"remove",path:"/metadata/labels/io.cilium.migration~1cilium-default"},
+    {op:"remove",path:"/metadata/labels/homelab.stuhlmuller.dev~1cilium-coexistence"}
+  ]' >"$evidence/$node.json"
+kubectl patch node "$node" --type=json --patch-file "$evidence/$node.json" --dry-run=server
+kubectl patch node "$node" --type=json --patch-file "$evidence/$node.json"
+kubectl get node "$node" -o json | jq -e '
+  .metadata.labels["io.cilium.migration/cilium-default"] == null and
+  .metadata.labels["homelab.stuhlmuller.dev/cilium-coexistence"] == null and
+  any(.status.conditions[]; .type == "Ready" and .status == "True")'
+check_network_controllers
+```
+
+After each change, compare Pod UIDs, routes, new sandbox creation,
+Pod and Service traffic, DNS, mTLS and the endpoint inventory against
+the previous checkpoint. On failure stop. Restore missing labels only
+on changed nodes using fresh UID and resource version tests and JSON
+Patch `add` with the original values. Confirm the four original selectors,
+then preview and recreate the exact manifest if absent. Verify recovery
+before any agent restart. Follow the [rollback procedure](#final-comparison-and-rollback)
+if the chart must also revert. Record results in
+[#2467](https://github.com/Stuhlmuller/homelab/issues/2467).
+
+### First sync on acer
+
+The [AgentBox pilot](https://github.com/Stuhlmuller/homelab/issues/2451)
+owned the first manual sync of `platform-cilium`, using the acer-only values.
+The following is the retained first-sync procedure, not permission to activate
+the staged coexistence source. Hold the four-node coexistence sync and all node
+migration labels until the [handoff gates](#gates-from-active-pilot-to-first-worker)
+pass. A future pilot restoration must reselect its reviewed acer-only sources
+with automatic sync disabled and pass current qualification.
+
+Give the pilot operator the protected job URL, merged SHA and run attempt.
+Match them to the checksum-verified private receipt. A successful route
+check has `stage=cilium-route-preflight`, `phase=route-check`,
+`exitCode=0` and `verified=true`. Keep node route inventories private.
+Track the actual first sync and its live acceptance in the pilot issue.
+
+
+## Gates from active pilot to first worker
+
+Use authenticated direct LAN access for operator maintenance and recovery once
+proven. On macOS, inspect routes without stopping Tailscale or changing its
+preferences. The addresses below come from the
+[reviewed node inventory](../../../../scripts/config/platform-maintenance.json).
+Recheck it before execution.
+
+```sh
+networksetup -listallhardwareports
+for address in 10.1.0.199 10.1.0.200 10.1.0.201 10.1.0.202; do
+  route -n get "$address"
+  talosctl --endpoints "$address" --nodes "$address" get machinestatus
+done
+kubectl --request-timeout=15s --server=https://10.1.0.199:6443 auth whoami
+kubectl --request-timeout=15s --server=https://10.1.0.199:6443 get --raw=/readyz
+kubectl --request-timeout=15s --server=https://10.1.0.199:6443 get nodes
+```
+
+Require physical LAN routes, an authenticated Kubernetes identity, a ready
+API and four Ready nodes in both inventories. Keep detailed output private.
+Follow [operator access](../../../../ONBOARDING.md#operator-kubernetes-access)
+if authentication needs repair. Keep TLS verification enabled.
+
+The operator can recover over the LAN with a single Tailscale router.
+Hosted runners still depend on the approved Connector and API proxy.
+
+1. Verify the protected installed-pilot receipt on current main before changing
+   the Application registration. Coordinate with the pilot owner. Check both claims, their PV
+   bindings and scale retention. Quiesce the box and follow the
+   [maintenance hold](#protect-agentbox-during-overlay-migration) below.
+2. Back up the two volumes separately to the application backup bucket. The
+   runtime mounts only the workspace claim. Include the historical data claim.
+   Retrieve each encrypted version by ID and verify its checksum. Restore into
+   separate empty volumes in an isolated namespace with its own quota. Compare
+   file hashes, ownership, permissions and links against the stopped sources.
+   Retain both original claims and backups. Record the handoff in #2467.
+3. Verify the hold again, including the inference proxy. Review the exact
+   coexistence values, images, route inventory, UDP 8473, capacity and rollback.
+   Follow the [dual-overlay guide](https://docs.cilium.io/en/stable/installation/k8s-install-migration/).
+   Migration from chained Cilium needs separate qualification. Keep automatic
+   sync off and primary migration selectors absent. Verify the staged route
+   receipt against current main. Follow the [node admission procedure](../../../../docs/argocd-app-onboarding.md#cilium-manual-coexistence-registration).
+   After all four admissions, require Healthy/Synced at the reviewed revision
+   and four Ready instances each of Cilium, Envoy, Flannel, Multus and kube-proxy.
+4. Prefer `zimaboard-0`, `zimaboard-1`, `zimaboard-2`, then `acer` if safe.
+   For planned downtime, follow the [in-place handoff](#in-place-handoff).
+   For an evacuation, verify replacement capacity and surviving dependencies
+   before draining. Treat the sole control plane separately. Confirm API and
+   hosted runner access before and after touching the Connector node.
+
+The [protected evacuation helper](../../../../scripts/cilium-evacuate-worker.py)
+targets `zimaboard-2`, requires automatic sync and rejects existing
+CiliumNodeConfigs. Review and test the operator path for the intended node
+and overlay before any drain. Keep the protected checks intact.
+
+## Protect AgentBox during overlay migration
+
+[The pilot](values-agentbox.yaml) enforces Cilium policy on a Multus delegate.
+[The migration overlay](values-migration.yaml) disables policy during
+[coexistence](https://docs.cilium.io/en/stable/installation/k8s-install-migration/).
+Changing overlays with the pilot running would remove its egress controls.
+Keep the four-node sync manual and on hold until the pilot owner records
+acceptance, a recoverable workspace checkpoint and a maintenance handoff.
+Never apply the overlay as a way to troubleshoot the pilot.
+
+Operate from reviewed main with accepted overlay-specific route evidence,
+independent API access, no other maintenance and a verified rollback. Keep both
+workspace claims bound to their original PVs. Record both sets of UIDs privately.
+Stop on drift.
+
+1. Verify the only running box is the accepted acer StatefulSet. Check the
+   [network owner](agentbox-network-owner.yaml) admission rule is enforced.
+   Inventory all users of the pilot agent, including the optional
+   [inference Deployment](../../apps/agentbox-foundation/acer/inference.yaml)
+   in `ai`. Save the original replica counts and admitted Pod specs privately.
+   Quiesce the box and checkpoint its workspace.
+2. In each pilot namespace add a separate temporary
+   [ResourceQuota](https://kubernetes.io/docs/concepts/policy/resource-quotas/)
+   named `cilium-maintenance` with a Pod limit of zero. Record the created
+   UIDs. Leave the [normal quotas](../../apps/agentbox-foundation/limits.yaml)
+   in place. These commands only validate the proposed objects.
+
+   ```sh
+   for ns in agentbox-pilot-a agentbox-pilot-b; do
+     kubectl -n "$ns" create quota cilium-maintenance --hard=pods=0 --dry-run=server -o yaml
+   done
+   ```
+
+   For the maintenance window, run each validated create locally without
+   `--dry-run=server`. Stop if either name is already in use. Require both
+   quotas to report `status.hard.pods` equal to `"0"`. A quota blocks new
+   Pods but leaves existing Pods running.
+3. Scale the operator-managed StatefulSet
+   `agentbox-pilot-a/abx-acer-653a2b45` from one to zero with the current
+   replica count as a precondition. Wait for the Pod and its CiliumEndpoint to
+   disappear. In pilot A, server dry-run a replacement with the original Pod
+   name and reviewed spec. Remove server-assigned fields, node assignment and
+   the Istio redirection annotation. Require a quota denial naming
+   `cilium-maintenance`. In pilot B, verify the quota status and the
+   pilot-workloads admission denial.
+4. If installed, scale `ai/agentbox-inference` to zero with its observed
+   replica count as a precondition. Wait for termination. Append a temporary
+   denial to the [network owner policy](agentbox-network-owner.yaml). Verify
+   the live policy and binding match the reviewed source first. The policy
+   selects Pods requesting the pilot network and the inference identity in
+   `ai` on create and update. Pod deletion remains enabled. Record the policy
+   UID and review the patch with server dry-run.
+
+   ```sh
+   policy=validatingadmissionpolicy/agentbox-network-owner
+   patch="$(kubectl get "$policy" -o json | jq -ce '
+     select(.spec.validations | length == 1) |
+     [{"op":"test","path":"/metadata/resourceVersion","value":.metadata.resourceVersion},
+      {"op":"add","path":"/spec/validations/-","value":
+       {"expression":"false","message":"AgentBox overlay maintenance hold"}}]')"
+   kubectl patch "$policy" --type=json --patch "$patch" --dry-run=server
+   ```
+
+   Apply the validated patch without `--dry-run=server`. If the resource
+   version changes, inspect the policy and regenerate the patch. Server
+   dry-run a Pod built from the inference Deployment template. If the inference
+   service account was never installed, reuse the pilot A dry-run Pod.
+   Require a denial by `agentbox-network-owner` with the temporary hold message.
+   Keep unrelated workloads in `ai` active.
+5. Capture fresh all-namespace snapshots before the overlay sync and again
+   before the first primary-CNI switch, while zero CiliumEndpoints is expected.
+   Run the read-only check from reviewed main and verify the saved quota, PVC
+   and PV UIDs. Keep snapshots and command output private.
+
+   ```sh
+   umask 077
+   evidence="$(mktemp -d)"
+   kubectl get pods -A -o json >"$evidence/pods.json"
+   kubectl get ciliumendpoints -A -o json >"$evidence/endpoints.json"
+   admission=validatingadmissionpolicy,validatingadmissionpolicybinding
+   kubectl get "quota,sts,deploy,$admission" -A -o json >"$evidence/hold.json"
+   python3 -I scripts/cilium-cutover-check.py --pods "$evidence/pods.json" \
+     --endpoints "$evidence/endpoints.json" --agentbox-hold "$evidence/hold.json"
+   ```
+
+   Require zero CiliumEndpoints, zero pilot-network Pods, reconciled zero pilot
+   replicas, the admission hold and both effective Pod quotas. The optional
+   inference Deployment can be absent while the admission hold stays enforced.
+   After the first primary-CNI switch, check the holds and pilot inactivity
+   separately and verify each remaining endpoint belongs to an accepted
+   migrated Pod before changing another node.
+6. Keep the admission hold and both quotas throughout coexistence. Stop on
+   loss of API, DNS, mesh, storage or Multus connectivity. Roll back the
+   affected node before changing another one. If returning to the pilot,
+   restore the original Flannel network, Multus delegate, scoped agent and
+   policy first.
+7. Resume only on a qualified primary network with active policy enforcement.
+   Use a JSON Patch that tests the recorded policy UID, current resource version
+   and exact validation before removing the temporary denial. Verify the two
+   saved quota UIDs before removing the temporary quotas. Leave pilot B inactive.
+   Restore only the saved accepted replica counts and repeat the
+   [initializer checks](../../../../docs/agentbox-pilot.md#bring-up-the-operator-pilot)
+   before releasing the supervisor. Verify the retained workspace. On
+   failure, keep the supervisor stopped and restore the admission hold.
+
+Treat kube-proxy replacement as a later change. Qualify
+[Istio integration](https://docs.cilium.io/en/stable/network/servicemesh/istio/)
+with `socketLB.hostNamespaceOnly: true` and `cni.exclusive: false` before
+disabling kube-proxy. Repeat ambient enrollment and traffic checks after
+both installers restart.
+
+## Verify the physical MTU
+
+The [node configuration](node-migration.yaml) specifies the measured 1500-byte
+LAN MTU. Cilium subtracts 50 bytes for IPv4 VXLAN. During coexistence, automatic
+selection also considered Flannel and a residual 1280-byte WireGuard device.
+The resulting 1230-byte route rejected 1252-byte UDP payloads with
+`EMSGSIZE` while TCP health checks still passed.
+
+Before changing this value verify all LAN interfaces and direct, unfragmented
+1500-byte IPv4 traffic. For example, on the operator Mac run
+`ping -D -c 2 -s 1472 <node-ip>` for each node. Stop on a smaller underlay.
+Server dry-run and apply only the reviewed NodeConfig. Recreate one agent
+at a time while its node is cordoned. Check
+`cilium-dbg shell -- db/show mtu` in that agent. Expect device MTU 1500 and
+route MTU 1450. Verify a fresh Pod's route and a 1350-byte UDP payload with
+fragmentation disabled. Recheck live tunnels, DNS, mesh and storage before
+reopening scheduling. Existing sandboxes can retain their old route.
+Check them individually and recreate affected workloads one at a time.
+
+If traffic regresses, stop and restore the reviewed prior NodeConfig and
+restart only the affected agents sequentially. Retest fresh sandboxes and
+preserve the original overlay. Carry the explicit underlay MTU into the
+steady-state chart before removing the migration selector.
+
+## In-place handoff
+
+Use this local path for the approved downtime window in
+[#2467](https://github.com/Stuhlmuller/homelab/issues/2467#issuecomment-7742598992).
+It follows the [no-reboot trial](../../../../scripts/ci/cilium-migration-check.py).
+Run the first check from clean, reviewed, current main before creating the
+selector object. Keep output private.
+
+```sh
+nix develop --command python3 -I scripts/cilium-evacuate-worker.py \
+  --check --allow-downtime --expected-sha "$(git rev-parse HEAD)"
+kubectl create --dry-run=server --validate=strict \
+  -f clusters/homelab/platform/cilium/node-migration.yaml
+```
+
+1. Verify authenticated Kubernetes and Talos access over the direct LAN,
+   the protected receipt for coexistence, the hosted round trip, cached
+   installers and working cross-node traffic. Record boot IDs, CNI file
+   hashes, Pod UIDs, volume bindings and QNAP writers. Include shared
+   exports and backup jobs. Preserve existing writers in place. If a writer
+   must stop, wait for clean exit and unmount before starting another one.
+   Preserve claims, source data and backups. Pause on uncertain ownership.
+2. Create the reviewed [NodeConfig](node-migration.yaml) once with no matching
+   nodes. Verify the selector and defaults. Cordon only the target. Leave
+   Flannel, kube-proxy, Multus and the AgentBox hold in place. No drain,
+   reboot, replacement capacity or surviving application endpoints required.
+   Do not force-delete Pods. Start with `zimaboard-0`.
+3. Label only the target `io.cilium.migration/cilium-default=true`.
+   Recreate only its Cilium agent and verify the nonexclusive
+   `05-cilium.conflist` writer. Record the generated file hash. Then
+   recreate that node's Multus Pod and finally its Istio CNI Pod. Check
+   controller and Pod UIDs before each restart and wait for each replacement
+   to be Ready. Check the first effective Multus configuration points at
+   Cilium. A stale `.conflist` alongside a newer `.conf` can mislead.
+4. While cordoned, place disposable probes directly on the target. Require
+   a new Cilium address and matching Ready endpoint, cross-overlay traffic
+   both ways, Service DNS, ambient enrollment and identity allow/deny
+   evidence. Check secondary attachments where used. Recheck LAN access,
+   writer identities, backups and application health before uncordoning.
+   Repeat the live checks for each following node, accounting for already
+   migrated endpoints. Recycle old sandboxes separately one workload at a
+   time. A delegate change alone leaves existing sandboxes on Flannel.
+
+On failure stop progression. Keep the node cordoned and preserve both
+overlays. Remove only its migration label, restart its Cilium agent and
+verify the primary writer is off. If the generated file remains, match its
+saved hash and move only that file outside CNI discovery using the local
+maintenance path. Stop on unexpected content. Restart the node's Multus and
+Istio CNI Pods in order. Verify original Flannel delegation, fresh allocation,
+DNS, mesh, cross-node traffic and QNAP ownership before reopening scheduling.
+Recreate any affected Cilium sandboxes individually. Keep the selector object
+while other nodes use it. Record evidence and any exceptions in #2467.
 
 ## Rollout checkpoints
 
-1. Exercise a trial with Flannel, thick Multus, and Istio ambient. Verify
-   cross-overlay Pod and Service connectivity, DNS, and the Octelium secondary
-   attachment as nodes switch over. Confirm Multus delegates primary network
-   setup to the correct plugin, and rehearse restoring its Flannel delegation.
+For evacuation with service continuity, inspect first-worker readiness:
+
+```sh
+nix develop --command python3 -I scripts/cilium-evacuate-worker.py \
+  --check --expected-sha "$(git rev-parse HEAD)"
+```
+
+Run from exact current `main` after the manual four-node coexistence sync.
+This mode targets `zimaboard-0`, requires migration, homelab and coexistence
+values in order, and refuses any NodeConfig or migration
+label. It rejects local drift in the owning IaC, values, inventory, tool pins
+and three Cilium helper scripts. It checks AgentBox holds, node health, current
+DaemonSets with owner-bound Pod coverage, and explicitly requires surviving
+CoreDNS, AdGuard, Harbor Core and the approved Connector. For Services depending
+on the worker, each declared address family and port must retain current Ready
+EndpointSlices elsewhere, including portless headless Services. It then server
+dry-runs drain. Stage reported workload relocations one at a time.
+Keep raw output private. A successful snapshot is not proof of replacement
+capacity, functional traffic, backup integrity, rollback or direct LAN recovery.
+Accept those separately before maintenance. The protected evacuation mode and
+its fixed `zimaboard-2` target are unchanged. The local check never performs a live drain.
+
+1. Run the disposable [Cilium coexistence trial](../../../../scripts/ci/cilium-migration-check.py)
+   for Flannel, thick Multus, Istio ambient and Cilium. It verifies cross-overlay Pod and
+   Service connectivity, DNS, and the interface and IP of a synthetic Multus
+   secondary attachment. On the migrated worker and again after rollback,
+   a fresh ambient Pod must accept all three clients before policy. Require
+   inbound ztunnel policy rejections for plaintext under strict mTLS and
+   for an unlisted identity under the workload allowlist. Verify the allowed
+   identity and reverse DNS-backed Service path still work.
 2. Publish and admit the exact chart images through the Harbor image pipeline.
    Register the suspended Application through GitOps, then implement the protected
-   node-by-node cutover and rollback. Include eviction feasibility and retain
+   node-by-node cutover and rollback. For drains check eviction feasibility. Retain
    a working route to the Talos and Kubernetes APIs throughout the cutover.
    The standalone `node-migration.yaml` selector is for the cutover stage
    after the chart installs its CRD. It allows Cilium to write its primary
    CNI configuration on a selected node while retaining the Multus and
    Flannel configuration files. The staged Helm Application does not include
-   this manifest. Validate Multus delegation and rollback on the trial node
-   before introducing the first selector label in the live cluster.
+   this manifest. Before introducing the first selector label in the live
+   cluster, qualify Multus primary delegation, Istio ambient enrollment, and
+   any approved secondary attachments in a trial that reflects production.
+   Rehearse rollback and verify Pod, Service, and DNS connectivity on the
+   restored network. The disposable trial uses a bridge fixture. Verify the
+   real secondary interfaces and Talos host CNI state separately.
+
+   Before evacuating `zimaboard-2`, establish independent operator access to
+   the Talos and Kubernetes APIs. Stage any required workload relocations one
+   at a time and verify each replacement before moving the next workload. If
+   the `homelab-exit-node` Tailscale Connector proxy runs on `zimaboard-2`,
+   relocate it first and verify the advertised subnet route and authenticated
+   Talos access from a tailnet client. Keep evacuation on hold until these
+   checks pass. A full worker drain would evict the proxy before its
+   replacement is ready.
+
+   The [protected evacuation](../../../../scripts/cilium-evacuate-worker.py)
+   requires Cilium to have reconciled the exact reviewed `main` revision. It
+   checks for a Ready Connector proxy on a surviving node immediately before
+   live drain and rechecks afterward. Verify tailnet Talos access again before
+   completing a protected evacuation.
 
 3. Inventory effective egress and install explicit workload grants for DNS,
    API access, internal peers and approved external destinations. Verify
@@ -75,22 +736,275 @@ and the [Talos Cilium guide](https://docs.siderolabs.com/kubernetes-guides/cni/d
 
 ## Retire Talos-managed Flannel
 
-The [cutover patch](../../../../clusters/homelab/talos/patches/cilium-cni.yaml) disables the
-Talos-managed CNI configuration. Apply it through the protected Talos
-delivery path only after Cilium has taken over primary CNI setup on all nodes
-and every non-host-network Pod has been recreated on the Cilium overlay.
-Verify node and API access, DNS, storage, mesh traffic and Multus attachments
-before retiring the Flannel resources. Confirm that new Pod sandboxes still
-use Cilium after each node configuration change.
+Keep Multus, Istio and kube-proxy throughout this stage. The
+[cutover patch](../../../../clusters/homelab/talos/patches/cilium-cni.yaml)
+sets `cluster.network.cni.name` to `none`. Multus still selects Cilium.
+Talos v1.11.3 [renders the Flannel manifest](https://github.com/siderolabs/talos/blob/v1.11.3/internal/app/machined/pkg/controllers/k8s/manifest.go)
+on the control plane. Its [apply controller](https://github.com/siderolabs/talos/blob/v1.11.3/internal/app/machined/pkg/controllers/k8s/manifest_apply.go#L257-L271)
+creates missing objects and leaves existing ones alone. Verify both the
+Talos manifest and the Kubernetes resources independently.
 
-Use contemporaneous, private all-namespace Pod and CiliumEndpoint JSON
-snapshots with `scripts/cilium-cutover-check.py --pods <pods.json> --endpoints
-<endpoints.json> --cidr 10.245.0.0/16`. The check rejects stale endpoint
-ownership, unready endpoints and legacy primary IP addresses. Repeat it
-around the cutover and verify host-network and Multus traffic separately.
+### Verify the last consumer
 
+Require the steady handoffs on all four nodes, removal of the temporary
+CiliumNodeConfig and both labels, authenticated direct LAN recovery, a
+verified etcd backup and healthy controllers. Verify all Pod templates,
+including suspended jobs, AgentBox and inference, no longer request a
+Flannel attachment. Retain the inactive `agentbox-primary` definition for
+rollback only. Check each NAD plugin chain, Multus default and secondary
+selections and live network status. Inspect host-local leases and host
+routes. Stop on any unexplained legacy address, attachment or lease.
 
-The [rollback patch](../../../../clusters/homelab/talos/patches/cilium-cni-rollback.yaml)
-restores the Flannel selection. Use it as part of a coordinated rollback
-that restores Flannel routing and Multus delegation before recreating
-affected workloads. Preserve kube-proxy throughout both changes.
+Keep snapshots on the private operator host. Repeat the Pod checks before
+and after each change. Do not publish raw manifests or machine configurations.
+
+```sh
+set -eu
+umask 077
+evidence="$(mktemp -d)"
+kubectl get pods -A -o json >"$evidence/pods.json"
+kubectl get ciliumendpoints -A -o json >"$evidence/endpoints.json"
+kubectl get network-attachment-definitions -A -o json >"$evidence/nads.json"
+python3 -I scripts/cilium-cutover-check.py --pods "$evidence/pods.json" \
+  --endpoints "$evidence/endpoints.json" --cidr 10.245.0.0/16
+talosctl -e 10.1.0.199 -n 10.1.0.199 get manifests 05-flannel -o json \
+  >"$evidence/flannel.json"
+```
+
+Save the Talos manifest before disabling generation. Afterward expect
+`05-flannel` to be absent. Compare the saved objects with their live
+counterparts, including their managers, UIDs, selectors, images and RBAC.
+Require exactly the `flannel` ClusterRole and ClusterRoleBinding, and
+`kube-system` ServiceAccount `flannel`, ConfigMap `kube-flannel-cfg` and
+DaemonSet `kube-flannel`. Stop on shared ownership or extra consumers.
+
+### Stop generation and withdraw agents
+
+Use the [validated local render and apply procedure](../../../../docs/talos-control-plane-maintenance.md#render-and-validate-the-control-plane-changes)
+with the current private input for each node and only the CNI patch.
+Do not replay the issuer changes. Work through zimaboard-0, -1, -2,
+then acer. Compare the rendered documents to the current machine
+configuration without printing secret values. Skip a worker if the
+setting is absent and unmanaged there. Require the only effective change
+to be the CNI name. Validate with `talosctl validate --mode metal --strict`,
+preview with `apply-config --dry-run --mode=no-reboot` and apply the same
+validated file to that node with `--mode=no-reboot`. Stop if a reboot or
+an unrelated change is required. Verify each node before continuing.
+
+On acer check `get bmc` for Flannel disabled and proxy enabled, the absence
+of `05-flannel` and presence of `10-kube-proxy`. Keep a private copy of the
+original DaemonSet. Switch only its update strategy to `OnDelete` with a
+server preview and UID and resource version tests. Verify no Pod changed.
+Add a cumulative `kubernetes.io/hostname` `NotIn` expression to the
+existing Linux node affinity term, excluding one more verified hostname
+at a time in the same order. Preserve the original expressions. Recheck
+the complete previous affinity and identity in each JSON patch. Require
+exactly the intended Pod to exit and all remaining Pod UIDs to match.
+
+After each step, recheck the API, Talos, node readiness, routes, MTU,
+new sandbox allocation, endpoint coverage, DNS, cross-node Pod and
+Service traffic, mTLS allow and deny, storage and the remaining network
+controllers. Stop on unexpected changes. After zero desired and current
+Flannel agents, remove only the five verified, unshared Flannel objects,
+DaemonSet first and RBAC last, using server previews and UID and resource
+version preconditions. Check for reappearance and stale CNI files or
+routes. Never remove a shared CNI directory or flush host routes.
+Record retained inactive files and cleanup needs before kube-proxy work.
+
+### Recover the previous overlay
+
+Stop the rollout. Use the [rollback patch](../../../../clusters/homelab/talos/patches/cilium-cni-rollback.yaml)
+through the same validation path on changed nodes, one at a time.
+Confirm Talos generates the original five objects again. Check their
+contents and restore the original DaemonSet affinity progressively if
+it still exists. Restore its original strategy only after all four agents
+are healthy with the intended template. Confirm Flannel routing and
+lease state before any separate rollback of Multus delegation. Recheck
+the saved connectivity matrix and record the outcome in #2467.
+
+## Stage service replacement
+
+Use the [replacement overlay](values-kube-proxy-replacement.yaml) after
+retiring Flannel. It points Cilium at the authenticated LAN API to avoid
+depending on Service translation at startup. Keep the
+[Istio settings](https://docs.cilium.io/en/stable/network/servicemesh/istio/)
+for host-only socket load balancing and non-exclusive CNI. Policy enforcement
+has a separate activation gate. Keep the AgentBox holds in place.
+
+1. Render both chart states. Verify that the diff changes only service
+   translation settings, LAN device selection and the API address on
+   Cilium components. Apply
+   only the reviewed manual Application registration. Require an idle,
+   healthy, OutOfSync Application over the successful steady sync. Run the
+   [protected preflight](../../../../docs/repo-rules.md#cilium-route-preflight)
+   on that registration before syncing. Preserve the exact previous values,
+   rollback images and an off-node control-plane snapshot.
+2. Check direct authenticated Kubernetes and Talos access over LAN,
+   route ownership, API readiness, DNS, ingress, mesh and a cross-node
+   Service. Record any dormant host artifacts and verify no active network
+   uses them. On each host, check `talosctl get links` and `talosctl get routes`.
+   Require exactly one `enp2s0+` match, up, carrying the node's InternalIP
+   and the default LAN route. Auto-detection also picked retired tunnel
+   interfaces here. Stop if the prefix matches multiple devices or none.
+   Do not clear CNI or IPAM directories. Recheck the same
+   controllers, Pod identities and coverage immediately before manual sync.
+3. Expect [existing connections to break](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)
+   when the service translator changes. Coordinate writes and preserve QNAP
+   mounts and backups. Sync the reviewed revision only. Verify two operator
+   replicas recover and both DaemonSets retain their original Pods and
+   `OnDelete` strategies. Keep kube-proxy running on all nodes. A spontaneous
+   agent restart can load the new ConfigMap. Stop on unexpected Pod changes.
+4. Work on one node at a time, workers 0, 1, 2 then acer. Cordon the node,
+   replace its agent, verify readiness and then replace its Envoy Pod.
+   Check the agent by Pod name on that node. Inspect the following output
+   privately.
+
+   ```sh
+   kubectl -n kube-system exec "$agent" -c cilium-agent -- cilium-dbg status --verbose
+   kubectl -n kube-system exec "$agent" -c cilium-agent -- cilium-dbg service list
+   ```
+
+   Require full replacement, the expected LAN device, host-only socket
+   translation and matching frontend and backend addresses. Compare the
+   Kubernetes Service, DNS and a test NodePort with their ready endpoints.
+   Verify the Multus delegate, ambient redirection, strict identity allow
+   and deny, fresh TCP and UDP, API, DNS, private ingress and bidirectional
+   cross-node traffic. Check new Pod enrollment after uncordoning. Repeat
+   the controls before moving on. Keep QNAP writers exclusive.
+5. On failure, stop. Keep kube-proxy and LAN access. Restore the reviewed
+   steady registration without the replacement overlay, sync the previous
+   values and restart only changed agents and Envoy Pods, one at a time in
+   reverse order. Prove the prior routes and Service paths before reopening.
+   After success, qualify kube-proxy retirement separately. A working
+   Service during coexistence cannot by itself prove exclusive ownership.
+
+### Verify the Service backends on each node
+
+Run these checks before and after each agent restart. From the operator
+host, set `node` to the Kubernetes node name. Keep the output private.
+
+```sh
+set -eu
+umask 077
+proof="$(mktemp -d)"
+lan="$(kubectl get node "$node" -o json | jq -er '
+  [.status.addresses[] | select(.type == "InternalIP").address] |
+  select(length == 1) | .[0]')"
+agent="$(kubectl -n kube-system get pods -l k8s-app=cilium \
+  --field-selector "spec.nodeName=$node" -o json | jq -er '
+  .items | select(length == 1 and .[0].metadata.deletionTimestamp == null) |
+  .[0].metadata.name')"
+kubectl -n kube-system exec "$agent" -c cilium-agent -- \
+  cilium-dbg status -o json >"$proof/status.json"
+kubectl -n kube-system exec "$agent" -c cilium-agent -- \
+  cilium-dbg service list -o json >"$proof/services.json"
+kubectl get services -A -o json >"$proof/frontends.json"
+kubectl get endpointslices -A -o json >"$proof/backends.json"
+port="$(kubectl -n traefik get service traefik-private -o json | jq -er '
+  .spec | select(.externalTrafficPolicy == "Cluster") |
+  [.ports[] | select(.name == "https" and .protocol == "TCP" and .port == 443)
+    | .nodePort] | select(length == 1) | .[0] | numbers')"
+curl --noproxy '*' --max-time 10 --fail --silent --show-error \
+  --connect-to "harbor.stinkyboi.com:443:$lan:$port" \
+  https://harbor.stinkyboi.com/api/v2.0/health |
+  jq -e '.status == "healthy"' >/dev/null
+```
+
+Match each ClusterIP, protocol and port against the agent's Service list.
+Check `default/kubernetes`, `kube-system/kube-dns`, both AdGuard DNS Services,
+private Traefik and both live test Services. For each port, compare the
+active backend IP and port set against Ready, non-terminating EndpointSlice
+addresses for the same namespace, Service UID, port name and protocol.
+The API's built-in slice has no owner reference. Require its exact name,
+Service label and single approved LAN endpoint instead.
+
+Before the first restart, all agents should show replacement disabled.
+During the rollout, require the new mode only on completed agents and
+the prior mode on the rest. On each converted node, require the HTTPS
+NodePort frontend on its LAN address with the matching Traefik backends.
+The Service list can display a wildcard frontend. Check
+`cilium-dbg bpf lb list -o json` on that agent for the exact LAN address,
+protocol, NodePort and backend slots. A wildcard alone is insufficient.
+The direct request preserves TLS hostname validation and must return a
+healthy Harbor response. Confirm ordinary ingress separately through DNS.
+Stop on drift, an unexpected interface, a missing backend or a failed
+connection. Refresh the snapshots if an endpoint changed during capture.
+
+## Stage policy audit
+
+Keep Cilium as the sole Service translator. Register
+[policy audit](values-policy-audit.yaml) last, after the four replacement
+files. Keep sync manual. The chart should change only `enable-policy` to
+`default` and `policy-audit-mode` to `true` in `cilium-config`.
+[Audit mode](https://docs.cilium.io/en/stable/security/policy-creation/)
+logs L3/L4 policy decisions while forwarding traffic. Existing Istio
+authorization remains independent.
+
+1. Verify authenticated LAN recovery, current backups and the Service
+   checks above. Require the successful four-file sync, no Flannel or
+   kube-proxy, and a Healthy, OutOfSync comparison at current main.
+   Manually inventory NetworkPolicies, CNPs and CCNPs. Preserve the
+   results privately and repeat immediately before sync. The route job
+   checks the prior live config and candidate registration only for this
+   transition. Stop for L7 redirects,
+   DNS proxy rules or an unreviewed change in the selected workloads.
+2. Obtain the [protected audit receipt](../../../../docs/repo-rules.md)
+   for that main revision. Verify temporary reader cleanup. Recheck
+   the comparison and rendered diff before manually syncing that revision.
+   Do not sync the cluster-wide deny manifest.
+3. Restart only one Cilium agent at a time. Start on `zimaboard-0`, then
+   `zimaboard-1`, `zimaboard-2` and finally `acer`. Confirm the new
+   effective settings on each agent. Verify endpoint regeneration, fresh
+   cross-node TCP and UDP, identity, API, DNS, Service translation, private
+   ingress and storage before advancing. Leave Envoy running.
+4. In an isolated test namespace select only test identities. Observe
+   `cilium-dbg monitor --type policy-verdict` on the relevant node while
+   opening fresh allowed and disallowed connections. Require the intended
+   disallowed connection to complete with an audit verdict. Record the
+   identity, direction, port and policy in private evidence. Investigate
+   unexpected verdicts before adding explicit grants. Include scheduled jobs,
+   backup, DNS and control paths. Silence alone cannot establish coverage.
+5. Keep enforcement separate. First prove actual denial in isolation
+   alongside a successful control, including direct IP and alternate port
+   checks. Review each allowlist before expanding the selected scope.
+
+On drift or loss of connectivity, stop. Via LAN, restore the saved
+four-file replacement configuration and restart affected agents one at
+a time, verifying `enable-policy=never`, the prior Service checks and
+storage on each. Reconcile the registration through a reviewed revert.
+Do not reintroduce kube-proxy or Flannel for an audit rollback.
+
+### Verify the effective agent policy mode
+
+Check the agent on each node. A successful ConfigMap sync alone says
+nothing about a running process. Set `node` to the node under test.
+
+```sh
+set -eu
+agent=$(kubectl -n kube-system get pods -l k8s-app=cilium \
+  --field-selector "spec.nodeName=$node" -o json |
+  jq -er '[.items[] | select(.metadata.deletionTimestamp == null)] |
+    select(length == 1) | .[0].metadata.name')
+kubectl -n kube-system exec "$agent" -c cilium-agent -- \
+  cilium-dbg config --all |
+  grep -E '^(EnablePolicy|PolicyEnforcement|PolicyAuditMode)[[:space:]]*:'
+kubectl -n kube-system exec "$agent" -c cilium-agent -- \
+  cilium-dbg endpoint list -o json |
+  jq -e '[.[] | select(.status["external-identifiers"]["cni-attachment-id"])] |
+    length > 0 and all(.[]; .status.state == "ready")'
+```
+
+On Cilium 1.20.5 require both enforcement fields to read `never` before
+restart and `default` after. The two audit entries must agree, changing
+from `false` and `Disabled` to `true` and `Enabled`. Verify the pre-restart
+values on every remaining node. Check each workload Pod UID and address
+against its Ready CiliumEndpoint. Match the observed agent and endpoint
+IDs again after any Pod replacement. Stop on partial adoption or missing
+endpoints. During rollback require the original values on every node.
+
+Use the isolated workload's current node and endpoint ID to filter
+`cilium-dbg monitor --type policy-verdict --related-to "$endpoint"`.
+Keep this stream private. Require an audit verdict for the test flow
+with the expected direction and destination port, then repeat the
+same test during enforcement and require a policy denial. An HTTP error,
+DNS failure or unreachable server alone cannot prove a policy decision.

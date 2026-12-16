@@ -414,6 +414,69 @@ INSERT INTO setting(key,value,type) VALUES('jwtSecret','"private-token"','genera
 
 
 class RestoreManifest(unittest.TestCase):
+    def test_scheduled_backup_uses_exclusive_batch_without_losing_local_affinity(self):
+        app = ROOT / "clusters/homelab/apps/uptime-kuma"
+        rendered = subprocess.run(
+            ["kubectl", "kustomize", str(app)], check=True, capture_output=True, text=True
+        ).stdout
+        cron = json.loads(
+            subprocess.check_output(
+                [
+                    "yq",
+                    "-o=json",
+                    "-I=0",
+                    'select(.kind == "CronJob" and .metadata.name == "uptime-kuma-backup")',
+                ],
+                input=rendered,
+                text=True,
+            )
+        )
+        self.assertEqual(cron["metadata"]["labels"]["homelab.stuhlmuller.dev/batch"], "exclusive")
+        self.assertEqual(cron["spec"]["schedule"], "42 4 * * *")
+        self.assertEqual(cron["spec"]["timeZone"], "America/Los_Angeles")
+        self.assertEqual(cron["spec"]["startingDeadlineSeconds"], 3600)
+        self.assertEqual(cron["spec"]["concurrencyPolicy"], "Forbid")
+
+        job = cron["spec"]["jobTemplate"]["spec"]
+        self.assertEqual(job["activeDeadlineSeconds"], 900)
+        pod = job["template"]["spec"]
+        self.assertEqual(pod["nodeSelector"], {"kubernetes.io/hostname": "acer"})
+        affinity = pod["affinity"]["podAntiAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"]
+        self.assertEqual(len(affinity), 1)
+        self.assertEqual(affinity[0]["topologyKey"], "kubernetes.io/hostname")
+        self.assertEqual(affinity[0]["namespaceSelector"], {})
+        self.assertEqual(
+            affinity[0]["labelSelector"]["matchLabels"]["homelab.stuhlmuller.dev/batch"],
+            "exclusive",
+        )
+        volumes = {volume["name"]: volume for volume in pod["volumes"]}
+        self.assertEqual(volumes["source"]["persistentVolumeClaim"]["claimName"], "uptime-kuma-local")
+        self.assertTrue(volumes["source"]["persistentVolumeClaim"]["readOnly"])
+        self.assertEqual(volumes["backups"]["persistentVolumeClaim"]["claimName"], "uptime-kuma-backups")
+
+    def test_exclusive_batch_does_not_label_initial_or_staged_jobs(self):
+        app = ROOT / "clusters/homelab/apps/uptime-kuma"
+        rendered = subprocess.run(
+            ["kubectl", "kustomize", str(app)], check=True, capture_output=True, text=True
+        ).stdout
+        for name in ("uptime-kuma-first-backup-v1", "uptime-kuma-restore-verification-v1"):
+            with self.subTest(name=name):
+                job = json.loads(
+                    subprocess.check_output(
+                        [
+                            "yq",
+                            "-o=json",
+                            "-I=0",
+                            f'select(.kind == "Job" and .metadata.name == "{name}")',
+                        ],
+                        input=rendered,
+                        text=True,
+                    )
+                )
+                self.assertNotIn("homelab.stuhlmuller.dev/batch", job["metadata"].get("labels", {}))
+                pod_labels = job["spec"]["template"]["metadata"].get("labels", {})
+                self.assertNotIn("homelab.stuhlmuller.dev/batch", pod_labels)
+
     def test_dedicated_identity_and_ephemeral_clone_only(self):
         app = ROOT / "clusters/homelab/apps/uptime-kuma"
 

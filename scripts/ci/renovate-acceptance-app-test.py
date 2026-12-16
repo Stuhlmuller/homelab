@@ -20,13 +20,31 @@ PEM_FIXTURE = f'-----BEGIN {PEM_LABEL}-----\nfixture\n-----END {PEM_LABEL}-----'
 
 
 class AcceptanceAppTests(unittest.TestCase):
+    def test_resolver_installation_is_limited_to_homelab(self):
+        profile = app.PROFILES['kagent-pr-resolver']
+        installation = {'app_id': 42, 'id': 43, 'account': {'login': 'Stuhlmuller'},
+                        'repository_selection': 'selected', 'permissions': profile.permissions}
+        repos = {'total_count': 1, 'repositories': [{'id': 973476220}]}
+
+        def api(method, path, body=None):
+            return installation if method == 'GET' else {'token': 'fixture'}
+
+        with patch.object(app, 'PROFILE', profile), patch.object(
+                app.github, 'github_client', return_value=lambda method, path: repos):
+            self.assertEqual(app.manifest('http://127.0.0.1/callback')['default_permissions'],
+                             {'contents': 'write', 'metadata': 'read', 'pull_requests': 'read'})
+            app.validate_installation(api, 42)
+            repos['total_count'] = 2
+            with self.assertRaises(RuntimeError):
+                app.validate_installation(api, 42)
+
     def test_ephemeral_secret_is_owned_and_deleted_with_provider_or_externalsecret(self):
         source = (ROOT / 'clusters/homelab/apps/renovate/acceptance-externalsecret.yaml').read_text()
         self.assertIn('creationPolicy: Owner', source)
         self.assertIn('deletionPolicy: Delete', source)
         self.assertIn('name: renovate-acceptance', source)
         self.assertNotIn('name: renovate\n', source)
-        for name in app.SSM.values():
+        for name in app.PROFILE.ssm.values():
             self.assertIn(f'key: {name}', source)
 
     def test_manifest_and_callback_cannot_expand_grants_or_skip_state(self):
@@ -46,8 +64,8 @@ class AcceptanceAppTests(unittest.TestCase):
                 app.parse_callback(query, 'good')
 
     def test_app_and_installation_need_exact_read_grants_and_all_repositories(self):
-        grants = app.READ_PERMISSIONS.copy()
-        registration = {'id': 42, 'name': app.APP_NAME,
+        grants = app.PROFILE.permissions.copy()
+        registration = {'id': 42, 'name': app.PROFILE.name,
                         'owner': {'login': 'Stuhlmuller', 'type': 'Organization'},
                         'permissions': grants, 'events': [], 'slug': 'fixture-observer'}
         installation = {'app_id': 42, 'account': {'login': 'Stuhlmuller'},
@@ -79,7 +97,7 @@ class AcceptanceAppTests(unittest.TestCase):
                         app.validate_installation(api, 42)
 
     def test_declared_placeholders_required_and_pem_uses_only_stdin(self):
-        names = list(app.SSM.values())
+        names = list(app.PROFILE.ssm.values())
         metadata = {'Parameters': [{'Name': name, 'Type': 'SecureString',
                                     'Tier': 'Standard', 'KeyId': 'alias/aws/ssm'} for name in names]}
         values = {'Parameters': [{'Name': name, 'Value': 'REPLACE_ME', 'Version': 1}
@@ -112,14 +130,14 @@ class AcceptanceAppTests(unittest.TestCase):
 
         with patch.dict(app.os.environ, {'AWS_ACCESS_KEY_ID': 'fixture'}, clear=True), \
              patch.object(app.subprocess, 'run', side_effect=fake_subprocess):
-            app.put_parameter('fixture', app.SSM['private-key'], secret)
+            app.put_parameter('fixture', app.PROFILE.ssm['private-key'], secret)
         self.assertEqual(len(calls), 1)
 
     def test_partial_transfer_resumes_only_exact_read_only_app_and_issuer_slot(self):
         secret = PEM_FIXTURE
-        key = {'Name': app.SSM['private-key'], 'Value': secret, 'Version': 2}
-        issuer = {'Name': app.SSM['issuer-id'], 'Value': app.PLACEHOLDER, 'Version': 1}
-        slots = {app.SSM['private-key']: key, app.SSM['issuer-id']: issuer}
+        key = {'Name': app.PROFILE.ssm['private-key'], 'Value': secret, 'Version': 2}
+        issuer = {'Name': app.PROFILE.ssm['issuer-id'], 'Value': app.PLACEHOLDER, 'Version': 1}
+        slots = {app.PROFILE.ssm['private-key']: key, app.PROFILE.ssm['issuer-id']: issuer}
         args = argparse.Namespace(action='resume', profile='fixture', expected_sha='a' * 40,
                                   app_id=42)
         output = io.StringIO()
@@ -132,7 +150,7 @@ class AcceptanceAppTests(unittest.TestCase):
         self.assertEqual(reviewed.call_count, 2)
         self.assertEqual(read_slots.call_count, 2)
         validate.assert_called_once_with(42, secret)
-        write.assert_called_once_with('fixture', app.SSM['issuer-id'], '42')
+        write.assert_called_once_with('fixture', app.PROFILE.ssm['issuer-id'], '42')
         self.assertNotIn(secret, output.getvalue())
 
         # A lost CLI receipt after the issuer write is safe to retry without
@@ -163,17 +181,17 @@ class AcceptanceAppTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 app.run(args)
         self.assertEqual(write.call_args_list[0].args,
-                         ('fixture', app.SSM['private-key'], secret))
+                         ('fixture', app.PROFILE.ssm['private-key'], secret))
         self.assertEqual(write.call_args_list[1].args,
-                         ('fixture', app.SSM['issuer-id'], '42'))
+                         ('fixture', app.PROFILE.ssm['issuer-id'], '42'))
         self.assertIn('Validated acceptance App ID 42 (fixture-observer)', output.getvalue())
         self.assertNotIn(secret, output.getvalue())
 
     def test_resume_rejects_incomplete_mismatched_or_changed_slots(self):
         secret = PEM_FIXTURE
-        key = {'Name': app.SSM['private-key'], 'Value': secret, 'Version': 2}
-        issuer = {'Name': app.SSM['issuer-id'], 'Value': app.PLACEHOLDER, 'Version': 1}
-        slots = {app.SSM['private-key']: key, app.SSM['issuer-id']: issuer}
+        key = {'Name': app.PROFILE.ssm['private-key'], 'Value': secret, 'Version': 2}
+        issuer = {'Name': app.PROFILE.ssm['issuer-id'], 'Value': app.PLACEHOLDER, 'Version': 1}
+        slots = {app.PROFILE.ssm['private-key']: key, app.PROFILE.ssm['issuer-id']: issuer}
         with patch.object(app.github, 'verify_reviewed_main'), \
              patch.object(app, 'ssm_slots', return_value=slots), \
              patch.object(app, 'validate_registration', return_value=(None, 'fixture-observer')), \
@@ -195,7 +213,7 @@ class AcceptanceAppTests(unittest.TestCase):
                     app.resume_transfer('fixture', 'a' * 40, 42, slots)
             write.assert_not_called()
 
-        changed = {**slots, app.SSM['issuer-id']: {**issuer, 'Value': '99', 'Version': 2}}
+        changed = {**slots, app.PROFILE.ssm['issuer-id']: {**issuer, 'Value': '99', 'Version': 2}}
         with patch.object(app.github, 'verify_reviewed_main'), \
              patch.object(app, 'ssm_slots', return_value=changed), \
              patch.object(app, 'validate_registration', return_value=(None, 'fixture-observer')), \

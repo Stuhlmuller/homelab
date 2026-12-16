@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare the pinned Harbor core source and its identical-reference repair."""
+"""Prepare pinned Harbor core source and reviewed compatibility repairs."""
 
 import hashlib
 import json
@@ -35,12 +35,12 @@ def prepare(destination):
     shutil.copyfile(destination / "upstream/src/pkg/artifact/manager.go",
                     destination / "homelab-build/original-manager.go")
     patches = sorted((recipe / "patches").glob("*.patch"))
-    if len(patches) != 4:
-        raise ValueError("expected committed regression, repair, dependency and Distribution v3 patches")
+    if len(patches) != 6:
+        raise ValueError("expected six committed Harbor core source patches")
     for patch in patches:
         subprocess.run(["git", "apply", str(patch)], cwd=destination / "upstream", check=True)
     shutil.copyfile(recipe / "Dockerfile", destination / "Dockerfile")
-    print("Prepared pinned Harbor core with duplicate-reference regressions and repair")
+    print("Prepared pinned Harbor core with committed compatibility regressions and repairs")
 
 
 if __name__ == "__main__":

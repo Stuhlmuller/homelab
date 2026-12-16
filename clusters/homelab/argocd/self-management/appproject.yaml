@@ -75,9 +75,13 @@ spec:
     - server: https://kubernetes.default.svc
       namespace: kagent
     - server: https://kubernetes.default.svc
+      namespace: kagent-postgres-recovery
+    - server: https://kubernetes.default.svc
       namespace: langfuse
     - server: https://kubernetes.default.svc
       namespace: immich
+    - server: https://kubernetes.default.svc
+      namespace: sure
     - server: https://kubernetes.default.svc
       namespace: mastodon
     - server: https://kubernetes.default.svc
@@ -145,3 +149,6 @@ spec:
       kind: Connector
     - group: tailscale.com
       kind: ProxyClass
+    - group: tailscale.com
+      kind: ProxyGroup
+      name: homelab-ci-api

@@ -2,6 +2,18 @@
 set -euo pipefail
 umask 077
 
+attempt=1
+until timeout -k 1s 4s mysql --defaults-extra-file=/run/secrets/fleet-backup/client.cnf \
+  --connect-timeout=3 --skip-reconnect --batch --skip-column-names \
+  --database=fleet --execute='SELECT 1' </dev/null >/dev/null 2>&1; do
+  if [ "$attempt" -eq 5 ]; then
+    echo 'Fleet backup could not establish an authenticated database connection.' >&2
+    exit 1
+  fi
+  sleep "$attempt"
+  attempt=$((attempt + 1))
+done
+
 backup_root="${1:-/backups}"
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 pending="$(mktemp -d "${backup_root}/.pending-XXXXXXXX")"

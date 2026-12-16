@@ -48,7 +48,7 @@ grafana.ini:
     skip_org_role_sync: false
     use_pkce: true
 podAnnotations:
-  homelab.rst.io/alerting-provisioning-version: "22"
+  homelab.rst.io/alerting-provisioning-version: "26"
 plugins:
   - yesoreyeram-infinity-datasource@4.0.0
 defaultCurlOptions: "-sSfL"
@@ -329,7 +329,7 @@ alerting:
             annotations:
               summary: Harbor completed image scans report one or more critical CVEs.
               description: The alert is grouped by Harbor project. Triage the affected image scan in Harbor; the metric intentionally omits artifact, digest, and CVE labels.
-              runbook_url: https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/harbor/README.md#critical-cve-alerting
+              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/harbor-oci.md#image-scanning
             labels:
               severity: critical
               managed_by: grafana-provisioning
@@ -348,7 +348,7 @@ alerting:
                     type: prometheus
                     uid: prometheus
                   editorMode: code
-                  expr: sum(up == 0)
+                  expr: count(up == 0)
                   instant: true
                   intervalMs: 1000
                   legendFormat: Down targets
@@ -576,28 +576,24 @@ alerting:
                       sum by (namespace, pod, container) (
                         increase(prober_probe_total{
                           container="postgres",
-                          namespace=~"affine|automation|media|octelium-storage",
-                          pod=~"affine-postgres-0|media-postgres-local-0|n8n-postgres-0|octelium-postgres-0",
+                          namespace=~"affine|automation|media",
+                          pod=~"affine-postgres-0|media-postgres-local-0|n8n-postgres-0",
                           probe_type="Readiness",
                           result="successful"
                         }[2m])
-                      ) == 0
+                      ) == bool 0
                     )
                     or
                     sum by (namespace, pod, container) (
-                      absent(prober_probe_total{namespace="affine",pod="affine-postgres-0",container="postgres",probe_type="Readiness",result="successful"})
+                      absent_over_time(prober_probe_total{namespace="affine",pod="affine-postgres-0",container="postgres",probe_type="Readiness",result="successful"}[2m])
                     )
                     or
                     sum by (namespace, pod, container) (
-                      absent(prober_probe_total{namespace="automation",pod="n8n-postgres-0",container="postgres",probe_type="Readiness",result="successful"})
+                      absent_over_time(prober_probe_total{namespace="automation",pod="n8n-postgres-0",container="postgres",probe_type="Readiness",result="successful"}[2m])
                     )
                     or
                     sum by (namespace, pod, container) (
-                      absent(prober_probe_total{namespace="media",pod="media-postgres-local-0",container="postgres",probe_type="Readiness",result="successful"})
-                    )
-                    or
-                    sum by (namespace, pod, container) (
-                      absent(prober_probe_total{namespace="octelium-storage",pod="octelium-postgres-0",container="postgres",probe_type="Readiness",result="successful"})
+                      absent_over_time(prober_probe_total{namespace="media",pod="media-postgres-local-0",container="postgres",probe_type="Readiness",result="successful"}[2m])
                     )
                   instant: true
                   intervalMs: 1000
@@ -652,9 +648,9 @@ alerting:
             execErrState: Alerting
             for: 3m
             annotations:
-              summary: A repository-owned PostgreSQL database is not passing readiness probes.
-              description: Successful kubelet readiness probes have stopped or the expected probe series is missing. Inspect the labeled pod, its events, logs, and backing storage before recovery.
-              runbook_url: https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/grafana/README.md
+              summary: A monitored PostgreSQL database has no recent successful readiness probes.
+              description: The AFFiNE, n8n, or media PostgreSQL target has a stalled success counter or no success samples in the two-minute window. Inspect the labeled Pod and kubelet probe scrape before recovery.
+              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/monitoring-resource-requests.md#postgresql-readiness-alert
             labels:
               severity: critical
               managed_by: grafana-provisioning
@@ -677,8 +673,8 @@ alerting:
                     (
                       time()
                       - kube_cronjob_status_last_successful_time{
-                          namespace=~"media|octelium-storage",
-                          cronjob=~"(deluge|radarr|sonarr)-config-backup|(media|octelium)-postgres-backup|octelium-postgres-restore-drill"
+                          namespace="media",
+                          cronjob=~"(deluge|radarr|sonarr)-config-backup|media-postgres-backup"
                         }
                       > 30 * 60 * 60
                     )
@@ -687,15 +683,15 @@ alerting:
                       (
                         time()
                         - kube_cronjob_created{
-                            namespace=~"media|octelium-storage",
-                            cronjob=~"(deluge|radarr|sonarr)-config-backup|(media|octelium)-postgres-backup|octelium-postgres-restore-drill"
+                            namespace="media",
+                            cronjob=~"(deluge|radarr|sonarr)-config-backup|media-postgres-backup"
                           }
                         > 30 * 60 * 60
                       )
                       unless on (namespace, cronjob)
                       kube_cronjob_status_last_successful_time{
-                        namespace=~"media|octelium-storage",
-                        cronjob=~"(deluge|radarr|sonarr)-config-backup|(media|octelium)-postgres-backup|octelium-postgres-restore-drill"
+                        namespace="media",
+                        cronjob=~"(deluge|radarr|sonarr)-config-backup|media-postgres-backup"
                       }
                     )
                   instant: true
@@ -752,15 +748,12 @@ alerting:
             for: 10m
             annotations:
               summary: >-
-                A nightly homelab backup or restore drill is older than 30 hours
-                or has never succeeded.
+                A nightly media backup has gone more than 30 hours without a
+                successful run.
               description: >-
-                The alert is scoped to the Deluge, Radarr, Sonarr, media
-                PostgreSQL, and Octelium PostgreSQL backup CronJobs, plus the
-                isolated Octelium PostgreSQL restore drill. Restore the
-                owning node or storage path, then verify a successful Job before
-                treating the recovery
-                point as current.
+                The alert covers the Deluge, Radarr, Sonarr, and media PostgreSQL
+                backup CronJobs. Restore the owning node or storage path, then
+                verify a successful Job before treating the recovery point as current.
               runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/docs/storage-nfs.md
             labels:
               severity: warning
@@ -930,7 +923,7 @@ alerting:
             annotations:
               summary: Deluge's VPN or daemon health probe is failing or missing.
               description: The daemon-metrics sidecar could not reach Gluetun's health endpoint, could not query authenticated daemon RPC, or Prometheus is not scraping those metrics. Check Gluetun health, Deluge app logs, port-config logs, and the session.state recovery runbook.
-              runbook_url: https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/deluge/README.md
+              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/validation-gates.md#deluge-daemon-health
             labels:
               severity: critical
               managed_by: grafana-provisioning
@@ -1406,10 +1399,13 @@ alerting:
                     uid: prometheus
                   editorMode: code
                   expr: |
-                    count(
-                      count by (node) (
-                        kube_node_info{node=~"acer|zimaboard-0|zimaboard-1|zimaboard-2"}
+                    (
+                      count(
+                        count by (node) (
+                          kube_node_info{node=~"acer|zimaboard-0|zimaboard-1|zimaboard-2"}
+                        )
                       )
+                      or vector(0)
                     )
                     and on()
                     (
@@ -1489,7 +1485,7 @@ alerting:
                     type: prometheus
                     uid: prometheus
                   editorMode: code
-                  expr: kube_node_status_condition{node=~"acer|zimaboard-0|zimaboard-1|zimaboard-2",condition="Ready",status="true"} == 0
+                  expr: kube_node_status_condition{node=~"acer|zimaboard-0|zimaboard-1|zimaboard-2",condition="Ready",status="true"} == bool 0
                   instant: true
                   intervalMs: 1000
                   legendFormat: '{{ "{{" }} node {{ "}}" }} Ready=false'

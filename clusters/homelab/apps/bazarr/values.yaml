@@ -2,6 +2,7 @@ serviceAccount:
   bazarr: {}
 controllers:
   bazarr:
+    replicas: 0
     serviceAccount:
       identifier: bazarr
     annotations:

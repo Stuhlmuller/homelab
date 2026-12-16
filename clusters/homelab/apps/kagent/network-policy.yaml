@@ -10,7 +10,10 @@ spec:
     matchExpressions:
       - key: app.kubernetes.io/name
         operator: NotIn
-        values: [kagent-alert-adapter]
+        values: [kagent-alert-adapter, kagent-postgres]
+      - key: app.kubernetes.io/component
+        operator: NotIn
+        values: [ui]
   policyTypes: [Ingress]
   ingress:
     - from:
@@ -31,6 +34,212 @@ spec:
             namespaces: [kagent]
 ---
 apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: kagent-postgres-strict-mtls
+  namespace: kagent
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kagent-postgres
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: kagent-postgres-allow
+  namespace: kagent
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kagent-postgres
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/kagent/sa/kagent-controller]
+      to:
+        - operation:
+            ports: ["5432"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: kagent-postgres-deny
+  namespace: kagent
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kagent-postgres
+  action: DENY
+  # Each rule takes precedence over the namespace-wide kagent-private ALLOW.
+  rules:
+    - from:
+        - source:
+            notPrincipals: [cluster.local/ns/kagent/sa/kagent-controller]
+    - to:
+        - operation:
+            notPorts: ["5432"]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kagent-postgres
+  namespace: kagent
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: kagent-postgres
+  policyTypes: [Ingress, Egress]
+  ingress:
+    # Ambient carries PostgreSQL over HBONE. Istio checks identity and port 5432.
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: kagent
+              app.kubernetes.io/instance: kagent
+              app.kubernetes.io/component: controller
+      ports:
+        - protocol: TCP
+          port: 15008
+  egress: []
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: kagent-ui-strict-mtls
+  namespace: kagent
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kagent
+      app.kubernetes.io/component: ui
+      app.kubernetes.io/instance: kagent
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: kagent-ui-traefik
+  namespace: kagent
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kagent
+      app.kubernetes.io/component: ui
+      app.kubernetes.io/instance: kagent
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/traefik/sa/traefik]
+      to:
+        - operation:
+            ports: ["8080"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: kagent-ui-deny
+  namespace: kagent
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kagent
+      app.kubernetes.io/component: ui
+      app.kubernetes.io/instance: kagent
+  action: DENY
+  # Each rule takes precedence over the namespace-wide kagent-private ALLOW.
+  rules:
+    - from:
+        - source:
+            notPrincipals: [cluster.local/ns/traefik/sa/traefik]
+    - to:
+        - operation:
+            notPorts: ["8080"]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kagent-ui-traefik
+  namespace: kagent
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: kagent
+      app.kubernetes.io/component: ui
+      app.kubernetes.io/instance: kagent
+  policyTypes: [Ingress, Egress]
+  ingress:
+    # Istio authenticates Traefik inside the HBONE transport.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - {protocol: TCP, port: 15008}
+    # Ambient rewrites kubelet probe traffic to this source.
+    - from:
+        - ipBlock:
+            cidr: 169.254.7.127/32
+      ports:
+        - {protocol: TCP, port: 8080}
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: kagent
+              app.kubernetes.io/component: controller
+              app.kubernetes.io/instance: kagent
+      ports:
+        - {protocol: TCP, port: 15008}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: kagent-alert-adapter-strict-mtls
+  namespace: kagent
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kagent-alert-adapter
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:
   name: kagent-alert-adapter-deny
@@ -42,13 +251,14 @@ spec:
     matchLabels:
       app.kubernetes.io/name: kagent-alert-adapter
   action: DENY
+  # Each rule takes precedence over the namespace-wide kagent-private ALLOW.
   rules:
     - from:
         - source:
             notPrincipals: [cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-alertmanager]
-      to:
+    - to:
         - operation:
-            ports: ["8080"]
+            notPorts: ["8080"]
 ---
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
@@ -83,6 +293,7 @@ spec:
       app.kubernetes.io/name: kagent-alert-adapter
   policyTypes: [Ingress, Egress]
   ingress:
+    # Istio checks Alertmanager's identity and destination port inside HBONE.
     - from:
         - namespaceSelector:
             matchLabels:
@@ -90,11 +301,11 @@ spec:
           podSelector:
             matchLabels:
               app.kubernetes.io/name: alertmanager
+              alertmanager: prometheus-kube-prometheus-alertmanager
       ports:
         - protocol: TCP
-          port: 8080
-        - protocol: TCP
           port: 15008
+    # Ambient rewrites kubelet probe traffic to this source.
     - from:
         - ipBlock:
             cidr: 169.254.7.127/32
@@ -107,9 +318,8 @@ spec:
             matchLabels:
               app.kubernetes.io/component: controller
               app.kubernetes.io/name: kagent
+              app.kubernetes.io/instance: kagent
       ports:
-        - protocol: TCP
-          port: 8083
         - protocol: TCP
           port: 15008
     - to:

@@ -30,6 +30,49 @@ trap 'exit 1' HUP INT TERM
 test ! -x /root
 test ! -w /root/restore-termination-log
 
+# BEGIN NFSv4.1 mount contract
+verify_nfs41_target() {
+  awk -v target="$1" '
+    $2 == target {
+      records++
+      filesystem = $3
+      option_count = split($4, options, ",")
+      for (i = 1; i <= option_count; i++) {
+        option = options[i]
+        if (seen_options[option]++) ambiguous = 1
+        equals = index(option, "=")
+        if (equals) {
+          key = substr(option, 1, equals - 1)
+          value = substr(option, equals + 1)
+          if (key in values) ambiguous = 1
+          values[key] = value
+        } else {
+          flags[option] = 1
+        }
+      }
+    }
+    END {
+      version_keys = ("vers" in values) + ("nfsvers" in values)
+      version = ("vers" in values) ? values["vers"] : values["nfsvers"]
+      for (flag in flags)
+        if (flag ~ /^soft/) soft_mount = 1
+      if (records != 1 || (filesystem != "nfs" && filesystem != "nfs4") ||
+          version_keys != 1 || version != "4.1" || ambiguous ||
+          !("rw" in flags) || ("ro" in flags) || !("hard" in flags) ||
+          soft_mount || ("nolock" in flags) ||
+          values["local_lock"] != "none")
+        exit 1
+    }
+  ' "${2:-/proc/mounts}"
+}
+# END NFSv4.1 mount contract
+
+stage=mount
+if ! verify_nfs41_target /target; then
+  printf 'Media PostgreSQL QNAP restore requires one hard NFSv4.1 /target mount with remote locking\n' >&2
+  exit 1
+fi
+
 stage=backup
 databases='sonarr-main sonarr-log radarr-main radarr-log prowlarr-main prowlarr-log'
 latest=
@@ -98,12 +141,7 @@ pgbench -h "$socket" -U media_apps -n -c 2 -T 30 -R 8 \
 transactions="$(awk '/^number of transactions actually processed: [0-9]+$/ { print $NF }' /work/pgbench.out)"
 test "$transactions" -gt 0
 grep -Eq '^latency average = [0-9.]+ ms$' /work/pgbench.out
-# pgbench logs elapsed microseconds in field 3.
-commit_max_ms="$(awk -v count="$transactions" '
-  NF != 7 || $3 !~ /^[0-9]+$/ { bad=1 }
-  $3 > max { max=$3 }
-  END { if (bad || NR != count) exit 1; printf "%.3f", max / 1000 }
-' /work/transactions.*)"
+awk -v count="$transactions" -f /scripts/transaction-times.awk /work/transactions.* >/work/timing
 
 stage=restart
 pg_ctl -D "$scratch/data" -w -t 45 -m immediate stop
@@ -119,7 +157,6 @@ stage=receipt
 {
   printf 'backup_id=%s\ncompleted_at=%s\n' "$backup_id" "$(date -u +%FT%TZ)"
   printf 'databases=6\nreplayed_transactions=%s\ncheckpoint_ms=%s\n' "$transactions" "$checkpoint_ms"
-  sed -n 's/^latency average = \([0-9.]*\) ms$/commit_average_ms=\1/p' /work/pgbench.out
-  printf 'commit_max_ms=%s\n' "$commit_max_ms"
+  cat /work/timing
 } >"$scratch/receipt"
 mv -T "$scratch/receipt" /target/.restore-verification

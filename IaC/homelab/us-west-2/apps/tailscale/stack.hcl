@@ -30,6 +30,15 @@ inputs = {
         repoURL        = local.shared.repo_url
         path           = "clusters/homelab/apps/tailscale"
         targetRevision = local.shared.target_revision
+      },
+      {
+        repoURL        = local.shared.repo_url
+        path           = "clusters/homelab/apps/tailscale/proxyclasses"
+        targetRevision = local.shared.target_revision
+        helm = {
+          releaseName = "tailscale-proxyclasses"
+          valueFiles  = ["$values/clusters/homelab/apps/tailscale/values.yaml"]
+        }
       }
     ]
   }

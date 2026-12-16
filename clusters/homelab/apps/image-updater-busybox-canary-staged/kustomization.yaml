@@ -1,0 +1,20 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../image-updater-busybox-canary
+  - identity-and-policy.yaml
+patches:
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: image-updater-busybox-canary
+        namespace: automation
+      spec:
+        template:
+          metadata:
+            labels:
+              istio.io/dataplane-mode: ambient
+          spec:
+            serviceAccountName: image-updater-busybox-canary
+            automountServiceAccountToken: false

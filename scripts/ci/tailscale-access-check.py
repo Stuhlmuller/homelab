@@ -5,7 +5,7 @@ import json
 import subprocess
 import sys
 
-SERVER = "https://homelab-tailscale-operator.tail67beb.ts.net"
+SERVER = "https://homelab-ci-api.tail67beb.ts.net"
 DENIAL = "The homelab CI plan identity may only perform dry-run writes."
 
 
@@ -33,6 +33,24 @@ def verify(identity):
     if (len(config["clusters"]) != 1 or config["clusters"][0]["cluster"] != {"server": SERVER}
             or len(config["users"]) != 1 or config["users"][0].get("user") != {"username": "tailscale"}):
         raise Failure("CI kubeconfig must use the fixed verified mesh endpoint without bearer credentials")
+    group = json.loads(checked(["get", "proxygroup.tailscale.com", "homelab-ci-api", "-o", "json"]))
+    if group.get("status", {}).get("url") != SERVER:
+        raise Failure("Dedicated API ProxyGroup status URL does not match the fixed expected endpoint")
+    spec = group.get("spec", {})
+    if (spec.get("type") != "kube-apiserver" or spec.get("tags") != ["tag:homelab-ci-api"]
+            or spec.get("proxyClass") != "homelab-ci-api"
+            or spec.get("kubeAPIServer", {}).get("mode") != "auth"
+            or spec["kubeAPIServer"].get("hostname") != "homelab-ci-api"):
+        raise Failure("Dedicated API ProxyGroup does not match the approved authentication boundary")
+    generation = group["metadata"]["generation"]
+    for kind in ("ProxyGroupReady", "KubeAPIServerProxyConfigured", "KubeAPIServerProxyValid",
+                 "ProxyGroupAvailable"):
+        condition, = (c for c in group["status"]["conditions"] if c["type"] == kind)
+        # The pinned operator leaves observedGeneration unset on availability.
+        observed = condition.get("observedGeneration")
+        if (condition["status"] != "True" or
+                (observed != generation and not (kind == "ProxyGroupAvailable" and observed in (None, 0)))):
+            raise Failure("Dedicated API ProxyGroup readiness is missing or stale")
     who = json.loads(checked(["auth", "whoami", "-o", "json"]))
     groups = who["status"]["userInfo"]["groups"]
     if (not isinstance(groups, list) or "system:masters" in groups
@@ -64,7 +82,7 @@ def main(argv=None):
     except Exception:  # noqa: BLE001 - kubeconfig and API content must not reach public logs.
         print("Kubernetes identity response was invalid; private output withheld", file=sys.stderr)
         return 1
-    print("Scoped mesh identity and Kubernetes access boundary verified; private output withheld.")
+    print("Dedicated proxy, scoped mesh identity and Kubernetes access boundary verified; private output withheld.")
     return 0
 
 

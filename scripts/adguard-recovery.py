@@ -37,7 +37,7 @@ PARAMETER = '/homelab/adguard/admin-password'
 REGION = 'us-west-2'
 RECOVERY_API_SERVERS = frozenset({
     'https://10.1.0.199:6443',
-    'https://homelab-tailscale-operator.tail67beb.ts.net',
+    'https://homelab-ci-api.tail67beb.ts.net',
 })
 
 

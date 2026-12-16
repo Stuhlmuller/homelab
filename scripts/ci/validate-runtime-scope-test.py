@@ -59,9 +59,15 @@ class RuntimeScopeTest(unittest.TestCase):
                 "image-policy": "true", "network-policy": "true", "harbor-core": "false",
             })
 
+            write("projects/image-rewrite/image-rewrite.py")
+            project = commit()
+            self.assertEqual(scope(runtime), {
+                "image-policy": "true", "network-policy": "false", "harbor-core": "false",
+            })
+
             write("builds/harbor-core/Dockerfile")
             harbor = commit()
-            self.assertEqual(scope(runtime), {
+            self.assertEqual(scope(project), {
                 "image-policy": "false", "network-policy": "false", "harbor-core": "true",
             })
 

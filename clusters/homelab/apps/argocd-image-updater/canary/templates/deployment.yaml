@@ -1,0 +1,55 @@
+# {{- $image := .Values.image.ref | default "" }}
+# {{- if $image }}
+# {{- if not (regexMatch "^harbor\\.stinkyboi\\.com/proxy-dockerhub/curlimages/curl(:latest)?@sha256:[0-9a-f]{64}$" $image) }}
+# {{- fail "image.ref must be the digest-pinned curl image from the Docker Hub Harbor proxy project" }}
+# {{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: image-updater-canary
+  namespace: "{{ .Release.Namespace }}"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: image-updater-canary
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: image-updater-canary
+        istio.io/dataplane-mode: ambient
+        homelab.stuhlmuller.dev/descheduler: portable
+    spec:
+      serviceAccountName: image-updater-canary
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: curl
+          image: "{{ $image }}"
+          command: ["/bin/sleep", "2147483647"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 8Mi
+            limits:
+              cpu: 100m
+              memory: 32Mi
+          livenessProbe:
+            periodSeconds: 30
+            timeoutSeconds: 5
+            exec:
+              command: ["/bin/sh", "-ec", "kill -0 1"]
+          readinessProbe:
+            timeoutSeconds: 5
+            exec:
+              command: ["curl", "-q", "--version"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+# {{- end }}

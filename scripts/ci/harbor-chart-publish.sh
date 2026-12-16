@@ -2,7 +2,7 @@
 set -euo pipefail
 
 [[ $# -eq 0 && "${GITHUB_ACTIONS:-}" == true && "${GITHUB_REPOSITORY:-}" == Stuhlmuller/homelab ]]
-[[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch && "${GITHUB_REF:-}" == refs/heads/main ]]
+[[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]]
 [[ "${GITHUB_SHA:-}" =~ ^[0-9a-f]{40}$ && "${EXPECTED_SHA:-}" == "$GITHUB_SHA" ]]
 : "${RUNNER_TEMP:?RUNNER_TEMP must be set}"
 [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]

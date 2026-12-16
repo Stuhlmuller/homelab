@@ -13,7 +13,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 SHA = "a" * 40
-SOURCE = ROOT / "scripts/openclaw-enterprise.py"
+SOURCE = ROOT / "projects/openclaw-enterprise/openclaw-enterprise.py"
 spec = importlib.util.spec_from_file_location("oce_source", SOURCE)
 source = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(source)
@@ -24,12 +24,12 @@ class OperatorImageBuild(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory(prefix="oce-operator-image-")
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
-        for path in ("builds/openclaw-enterprise", "scripts", "bin",
+        for path in ("builds/openclaw-enterprise", "projects/openclaw-enterprise", "bin",
                      "clusters/homelab/apps/openclaw-enterprise"):
             (self.root / path).mkdir(parents=True)
         for path in ("builds/openclaw-enterprise/build-operator.sh",
                      "builds/openclaw-enterprise/operator.Dockerfile",
-                     "scripts/openclaw-enterprise.py",
+                     "projects/openclaw-enterprise/openclaw-enterprise.py",
                      "clusters/homelab/apps/openclaw-enterprise/installation.yaml",
                      "clusters/homelab/apps/openclaw-enterprise/values.yaml"):
             shutil.copyfile(ROOT / path, self.root / path)
@@ -54,7 +54,7 @@ fi
         static_readelf.chmod(0o700)
         self.executable("git", f'''case "$1" in
   rev-parse) printf '%s\\n' {SHA} ;;
-  status) [[ "${{FIXTURE_DIRTY:-}}" != true ]] || printf ' M scripts/openclaw-enterprise.py\\n' ;;
+  status) [[ "${{FIXTURE_DIRTY:-}}" != true ]] || printf ' M projects/openclaw-enterprise/openclaw-enterprise.py\\n' ;;
   *) exit 97 ;;
 esac
 ''')

@@ -25,6 +25,8 @@ APPS = {
     "grafana": "grafana.monitoring:80",
     "harbor": "harbor.harbor:80",
     "immich": "immich.immich:2283",
+    "sure": "sure.sure:3000",
+    "kagent": "kagent-ui.kagent:8080",
     "langfuse": "langfuse-web.langfuse:3000",
     "litellm": "litellm.ai:4000",
     "multica": "multica-frontend.ai:3000",
@@ -42,6 +44,7 @@ NODE_REGISTRY_SOURCES = [
     "10.1.0.199/32", "10.1.0.200/32", "10.1.0.201/32", "10.1.0.202/32",
     "10.244.1.1/32", "10.244.2.1/32", "10.244.3.1/32", "10.244.4.1/32",
     "10.244.1.0/32", "10.244.2.0/32", "10.244.3.0/32", "10.244.4.0/32",
+    "10.245.0.59/32", "10.245.1.101/32", "10.245.2.117/32", "10.245.3.92/32",
 ]
 
 
@@ -55,6 +58,64 @@ ROUTERS = HTTP["routers"]
 
 
 class RouteTests(unittest.TestCase):
+    def test_funnel_proxy_classes_are_explicit_per_parent(self):
+        manifest = ROOT / "clusters/homelab/apps/traefik/funnel.yaml"
+        ingresses = json.loads(subprocess.check_output(
+            ["yq", "ea", "-o=json", "[.]", str(manifest)], text=True))
+        selected = {}
+        for obj in ingresses:
+            metadata = obj["metadata"]
+            proxy = metadata.get("labels", {}).get("tailscale.com/proxy-class")
+            if proxy is not None:
+                self.assertEqual(obj["kind"], "Ingress")
+                self.assertEqual(metadata["namespace"], "traefik")
+                self.assertNotIn(metadata["name"], selected)
+                selected[metadata["name"]] = proxy
+        self.assertEqual(selected, {
+            "codex-signer": "codex-signer",
+            "n8n-webhook": "harbor-proxy",
+            "bulldozer-hook": "harbor-proxy",
+            "policy-bot-hook": "harbor-proxy",
+        })
+
+    def test_signer_proxy_class_uses_shared_digest_and_rejects_invalid_pins(self):
+        chart = ROOT / "clusters/homelab/apps/tailscale/proxyclasses"
+        values = ROOT / "clusters/homelab/apps/tailscale/values.yaml"
+        command = ["helm", "template", "tailscale-proxyclasses", str(chart),
+                   "--namespace", "tailscale", "--values", str(values)]
+        rendered = subprocess.check_output(command, text=True)
+        documents = json.loads(subprocess.check_output(
+            ["yq", "ea", "-o=json", "[.]", "-"], input=rendered, text=True))
+        proxy, = [item for item in documents if item["metadata"]["name"] == "codex-signer"]
+        self.assertEqual(proxy["kind"], "ProxyClass")
+        self.assertEqual(proxy["metadata"], {"name": "codex-signer"})
+        image = read_yaml(str(values))["proxyConfig"]["image"]
+        self.assertEqual(proxy["spec"], {"statefulSet": {"pod": {
+            "nodeSelector": {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"},
+            "tailscaleContainer": {"image":
+                f"harbor.stinkyboi.com/mirror/docker.io/tailscale/tailscale@{image['digest']}"}}}})
+        origin = "docker.io/tailscale/tailscale"
+        mirror = "harbor.stinkyboi.com/mirror/" + origin
+        for repository in (origin, mirror):
+            rendered = subprocess.check_output(
+                [*command, "--set-string", f"proxyConfig.image.repository={repository}"], text=True)
+            self.assertIn(f"{mirror}@{image['digest']}", rendered)
+            self.assertNotIn("/mirror/harbor.", rendered)
+        invalid = subprocess.run(
+            [*command, "--set-string", "proxyConfig.image.repository=docker.io/other/image"],
+            capture_output=True, text=True, check=False)
+        self.assertNotEqual(invalid.returncode, 0)
+        self.assertIn("unexpected proxyConfig.image.repository", invalid.stderr)
+        for digest in ("", "latest", "sha256:short", image["digest"].upper(),
+                       image["digest"] + "extra"):
+            with self.subTest(digest=digest):
+                result = subprocess.run(
+                    [*command, "--set-string", f"proxyConfig.image.digest={digest}"],
+                    capture_output=True, text=True, check=False)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("proxyConfig.image.digest", result.stderr)
+                self.assertFalse(result.stdout.strip())
+
     def test_controller_rolls_out_without_a_fixed_hostname(self):
         values = read_yaml("clusters/homelab/apps/traefik/values.yaml")
         controller = values["controllers"]["traefik"]
@@ -79,6 +140,7 @@ class RouteTests(unittest.TestCase):
                           if route.get("service") == "maintainerr"], ["maintainerr"])
         private = read_yaml("clusters/homelab/apps/traefik/values.yaml")["service"]["private"]
         self.assertEqual(private["loadBalancerClass"], "tailscale")
+        self.assertEqual(private["annotations"]["tailscale.com/proxy-class"], "harbor-proxy")
         self.assertEqual(private["annotations"]["tailscale.com/tags"], "tag:homelab-ingress")
         policies = json.loads(subprocess.check_output([
             "yq", "ea", "-o=json", "[.]",
@@ -102,7 +164,7 @@ class RouteTests(unittest.TestCase):
                 self.assertEqual(router["tls"], {})
                 self.assertEqual(router["service"], app)
                 host = f"Host(`{app}.stinkyboi.com`)"
-                if app not in {"fleet", "immich", "cleanuparr"}:
+                if app not in {"fleet", "immich", "cleanuparr", "sure"}:
                     self.assertEqual(router["rule"], host)
                 service, port = backend.split(":")
                 self.assertEqual(HTTP["services"][app]["loadBalancer"], {
@@ -138,6 +200,21 @@ class RouteTests(unittest.TestCase):
         # An alternate Fleet router would bypass the setup exclusions.
         self.assertEqual([name for name, route in ROUTERS.items()
                           if "fleet.stinkyboi.com" in route["rule"]], ["fleet"])
+
+    def test_sure_signup_routes_are_only_available_to_cluster_operators(self):
+        rule = re.fullmatch(r"Host\(`sure\.stinkyboi\.com`\) && !PathRegexp\(`([^`]+)`\)",
+                            ROUTERS["sure"]["rule"])
+        self.assertIsNotNone(rule)
+        excluded = re.compile(rule.group(1))
+        for path in ("/registration", "/registration/new", "/registration.json",
+                     "/api/v1/auth/signup", "/api/v1/auth/signup.json"):
+            with self.subTest(path=path):
+                self.assertRegex(path, excluded)
+        for path in ("/up", "/api/v1/auth/login.json", "/registration-status"):
+            with self.subTest(path=path):
+                self.assertNotRegex(path, excluded)
+        self.assertEqual([name for name, route in ROUTERS.items()
+                          if route.get("service") == "sure"], ["sure"])
 
     def test_immich_setup_routes_are_only_available_to_cluster_operators(self):
         router = ROUTERS["immich"]
@@ -296,11 +373,37 @@ class RouteTests(unittest.TestCase):
         # A nearby LAN host or ordinary Pod must not match this source boundary.
         networks = [ipaddress.ip_network(source["ipBlock"]["cidr"])
                     for source in registry["from"] if "ipBlock" in source]
-        for address in ("10.244.1.0", "10.244.2.0", "10.244.3.0", "10.244.4.0"):
+        self.assertTrue(all(net.prefixlen == 32 for net in networks))
+        for address in ("10.244.1.0", "10.244.2.0", "10.244.3.0", "10.244.4.0",
+                        "10.245.0.59", "10.245.1.101", "10.245.2.117", "10.245.3.92"):
             self.assertTrue(any(ipaddress.ip_address(address) in net for net in networks))
         for address in ("10.1.0.198", "10.1.0.203", "10.244.1.2", "10.244.2.2",
-                        "10.244.3.2", "10.244.4.2"):
+                        "10.244.3.2", "10.244.4.2", "10.245.0.60", "10.245.1.102",
+                        "10.245.2.118", "10.245.3.93"):
             self.assertFalse(any(ipaddress.ip_address(address) in net for net in networks))
+
+    def test_image_updater_reaches_only_private_https_on_traefik(self):
+        app = "clusters/homelab/apps/traefik"
+        self.assertIn("image-updater-ingress.yaml",
+                      read_yaml(f"{app}/kustomization.yaml")["resources"])
+        policy = read_yaml(f"{app}/image-updater-ingress.yaml")
+        self.assertEqual(policy["kind"], "CiliumNetworkPolicy")
+        self.assertEqual(policy["metadata"]["namespace"], "traefik")
+        self.assertEqual(policy["spec"], {
+            "endpointSelector": {"matchLabels": {
+                "app.kubernetes.io/name": "traefik",
+                "io.cilium.k8s.policy.serviceaccount": "traefik",
+            }},
+            "ingress": [{
+                "fromEndpoints": [{"matchLabels": {
+                    "k8s:io.kubernetes.pod.namespace": "argocd",
+                    "io.cilium.k8s.policy.serviceaccount": "argocd-image-updater",
+                    "app.kubernetes.io/name": "argocd-image-updater",
+                    "app.kubernetes.io/instance": "argocd-image-updater",
+                }}],
+                "toPorts": [{"ports": [{"port": "8443", "protocol": "TCP"}]}],
+            }],
+        })
 
     def test_renovate_uses_only_the_registry_listener_and_its_own_identity(self):
         registry = read_yaml("clusters/homelab/apps/traefik/values.yaml")["service"]["registry"]

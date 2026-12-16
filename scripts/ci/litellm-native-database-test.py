@@ -21,7 +21,7 @@ from litellm_proxy_extras.utils import ProxyExtrasDBManager
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "clusters/homelab/apps/litellm"))
+sys.path.insert(0, str(ROOT / "projects/litellm-gateway"))
 native_keys = importlib.import_module("native_keys")
 
 

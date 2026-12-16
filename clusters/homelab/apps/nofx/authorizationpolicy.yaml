@@ -1,4 +1,16 @@
 apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: nofx-strict-mtls
+  namespace: nofx
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nofx
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:
   name: nofx-frontend-allow-required-clients
@@ -15,6 +27,10 @@ spec:
             principals:
               - cluster.local/ns/istio-system/sa/istio-ingressgateway
               - cluster.local/ns/traefik/sa/traefik
+      to:
+        - operation:
+            ports:
+              - '80'
 ---
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
@@ -31,7 +47,11 @@ spec:
     - from:
         - source:
             principals:
-              - cluster.local/ns/nofx/sa/default
+              - cluster.local/ns/nofx/sa/nofx-frontend
+      to:
+        - operation:
+            ports:
+              - '8080'
 ---
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy

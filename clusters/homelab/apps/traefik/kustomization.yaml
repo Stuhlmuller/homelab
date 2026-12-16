@@ -5,6 +5,7 @@ resources:
   - namespace.yaml
   - certificate.yaml
   - networkpolicy.yaml
+  - image-updater-ingress.yaml
   - authorizationpolicy.yaml
   - funnel.yaml
   - route-config

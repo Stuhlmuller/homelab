@@ -91,15 +91,51 @@ class Routes(unittest.TestCase):
             "yq", "eval-all", "-o=json", ". as $doc ireduce ([]; . + [$doc])", "-",
         ], input=rendered, text=True))
         by_name = {r["metadata"]["name"]: r for r in resources}
-        backup = by_name["mastodon-initial-backup-v1"]
-        verify = by_name["mastodon-restore-verification-v2"]
+        backup = by_name["mastodon-initial-backup-v2"]
+        verify = by_name["mastodon-restore-verification-v4"]
         scheduled = by_name["mastodon-restore-verification"]
         self.assertEqual(verify["spec"], scheduled["spec"]["jobTemplate"]["spec"])
+        verify_template = verify["spec"]["template"]
+        verify_pod = verify_template["spec"]
+        backup_pod = backup["spec"]["template"]["spec"]
+        self.assertEqual(backup_pod["nodeSelector"], {"kubernetes.io/hostname": "zimaboard-1"})
+        self.assertEqual(verify_pod["nodeSelector"], {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"})
+        batch_label = "homelab.stuhlmuller.dev/batch"
+        self.assertEqual(verify_template["metadata"]["labels"][batch_label], "exclusive")
+        self.assertEqual(verify_pod["affinity"]["podAntiAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"], [{
+            "topologyKey": "kubernetes.io/hostname",
+            "namespaceSelector": {},
+            "labelSelector": {"matchLabels": {batch_label: "exclusive"}},
+        }])
+        backup_image = backup_pod["containers"][0]["image"]
+        self.assertTrue(backup_image.startswith("harbor.stinkyboi.com/mirror/docker.io/library/postgres:"))
+        self.assertEqual(verify_pod["containers"][0]["image"], backup_image)
         self.assertEqual(scheduled["spec"]["schedule"], "35 3 * * *")
         self.assertEqual(scheduled["spec"]["timeZone"], "America/Los_Angeles")
         self.assertFalse(scheduled["spec"]["suspend"])
         self.assertEqual(scheduled["spec"]["concurrencyPolicy"], "Forbid")
-        self.assertEqual(backup["spec"], by_name["mastodon-backup"]["spec"]["jobTemplate"]["spec"])
+        nightly = by_name["mastodon-backup"]["spec"]["jobTemplate"]["spec"]
+        command = nightly["template"]["spec"]["containers"][0]["command"]
+        self.assertEqual(command[3], "mastodon-backup")
+        command[3] = backup["metadata"]["name"]
+        self.assertEqual(backup["spec"], nightly)
+        for pod, account in ((backup_pod, "mastodon-dump"), (verify_pod, "mastodon-restore")):
+            self.assertEqual(pod["serviceAccountName"], account)
+            self.assertFalse(pod["automountServiceAccountToken"])
+            self.assertEqual(by_name[account]["kind"], "ServiceAccount")
+            self.assertFalse(by_name[account]["automountServiceAccountToken"])
+        offline = by_name["mastodon-offline-backups"]["spec"]
+        self.assertEqual(offline["policyTypes"], ["Ingress", "Egress"])
+        self.assertNotIn("ingress", offline)
+        self.assertNotIn("egress", offline)
+        labels = [job["spec"]["template"]["metadata"]["labels"]["app.kubernetes.io/name"]
+                  for job in (backup, verify)]
+        for policy, operator in (("mastodon-offline-backups", "In"), ("mastodon-datastores", "NotIn")):
+            spec = next(r["spec"] for r in resources if r["kind"] == "NetworkPolicy"
+                        and r["metadata"]["name"] == policy)
+            self.assertEqual(spec["podSelector"], {"matchExpressions": [
+                {"key": "app.kubernetes.io/name", "operator": operator, "values": labels}
+            ]})
         for source, rendered_job in (("initial-backup-job.yaml", backup), ("restore-verification-job.yaml", verify)):
             source_pod = documents(source)[0]["spec"]["template"]["spec"]
             for key, value in source_pod.items():

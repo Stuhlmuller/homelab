@@ -3,8 +3,10 @@
 import copy
 import importlib.util
 import json
+import os
 from pathlib import Path
 import plistlib
+import shlex
 import ssl
 import tempfile
 from types import SimpleNamespace
@@ -88,43 +90,70 @@ class MigrationTests(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     desktop.authenticated_ready(ADDRESSES, 'fixture-token', 'owner')
 
-    def exercise(self, *, auth_failed=False, api_failed=False, conflict=False):
+    def exercise(self, *, auth_failed=False, api_failed=False, conflict=False, canonical=False, footprint=None):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         home = Path(temporary.name)
         profile = home / '.multica'
-        source = profile / 'profiles/desktop-127.0.0.1-18080'
         target = profile / 'profiles/desktop-multica.stinkyboi.com'
+        source = target if canonical else profile / 'profiles/desktop-127.0.0.1-18080'
         source.mkdir(parents=True)
-        target.mkdir()
-        credentials = {'server_url': 'http://127.0.0.1:18080', 'token': 'fixture-token', 'other': 'preserved'}
-        (source/'config.json').write_text(json.dumps(credentials))
+        endpoint = desktop.API if canonical else 'http://127.0.0.1:18080'
+        websocket = 'wss://multica.stinkyboi.com/ws' if canonical else 'ws://127.0.0.1:18080/ws'
+        credentials = {'server_url': endpoint, 'token': 'fixture-token', 'other': 'preserved'}
+        original_credentials = json.dumps(credentials, indent=2) + '\n'
+        (source/'config.json').write_text(original_credentials)
         (source/'.desktop-user-id').write_text('owner\n')
-        (target/'config.json').write_text(json.dumps(dict(server_url=desktop.API, **({'token': 'different-token'} if conflict else {}))))
-        original = json.dumps({'apiUrl': credentials['server_url'], 'wsUrl': 'ws://127.0.0.1:18080/ws', 'appUrl': 'unchanged'})
+        if not canonical:
+            target.mkdir()
+            (target/'config.json').write_text(json.dumps(dict(server_url=desktop.API, **({'token': 'different-token'} if conflict else {}))))
+        original = json.dumps({'apiUrl': endpoint, 'wsUrl': websocket, 'appUrl': 'unchanged'}, indent=2) + '\n'
         (profile/'desktop.json').write_text(original)
         (profile/'desktop.before-octelium.json').write_text('old unrelated backup')
         runner = profile/'octelium-client.py'
-        runner.write_text(desktop.LABEL)
         plist = home/'Library/LaunchAgents'/f'{desktop.LABEL}.plist'
-        plist.parent.mkdir(parents=True)
-        plist.write_bytes(plistlib.dumps({'Label': desktop.LABEL, 'ProgramArguments': ['python3', str(runner), '--supervise', 'octelium']}))
-        carrier = SimpleNamespace(probe=Mock(return_value=not api_failed), PLIST=home/'system.plist', MARKER='# unused-fixture')
-        carrier.PLIST.touch()
-        with patch.object(desktop, 'authenticated_ready', side_effect=RuntimeError('auth failed') if auth_failed else None) as auth, \
+        if not canonical:
+            runner.write_text(desktop.LABEL)
+            plist.parent.mkdir(parents=True)
+            plist.write_bytes(plistlib.dumps({'Label': desktop.LABEL, 'ProgramArguments': ['python3', str(runner), '--supervise', 'octelium']}))
+        carrier = SimpleNamespace(probe=Mock(return_value=not api_failed), PLIST=home/'system.plist',
+                                  MARKER='# homelab-octelium-api-carrier')
+        hosts = home/'hosts'
+        hosts.write_text('127.0.0.1 localhost\n')
+        if footprint == 'plist':
+            carrier.PLIST.touch()
+        if footprint == 'hosts':
+            with hosts.open('a') as entries:
+                entries.write(f'127.0.0.1 octelium-api.stinkyboi.com {carrier.MARKER}\n')
+
+        commands = home/'commands'
+        tools = home/'bin'
+        tools.mkdir()
+        for name, body in (
+            ('launchctl', f'if [ "$1" = print ]; then exit {int(canonical)}; fi\n'),
+            ('sudo', ''),
+        ):
+            executable = tools/name
+            executable.write_text(f'#!/bin/sh\nprintf "{name} %s\\n" "$*" >>{shlex.quote(str(commands))}\n{body}')
+            executable.chmod(0o700)
+        response = SimpleNamespace(status=403 if auth_failed else 200, read=lambda _limit: b'{"id":"owner"}')
+        connection = Mock()
+        connection.getresponse.return_value = response
+        with patch.object(desktop.socket, 'getaddrinfo', return_value=[(2, 1, 6, '', (ADDRESS, 443))]), \
+             patch.object(desktop.http.client, 'HTTPSConnection', return_value=connection), \
              patch.object(desktop, 'carrier_module', return_value=carrier), \
-             patch.object(desktop, 'run') as run, \
-             patch.object(desktop.subprocess, 'run', return_value=SimpleNamespace(returncode=0)) as subprocess_run:
-            if auth_failed or api_failed or conflict:
+             patch.object(desktop, 'HOSTS', hosts), \
+             patch.dict(os.environ, {'PATH': str(tools) + os.pathsep + os.environ['PATH']}):
+            if auth_failed or (footprint and api_failed) or conflict:
                 with self.assertRaises(RuntimeError):
                     desktop.migrate(home, ADDRESSES)
                 self.assertEqual((profile/'desktop.json').read_text(), original)
                 self.assertTrue(plist.exists() and runner.exists())
-                run.assert_not_called()
-                subprocess_run.assert_not_called()
+                self.assertFalse(commands.exists())
+                self.assertFalse(list(profile.rglob('*.before-tailscale')))
                 return
             desktop.migrate(home, ADDRESSES)
-            auth.assert_called_once_with(ADDRESSES, 'fixture-token', 'owner')
+            connection.request.assert_called_once_with('GET', '/api/me', headers={'Authorization': 'Bearer fixture-token'})
             self.assertEqual(json.loads((target/'config.json').read_text()), dict(credentials, server_url=desktop.API))
             self.assertEqual((target/'.desktop-user-id').read_bytes(), (source/'.desktop-user-id').read_bytes())
             self.assertEqual((target/'config.json').stat().st_mode & 0o777, 0o600)
@@ -134,19 +163,39 @@ class MigrationTests(unittest.TestCase):
             self.assertEqual((profile/'desktop.before-octelium.json').read_text(), 'old unrelated backup')
             self.assertEqual(json.loads((source/'config.json').read_text()), credentials)
             self.assertFalse(plist.exists() or runner.exists())
-            self.assertTrue(any(call.args[0][-5:] == ['migrate-to-tailscale', '--mesh-address', ADDRESS, '--mesh-address', IPV6]
-                                for call in subprocess_run.call_args_list))
+            invocations = commands.read_text().splitlines()
+            if footprint:
+                self.assertEqual([call.args for call in carrier.probe.call_args_list],
+                                 [('application/grpc', ADDRESS), ('application/grpc-web+proto', ADDRESS)])
+                self.assertTrue(invocations[0].startswith('sudo '))
+                self.assertTrue(invocations[0].endswith(f'migrate-to-tailscale --mesh-address {ADDRESS} --mesh-address {IPV6}'))
+            else:
+                carrier.probe.assert_not_called()
+                self.assertTrue(all(call.startswith('launchctl ') for call in invocations))
+            if canonical:
+                self.assertEqual((profile/'desktop.json').read_text(), original)
+                self.assertEqual((target/'config.json').read_text(), original_credentials)
             desktop.migrate(home, ADDRESSES)
             self.assertEqual((profile/'desktop.json.before-tailscale').read_text(), original)
 
     def test_migration_preserves_tokens_markers_unknown_settings_and_backups(self):
-        self.exercise()
+        self.exercise(api_failed=True)
+
+    def test_already_canonical_profile_does_not_need_retired_native_api(self):
+        self.exercise(api_failed=True, canonical=True)
+
+    def test_retained_carrier_uses_guarded_privileged_caller(self):
+        for footprint in ('plist', 'hosts'):
+            with self.subTest(footprint=footprint):
+                self.exercise(footprint=footprint)
 
     def test_failed_auth_keeps_working_octelium_state(self):
         self.exercise(auth_failed=True)
 
     def test_failed_native_api_keeps_working_octelium_state(self):
-        self.exercise(api_failed=True)
+        for footprint in ('plist', 'hosts'):
+            with self.subTest(footprint=footprint):
+                self.exercise(api_failed=True, footprint=footprint)
 
     def test_conflicting_canonical_token_is_never_overwritten(self):
         self.exercise(conflict=True)

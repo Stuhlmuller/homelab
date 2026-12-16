@@ -1,0 +1,265 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { pathToFileURL } from 'node:url';
+
+const packageRoot = process.argv[2];
+assert.ok(packageRoot && path.isAbsolute(packageRoot), 'Pass the installed Renovate package directory');
+const cronjob = await fs.readFile('clusters/homelab/apps/renovate/cronjob.yaml', 'utf8');
+const declaredVersion = cronjob.match(/ghcr\.io\/renovatebot\/renovate:([^@\s]+)/)[1];
+const installed = JSON.parse(await fs.readFile(path.join(packageRoot, 'package.json'), 'utf8'));
+assert.equal(installed.version, declaredVersion, 'Use the declared runner version');
+assert.ok(RegExp.escape, 'Use the repository Nix Node.js toolchain');
+const moduleAt = (file) => import(pathToFileURL(path.join(packageRoot, 'dist', file)).href);
+const [
+  { GlobalConfig }, { applyPackageRules }, { extractPackageFile, get: managerProperty },
+  { doAutoReplace }, { init: initLogger, levels }, { WORKER_FILE_UPDATE_FAILED },
+] = await Promise.all([
+  moduleAt('config/global.js'), moduleAt('util/package-rules/index.js'),
+  moduleAt('modules/manager/index.js'), moduleAt('workers/repository/update/branch/auto-replace.js'),
+  moduleAt('logger/index.js'), moduleAt('constants/error-messages.js'),
+]);
+await initLogger();
+levels('stdout', 'error');
+const config = JSON.parse(await fs.readFile('renovate.json', 'utf8'));
+const chartManager = config.customManagers[0];
+const matchesFile = (patterns, file) => patterns.some((pattern) => new RegExp(pattern.slice(1, -1)).test(file));
+const policy = (dependency) => applyPackageRules({ enabled: true, pinDigests: config.pinDigests,
+  packageRules: config.packageRules, ...dependency });
+
+async function fixture(run) {
+  const localDir = await fs.mkdtemp(path.join(os.tmpdir(), 'renovate-roundtrip-'));
+  GlobalConfig.set({ platform: 'github', localDir, cacheDir: localDir });
+  try { await run(localDir); } finally {
+    GlobalConfig.reset();
+    await fs.rm(localDir, { recursive: true, force: true });
+  }
+}
+
+test('native Nix keeps the declared channel and reads updated immutable lock data', async () => fixture(async (localDir) => {
+  const content = await fs.readFile('flake.nix', 'utf8');
+  const lock = JSON.parse(await fs.readFile('flake.lock', 'utf8'));
+  await fs.writeFile(path.join(localDir, 'flake.lock'), JSON.stringify(lock));
+  const before = await extractPackageFile('nix', content, 'flake.nix', {});
+  assert.ok(before.deps.length);
+  for (const dependency of before.deps) {
+    const resolved = await policy({ ...dependency, manager: 'nix', packageFile: 'flake.nix' });
+    assert.equal(resolved.pinDigests, false);
+    assert.equal(resolved.enabled, true);
+    assert.equal(resolved.automerge, false);
+  }
+  assert.equal(config.nix.enabled, true);
+  assert.equal(config.lockFileMaintenance.enabled, true);
+  assert.equal(managerProperty('nix', 'supportsLockFileMaintenance'), true);
+  assert.deepEqual(managerProperty('nix', 'lockFileNames'), ['flake.lock']);
+  assert.equal(managerProperty('nix', 'lockFileMaintenanceIsDelegatedToPackageManager'), true);
+
+  const dependency = before.deps.find((dep) => dep.depName === 'nixpkgs');
+  await assert.rejects(doAutoReplace({ ...dependency, manager: 'nix', packageFile: 'flake.nix',
+    depIndex: before.deps.indexOf(dependency), newValue: dependency.currentValue,
+    newDigest: '1'.repeat(40), isPinDigest: true }, content, false), { message: WORKER_FILE_UPDATE_FAILED });
+
+  // Model the external Nix command's output; native extraction must retain its
+  // immutable revision/hash and tracking channel. No fetch or Nix execution here.
+  const original = structuredClone(lock.nodes.nixpkgs.original);
+  lock.nodes.nixpkgs.locked.rev = '1'.repeat(40);
+  lock.nodes.nixpkgs.locked.narHash = 'sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
+  await fs.writeFile(path.join(localDir, 'flake.lock'), JSON.stringify(lock));
+  const after = await extractPackageFile('nix', content, 'flake.nix', {});
+  assert.equal(after.deps.find((dep) => dep.depName === 'nixpkgs').lockedVersion, '1'.repeat(40));
+  assert.equal(after.deps.find((dep) => dep.depName === 'nixpkgs').currentValue, dependency.currentValue);
+  const readback = JSON.parse(await fs.readFile(path.join(localDir, 'flake.lock'), 'utf8'));
+  assert.deepEqual(readback.nodes.nixpkgs.original, original);
+  assert.equal(readback.nodes.nixpkgs.locked.narHash, lock.nodes.nixpkgs.locked.narHash);
+}));
+
+test('each OCI Helm reference updates and re-extracts with the native manager', async () => fixture(async () => {
+  let charts = 0;
+  const { execFileSync } = await import('node:child_process');
+  const files = execFileSync('git', ['ls-files', '-z', 'IaC'], { encoding: 'utf8' }).split('\0');
+  for (const file of files.filter((item) => matchesFile(chartManager.managerFilePatterns, item))) {
+    const content = await fs.readFile(file, 'utf8');
+    const extracted = await extractPackageFile('regex', content, file, chartManager);
+    for (const [depIndex, dependency] of (extracted?.deps ?? []).entries()) {
+      if (dependency.datasource !== 'docker') continue;
+      charts += 1;
+      const resolved = await policy({ ...dependency, manager: 'regex', packageFile: file });
+      assert.equal(resolved.pinDigests, false, file);
+      assert.equal(resolved.enabled, true, file);
+      const upgrade = { ...extracted, ...dependency, manager: 'regex', packageFile: file, depIndex };
+      await assert.rejects(doAutoReplace({ ...upgrade, newValue: dependency.currentValue,
+        newDigest: `sha256:${'1'.repeat(64)}`, isPinDigest: true }, content, false), { message: WORKER_FILE_UPDATE_FAILED });
+      const newValue = dependency.currentValue.startsWith('v') ? 'v99.99.99' : '99.99.99';
+      const updated = await doAutoReplace({ ...upgrade, newValue }, content, false);
+      assert.notEqual(updated, content, file);
+      const after = await extractPackageFile('regex', updated, file, chartManager);
+      assert.equal(after.deps[depIndex].currentValue, newValue, file);
+      assert.equal(after.deps[depIndex].depName, dependency.depName, file);
+      assert.equal(after.deps[depIndex].datasource, 'docker', file);
+      assert.equal(updated.replace(newValue, dependency.currentValue), content, file);
+    }
+  }
+  assert.ok(charts > 0);
+}));
+
+test('digest pinning remains enabled for workload images and unrelated managers', async () => {
+  for (const dependency of [
+    { manager: 'kubernetes', datasource: 'docker', packageFile: 'clusters/homelab/apps/example/deployment.yaml' },
+    { manager: 'helm-values', datasource: 'docker', packageFile: 'clusters/homelab/apps/example/values.yaml' },
+    { manager: 'github-actions', datasource: 'github-tags', packageFile: '.github/workflows/validate.yml' },
+    { manager: 'regex', datasource: 'docker', packageFile: 'builds/example/Dockerfile' },
+  ]) {
+    const resolved = await policy({ depName: 'example', packageName: 'example', ...dependency });
+    assert.equal(resolved.pinDigests, true);
+    assert.equal(resolved.enabled, true);
+  }
+});
+
+test('ownership inventory uses native defaults and preserves exact runtime-owner exclusions', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const source = 'clusters/homelab/apps/adguard/deployment.yaml';
+  const excluded = 'clusters/homelab/apps/harbor/values.yaml';
+  const images = [...(await fs.readFile(source, 'utf8')).matchAll(/image: (harbor\S+)/g)].map((match) => match[1]);
+  const report = JSON.parse(execFileSync(process.execPath,
+    ['scripts/ci/renovate-image-ownership.mjs', packageRoot], {
+      input: JSON.stringify([
+        { source, slot: '/0/spec/template/spec/containers/0', image: images[1] },
+        { source, slot: '/0/spec/template/spec/initContainers/0', image: images[0] },
+        { source: excluded, slot: '/0/core/image', image: 'harbor.stinkyboi.com/homelab/homelab-harbor-core:stable' },
+      ]), encoding: 'utf8',
+    }));
+  assert.equal(report.mode, 'dry-run');
+  assert.equal(report.version, declaredVersion);
+  // Main and init-container dependencies remain eligible with the native empty
+  // enabledManagers default; the exact enrolled Core reference stays excluded.
+  for (const repository of ['mirror/docker.io/adguard/adguardhome', 'mirror/docker.io/library/python']) {
+    assert.ok(report.dependencies.some((dependency) => dependency.source === source &&
+      dependency.repository === `harbor.stinkyboi.com/${repository}` && dependency.managers.includes('kubernetes')));
+  }
+  assert.ok(!report.dependencies.some((dependency) => dependency.source === excluded &&
+    dependency.repository === 'harbor.stinkyboi.com/homelab/homelab-harbor-core'));
+});
+
+test('native review-only rule and custom slots cannot become automatic ownership', async () => {
+  const { evaluateRows, config: inventoryConfig } = await import('./renovate-image-ownership.mjs');
+  const { mergeChildConfig } = await moduleAt('config/utils.js');
+  const source = 'clusters/homelab/apps/fixture/deployment.yaml';
+  const repository = 'harbor.stinkyboi.com/homelab/fixture';
+  const image = `${repository}:1.0.0`;
+  const content = `apiVersion: v1\nkind: Pod\nmetadata:\n  annotations:\n    source: &shared ${image}\nspec:\n  containers:\n    - name: app\n      image: ${image}\n      env:\n        - name: BUNDLE_IMAGE\n          value: ${image}\n  initContainers:\n    - name: alias\n      image: *shared\nbundle:\n  repository: ${repository}\n  tag: 1.0.0\n`;
+  const policy = mergeChildConfig(inventoryConfig, { dryRun: null, packageRules: [{
+    matchDatasources: ['docker'], matchPackageNames: [repository], automerge: false,
+  }] });
+  const rows = ['/0/spec/containers/0', '/0/spec/containers/0/env/0', '/0/bundle', '/0/spec/initContainers/0']
+    .map((slot) => ({ source, slot, image }));
+  const report = await evaluateRows(rows, policy, async () => content);
+  assert.equal(report.mode, 'write-enabled');
+  assert.equal(report.dependencies.length, 1);
+  assert.equal(report.dependencies[0].slot, rows[0].slot);
+  assert.equal(report.dependencies[0].automerge, false);
+  assert.deepEqual(report.unproven.map((row) => row.slot).sort(), rows.slice(1).map((row) => row.slot).sort());
+  const automatic = await evaluateRows(rows, mergeChildConfig(policy, { packageRules: [{
+    matchDatasources: ['docker'], matchPackageNames: [repository], automerge: true,
+  }] }), async () => content);
+  assert.equal(automatic.dependencies.length, 1);
+  assert.equal(automatic.dependencies[0].automerge, true);
+  const conflicting = await evaluateRows(rows.map((row) => ({ ...row,
+    source: 'clusters/homelab/apps/fixture/values.yaml' })), mergeChildConfig(policy, { packageRules: [
+    { matchManagers: ['kubernetes'], automerge: false },
+    { matchManagers: ['helm-values'], automerge: true },
+  ] }), async () => content);
+  assert.deepEqual(conflicting.dependencies[0].managers, ['helm-values', 'kubernetes']);
+  assert.equal(conflicting.dependencies[0].automerge, null);
+});
+
+test('native Kustomize name-only overrides retain exact source ownership', async () => {
+  const { evaluateRows } = await import('./renovate-image-ownership.mjs');
+  const { parseSingleYaml } = await moduleAt('util/yaml.js');
+  for (const source of ['clusters/homelab/apps/deluge/active-active/kustomization.yaml',
+    'clusters/homelab/apps/deluge/active-active/canary/kustomization.yaml']) {
+    const image = parseSingleYaml(await fs.readFile(source, 'utf8')).images[0];
+    const report = await evaluateRows([{ source, slot: '/0/images/0', image: `${image.name}:${image.newTag}` }]);
+    assert.equal(report.dependencies.length, 1, source);
+    assert.deepEqual(report.dependencies[0].managers, ['kustomize']);
+    assert.equal(report.dependencies[0].repository, image.name);
+    assert.equal(report.mode, 'dry-run');
+  }
+  const source = 'clusters/homelab/apps/fixture/kustomization.yaml';
+  const digest = `sha256:${'a'.repeat(64)}`;
+  const images = [{ name: 'harbor.stinkyboi.com/homelab/tagged', newTag: 'v1' },
+    { name: 'harbor.stinkyboi.com/homelab/pinned', digest },
+    { name: 'harbor.stinkyboi.com/homelab/both', newTag: 'v1', digest }];
+  const rows = images.map((image, index) => ({ source, slot: `/0/images/${index}`,
+    image: image.name + (image.digest ? `@${image.digest}` : `:${image.newTag}`) }));
+  const report = await evaluateRows(rows, undefined, async () => JSON.stringify({ kind: 'Kustomization', images }));
+  assert.deepEqual(report.dependencies.map((dependency) => dependency.slot), ['/0/images/0', '/0/images/1']);
+  // Native Renovate rejects separate newTag+digest; never claim that writer.
+  assert.ok(!report.dependencies.some((dependency) => dependency.slot === '/0/images/2'));
+});
+
+test('native updates prove each shared Helm image alias without enrolling unrelated fields', async () => {
+  const { evaluateRows } = await import('./renovate-image-ownership.mjs');
+  const { parseSingleYaml } = await moduleAt('util/yaml.js');
+  for (const [source, paths] of [
+    ['clusters/homelab/apps/home-assistant/values.yaml', [
+      '/controllers/home-assistant/containers/app/image',
+      '/controllers/home-assistant/initContainers/prepare-config/image']],
+    ['clusters/homelab/apps/deluge/active-active/values.yaml', [
+      '/controllers/deluge/containers/vpn-health/image',
+      '/controllers/deluge/containers/vpn-metrics/image',
+      '/controllers/deluge/initContainers/vpn-guard/image']],
+  ]) {
+    const parsed = parseSingleYaml(await fs.readFile(source, 'utf8'));
+    const rows = paths.map((slot) => {
+      let value = parsed;
+      for (const part of slot.slice(1).split('/')) value = value[part];
+      return { source, slot: `/0${slot}`, image: `${value.repository}:${value.tag}` };
+    });
+    const report = await evaluateRows(rows);
+    assert.deepEqual(report.dependencies.map((row) => row.slot).sort(), rows.map((row) => row.slot).sort());
+    assert.ok(report.dependencies.every((row) => row.managers.includes('helm-values')));
+    assert.equal(report.mode, 'dry-run');
+  }
+});
+
+test('actual native Kustomize renders prove canonical overrides for inherited bootstrap images', async () => {
+  const { evaluateRows } = await import('./renovate-image-ownership.mjs');
+  const repository = 'harbor.stinkyboi.com/homelab/homelab-deluge-vpn';
+  const image = `${repository}:staged`;
+  for (const [directory, resource, slots] of [
+    ['clusters/homelab/apps/deluge/active-active', 'gateways.yaml', [
+      '/0/items/0/spec/template/spec/containers/0', '/0/items/1/spec/template/spec/containers/0']],
+    ['clusters/homelab/apps/deluge/active-active/canary', 'deployment.yaml', [
+      '/0/spec/template/spec/containers/0', '/0/spec/template/spec/containers/1',
+      '/0/spec/template/spec/initContainers/0']],
+  ]) {
+    const rows = slots.map((slot) => ({ source: `${directory}/${resource}`, slot, image }));
+    const owner = { source: `${directory}/kustomization.yaml`, slot: '/0/images/0', image };
+    const report = await evaluateRows([...rows, owner]);
+    assert.equal(report.overrides.length, rows.length, directory);
+    assert.ok(report.overrides.every((proof) => proof.owner_source === owner.source &&
+      proof.owner_slot === owner.slot && proof.proof === 'native-kustomize-render-roundtrip'));
+    // Literal gateway A also has an ineffective bootstrap Renovate writer;
+    // inherited gateway B and anchored canary images do not gain a raw writer.
+    assert.equal(report.dependencies.filter((row) => row.source === rows[0].source).length,
+      resource === 'gateways.yaml' ? 1 : 0);
+  }
+});
+
+test('an excluded override writer cannot lend ownership to its bootstrap aliases', async () => {
+  const { evaluateRows, config: inventoryConfig } = await import('./renovate-image-ownership.mjs');
+  const { mergeChildConfig } = await moduleAt('config/utils.js');
+  const directory = 'clusters/homelab/apps/deluge/active-active/canary';
+  const image = 'harbor.stinkyboi.com/homelab/homelab-deluge-vpn:staged';
+  const rows = [
+    { source: `${directory}/deployment.yaml`, slot: '/0/spec/template/spec/containers/0', image },
+    { source: `${directory}/kustomization.yaml`, slot: '/0/images/0', image },
+  ];
+  const report = await evaluateRows(rows, mergeChildConfig(inventoryConfig, { packageRules: [{
+    matchManagers: ['kustomize'], enabled: false,
+  }] }));
+  assert.deepEqual(report.overrides, []);
+  assert.deepEqual(report.dependencies, []);
+});

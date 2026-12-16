@@ -7,7 +7,7 @@ case "$scope" in
   all) inventory=scripts/config/harbor-images.json ;;
   harbor) inventory=scripts/config/harbor-runtime-images.json ;;
   image-updater-canary) inventory=scripts/config/harbor-image-updater-canary.json ;;
-  fleet|bazarr|mastodon|traefik|chainguard|renovate|n8n|dns|litellm|prometheus|immich|uptime-kuma|adguard|cilium|kagent|bazel-cache|home-assistant|homepage|affine|argocd|cleanuparr|maintainerr)
+  fleet|bazarr|mastodon|traefik|chainguard|renovate|n8n|dns|litellm|prometheus|immich|uptime-kuma|adguard|cilium|kagent|bazel-cache|home-assistant|homepage|affine|argocd|cleanuparr|maintainerr|sure)
     inventory="scripts/config/harbor-$scope-images.json"
     ;;
   *) exit 2 ;;

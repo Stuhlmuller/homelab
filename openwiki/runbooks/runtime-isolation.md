@@ -67,6 +67,17 @@ unsynced Enterprise foundation declares restricted enforcement for both
 `openclaw-system` and `openclaw-agents`; this is source intent, not live
 namespace acceptance.
 
+The repository-owned `kube-system/image-rewrite` admission webhook runs under its
+own `image-rewrite` ServiceAccount with token automount disabled and no RBAC
+bindings. Its handler reads only the reviewed image catalog and mounted TLS
+files, so it needs no Kubernetes API permissions. Keep its fail-closed webhook
+and canary namespace selector intact when changing this workload identity.
+The API server posts to `/mutate?timeout=5s`. Match the exact path separately
+from the query. Test a reviewed regular and init image and an unreviewed
+image with server-side Pod dry runs in `image-rewrite-canary`. Require the
+expected digest substitutions and an explicit policy rejection. A webhook
+connection error or HTTP 404 fails the test even when Pod creation is blocked.
+
 ## Declared peer narrowing
 
 Source policies select routed gateway and monitoring Pods instead of whole
@@ -78,6 +89,14 @@ on TCP/8001 and TCP/8080. Harbor nginx and Mastodon gateway ingress select
 Traefik Pods and same-namespace Harbor bootstrap Pods. Mastodon's ambient
 namespace requires gateway-origin HBONE TCP/15008 before traffic reaches its
 TCP/3000 and TCP/4000 application ports.
+
+[Policy Bot](../../clusters/homelab/apps/policy-bot/networkpolicy.yaml)
+allows the local kubelet probe on TCP 8080 from `169.254.7.127/32`.
+[Ambient rewrites](https://istio.io/latest/docs/ambient/usage/networkpolicy/)
+node probes before they enter the Pod. Verify a fresh ingress allow verdict
+for this address and port, Pod readiness and the webhook path. Keep strict
+mTLS and application principals unchanged. Recheck the probe source before
+adding IPv6 or changing mesh mode.
 
 The offline peer regression ties these selectors to declared Cloudflared
 origins, gateway routes, ServiceMonitor settings, and the Mastodon namespace
@@ -137,11 +156,13 @@ exposing HTTPS 443 first while Traefik
 retains TLS termination. Port 80 needs separate review. This could close the
 private listener when kube-router or the sidecar is absent, without clearing
 another worker. Its source is staged but the runtime is not deployed or
-proven. The current Tailscale operator uses a separate proxy;
-[`tailnet-dns`](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/tailnet-dns/README.md) derives
-answers from its LoadBalancer status, and
-[CoreDNS](../../clusters/homelab/platform/dns/coredns-configmap.yaml) sends
-Harbor and Octelium API names to its Service. A selectorless headless Service
+proven. The current Tailscale operator uses a separate proxy.
+[`tailnet-dns`](../../docs/networking-tailnet-ingress.md#dns-model) derives
+private answers, including `*.agents.oce.stinkyboi.com`, from the Service's
+LoadBalancer status.
+[CoreDNS](../../clusters/homelab/platform/dns/coredns-configmap.yaml) routes the
+Harbor name to private Traefik for Kubernetes clients. Talos uses a separate
+node-only registry Service. A selectorless headless Service
 with a ready EndpointSlice could publish the sidecar device IP, but a static
 device IP is unsafe after reassignment. The candidate is a pinned-provider
 [Tailscale Service](https://tailscale.com/docs/features/tailscale-services)
@@ -172,10 +193,10 @@ these contracts, persistent sidecar
 identity, a canary-only tailnet tag, same-node/remote-node
 Pod-IP HTTP/HTTPS and tailnet-IP negative probes, native clients, and
 [legacy-route retirement](../../scripts/ci/legacy-ingress-retirement-check.py)
-before cutover, while preserving named Octelium control paths. The 18 legacy
-app routes still have 54 source entries. The
+before cutover. Preserve the separately reviewed public callbacks and use
+the checker’s default mode to inventory current legacy source entries. The
 existing-node evacuation below remains a separate general `NetworkPolicy`
-canary candidate, not a prerequisite for the sidecar test.
+canary candidate.
 
 The [dormant sidecar source](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/traefik/canary/README.md)
 renders independently and is absent from the live Traefik Argo source. It has

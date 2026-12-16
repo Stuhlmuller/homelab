@@ -22,7 +22,7 @@ spec:
       releaseName: nfs-subdir-external-provisioner
       values: |
         image:
-          repository: registry.k8s.io/sig-storage/nfs-subdir-external-provisioner
+          repository: harbor.stinkyboi.com/mirror/registry.k8s.io/sig-storage/nfs-subdir-external-provisioner
           tag: v4.0.2@sha256:63d5e04551ec8b5aae83b6f35938ca5ddc50a88d85492d9731810c31591fa4c9
         nfs:
           server: 10.1.0.2
@@ -42,6 +42,15 @@ spec:
           accessModes: ReadWriteMany
           volumeBindingMode: Immediate
 
+        affinity:
+          nodeAffinity:
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                preference:
+                  matchExpressions:
+                    - key: homelab.stuhlmuller.dev/batch-memory
+                      operator: In
+                      values: [6gi-plus]
         resources:
           requests:
             cpu: 10m

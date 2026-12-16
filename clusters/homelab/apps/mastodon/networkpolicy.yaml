@@ -7,7 +7,11 @@ metadata:
     app.kubernetes.io/name: mastodon-datastores
     app.kubernetes.io/part-of: mastodon
 spec:
-  podSelector: {}
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: NotIn
+        values: [mastodon-backup, mastodon-restore-verification]
   policyTypes:
     - Ingress
     - Egress
@@ -98,3 +102,18 @@ spec:
         # Ambient HBONE reaches the Pod before forwarding to 3000/4000.
         - protocol: TCP
           port: 15008
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mastodon-offline-backups
+  namespace: mastodon
+  annotations:
+    argocd.argoproj.io/sync-wave: '-2'
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: [mastodon-backup, mastodon-restore-verification]
+  policyTypes: [Ingress, Egress]

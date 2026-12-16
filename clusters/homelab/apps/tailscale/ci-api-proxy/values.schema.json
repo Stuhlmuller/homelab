@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["enabled", "image"],
+  "properties": {
+    "enabled": {"type": "boolean"},
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["digest"],
+      "properties": {"digest": {"type": "string"}}
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"enabled": {"const": true}}},
+      "then": {
+        "properties": {
+          "image": {
+            "properties": {"digest": {"pattern": "^sha256:[0-9a-f]{64}$"}}
+          }
+        }
+      }
+    }
+  ]
+}

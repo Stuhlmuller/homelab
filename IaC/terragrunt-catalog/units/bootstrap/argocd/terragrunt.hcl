@@ -167,9 +167,52 @@ inputs = {
 
       dex = {
         enabled = true
+        image = {
+          repository = "harbor.stinkyboi.com/mirror/ghcr.io/dexidp/dex"
+        }
+        initImage = {
+          repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
+        }
+      }
+
+      redisSecretInit = {
+        image = {
+          repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
+        }
+      }
+
+      redis = {
+        image = {
+          repository = "harbor.stinkyboi.com/mirror/ecr-public.aws.com/docker/library/redis"
+        }
+        automountServiceAccountToken = false
+        serviceAccount = {
+          create                       = true
+          name                         = "argocd-redis"
+          automountServiceAccountToken = false
+        }
+      }
+
+      notifications = {
+        image = {
+          repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
+        }
+      }
+
+      applicationSet = {
+        # Single replica with leader election disabled. Avoid overlapping reconcilers.
+        deploymentStrategy = {
+          type = "Recreate"
+        }
+        image = {
+          repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
+        }
       }
 
       controller = {
+        image = {
+          repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
+        }
         replicas            = 2
         podManagementPolicy = "Parallel"
         metrics             = local.argocd_metrics
@@ -179,10 +222,16 @@ inputs = {
       }
 
       repoServer = {
+        image = {
+          repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
+        }
         metrics = local.argocd_metrics
       }
 
       server = {
+        image = {
+          repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
+        }
         service = {
           type = "ClusterIP"
         }

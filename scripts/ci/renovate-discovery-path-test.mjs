@@ -45,6 +45,8 @@ const source = fs.readFileSync(configPath, 'utf8');
 const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
 const key = privateKey.export({ type: 'pkcs8', format: 'pem' });
 
+const reader = { username: 'robot$proxy-dockerhub+pull', password: crypto.randomUUID() };
+
 async function configuredRunner() {
   const requests = [];
   const logs = [];
@@ -62,6 +64,9 @@ async function configuredRunner() {
         readFileSync(file) {
           if (file === '/var/run/secrets/renovate/issuer-id') return 'Iv1.fixture';
           if (file === '/var/run/secrets/renovate/private-key') return key;
+          if (file === '/var/run/secrets/renovate-harbor/config.json') {
+            return JSON.stringify({ auths: { 'harbor.stinkyboi.com/proxy-dockerhub': reader } });
+          }
           throw new Error('Unexpected credential path');
         },
         writeFileSync(file, bytes, settings) {
@@ -162,5 +167,53 @@ test('pinned Renovate discovers and resolves A, then config-free B, then only A'
   } finally {
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('pinned Docker client uses the Harbor reader for tag and manifest challenges', async () => {
+  const rules = await renovateModule('util/host-rules.js');
+  const { getAuthHeaders } = await renovateModule('modules/datasource/docker/common.js');
+  const config = await configuredRunner();
+  const registry = 'https://harbor.stinkyboi.com';
+  const repository = 'proxy-dockerhub/library/postgres';
+  const tagUrl = `${registry}/v2/${repository}/tags/list?n=10000`;
+  const realm = `${registry}/service/token`;
+  const requests = [];
+  const challenge = async () => ({
+    statusCode: 401,
+    headers: { 'www-authenticate': `Bearer realm="${realm}",service="harbor-registry"` },
+  });
+  const challengeToken = crypto.randomUUID();
+  const transport = {
+    get: challenge,
+    getJsonUnchecked: challenge,
+    async getJson(url, options) {
+      const endpoint = new URL(url);
+      requests.push([endpoint.origin + endpoint.pathname, endpoint.searchParams.get('scope'),
+        options.headers?.authorization]);
+      return { body: { token: challengeToken } };
+    },
+  };
+  rules.clear();
+  try {
+    for (const rule of config.hostRules) rules.add(rule, { trusted: true });
+    for (const path of [tagUrl, undefined]) {
+      const headers = await getAuthHeaders(transport, registry, repository, path);
+      assert.equal(headers?.authorization, 'Bearer ' + challengeToken);
+    }
+    const expected = [realm, `repository:${repository}:pull`,
+      'Basic ' + Buffer.from(`${reader.username}:${reader.password}`).toString('base64')];
+    assert.deepEqual(requests, [expected, expected]);
+    for (const [hostType, url] of [
+      ['docker', 'http://harbor.stinkyboi.com/v2/'],
+      ['docker', 'https://other.harbor.stinkyboi.com/v2/'],
+      ['docker', 'https://harbor.stinkyboi.com.example.org/v2/'],
+      ['docker', `${registry}/api/v2.0/`],
+      ['npm', tagUrl],
+    ]) {
+      assert.equal(rules.find({ hostType, url }).password, undefined);
+    }
+  } finally {
+    rules.clear();
   }
 });

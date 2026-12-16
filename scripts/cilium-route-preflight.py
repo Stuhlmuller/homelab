@@ -4,6 +4,8 @@
 import argparse
 import ipaddress
 import json
+import re
+import subprocess
 from pathlib import Path
 
 
@@ -40,14 +42,488 @@ def check(pool, nodes, services, routes):
             if pool.overlaps(network := ipaddress.ip_network(prefix))]
 
 
+def pilot_routes(pool, nodes, cilium_nodes, snapshots):
+    """Account for exactly one kernel-owned host address on the scoped pilot."""
+    if len(cilium_nodes) != 1 or set(snapshots) != {"acer", "zimaboard-0", "zimaboard-1", "zimaboard-2"}:
+        raise ValueError("Expected the single acer pilot and four host inventories")
+    by_name = {node["metadata"]["name"]: node["metadata"] for node in nodes}
+    if len(nodes) != 4 or set(by_name) != set(snapshots):
+        raise ValueError("Unexpected node inventory")
+    cn = cilium_nodes[0]
+    meta = cn["metadata"]
+    owners = meta["ownerReferences"]
+    if (cn["kind"] != "CiliumNode" or meta["name"] != "acer" or meta.get("deletionTimestamp")
+            or len(owners) != 1 or owners[0]["kind"] != "Node" or owners[0]["name"] != "acer"
+            or not by_name["acer"]["uid"] or owners[0]["uid"] != by_name["acer"]["uid"]):
+        raise ValueError("Pilot CiliumNode must belong to the current acer Node")
+    spec = cn["spec"]
+    prefix, = spec["ipam"]["podCIDRs"]
+    assigned = ipaddress.ip_network(prefix)
+    address, = [a["ip"] for a in spec["addresses"] if a["type"] == "CiliumInternalIP"]
+    host = ipaddress.ip_address(address)
+    if (pool != ipaddress.ip_network("10.245.0.0/16") or assigned.prefixlen != 24
+            or not assigned.subnet_of(pool) or host not in assigned
+            or host in (assigned.network_address, assigned.broadcast_address)):
+        raise ValueError("Unexpected acer pilot allocation")
+    expected = dict(dst=f"{address}/32", src=address, family="inet4", gateway="", outLinkName="cilium_host",
+                    table="local", type="local", scope="host", protocol="kernel")
+    routes = {}
+    matches = 0
+    for name, entries in snapshots.items():
+        routes[name] = []
+        for entry in entries:
+            meta, row = entry["metadata"], entry["spec"]
+            if meta["type"] != "RouteStatuses.net.talos.dev" or meta["phase"] != "running":
+                raise ValueError("Expected current Talos routes")
+            if name == "acer" and expected.items() <= row.items():
+                matches += 1
+            elif row["dst"] == "":
+                if row["type"] != "unicast" or row["table"] != "main" or not row["gateway"]:
+                    raise ValueError("Unrecognized empty Talos route destination")
+            else:
+                routes[name].append(row["dst"])
+    if matches != 1:
+        raise ValueError("Expected one kernel local route for the pilot internal IP")
+    return routes
+
+
+def reviewed_sources(root):
+    stack = root / "IaC/homelab/us-west-2/apps/platform-cilium"
+    # A clean runner also needs the generated platform-dns dependency. Use the plan/apply stack root.
+    subprocess.run(["terragrunt", "--log-disable", "--working-dir", str(root / "IaC"), "stack", "generate"],
+                   capture_output=True, check=True, timeout=60)
+    rendered = subprocess.check_output([
+        "terragrunt", "--log-disable", "--working-dir", str(stack / "argocd"),
+        "render", "--json", "--write=false", "--no-color",
+    ], timeout=60)
+    return json.loads(rendered)["inputs"]["manifest"]["spec"]["sources"]
+
+
+def check_pilot_config(app, config, revision, declared, *, staged=False):
+    sources = app["spec"]["sources"]
+    chart, values = sources
+    expected = [f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
+                for name in ("migration", "homelab", "agentbox")]
+    status = app["status"]
+    expected_sync = "Synced"
+    if staged:
+        # The comparison must describe the new registration. The last real
+        # sync must still describe precisely the enforcing pilot it replaces.
+        operation = status["operationState"]
+        result = operation["syncResult"]
+        policy = app["spec"]["syncPolicy"]
+        compared = status["sync"]["comparedTo"]
+        revision_pair = result["revisions"]
+        if (compared["sources"] != sources or compared["destination"] != app["spec"]["destination"]
+                or app["spec"]["destination"] != {"namespace": "kube-system", "server": "https://kubernetes.default.svc"}
+                or policy["automated"]["prune"] is not False or policy["automated"]["selfHeal"] is not False
+                or policy["retry"]["limit"] != 0 or status.get("conditions")
+                or operation["operation"]["sync"].get("dryRun", False)
+                or len(revision_pair) != 2 or revision_pair[0] != chart["targetRevision"]
+                or not re.fullmatch("[0-9a-f]{40}", revision_pair[1])
+                or result["sources"] != [dict(chart, helm={"releaseName": "cilium", "valueFiles": expected}), values]):
+            raise ValueError("Expected a manual registration over the last successful pilot sync")
+        expected = [*expected[:2], "$values/clusters/homelab/platform/cilium/values-coexistence.yaml"]
+        expected_sync = "OutOfSync"
+    if (sources != declared or app.get("operation") or app["spec"]["syncPolicy"]["automated"]["enabled"] is not False
+            or status["health"]["status"] != "Healthy" or status["sync"]["status"] != expected_sync
+            or status["operationState"]["phase"] != "Succeeded"
+            or chart["repoURL"] != "https://helm.cilium.io" or chart["chart"] != "cilium"
+            or chart["helm"] != {"releaseName": "cilium", "valueFiles": expected}
+            or values["repoURL"] != "https://github.com/Stuhlmuller/homelab.git"
+            or values["ref"] != "values" or values["targetRevision"] != "main"
+            or status["sync"]["revisions"] != [chart["targetRevision"], revision]):
+        raise ValueError("Expected the reviewed manual pilot Application on current main")
+    required = {"routing-mode": "native", "cni-chaining-mode": "generic-veth",
+                "custom-cni-conf": "true", "enable-policy": "always",
+                "cluster-pool-ipv4-cidr": "10.245.0.0/16", "cluster-pool-ipv4-mask-size": "24",
+                "tunnel-port": "8473"}
+    if not required.items() <= config["data"].items():
+        raise ValueError("Unexpected live Cilium pilot configuration")
+
+
+
+def check_steady_transition(app, config, revision, declared, *, stage="steady"):
+    """Require exactly one reviewed overlay transition over the last successful sync."""
+    sources = app["spec"]["sources"]
+    chart, values = sources
+    version = declared[0]["targetRevision"]
+    def paths(last):
+        return [f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
+                for name in ("migration", "homelab", last)]
+    steady = paths("steady")
+    replacement = [*steady, "$values/clusters/homelab/platform/cilium/values-kube-proxy-replacement.yaml"]
+    audit = [*replacement, "$values/clusters/homelab/platform/cilium/values-policy-audit.yaml"]
+    previous, expected = {
+        "steady": (paths("coexistence"), steady),
+        "replacement": (steady, replacement),
+        "audit": (replacement, audit),
+    }[stage]
+    status = app["status"]
+    operation = status["operationState"]
+    result = operation["syncResult"]
+    policy = app["spec"]["syncPolicy"]
+    destination = {"namespace": "kube-system", "server": "https://kubernetes.default.svc"}
+    compared = status["sync"]["comparedTo"]
+    if (app["metadata"]["name"] != "platform-cilium" or app["metadata"]["namespace"] != "argocd"
+            or app["metadata"].get("deletionTimestamp")
+            or app["metadata"].get("labels", {}) != {
+                "app.kubernetes.io/managed-by": "terragrunt", "app.kubernetes.io/part-of": "homelab"}
+            or app["metadata"].get("annotations", {}) or sources != declared
+            or chart["repoURL"] != "https://helm.cilium.io"
+            or chart["chart"] != "cilium" or chart["targetRevision"] != version
+            or chart["helm"] != {"releaseName": "cilium", "valueFiles": expected}
+            or values != {"repoURL": "https://github.com/Stuhlmuller/homelab.git",
+                          "ref": "values", "targetRevision": "main"}
+            or app["spec"]["destination"] != destination
+            or policy != {"automated": {"allowEmpty": False, "enabled": False, "prune": False, "selfHeal": False},
+                          "retry": {"backoff": {"duration": "30s", "factor": 2, "maxDuration": "2m"}, "limit": 0},
+                          "syncOptions": ["CreateNamespace=false", "ServerSideApply=true"]}
+            or app.get("operation")
+            or status.get("conditions") or status["health"]["status"] != "Healthy"
+            or status["sync"]["status"] != "OutOfSync"
+            or status["sync"]["revisions"] != [version, revision]
+            or compared["sources"] != sources or compared["destination"] != destination
+            or operation["phase"] != "Succeeded"
+            or operation["operation"]["sync"].get("dryRun", False)
+            or len(result["revisions"]) != 2 or result["revisions"][0] != version
+            or not re.fullmatch("[0-9a-f]{40}", operation["syncResult"]["revisions"][1])
+            or result["sources"] != [dict(chart, helm={"releaseName": "cilium", "valueFiles": previous}), values]):
+        raise ValueError(f"Expected the reviewed manual transition to {stage}")
+    metadata = config["metadata"]
+    if (metadata["name"] != "cilium-config" or metadata["namespace"] != "kube-system"
+            or metadata.get("labels", {}) or metadata.get("annotations", {}) != {
+                "argocd.argoproj.io/tracking-id": "platform-cilium:/ConfigMap:kube-system/cilium-config"}):
+        raise ValueError("Unexpected live Cilium ConfigMap metadata")
+    if stage in {"replacement", "audit"}:
+        expected_config = {
+            "routing-mode": "tunnel", "tunnel-protocol": "vxlan", "tunnel-port": "8473",
+            "kube-proxy-replacement": "false", "custom-cni-conf": "false", "enable-policy": "never",
+            "mtu": "1500", "bpf-lb-sock": "false", "cni-exclusive": "false",
+            "write-cni-conf-when-ready": "/host/etc/cni/net.d/05-cilium.conflist",
+        }
+        if stage == "audit":
+            # The Application has changed but has not synced. Require the
+            # previous replacement config with enforcement still disabled.
+            expected_config.update({
+                "kube-proxy-replacement": "true", "bpf-lb-sock": "true",
+                "bpf-lb-sock-hostns-only": "true", "devices": "enp2s0+",
+                "enable-k8s-networkpolicy": "true", "bpf-events-policy-verdict-enabled": "true",
+            })
+        config_keys = set(expected_config) | {"cni-chaining-mode", "bpf-lb-sock-hostns-only", "policy-audit-mode"}
+        actual_config = {key: value for key, value in config["data"].items() if key in config_keys}
+        if actual_config != expected_config:
+            raise ValueError(f"Unexpected Cilium configuration before {stage}")
+        return
+    prior = {"routing-mode": "tunnel", "tunnel-protocol": "vxlan",
+             "kube-proxy-replacement": "false", "custom-cni-conf": "true",
+             "enable-policy": "never"}
+    if (not prior.items() <= config["data"].items()
+            or {key for key in config["data"] if key in {
+                "routing-mode", "tunnel-protocol", "kube-proxy-replacement", "custom-cni-conf", "enable-policy",
+                "mtu", "cni-exclusive", "write-cni-conf-when-ready"}} != set(prior)):
+        raise ValueError("Unexpected live Cilium ConfigMap metadata or coexistence baseline")
+
+
+def steady_routes(pool, nodes, cilium_nodes, snapshots):
+    """Validate each CiliumNode's local route and return non-Cilium route prefixes."""
+    expected_names = {"acer", "zimaboard-0", "zimaboard-1", "zimaboard-2"}
+    by_name = {node["metadata"]["name"]: node for node in nodes}
+    if (pool != ipaddress.ip_network("10.245.0.0/16") or set(by_name) != expected_names
+            or len(nodes) != 4 or len(cilium_nodes) != 4 or set(snapshots) != expected_names):
+        raise ValueError("Expected four-node Cilium route inventory")
+    allocations = {}
+    expected_hosts = {}
+    for cilium_node in cilium_nodes:
+        meta = cilium_node["metadata"]
+        name = meta["name"]
+        if name not in expected_names or name in allocations:
+            raise ValueError("Unexpected or duplicate CiliumNode")
+        owners = meta["ownerReferences"]
+        if (meta.get("deletionTimestamp") or len(owners) != 1 or owners[0]["kind"] != "Node"
+                or owners[0]["name"] != name or owners[0]["uid"] != by_name[name]["metadata"]["uid"]):
+            raise ValueError("CiliumNode must belong to the current Kubernetes Node")
+        pod_cidrs = cilium_node["spec"]["ipam"]["podCIDRs"]
+        if len(pod_cidrs) != 1:
+            raise ValueError("Expected one Cilium Pod CIDR per node")
+        network = ipaddress.ip_network(pod_cidrs[0], strict=True)
+        address, = [a["ip"] for a in cilium_node["spec"]["addresses"]
+                    if a["type"] == "CiliumInternalIP"]
+        host = ipaddress.ip_address(address)
+        if (network.prefixlen != 24 or not network.subnet_of(pool) or host not in network
+                or host in (network.network_address, network.broadcast_address)):
+            raise ValueError("Unexpected Cilium node allocation")
+        allocations[name] = network
+        expected_hosts[name] = address
+    if set(allocations) != expected_names or len(set(allocations.values())) != 4:
+        raise ValueError("Cilium Pod CIDRs must be unique and cover all nodes")
+
+    routes = {}
+    for name, entries in snapshots.items():
+        routes[name] = []
+        host = expected_hosts[name]
+        # Accept only the kernel routes actually owned by this node's Cilium
+        # interface. An overlapping route through another link must still fail.
+        expected = {
+            (f"{host}/32", "local", "local", "host", host, ""),
+            (f"{host}/32", "main", "unicast", "link", "", ""),
+            *((str(cidr), "main", "unicast", "global", host, host) for cidr in allocations.values()),
+        }
+        loopback = dict(dst="", family="inet4", flags="", gateway="", outLinkIndex=1,
+                        outLinkName="lo", priority=0, protocol="kernel", scope="host",
+                        src="", table="RoutingTable(252)", type="local")
+        seen_loopback = False
+        for entry in entries:
+            meta, row = entry["metadata"], entry["spec"]
+            if meta["type"] != "RouteStatuses.net.talos.dev" or meta["phase"] != "running":
+                raise ValueError("Expected current Talos routes")
+            dst = row["dst"]
+            if dst:
+                network = ipaddress.ip_network(dst, strict=False)
+                if network.version == pool.version and network.overlaps(pool):
+                    signature = tuple(row.get(k) for k in ("dst", "table", "type", "scope", "src", "gateway"))
+                    if (signature not in expected or row.get("family") != "inet4"
+                            or row.get("outLinkName") != "cilium_host" or row.get("protocol") != "kernel"):
+                        raise ValueError("Unexpected host route inside the Cilium pool")
+                    expected.remove(signature)
+                    continue
+            elif row == loopback and not seen_loopback:
+                seen_loopback = True
+                continue
+            elif row["type"] != "unicast" or row["table"] != "main" or not row["gateway"]:
+                raise ValueError("Unrecognized empty Talos route destination")
+            if dst:
+                routes[name].append(dst)
+        if expected or not seen_loopback:
+            raise ValueError("Missing Cilium host or allocation routes or local loopback route")
+    return routes
+
+
+def check_steady_node_state(nodes, node_configs, daemonsets, operators, *, stage="steady"):
+    """Verify network ownership and readiness before changing the registered stage."""
+    replacement = stage in {"replacement", "audit"}
+    expected = {"acer", "zimaboard-0", "zimaboard-1", "zimaboard-2"}
+    if len(nodes) != 4 or {n["metadata"]["name"] for n in nodes} != expected:
+        raise ValueError("Expected all four reviewed nodes")
+    for node in nodes:
+        labels = node["metadata"].get("labels", {})
+        conditions = {condition["type"]: condition["status"] for condition in node["status"]["conditions"]}
+        if (node["spec"].get("unschedulable", False)
+                or conditions.get("Ready") != "True"
+                or any(conditions.get(condition) != "False" for condition in (
+                    "MemoryPressure", "DiskPressure", "PIDPressure"))
+                or (replacement and any(key in labels for key in (
+                    "io.cilium.migration/cilium-default", "homelab.stuhlmuller.dev/cilium-coexistence")))
+                or (not replacement and (
+                    labels.get("io.cilium.migration/cilium-default") != "true"
+                    or labels.get("homelab.stuhlmuller.dev/cilium-coexistence") != "enabled"))):
+            state = "replacement-ready" if replacement else "admitted to primary Cilium coexistence"
+            raise ValueError(f"Expected all nodes {state}")
+    if replacement:
+        if node_configs:
+            raise ValueError("Expected no CiliumNodeConfigs after primary CNI steady state")
+    else:
+        if len(node_configs) != 1:
+            raise ValueError("Expected the retained primary-CNI CiliumNodeConfig")
+        node_config = node_configs[0]
+        expected_defaults = {"mtu": "1500", "write-cni-conf-when-ready": "/host/etc/cni/net.d/05-cilium.conflist",
+                             "custom-cni-conf": "false", "cni-chaining-mode": "none", "cni-exclusive": "false"}
+        if (node_config["metadata"]["name"] != "homelab-primary-cni-cutover"
+                or node_config["metadata"]["namespace"] != "kube-system"
+                or node_config["metadata"].get("deletionTimestamp")
+                or node_config["spec"]["nodeSelector"].get("matchLabels") != {"io.cilium.migration/cilium-default": "true"}
+                or node_config["spec"]["defaults"] != expected_defaults):
+            raise ValueError("Unexpected primary CNI NodeConfig or MTU")
+    expected_ds = {
+        ("kube-system", "cilium"): (
+            {"k8s-app": "cilium"},
+            {"kubernetes.io/os": "linux"} if replacement else
+            {"homelab.stuhlmuller.dev/cilium-coexistence": "enabled", "kubernetes.io/os": "linux"}, 2),
+        ("kube-system", "cilium-envoy"): (
+            {"k8s-app": "cilium-envoy"},
+            {"kubernetes.io/os": "linux"} if replacement else
+            {"homelab.stuhlmuller.dev/cilium-coexistence": "enabled", "kubernetes.io/os": "linux"}, 2),
+        ("kube-system", "kube-proxy"): ({"k8s-app": "kube-proxy", "tier": "node"}, {}, 1),
+        ("kube-system", "kube-multus-ds"): ({"name": "multus"}, {}, 1),
+        ("istio-system", "istio-cni-node"): ({"k8s-app": "istio-cni-node"}, {"kubernetes.io/os": "linux"}, 1),
+        ("istio-system", "ztunnel"): ({"app": "ztunnel"}, {"kubernetes.io/os": "linux"}, 1),
+    }
+    by_name = {(ds["metadata"]["namespace"], ds["metadata"]["name"]): ds for ds in daemonsets}
+    if replacement:
+        if ("kube-system", "kube-flannel") in by_name:
+            raise ValueError("Flannel must be retired before kube-proxy replacement")
+    else:
+        expected_ds[("kube-system", "kube-flannel")] = ({"k8s-app": "flannel", "tier": "node"}, {}, 1)
+    if stage == "audit":
+        if ("kube-system", "kube-proxy") in by_name:
+            raise ValueError("kube-proxy must remain retired during policy audit")
+        del expected_ds[("kube-system", "kube-proxy")]
+    for key, (selector, node_selector, max_unavailable) in expected_ds.items():
+        ds = by_name.get(key)
+        if not ds:
+            raise ValueError(f"Missing network DaemonSet {key[0]}/{key[1]}")
+        spec, status = ds["spec"], ds["status"]
+        update = {"type": "RollingUpdate", "rollingUpdate": {"maxSurge": 0, "maxUnavailable": max_unavailable}}
+        expected_update = {"type": "OnDelete"} if replacement and key in {
+            ("kube-system", "cilium"), ("kube-system", "cilium-envoy")} else update
+        if (spec.get("selector", {}).get("matchLabels") != selector
+                or (spec["template"]["spec"].get("nodeSelector") or {}) != node_selector
+                or spec.get("updateStrategy") != expected_update
+                or status.get("observedGeneration") != ds["metadata"].get("generation")
+                or any(status.get(field) != 4 for field in (
+                    "desiredNumberScheduled", "currentNumberScheduled", "numberReady",
+                    "updatedNumberScheduled", "numberAvailable"))
+                or status.get("numberMisscheduled", 0)):
+            raise ValueError(f"Network DaemonSet {key[0]}/{key[1]} differs from the ready live baseline")
+    if len(operators) != 1:
+        raise ValueError("Expected one Cilium operator Deployment")
+    operator = operators[0]
+    if (operator["metadata"]["name"] != "cilium-operator"
+            or operator["metadata"]["namespace"] != "kube-system"
+            or operator["spec"]["replicas"] != 2
+            or operator["spec"]["selector"]["matchLabels"] != {"io.cilium/app": "operator", "name": "cilium-operator"}
+            or operator["spec"]["template"]["spec"]["affinity"]["nodeAffinity"][
+                "requiredDuringSchedulingIgnoredDuringExecution"]["nodeSelectorTerms"] != [{
+                    "matchExpressions": [{"key": "kubernetes.io/hostname", "operator": "NotIn",
+                                          "values": ["zimaboard-2"]}]}]
+            or operator["metadata"]["generation"] != operator["status"]["observedGeneration"]
+            or any(operator["status"].get(field) != 2 for field in (
+                "replicas", "readyReplicas", "updatedReplicas", "availableReplicas"))):
+        raise ValueError("Cilium operator Deployment differs from the ready live baseline")
+
+
+def inspect_pilot(pool, protected_reader=None, *, staged=False):
+    """Read-only diagnostic with an optional protected runner transport."""
+    def get(*args):
+        return json.loads(subprocess.check_output(
+            ["kubectl", "--request-timeout=15s", "get", *args, "-o", "json"], timeout=20))
+
+    root = Path(__file__).resolve().parents[1]
+    hosts = json.loads((root / "scripts/config/platform-maintenance.json").read_text())["expectedStart"]["nodes"]
+    transport = []
+    if staged and not protected_reader:
+        raise ValueError("Staged preflight requires the protected transport")
+    if protected_reader:
+        revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True, timeout=10).strip()
+        check_pilot_config(get("application.argoproj.io", "platform-cilium", "-n", "argocd"),
+                           get("configmap", "cilium-config", "-n", "kube-system"), revision, reviewed_sources(root),
+                           staged=staged)
+        if staged:
+            endpoints = get("ciliumendpoints", "-A")
+            if endpoints["items"] != [] or endpoints["metadata"].get("continue"):
+                raise ValueError("Coexistence requires zero CiliumEndpoints")
+            if get("daemonsets", "-n", "kube-system", "--field-selector", "metadata.name=cilium-envoy")["items"]:
+                raise ValueError("Coexistence rollout has already started")
+            operator = get("deployment", "cilium-operator", "-n", "kube-system")
+            if (operator["spec"]["replicas"] != 1
+                    or operator["metadata"]["generation"] != operator["status"]["observedGeneration"]
+                    or any(operator["status"][key] != 1 for key in (
+                        "replicas", "readyReplicas", "updatedReplicas", "availableReplicas"))):
+                raise ValueError("Expected one available pilot operator")
+        transport = ["--talosconfig", str(protected_reader), "--endpoints", hosts["acer"]["address"]]
+    nodes = get("nodes")["items"]
+    if (len(nodes) != len(hosts) or {n["metadata"]["name"] for n in nodes} != set(hosts)
+            or any("io.cilium.migration/cilium-default" in n["metadata"]["labels"] for n in nodes)
+            or any("homelab.stuhlmuller.dev/cilium-coexistence" in n["metadata"]["labels"] for n in nodes)
+            or get("ciliumnodeconfigs", "-A")["items"]):
+        raise ValueError("Unexpected inventory or migration already in progress")
+    agent = get("daemonset", "cilium", "-n", "kube-system")
+    status = agent["status"]
+    if (agent["spec"]["template"]["spec"]["nodeSelector"] != {
+            "kubernetes.io/hostname": "acer", "kubernetes.io/os": "linux"}
+            or status["observedGeneration"] != agent["metadata"]["generation"]
+            or status["numberMisscheduled"] or any(status[k] != 1 for k in (
+                "desiredNumberScheduled", "currentNumberScheduled", "updatedNumberScheduled",
+                "numberReady", "numberAvailable"))):
+        raise ValueError("Expected the ready acer-only agent")
+    snapshots = {}
+    for node in nodes:
+        name = node["metadata"]["name"]
+        address = hosts[name]["address"]
+        if [a["address"] for a in node["status"]["addresses"] if a["type"] == "InternalIP"] != [address]:
+            raise ValueError("Node address differs from the reviewed inventory")
+        stream = subprocess.check_output(["talosctl", *transport, "--nodes", address, "get", "routes", "-o", "json"],
+                                         timeout=20)
+        snapshots[name] = json.loads(subprocess.check_output(["jq", "-s", "."], input=stream, timeout=10))
+    routes = pilot_routes(pool, nodes, get("ciliumnodes")["items"], snapshots)
+    conflicts = check(pool, nodes, get("servicecidrs")["items"], routes)
+    if conflicts:
+        raise ValueError(f"Found {len(conflicts)} additional overlapping prefixes")
+    print("Four route inventories checked. Only the scoped acer pilot address overlaps. No cutover authorization.")
+
+
+
+def inspect_staged_steady(pool, protected_reader, *, stage="steady"):
+    """Read-only preflight through the approved acer endpoint and all-node route checks."""
+    root = Path(__file__).resolve().parents[1]
+    hosts = json.loads((root / "scripts/config/platform-maintenance.json").read_text())["expectedStart"]["nodes"]
+    def get(*args):
+        return json.loads(subprocess.check_output(
+            ["kubectl", "--request-timeout=15s", "get", *args, "-o", "json"], timeout=20))
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True, timeout=10).strip()
+    check_steady_transition(get("application.argoproj.io", "platform-cilium", "-n", "argocd"),
+                            get("configmap", "cilium-config", "-n", "kube-system"), revision,
+                            reviewed_sources(root), stage=stage)
+    nodes = get("nodes")["items"]
+    node_configs = get("ciliumnodeconfigs", "-A")["items"]
+    daemonsets = get("daemonsets", "-A")["items"]
+    operators = [get("deployment", "cilium-operator", "-n", "kube-system")]
+    check_steady_node_state(nodes, node_configs, daemonsets, operators, stage=stage)
+    cilium_nodes = get("ciliumnodes")["items"]
+    services = get("servicecidrs")["items"]
+    transport = ["--talosconfig", str(protected_reader), "--endpoints", hosts["acer"]["address"]]
+    snapshots = {}
+    for node in nodes:
+        name = node["metadata"]["name"]
+        address = hosts[name]["address"]
+        if [a["address"] for a in node["status"]["addresses"] if a["type"] == "InternalIP"] != [address]:
+            raise ValueError("Node address differs from the reviewed inventory")
+        # Preserve the original read-only route path: acer is the only approved
+        # Talos endpoint; --nodes selects the target host for each inventory.
+        stream = subprocess.check_output(["talosctl", *transport, "--nodes", address,
+                                          "get", "routes", "-o", "json"], timeout=20)
+        snapshots[name] = json.loads(subprocess.check_output(["jq", "-s", "."], input=stream, timeout=10))
+    routes = steady_routes(pool, nodes, cilium_nodes, snapshots)
+    conflicts = check(pool, nodes, services, routes)
+    if conflicts:
+        raise ValueError(f"Found {len(conflicts)} additional prefixes overlapping the Cilium pool")
+    print(f"Four Kubernetes and Talos inventories checked for the {stage} Cilium stage and Service CIDR.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pool", required=True, type=ipaddress.ip_network)
-    parser.add_argument("--nodes", required=True, type=Path)
-    parser.add_argument("--service-cidrs", required=True, type=Path)
-    parser.add_argument("--node-routes", action="append", required=True, metavar="NODE=FILE",
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--inspect-acer-pilot", action="store_true")
+    mode.add_argument("--inspect-staged-coexistence", action="store_true")
+    for stage in ("steady", "replacement", "audit"):
+        mode.add_argument(f"--inspect-staged-{stage}", dest="stage", action="store_const", const=stage)
+    parser.add_argument("--protected-reader", type=Path, help="verified temporary Talos reader for the pilot job")
+    parser.add_argument("--nodes", type=Path)
+    parser.add_argument("--service-cidrs", type=Path)
+    parser.add_argument("--node-routes", action="append", metavar="NODE=FILE",
                         help="one file per node containing one Talos route prefix per line")
     args = parser.parse_args()
+    if args.stage:
+        if args.nodes or args.service_cidrs or args.node_routes:
+            parser.error("Live steady inspection cannot use snapshot inputs")
+        if not args.protected_reader:
+            parser.error("Steady inspection requires the protected transport")
+        try:
+            inspect_staged_steady(args.pool, args.protected_reader, stage=args.stage)
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
+            raise SystemExit(f"{args.stage.capitalize()} Cilium inspection failed: {error}") from None
+        return
+    if args.inspect_acer_pilot or args.inspect_staged_coexistence:
+        if args.nodes or args.service_cidrs or args.node_routes:
+            parser.error("Live pilot inspection cannot use snapshot inputs")
+        try:
+            inspect_pilot(args.pool, args.protected_reader, staged=args.inspect_staged_coexistence)
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
+            raise SystemExit(f"Pilot route inspection failed: {error}") from None
+        return
+    if args.protected_reader or not (args.nodes and args.service_cidrs and args.node_routes):
+        parser.error("Initial preflight requires nodes, Service CIDRs and per-node route snapshots")
     try:
         routes = {}
         for item in args.node_routes:

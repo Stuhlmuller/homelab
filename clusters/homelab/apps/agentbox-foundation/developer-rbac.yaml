@@ -1,0 +1,153 @@
+# Scoped test identities. Operators issue short-lived tokens out of band;
+# production developer subjects require an explicit, reviewed binding change.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: agentbox-developer
+  namespace: agentbox-pilot-a
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: agentbox-runtime
+  namespace: agentbox-pilot-a
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: agentbox-developer
+  namespace: agentbox-pilot-a
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [pods/exec, pods/portforward]
+    verbs: [get, create]
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
+  - apiGroups: [""]
+    resources: [services, persistentvolumeclaims]
+    verbs: [get, list, watch, create, patch, update, delete]
+  - apiGroups: [""]
+    resources: [events]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [statefulsets]
+    verbs: [get, list, watch, create, patch, update, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: agentbox-developer
+  namespace: agentbox-pilot-a
+subjects:
+  - kind: ServiceAccount
+    name: agentbox-developer
+    namespace: agentbox-pilot-a
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: agentbox-developer
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: agentbox-pilot-a-namespace-reader
+rules:
+  - apiGroups: [""]
+    resources: [namespaces]
+    resourceNames: [agentbox-pilot-a]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: agentbox-pilot-a-namespace-reader
+subjects:
+  - kind: ServiceAccount
+    name: agentbox-developer
+    namespace: agentbox-pilot-a
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: agentbox-pilot-a-namespace-reader
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: agentbox-developer
+  namespace: agentbox-pilot-b
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: agentbox-runtime
+  namespace: agentbox-pilot-b
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: agentbox-developer
+  namespace: agentbox-pilot-b
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [pods/exec, pods/portforward]
+    verbs: [get, create]
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
+  - apiGroups: [""]
+    resources: [services, persistentvolumeclaims]
+    verbs: [get, list, watch, create, patch, update, delete]
+  - apiGroups: [""]
+    resources: [events]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [statefulsets]
+    verbs: [get, list, watch, create, patch, update, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: agentbox-developer
+  namespace: agentbox-pilot-b
+subjects:
+  - kind: ServiceAccount
+    name: agentbox-developer
+    namespace: agentbox-pilot-b
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: agentbox-developer
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: agentbox-pilot-b-namespace-reader
+rules:
+  - apiGroups: [""]
+    resources: [namespaces]
+    resourceNames: [agentbox-pilot-b]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: agentbox-pilot-b-namespace-reader
+subjects:
+  - kind: ServiceAccount
+    name: agentbox-developer
+    namespace: agentbox-pilot-b
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: agentbox-pilot-b-namespace-reader

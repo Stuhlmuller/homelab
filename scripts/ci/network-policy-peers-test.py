@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Keep source NetworkPolicy peers aligned with the declared routes."""
 
+import copy
+import importlib.util
 import json
 from pathlib import Path
 import shutil
@@ -12,6 +14,12 @@ from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[2]
 APPS = ROOT / "clusters/homelab/apps"
+
+INVENTORY_SPEC = importlib.util.spec_from_file_location(
+    "inventory", ROOT / "scripts/network-policy-inventory.py"
+)
+inventory = importlib.util.module_from_spec(INVENTORY_SPEC)
+INVENTORY_SPEC.loader.exec_module(inventory)
 
 
 def documents(path):
@@ -26,6 +34,15 @@ def nested_yaml(source):
         ["yq", "-o=json", "."], input=source, text=True,
         capture_output=True, check=True,
     ).stdout)
+
+
+def kagent_resources():
+    rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "kagent")])
+    resources = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+    policies = {(item["kind"], item["metadata"]["name"]): item["spec"]
+                for item in resources if item["metadata"].get("namespace") == "kagent"
+                and item["kind"] in ("AuthorizationPolicy", "NetworkPolicy", "PeerAuthentication")}
+    return resources, policies
 
 
 def policy(app, name):
@@ -43,7 +60,600 @@ def peer(namespace, labels=None, expression=None):
     return result
 
 
+def multica_postgres_network_errors(resources):
+    db = {"app.kubernetes.io/name": "multica", "app.kubernetes.io/instance": "multica",
+          "app.kubernetes.io/component": "postgres"}
+    selector = {"matchLabels": db}
+    endpoint = {**db, "io.cilium.k8s.policy.serviceaccount": "default",
+                "k8s:io.kubernetes.pod.namespace": "ai"}
+    backend = {**endpoint, "app.kubernetes.io/component": "backend"}
+    contracts = {
+        "NetworkPolicy": ("multica-postgres", "podSelector", {
+            "podSelector": selector, "policyTypes": ["Ingress", "Egress"],
+            "ingress": [], "egress": []}),
+        "CiliumNetworkPolicy": ("multica-postgres-ambient", "endpointSelector", {
+            "endpointSelector": {"matchLabels": endpoint},
+            "ingress": [{"fromEndpoints": [{"matchLabels": backend}],
+                         "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}]}]}),
+        "PeerAuthentication": ("multica-postgres-strict-mtls", "selector", {
+            "selector": selector, "mtls": {"mode": "STRICT"}}),
+        "AuthorizationPolicy": ("multica-postgres-allow-required-clients", "selector", {
+            "selector": selector, "action": "ALLOW",
+            "rules": [{"from": [{"source": {"principals": ["cluster.local/ns/ai/sa/default"]}}],
+                       "to": [{"operation": {"ports": ["5432"]}}]}]}),
+    }
+    errors = []
+    for kind, (name, field, spec) in contracts.items():
+        labels = endpoint if kind == "CiliumNetworkPolicy" else db
+        matches = [obj for obj in resources if obj["kind"] == kind
+                   and obj["metadata"]["namespace"] == "ai"
+                   and obj["spec"].get(field, {}).get("matchLabels", {}).items() <= labels.items()]
+        if (len(matches) != 1 or matches[0]["metadata"]["name"] != name
+                or matches[0]["spec"] != spec):
+            errors.append(f"Expected one exact {kind} for Multica PostgreSQL")
+    return errors
+
+
+def policy_bot_identity_errors(resources):
+    """Require the Policy Bot identity and its exact ambient ingress grants."""
+    errors = []
+    accounts = [item for item in resources if item.get("kind") == "ServiceAccount"
+                and item.get("metadata", {}).get("name") == "policy-bot"
+                and item.get("metadata", {}).get("namespace") == "automation"]
+    if len(accounts) != 1 or accounts[0].get("automountServiceAccountToken") is not False:
+        errors.append("Policy Bot requires one tokenless policy-bot ServiceAccount")
+
+    deployments = [item for item in resources if item.get("kind") == "Deployment"
+                   and item.get("metadata", {}).get("name") == "policy-bot"]
+    if (len(deployments) != 1
+            or deployments[0].get("spec", {}).get("template", {}).get("spec", {}).get(
+                "serviceAccountName") != "policy-bot"):
+        errors.append("Policy Bot Deployment must use the dedicated policy-bot identity")
+
+    expected_selector = {"matchLabels": {"app.kubernetes.io/name": "policy-bot"}}
+    expected_auth = {
+        "selector": expected_selector,
+        "action": "ALLOW",
+        "rules": [{
+            "from": [{"source": {"principals": [
+                "cluster.local/ns/istio-system/sa/istio-ingressgateway",
+                "cluster.local/ns/traefik/sa/traefik",
+            ]}}],
+            "to": [{"operation": {"ports": ["8080"]}}],
+        }],
+    }
+    authorizations = [item for item in resources if item.get("kind") == "AuthorizationPolicy"
+                      and item.get("metadata", {}).get("namespace") == "automation"]
+    if (len(authorizations) != 1
+            or authorizations[0].get("metadata", {}).get("name") != "policy-bot-allow-required-clients"
+            or authorizations[0].get("spec") != expected_auth):
+        errors.append("Policy Bot ALLOW must admit only the gateway and Traefik on TCP 8080")
+
+    expected_peer_auth = {"selector": expected_selector, "mtls": {"mode": "STRICT"}}
+    peer_auths = [item for item in resources if item.get("kind") == "PeerAuthentication"
+                  and item.get("metadata", {}).get("namespace") == "automation"]
+    if (len(peer_auths) != 1
+            or peer_auths[0].get("metadata", {}).get("name") != "policy-bot-strict-mtls"
+            or peer_auths[0].get("spec") != expected_peer_auth):
+        errors.append("Policy Bot requires one workload-selected STRICT PeerAuthentication")
+    return errors
+
+
 class PeerTests(unittest.TestCase):
+    def test_multica_postgres_allows_only_ambient_backend_transport(self):
+        rendered = subprocess.check_output(
+            ["kubectl", "kustomize", str(APPS / "multica")], text=True)
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = Path(directory) / "multica.yaml"
+            manifest.write_text(rendered)
+            resources = documents(manifest)
+        self.assertEqual(multica_postgres_network_errors(resources), [])
+
+        def mutate(kind, change):
+            changed = copy.deepcopy(resources)
+            target, = [obj for obj in changed if obj["kind"] == kind
+                       and obj["metadata"]["name"].startswith("multica-postgres")]
+            change(target["spec"])
+            self.assertTrue(multica_postgres_network_errors(changed), kind)
+
+        account = "io.cilium.k8s.policy.serviceaccount"
+        mutate("CiliumNetworkPolicy", lambda s: s["endpointSelector"]["matchLabels"].pop(account))
+        mutate("CiliumNetworkPolicy", lambda s: s["ingress"][0]["fromEndpoints"][0]["matchLabels"].pop(account))
+        mutate("CiliumNetworkPolicy", lambda s: s["ingress"][0]["fromEndpoints"][0]["matchLabels"].update(
+            {account: "multica-runtime"}))
+        mutate("CiliumNetworkPolicy", lambda s: s["ingress"][0]["toPorts"][0]["ports"].append(
+            {"port": "5432", "protocol": "TCP"}))
+        mutate("PeerAuthentication", lambda s: s["mtls"].update(mode="PERMISSIVE"))
+        mutate("AuthorizationPolicy", lambda s: s["rules"][0].pop("to"))
+        mutate("NetworkPolicy", lambda s: s.update(ingress=[{"ports": [{"port": 5432}]}]))
+        for kind in ("NetworkPolicy", "CiliumNetworkPolicy", "AuthorizationPolicy"):
+            broad = {"kind": kind, "metadata": {"namespace": "ai", "name": "overlap"}, "spec": {}}
+            self.assertTrue(multica_postgres_network_errors([*resources, broad]), kind)
+
+    def test_n8n_postgres_identity_storage_and_ambient_transport(self):
+        rendered = subprocess.check_output(
+            ["kubectl", "kustomize", str(APPS / "n8n-postgres")], text=True)
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = Path(directory) / "n8n-postgres.yaml"
+            manifest.write_text(rendered)
+            resources = documents(manifest)
+        by_kind_name = {
+            (item.get("kind"), item.get("metadata", {}).get("name")): item
+            for item in resources
+        }
+        account = by_kind_name["ServiceAccount", "n8n-postgres"]
+        self.assertEqual(account["metadata"]["namespace"], "automation")
+        self.assertIs(account["automountServiceAccountToken"], False)
+        self.assertFalse(account.get("secrets"))
+        self.assertFalse(account.get("imagePullSecrets"))
+
+        statefulset = by_kind_name["StatefulSet", "n8n-postgres"]
+        pod = statefulset["spec"]["template"]["spec"]
+        self.assertEqual(pod["serviceAccountName"], "n8n-postgres")
+        self.assertIs(pod["automountServiceAccountToken"], False)
+        self.assertFalse(any(item["kind"] in (
+            "Role", "RoleBinding", "ClusterRole", "ClusterRoleBinding")
+            for item in resources))
+
+        self.assertEqual(statefulset["spec"]["volumeClaimTemplates"][0]["spec"], {
+            "accessModes": ["ReadWriteOnce"],
+            "storageClassName": "nfs-default",
+            "resources": {"requests": {"storage": "20Gi"}},
+        })
+        pvc = by_kind_name["PersistentVolumeClaim", "data-n8n-postgres-0"]
+        self.assertEqual(pvc["spec"]["storageClassName"], "nfs-default")
+        self.assertEqual(pvc["spec"]["resources"]["requests"]["storage"], "20Gi")
+        self.assertEqual(pvc["metadata"]["annotations"][
+            "argocd.argoproj.io/sync-options"], "Prune=false")
+
+        network = by_kind_name["NetworkPolicy", "n8n-postgres"]
+        self.assertEqual(network["spec"], {
+            "podSelector": {"matchLabels": {"app.kubernetes.io/name": "n8n-postgres"}},
+            "policyTypes": ["Ingress", "Egress"],
+        })
+        selector = network["spec"]["podSelector"]
+        cilium = by_kind_name["CiliumNetworkPolicy", "n8n-postgres-ambient"]
+        self.assertEqual(cilium["spec"], {
+            "endpointSelector": {"matchLabels": {
+                "app.kubernetes.io/name": "n8n-postgres",
+                "io.cilium.k8s.policy.serviceaccount": "n8n-postgres",
+            }},
+            "ingress": [{
+                "fromEndpoints": [{"matchLabels": {
+                    "app.kubernetes.io/name": "n8n",
+                    "io.cilium.k8s.policy.serviceaccount": "n8n",
+                    "k8s:io.kubernetes.pod.namespace": "automation",
+                }}],
+                "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}],
+            }],
+        })
+        peer = by_kind_name["PeerAuthentication", "n8n-postgres-strict-mtls"]
+        self.assertEqual(peer["spec"], {"selector": selector, "mtls": {"mode": "STRICT"}})
+        auth = by_kind_name["AuthorizationPolicy", "n8n-postgres-allow-n8n"]
+        self.assertEqual(auth["spec"], {
+            "selector": selector,
+            "action": "ALLOW",
+            "rules": [{
+                "from": [{"source": {"principals": ["cluster.local/ns/automation/sa/n8n"]}}],
+                "to": [{"operation": {"ports": ["5432"]}}],
+            }],
+        })
+        service = by_kind_name["Service", "n8n-postgres"]
+        self.assertEqual(service["spec"]["selector"], {
+            "app.kubernetes.io/name": "n8n-postgres"})
+
+    def test_policy_bot_identity_has_exact_clients_port_and_strict_mtls(self):
+        rendered = subprocess.check_output(
+            ["kubectl", "kustomize", str(APPS / "policy-bot")], text=True)
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = Path(directory) / "policy-bot.yaml"
+            manifest.write_text(rendered)
+            resources = documents(manifest)
+        policy, = [item for item in resources if item["kind"] == "NetworkPolicy"]
+        self.assertEqual(policy["spec"]["podSelector"], {
+            "matchLabels": {"app.kubernetes.io/name": "policy-bot"},
+        })
+        probe_grants = [(source, rule["ports"]) for rule in policy["spec"]["ingress"]
+                        for source in rule.get("from", []) if "ipBlock" in source]
+        self.assertEqual(probe_grants, [
+            ({"ipBlock": {"cidr": "169.254.7.127/32"}}, [{"protocol": "TCP", "port": 8080}]),
+        ])
+        self.assertEqual(policy_bot_identity_errors(resources), [])
+
+        mutations = []
+        default_identity = copy.deepcopy(resources)
+        next(item for item in default_identity if item.get("kind") == "Deployment"
+             and item.get("metadata", {}).get("name") == "policy-bot")[
+                 "spec"]["template"]["spec"]["serviceAccountName"] = "default"
+        mutations.append(default_identity)
+        token_mounted = copy.deepcopy(resources)
+        next(item for item in token_mounted if item.get("kind") == "ServiceAccount"
+             and item.get("metadata", {}).get("name") == "policy-bot")[
+                 "automountServiceAccountToken"] = True
+        mutations.append(token_mounted)
+        broad_clients = copy.deepcopy(resources)
+        next(item for item in broad_clients if item.get("kind") == "AuthorizationPolicy")[
+            "spec"]["rules"][0].pop("from")
+        mutations.append(broad_clients)
+        broad_port = copy.deepcopy(resources)
+        next(item for item in broad_port if item.get("kind") == "AuthorizationPolicy")[
+            "spec"]["rules"][0].pop("to")
+        mutations.append(broad_port)
+        permissive_mtls = copy.deepcopy(resources)
+        next(item for item in permissive_mtls if item.get("kind") == "PeerAuthentication")[
+            "spec"]["mtls"]["mode"] = "PERMISSIVE"
+        mutations.append(permissive_mtls)
+        for changed in mutations:
+            with self.subTest(resources=changed):
+                self.assertTrue(policy_bot_identity_errors(changed))
+
+    def test_affine_ambient_probe_is_limited_to_the_health_port(self):
+        spec = policy("affine", "affine-server")
+        self.assertEqual(spec["podSelector"], {"matchLabels": {
+            "app.kubernetes.io/name": "affine",
+            "app.kubernetes.io/component": "server",
+        }})
+        grants = [(source, rule["ports"]) for rule in spec["ingress"]
+                  for source in rule.get("from", []) if "ipBlock" in source]
+        self.assertEqual(grants, [
+            ({"ipBlock": {"cidr": "169.254.7.127/32"}}, [{"protocol": "TCP", "port": 3010}]),
+        ])
+
+    def test_media_storage_jobs_have_dedicated_tokenless_identities_and_policies(self):
+        jobs_by_app = {
+            "radarr": (("CronJob", "radarr-config-backup"), ("Job", "media-movies-directories")),
+            "sonarr": (("CronJob", "sonarr-config-backup"), ("Job", "media-tv-directories")),
+            "deluge": (
+                ("CronJob", "deluge-config-backup"),
+                ("CronJob", "deluge-config-restore-verification"),
+                ("Job", "media-downloads-directories"),
+            ),
+        }
+        for app, jobs in jobs_by_app.items():
+            with self.subTest(app=app):
+                rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / app)])
+                resources = json.loads(subprocess.check_output(
+                    ["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+                by_type_name = {(item["kind"], item["metadata"]["name"]): item for item in resources}
+                api_groups = {item["apiVersion"].partition("/")[0] for item in resources}
+                self.assertNotIn("rbac.authorization.k8s.io", api_groups)
+                for kind, name in jobs:
+                    with self.subTest(kind=kind, name=name):
+                        account = by_type_name["ServiceAccount", name]
+                        workload = by_type_name[kind, name]
+                        network = by_type_name["NetworkPolicy", name]
+                        for item in (account, workload, network):
+                            self.assertEqual(item["metadata"]["namespace"], "media")
+                        self.assertIs(account["automountServiceAccountToken"], False)
+                        self.assertFalse(account.get("imagePullSecrets"))
+                        self.assertFalse(account.get("secrets"))
+                        wave = "argocd.argoproj.io/sync-wave"
+                        self.assertLess(int(account["metadata"]["annotations"][wave]),
+                                        int(workload["metadata"]["annotations"][wave]))
+                        self.assertLess(int(network["metadata"]["annotations"][wave]),
+                                        int(workload["metadata"]["annotations"][wave]))
+                        template_spec = workload["spec"]
+                        if kind == "CronJob":
+                            template_spec = template_spec["jobTemplate"]["spec"]
+                        template = template_spec["template"]
+                        self.assertEqual(template["spec"]["serviceAccountName"], name)
+                        self.assertIs(template["spec"]["automountServiceAccountToken"], False)
+                        self.assertFalse(template["spec"].get("imagePullSecrets"))
+                        labels = {"app.kubernetes.io/name": name}
+                        if name != "deluge-config-restore-verification":
+                            labels["app.kubernetes.io/part-of"] = "homelab-media"
+                        selector = {"matchLabels": labels}
+                        self.assertEqual(network["spec"], {
+                            "podSelector": selector, "policyTypes": ["Ingress", "Egress"],
+                        })
+                        self.assertTrue(inventory.selector_matches(selector, template["metadata"]["labels"]))
+
+    def test_uptime_kuma_ambient_probe_is_limited_to_the_health_port(self):
+        spec = policy("uptime-kuma", "uptime-kuma")
+        self.assertEqual(spec["podSelector"], {"matchLabels": {
+            "app.kubernetes.io/name": "uptime-kuma",
+        }})
+        grants = [(source, rule["ports"]) for rule in spec["ingress"]
+                  for source in rule.get("from", []) if "ipBlock" in source]
+        self.assertEqual(grants, [
+            ({"ipBlock": {"cidr": "169.254.7.127/32"}}, [{"protocol": "TCP", "port": 3001}]),
+        ])
+
+    def test_nfs_provisioner_uses_only_the_translated_api(self):
+        platform = ROOT / "clusters/homelab/platform/storage"
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(platform)])
+        resources = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        name = "nfs-subdir-external-provisioner"
+        specs = {(obj["kind"], obj["metadata"]["name"]): obj["spec"] for obj in resources
+                 if obj["metadata"].get("namespace") == "storage" and obj["kind"] in
+                 ("NetworkPolicy", "CiliumNetworkPolicy")}
+        labels = {"app": name, "release": name}
+        self.assertEqual(specs["NetworkPolicy", name], {
+            "podSelector": {"matchLabels": labels}, "policyTypes": ["Ingress", "Egress"],
+            "ingress": [], "egress": [],
+        })
+        self.assertEqual(specs["CiliumNetworkPolicy", name + "-api"], {
+            "endpointSelector": {"matchLabels": {**labels, "io.cilium.k8s.policy.serviceaccount": name}},
+            "egress": [{"toEntities": ["kube-apiserver"],
+                        "toPorts": [{"ports": [{"port": "6443", "protocol": "TCP"}]}]}],
+        })
+
+    def test_homepage_bootstrap_keeps_native_networkpolicy_default_closed(self):
+        rendered = subprocess.check_output(
+            ["helm", "template", "compass", str(APPS / "homepage"), "--namespace", "monitoring"], text=True)
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = Path(directory) / "homepage.yaml"
+            manifest.write_text(rendered)
+            resources = [item for item in documents(manifest) if item is not None]
+        self.assertNotIn("Deployment", [item["kind"] for item in resources])
+        network = next(item for item in resources
+                       if item["kind"] == "NetworkPolicy"
+                       and item["metadata"]["name"] == "homepage-ingress")
+        self.assertEqual(network["spec"]["podSelector"]["matchLabels"], {
+            "app.kubernetes.io/name": "homepage",
+            "app.kubernetes.io/instance": "compass",
+        })
+        self.assertEqual(network["spec"]["policyTypes"], ["Ingress", "Egress"])
+        self.assertEqual(network["spec"]["ingress"], [])
+        self.assertEqual(network["spec"]["egress"], [])
+
+        auth = next(item for item in resources
+                    if item["kind"] == "AuthorizationPolicy"
+                    and item["metadata"]["name"] == "homepage-allow-required-clients")
+        self.assertEqual(auth["spec"]["selector"]["matchLabels"], {
+            "app.kubernetes.io/name": "homepage",
+            "app.kubernetes.io/instance": "compass",
+        })
+        self.assertEqual(auth["spec"]["rules"], [{
+            "from": [{"source": {"principals": [
+                "cluster.local/ns/istio-system/sa/istio-ingressgateway",
+                "cluster.local/ns/traefik/sa/traefik",
+            ]}}],
+            "to": [{"operation": {"ports": ["3000"]}}],
+        }])
+        peer_auth = next(item for item in resources
+                         if item["kind"] == "PeerAuthentication"
+                         and item["metadata"]["name"] == "homepage-strict-mtls")
+        self.assertEqual(peer_auth["spec"]["selector"]["matchLabels"],
+                         auth["spec"]["selector"]["matchLabels"])
+        self.assertEqual(peer_auth["spec"]["mtls"]["mode"], "STRICT")
+
+    def test_homepage_cilium_policy_is_chart_owned_and_digest_independent(self):
+        policy_file = APPS / "homepage/cilium-networkpolicy.yaml"
+        self.assertTrue(policy_file.is_file())
+        self.assertFalse((ROOT / "clusters/homelab/platform/cilium/homepage-policy.yaml").exists())
+        expected = {
+            "endpointSelector": {"matchLabels": {
+                "app.kubernetes.io/name": "homepage",
+                "app.kubernetes.io/instance": "compass",
+                "io.cilium.k8s.policy.serviceaccount": "homepage",
+                "k8s:io.kubernetes.pod.namespace": "monitoring",
+            }},
+            "ingress": [{
+                "fromEndpoints": [
+                    {"matchLabels": {
+                        "k8s:io.kubernetes.pod.namespace": "istio-system",
+                        "io.cilium.k8s.policy.serviceaccount": "istio-ingressgateway",
+                        "k8s:istio": "ingressgateway",
+                    }},
+                    {"matchLabels": {
+                        "k8s:io.kubernetes.pod.namespace": "traefik",
+                        "io.cilium.k8s.policy.serviceaccount": "traefik",
+                        "app.kubernetes.io/name": "traefik",
+                        "app.kubernetes.io/instance": "traefik",
+                    }},
+                ],
+                "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}],
+            }, {
+                "fromCIDR": ["169.254.7.127/32"],
+                "toPorts": [{"ports": [{"port": "3000", "protocol": "TCP"}]}],
+            }],
+            "egress": [{
+                "toEndpoints": [{"matchLabels": {
+                    "k8s:io.kubernetes.pod.namespace": "kube-system",
+                    "io.cilium.k8s.policy.serviceaccount": "coredns",
+                    "k8s:k8s-app": "kube-dns",
+                }}],
+                "toPorts": [{"ports": [
+                    {"port": "53", "protocol": "UDP"},
+                    {"port": "53", "protocol": "TCP"},
+                ]}],
+            }, {
+                "toEntities": ["kube-apiserver"],
+                "toPorts": [{"ports": [{"port": "6443", "protocol": "TCP"}]}],
+            }],
+            "enableDefaultDeny": {"ingress": True, "egress": True},
+        }
+        digest = "harbor.stinkyboi.com/proxy-ghcr/gethomepage/homepage@sha256:" + "a" * 64
+        for image_ref in (None, digest):
+            command = ["helm", "template", "compass", str(APPS / "homepage"),
+                       "--namespace", "monitoring"]
+            if image_ref:
+                command.extend(["--set-string", f"image.ref={image_ref}"])
+            rendered = subprocess.check_output(command, text=True)
+            with tempfile.TemporaryDirectory() as directory:
+                manifest = Path(directory) / "homepage.yaml"
+                manifest.write_text(rendered)
+                resources = [item for item in documents(manifest) if item is not None]
+            cilium, = [item for item in resources
+                       if item.get("kind") == "CiliumNetworkPolicy"
+                       and item.get("metadata", {}).get("name") == "homepage-isolation"]
+            self.assertEqual(cilium["metadata"]["namespace"], "monitoring")
+            self.assertEqual(cilium["spec"], expected)
+            deployments = [item for item in resources if item.get("kind") == "Deployment"]
+            if image_ref:
+                self.assertEqual(len(deployments), 1)
+                self.assertEqual(deployments[0]["spec"]["template"]["spec"][
+                    "containers"][0]["image"], image_ref)
+            else:
+                self.assertEqual(deployments, [])
+
+    def test_kagent_ui_requires_traefik_identity_and_hbone(self):
+        resources, policies = kagent_resources()
+
+        # The UI and controller labels come from the separate upstream Helm source.
+        chart_labels = {"app.kubernetes.io/name": "kagent", "app.kubernetes.io/instance": "kagent"}
+        ui = {**chart_labels, "app.kubernetes.io/component": "ui"}
+        controller = {**chart_labels, "app.kubernetes.io/component": "controller"}
+        traefik = "cluster.local/ns/traefik/sa/traefik"
+
+        self.assertEqual(policies["PeerAuthentication", "kagent-ui-strict-mtls"], {
+            "selector": {"matchLabels": ui},
+            "mtls": {"mode": "STRICT"},
+        })
+        self.assertEqual(policies["AuthorizationPolicy", "kagent-ui-traefik"], {
+            "selector": {"matchLabels": ui},
+            "action": "ALLOW",
+            "rules": [{
+                "from": [{"source": {"principals": [traefik]}}],
+                "to": [{"operation": {"ports": ["8080"]}}],
+            }],
+        })
+        # Both mismatches must be independently denied ahead of the broader ALLOW.
+        self.assertEqual(policies["AuthorizationPolicy", "kagent-ui-deny"], {
+            "selector": {"matchLabels": ui},
+            "action": "DENY",
+            "rules": [
+                {"from": [{"source": {"notPrincipals": [traefik]}}]},
+                {"to": [{"operation": {"notPorts": ["8080"]}}]},
+            ],
+        })
+
+        ui_network_policies = {name: spec for (kind, name), spec in policies.items()
+                               if kind == "NetworkPolicy"
+                               and inventory.selector_matches(spec["podSelector"], ui)}
+        self.assertEqual(ui_network_policies, {"kagent-ui-traefik": {
+            "podSelector": {"matchLabels": ui},
+            "policyTypes": ["Ingress", "Egress"],
+            "ingress": [
+                {"from": [peer("traefik", {"app.kubernetes.io/name": "traefik"})],
+                 "ports": [{"protocol": "TCP", "port": 15008}]},
+                {"from": [{"ipBlock": {"cidr": "169.254.7.127/32"}}],
+                 "ports": [{"protocol": "TCP", "port": 8080}]},
+            ],
+            "egress": [
+                {"to": [{"podSelector": {"matchLabels": controller}}],
+                 "ports": [{"protocol": "TCP", "port": 15008}]},
+                {"to": [peer("kube-system", {"k8s-app": "kube-dns"})],
+                 "ports": [{"protocol": "UDP", "port": 53}, {"protocol": "TCP", "port": 53}]},
+            ],
+        }})
+
+        private_network = policies["NetworkPolicy", "kagent-private"]
+        self.assertEqual(private_network["policyTypes"], ["Ingress"])
+        self.assertEqual(private_network["ingress"], [{"from": [{"podSelector": {}}]}])
+        self.assertTrue(inventory.selector_matches(private_network["podSelector"], controller))
+        self.assertTrue(inventory.selector_matches(private_network["podSelector"], {}))
+        for item in resources:
+            if item["kind"] != "Deployment" or item["metadata"].get("namespace") != "kagent":
+                continue
+            name = item["metadata"]["name"]
+            labels = item["spec"]["template"]["metadata"]["labels"]
+            with self.subTest(deployment=name):
+                self.assertEqual(inventory.selector_matches(private_network["podSelector"], labels),
+                                 name not in ("kagent-alert-adapter", "kagent-postgres"))
+
+    def test_kagent_alert_adapter_requires_alertmanager_identity_and_hbone(self):
+        resources, policies = kagent_resources()
+        adapter = next(item for item in resources if item["kind"] == "Deployment"
+                       and item["metadata"]["name"] == "kagent-alert-adapter")
+        template = adapter["spec"]["template"]
+        labels = template["metadata"]["labels"]
+        selector = {"matchLabels": {"app.kubernetes.io/name": "kagent-alert-adapter"}}
+        alertmanager = "cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-alertmanager"
+
+        self.assertEqual(policies["PeerAuthentication", "kagent-alert-adapter-strict-mtls"], {
+            "selector": selector,
+            "mtls": {"mode": "STRICT"},
+        })
+        self.assertEqual(policies["AuthorizationPolicy", "kagent-alert-adapter-allow"], {
+            "selector": selector,
+            "action": "ALLOW",
+            "rules": [{
+                "from": [{"source": {"principals": [alertmanager]}}],
+                "to": [{"operation": {"ports": ["8080"]}}],
+            }],
+        })
+        # A wrong principal (including a missing identity) and a wrong port
+        # independently override the broader kagent-private ALLOW.
+        self.assertEqual(policies["AuthorizationPolicy", "kagent-alert-adapter-deny"], {
+            "selector": selector,
+            "action": "DENY",
+            "rules": [
+                {"from": [{"source": {"notPrincipals": [alertmanager]}}]},
+                {"to": [{"operation": {"notPorts": ["8080"]}}]},
+            ],
+        })
+
+        adapter_network_policies = {name: spec for (kind, name), spec in policies.items()
+                                    if kind == "NetworkPolicy"
+                                    and inventory.selector_matches(spec["podSelector"], labels)}
+        self.assertEqual(adapter_network_policies, {"kagent-alert-adapter": {
+            "podSelector": selector,
+            "policyTypes": ["Ingress", "Egress"],
+            "ingress": [
+                {"from": [peer("monitoring", {
+                    "app.kubernetes.io/name": "alertmanager",
+                    "alertmanager": "prometheus-kube-prometheus-alertmanager",
+                })], "ports": [{"protocol": "TCP", "port": 15008}]},
+                {"from": [{"ipBlock": {"cidr": "169.254.7.127/32"}}],
+                 "ports": [{"protocol": "TCP", "port": 8080}]},
+            ],
+            "egress": [
+                {"to": [{"podSelector": {"matchLabels": {
+                    "app.kubernetes.io/name": "kagent",
+                    "app.kubernetes.io/instance": "kagent",
+                    "app.kubernetes.io/component": "controller",
+                }}}], "ports": [{"protocol": "TCP", "port": 15008}]},
+                {"to": [peer("kube-system", {"k8s-app": "kube-dns"})],
+                 "ports": [{"protocol": "UDP", "port": 53}, {"protocol": "TCP", "port": 53}]},
+            ],
+        }})
+
+    def test_kagent_postgres_requires_controller_identity_and_hbone(self):
+        resources, policies = kagent_resources()
+        postgres = next(item for item in resources if item["kind"] == "Deployment"
+                        and item["metadata"]["name"] == "kagent-postgres")
+        labels = postgres["spec"]["template"]["metadata"]["labels"]
+        postgres_selector = {"matchLabels": {"app.kubernetes.io/name": "kagent-postgres"}}
+        self.assertEqual(policies["PeerAuthentication", "kagent-postgres-strict-mtls"], {
+            "selector": postgres_selector,
+            "mtls": {"mode": "STRICT"},
+        })
+        self.assertEqual(policies["AuthorizationPolicy", "kagent-postgres-allow"], {
+            "selector": postgres_selector,
+            "action": "ALLOW",
+            "rules": [{
+                "from": [{"source": {"principals": ["cluster.local/ns/kagent/sa/kagent-controller"]}}],
+                "to": [{"operation": {"ports": ["5432"]}}],
+            }],
+        })
+        self.assertEqual(policies["AuthorizationPolicy", "kagent-postgres-deny"], {
+            "selector": postgres_selector,
+            "action": "DENY",
+            "rules": [
+                {"from": [{"source": {"notPrincipals": ["cluster.local/ns/kagent/sa/kagent-controller"]}}]},
+                {"to": [{"operation": {"notPorts": ["5432"]}}]},
+            ],
+        })
+
+        db_network_policies = {name: spec for (kind, name), spec in policies.items()
+                               if kind == "NetworkPolicy"
+                               and inventory.selector_matches(spec["podSelector"], labels)}
+        self.assertEqual(db_network_policies, {"kagent-postgres": {
+            "podSelector": postgres_selector,
+            "policyTypes": ["Ingress", "Egress"],
+            "ingress": [{
+                "from": [{"podSelector": {"matchLabels": {
+                    "app.kubernetes.io/name": "kagent",
+                    "app.kubernetes.io/instance": "kagent",
+                    "app.kubernetes.io/component": "controller",
+                }}}],
+                "ports": [{"protocol": "TCP", "port": 15008}],
+            }],
+            "egress": [],
+        }})
+
     def test_workload_egress_component_has_namespace_deny_and_narrow_dns(self):
         source = APPS.parent / "components" / "workload-egress"
         with tempfile.TemporaryDirectory() as directory:
@@ -76,6 +686,81 @@ class PeerTests(unittest.TestCase):
             "to": [peer("kube-system", labels={"k8s-app": "kube-dns"})],
             "ports": [{"protocol": "TCP", "port": 53}, {"protocol": "UDP", "port": 53}],
         }])
+
+    def test_langfuse_ambient_ingress_and_store_egress(self):
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "langfuse")])
+        items = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        specs = {(o["kind"], o["metadata"]["name"]): o["spec"] for o in items
+                 if o["kind"] in {"CiliumNetworkPolicy", "NetworkPolicy", "AuthorizationPolicy", "PeerAuthentication"}}
+        app = {"app.kubernetes.io/name": "langfuse", "app.kubernetes.io/instance": "langfuse"}
+        component = "app.kubernetes.io/component"
+        account = "io.cilium.k8s.policy.serviceaccount"
+        namespace = "k8s:io.kubernetes.pod.namespace"
+        ports = {"postgresql": ["5432"], "valkey": ["6379"], "clickhouse": ["8123", "9000"]}
+        stores = [{"key": component, "operator": "In", "values": list(ports)}]
+        self.assertEqual(specs["NetworkPolicy", "langfuse-ingress"],
+                         {"podSelector": {}, "policyTypes": ["Ingress"]})
+        self.assertEqual(specs["NetworkPolicy", "langfuse-datastore-egress"],
+                         {"podSelector": {"matchExpressions": stores}, "policyTypes": ["Egress"]})
+        self.assertEqual(specs["PeerAuthentication", "langfuse-strict-mtls"], {"mtls": {"mode": "STRICT"}})
+        self.assertEqual(specs["AuthorizationPolicy", "langfuse-default-deny"], {})
+        self.assertEqual(len(specs), 15)
+        for name, allowed in ports.items():
+            self.assertEqual(specs["AuthorizationPolicy", f"langfuse-{name}-allow"], {
+                "selector": {"matchLabels": {**app, component: name}}, "action": "ALLOW",
+                "rules": [{"from": [{"source": {"principals": ["cluster.local/ns/langfuse/sa/langfuse"]}}],
+                           "to": [{"operation": {"ports": allowed}}]}],
+            })
+        hbone = [{"ports": [{"port": "15008", "protocol": "TCP"}]}]
+        self.assertEqual(specs["CiliumNetworkPolicy", "langfuse-datastores"], {
+            "endpointSelector": {"matchLabels": {**app, account: "default"}, "matchExpressions": stores},
+            "ingress": [{"fromEndpoints": [{
+                "matchLabels": {**app, account: "langfuse", namespace: "langfuse"},
+                "matchExpressions": [{"key": component, "operator": "In", "values": ["web", "worker"]}],
+            }], "toPorts": hbone}],
+        })
+        clients = [("ai", "litellm"), ("monitoring", "uptime-kuma"),
+                   ("traefik", "traefik"), ("istio-system", "istio-ingressgateway")]
+        self.assertEqual(specs["CiliumNetworkPolicy", "langfuse-web"], {
+            "endpointSelector": {"matchLabels": {**app, account: "langfuse", component: "web"}},
+            "ingress": [{"fromEndpoints": [{"matchLabels": {
+                namespace: ns, account: name, "app.kubernetes.io/name": name, "app.kubernetes.io/instance": name,
+            }} for ns, name in clients], "toPorts": hbone}],
+        })
+        for policy_name, expected in [("langfuse-allow-ui-and-ingestion", [clients[i] for i in (3, 2, 0)]),
+                                      ("uptime-kuma-3000", [clients[1]])]:
+            principals = [f"cluster.local/ns/{ns}/sa/{name}" for ns, name in expected]
+            self.assertEqual(specs["AuthorizationPolicy", policy_name], {
+                "selector": {"matchLabels": {**app, component: "web"}}, "action": "ALLOW",
+                "rules": [{"from": [{"source": {"principals": principals}}],
+                           "to": [{"operation": {"ports": ["3000"]}}]}],
+            })
+
+    def test_langfuse_probe_grants_are_exact_and_component_selected(self):
+        expected = {
+            "langfuse-web-probe": ("web", 3000),
+            "langfuse-worker-probe": ("worker", 3030),
+            "langfuse-valkey-probe": ("valkey", 6379),
+            "langfuse-clickhouse-probe": ("clickhouse", 8123),
+        }
+        resources = documents(APPS / "langfuse/networkpolicy.yaml")
+        actual = {item["metadata"]["name"]: item["spec"] for item in resources
+                  if item["metadata"]["name"] in expected}
+        self.assertEqual(set(actual), set(expected))
+        for name, (component, port) in expected.items():
+            with self.subTest(policy=name):
+                self.assertEqual(actual[name], {
+                    "podSelector": {"matchLabels": {
+                        "app.kubernetes.io/name": "langfuse",
+                        "app.kubernetes.io/instance": "langfuse",
+                        "app.kubernetes.io/component": component,
+                    }},
+                    "policyTypes": ["Ingress"],
+                    "ingress": [{
+                        "from": [{"ipBlock": {"cidr": "169.254.7.127/32"}}],
+                        "ports": [{"protocol": "TCP", "port": port}],
+                    }],
+                })
 
     def test_cloudflared_targets_only_declared_cluster_services(self):
         egress = policy("public-tunnel", "cloudflared-egress")["egress"]
@@ -111,14 +796,52 @@ class PeerTests(unittest.TestCase):
                          ["spec"]["selector"], {"istio": "ingressgateway"})
 
     def test_openwiki_allows_only_the_declared_tunnel_peers(self):
-        incoming = policy("openwiki", "openwiki")["ingress"]
-        self.assertEqual(incoming, [{
-            "from": [peer(namespace, labels={
-                "app.kubernetes.io/name": "cloudflared",
-                "app.kubernetes.io/part-of": namespace,
-            }) for namespace in ("octelium-public", "public-tunnel")],
-            "ports": [{"protocol": "TCP", "port": 8080}],
-        }])
+        app = APPS / "openwiki"
+        account, = documents(app / "serviceaccount.yaml")
+        self.assertEqual(account["kind"], "ServiceAccount")
+        self.assertEqual(account["metadata"]["namespace"], "openwiki")
+        self.assertEqual(account["metadata"]["name"], "openwiki-viewer")
+        self.assertFalse(account["automountServiceAccountToken"])
+        pod = documents(app / "deployment.yaml")[0]["spec"]["template"]["spec"]
+        self.assertEqual(pod["serviceAccountName"], "openwiki-viewer")
+        self.assertFalse(pod["automountServiceAccountToken"])
+        viewer = policy("openwiki", "openwiki")
+        self.assertEqual(set(viewer["policyTypes"]), {"Ingress", "Egress"})
+        self.assertEqual(viewer.get("egress", []), [])
+        self.assertFalse(viewer.get("ingress"))
+        self.assertEqual(viewer["podSelector"], {"matchLabels": {"app.kubernetes.io/name": "openwiki"}})
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(app)])
+        resources = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        cilium, = [o for o in resources if o["kind"] == "CiliumNetworkPolicy"]
+        self.assertEqual(cilium["metadata"]["namespace"], "openwiki")
+        self.assertEqual(cilium["metadata"]["name"], "openwiki-viewer")
+        spec = cilium["spec"]
+        endpoint_selector = {"matchLabels": {
+            "k8s:io.kubernetes.pod.namespace": "openwiki",
+            "io.cilium.k8s.policy.serviceaccount": "openwiki-viewer",
+            "k8s:app.kubernetes.io/name": "openwiki",
+        }}
+        tunnel = {"matchLabels": {
+            "k8s:io.kubernetes.pod.namespace": "public-tunnel",
+            "io.cilium.k8s.policy.serviceaccount": "cloudflared",
+            "k8s:app.kubernetes.io/name": "cloudflared",
+            "k8s:app.kubernetes.io/part-of": "public-tunnel",
+        }}
+        self.assertEqual(spec, {
+            "endpointSelector": endpoint_selector,
+            "ingress": [
+                {"fromEndpoints": [tunnel], "toPorts": [{"ports": [
+                    {"port": "8080", "protocol": "TCP"}]}]},
+                {"fromEntities": ["host"], "toPorts": [{"ports": [
+                    {"port": "8080", "protocol": "TCP"}]}]},
+            ],
+            "enableDefaultDeny": {"ingress": True, "egress": True},
+        })
+        server = pod["containers"][0]
+        self.assertEqual(server["readinessProbe"]["httpGet"]["port"], "http")
+        self.assertEqual(server["livenessProbe"]["httpGet"]["port"], "http")
+        self.assertEqual([p["containerPort"] for p in server["ports"] if p["name"] == "http"], [8080])
+        self.assertNotIn("proxy_pass", (app / "nginx.conf").read_text())
         outgoing = policy("public-tunnel", "cloudflared-egress")["egress"]
         wiki_namespace = peer("openwiki")["namespaceSelector"]
         self.assertEqual([rule for rule in outgoing if any(
@@ -138,17 +861,28 @@ class PeerTests(unittest.TestCase):
             "path": "^/(ac|cas)/[a-f0-9]{64}$",
             "service": "http://bazel-cache.public-tunnel.svc.cluster.local:8080",
         }, {"hostname": host, "service": "http_status:404"}])
-        resources = {item["kind"]: item["spec"] for item in
-                     documents(APPS / "public-tunnel/bazel-cache/resources.yaml")}
-        self.assertEqual(resources["NetworkPolicy"]["ingress"], [{
-            "from": [peer("octelium-public", labels={
+        docs = documents(APPS / "public-tunnel/bazel-cache/resources.yaml")
+        self.assertCountEqual([doc["kind"] for doc in docs], [
+            "ExternalSecret", "Deployment", "ServiceAccount", "Service", "NetworkPolicy",
+        ])
+        resources = {item["kind"]: item["spec"] for item in docs if item["kind"] != "ServiceAccount"}
+        net = resources["NetworkPolicy"]
+        self.assertEqual(set(net["policyTypes"]), {"Ingress", "Egress"})
+        self.assertEqual(net.get("egress", []), [])
+        self.assertEqual(net["ingress"], [{
+            "from": [peer("public-tunnel", labels={
                 "app.kubernetes.io/name": "cloudflared",
-                "app.kubernetes.io/part-of": "octelium-public",
+                "app.kubernetes.io/part-of": "public-tunnel",
             })],
             "ports": [{"port": 8080, "protocol": "TCP"}],
         }])
         pod = resources["Deployment"]["template"]["spec"]
+        self.assertEqual(pod["serviceAccountName"], "bazel-cache")
         self.assertFalse(pod["automountServiceAccountToken"])
+        service_account, = [item for item in docs if item["kind"] == "ServiceAccount"]
+        self.assertEqual(service_account["metadata"]["name"], "bazel-cache")
+        self.assertEqual(service_account["metadata"]["namespace"], "public-tunnel")
+        self.assertFalse(service_account["automountServiceAccountToken"])
         self.assertEqual(pod["containers"][0]["args"], [
             "--dir=/data", "--max_size=2", "--http_address=0.0.0.0:8080",
             "--grpc_address=none", "--profile_address=none", "--htpasswd_file=/auth/htpasswd",
@@ -163,6 +897,18 @@ class PeerTests(unittest.TestCase):
                 "metadataPolicy": "None",
             },
         }])
+
+    def test_fleet_ambient_probe_is_limited_to_the_health_port(self):
+        spec = policy("fleet", "fleet-server")
+        self.assertEqual(spec["podSelector"], {"matchLabels": {
+            "app.kubernetes.io/name": "fleet",
+            "app.kubernetes.io/component": "server",
+        }})
+        grants = [(source, rule["ports"]) for rule in spec["ingress"]
+                  for source in rule.get("from", []) if "ipBlock" in source]
+        self.assertEqual(grants, [
+            ({"ipBlock": {"cidr": "169.254.7.127/32"}}, [{"protocol": "TCP", "port": 8080}]),
+        ])
 
     def test_harbor_metrics_accept_only_prometheus(self):
         monitor = peer("monitoring", labels={"app.kubernetes.io/name": "prometheus"})

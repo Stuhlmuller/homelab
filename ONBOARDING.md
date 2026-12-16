@@ -56,34 +56,37 @@ JWKS URL use `https://10.1.0.199:6443`. Keep
 configuration so rebuilds preserve that endpoint. See
 `docs/talos-control-plane-maintenance.md` for verification and recovery.
 
-## Remote Kubernetes Access
+## Operator Kubernetes Access
 
-Use Octelium, not the Tailscale subnet route, for steady-state remote
-`kubectl` access:
-
-```sh
-octelium login --domain stinkyboi.com
-octelium connect --domain stinkyboi.com --ip-mode=v4 -d
-octelium config kubernetes-api.homelab --domain stinkyboi.com
-```
-
-Run the `KUBECONFIG` export printed by `octelium config`, restrict the generated
-file, then verify:
+From a workstation on the homelab LAN, use a private kubeconfig for
+`https://10.1.0.199:6443`. Local Helm and Kubernetes providers in Terragrunt
+read `~/.kube/config`. Use that file and its current context for operator
+checks so they target the same cluster as Terragrunt. If credentials are
+missing or expired, follow [Kubeconfig Refresh](#kubeconfig-refresh).
 
 ```sh
-chmod 0600 "$KUBECONFIG"
-kubectl --request-timeout=15s get nodes
-# Run after finishing Octelium-backed work.
-octelium disconnect --domain stinkyboi.com
+chmod 0600 "$HOME/.kube/config"
+kubectl --kubeconfig "$HOME/.kube/config" config view --minify \
+  -o jsonpath='{.clusters[0].cluster.server}{"\n"}'
 ```
 
-The same private Service is available inside Cordium Workspaces; see
-`docs/octelium.md`.
+Confirm the output is `https://10.1.0.199:6443`, then run:
 
-The direct `10.1.0.199` commands below are bootstrap and LAN recovery paths.
-Talos still requires `.talos/talosconfig` plus a validated private transport;
-keep Tailscale deployed as the temporary remote Talos/LAN fallback until that
-separate path is replaced.
+```sh
+kubectl --kubeconfig "$HOME/.kube/config" --request-timeout=15s get nodes
+```
+
+For off-LAN work, the Tailscale Connector declares the `10.1.0.0/24` subnet.
+Use the same direct endpoints only after verifying that the route is accepted
+on your client, your identity has access, and the authenticated checks succeed.
+Use a LAN workstation for bootstrap or when the Connector path fails. See the
+[Talos maintenance runbook](docs/talos-control-plane-maintenance.md#operator-talos-access)
+for Talos client authentication and recovery access.
+
+The [protected Terragrunt workflows](docs/ci-cd.md#security-model) use the
+Tailscale operator API proxy with separate plan and apply identities on GitHub
+runners. The former Octelium and Cordium paths are recorded in the
+[retirement plan](https://github.com/Stuhlmuller/homelab/issues/2307).
 
 ## Repository Source of Truth
 
@@ -262,16 +265,7 @@ talosctl --talosconfig .talos/talosconfig \
 
 Do not re-run `bootstrap` after the cluster is initialized.
 
-Fetch or refresh kubeconfig from Acer:
-
-```sh
-talosctl --talosconfig .talos/talosconfig \
-  --endpoints 10.1.0.199 \
-  --nodes 10.1.0.199 \
-  kubeconfig ~/.kube/config --force
-
-kubectl config set-cluster homelab --server=https://10.1.0.199:6443
-```
+After the API is ready, [fetch the private kubeconfig from Acer](#kubeconfig-refresh).
 
 Verify the control-plane node:
 
@@ -351,6 +345,77 @@ talosctl machineconfig patch .talos/worker.yaml \
   --output /private/tmp/worker-zimaboard-2.yaml
 ```
 
+### Small-disk worker image headroom
+
+The [image GC overlay](clusters/homelab/talos/patches/worker-small-disk-image-gc.yaml)
+covers all three Zimaboard workers, whose image filesystems
+are approximately 29 GB. It starts kubelet image garbage collection at 75%
+used and targets 65% used. It merges two native kubelet configuration fields;
+existing eviction thresholds, storage, authentication and flags are preserved.
+It is not applied automatically. Keep the larger `acer` control plane unchanged.
+
+Render and strict-validate locally, selecting one approved node:
+
+```sh
+node=zimaboard-2
+case "$node" in
+  zimaboard-0) set -- ;; # The base file already selects this worker.
+  zimaboard-1|zimaboard-2) set -- --patch "@clusters/homelab/talos/patches/worker-$node.yaml" ;;
+  *) exit 1 ;;
+esac
+talosctl machineconfig patch .talos/worker.yaml "$@" \
+  --patch @clusters/homelab/talos/patches/worker-small-disk-image-gc.yaml \
+  --output "/private/tmp/worker-$node.yaml"
+talosctl validate --config "/private/tmp/worker-$node.yaml" --mode metal --strict
+```
+
+This onboarding render is for a new worker. For an existing worker, privately
+render against that node's current complete configuration, preserving other
+configuration documents. Review the entire diff: only the two GC fields may
+change. Do not apply a regenerated onboarding config to a running worker.
+Check effective kubelet arguments first: explicit `image-gc-high-threshold`
+or `image-gc-low-threshold` flags take precedence; stop on a conflicting flag
+rather than silently changing existing arguments.
+
+**Activation requires a controlled kubelet restart.** Talos 1.11.3 accepts
+`.machine.kubelet` updates with `--mode=no-reboot`, but its
+[service controller](https://github.com/siderolabs/talos/blob/v1.11.3/internal/app/machined/pkg/controllers/k8s/kubelet_service.go#L167-L201)
+stops and starts kubelet after rewriting its configuration. No host reboot is
+needed for these two fields. Schedule one worker at a time and check
+the active maintenance window and recovery path first.
+
+Before that window, verify independent authenticated LAN access, Ready nodes,
+healthy runtime and storage, and no concurrent maintenance. During an
+authorized downtime window, keep recovery access working and verify affected
+services after restart. Otherwise require continuity on surviving nodes.
+Verify an independent digest-pinned
+re-pull path for current and rollback images; GC can reclaim unused caches.
+Record boot ID, Pod UIDs/container IDs,
+restart counts, PVC/PV UIDs and bindings, mounted-data integrity and effective
+eviction/GC configuration privately. A kubelet-only restart must not include
+a drain, Pod deletion, runtime restart, image deletion or storage operation.
+Existing containers are expected to continue under containerd; verify service
+traffic throughout rather than assuming uninterrupted availability.
+
+After activation on one node, require the same boot ID, healthy kubelet and
+Ready node, effective GC 75/65, unchanged eviction/storage/auth settings and
+flags, unchanged workload/container identities and retained data, and no new
+evictions or pressure events. Wait for native GC and verify measured imagefs
+free bytes and inodes. Stop on failed recovery or insufficient reclamation;
+do not advance to another node. Rollback restores only the previous two field
+values (or removes newly added fields), requires another kubelet restart and
+does not restore evicted cached images. Retain the private pre-change config.
+
+GC is not a capacity reservation: in-use/pinned images and recently used images
+can prevent reclamation. For Cilium admission require measured free space
+above the unchanged imagefs eviction floor **plus** the cold compressed layers,
+expanded snapshots, pull/unpack overlap and an explicit growth margin for the
+exact per-node image set. Account for inodes and nodefs separately. At 29 GB,
+75/65 corresponds to roughly 7.25 GB free at the trigger and 10.15 GB at the
+target, while the existing 15% eviction floor is approximately 4.35 GB. These
+targets are not evidence of available space. A pre-pulled unused image can
+also be reclaimed before admission; recheck immediately before each admission.
+
 ## Safety Gates
 
 Before changing live node state, run the repository validation:
@@ -384,8 +449,8 @@ reconciling or rolling back application desired state:
   readiness, and sync/health exception format.
 - `docs/storage-nfs.md`: default NFS StorageClass prerequisite, backup gate,
   and restore expectations.
-- `docs/networking-tailnet-ingress.md`: Octelium primary access, secondary
-  Tailscale reachability, public ingress, and DNS assumptions.
+- `docs/networking-tailnet-ingress.md`: Tailscale private application routing,
+  public ingress, and DNS assumptions.
 - `docs/secrets-aws-ssm.md`: AWS SSM Parameter Store references and External
   Secrets rules.
 - `docs/validation-runbook.md`: pre-mutation checks, Argo CD readiness checks,
@@ -565,44 +630,35 @@ SystemDisk   system-disk   mmcblk0
 
 ## Kubeconfig Refresh
 
-For remote access, regenerate the Octelium client kubeconfig and export the path
-it prints:
+From the homelab LAN, wait for the Kubernetes API to be ready and use a valid
+private `.talos/talosconfig` to fetch kubeconfig from Acer. If
+`~/.kube/config` already exists, back it up to a private location before
+refreshing its homelab credentials.
 
 ```sh
-octelium connect --domain stinkyboi.com --ip-mode=v4 -d
-octelium config kubernetes-api.homelab --domain stinkyboi.com
-# Run the KUBECONFIG export printed above.
-chmod 0600 "$KUBECONFIG"
-kubectl --request-timeout=15s get nodes
-octelium disconnect --domain stinkyboi.com
-```
-
-If the upstream kubeconfig stored in Octelium is stale, refresh it from Acer on
-the homelab LAN, then stage a new server-side Secret under an approved unique
-name. The example name below must match the reviewed cutover:
-
-```sh
+umask 077
+install -m 0700 -d "$HOME/.kube"
 talosctl --talosconfig .talos/talosconfig \
   --endpoints 10.1.0.199 \
   --nodes 10.1.0.199 \
-  kubeconfig ~/.kube/config --force
-
-kubectl config set-cluster homelab --server=https://10.1.0.199:6443
-kubectl get nodes
-scripts/octelium-ci-kubeconfig-secret.sh --kubeconfig ~/.kube/config \
-  --secret-name homelab-ci-kubeconfig-20261101t120000z
+  kubeconfig "$HOME/.kube/config" --force
+chmod 0600 "$HOME/.kube/config"
+kubectl --kubeconfig "$HOME/.kube/config" config get-contexts
 ```
 
-Staging validates the credential but does not change either active Service.
-Follow the [reviewed consumer cutover and rollback](docs/octelium.md#private-kubernetes-access)
-before considering rotation complete. The helper never overwrites or deletes
-the previous Secret.
+Select the homelab context shown by `config get-contexts`. The cluster entry
+for this homelab is `homelab`. Verify the endpoint and authenticated access
+before using the refreshed credentials. Replace `HOMELAB_CONTEXT` with the
+context name from the previous command.
 
-The active Kubernetes server should be:
-
-```text
-https://10.1.0.199:6443
+```sh
+kubectl --kubeconfig "$HOME/.kube/config" config use-context HOMELAB_CONTEXT
+kubectl --kubeconfig "$HOME/.kube/config" config set-cluster homelab \
+  --server=https://10.1.0.199:6443
 ```
+
+Repeat the [operator access checks](#operator-kubernetes-access) before
+running a live validation or apply.
 
 ## Failure Modes
 

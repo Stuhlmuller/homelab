@@ -8,7 +8,6 @@ from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[1]
 RELEASE = runpy.run_path(str(ROOT / "scripts/ci/mastodon-release-check.py"))
-CLIENTS = {"mastodon-web", "mastodon-sidekiq", "mastodon-streaming"}
 APP = "clusters/homelab/apps/mastodon"
 
 
@@ -28,10 +27,7 @@ def snapshot():
     require(application["spec"]["syncPolicy"]["automated"]["enabled"] is False
             and not application.get("operation"), "Mastodon sync must be idle and manual.")
     clients = read("-n", "mastodon", "get", "deployments")["items"]
-    require({d["metadata"]["name"] for d in clients} == CLIENTS and all(
-        d["spec"]["replicas"] == 0 and not d["status"].get("replicas")
-        and d["metadata"]["generation"] == d["status"]["observedGeneration"] for d in clients),
-        "All three client Deployments must be stopped.")
+    require(RELEASE["live_clients_stopped"](clients), "All three client Deployments must be stopped.")
     cron = read("-n", "mastodon", "get", "cronjob", "mastodon-backup")
     jobs = read("-n", "mastodon", "get", "jobs")["items"]
     backups = [j for j in jobs if any(o.get("controller") and o["kind"] == "CronJob"

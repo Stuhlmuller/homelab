@@ -279,8 +279,40 @@ inputs = {
         prefix  = "Aa1"
       }
     }
+    "/homelab/harbor/agentbox-robot-pull-password" = {
+      description = "Read-only robot credential for the private AgentBox project; no access to other Harbor projects."
+      generated = {
+        length  = 32
+        special = false
+        prefix  = "Aa1"
+      }
+    }
+    "/homelab/harbor/agentbox-robot-push-password" = {
+      description = "Publisher robot credential restricted to the private AgentBox project."
+      generated = {
+        length  = 32
+        special = false
+        prefix  = "Aa1"
+      }
+    }
     "/homelab/harbor/proxy-dockerhub-pull-password" = {
       description = "Read-only Harbor robot credential for the private Docker Hub proxy cache."
+      generated = {
+        length  = 32
+        special = false
+        prefix  = "Aa1"
+      }
+    }
+    "/homelab/harbor/proxy-ghcr-pull-password" = {
+      description = "Read-only Harbor robot credential for the private GHCR proxy cache."
+      generated = {
+        length  = 32
+        special = false
+        prefix  = "Aa1"
+      }
+    }
+    "/homelab/harbor/proxy-quay-pull-password" = {
+      description = "Read-only Harbor robot credential for the private Quay proxy cache."
       generated = {
         length  = 32
         special = false
@@ -351,10 +383,7 @@ inputs = {
     "/homelab/public-tunnel/cloudflare-tunnel-credentials-json" = {
       description   = "Cloudflare Tunnel credentials JSON for the shared public connector."
       initial_value = local.placeholder
-      write_only = {
-        version          = 1
-        source_parameter = "/homelab/octelium/cloudflare-tunnel-credentials-json"
-      }
+      write_only    = { version = 1 }
     }
     "/homelab/public-tunnel/bazel-cache-writer-password" = {
       description = "Writer password for the shared Bazel remote cache."
@@ -365,10 +394,7 @@ inputs = {
     "/homelab/public-tunnel/cloudflare-tunnel-id" = {
       description   = "Cloudflare Tunnel UUID for the shared public connector."
       initial_value = local.placeholder
-      write_only = {
-        version          = 1
-        source_parameter = "/homelab/octelium/cloudflare-tunnel-id"
-      }
+      write_only    = { version = 1 }
     }
     "/homelab/cert-manager/cloudflare-api-token" = {
       description   = "Cloudflare API token used by cert-manager for DNS-01 challenges."
@@ -517,6 +543,14 @@ inputs = {
     }
     "/homelab/litellm/openai-api-key" = {
       description   = "LiteLLM OpenAI provider API key."
+      initial_value = local.placeholder
+    }
+    "/homelab/kagent-pr-resolver/github-app/issuer-id" = {
+      description   = "GitHub App issuer for the homelab PR conflict publisher."
+      initial_value = local.placeholder
+    }
+    "/homelab/kagent-pr-resolver/github-app/private-key" = {
+      description   = "GitHub App signing key for the homelab PR conflict publisher."
       initial_value = local.placeholder
     }
     "/homelab/kagent/litellm-token" = {
@@ -849,6 +883,27 @@ inputs = {
         special = false
       }
       initial_value = local.placeholder
+    }
+    "/homelab/sure/postgres-admin-password" = {
+      description = "Sure PostgreSQL administrator password for initialization and logical backup."
+      generated = {
+        length  = 40
+        special = false
+      }
+    }
+    "/homelab/sure/postgres-app-password" = {
+      description = "Sure dedicated PostgreSQL database owner password."
+      generated = {
+        length  = 40
+        special = false
+      }
+    }
+    "/homelab/sure/secret-key-base" = {
+      description = "Sure Rails session and derived Active Record encryption key."
+      generated = {
+        length  = 128
+        special = false
+      }
     }
     "/homelab/immich/postgres-admin-password" = {
       description = "Immich dedicated PostgreSQL administrator password for initialization and logical backup."

@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 from subprocess import DEVNULL, Popen, run
 from tempfile import TemporaryDirectory
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.request import ProxyHandler, Request, build_opener
 
 
@@ -96,18 +96,36 @@ data:
         try:
             key_path = storage / "admin.key"
             deadline = time.monotonic() + 10
+            last_probe = "not attempted"
             while (remaining := deadline - time.monotonic()) > 0:
                 if node.poll() is not None:
-                    raise RuntimeError(f"XERJ exited during startup with status {node.returncode}")
+                    raise RuntimeError(
+                        f"XERJ exited during startup with status {node.returncode}; "
+                        f"last probe: {last_probe}"
+                    )
                 try:
                     key = key_path.read_text().strip()
-                    request = Request(f"{url}/_cluster/health", headers={"Authorization": f"ApiKey {key}"})
-                    with loopback.open(request, timeout=min(1, remaining)):
-                        break
-                except (ConnectionResetError, FileNotFoundError, TimeoutError, URLError):
-                    time.sleep(min(0.1, max(0, deadline - time.monotonic())))
+                    if key:
+                        request = Request(f"{url}/_cluster/health", headers={"Authorization": f"ApiKey {key}"})
+                        with loopback.open(request, timeout=min(1, remaining)):
+                            break
+                    last_probe = "empty fixture admin key"
+                except FileNotFoundError:
+                    last_probe = "fixture admin key absent"
+                except HTTPError as error:
+                    last_probe = f"health HTTP {error.code}"
+                    error.close()
+                except URLError as error:
+                    last_probe = f"health transport {type(error.reason).__name__}"
+                except (ConnectionResetError, TimeoutError) as error:
+                    last_probe = f"health transport {type(error).__name__}"
+                time.sleep(min(0.1, max(0, deadline - time.monotonic())))
             else:
-                raise RuntimeError("XERJ did not accept authenticated loopback requests")
+                launch_record = "present" if (storage / "node.launch.json").is_file() else "absent"
+                raise RuntimeError(
+                    "XERJ did not accept authenticated loopback requests within 10 seconds; "
+                    f"launch record: {launch_record}; last probe: {last_probe}"
+                )
 
             prefix = "homelab-yaml"
             run(

@@ -1,11 +1,16 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+components:
+  - ../../../../projects/harbor-vulnerability-exporter
+  - ../../components/exclusive-batch
 resources:
   - namespace.yaml
   - serviceaccount.yaml
   - externalsecret.yaml
   - harbor-pull-secret.yaml
+  - proxy-pull.yaml
   - core-bootstrap-pull.yaml
+  - core-pull.yaml
   - token-certificate.yaml
   - image-signing-certificate.yaml
   - local-storage.yaml
@@ -27,10 +32,6 @@ configMapGenerator:
     namespace: harbor
     files:
       - backup.sh
-  - name: harbor-vulnerability-exporter
-    namespace: harbor
-    files:
-      - vulnerability-exporter.py
   - name: harbor-image-automation
     namespace: harbor
     files:

@@ -13,7 +13,7 @@ spec:
           - name: image-updater-canary
   ignoreApplicationDifferences:
     - jsonPointers:
-        - /spec/source/kustomize/images
+        - /spec/source/helm/parameters
   template:
     metadata:
       name: '{{.name}}'
@@ -23,8 +23,8 @@ spec:
         repoURL: https://github.com/Stuhlmuller/homelab.git
         targetRevision: main
         path: clusters/homelab/apps/argocd-image-updater/canary
-        kustomize:
-          namespace: automation
+        helm:
+          releaseName: image-updater-canary
       destination:
         server: https://kubernetes.default.svc
         namespace: automation
@@ -45,9 +45,11 @@ spec:
     - namePattern: image-updater-canary
       images:
         - alias: curl
-          imageName: harbor.stinkyboi.com/mirror/docker.io/curlimages/curl:8.22.0
+          imageName: harbor.stinkyboi.com/proxy-dockerhub/curlimages/curl:latest
           commonUpdateSettings:
             updateStrategy: digest
+            forceUpdate: true
+            pullSecret: pullsecret:argocd/x
           manifestTargets:
-            kustomize:
-              name: harbor.stinkyboi.com/mirror/docker.io/curlimages/curl
+            helm:
+              spec: image.ref

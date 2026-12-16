@@ -14,6 +14,8 @@
 
 - Q: When should non-bootstrap workloads begin pulling through Harbor relative to the first verified workload pull and Trivy report? → A: Defer implementation until Harbor recovers. Migrate one eligible workload first, verify its cold pull and completed Trivy report, then migrate the remaining eligible workloads.
 
+- Q: Which work may proceed while Harbor is fenced? → A: Implement the source changes in draft PR #2295. Defer merge, deployment and live verification until Harbor recovers.
+
 ## User Scenarios & Testing
 
 ### User Story 1 - Start a workload with a new image (Priority: P1)
@@ -50,7 +52,7 @@ An operator can identify the affected cache project from existing monitoring.
 - **FR-004**: Automatically scan newly cached images and schedule daily vulnerability rescans of retained scannable images.
 - **FR-005**: Include each proxy project in existing critical-vulnerability monitoring and expose collection failures.
 - **FR-006**: Record the workload, deployed revision, cache absence before rollout, resolved digest and completed scanner report as acceptance evidence.
-- **FR-007**: Begin implementation after normal Harbor service resumes following database maintenance. Migrate the remaining eligible workloads only after FR-006 succeeds for the first workload.
+- **FR-007**: Keep source implementation in draft until normal Harbor service resumes following database maintenance. Begin merge, deployment and live verification after recovery. Migrate the remaining eligible workloads only after FR-006 succeeds for the first workload.
 
 ### Key Entities
 

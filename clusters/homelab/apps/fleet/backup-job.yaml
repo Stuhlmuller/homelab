@@ -3,6 +3,8 @@ kind: Job
 metadata:
   name: fleet-mysql-backup-initial
   namespace: fleet
+  labels:
+    homelab.stuhlmuller.dev/batch: exclusive
   annotations:
     argocd.argoproj.io/hook: PostSync
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
@@ -18,6 +20,8 @@ spec:
       labels:
         app.kubernetes.io/name: fleet-backup
     spec:
+      nodeSelector:
+        homelab.stuhlmuller.dev/batch-memory: 6gi-plus
       serviceAccountName: fleet-backup
       automountServiceAccountToken: false
       restartPolicy: Never

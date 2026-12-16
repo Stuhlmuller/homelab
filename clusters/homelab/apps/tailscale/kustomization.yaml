@@ -3,5 +3,6 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - externalsecret.yaml
+  - harbor-pull-secret.yaml
   - exit-node-connector.yaml
   - ci-rbac.yaml

@@ -3,8 +3,36 @@ const crypto = require('node:crypto');
 
 const issuerPath = '/var/run/secrets/renovate/issuer-id';
 const privateKeyPath = '/var/run/secrets/renovate/private-key';
+const harborConfigPath = '/var/run/secrets/renovate-harbor/config.json';
+const harborHost = 'harbor.stinkyboi.com';
+const harborProject = `${harborHost}/proxy-dockerhub`;
+const harborUsername = 'robot$proxy-dockerhub+pull';
 const api = 'https://api.github.com';
 const owner = 'Stuhlmuller';
+
+function harborHostRule() {
+  let config;
+  try {
+    config = JSON.parse(fs.readFileSync(harborConfigPath, 'utf8'));
+  } catch {
+    throw new Error('Renovate Harbor reader file is unreadable or contains invalid JSON');
+  }
+
+  const auths = config?.auths;
+  const reader = auths?.[harborProject];
+  if (Object.keys(auths ?? {}).length !== 1 || reader?.username !== harborUsername ||
+      typeof reader.password !== 'string' || !reader.password.trim()) {
+    throw new Error('Renovate Harbor reader file does not match the Docker Hub proxy contract');
+  }
+
+  return {
+    hostType: 'docker',
+    // Renovate checks the repository tag path and the base /v2/ for manifests.
+    matchHost: `https://${harborHost}/v2/`,
+    username: harborUsername,
+    password: reader.password,
+  };
+}
 
 async function githubJson(path, authorization, method = 'GET') {
   let response;
@@ -117,7 +145,11 @@ async function config() {
     try { fs.unlinkSync(probe); } catch {}
     throw new Error('Renovate cache volume is unavailable or full');
   }
-  return renovatePolicy(await installationToken());
+  const harborReader = harborHostRule();
+  return {
+    ...renovatePolicy(await installationToken()),
+    hostRules: [harborReader],
+  };
 }
 
 config.renovatePolicy = renovatePolicy;

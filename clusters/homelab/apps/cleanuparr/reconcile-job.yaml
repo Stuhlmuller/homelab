@@ -6,8 +6,7 @@ metadata:
   annotations:
     argocd.argoproj.io/hook: PostSync
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
-    checkov.io/skip1: CKV_K8S_40=The reconciler runs as Cleanuparr UID 1000 to read
-      its private API key and configure profile defaults.
+    checkov.io/skip1: CKV_K8S_40=UID 1000 owns the local app state and UID 65534 owns the private QNAP config files.
   labels:
     app.kubernetes.io/name: cleanuparr-reconcile
     app.kubernetes.io/part-of: homelab-media
@@ -51,7 +50,7 @@ spec:
             drop:
             - ALL
           readOnlyRootFilesystem: true
-        volumeMounts: &bootstrapMounts
+        volumeMounts:
         - name: local-config
           mountPath: /config
         - name: bootstrap
@@ -59,14 +58,18 @@ spec:
           readOnly: true
         - name: tmp
           mountPath: /tmp
-        - name: sonarr-config
-          mountPath: /arr/sonarr
-          readOnly: true
-        - name: radarr-config
-          mountPath: /arr/radarr
+        - name: credentials
+          mountPath: /credentials/sonarr-api-key
+          subPath: sonarr-api-key
           readOnly: true
         - name: credentials
-          mountPath: /credentials
+          mountPath: /credentials/radarr-api-key
+          subPath: radarr-api-key
+          readOnly: true
+        - name: credentials
+          mountPath: /credentials/deluge-password
+          subPath: deluge-password
+          readOnly: true
       volumes:
       - name: local-config
         persistentVolumeClaim:
@@ -80,31 +83,45 @@ spec:
           sizeLimit: 32Mi
       - name: sonarr-config
         persistentVolumeClaim:
-          claimName: sonarr-config-local
+          claimName: sonarr-config-qnap
           readOnly: true
       - name: radarr-config
         persistentVolumeClaim:
-          claimName: radarr-config-local
+          claimName: radarr-config-qnap
           readOnly: true
       - name: credentials
         emptyDir:
           medium: Memory
           sizeLimit: 1Mi
       initContainers:
-      - name: prepare-deluge
+      - name: prepare-credentials
         image: harbor.stinkyboi.com/mirror/ghcr.io/cleanuparr/cleanuparr:2.11.3@sha256:cdfeff21366be8a1018b90af9e98467f555ace2b738a5a50961546bdf673c1f5
         command:
         - /usr/bin/python3
         - /bootstrap/bootstrap.py
-        - prepare-deluge
+        - prepare-credentials
         resources: *reconcileResources
         securityContext:
           allowPrivilegeEscalation: false
+          runAsUser: 65534
           capabilities:
             drop:
             - ALL
           readOnlyRootFilesystem: true
-        volumeMounts: *bootstrapMounts
+        volumeMounts:
+        - name: bootstrap
+          mountPath: /bootstrap
+          readOnly: true
+        - name: sonarr-config
+          mountPath: /arr/sonarr/config.xml
+          subPath: active/config.xml
+          readOnly: true
+        - name: radarr-config
+          mountPath: /arr/radarr/config.xml
+          subPath: active/config.xml
+          readOnly: true
+        - name: credentials
+          mountPath: /credentials
       - name: read-deluge-credential
         image: harbor.stinkyboi.com/mirror/docker.io/library/postgres:70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa@sha256:70b9c8977b5fb87bd55c9e29472d778d76d56a6266143d47259da13d78a72afa
         command:
@@ -113,12 +130,22 @@ spec:
         resources: *reconcileResources
         securityContext:
           allowPrivilegeEscalation: false
+          runAsUser: 65534
           capabilities:
             drop:
             - ALL
           readOnlyRootFilesystem: true
         volumeMounts:
         - name: credentials
-          mountPath: /credentials
+          mountPath: /credentials/query.sh
+          subPath: query.sh
+          readOnly: true
+        - name: credentials
+          mountPath: /credentials/pgpass
+          subPath: pgpass
+          readOnly: true
+        - name: credentials
+          mountPath: /credentials/deluge-password
+          subPath: deluge-password
         - name: tmp
           mountPath: /tmp

@@ -1,0 +1,95 @@
+# {{- if .Values.backup.enabled }}
+# {{- $image := include "kagent.databaseImage" . }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: kagent-postgres-backup
+  namespace: kagent
+  labels:
+    homelab.stuhlmuller.dev/batch: exclusive
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  suspend: true
+  schedule: "15 3 * * *"
+  timeZone: America/Los_Angeles
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 900
+      backoffLimit: 0
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: kagent-postgres-backup
+            homelab.stuhlmuller.dev/batch: exclusive
+        spec:
+          serviceAccountName: kagent-postgres-backup
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          restartPolicy: Never
+          affinity:
+            podAntiAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - topologyKey: kubernetes.io/hostname
+                  namespaceSelector: {}
+                  labelSelector:
+                    matchLabels:
+                      homelab.stuhlmuller.dev/batch: exclusive
+          nodeSelector:
+            homelab.stuhlmuller.dev/batch-memory: 6gi-plus
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            fsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: 'harbor.stinkyboi.com/mirror/docker.io/library/postgres:{{ first (splitList "@" (trimPrefix "harbor.stinkyboi.com/mirror/docker.io/library/postgres:" $image)) }}@sha256:{{ last (splitList "@sha256:" $image) }}'
+              imagePullPolicy: Always
+              command: [/bin/sh, /scripts/capture.sh]
+              terminationMessagePolicy: File
+              terminationMessagePath: /root/capture-termination-log
+              resources:
+                requests: {cpu: 100m, memory: 128Mi}
+                limits: {cpu: 500m, memory: 384Mi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: code
+                  mountPath: /scripts
+                  readOnly: true
+                - name: auth
+                  mountPath: /run/secrets/kagent-postgres
+                  readOnly: true
+                - name: work
+                  mountPath: /work
+                - name: backup
+                  mountPath: /backup
+          volumes:
+            - name: code
+              configMap:
+                name: kagent-postgres-backup-code
+            - name: auth
+              secret:
+                secretName: kagent-postgres
+                defaultMode: 288 # 0440
+                items:
+                  - key: password
+                    path: password
+            - name: work
+              emptyDir:
+                medium: Memory
+                sizeLimit: 64Mi
+            - name: backup
+              persistentVolumeClaim:
+                claimName: kagent-postgres-backup-nfs41
+# {{- end }}

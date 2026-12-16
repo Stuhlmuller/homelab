@@ -3,6 +3,8 @@ kind: Ingress
 metadata:
   name: n8n-webhook
   namespace: traefik
+  labels:
+    tailscale.com/proxy-class: harbor-proxy
   annotations:
     tailscale.com/funnel: "true"
     tailscale.com/tags: tag:homelab-funnel
@@ -26,6 +28,8 @@ kind: Ingress
 metadata:
   name: policy-bot-hook
   namespace: traefik
+  labels:
+    tailscale.com/proxy-class: harbor-proxy
   annotations:
     tailscale.com/funnel: "true"
     tailscale.com/tags: tag:homelab-funnel
@@ -49,6 +53,8 @@ kind: Ingress
 metadata:
   name: bulldozer-hook
   namespace: traefik
+  labels:
+    tailscale.com/proxy-class: harbor-proxy
   annotations:
     tailscale.com/funnel: "true"
     tailscale.com/tags: tag:homelab-funnel
@@ -72,6 +78,8 @@ kind: Ingress
 metadata:
   name: codex-signer
   namespace: traefik
+  labels:
+    tailscale.com/proxy-class: codex-signer
   annotations:
     tailscale.com/funnel: "true"
     tailscale.com/tags: tag:homelab-funnel

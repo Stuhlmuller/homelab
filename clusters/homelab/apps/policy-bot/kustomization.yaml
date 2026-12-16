@@ -5,5 +5,7 @@ resources:
   - service.yaml
   - externalsecret.yaml
   - networkpolicy.yaml
+  - serviceaccount.yaml
+  - authorizationpolicy.yaml
   - virtualservice.yaml
   - virtualservice-webhook.yaml

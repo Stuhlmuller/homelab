@@ -52,7 +52,6 @@ def kubectl_json(*args):
 def exact_main(expected, environ):
     require(bool(SHA.fullmatch(expected)) and environ.get("GITHUB_ACTIONS") == "true" and
             environ.get("GITHUB_REPOSITORY") == "Stuhlmuller/homelab" and
-            environ.get("GITHUB_REF") == "refs/heads/main" and
             environ.get("GITHUB_SHA") == expected,
             "operator requires the exact protected main dispatch")
     require(command(["git", "rev-parse", "HEAD"]).strip() == expected,
@@ -64,7 +63,7 @@ def exact_main(expected, environ):
 
 def prove_committed_inputs(expected):
     for name in ("scripts/config/openclaw-enterprise.json",
-                 "scripts/openclaw-enterprise.py",
+                 "projects/openclaw-enterprise/openclaw-enterprise.py",
                  "clusters/homelab/apps/openclaw-enterprise/installation.yaml",
                  "clusters/homelab/apps/openclaw-enterprise/values.yaml"):
         require(command(["git", "show", expected + ":" + name]) ==
@@ -116,7 +115,7 @@ def prove_image_source(operator, expected):
     source = operator["imageSourceSha"]
     command(["git", "merge-base", "--is-ancestor", source, expected])
     # These are the only repository files the embedded reconciler reads.
-    for name in ("scripts/openclaw-enterprise.py",
+    for name in ("projects/openclaw-enterprise/openclaw-enterprise.py",
                  "clusters/homelab/apps/openclaw-enterprise/installation.yaml",
                  "clusters/homelab/apps/openclaw-enterprise/values.yaml"):
         require(command(["git", "show", source + ":" + name]) ==

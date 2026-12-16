@@ -11,19 +11,23 @@ The journal persists one recovery attempt before any ref movement, so restart
 cannot create a second revert. Resume requires reviewed resolution and a new
 healthy baseline.
 
-The offline contract can be exercised with:
+Run the [offline CI fixture](../scripts/ci/image-automation-test.py) from the
+repository root.
 
 ```sh
-python3 -I scripts/ci/image-automation.py gate \\
-  --application exporter --operation update
-python3 -I scripts/ci/image-automation.py recover \\
-  --application exporter --data-safety safe
+python3 -I scripts/ci/image-automation-test.py
 ```
+
+The fixture uses synthetic deployment records. It checks that the gate blocks
+updates for a paused application, that recovery accepts one safe attempt, and
+that a second attempt or unknown data safety is rejected. A successful run exits
+with status 0 and leaves the repository journal untouched.
 
 This is a **staged implementation, not operational recovery proof**. Source was
 revalidated at `32dc911c8f86638ae2e2012afbe7f80c4d3f17b3` on 2026-09-29.
-No live cluster, S3 bucket, operator-managed backup, or recovery secret was
-inspected. Whether Rodman already maintains an independent backup is **unknown**;
+That source review inspected no live cluster, S3 bucket, operator-managed
+backup or recovery secret. Later workload-specific evidence is recorded below
+and in the linked runbooks. Other independent backup coverage remains **unknown**;
 confirm its destination, credential custody, last retrieved version and restore
 record before creating another destination. No spending or permission change is
 approved by this document.
@@ -34,53 +38,61 @@ Targets below are proposals, not achieved service levels or accepted data loss.
 RPO is measured from the recovered source capture time, never the upload time.
 RTO begins at disaster declaration and includes infrastructure, secrets and app
 startup, not merely `pg_restore`. Owner approval of each loss budget is pending.
-For all rows, AWS SSM/etcd/identity recovery must be available independently of
-Octelium and the NAS. Etcd snapshots do not contain PVC contents.
+For all rows, AWS SSM, etcd and identity recovery must be available when the
+cluster or NAS is down. Etcd snapshots contain Kubernetes state. PVC contents
+require their own copies.
 
 <!-- markdownlint-disable MD013 -->
 
 | State and source | Current source-declared coverage | Proposed RPO / RTO | Remaining recovery requirement |
 | --- | --- | --- | --- |
-| Octelium PostgreSQL (`apps/octelium-storage`) | Daily consistent custom dump + password-free globals, 14 days on same QNAP; this PR can publish those complete sets independently | 24h / 4h | Retrieve a named S3 set; PostgreSQL 14 restore and Octelium startup/resource/decryption checks; recover DB auth, external root/encryption keys and identity bootstrap privately |
-| Octelium Redis AOF and Enterprise package storage | Retained PVCs; dormant rscstore whole-PVC S3 capture candidate, not yet activated; neither is included in the PostgreSQL dump | No loss accepted / 4h | Inventory runtime PVCs and Redis durability semantics; fence writers, capture AOF and packages, determine whether sessions/queues may be discarded; PostgreSQL coverage is not whole-Octelium coverage |
 | Media PostgreSQL (`apps/media-postgres`) | Six nightly DB dumps + globals to QNAP; active data on Acer | 24h / 8h | All six are required by publisher; separate `pg_dump` snapshots do not establish cross-database atomicity. Fence all media writers for coordinated app/config recovery |
+| Immich Valkey (`apps/immich`) | Volatile in-memory queue; new fenced RDB recovery set can use the existing versioned application-backup bucket | No loss accepted for the planned move / not established | Valkey restart loses queued work. Keep Immich paused; capture with remote `valkey-cli --rdb`, publish and retrieve the exact private RDB, check it with the pinned Valkey tools, restore in quota-bound isolation, and compare every key/type/value/TTL. A reviewed target transfer path and service cutover must pass before any Valkey roll. |
+| Kagent PostgreSQL (`apps/kagent`) | Ephemeral database; operator online capture, exact-version S3 retrieval and contained PostgreSQL 18 database restore passed in #2467 | Not established | Keep the current Pod and backups; the [scheduled producer](kagent.md#inactive-scheduled-logical-capture) is inactive/suspended, with no active durable target. QNAP scratch recovered the real set after a crash. Writer activation still requires fencing, restored application checks and rollback. See [Kagent operator recovery](kagent.md#operator-capture-and-exact-version-retrieval) |
 | AFFiNE (`apps/affine`) | NFS PostgreSQL 16/pgvector, blobs and config; dormant [protected paired checkpoint](affine-checkpoint.md) | 24h / 8h | Paired publication adapter accepts `globals.sql`, `affine.dump`, `blobs.tar`, `config.tar`, `capture.json`; fence all writers and verify the fence live, then capture one window; preserve ECDSA signing key and extensions. Ephemeral Redis/queued work loss needs approval |
 | Multica backend (`apps/multica`) | NFS pgvector PostgreSQL and uploads, no automatic independent capture | 24h / 8h | Paired adapter requires `globals.sql`, `multica.dump`, `uploads.tar`, `capture.json`; fence API/workers, retain JWT/DB secret dependencies; prove records refer to recovered uploads |
 | Multica runtime (`apps/multica`, runtime manifests) | Node-local runtime PVC, PAT and native OAuth/session material | No loss accepted / 8h | Stop runtime before capture; separately approve recovery or re-enrollment of credentials; never export OAuth to SSM to make backup easier |
 | n8n (`apps/n8n`, `apps/n8n-postgres`) | NFS DB, config and file-backed state; no independent scheduled set | 24h / 8h | Quiesce workflows/webhook writers, pair dump and files, retain the exact credential encryption key; disable outbound workflows during drill |
-| Harbor (`apps/harbor`) | Local DB with logical backups to QNAP, NFS registry blobs | 24h / 8h | Fence pushes/GC and pair DB/blobs; restore encryption key and signing Secret separately; retain public verification key. DB dump excludes private signing key |
+| Harbor (`apps/harbor`) | Active DB (`harbor-postgres-qnap`), logical backups and registry blobs use separate claims on the same QNAP; Acer claim is retained from the prior layout | 24h / 8h | Fence pushes/GC and pair a verified DB dump with matching blobs. Keep independent copies outside QNAP, restore the encryption key and signing Secret separately, and retain the public verification key. DB dump excludes the private signing key. See [Harbor storage and recovery](storage-nfs.md#harbor-oci-registry) |
 | Langfuse (`apps/langfuse`) | NFS PostgreSQL/ClickHouse/Valkey; S3 raw events expire after 30d; protected one-shot PostgreSQL checkpoint and isolated restore [passed on October 25, 2026](https://github.com/Stuhlmuller/homelab/actions/runs/40178714316) | 24h / 8h | Before a move or retirement, coordinate fresh stopped-writer PostgreSQL, ClickHouse, Valkey and raw-object-version captures; independently restore them with the application encryption/salt secrets and verify startup/ingestion. Decide queue losses. The PostgreSQL-only receipt and lifecycle-managed raw-event bucket do not establish whole-service recovery |
 | Dispatcharr (`apps/dispatcharr`) | NFS PostgreSQL and runtime files; paired publication contract is dormant | 24h / 8h | Capture `globals.sql`, `dispatcharr.dump`, `data.tar` and a reviewed writer-fence attestation from one stopped state; independently restore with private provider credentials. No producer, offsite receipt or restore drill exists |
-| OpenClaw, NOFX (`apps/openclaw`, `apps/nofx`) | Runtime/config PVCs; NOFX SQLite and simulation state; sensitive tokens/API keys | 24h / 8h | Stop writers or use SQLite online backup API; preserve DB/WAL consistency. Disable agents, trading and callbacks before a drill; no raw live-PVC tar advertised as consistent |
+| OpenClaw (legacy, stopped; `apps/openclaw`) | Three retained local mounts on one node, NAS workspace/config and an independently verified versioned off-NAS retirement archive | Original proposal 24h / 8h; current retained-recovery target unconfirmed | Keep original writers fenced and claims read-only. Recover exact archive versions into isolated scratch and verify all roots and both SQLite databases. See the [legacy acceptance record](evidence/openclaw-enterprise-acceptance.md) |
+| NOFX (`apps/nofx`) | Runtime/config PVC, SQLite and simulation state, and sensitive API keys | 24h / 8h | Stop writers or use SQLite online backup API and preserve DB/WAL consistency. Disable trading and callbacks during a drill |
+| Home Assistant (`apps/home-assistant`) | Retained local `home-assistant-config` PVC; native Home Assistant backups remain available | Not established | Keep the native backup and emergency kit. A stopped full-claim archive can be published as a second recovery copy; prove an isolated restore and SQLite integrity before storage work |
 
 <!-- markdownlint-enable MD013 -->
-| Sonarr/Radarr/Prowlarr/Deluge config, downloads and media | Some nightly config archives on same QNAP; media on QNAP `/media` | Config 24h / 8h; bulk-media loss undecided | Pair config with media DB window. Owner must identify irreplaceable uploads/media vs reproducible downloads; do not silently exclude bulk media |
-| Grafana, LiteLLM and other app-owned DB/config | NFS or chart-configured state; Git captures only declarative config | 24h / 8h | Verify actual PVC inventory and SQLite/DB engines; capture non-Git dashboards/config and private keys consistently |
-| Prometheus / Alertmanager (`apps/prometheus`) | NFS, source-declared monitoring data; HOME-4 owns migration | History-loss budget undecided / alerting 1h proposed | HOME-4 must use native TSDB snapshot or stopped-writer copy and stopped Alertmanager data copy, verified independently before cutover; preserve old claims; this publisher's DB adapters do not cover monitoring |
+| Sonarr and Radarr config, downloads and media | Nightly config archives on separate claims on the same QNAP; media on QNAP `/media` | Config 24h / 8h; bulk-media loss undecided | Restore to each QNAP claim's `active/` directory using the [config recovery procedure](storage-nfs.md#radarr-and-sonarr-configuration-recovery) and pair with the media DB recovery point |
+| Prowlarr and Deluge config and shared media | Deluge config archives on QNAP; media on QNAP `/media` | Config 24h / 8h; bulk-media loss undecided | Follow [storage coverage](storage-nfs.md#backup-coverage). Identify which media and downloads need independent retention |
+| Grafana and other app-owned DB/config | NFS or chart-configured state; Git captures only declarative config | 24h / 8h | Verify actual PVC inventory and SQLite/DB engines; capture non-Git dashboards/config and private keys consistently |
+| LiteLLM (`apps/litellm`) | Dedicated NFS PostgreSQL for native caller keys and encrypted provider credentials; Git-managed routing and SSM-backed bootstrap credentials | 24h / 8h | Restore the complete database with its [credential and import-marker contract](secrets-aws-ssm.md#litellm-native-key-and-provider-recovery). Check caller authorization and revocation before reopening traffic |
+| Prometheus / Alertmanager (`apps/prometheus`) | NFS. Prometheus supports manual four-part publication. Alertmanager remains uncovered | History-loss budget undecided / alerting 1h proposed | Fence the exact source claim, publish the stopped TSDB and replay the exact downloaded versions. Back up and restore Alertmanager separately before moving it. Preserve the original claims |
 | Talos etcd, IaC state, SSM and bootstrap identities | Existing etcd S3 tooling, encrypted IaC state, SSM declarations | Confirm existing targets | Maintain private recovery material and independent AWS/operator access; test credentials without exposing them; do not assume repository declarations contain secret values |
 
 Paths abbreviated `apps/…` above mean `clusters/homelab/apps/…`. See
 [storage coverage](storage-nfs.md), the workload READMEs and
 [knowledge-base inventory](../openwiki/workloads/inventory.md) for source
-ownership. Automatic **capture** beyond existing Octelium/media jobs remains a
-gap. The [AFFiNE checkpoint](affine-checkpoint.md) provides a staged writer fence, capture and isolated restore. Other generic paired adapters accept completed captures. Do not enable them until that capture change is reviewed.
-
-The dormant [rscstore capture stage](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/octelium-enterprise/README.md#dormant-resource-store-capture-stage)
-adds a source-owned stopped-writer whole-PVC path to the existing versioned
-application backup bucket. It needs separate inspector and fence activation,
-exact-version readback, and isolated file extraction before an off-NAS archive
-can be claimed. It does not reopen DuckDB or repair the WAL.
+ownership. Media PostgreSQL has scheduled capture.
+Langfuse's hosted PostgreSQL checkpoint pulls the deployment's exact pgvector
+image digest from Docker Hub before taking the dump. Its separate exact S3
+object restore uses the same digest. Both start PostgreSQL in networkless
+containers with further image pulls disabled.
+The [AFFiNE checkpoint](affine-checkpoint.md) provides a staged writer fence,
+capture and isolated restore. Other paired adapters accept completed captures
+from a reviewed capture procedure. See [retained Octelium archives](#retained-octelium-archives)
+for data from the retired workloads.
 
 ## Publication and retention design
 
 `scripts/application-backup.py` reads only allowlisted, checksummed members
 from a complete UTC-named directory (`YYYYMMDDTHHMMSSZ`). It refuses partial
 directories, symlinks, missing files, malformed manifests, and future/stale
-captures. Most sets are capped at 5 GiB; the two-part rscstore archive is
-bounded at 10 GiB plus its receipt, with each S3 object at most 5 GiB. Media
-sets require all six dumps. PostgreSQL dumps originate from the
-existing `pg_dump` jobs; that gives each individual DB a consistent snapshot.
-The publisher does not execute SQL, `pg_restore`, or tar extraction.
+captures. Most sets are capped at 5 GiB. The retained two-part rscstore format
+allows 10 GiB plus its receipt, with each S3 object at most 5 GiB. Prometheus
+TSDB snapshots use four fixed, nonempty, near-equal parts of at most 4 GiB
+each and a 16 GiB aggregate limit. Media sets require all six dumps. Each
+`pg_dump` gives an individual database a consistent snapshot.
+The publisher does not execute SQL, run `pg_restore`, inspect SQLite or
+extract tar archives.
 
 For paired captures, keep application writers fenced across **both** DB dump and
 blob/config copy, including workers, webhooks, cron tasks and registry GC. Write
@@ -99,6 +111,86 @@ This is an operator attestation, not proof that a workload is actually stopped.
 A successful upload cannot convert inconsistent input into a consistent backup.
 Blobs are opaque objects here; real extraction requires the containment gate.
 
+### Prometheus TSDB chunks
+
+For an approved monitoring outage, record recent and historical samples,
+block ranges and rule health while Prometheus is online. Stop the single
+writer cleanly and verify its exit, the retained binding, and the absence of
+replacement writers. Keep the source offline during capture. Archive the
+entire stopped data directory, including the WAL and head data. Record the
+UTC capture time and the source PVC UID. Keep the original claim and archive.
+
+Use a mode-0700 workspace outside Git. For the file path below, keep a
+regular mode-0600 archive and allow room for the original, split copy,
+prepared copy, independent retrieval and interrupted transfers.
+The allowlist accepts the historical chart-generated claim
+`prometheus-prometheus-kube-prometheus-prometheus-db-prometheus-prometheus-kube-prometheus-prometheus-0` and the Acer migration
+claim `tsdb-acer-prometheus-prometheus-kube-prometheus-prometheus-0`, both in
+`monitoring`. Existing receipts remain bound to their recorded claim. New file
+and stream captures require an explicit `--source-pvc` selected from this
+allowlist. Check the mounted claim and its live UID together. The capture
+records operator input and cannot verify what the reader mounted. Each of
+the four ordered parts must be nonempty, at most 4 GiB, and within one byte
+of the other parts. The 16 GiB total includes archive headers.
+
+```sh
+python3 -I scripts/application-backup.py capture-prometheus --app prometheus-tsdb \
+  --source /private/prometheus-stopped.tar \
+  --source-id YYYYMMDDTHHMMSSZ \
+  --source-pvc tsdb-acer-prometheus-prometheus-kube-prometheus-prometheus-0 \
+  --pvc-uid SOURCE-PVC-UID \
+  --fence-reference 'reviewed change and private execution record' \
+  --workspace /private/application-backups/prometheus
+python3 -I scripts/application-backup.py prepare --app prometheus-tsdb \
+  --source /private/application-backups/prometheus/YYYYMMDDTHHMMSSZ \
+  --workspace /private/application-backups/prometheus
+```
+
+For limited operator disk space, the stream path combines capture and
+preparation. Keep the writer stopped and mount the original claim read-only
+in a disposable reader. Use a deterministic archive of the entire data
+directory. Fix path order and exclude changing access times from headers.
+Measure the byte count and SHA-256 of a complete first pass. Check the
+producer exit status. Record both values privately alongside the source
+binding and fence. Recheck the binding and fence before the second pass.
+
+Pipe the identical second pass to the following command with shell
+`pipefail` enabled and no TTY. Supply the first pass measurements.
+Keep standard error separate. Require both commands to succeed before
+publishing. A failed or interrupted pipeline requires inspection and a
+fresh capture. Preserve the original claim and all complete archives.
+
+```sh
+python3 -I scripts/application-backup.py capture-prometheus-stream \
+  --app prometheus-tsdb --archive-bytes "$bytes" --archive-sha256 "$sha256" \
+  --source-id YYYYMMDDTHHMMSSZ \
+  --source-pvc tsdb-acer-prometheus-prometheus-kube-prometheus-prometheus-0 \
+  --pvc-uid SOURCE-PVC-UID \
+  --fence-reference 'reviewed change and private execution record' \
+  --workspace /private/application-backups/prometheus
+```
+
+The four ordered parts are the original stream archive. Retain them and
+their capture and preparation records. Publication releases each temporary
+part readback after verifying the exact remote version and checksum.
+Budget for two full copies plus overhead, existing partial transfers and
+free space for the operating system. Verify capacity again before retrieval.
+Use separate space for replay. To roll back to the file procedure, retain
+these sets and use a fresh workspace with enough room for the file copies.
+
+For either path, use the printed preparation ID with `publish --create-only`
+and then `retrieve` as described below.
+Preparation and retrieval verify the claim attestation,
+part checksums and SHA-256 of the ordered archive. The operator must
+independently verify the fence. Reassemble only the four numbered parts in
+order from one verified retrieval. Inspect the archive before extracting
+into an isolated target. Start the same build without scrapes, rules or
+external notifications. Verify replay, block and index health, historical
+queries and the final samples. Require fresh scrapes and successful rule
+evaluations after restart. Keep Alertmanager on its own recovery path.
+
+### Publication and retrieval
+
 A content-derived ID prevents retries from creating new object names. The code
 uses the existing etcd AWS adapter: fixed regional endpoints, expected owner,
 versioning check, file-backed profile, bounded CLI timeouts and sanitized AWS
@@ -110,6 +202,31 @@ receipt. Failed publication retains private scratch and cannot advance freshness
 a lost upload response is recovered by checking existing object metadata.
 A failed final marker download may leave a valid remote completion marker; a
 subsequent check must still retrieve and verify it.
+
+For Kagent, a prefix-scoped publisher can opt into `publish --create-only`.
+Stopped Home Assistant, NOFX and Prometheus captures require this flag. In create-only
+mode every object, including `complete.json`, starts with
+`PutObject If-None-Match: *`; no missing-key HEAD is required. If a response is
+lost, the failed attempt retains private scratch. Retry the **same** prepared ID
+and workspace while its original capture remains fresh. Only the service's
+confirmed `PreconditionFailed` permits discovery of an existing object. Recovery
+checks its checksum, length, KMS/bucket-key metadata and non-null version, pins
+and rechecks that version, then downloads and hashes its bytes before accepting
+it. A successful receipt still requires verification of every payload and the
+completion marker. Existing objects and versions are never replaced or deleted.
+
+An access/credential error, timeout, unknown service response, concurrent-delete
+conflict, mismatched object or failed exact-version read is terminal for that
+attempt. Do not reinterpret `403` as absence, retry without the conditional
+header, edit capture timestamps or weaken verification. A later retry remains
+conditional. An expired recovery point requires a fresh capture. Retain all
+previous copies. Octelium resource-store publication keeps its existing
+collision handling.
+Create-only retry needs the existing operator profile to authorize its target
+application prefix, including versioned reads after a confirmed collision. It
+does not require a missing-key HEAD or bucket listing. `check` separately
+requires prefix-scoped listing. This change installs no role, credential,
+scheduled publisher or restore grant. Stop if authorization is insufficient.
 
 AWS conditional-create semantics are documented in
 [conditional writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html).
@@ -127,40 +244,140 @@ incomplete multipart uploads. The manual publisher has no deletion operation.
 seven sets. It does not prune. Manage disposable local verification copies
 separately from retained S3 versions.
 
+### Stopped configuration captures
+
+Use these operator-only captures as additional off-node copies. Keep native
+backups, original claims and all S3 versions.
+
+| App and namespace | Source PVC | Whole-claim archive |
+| --- | --- | --- |
+| `home-assistant` | `home-assistant-config` | `config.tar` |
+| `nofx` | `nofx-data` | `data.tar` |
+
+Stop the writers cleanly and verify the maintenance fence excludes replacement
+writers. Confirm the claim UID and mount the entire claim read-only. Include
+SQLite sidecars and hidden files. Use a private mode-0700 directory outside
+Git named for the UTC capture time. Keep sensitive paths out of public logs.
+
+Record the observed identity, time and reviewed fence in `capture.json`.
+The operator attests to the fence. The publisher validates the record and
+checksums but cannot observe live writers. Replace the example values with
+the actual capture details. Include exactly the archive and `capture.json`
+in `SHA256SUMS`. Use the ID returned by `prepare` in both later commands.
+
+```json
+{
+  "format": 1,
+  "app": "nofx",
+  "namespace": "nofx",
+  "pvc": "nofx-data",
+  "pvc_uid": "00000000-0000-4000-8000-000000000001",
+  "captured_at": "20261215T030000Z",
+  "writers_fenced": true,
+  "approved_fence_reference": "reviewed maintenance record"
+}
+```
+
+Use a mode-0700 workspace outside Git and run the existing publisher explicitly:
+
+```sh
+umask 077
+python3 -I scripts/application-backup.py prepare --app nofx \
+  --source /private/capture/20261215T030000Z \
+  --workspace /private/application-backups
+python3 -I scripts/application-backup.py publish --app nofx --create-only \
+  --workspace /private/application-backups --id CAPTURE-CONTENT-ID
+python3 -I scripts/application-backup.py retrieve --app nofx \
+  --workspace /private/application-backups --id CAPTURE-CONTENT-ID
+```
+
+For Home Assistant, change the app, namespace, claim and archive together.
+Keep private scratch and any versions created after an error. Assign each
+fresh capture a new UTC ID.
+
+After versioned retrieval, verify the receipt against the observed source UID.
+Inspect archive membership before extracting into separate quota-bound scratch
+in an isolated namespace. Keep production claims unmounted there. Compare the
+extracted tree, then verify representative state and contained app startup.
+
+- Home Assistant uses SQLite WAL. Preserve committed transactions in `-wal`
+  and retain `-shm` with the database. Run `PRAGMA integrity_check` on the
+  restored copy and independently compare recorder history.
+- NOFX stores SQLite at `/app/data/data.db`. Check journal mode on scratch,
+  preserve all sidecars and never discard a hot rollback journal. Keep traders,
+  simulations, callbacks and exchange egress disabled. Verify SQLite integrity,
+  allocations, intents, orders and fills separately.
+
+On failure, stop the scratch instance and preserve the evidence. Before any
+storage cutover, prove rollback with the original claim fenced. Reconcile
+any writes accepted by a replacement before reopening the original.
+
 ## Manual publication and retrieval
 
 The shared S3 destination is defined in the
 [operator stack configuration](../IaC/homelab/us-west-2/operator/application-backup-storage.hcl).
 Use a scoped file-backed AWS profile and read-only access to completed dumps.
-For Octelium resource-store captures, follow the
-[resource-store capture runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/octelium-enterprise/README.md#dormant-resource-store-capture-stage)
-and verify that the operator profiles cover the resource-store S3 prefix.
 
-Prepare one newly completed source with private scratch directories pre-created
-mode 0700 and the selected read-only source mounted:
+For media PostgreSQL, mount a newly completed backup set read-only from its
+retained NFS backup claim. Pre-create the workspace in mode 0700 outside Git
+and create the metrics directory. Replace `YYYYMMDDTHHMMSSZ` with the
+selected backup directory and `CAPTURE-CONTENT-ID` with the ID from `prepare`.
 
 ```sh
-python3 -I scripts/application-backup.py prepare --app octelium \
-  --source /srv/application-backup-sources/octelium/logical-backups/20260929T023000Z \
-  --workspace /var/lib/application-backups/octelium
-# Use the actual ID printed by prepare, not the placeholder below.
-python3 -I scripts/application-backup.py publish --app octelium \
-  --workspace /var/lib/application-backups/octelium --id CAPTURE-CONTENT-ID \
+python3 -I scripts/application-backup.py prepare --app media-postgres \
+  --source /srv/application-backup-sources/media-postgres/logical-backups/YYYYMMDDTHHMMSSZ \
+  --workspace /var/lib/application-backups/media-postgres
+python3 -I scripts/application-backup.py publish --app media-postgres \
+  --workspace /var/lib/application-backups/media-postgres --id CAPTURE-CONTENT-ID \
   --aws-cli /usr/local/bin/aws --profile application-backup
-python3 -I scripts/application-backup.py check --app octelium \
-  --workspace /var/lib/application-backups/octelium \
+python3 -I scripts/application-backup.py check --app media-postgres \
+  --workspace /var/lib/application-backups/media-postgres \
   --aws-cli /usr/local/bin/aws --profile application-backup-reader \
-  --metrics /var/lib/application-backups/metrics/octelium.prom
-python3 -I scripts/application-backup.py retrieve --app octelium \
-  --workspace /var/lib/application-backups/octelium --id CAPTURE-CONTENT-ID \
+  --metrics /var/lib/application-backups/metrics/media-postgres.prom
+python3 -I scripts/application-backup.py retrieve --app media-postgres \
+  --workspace /var/lib/application-backups/media-postgres --id CAPTURE-CONTENT-ID \
   --aws-cli /usr/local/bin/aws --profile application-backup-reader
 ```
 
-The historical timestamp above illustrates shape only: use a current set or the
-freshness gate correctly refuses publication. Repeat for `media-postgres`.
-Expected: only a fully verified set has `complete.json`; `check` exits zero and
-reports the capture timestamp, not now. Keep IDs/version metadata in a private
-recovery index outside the NAS. A `retention-plan` command is advisory only.
+Publication requires a fresh set. The publisher writes `complete.json` after
+verifying all objects. A successful `check` reports the source capture time.
+Keep IDs and version metadata in a private recovery index outside the NAS.
+The `retention-plan` command produces an advisory list.
+
+## Retained Octelium archives
+
+The Octelium PostgreSQL backup CronJob, resource-store capture workflow and
+inspector were retired. The dedicated resource-store publisher grant was
+revoked. Any retained S3 objects or QNAP backing data are historical recovery
+sources. Confirm a specific archive and its private recovery metadata before
+relying on it. [Runtime removal](https://github.com/Stuhlmuller/homelab/pull/2365) ·
+[Workflow retirement](https://github.com/Stuhlmuller/homelab/pull/2348) ·
+[Publisher grant](https://github.com/Stuhlmuller/homelab/pull/2362)
+
+For approved access to a previously published set, select its recorded capture
+ID. Use an authorized read-only file-backed profile and an existing private
+workspace in mode 0700. Use `--app octelium` for a PostgreSQL set or
+`--app octelium-rscstore` for a resource-store archive.
+
+```sh
+python3 -I scripts/application-backup.py retrieve --app octelium-rscstore \
+  --workspace /var/lib/application-backups/octelium-archives --id RECORDED-CAPTURE-ID \
+  --aws-cli /usr/local/bin/aws --profile application-backup-reader
+```
+
+The retriever pins the completion marker version returned by S3 and downloads
+each member by the version listed in that marker. Compare the retrieved
+`retrieval.json` marker version and the `complete.json` member versions with
+the private recovery record before using the data. Stop on a version mismatch.
+Use `retrieve` for historical sets. The `check` command tests freshness for
+active backups.
+
+The [resource-store verifier](../scripts/octelium-rscstore-capture.py) can
+validate the archive and produce a file-extraction receipt. The receipt records
+file extraction only. DuckDB reopening and WAL recovery require separate proof.
+A PostgreSQL dump excludes Redis AOF and Enterprise package data. Access to a
+dump also leaves database credentials, external encryption keys and identity
+bootstrap material to recover separately.
 
 ## Isolated restore and acceptance record
 
@@ -177,10 +394,23 @@ The restore fixture creates socket-only disposable PostgreSQL clusters, dumps
 synthetic records and key bytes, traverses the real preparation/publication/
 retrieval logic with mocked S3, then restores records and checks a paired upload
 against its database hash. It takes no production input, mounts or credentials.
-The synthetic test is not a containment launcher for real archives. It validates
-the data path, not an Octelium server or Multica application startup.
+The synthetic test also covers representative Kagent session, event, task,
+checkpoint, sharing and migration state, including database ownership, through
+the `kagent` logical-backup contract. The synthetic test is not a containment
+launcher for real archives. It validates the data path, not an Octelium server,
+Multica or Kagent application startup, or a complete live Kagent schema.
 
-Use a disposable VM or proven network namespace for real archives. Restore SQL
+Kagent also has an
+[operator capture and contained restore procedure](kagent.md#operator-capture-and-exact-version-retrieval)
+using the existing PostgreSQL container's Unix socket, approved operator SSO and
+a separately verified Unix-only seccomp boundary. Its #2467 database restore
+passed; restored Kagent application startup and production cutover remain
+untested.
+
+The [Harbor database rehearsal](#harbor-database-rehearsal) below can use
+the same Unix-only boundary after independent proof in its exact restore
+container. For all other real archives outside these two procedures use
+a disposable VM or proven network namespace. Restore SQL
 can execute programs. Give the isolated restore private scratch and bounded
 CPU, memory, and disk. Exclude external network access, production PVCs, AWS
 and Kubernetes credentials, host or shared PID namespaces, public log
@@ -190,10 +420,12 @@ boundary and transfer only the verified selected set.
 After HOME-3 containment proof and explicit real-data approval, retrieve a
 **specific** independently stored ID on the downloader, verify all versions and
 checksums, transfer it into the isolated boundary, and invoke the reviewed
-application-specific restore entry point. Reuse the existing Octelium candidate
-SQL invariants, adapted to accept only that selected set; do not mount its normal
-production backup PVC into the drill. Match PostgreSQL 14 and required extensions
-for Octelium; AFFiNE/Multica require their chart versions and pgvector.
+application-specific restore entry point. For an approved historical Octelium
+PostgreSQL drill, use PostgreSQL 14 and the required extensions. The
+[archived drill](https://github.com/Stuhlmuller/homelab/tree/830a6d7716d8e2bc0d48c44c028949ef52dcf649/clusters/homelab/apps/octelium-storage/restore-drill-candidate)
+records the original SQL invariants. Review any adaptation to accept only the
+verified set in private scratch. AFFiNE and Multica require their chart versions
+and pgvector.
 
 A private acceptance record must include capture UTC, object IDs/versions,
 retrieval UTC, hashes, containment proof, database version, record/key/blob
@@ -213,6 +445,52 @@ roles from recovered private material before enabling clients. Test AWS/SSM,
 Talos, DNS and identity access with the cluster/NAS unavailable. The publisher
 checks its committed S3 destination and uses KMS encryption for production
 archives; private credential material stays out of public logs.
+
+## Harbor database rehearsal
+
+Before changing the source of the existing PostgreSQL image, check a
+complete [logical backup](../clusters/homelab/apps/harbor/backup.sh)
+in isolation. Keep the live major version, image digest, data directory
+and retained claim unchanged. A database-only test cannot recover the
+registry. For disaster recovery and storage moves use the
+[matched database and blob procedure](storage-nfs.md#harbor-oci-registry).
+
+1. Follow the [contained PostgreSQL procedure](kagent.md#contained-postgresql-18-restore)
+   on a qualified worker. Use a fresh namespace with its own quota,
+   default-deny and no other tenants. Require one tokenless non-root Pod,
+   a private PID and network namespace, no production mounts or injected
+   credentials, a read-only root and bounded scratch. Preload the exact
+   backup image through Harbor. Start it offline with `Never`. Keep the
+   admission result, Pod UID and runtime digest in the private receipt.
+2. Apply the existing Unix-only profile. Check its contents on the node.
+   In the restore container prove Unix sockets work and IPv4 and IPv6
+   stream and datagram creation fail with permission denied. Reject
+   inherited network descriptors and writable public output or termination
+   logs. Repeat after any replacement. Before transferring real data, run
+   a synthetic PostgreSQL dump, restore and restart in that boundary.
+   Stop if any guard fails. Never rely on a policy without enforcement.
+3. Use a separate read-only reader for the retained backup claim. Check
+   the exact binding and completed UTC directory. Require regular files,
+   no links, both entries in `SHA256SUMS`, matching hashes and a readable
+   custom archive. Transfer only that manifest, password-free globals
+   and `registry.dump` through private operator scratch. Verify the
+   hashes again inside the restore Pod. Keep the reader and production
+   volumes out of the restore namespace.
+4. Use the socket-only commands from the contained procedure. Restore
+   globals under an unrelated bootstrap role and restore `registry.dump`
+   with ownership and database creation enabled. Compare owners, schema,
+   tables and sequences with the dump snapshot. Repeat after a scratch
+   crash and recovery. Run `pg_amcheck` and stop the scratch server cleanly.
+   Retain the original backup, binding and private evidence. Remove only
+   the verified temporary fixtures.
+5. For the same-digest restart, wait for idle workers and pause publication.
+   Check the production cluster identifier, schema and retained mount.
+   Require clean shutdown and exclusive handoff. Verify the same database,
+   successful queries, Harbor health, authenticated pulls and a new backup.
+   On failure keep writers fenced and preserve the original claim. Revert
+   the image reference through review once the previous writer is absent.
+   Never copy the rehearsal database into production.
+
 
 ## AdGuard configuration reconstruction
 

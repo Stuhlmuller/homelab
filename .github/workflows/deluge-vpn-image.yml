@@ -3,10 +3,11 @@ name: Deluge VPN Image
 # checkov:skip=CKV_GHA_7: expected_sha pins current main; image, fixtures, and destination are fixed.
 on:
   pull_request:
-    branches: [main]
     types: [opened, reopened, synchronize, edited]
     paths:
       - 'builds/deluge-vpn/**'
+      - 'projects/deluge-vpn/**'
+      - 'projects/deluge-metrics/**'
       - 'clusters/homelab/apps/deluge/**'
       - 'clusters/homelab/apps/prometheus/deluge-*.yaml'
       - 'IaC/homelab/us-west-2/apps/deluge/**'
@@ -38,7 +39,7 @@ jobs:
           persist-credentials: false
 
       - name: Run VPN Health Tests
-        run: python3 -B -m unittest discover -s builds/deluge-vpn -p 'test_*.py'
+        run: python3 -B -m unittest discover -s projects/deluge-vpn -p 'test_*.py'
 
       - name: Install Nix
         uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
@@ -53,7 +54,7 @@ jobs:
           set -euo pipefail
           bash builds/deluge-vpn/build.sh
           sudo modprobe wireguard
-          bash builds/deluge-vpn/test-network.sh
+          bash projects/deluge-vpn/test-network.sh
 
   publish:
     name: Publish Reviewed Deluge VPN Image
@@ -92,10 +93,10 @@ jobs:
       - name: Build And Test Deluge VPN Before Registry Credentials
         run: |
           set -euo pipefail
-          python3 -B -m unittest discover -s builds/deluge-vpn -p 'test_*.py'
+          python3 -B -m unittest discover -s projects/deluge-vpn -p 'test_*.py'
           bash builds/deluge-vpn/build.sh
           sudo modprobe wireguard
-          bash builds/deluge-vpn/test-network.sh
+          bash projects/deluge-vpn/test-network.sh
 
       - name: Install Nix
         uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
@@ -115,7 +116,7 @@ jobs:
           test "${ACTUAL_SHA}" = "${current_main_sha}"
 
       - name: Join Tailnet for Harbor Publication
-        uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4
+        uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4.2.0
         with:
           oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
           audience: https://github.com/Stuhlmuller/homelab/tailscale/apply
@@ -183,7 +184,7 @@ jobs:
           set -o noclobber
           printf '%s\n' "$IMAGE_REFERENCE" >"${RUNNER_TEMP:?}/deluge-vpn-published-image.txt"
       - name: Upload Published Reference
-        uses: chainguard-actions/actions-upload-artifact@ebf8f2543b7189e9a67dcac1af8cabbc5d7a3fd6 # v7.0.2
+        uses: chainguard-actions/actions-upload-artifact@ebf8f2543b7189e9a67dcac1af8cabbc5d7a3fd6 # v7.0.2-r0
         with:
           name: deluge-vpn-published-image-${{ github.sha }}
           path: ${{ runner.temp }}/deluge-vpn-published-image.txt

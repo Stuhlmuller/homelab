@@ -7,6 +7,7 @@ import runpy
 import tarfile
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 
 APP = Path(__file__).resolve().parents[2] / "clusters/homelab/apps/deluge"
@@ -26,6 +27,31 @@ class RehearsalExtraction(unittest.TestCase):
             if unsafe:
                 archive.addfile(unsafe)
         return path
+
+    def test_guarded_extraction_never_reuses_or_clears_scratch(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = self.archive(root, "test.tar.gz", REQUIRED)
+            scratch = root / "scratch"
+            scratch.mkdir()
+            RESTORE["prepare"](archive, scratch, fresh=True)
+            self.assertTrue((scratch / ".rehearsal-started").is_dir())
+            receipt = scratch / "config" / "receipt"
+            receipt.write_text("preserve", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "not empty"):
+                RESTORE["prepare"](archive, scratch, fresh=True)
+            self.assertEqual(receipt.read_text(encoding="utf-8"), "preserve")
+
+    def test_guarded_failure_leaves_an_exclusive_marker(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = self.archive(root, "incomplete.tar.gz", ())
+            scratch = root / "scratch"
+            scratch.mkdir()
+            with self.assertRaisesRegex(ValueError, "incomplete"):
+                RESTORE["prepare"](archive, scratch, fresh=True)
+            with self.assertRaisesRegex(ValueError, "not empty"):
+                RESTORE["prepare"](archive, scratch, fresh=True)
 
     def test_restores_latest_complete_config_with_a_private_directory(self):
         with TemporaryDirectory() as tmp:
@@ -75,6 +101,61 @@ class RehearsalExtraction(unittest.TestCase):
             (root / "20261202T113000Z.tar.gz").symlink_to(old)
             with self.assertRaises(ValueError):
                 RESTORE["latest_archive"](root, "20261202")
+
+
+class Nfs41MountContract(unittest.TestCase):
+    def mount(self, path, mode="rw", filesystem="nfs4", options="vers=4.1,hard,local_lock=none"):
+        return f"40 20 0:45 / {path} {mode},relatime - {filesystem} nas:/homelab {mode},{options}\n"
+
+    def test_requires_exact_writable_nfs41_mount(self):
+        RESTORE["require_nfs41_mount"](self.mount("/scratch"))
+        RESTORE["require_nfs41_mount"](
+            self.mount("/scratch", options="nfsvers=4.1,hard,local_lock=none")
+        )
+
+    def test_rejects_wrong_mount_versions_soft_mounts_and_missing_remote_locks(self):
+        invalid = [
+            self.mount("/scratch", filesystem="nfs", options="vers=3,hard,local_lock=none"),
+            self.mount("/scratch", options="vers=4.0,hard,local_lock=none"),
+            self.mount("/scratch", options="vers=4.1,soft,local_lock=none"),
+            self.mount("/scratch", options="vers=4.1,hard,nolock"),
+            self.mount("/scratch", options="vers=4.1,hard,local_lock=all"),
+            self.mount("/scratch", mode="ro"),
+            self.mount("/scratch", options="vers=4.1,hard,local_lock=none,ro"),
+            "40 20 0:45 / /scratch rw,relatime - nfs4 nas:/homelab ro,vers=4.1,hard,local_lock=none\n",
+        ]
+        for record in invalid:
+            with self.subTest(record=record):
+                with self.assertRaises(ValueError):
+                    RESTORE["require_nfs41_mount"](record)
+
+    def test_rejects_multiple_or_nested_mounts(self):
+        record = self.mount("/scratch")
+        with self.assertRaises(ValueError):
+            RESTORE["require_nfs41_mount"](record + record)
+        with self.assertRaises(ValueError):
+            RESTORE["require_nfs41_mount"](record + self.mount("/scratch/child"))
+
+    def test_nfs41_mode_is_explicitly_opt_in(self):
+        self.assertFalse(RESTORE["parse_args"]([]).require_nfs41)
+        self.assertTrue(RESTORE["parse_args"](["--require-nfs41"]).require_nfs41)
+
+    def test_bad_nfs41_mount_fails_before_archive_access(self):
+        with patch("pathlib.Path.read_text", return_value=""):
+            with self.assertRaisesRegex(SystemExit, "NFSv4.1 Deluge restore rehearsal refused"):
+                RESTORE["main"](["--require-nfs41"])
+
+    def test_guard_accepts_only_fresh_scratch_and_preserves_existing_data(self):
+        with TemporaryDirectory() as tmp:
+            scratch = Path(tmp)
+            RESTORE["require_empty_scratch"](scratch)
+            config = scratch / "config"
+            config.mkdir()
+            evidence = config / "receipt"
+            evidence.write_text("keep", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "not empty"):
+                RESTORE["require_empty_scratch"](scratch)
+            self.assertEqual(evidence.read_text(encoding="utf-8"), "keep")
 
 
 if __name__ == "__main__":

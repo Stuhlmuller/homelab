@@ -13,9 +13,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
+      # Use the same lock as publisher jobs queued by earlier revisions.
       group: semantic-release-main
       cancel-in-progress: false
       queue: max
+    environment:
+      name: release
     permissions:
       contents: write # for creating releases
     steps:

@@ -41,6 +41,44 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
+  name: deluge-config-nfs41
+  namespace: media
+  labels:
+    app.kubernetes.io/name: deluge
+    app.kubernetes.io/part-of: homelab-media
+    homelab.stuhlmuller.dev/data-class: app-config
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: qnap-nfs41-retain
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: deluge-restore-scratch-nfs41
+  namespace: media
+  labels:
+    app.kubernetes.io/name: deluge-config-restore-verification
+    app.kubernetes.io/part-of: homelab-media
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  storageClassName: qnap-nfs41-retain
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
   name: deluge-downloads
   namespace: media
   labels:
@@ -123,6 +161,7 @@ spec:
         app.kubernetes.io/name: media-downloads-directories
         app.kubernetes.io/part-of: homelab-media
     spec:
+      serviceAccountName: media-downloads-directories
       automountServiceAccountToken: false
       restartPolicy: Never
       securityContext:

@@ -165,11 +165,14 @@ def image_reference():
                             check=True, capture_output=True, timeout=30)
     images = json.loads(result.stdout)
     image = images["app"]
-    if (image != images["bootstrap"] or set(image) != {"repository", "tag"}
-            or image["repository"] != "ghcr.io/openclaw/openclaw"
+    if image != images["bootstrap"] or set(image) != {"repository", "tag"}:
+        raise RuntimeError("Expected matching OpenClaw app/bootstrap image declarations")
+    # The public registry serves the same digest without private Harbor access.
+    repository = image["repository"].removeprefix("harbor.stinkyboi.com/mirror/")
+    if (repository != "ghcr.io/openclaw/openclaw"
             or not re.fullmatch(re.escape(VERSION) + r"@sha256:[0-9a-f]{64}", image["tag"])):
-        raise RuntimeError("Expected matching digest-pinned OpenClaw 2026.9.5 app/bootstrap images")
-    return image["repository"] + ":" + image["tag"]
+        raise RuntimeError(f"Expected a digest-pinned OpenClaw {VERSION} image")
+    return repository + ":" + image["tag"]
 
 
 def main():

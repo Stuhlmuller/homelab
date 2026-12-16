@@ -1,7 +1,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: mastodon-initial-backup-v1
+  name: mastodon-initial-backup-v2
   namespace: mastodon
   labels:
     app.kubernetes.io/name: mastodon-backup

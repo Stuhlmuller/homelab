@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Reconcile Cleanuparr 2.11.3 through its API; never enable real deletion."""
 import argparse
-from contextlib import closing
+from contextlib import closing, contextmanager
+import hashlib
 import json
 import os
 from pathlib import Path
 import secrets
 import shlex
+import shutil
 import sqlite3
 import tarfile
 import tempfile
@@ -19,27 +21,29 @@ CONFIG = Path('/config')
 ARR = Path('/arr')
 CREDENTIALS = Path('/credentials')
 BASE = 'http://cleanuparr.media.svc.cluster.local:11011'
+SERVARR_APPS = (('sonarr', 4, 8989), ('radarr', 6, 7878))
 
 
-def private_write(path, text):
+def private_write(path, text, mode=0o600):
     path.parent.mkdir(parents=True, exist_ok=True)
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, 'w') as stream:
-        os.fchmod(stream.fileno(), 0o600)
+        os.fchmod(stream.fileno(), mode)
         stream.write(text)
 
 
-def xml_value(path, name):
-    values = ET.parse(path).getroot().findall(name)
+def xml_value(config, name):
+    values = config.findall(name)
     if len(values) != 1 or not values[0].text:
         raise RuntimeError('Required Arr configuration field missing or ambiguous: ' + name)
     return values[0].text
 
 
-def prepare_deluge(arr=ARR, destination=CREDENTIALS):
-    """Generate a private read-only psql query; Sonarr's API masks this password."""
-    config = arr / 'sonarr/config.xml'
-    values = [xml_value(config, key) for key in
+def prepare_credentials(arr=ARR, destination=CREDENTIALS):
+    """Read the active QNAP files before handing only needed credentials to each container."""
+    configs = {app: ET.parse(arr / app / 'config.xml').getroot() for app, _, _ in SERVARR_APPS}
+    api_keys = {app: xml_value(config, 'ApiKey') for app, config in configs.items()}
+    values = [xml_value(configs['sonarr'], key) for key in
               ('PostgresHost', 'PostgresPort', 'PostgresMainDb', 'PostgresUser', 'PostgresPassword')]
     if any('\n' in v or '\r' in v for v in values):
         raise RuntimeError('Invalid PostgreSQL connection field')
@@ -54,6 +58,11 @@ def prepare_deluge(arr=ARR, destination=CREDENTIALS):
               '\nexport PGOPTIONS=' + shlex.quote('-c default_transaction_read_only=on -c statement_timeout=15000') +
               '\n' + shlex.join(args) + ' > ' + shlex.quote(str(destination / 'deluge-password')) + '\n')
     private_write(destination / 'query.sh', script)
+    # The two init containers run as UID 65534. Only the derived results need
+    # to be readable by the reconciler through their common GID 1000.
+    for app, api_key in api_keys.items():
+        private_write(destination / f'{app}-api-key', api_key, mode=0o640)
+    private_write(destination / 'deluge-password', '', mode=0o640)
 
 
 class Api:
@@ -122,7 +131,7 @@ def upsert(api, path, existing, desired):
         api.call('POST', path, desired)
 
 
-def reconcile(api=None, config=CONFIG, arr=ARR, credentials=CREDENTIALS):
+def reconcile(api=None, config=CONFIG, credentials=CREDENTIALS):
     api = api or Api()
     authenticate(api, config)
     # This is the first configuration mutation, including on repeated reconciliation.
@@ -135,10 +144,10 @@ def reconcile(api=None, config=CONFIG, arr=ARR, credentials=CREDENTIALS):
     password = (credentials / 'deluge-password').read_text().rstrip('\n')
     if not password or password == '********' or '\n' in password:
         raise RuntimeError('Deluge password missing, ambiguous, or masked')
-    for app, version, port in (('sonarr', 4, 8989), ('radarr', 6, 7878)):
+    for app, version, port in SERVARR_APPS:
         desired = {'name': 'homelab-' + app, 'enabled': True,
                    'url': f'http://{app}.media.svc.cluster.local:{port}', 'version': version,
-                   'apiKey': xml_value(arr / app / 'config.xml', 'ApiKey')}
+                   'apiKey': (credentials / f'{app}-api-key').read_text()}
         path = '/api/configuration/' + app
         api.call('POST', path + '/instances/test', desired)
         upsert(api, path + '/instances', api.call('GET', path)['instances'], desired)
@@ -173,16 +182,61 @@ def verify(api):
         raise RuntimeError('Unexpected enabled search automation')
 
 
-def backup(config=CONFIG, destination=Path('/backup')):
+def sidecar_present(path):
+    for suffix in ('-wal', '-shm', '-journal'):
+        try:
+            path.with_name(path.name + suffix).lstat()
+        except FileNotFoundError:
+            continue
+        return True
+    return False
+
+
+def file_version(path):
+    info = path.stat()
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def checksum(path):
+    digest = hashlib.sha256()
+    with path.open('rb') as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b''):
+            digest.update(block)
+    return digest.digest()
+
+
+@contextmanager
+def backup_source(path):
+    # A clean WAL shutdown removes the sidecars. SQLite then needs a writable
+    # directory just to open the DB. Only a private copy may create them.
+    version = file_version(path)
+    with path.open('rb') as stream:
+        wal_format = stream.read(20)[18:] == bytes((2, 2))
+    if not wal_format or sidecar_present(path):
+        with closing(sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True, timeout=30)) as db:
+            yield db
+        return
+    with tempfile.TemporaryDirectory(prefix='cleanuparr-source-') as temporary:
+        copy = Path(temporary) / path.name
+        shutil.copyfile(path, copy)
+        if checksum(path) != checksum(copy) or file_version(path) != version or sidecar_present(path):
+            raise RuntimeError('Database changed during the closed WAL copy')
+        with closing(sqlite3.connect(copy.as_uri() + '?mode=rw', uri=True, timeout=30)) as db:
+            yield db
+        if file_version(path) != version or sidecar_present(path):
+            raise RuntimeError('Database changed during the closed WAL backup')
+
+
+def backup(config=CONFIG, destination=Path('/backup'), *, prune=True):
     destination.mkdir(parents=True, exist_ok=True)
     os.umask(0o077)
     stamp = time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())
     final = destination / (stamp + '.tar.gz')
-    partial = destination / (stamp + '.partial')
     with tempfile.TemporaryDirectory(prefix='.cleanuparr-', dir=destination) as temporary:
         snapshots = Path(temporary)
+        partial = snapshots / 'archive.partial'
         for name in ('cleanuparr.db', 'events.db', 'users.db'):
-            with closing(sqlite3.connect(f'file:{config / name}?mode=ro', uri=True, timeout=30)) as source:
+            with backup_source(config / name) as source:
                 with closing(sqlite3.connect(snapshots / name)) as target:
                     source.backup(target, pages=256, sleep=0.1)
                     if target.execute('PRAGMA integrity_check').fetchone() != ('ok',):
@@ -197,22 +251,25 @@ def backup(config=CONFIG, destination=Path('/backup')):
         with tarfile.open(partial) as archive:
             if not {'cleanuparr.db', 'events.db', 'users.db', 'bootstrap-admin.json'} <= set(archive.getnames()):
                 raise RuntimeError('Backup archive incomplete')
+        if not prune and os.path.lexists(final):
+            raise RuntimeError('Initial backup archive already exists: ' + final.name)
         partial.replace(final)
-    for path in destination.glob('20??????T??????Z.tar.gz'):
-        if path.stat().st_mtime < time.time() - 14 * 86400:
-            path.unlink()
+    if prune:
+        for path in destination.glob('20??????T??????Z.tar.gz'):
+            if path.stat().st_mtime < time.time() - 14 * 86400:
+                path.unlink()
     print('Verified Cleanuparr SQLite/config backup: ' + final.name)
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('command', choices=('prepare-deluge', 'reconcile', 'backup', 'verify'))
+    parser.add_argument('command', choices=('prepare-credentials', 'reconcile', 'backup', 'initial-backup', 'verify'))
     args = parser.parse_args()
     try:
-        if args.command == 'prepare-deluge':
-            prepare_deluge()
-        elif args.command == 'backup':
-            backup()
+        if args.command == 'prepare-credentials':
+            prepare_credentials()
+        elif args.command in ('backup', 'initial-backup'):
+            backup(prune=args.command == 'backup')
         elif args.command == 'verify':
             api = Api()
             authenticate(api, CONFIG)

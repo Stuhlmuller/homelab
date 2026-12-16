@@ -37,6 +37,7 @@ class ReleaseTests(unittest.TestCase):
             "queue": "max",
         })
         self.assertNotIn("concurrency", workflow)
+        self.assertEqual(publisher["environment"], {"name": "release"})
         self.assertEqual(publisher["steps"][0]["with"]["ref"], "refs/heads/main")
         self.assertLessEqual(publisher["timeout-minutes"], 15)
         install = next(s for s in publisher["steps"] if s["name"] == "Install locked release toolchain")

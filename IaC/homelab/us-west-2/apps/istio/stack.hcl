@@ -1,5 +1,6 @@
 locals {
-  shared = read_terragrunt_config(find_in_parent_folders("stack-defaults.hcl")).locals
+  proxy_image = "docker.io/istio/proxyv2:1.27.3-distroless@sha256:0ff2299890e3e5b9fe0e38391b048c0788900f69af27306a7aef3036a59220e1"
+  shared      = read_terragrunt_config(find_in_parent_folders("stack-defaults.hcl")).locals
 }
 
 inputs = {
@@ -32,15 +33,15 @@ inputs = {
           parameters = [
             {
               name  = "pilot.image"
-              value = "docker.io/istio/pilot:1.27.3-distroless@sha256:70f4f8ccf75ba51187f0920b3f40a6517ba98c068b1b88399a342cbd5e31b857"
+              value = "harbor.stinkyboi.com/mirror/docker.io/istio/pilot:1.27.3-distroless@sha256:70f4f8ccf75ba51187f0920b3f40a6517ba98c068b1b88399a342cbd5e31b857"
             },
             {
               name  = "global.proxy.image"
-              value = "docker.io/istio/proxyv2:1.27.3-distroless@sha256:0ff2299890e3e5b9fe0e38391b048c0788900f69af27306a7aef3036a59220e1"
+              value = local.proxy_image
             },
             {
               name  = "global.proxy_init.image"
-              value = "docker.io/istio/proxyv2:1.27.3-distroless@sha256:0ff2299890e3e5b9fe0e38391b048c0788900f69af27306a7aef3036a59220e1"
+              value = local.proxy_image
             },
             {
               name  = "pilot.resources.requests.memory"
@@ -111,7 +112,13 @@ inputs = {
         path           = "."
         targetRevision = "1.27.3"
         helm = {
-          releaseName          = "istio-ingressgateway"
+          releaseName = "istio-ingressgateway"
+          parameters = [
+            {
+              name  = "podAnnotations.sidecar\\.istio\\.io/proxyImage"
+              value = "harbor.stinkyboi.com/mirror/${local.proxy_image}"
+            }
+          ]
           valueFiles           = ["$values/clusters/homelab/apps/istio/values.yaml"]
           skipSchemaValidation = true
         }

@@ -92,7 +92,7 @@ repos:
         always_run: false
 
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
-    # v1.22.0
-    rev: b546b77c44c466a54a42af5499dcc0dcc1a3193f
+    # v1.24.0
+    rev: 0703f40666c15722d5402120b1bbd61bc3503772
     hooks:
       - id: zizmor

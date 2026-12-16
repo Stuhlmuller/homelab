@@ -1,14 +1,16 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: media
+components:
+  - ../../components/exclusive-batch
 resources:
   - backup-cronjob.yaml
   - backup-job.yaml
+  - backup-serviceaccounts.yaml
   - backup-pvc.yaml
   - qnap-storage.yaml
   - local-storage.yaml
   - networkpolicy.yaml
-  - reconcile-job.yaml
 configMapGenerator:
   - name: bazarr-bootstrap
     files:

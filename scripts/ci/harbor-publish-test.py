@@ -227,7 +227,7 @@ class HarborPublicationGates(unittest.TestCase):
     def transport_mocks(self, failure=None, mirror=False, resume=False, oci_index=False,
                         missing_error="manifest unknown", registries=("docker.io", "quay.io"),
                         source_error="toomanyrequests", destination_error="502 Bad Gateway",
-                        core=False, enterprise=False,
+                        core=False, enterprise=False, agentbox=False,
                         forward_start_delay=0, canary=False, home_assistant=False, mirror_names=None, deluge=False):
         """Replace service clients and runner sudo; never modify real host routing."""
         manifests = {}
@@ -245,6 +245,12 @@ class HarborPublicationGates(unittest.TestCase):
             self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/openclaw-enterprise-images.yml@refs/heads/main"
         if core:
             self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/harbor-core-images.yml@refs/heads/main"
+        if agentbox:
+            names = ["agentbox-runtime"]
+            self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/agentbox-images.yml@refs/heads/main"
+        if not mirror:
+            (self.root / "scripts/ci/tailscale-access-check.py").write_text(
+                "import sys\nassert sys.argv[1:] == ['apply']\n")
         published_manifests = {name: json.dumps({"schemaVersion": 2, "current_build": name,
             **({"canary_variant": canary} if canary else {}),
             **({"mediaType": "application/vnd.oci.image.index.v1+json"} if oci_index else {})}) for name in names}
@@ -273,6 +279,8 @@ class HarborPublicationGates(unittest.TestCase):
             "published_manifests": published_manifests,
             "published_digests": self.published_digests,
             "mirror": mirror,
+            "core": core,
+            "agentbox": agentbox,
             "resume": resume,
             "missing_error": missing_error,
             "source_error": source_error,
@@ -335,7 +343,8 @@ class HarborPublicationGates(unittest.TestCase):
                     for flag in ("--tlog-upload=false", "--use-signing-config=false",
                                  "--new-bundle-format=false", "--oidc-disable-ambient-providers"):
                         assert flag in sign["args"]
-                    expected = ["harbor.stinkyboi.com/homelab/" + name + "@" + digest
+                    project = "agentbox" if FIXTURE["agentbox"] else "homelab"
+                    expected = [f"harbor.stinkyboi.com/{project}/" + name + "@" + digest
                                 for name, digest in FIXTURE["published_digests"].items()]
                     assert sign["args"][-len(expected):] == expected
                     assert not pod["automountServiceAccountToken"]
@@ -356,11 +365,13 @@ class HarborPublicationGates(unittest.TestCase):
                         "status": {"containerStatuses": [{"name": "public-key", "state": {"terminated": {
                             "exitCode": 0, "message": "test public key\\n"}}}]}}]}))
                 elif "port-forward" in args:
-                    # Cleanup can interrupt startup; never expose a partial PID file.
+                    # Mock curl treats the atomic rename as readiness. A rejected
+                    # main check can stop the forward immediately after that.
+                    # Close the launch record before publishing the ready PID.
                     (root / "forward-pid.tmp").write_text(str(os.getpid()))
-                    (root / "forward-pid.tmp").replace(root / "forward-pid")
                     with (root / "forward-pids").open("a") as recorded:
                         recorded.write(str(os.getpid()) + "\\n")
+                    (root / "forward-pid.tmp").replace(root / "forward-pid")
                     if FIXTURE["failure"] == "forward":
                         print("x" * 70000 + "private port-forward fixture", file=sys.stderr)
                         raise SystemExit(13)
@@ -372,6 +383,8 @@ class HarborPublicationGates(unittest.TestCase):
                 time.sleep(FIXTURE["forward_start_delay"])
                 os.execv(args[3], args[3:])
             elif command == "curl":
+                if FIXTURE["failure"] == "push-retry-readiness" and (root / "push-transport-failed").exists():
+                    raise SystemExit(7)
                 if FIXTURE["failure"] == "forward":
                     print("private readiness fixture", file=sys.stderr)
                     time.sleep(0.2)
@@ -403,9 +416,13 @@ class HarborPublicationGates(unittest.TestCase):
                 print("private-test-credential-must-never-appear")
             elif command == "cosign":
                 assert args[0] == "verify", "Signing must happen inside the cluster"
-                assert args[-1].startswith("harbor.stinkyboi.com/homelab/")
+                project = "agentbox" if FIXTURE["agentbox"] else "homelab"
+                assert args[-1].startswith(f"harbor.stinkyboi.com/{project}/")
                 assert "@sha256:" in args[-1]
                 assert os.environ["DOCKER_CONFIG"]
+                if FIXTURE["agentbox"]:
+                    config = Path(os.environ["DOCKER_CONFIG"]) / "config.json"
+                    assert json.loads(config.read_text()) == {"username": "robot$agentbox+pull"}
                 assert "--new-bundle-format=false" in args
                 assert "--insecure-ignore-tlog" in args
                 assert Path(args[args.index("--key") + 1]).read_text().strip() == "test public key"
@@ -416,7 +433,8 @@ class HarborPublicationGates(unittest.TestCase):
                     assert sys.stdin.read().strip() == "private-test-credential-must-never-appear"
                     authfile = Path(args[args.index("--authfile") + 1])
                     username = args[args.index("--username") + 1]
-                    assert username in {"robot$homelab+publisher", "robot$mirror+publisher", "robot$mirror+pull"}
+                    assert username in {"robot$homelab+publisher", "robot$mirror+publisher", "robot$mirror+pull",
+                                        "robot$agentbox+publisher", "robot$agentbox+pull"}
                     authfile.write_text(json.dumps({"username": username}))
                     assert authfile.stat().st_mode & 0o077 == 0
                 elif args[0] == "inspect":
@@ -431,6 +449,14 @@ class HarborPublicationGates(unittest.TestCase):
                         assert "--no-creds" not in args
                         authfile = Path(args[args.index("--authfile") + 1])
                         assert json.loads(authfile.read_text()) == {"username": "robot$mirror+pull"}
+                    if FIXTURE["agentbox"]:
+                        authfile = Path(args[args.index("--authfile") + 1])
+                        assert json.loads(authfile.read_text()) == {"username": "robot$agentbox+pull"}
+                    if FIXTURE["core"] and reference.endswith(":stable"):
+                        authfile = Path(args[args.index("--authfile") + 1])
+                        assert json.loads(authfile.read_text()) == {"username": "robot$homelab+publisher"}
+                        if FIXTURE["failure"] == "core-alias-readback":
+                            raise SystemExit(18)
                     if FIXTURE["mirror"] and ":" in reference and not reference.endswith(":stable"):
                         fail_read("digest-lookup", {
                             "mirror-digest-503-once": "HTTP status code: 503",
@@ -471,9 +497,11 @@ class HarborPublicationGates(unittest.TestCase):
                     if "--no-creds" in args:
                         authfile = Path(args[args.index("--authfile") + 1])
                         assert json.loads(authfile.read_text()) == {"auths": {}}
-                    if FIXTURE["failure"] in ("digest", "mirror-existing-digest") and name.endswith(("frontend", "controller")):
+                    if FIXTURE["failure"] in ("digest", "mirror-existing-digest") and name.endswith(("frontend", "controller", "agentbox-runtime")):
                         raw += "corruption"
                     if FIXTURE["failure"] == "mirror-tag" and reference.endswith(":stable"):
+                        raw += "tag corruption"
+                    if FIXTURE["failure"] == "core-alias-digest" and reference.endswith(":stable"):
                         raw += "tag corruption"
                     if FIXTURE["failure"] in ("mirror-existing-alias", "mirror-oci-alias") and reference.endswith(":stable") and reference not in published:
                         raw += "stale alias"
@@ -485,6 +513,7 @@ class HarborPublicationGates(unittest.TestCase):
                     expected_auth = (
                         {"auths": {}} if FIXTURE["mirror"] and upstream
                         else {"username": "robot$mirror+pull"} if FIXTURE["mirror"]
+                        else {"username": "robot$agentbox+pull"} if FIXTURE["agentbox"]
                         else {"username": "robot$homelab+publisher"}
                     )
                     assert json.loads(authfile.read_text()) == expected_auth
@@ -503,9 +532,9 @@ class HarborPublicationGates(unittest.TestCase):
                     raw = FIXTURE["manifests"][reference] if FIXTURE["mirror"] else FIXTURE["published_manifests"][name]
                     if upstream and FIXTURE["failure"] == "upstream-digest":
                         raw += "corrupted upstream index"
-                    if FIXTURE["failure"] == "pull-digest" and not upstream and name.endswith(("frontend", "core", "controller")):
+                    if FIXTURE["failure"] == "pull-digest" and not upstream and name.endswith(("frontend", "core", "controller", "agentbox-runtime")):
                         raw += "corrupted download"
-                    if FIXTURE["failure"] == "pull" and not upstream and name.endswith(("frontend", "core", "controller")):
+                    if FIXTURE["failure"] == "pull" and not upstream and name.endswith(("frontend", "core", "controller", "agentbox-runtime")):
                         raise SystemExit(15)
                     directory = Path(args[-1][4:])
                     assert list(directory.iterdir()) == []
@@ -525,6 +554,21 @@ class HarborPublicationGates(unittest.TestCase):
                         }, directory)
                     (directory / "manifest.json").write_text(raw)
                     (directory / "blob").write_text("downloaded image content")
+                elif args[0] == "copy" and FIXTURE["core"]:
+                    name = "homelab-harbor-core"
+                    repository = f"harbor.stinkyboi.com/homelab/{name}"
+                    assert args[-2:] == [f"docker://{repository}@{FIXTURE['published_digests'][name]}",
+                                         f"docker://{repository}:stable"]
+                    assert "--all" in args and "--preserve-digests" in args
+                    for flag in ("--src-authfile", "--dest-authfile"):
+                        authfile = Path(args[args.index(flag) + 1])
+                        assert json.loads(authfile.read_text()) == {"username": "robot$homelab+publisher"}
+                    if FIXTURE["failure"] == "core-alias-copy":
+                        raise SystemExit(19)
+                    path = root / "published-images.json"
+                    published = json.loads(path.read_text())
+                    published[f"{repository}:stable"] = FIXTURE["published_manifests"][name]
+                    path.write_text(json.dumps(published))
                 elif args[0] == "copy" and FIXTURE["mirror"]:
                     if not args[-2].startswith("dir:"):
                         assert ":" not in args[-2].removeprefix("docker://").split("@")[0], "Skopeo rejects tag@digest"
@@ -639,9 +683,36 @@ class HarborPublicationGates(unittest.TestCase):
             elif command == "docker":
                 if "login" in args:
                     assert sys.stdin.read().strip() == "private-test-credential-must-never-appear"
+                    if FIXTURE["agentbox"]:
+                        username = args[args.index("--username") + 1]
+                        assert username in {"robot$agentbox+publisher", "robot$agentbox+pull"}
+                        config = Path(args[args.index("--config") + 1]) / "config.json"
+                        config.write_text(json.dumps({"username": username}))
                 elif "push" in args:
                     reference = args[-1]
                     name = reference.rsplit("/", 1)[1].split(":", 1)[0]
+                    if name.startswith("homelab-nofx-"):
+                        forward = (root / "forward-pid").read_text()
+                        os.kill(int(forward), 0)
+                        with (root / "push-forwards").open("a") as recorded:
+                            recorded.write(f"{name} {forward}\\n")
+                    failure = FIXTURE["failure"]
+                    if name == "homelab-nofx-frontend":
+                        marker = root / "push-transport-failed"
+                        if failure == "push-denied":
+                            print("denied: connection reset by peer during previous attempt", file=sys.stderr)
+                            raise SystemExit(24)
+                        if failure == "push-ambiguous":
+                            print("connection reset by peer during previous attempt", file=sys.stderr)
+                            print("unknown registry failure", file=sys.stderr)
+                            raise SystemExit(24)
+                        if failure in ("push-reset", "push-eof", "push-reset-always", "push-retry-readiness") and (
+                                not marker.exists() or failure == "push-reset-always"):
+                            marker.touch()
+                            print("private-test-credential-must-never-appear", file=sys.stderr)
+                            error = "EOF" if failure == "push-eof" else "connection reset by peer"
+                            print(f'Put "https://{reference}": {error}', file=sys.stderr)
+                            raise SystemExit(25)
                     path = root / "published-images.json"
                     published = json.loads(path.read_text()) if path.exists() else {}
                     assert reference not in published, "current build was published twice"
@@ -2418,6 +2489,84 @@ fi
         ])
         self.assert_cleaned()
 
+    def nofx_transport_mocks(self, failure=None):
+        for name in ("push-forwards", "forward-pids", "push-transport-failed", "published-images.json",
+                     "external-calls", "outputs", "summary"):
+            (self.root / name).unlink(missing_ok=True)
+        self.transport_mocks(failure=failure)
+        self.env["GITHUB_EVENT_NAME"] = "push"
+        self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/nofx-images.yml@refs/heads/main"
+
+    def assert_nofx_push_forwards(self, frontend_attempts, launches=None):
+        pushes = [line.split() for line in (self.root / "push-forwards").read_text().splitlines()]
+        forwards = (self.root / "forward-pids").read_text().splitlines()
+        self.assertEqual(len(forwards), launches if launches is not None else 1 + frontend_attempts)
+        self.assertEqual(pushes, [list(pair) for pair in zip(
+            ["homelab-nofx-backend"] + ["homelab-nofx-frontend"] * frontend_attempts, forwards)])
+        self.assertEqual(len(set(forwards)), len(forwards))
+        self.assert_cleaned()
+
+    def test_second_private_push_recovers_once_on_a_fresh_forward(self):
+        for failure in ("push-reset", "push-eof"):
+            with self.subTest(failure=failure):
+                self.nofx_transport_mocks(failure=failure)
+                result = self.run_helper(tailnet_kubernetes=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("on a fresh forward", result.stderr)
+                self.assertNotIn(SHA, result.stdout + result.stderr)
+                self.assert_nofx_push_forwards(frontend_attempts=2)
+                pulls = [args for args in self.calls_for("skopeo") if args[0] == "copy"]
+                self.assertEqual(len(pulls), 2)
+                self.assertEqual(len(self.calls_for("cosign")), 2)
+                output = (self.root / "outputs").read_text().splitlines()
+                self.assertEqual([row.split("=", 1)[0] for row in output], ["backend", "frontend"])
+
+    def test_private_push_hard_error_or_repeated_reset_withholds_receipt(self):
+        for failure, status, frontend_attempts in (
+            ("push-denied", 24, 1), ("push-ambiguous", 24, 1), ("push-reset-always", 25, 2),
+        ):
+            with self.subTest(failure=failure):
+                self.nofx_transport_mocks(failure=failure)
+                result = self.run_helper(tailnet_kubernetes=True)
+                self.assertEqual(result.returncode, status, result.stderr)
+                self.assert_nofx_push_forwards(frontend_attempts)
+                self.assertFalse(self.calls_for("cosign"))
+                self.assertFalse((self.root / "outputs").exists())
+                self.assertFalse((self.root / "summary").exists())
+
+    def test_private_push_retry_requires_current_main_even_if_git_prints_a_ref(self):
+        for ref, status in (("0" * 40, 0), (SHA, 1)):
+            with self.subTest(ref=ref, status=status):
+                self.nofx_transport_mocks(failure="push-reset")
+                self.executable("git", f"""if [ "$1" = ls-remote ]; then
+  if [ "$2" = --exit-code ]; then
+    test -f '{self.root / "push-transport-failed"}' || exit 97
+    printf '%s\\trefs/heads/main\\n' {ref}
+    exit {status}
+  fi
+  printf '%s\\trefs/heads/main\\n' {SHA}
+else
+  printf '%s\\n' {SHA}
+fi
+""")
+                result = self.run_helper(tailnet_kubernetes=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("current main could not be verified", result.stderr)
+                self.assert_nofx_push_forwards(frontend_attempts=1, launches=3)
+                self.assertFalse(self.calls_for("cosign"))
+                self.assertFalse((self.root / "outputs").exists())
+                self.assertFalse((self.root / "summary").exists())
+
+    def test_private_push_retry_requires_fresh_tls_challenge(self):
+        self.nofx_transport_mocks(failure="push-retry-readiness")
+        result = self.run_helper(tailnet_kubernetes=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("private registry challenge are not ready", result.stderr)
+        self.assert_nofx_push_forwards(frontend_attempts=1, launches=5)
+        self.assertFalse(self.calls_for("cosign"))
+        self.assertFalse((self.root / "outputs").exists())
+        self.assertFalse((self.root / "summary").exists())
+
     def test_publisher_digest_failure_withholds_outputs(self):
         self.transport_mocks(failure="digest")
         result = self.run_helper(mode="publish")
@@ -2427,21 +2576,105 @@ fi
         self.assert_cleaned()
 
     def test_core_publication_has_one_fixed_subject_and_complete_pull(self):
+        self.env["GITHUB_EVENT_NAME"] = "push"
+        self.env["GITHUB_WORKFLOW_REF"] = (
+            "Stuhlmuller/homelab/.github/workflows/harbor-core-images.yml@refs/heads/main")
         self.transport_mocks(core=True)
-        result = self.run_helper(mode="publish-harbor-core")
+        result = self.run_helper(mode="publish-harbor-core", tailnet_kubernetes=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        reference = f"harbor.stinkyboi.com/homelab/homelab-harbor-core:homelab-{SHA}@{self.published_digests['homelab-harbor-core']}"
+        repository = "harbor.stinkyboi.com/homelab/homelab-harbor-core"
+        subject = f"{repository}@{self.published_digests['homelab-harbor-core']}"
+        alias = f"{repository}:stable"
+        reference = f"{repository}:homelab-{SHA}@{self.published_digests['homelab-harbor-core']}"
         self.assertEqual((self.root / "outputs").read_text().splitlines(), ["core=" + reference])
-        self.assertEqual([a[-1] for a in self.calls_for("cosign")], [reference.split(":homelab-")[0] + "@" + reference.split("@")[1]])
-        copies = [a for a in self.calls_for("skopeo") if a[0] == "copy"]
-        self.assertEqual(len(copies), 1)
-        self.assertIn("--all", copies[0])
-        self.assertIn("--preserve-digests", copies[0])
+        self.assertEqual((self.root / "summary").read_text().splitlines(), [reference])
+        verified_and_promoted = []
+        for call in map(json.loads, self.calls.read_text().splitlines()):
+            command, args = call["command"], call["args"]
+            if command == "cosign" or (command == "skopeo" and args[-1] == f"docker://{alias}"):
+                verified_and_promoted.append((command, args[0], args[-1]))
+            elif command == "skopeo" and args[0] == "copy":
+                self.assertIn("--all", args)
+                self.assertIn("--preserve-digests", args)
+                self.assertEqual(args[-2], f"docker://{subject}")
+                verified_and_promoted.append((command, "pull", args[-2]))
+        self.assertEqual(verified_and_promoted, [
+            ("skopeo", "pull", f"docker://{subject}"),
+            ("cosign", "verify", subject),
+            ("skopeo", "copy", f"docker://{alias}"),
+            ("skopeo", "inspect", f"docker://{alias}"),
+        ])
+        published = json.loads((self.root / "published-images.json").read_text())
+        self.assertEqual(published[alias], published[reference.split("@")[0]])
         job = json.loads((self.root / "signing-job.json").read_text())
         pod = job["spec"]["template"]["spec"]
         for container in pod["initContainers"] + pod["containers"]:
             self.assertEqual(container["image"], "harbor.stinkyboi.com/mirror/cgr.dev/chainguard/cosign:latest@sha256:3fad8be83b93869051c08bb98f36612afe81dabe06c288e70e41ce09a037ba18")
         self.assert_cleaned()
+
+    def test_agentbox_uses_only_its_project_and_proves_developer_pull_access(self):
+        self.transport_mocks(agentbox=True)
+        del self.env["OCTELIUM_AUTH_TOKEN"]
+        del self.env["KUBE_API_SERVER_URL"]
+        result = self.run_helper("publish-agentbox", tailnet_kubernetes=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        digest = self.published_digests["agentbox-runtime"]
+        tagged = f"harbor.stinkyboi.com/agentbox/agentbox-runtime:homelab-{SHA}"
+        reference = f"{tagged}@{digest}"
+        self.assertEqual((self.root / "outputs").read_text().splitlines(), ["image=" + reference])
+        self.assertEqual((self.root / "summary").read_text().splitlines(), [reference])
+        parameters = [args[args.index("--name") + 1] for args in self.calls_for("aws")]
+        self.assertEqual(parameters, ["/homelab/harbor/agentbox-robot-push-password",
+                                      "/homelab/harbor/agentbox-robot-pull-password"])
+        tags = [args for args in self.calls_for("docker") if args[0] == "tag"]
+        self.assertEqual(tags, [["tag", "homelab-agentbox-runtime:build", tagged]])
+        pushes = [args[-1] for args in self.calls_for("docker") if "push" in args]
+        self.assertEqual(pushes, [tagged])
+        pulls = [args for args in self.calls_for("skopeo") if args[0] == "copy"]
+        self.assertEqual(len(pulls), 1)
+        self.assertIn("--all", pulls[0])
+        self.assertIn("--preserve-digests", pulls[0])
+        self.assertEqual(pulls[0][-2], f"docker://harbor.stinkyboi.com/agentbox/agentbox-runtime@{digest}")
+        self.assertTrue(pulls[0][pulls[0].index("--src-authfile") + 1].endswith("/agentbox-pull-auth.json"))
+        pod = json.loads((self.root / "signing-job.json").read_text())["spec"]["template"]["spec"]
+        registry = next(volume for volume in pod["volumes"] if volume["name"] == "registry")
+        self.assertEqual(registry["secret"]["items"], [{"key": "agentbox-dockerconfigjson", "path": "config.json"}])
+        for container in pod["initContainers"] + pod["containers"]:
+            password = next(item for item in container["env"] if item["name"] == "COSIGN_PASSWORD")
+            self.assertEqual(password["valueFrom"]["secretKeyRef"],
+                             {"name": "harbor-secrets", "key": "agentbox-robot-push-password"})
+        subjects = [arg for arg in pod["initContainers"][1]["args"] if "@sha256:" in arg]
+        self.assertEqual(subjects, [f"harbor.stinkyboi.com/agentbox/agentbox-runtime@{digest}"])
+        self.assert_cleaned()
+
+    def test_agentbox_refuses_unapproved_context_before_credentials(self):
+        self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/agentbox-images.yml@refs/heads/main"
+        for key, bad_value in (("GITHUB_REPOSITORY", "SilverC/homelab"),
+                               ("GITHUB_REF", "refs/heads/other"),
+                               ("EXPECTED_SHA", "0" * 40),
+                               ("GITHUB_EVENT_NAME", "push"),
+                               ("GITHUB_EVENT_NAME", "pull_request"),
+                               ("GITHUB_WORKFLOW_REF", "Stuhlmuller/homelab/.github/workflows/nofx-images.yml@refs/heads/main")):
+            with self.subTest(key=key, value=bad_value):
+                previous = self.env[key]
+                self.env[key] = bad_value
+                result = self.run_helper("publish-agentbox", tailnet_kubernetes=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(self.calls.exists())
+                self.env[key] = previous
+        self.assertNotEqual(self.run_helper("publish-agentbox").returncode, 0)
+        self.assertFalse(self.calls.exists())
+
+    def test_agentbox_failed_pull_or_signature_withholds_receipt(self):
+        for failure in ("digest", "pull", "pull-digest", "sign", "verify"):
+            with self.subTest(failure=failure):
+                self.transport_mocks(agentbox=True, failure=failure)
+                (self.root / "published-images.json").unlink(missing_ok=True)
+                result = self.run_helper("publish-agentbox", tailnet_kubernetes=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse((self.root / "outputs").exists())
+                self.assertFalse((self.root / "summary").exists())
+                self.assert_cleaned()
 
     def test_enterprise_images_and_cli_publish_only_from_its_workflow(self):
         self.transport_mocks(enterprise=True)
@@ -2532,32 +2765,88 @@ fi
         self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/nofx-images.yml@refs/heads/main"
         self.rejected(mode="publish-openclaw-enterprise")
 
-    def test_core_refuses_implicit_push_publication_before_credentials(self):
-        self.env["GITHUB_EVENT_NAME"] = "push"
+    def test_core_refuses_dispatch_publication_before_credentials(self):
+        self.env["GITHUB_EVENT_NAME"] = "workflow_dispatch"
+        self.env["GITHUB_WORKFLOW_REF"] = (
+            "Stuhlmuller/homelab/.github/workflows/harbor-core-images.yml@refs/heads/main")
         self.rejected(mode="publish-harbor-core")
 
-    def test_core_requires_exact_head_and_enrolled_signer_before_credentials(self):
+    def test_core_requires_current_main_and_enrolled_signer_before_credentials(self):
+        self.env["GITHUB_EVENT_NAME"] = "push"
         self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/harbor-core-images.yml@refs/heads/main"
-        self.env["EXPECTED_SHA"] = "0" * 40
+        stale = "0" * 40
+        self.executable("git", f'if [ "$1" = ls-remote ]; then printf "%s\\trefs/heads/main\\n" {stale}; '
+                        f'else printf "%s\\n" {SHA}; fi\n')
         self.rejected(mode="publish-harbor-core")
-        self.env["EXPECTED_SHA"] = SHA
+        self.git_current_main()
         (self.root / "scripts/config/harbor-signing.json").write_text('{}')
         self.rejected(mode="publish-harbor-core")
 
     def test_core_refuses_another_workflow_before_credentials(self):
+        self.env["GITHUB_EVENT_NAME"] = "push"
         self.env["GITHUB_WORKFLOW_REF"] = "Stuhlmuller/homelab/.github/workflows/nofx-images.yml@refs/heads/main"
         self.rejected(mode="publish-harbor-core")
 
     def test_core_pull_or_signature_failure_withholds_outputs(self):
+        self.env["GITHUB_EVENT_NAME"] = "push"
+        alias = "harbor.stinkyboi.com/homelab/homelab-harbor-core:stable"
         for failure in ("pull", "pull-digest", "sign", "verify", "signer-owner"):
             with self.subTest(failure=failure):
+                self.calls.unlink(missing_ok=True)
+                (self.root / "published-images.json").write_text(json.dumps({alias: "previous release"}))
                 self.transport_mocks(core=True, failure=failure)
-                result = self.run_helper(mode="publish-harbor-core")
+                result = self.run_helper(mode="publish-harbor-core", tailnet_kubernetes=True)
                 self.assertNotEqual(result.returncode, 0)
+                self.assertTrue(any(args[0] == "copy" for args in self.calls_for("skopeo")))
+                self.assertFalse((self.root / "outputs").exists())
+                self.assertFalse((self.root / "summary").exists())
+                self.assertFalse(any(args[-1] == f"docker://{alias}" for args in self.calls_for("skopeo")))
+                self.assertEqual(json.loads((self.root / "published-images.json").read_text())[alias], "previous release")
+                self.assert_cleaned()
+
+    def test_core_alias_requires_main_to_still_match_after_signature_verification(self):
+        self.env["GITHUB_EVENT_NAME"] = "push"
+        alias = "harbor.stinkyboi.com/homelab/homelab-harbor-core:stable"
+        for revision, status in (("0" * 40, 0), (SHA, 1)):
+            with self.subTest(revision=revision, status=status):
+                self.calls.unlink(missing_ok=True)
+                (self.root / "published-images.json").write_text(json.dumps({alias: "previous release"}))
+                self.transport_mocks(core=True)
+                self.executable("git", f"""if [ "$1" = ls-remote ]; then
+  if [ "$2" = --exit-code ]; then
+    grep -q '"command": "cosign"' '{self.calls}' || exit 97
+    printf '%s\\trefs/heads/main\\n' {revision}
+    exit {status}
+  else
+    printf '%s\\trefs/heads/main\\n' {SHA}
+  fi
+else
+  printf '%s\\n' {SHA}
+fi
+""")
+                result = self.run_helper(mode="publish-harbor-core", tailnet_kubernetes=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertTrue(self.calls_for("cosign"))
+                self.assertFalse(any(args[-1] == f"docker://{alias}" for args in self.calls_for("skopeo")))
+                self.assertEqual(
+                    json.loads((self.root / "published-images.json").read_text())[alias], "previous release")
                 self.assertFalse((self.root / "outputs").exists())
                 self.assertFalse((self.root / "summary").exists())
                 self.assert_cleaned()
+
+    def test_core_alias_copy_or_readback_failure_withholds_receipt(self):
+        self.env["GITHUB_EVENT_NAME"] = "push"
+        for failure in ("core-alias-copy", "core-alias-readback", "core-alias-digest"):
+            with self.subTest(failure=failure):
+                self.calls.unlink(missing_ok=True)
                 (self.root / "published-images.json").unlink(missing_ok=True)
+                self.transport_mocks(core=True, failure=failure)
+                result = self.run_helper(mode="publish-harbor-core", tailnet_kubernetes=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertTrue(self.calls_for("cosign"))
+                self.assertFalse((self.root / "outputs").exists())
+                self.assertFalse((self.root / "summary").exists())
+                self.assert_cleaned()
 
     def test_publisher_incomplete_pull_withholds_signing_and_outputs(self):
         for failure in ("pull", "pull-digest"):
@@ -2740,18 +3029,18 @@ PYMOCK
         self.assert_cleaned()
 
     def test_publisher_uses_private_traefik_transport(self):
-        self.transport_mocks()
-        result = self.run_helper()
+        self.nofx_transport_mocks()
+        result = self.run_helper(tailnet_kubernetes=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         forwards = [args for args in self.calls_for("kubectl") if "port-forward" in args]
-        self.assertEqual(len(forwards), 1)
-        self.assertIn("--namespace", forwards[0])
-        self.assertEqual(forwards[0][forwards[0].index("--namespace") + 1], "traefik")
-        self.assertIn("service/traefik-private", forwards[0])
-        self.assertEqual(forwards[0][forwards[0].index("--address") + 1], "127.0.0.1")
-        self.assertIn("443:443", forwards[0])
-        self.assertNotIn("istio-ingressgateway", forwards[0])
-        self.assert_cleaned()
+        self.assertEqual(len(forwards), 2)
+        for forward in forwards:
+            self.assertEqual(forward[forward.index("--namespace") + 1], "traefik")
+            self.assertIn("service/traefik-private", forward)
+            self.assertEqual(forward[forward.index("--address") + 1], "127.0.0.1")
+            self.assertIn("443:443", forward)
+            self.assertNotIn("istio-ingressgateway", forward)
+        self.assert_nofx_push_forwards(frontend_attempts=1)
 
 
 class PublishedDigestReport(unittest.TestCase):
@@ -2903,14 +3192,95 @@ class MirrorProjectQueue(unittest.TestCase):
             self.assertIn("harbor-packages-production", private)
             self.assertTrue({canary_group, ordinary_group}.isdisjoint(private))
 
-    def test_core_ecr_bootstrap_does_not_require_tailnet(self):
+    def test_core_publication_is_a_protected_main_push_with_reviewed_gates(self):
         workflow = json.loads(subprocess.check_output([
             "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-core-images.yml"),
         ], text=True))
-        steps = {step["name"]: step for step in workflow["jobs"]["publish"]["steps"]}
-        for name in ("Join Tailnet for Harbor Publication", "Scope Tailnet Routing and DNS"):
-            self.assertEqual(steps[name]["if"], "${{ !inputs.bootstrap_registry }}")
-        self.assertEqual(steps["Configure Bootstrap Registry Credentials"]["if"], "inputs.bootstrap_registry")
+        self.assertEqual(workflow["on"], {"push": {"branches": ["main"]}})
+        scope = workflow["jobs"]["scope"]
+        self.assertEqual(scope["permissions"], {"actions": "read"})
+        self.assertNotIn("env", scope)
+        self.assertNotIn("env", scope["steps"][0])
+        self.assertEqual(scope["name"], "Resolve Reviewed Core Inputs")
+        checkout = scope["steps"][0]["run"]
+        self.assertIn("git fetch --no-tags https://github.com/Stuhlmuller/homelab.git refs/heads/main", checkout)
+        self.assertIn('test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"', checkout)
+        self.assertIn('git checkout --detach "$GITHUB_SHA"', checkout)
+        self.assertEqual(scope["outputs"], {"changed": "${{ steps.inputs.outputs.changed }}"})
+        decision = scope["steps"][-1]
+        self.assertEqual(decision["id"], "inputs")
+        self.assertEqual(decision["env"], {"GH_TOKEN": "${{ github.token }}"})
+        self.assertIn("python3 -I scripts/ci/harbor-core-scope.py", decision["run"])
+        self.assertIn('[[ "$changed" == true || "$changed" == false ]]', decision["run"])
+        self.assertIn("git ls-remote --exit-code", decision["run"])
+        self.assertNotIn("workflow_dispatch", workflow["on"])
+        self.assertNotIn("inputs", workflow)
+        publish = workflow["jobs"]["publish"]
+        self.assertEqual(scope["if"],
+                         "github.repository == 'Stuhlmuller/homelab' && "
+                         "github.ref == 'refs/heads/main' && github.event_name == 'push'")
+        self.assertEqual(publish["needs"], "scope")
+        self.assertEqual(publish["if"], "needs.scope.outputs.changed == 'true'")
+        self.assertEqual(publish["environment"], {"name": "homelab-production"})
+        self.assertEqual(publish["permissions"], {"contents": "read", "id-token": "write"})
+        self.assertEqual(publish["concurrency"], {
+            "group": "harbor-packages-production", "cancel-in-progress": False})
+        steps = {step["name"]: step for step in publish["steps"]}
+        self.assertNotIn("Configure Bootstrap Registry Credentials", steps)
+        self.assertNotIn("Publish And Verify Private Bootstrap Image", steps)
+        self.assertEqual(steps["Publish And Verify Private Harbor Images"]["id"], "publication")
+        names = [step["name"] for step in publish["steps"]]
+        for gate in ("Build And Test Core Before Registry Credentials",
+                     "Check Pinned Chainguard Signer Before Registry Credentials",
+                     "Validate Publication Gates", "Audit Exact Runtime Before Registry Credentials",
+                     "Verify Current Main Commit"):
+            self.assertLess(names.index(gate), names.index("Configure AWS Credentials"))
+        self.assertEqual(publish["outputs"], {"receipt": "${{ steps.publication.outputs.receipt }}"})
+        receipt = workflow["jobs"]["published-digest"]
+        self.assertEqual(receipt["permissions"], {})
+        self.assertEqual(receipt["needs"], ["publish"])
+        validate, upload = receipt["steps"]
+        self.assertEqual(validate["env"], {"CORE_REFERENCE": "${{ needs.publish.outputs.receipt }}"})
+        self.assertEqual(upload["with"]["path"], "${{ runner.temp }}/harbor-core-published-image.gpg")
+
+    def test_core_receipt_never_exposes_the_reference(self):
+        workflow = json.loads(subprocess.check_output([
+            "yq", "-o=json", ".", str(ROOT / ".github/workflows/harbor-core-images.yml"),
+        ], text=True))
+        steps = workflow["jobs"]["publish"]["steps"]
+        script = next(step["run"] for step in steps if step.get("id") == "publication")
+        validate = workflow["jobs"]["published-digest"]["steps"][0]["run"]
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            (work / "scripts/ci").mkdir(parents=True)
+            output, summary = work / "output", work / "summary"
+            reference = f"harbor.stinkyboi.com/homelab/homelab-harbor-core:homelab-{SHA}@sha256:{'a' * 64}"
+            env = dict(os.environ, PATH=f"{work}:{os.environ['PATH']}", GITHUB_SHA=SHA,
+                       GITHUB_OUTPUT=str(output), GITHUB_STEP_SUMMARY=str(summary), RUNNER_TEMP=directory)
+            # Simulate both plaintext outputs of the shared publisher and the encryption boundary.
+            wrapper = work / "nix"
+            wrapper.write_text("#!/bin/sh\nexec bash\n")
+            wrapper.chmod(0o700)
+            fake = work / "scripts/ci/harbor-publish.sh"
+            fake.write_text('#!/bin/sh\necho "$REF" >>"$GITHUB_STEP_SUMMARY"\necho "core=$REF" >>"$GITHUB_OUTPUT"\n')
+            fake.chmod(0o700)
+            encrypt = work / "scripts/ci/harbor-encrypt-diagnostic.py"
+            encrypt.write_text("import sys;sys.exit(1)")
+            for ref in (reference + "invalid", reference):
+                result = subprocess.run(["bash", "-c", script], cwd=work, env=dict(env, REF=ref),
+                                        capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn(reference, result.stdout + result.stderr)
+                self.assertFalse(output.exists() or summary.exists())
+            encrypt.write_text("import sys; from pathlib import Path; Path(sys.argv[2]).write_bytes(b'ciphertext')")
+            result = subprocess.run(["bash", "-c", script], cwd=work, env=dict(env, REF=reference),
+                                    capture_output=True, text=True, check=True)
+            self.assertFalse(summary.exists())
+            self.assertNotIn(reference, result.stdout + result.stderr + output.read_text())
+            key, payload = output.read_text().strip().split("=", 1)
+            self.assertEqual(key, "receipt")
+            subprocess.run(["bash", "-c", validate], cwd=work, env=dict(env, CORE_REFERENCE=payload), check=True)
+            self.assertEqual((work / "harbor-core-published-image.gpg").read_bytes(), b"ciphertext")
 
     def test_complete_matrix_is_required_for_workflow_success(self):
         workflow = json.loads(subprocess.check_output([

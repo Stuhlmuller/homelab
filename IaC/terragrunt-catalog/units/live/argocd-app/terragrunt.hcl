@@ -7,7 +7,7 @@ include "kubernetes_provider" {
 }
 
 terraform {
-  source = "${dirname(find_in_parent_folders("root.hcl"))}/terragrunt-catalog/modules/${local.image_update == null ? "argocd-application-kubernetes" : "argocd-application-image-updater"}"
+  source = "${dirname(find_in_parent_folders("root.hcl"))}/terragrunt-catalog/modules/argocd-application-kubernetes"
 }
 
 locals {

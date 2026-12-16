@@ -43,6 +43,23 @@ class ConnectorTest(unittest.TestCase):
         ], text=True).strip()
         self.assertEqual(replicas, "2")
 
+    def test_cloudflared_uses_authenticated_harbor_proxy_without_unavailable_rollout(self):
+        deployment = json.loads(subprocess.check_output([
+            "yq", "-o=json", ".", str(APP / "deployment.yaml"),
+        ], text=True))
+        pod_spec = deployment["spec"]["template"]["spec"]
+        image = pod_spec["containers"][0]["image"]
+        self.assertRegex(
+            image,
+            r"^harbor\.stinkyboi\.com/proxy-dockerhub/cloudflare/cloudflared:"
+            r"\d+\.\d+\.\d+@sha256:[0-9a-f]{64}$",
+        )
+        self.assertEqual(pod_spec["imagePullSecrets"], [{"name": "harbor-proxy-dockerhub-pull"}])
+        self.assertEqual(deployment["spec"]["strategy"], {
+            "type": "RollingUpdate",
+            "rollingUpdate": {"maxUnavailable": 0, "maxSurge": 1},
+        })
+
 
 if __name__ == "__main__":
     unittest.main()

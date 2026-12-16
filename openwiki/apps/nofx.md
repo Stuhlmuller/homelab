@@ -3,7 +3,7 @@ type: app
 title: "NOFX"
 description: "NOFX access, Harbor images, cash-spot competition, SQLite persistence, UI request failures, and partial free-model acceptance."
 tags: ["homelab", "navigation"]
-workload_status: active
+workload_status: suspended
 updated: 2026-10-17
 verified:
   - by: openwiki/0.7.0
@@ -22,6 +22,24 @@ generated: { by: "codex", at: "2026-10-19T07:08:11.339Z" }
 
 # NOFX
 
+## Temporary maintenance hold for #2467
+
+The source declares `nofx-backend` and `nofx-frontend` at zero replicas and
+adds `ResourceQuota/nofx-maintenance` with `pods: "0"` to block replacement
+Pods. This reversible hold retains the `nofx-data` PVC, configuration, route,
+Services, identities and authorization policies. The Kuma catalog pauses only
+NOFX's workload and HTTP monitors while retaining their history. These source
+changes prepare a stopped-source backup and capacity release. They do not
+record that the live suspension, capture or restore has occurred.
+
+Before applying the hold, verify zero traders, zero running or paused
+simulations, and no locks, and start a temporary read-only idle capture Pod.
+Read the PVC only after both Deployments have stopped and a separate Pod-create
+probe proves the quota blocks replacements.
+Retain the source PVC and all S3 versions through an isolated restore and
+integrity check. The [NOFX maintenance procedure](../../docs/nofx-private-images.md#temporary-maintenance-suspension-for-2467)
+records stop, capture, acceptance and resume gates.
+
 NOFX is deployed as a homelab trading app at `https://nofx.stinkyboi.com`.
 Tailnet DNS answers this name privately, and Traefik routes its HTTPS
 requests. The guarded
@@ -38,13 +56,17 @@ Application uses `IaC/homelab/us-west-2/apps/nofx/stack.hcl` registration inputs
 The [declared frontend policy](../../clusters/homelab/apps/nofx/networkpolicy.yaml)
 allows egress only to CoreDNS on TCP/UDP 53 and the NOFX backend on TCP
 8080/15008. The [deployment](../../clusters/homelab/apps/nofx/deployment.yaml)
-uses local `wget` health probes so they do not depend on network-policy ingress;
-the backend allows ambient HBONE on 15008 while its Istio AuthorizationPolicy
-checks frontend identity. The [runtime check](../../scripts/ci/nofx-runtime-check.py)
-rejects broader egress and missing HBONE. These are declared rules, not proven
-isolation: [enforcement](../../docs/image-egress-hardening.md) remains held
-until the staged firewall-only kube-router canary validates allow and deny
-paths on an isolated live node. No node currently meets that admission gate.
+uses a dedicated tokenless `nofx-frontend` ServiceAccount and local `wget`
+health probes so they do not depend on network-policy ingress. Istio allows
+Traefik and the ingress gateway to reach frontend port 80, the frontend
+identity to reach backend port 8080, and Uptime Kuma to check both ports. One
+selector-scoped strict PeerAuthentication covers both NOFX workloads. The
+[runtime check](../../scripts/ci/nofx-runtime-check.py) rejects default
+identity, broad ports, lost monitors, and missing strict mTLS. These are
+declared rules; [NetworkPolicy enforcement](../../docs/image-egress-hardening.md)
+remains held until the staged firewall-only kube-router canary validates allow
+and deny paths on an isolated live node. No node currently meets that admission
+gate.
 
 The deployment declares maintained Harbor backend and frontend images derived from
 `github.com/NoFxAiOS/nofx`. The backend stores SQLite data under `/app/data` on
@@ -180,12 +202,11 @@ contract from AWS SSM:
   The separate `nofx-registry-auth` ExternalSecret refreshes every five minutes
   into a retained recovery Docker config Secret, without mounting it in NOFX.
 
-The retained Cloudflare/Octelium resources remain staged migration state; the
-canonical NOFX name no longer has a public address answer. The separate
-tailnet DNS resolver, private Tailscale, and Traefik carry its current HTTPS
-path. NOFX has no public Funnel route. The old Istio `VirtualService` remains
-until separately reviewed retirement; see the
-[ingress cutover](../../clusters/homelab/apps/traefik/CUTOVER.md).
+The canonical NOFX hostname uses the tailnet resolver and private Traefik.
+NOFX keeps its app login and has no Funnel route. Its old Istio
+`VirtualService` remains declared. Use the
+[private route definition](../../clusters/homelab/apps/traefik/route-config/routes.yaml)
+and GitOps when reconciling current access.
 
 Live validation on 2026-08-22 found the Argo CD Application synced and healthy,
 both deployments ready with zero restarts, the 10 GiB claim bound, and the
@@ -199,33 +220,11 @@ On 2026-09-04, the public root and `/api/health` returned HTTP 200 without
 Octelium denial headers. A read-only projection from `octelium_resources`
 confirmed `Service/nofx.default` had `isAnonymous: true`, no authorization
 policy, and no authorization-header mode. Kubernetes and tunnel routes matched
-git. Desired state now explicitly declares `isAnonymous: false`; the existing
-policy and `authorizationMode: PASS` remain required.
-
-Use the [fixed NOFX operator path](../../docs/octelium-nofx-reconciliation.md) after
-its review and merge. It verifies the pinned native client, starts the scoped
-Tunnel transport, and defaults to read-only inspection:
-
-```sh
-nix develop --command python3 -I scripts/octelium-nofx-reconcile.py
-```
-
-The runbook checks the clean, exact reviewed commit before entering Nix.
-Execution uses the same helper with `--execute --expected-sha` and the full
-reviewed main commit, as documented in that runbook. It requires matching local
-and remote main, a clean checkout including untracked files, and passing
-validation; it applies only NOFX twice and verifies convergence and its access
-policy. Do not substitute a raw catalog pipe or edit the resource database.
-Then require unauthenticated `/` and `/api/health` to receive an Octelium denial
-or login redirect, verify authorized NOFX login, and correlate the audit event.
-Argo CD syncing the Kubernetes app does not reconcile the native Octelium
-catalog. Rollback must retain the authentication policy and header passthrough;
-do not restore anonymous access.
-
-The native helper requires isolated Python before importing modules, restores
-an authenticated missing `nofx.default` during guarded execution, and verifies
-both human policy enforcement and `Authorization` passthrough after applying.
-Use the [fixed reconciliation runbook](../../docs/octelium-nofx-reconciliation.md).
+git. The subsequent Octelium catalog correction disabled anonymous access,
+required the human-access policy, and kept authorization passthrough for the
+NOFX session. The [historical reconciliation runbook](../../docs/octelium-nofx-reconciliation.md)
+records that former native operation. Current application access uses the
+private Traefik route and NOFX authentication.
 
 ## Inspection and configuration findings: 2026-09-14
 
@@ -636,6 +635,16 @@ whole-account futures semantics and cannot reconcile the spot ledger;
 cash-spot images without `0015` lack its entry protection bound.
 Native pending orders require explicit operator review before any rollback.
 One backend execution process is required until a durable execution lease exists.
+
+For a stopped-source copy and independent isolated restore, use the offline
+[backup verifier](../../scripts/nofx-backup-verify.py) after the fresh
+zero-trader, zero-active/paused-backtest, and no-lock checks in the
+[NOFX runbook](../../docs/nofx-private-images.md#verify-a-stopped-source-backup-and-isolated-restore).
+It compares the full `/app/data` tree and modes, checks SQLite integrity and
+`DELETE` journal mode, rejects journals and unsafe filesystem entries, and
+requires exact restored content. It does not make the copy, prove the live
+writer fence, or establish independent retention. Keep the original volume and
+backup after verification.
 
 The leaderboard marks failed/timeout/nonfinite account reads unavailable and
 uses original allocation for owned returns. Previous whole-account equity curves

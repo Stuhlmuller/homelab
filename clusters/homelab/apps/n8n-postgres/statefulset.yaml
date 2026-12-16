@@ -24,6 +24,7 @@ spec:
         app.kubernetes.io/name: n8n-postgres
         app.kubernetes.io/part-of: homelab-automation
     spec:
+      serviceAccountName: n8n-postgres
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 120
       securityContext:

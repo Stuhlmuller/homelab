@@ -23,8 +23,16 @@ LiteLLM is the in-cluster inference gateway. It authenticates named callers
 with dedicated keys scoped to `openrouter/free` and emits trusted application
 attribution to Langfuse. Gateway administrators can also use the Bedrock
 chat routes below. LiteLLM signs those requests with a mounted AWS
-credentials profile. Its OpenRouter
-credential originates from the legacy `/homelab/litellm/openai-api-key`.
+credentials profile. The initial OpenRouter credential came from
+`/homelab/litellm/openai-api-key`. The active credential is now held in the
+native database.
+
+[Cilium rules](../../clusters/homelab/apps/langfuse/cilium-networkpolicy.yaml)
+limit web and store ingress to named clients over HBONE. The
+[Istio policies](../../clusters/homelab/apps/langfuse/authorizationpolicy.yaml)
+require mTLS and authorize the inner port for each server. Store egress is
+closed. Web and worker still need S3 access for raw events. Verify fresh
+ingestion separately from UI health after a change.
 
 The gateway rejects request-supplied callback, tracing and credential overrides
 before LiteLLM parses them. Langfuse credentials are file-mounted, never passed
@@ -75,17 +83,24 @@ candidates unverified; do not change reservations from an instantaneous sample.
 
 ## Caller inventory
 
-### UI-visible key migration (native cutover awaiting deployment)
+### AgentBox operator pilot
 
-The operator requested database-backed keys visible in LiteLLM's UI. The first
-prerequisite added dedicated PostgreSQL storage and separate generated admin/app
-SSM credentials, reusing existing NFS and PostgreSQL patterns. The native cutover
-imports existing caller values in one transaction with a durable import marker,
-so restarts do not undo UI revocations. It uses database authentication, preserves
-inference-only/free-model restrictions and Langfuse attribution. Still prove UI
-listing plus revocation enforcement. Copying rows into the UI while retaining
-file-based authentication is not completion. See the
-[gateway runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/litellm/README.md).
+[OpenCode](../../clusters/homelab/apps/agentbox-foundation/acer/opencode.json)
+uses only `litellm/openrouter/free` through the dedicated chat proxy.
+The [gateway hook](../../projects/litellm-gateway/app_identity.py)
+requires the native key alias and user ID to match `agentbox`. There is no
+startup key import for this caller. Confirm a real streaming generation
+using the [operator procedure](../../docs/agentbox-pilot.md#opencode-through-litellm).
+
+### Native key ownership and October 2026 rollout
+
+LiteLLM uses dedicated PostgreSQL for native caller authorization and encrypted
+provider credentials. Separate durable import markers preserve UI revocations
+across restarts. Model routing stays in
+Git. Preserve the entire database and matching secrets during
+[recovery](../../docs/secrets-aws-ssm.md#litellm-native-key-and-provider-recovery).
+The [native-key rollout record](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/litellm/README.md#october-10-2026-native-key-rollout)
+records the original inference restrictions, UI visibility and revocation checks.
 
 October 10 security gate: the pinned LiteLLM 1.80.8 is within the affected
 range (`<1.84.0`) of
@@ -142,12 +157,12 @@ tracking annotation. PostgreSQL's current/update revisions match, its replica
 is Ready, and both database ExternalSecrets are Ready. Argo's OutOfSync status
 remains unexplained; no ignore rule, force-sync or live repair was introduced.
 
-The `litellm-app-keys` revision `v2` refreshes the file-mounted OpenRouter
-credential after protected SSM injection. Merge this refresh only after the
-provider credential workflow succeeds. The gateway rereads the mounted key for
-each request; no manual restart is required. Verify a real gateway generation
-and its Langfuse trace before claiming recovery. Explicit remote-reference
-defaults match the External Secrets API to prevent persistent Argo drift.
+Before native credential import, the `litellm-app-keys` revision `v2`
+refreshed the mounted OpenRouter credential after protected SSM injection. In
+the current gateway, SSM refreshes the bootstrap slot. After the provider
+import marker exists, rotate the active credential in LiteLLM and verify a
+gateway generation and its Langfuse trace. Follow the
+[OpenRouter credential procedure](../../docs/secrets-aws-ssm.md#ai-gateway-contract).
 
 | Caller | Gateway identity | State |
 | --- | --- | --- |
@@ -156,6 +171,13 @@ defaults match the External Secrets API to prevent persistent Argo drift.
 | NOFX | `/homelab/nofx/litellm-token` | Backend uses the internal gateway through a file-backed route and dedicated read-only token mount; its pinned image includes patch `0013`. |
 | kagent | `/homelab/kagent/litellm-token` | The private assistant calls `openrouter/free` with its own inference-only key. |
 | n8n | `/homelab/n8n/litellm-token` | Secret-backed OpenAI credential override targets LiteLLM. One-time workflow conversion overlays have been removed. The gateway key never enters workflow JSON. |
+
+The [assistant](../../clusters/homelab/apps/kagent/agent.yaml) uses the
+controller's Go runtime version through the Harbor mirror. Soft preferences
+favor larger nodes and keep a rolling replacement off the old Pod's node
+when capacity permits. Check the generated Deployment's image, placement
+and agent card after reconciliation. Revert the Agent change through Git
+if the replacement cannot become Ready.
 
 The [Kagent alert adapter](../../docs/kagent.md#argo-cd-health-alert-triage)
 uses the same inference-only route. It stages synthetic Argo CD health
@@ -176,8 +198,8 @@ successful firing or resolution receipt.
 
 Both ExternalSecrets reported Ready and referenced the same dedicated SSM
 parameter. Kagent reads `kagent-litellm/token`. The
-[gateway startup hook](../../clusters/homelab/apps/litellm/gateway.py) invokes
-the [native key importer](../../clusters/homelab/apps/litellm/native_keys.py)
+[gateway startup hook](../../projects/litellm-gateway/gateway.py) invokes
+the [native key importer](../../projects/litellm-gateway/native_keys.py)
 during application startup. The serving gateway still ran identity revision
 12. Kubernetes reported insufficient memory for revision 13 on its only
 eligible node, `acer`.

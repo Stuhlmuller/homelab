@@ -21,7 +21,7 @@ CHART_INVENTORY = ROOT / "scripts/config/harbor-image-charts.json"
 ARGO_SELF_MANAGEMENT = ROOT / "clusters/homelab/argocd/self-management"
 CHART_REPOSITORY = "codeberg.org/k8s-gateway/charts"
 CHART_OCI_DIGEST = "sha256:b02209df03b08706179875b6e1887cb6064a589b591a0ce1e809a354811e37a7"
-IMAGE = ("codeberg.org/k8s-gateway/k8s_gateway:1.9.0@"
+IMAGE = ("harbor.stinkyboi.com/mirror/codeberg.org/k8s-gateway/k8s_gateway:1.9.0@"
          "sha256:0b556f261d46873d7d2e86e5d345bb99db30de6b3869b83e32d273a466e980e4")
 CORDIUM_RULE = r"^[^.]+\.cordium\.stinkyboi\.com$"
 OCE_RULE = r"^agent-[0-9a-f]{32}\.agents\.oce\.stinkyboi\.com$"
@@ -223,6 +223,35 @@ def render_pinned_chart():
     return rendered.stdout
 
 
+def secondary_resolver():
+    directory = DNS_VALUES.parent
+    require(load_yaml(directory / "kustomization.yaml")["resources"].count("secondary.yaml") == 1,
+            "secondary resolver must be installed once with its namespace")
+    service = load_yaml(directory / "secondary.yaml")
+    require(service == {
+        "apiVersion": "v1", "kind": "Service",
+        "metadata": {
+            "name": "tailnet-dns-secondary", "namespace": "tailnet-dns",
+            "labels": {"tailscale.com/proxy-class": "tailnet-dns"},
+            "annotations": {
+                "tailscale.com/hostname": "homelab-dns-secondary",
+                "tailscale.com/tags": "tag:homelab-ingress",
+            },
+        },
+        "spec": {
+            "type": "LoadBalancer", "loadBalancerClass": "tailscale",
+            "allocateLoadBalancerNodePorts": False,
+            "selector": {"app.kubernetes.io/instance": "tailnet-dns",
+                         "app.kubernetes.io/name": "k8s-gateway"},
+            "ports": [
+                {"name": proto.lower() + "-1053", "port": 53, "protocol": proto, "targetPort": 1053}
+                for proto in ("UDP", "TCP")
+            ],
+        },
+    }, "secondary resolver must expose only the approved DNS backend through its own private proxy")
+    return service
+
+
 def rendered_contract():
     dns_values = load_yaml(DNS_VALUES)
     servers = dns_values["servers"]
@@ -238,11 +267,15 @@ def rendered_contract():
     require(service["spec"]["type"] == "LoadBalancer"
             and service["spec"]["loadBalancerClass"] == "tailscale"
             and service["metadata"]["annotations"] == {
-                "tailscale.com/hostname": "homelab-dns", "tailscale.com/tags": "tag:homelab-ingress"},
+                "tailscale.com/hostname": "homelab-dns", "tailscale.com/tags": "tag:homelab-ingress",
+                "tailscale.com/proxy-class": "tailnet-dns"},
             "DNS Service must use its unique hostname and operator-owned ingress tag")
     require({(p["protocol"], p["port"], p["targetPort"]) for p in service["spec"]["ports"]}
             == {("UDP", 53, 1053), ("TCP", 53, 1053)}, "DNS requires UDP and TCP 53")
 
+    secondary = secondary_resolver()
+    require(secondary["spec"]["selector"] == service["spec"]["selector"],
+            "secondary resolver selector differs from the pinned chart")
     deployment = resources["Deployment", "tailnet-dns-k8s-gateway"]
     pod = deployment["spec"]["template"]["spec"]
     container = pod["containers"][0]
@@ -289,6 +322,7 @@ def main():
         sys.stdout.write(render_pinned_chart())
         return
     chart_source_contract()
+    secondary_resolver()
     values = load_yaml(VALUES)
     routes = load_yaml(ROUTES)
     inventory = json.loads(INVENTORY.read_text())

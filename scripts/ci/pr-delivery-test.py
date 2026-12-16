@@ -53,6 +53,29 @@ class DeliveryTests(unittest.TestCase):
                 patch.object(DELIVERY, "command", return_value=json.dumps(pages)):
             return DELIVERY.live_snapshot([1])
 
+    def inspect_stack(self, open_pulls, history_pages):
+        pulls = {pr["number"]: pr for pr in [*open_pulls, *(pr for page in history_pages for pr in page)]}
+        responses = {f"pulls/{number}": pr for number, pr in pulls.items()}
+        responses.update({
+            "pulls?state=open&per_page=100": open_pulls,
+            f"commits/{HEAD}/statuses?per_page=100": [],
+            "rules/branches/main": [{"type": "required_status_checks", "parameters": {
+                "required_status_checks": [{"context": "gate"}]}}],
+        })
+        lookups = []
+
+        def gh(*arguments):
+            if "--method" in arguments:
+                self.assertIn("head=Stuhlmuller:branch-1", arguments)
+                lookups.append(arguments)
+                return json.dumps(history_pages)
+            return json.dumps([{"check_runs": []}])
+
+        with patch.object(DELIVERY, "api", side_effect=lambda route, *_: responses[route]), \
+                patch.object(DELIVERY, "command", side_effect=gh):
+            result = self.actions(DELIVERY.live_snapshot([2]), [2])
+        return result, len(lookups)
+
     def test_conflicting_draft_ancestor_is_repaired_before_child(self):
         parent = pull(1, draft=True, mergeable=False)
         child = pull(2, base={"ref": "branch-1", "sha": HEAD})
@@ -69,6 +92,33 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(self.actions(snapshot(parent, child), [2])[0]["action"], "inspect-missing-checks")
         child["checks"] = {"gate": "success"}
         self.assertEqual(self.actions(snapshot(parent, child), [2])[0]["action"], "verify-and-merge")
+
+    def test_fork_branch_collision_does_not_hide_an_open_or_historical_parent(self):
+        parent = pull(1)
+        child = pull(2, base={"ref": "branch-1", "sha": BASE})
+        fork = pull(3, head={"ref": "branch-1", "sha": HEAD, "repo": {"full_name": "fork/homelab"}})
+        actions, lookups = self.inspect_stack([child, fork, parent], [])
+        self.assertEqual([(row["number"], row["action"]) for row in actions],
+                         [(1, "inspect-missing-checks"), (2, "wait-parent")])
+        self.assertEqual(lookups, 0)
+
+        merged = pull(1, state="closed", merged_at="2026-11-01")
+        actions, lookups = self.inspect_stack([child, fork], [[], [merged]])
+        self.assertEqual([(row["number"], row["action"], row["parents"]) for row in actions],
+                         [(2, "restack", [1])])
+        self.assertEqual(lookups, 1)
+
+    def test_multiple_same_repository_parents_remain_ambiguous(self):
+        parent = pull(1)
+        child = pull(2, base={"ref": "branch-1", "sha": BASE})
+        same_branch = pull(3, head=copy.deepcopy(parent["head"]))
+        with self.assertRaisesRegex(ValueError, "base needs manual identification"):
+            self.inspect_stack([child, parent, same_branch], [])
+
+        parent.update(state="closed", merged_at="2026-11-01")
+        same_branch.update(state="closed", merged_at="2026-10-20")
+        with self.assertRaisesRegex(ValueError, "base branch has ambiguous history"):
+            self.inspect_stack([child], [[parent], [same_branch]])
 
     def test_failed_pending_missing_and_recovered_checks(self):
         for checks, expected in [({"gate": "failure"}, "repair-checks"),

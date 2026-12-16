@@ -51,7 +51,7 @@ backend:
       accessModes:
         - ReadWriteOnce
   config:
-    # Fixed-code sign-in is available only outside production; Octelium gates access.
+    # Development-mode fixed-code sign-in is scoped to the private Traefik route.
     appEnv: development
     appUrl: https://multica.stinkyboi.com
     frontendOrigin: https://multica.stinkyboi.com
@@ -79,6 +79,26 @@ backend:
 
 frontend:
   replicas: 1
+  # Soft preferences keep smaller nodes eligible during rolling maintenance.
+  affinity:
+    podAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          podAffinityTerm:
+            labelSelector:
+              matchLabels:
+                app.kubernetes.io/name: multica
+                app.kubernetes.io/instance: multica
+                app.kubernetes.io/component: frontend
+            topologyKey: kubernetes.io/hostname
+    nodeAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          preference:
+            matchExpressions:
+              - key: homelab.stuhlmuller.dev/batch-memory
+                operator: In
+                values: [6gi-plus]
   config:
     remoteApiUrl: http://multica-backend:8080
     docsUrl: ""

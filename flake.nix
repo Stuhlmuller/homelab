@@ -328,6 +328,7 @@
             opentofu
             openssh
             openssl
+            perl
             pre-commit
             postgresql_14
             postgresql_18

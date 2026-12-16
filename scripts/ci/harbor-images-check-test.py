@@ -2,15 +2,44 @@
 """One offline regression check for image aliases, nested values and stale charts."""
 
 import contextlib
+import copy
 import importlib.util
 import io
 import json
+import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location("check", Path(__file__).with_name("harbor-images-check.py"))
 check = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(check)
+# Manual first-account setup must still be covered by the Fleet publication scope.
+bootstrap = check.ROOT / "clusters/homelab/apps/fleet/bootstrap-job.yaml"
+manual, _ = check.declared_images(check.yaml_documents([bootstrap]))
+assert len(manual) == 1 and manual < check.rendered_fleet_images()
+
+# Private AgentBox builds are bound to one receipt and one operator manifest.
+with tempfile.TemporaryDirectory() as directory:
+    real_root = check.ROOT
+    check.ROOT = Path(directory)
+    pin = check.ROOT / "scripts/config/agentbox-acer.json"
+    pin.parent.mkdir(parents=True)
+    runtime = "harbor.stinkyboi.com/agentbox/agentbox-runtime:homelab-" + "b" * 40 + "@sha256:" + "a" * 64
+    pin.write_text(json.dumps({"runtimeImage": runtime,
+                               "publication": "https://github.com/Stuhlmuller/homelab/actions/runs/1234"}))
+    pilot = check.ROOT / check.AGENTBOX_BOX
+    pilot.parent.mkdir(parents=True)
+    pilot.write_text("image: " + runtime)
+    assert not check.runtime_unmirrored([pilot], set(), set(), set(), {})
+    other = pilot.with_name("other.yaml")
+    other.write_text(pilot.read_text())
+    assert check.runtime_unmirrored([other], set(), set(), set(), {})
+    for invalid in (runtime.replace("a" * 64, "c" * 64), runtime.split("@")[0], runtime.replace("homelab-", "dev-")):
+        pilot.write_text("image: " + invalid)
+        assert check.runtime_unmirrored([pilot], set(), set(), set(), {})
+    check.ROOT = real_root
+
 real_yaml_documents = check.yaml_documents
 sha = "a" * 64
 images, _ = check.declared_images({"image": {"registry": "harbor.stinkyboi.com",
@@ -41,14 +70,20 @@ with tempfile.TemporaryDirectory() as directory:
     stack.parent.mkdir(parents=True)
     bootstrap = check.ROOT / "IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl"
     bootstrap.parent.mkdir(parents=True)
-    bootstrap.write_text('repository = "https://bootstrap.example.invalid"\n'
-                         'chart = "argo-cd"\nchart_version = "1.0.0"\n')
+    bootstrap.write_text('inputs = {\nrepository = "https://bootstrap.example.invalid"\n'
+                         'chart = "argo-cd"\nchart_version = "1.0.0"\n'
+                         'values = [{ image = { repository = "mirror.example.invalid/dex" } }]\n}\n')
     source = '{ repoURL = "https://charts.example.invalid", chart = "example", targetRevision = "2.0.0" }'
     stack.write_text('locals { defaults = { project = "homelab" } }\n'
                      'unit "app" { values = { defaults = local.defaults, spec = { sources = [' + source + '] } } }')
     expected = {"source": "IaC/homelab/us-west-2/apps/example/stack.hcl", "repoURL": "https://charts.example.invalid",
                 "chart": "example", "targetRevision": "2.0.0"}
     assert expected in check.chart_sources()
+    bootstrap_chart = {"source": check.ARGOCD_BOOTSTRAP, "repoURL": "https://bootstrap.example.invalid",
+                       "chart": "argo-cd", "targetRevision": "1.0.0"}
+    assert bootstrap_chart in check.chart_sources()
+    bootstrap.write_text(bootstrap.read_text().replace('"1.0.0"', '"1.1.0"'))
+    assert {**bootstrap_chart, "targetRevision": "1.1.0"} in check.chart_sources()
     stack.write_text(stack.read_text().replace('"2.0.0"', '"2.1.0"'))
     assert expected not in check.chart_sources()
     assert {**expected, "targetRevision": "2.1.0"} in check.chart_sources()
@@ -85,8 +120,9 @@ with tempfile.TemporaryDirectory() as directory:
     stack.write_text('unit "app" { values = read_terragrunt_config("app/stack.hcl").inputs }')
     bootstrap = check.ROOT / "IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl"
     bootstrap.parent.mkdir(parents=True)
-    bootstrap.write_text('repository = "https://bootstrap.example.invalid"\n'
-                         'chart = "argo-cd"\nchart_version = "1.0.0"\n')
+    bootstrap.write_text('inputs = {\nrepository = "https://bootstrap.example.invalid"\n'
+                         'chart = "argo-cd"\nchart_version = "1.0.0"\n'
+                         'values = [{ image = { repository = "mirror.example.invalid/dex" } }]\n}\n')
     source = '{ repoURL = "https://charts.example.invalid", chart = "example", targetRevision = "2.0.0" }'
     for app in ("beta", "alpha"):
         path = check.ROOT / f"IaC/homelab/us-west-2/apps/{app}/stack.hcl"
@@ -138,6 +174,183 @@ assert check.normalize("tailscale/tailscale:v1") == "docker.io/tailscale/tailsca
 inventory_spec = importlib.util.spec_from_file_location("inventory", Path(__file__).parents[1] / "harbor-image-inventory.py")
 inventory = importlib.util.module_from_spec(inventory_spec)
 inventory_spec.loader.exec_module(inventory)
+
+
+def admission_container(image, name="app"):
+    return {"name": name, "image": image}
+
+
+def admission_spec(image="harbor.stinkyboi.com/homelab/example:v1"):
+    return {"containers": [admission_container(image)]}
+
+
+def admission_object(kind, name, pod_spec):
+    item = {"apiVersion": "v1", "kind": kind,
+            "metadata": {"name": name, "namespace": "target"}}
+    if kind == "Pod":
+        item["spec"] = pod_spec
+    elif kind == "ControllerRevision":
+        item["data"] = {"spec": {"template": {"spec": pod_spec}}}
+    elif kind == "CronJob":
+        item["spec"] = {"jobTemplate": {"spec": {"template": {"spec": pod_spec}}}}
+    else:
+        item["spec"] = {"template": {"spec": pod_spec}}
+    return item
+
+
+admission_kinds = (
+    "Pod", "Deployment", "ReplicaSet", "DaemonSet", "StatefulSet",
+    "ControllerRevision", "Job", "CronJob", "ReplicationController",
+)
+admission_items = [admission_object(kind, kind.lower(), admission_spec()) for kind in admission_kinds]
+admission_items[0]["spec"]["initContainers"] = [admission_container(
+    "harbor.stinkyboi.com/proxy-ghcr/org/init@sha256:" + "a" * 64, "init")]
+admission_items[0]["spec"]["ephemeralContainers"] = [admission_container(
+    "harbor.stinkyboi.com/proxy-dockerhub/library/debug:latest", "debug")]
+admission_items[-2]["spec"]["jobTemplate"]["spec"]["template"]["spec"]["initContainers"] = [
+    admission_container("harbor.stinkyboi.com/proxy-quay/org/init:v2", "init")]
+admission_list = {"apiVersion": "v1", "kind": "List", "items": admission_items}
+
+# Enrollment diagnostics consume the same validated shared-unit inputs as the
+# ownership gate. A repository match must never claim a rendered slot is owned.
+enrollment_entry = {"manifest": {"metadata": {"name": "fixture"}}, "image_update": {
+    "images": [{"alias": "app", "image_name": "harbor.stinkyboi.com/homelab/example:stable"}]}}
+enrollment_items = copy.deepcopy(admission_items)
+enrollment_items[0]["spec"]["volumes"] = [
+    {"name": "data", "persistentVolumeClaim": {"claimName": "private-claim"}},
+    {"name": "scratch", "emptyDir": {}},
+    {"name": "credential", "secret": {"secretName": "private-secret"}},
+]
+enrollment_items[0]["spec"]["containers"][0]["env"] = [{"name": "SECRET", "value": "never-output"}]
+next(item for item in enrollment_items if item["kind"] == "StatefulSet")["spec"]["volumeClaimTemplates"] = [
+    {"metadata": {"name": "data"}}]
+enrollment_items[2]["spec"]["template"]["spec"]["volumes"] = [
+    {"name": "data", "hostPath": {"path": "/private/data"}}]
+gap_report = inventory.enrollment_report([{"kind": "List", "items": enrollment_items}],
+                                         "fixture", [enrollment_entry])
+assert gap_report["objects_checked"] == len(admission_kinds)
+assert len(gap_report["images"]) == len(admission_kinds) + 3
+assert gap_report["runtime_enrollment"] == "declared"
+assert {row["ownership"] for row in gap_report["images"]} == {"candidate-only", "not-established"}
+assert all(row["backup_restore_gate"] == "not-established-by-render-or-ownership" for row in gap_report["images"])
+assert {source for row in gap_report["images"] for source in row["storage_sources"]} == {
+    "persistentVolumeClaim", "hostPath", "volumeClaimTemplate", "emptyDir"}
+assert not any(value in json.dumps(gap_report) for value in
+               ("private-claim", "private-secret", "never-output", "/private/data"))
+assert inventory.enrollment_report([enrollment_items[0]], "fixture", [{
+    "manifest": {"metadata": {"name": "fixture"}}}])["runtime_enrollment"] == "absent"
+paused_entry = copy.deepcopy(enrollment_entry)
+paused_entry["image_update_handoff"] = paused_entry.pop("image_update")
+paused_entry["image_update_handoff"]["paused"] = True
+assert inventory.enrollment_report([enrollment_items[0]], "fixture", [paused_entry])["runtime_enrollment"] == "paused-handoff"
+ambiguous_entry = copy.deepcopy(enrollment_entry)
+ambiguous_entry["image_update"]["images"].append({"alias": "second", "image_name": "harbor.stinkyboi.com/homelab/example:other"})
+assert inventory.enrollment_report([enrollment_items[0]], "fixture", [ambiguous_entry])["images"][0]["ownership"] == "ambiguous-candidates"
+assert all(row["harbor_reference"] for row in gap_report["images"] if row["runtime_mapping_candidates"])
+for unknown_image in ("busybox", "localhost:5000/example:v1", "harbor.stinkyboi.com.example.org/team/app",
+                      "example.org/harbor.stinkyboi.com/team/app", "harbor.stinkyboi.com:5000/team/app"):
+    report = inventory.enrollment_report([admission_object("Pod", "unknown", admission_spec(unknown_image))],
+                                         "fixture", [enrollment_entry])
+    assert report["images"][0]["ownership"] == "not-established"
+    assert report["images"][0]["storage_sources"] == []
+    assert report["images"][0]["harbor_reference"] is False
+for resources, entries in (([], [enrollment_entry]), (admission_items, []),
+                           (admission_items, [enrollment_entry, enrollment_entry]),
+                           ([enrollment_items[0], enrollment_items[0]], [enrollment_entry]),
+                           ([{"kind": "List", "items": enrollment_items,
+                              "metadata": {"remainingItemCount": 1}}], [enrollment_entry]),
+                           ([admission_object("Pod", "bad", admission_spec(
+                               "example.org/app:bad?tag@sha256:" + "a" * 64))], [enrollment_entry]),
+                           ([admission_object("Pod", "invalid", admission_spec("https://user:secret@example.org/app"))], [enrollment_entry])):
+    try:
+        inventory.enrollment_report(resources, "fixture", entries)
+    except inventory.AdmissionInventoryError:
+        pass
+    else:
+        raise AssertionError("accepted invalid enrollment report input")
+
+admission_report = inventory.admission_inventory(admission_list, "target")
+assert admission_report["objects_checked"] == len(admission_kinds)
+assert admission_report["image_references_checked"] == len(admission_kinds) + 3
+assert admission_report["non_harbor_images"] == []
+
+for other in ("harbor.stinkyboi.com.example.org/team/app", "example.org/harbor.stinkyboi.com/app",
+              "harbor.stinkyboi.com:5000/team/app", "example.org/team/app:staging"):
+    item = admission_object("Pod", "outside", {"containers": [admission_container(other)]})
+    findings = inventory.admission_inventory({"kind": "List", "items": [item]}, "target")
+    assert [row["image"] for row in findings["non_harbor_images"]] == [other]
+
+# Inspect current Pods, retained ReplicaSets/ControllerRevisions, and scheduled
+# CronJobs across regular, init, and ephemeral image fields.
+unsafe_images = [
+    admission_object("Pod", "current", {"containers": [admission_container("docker.io/library/app:v1")],
+                                          "initContainers": [admission_container("quay.io/org/init:v1", "init")],
+                                          "ephemeralContainers": [admission_container("ghcr.io/org/debug:v1", "debug")]}),
+    admission_object("ReplicaSet", "rollback", admission_spec("docker.io/library/old:v1")),
+    admission_object("ControllerRevision", "history", admission_spec("quay.io/org/old:v1")),
+    admission_object("CronJob", "scheduled", admission_spec("ghcr.io/org/next:v1")),
+]
+unsafe_report = inventory.admission_inventory({"kind": "List", "items": unsafe_images}, "target")
+assert [entry["image"] for entry in unsafe_report["non_harbor_images"]] == [
+    "docker.io/library/app:v1", "quay.io/org/init:v1", "ghcr.io/org/debug:v1",
+    "docker.io/library/old:v1", "quay.io/org/old:v1", "ghcr.io/org/next:v1",
+]
+
+for invalid_inventory, namespace in (
+    ({"kind": "List", "items": []}, "target"),
+    ({"kind": "List", "metadata": {"continue": "next-page"}, "items": admission_items}, "target"),
+    ({"kind": "PodList", "items": admission_items}, "target"),
+    ({"kind": "List", "items": [admission_object("Deployment", "missing", {})]}, "target"),
+    ({"kind": "List", "items": [admission_object("Pod", "empty", {"containers": []})]}, "target"),
+    ({"kind": "List", "items": [admission_object("Pod", "missing-image", {"containers": [{"name": "app"}]})]}, "target"),
+    ({"kind": "List", "items": [admission_object("Pod", "bad-ephemeral", {
+        "containers": [admission_container("harbor.stinkyboi.com/homelab/app:v1")],
+        "ephemeralContainers": "invalid"})]}, "target"),
+    ({"kind": "List", "items": [admission_object("ControllerRevision", "bad-history", {})]}, "target"),
+    ({"kind": "List", "items": [admission_object("CronJob", "bad-schedule", {"containers": []})]}, "target"),
+    ({"kind": "List", "items": [{"kind": "Pod", "metadata": {"name": "missing-namespace"},
+                                    "spec": {"containers": [admission_container("harbor.stinkyboi.com/homelab/app:v1")]}}]}, "target"),
+    ({"kind": "List", "items": [admission_object("Pod", "malformed-harbor", {"containers": [
+        admission_container("harbor.stinkyboi.com/")]})]}, "target"),
+    ({"kind": "List", "items": [admission_object("Pod", "duplicate", admission_spec()),
+                                    admission_object("Pod", "duplicate", admission_spec())]}, "target"),
+    ({"kind": "List", "items": [{"kind": [], "metadata": {"name": "bad", "namespace": "target"}}]}, "target"),
+    ({"kind": "List", "items": admission_items}, "bad.namespace"),
+):
+    try:
+        inventory.admission_inventory(invalid_inventory, namespace)
+    except inventory.AdmissionInventoryError:
+        pass
+    else:
+        raise AssertionError("Invalid admission inventory passed closed validation")
+
+with tempfile.TemporaryDirectory() as directory:
+    admission_file = Path(directory) / "inventory.json"
+    output = io.StringIO()
+    with patch.object(sys, "argv", ["harbor-image-inventory.py", "--admission-namespace", "target",
+                                     "--admission-inventory", "-"]), \
+            patch.object(sys, "stdin", io.StringIO(json.dumps(admission_list))), \
+            contextlib.redirect_stdout(output):
+        inventory.main()
+    cli_result = json.loads(output.getvalue())
+    assert cli_result["image_references_checked"] == len(admission_kinds) + 3
+    assert cli_result["non_harbor_images"] == []
+
+    admission_file.write_text(json.dumps({"kind": "List", "items": unsafe_images}))
+    output = io.StringIO()
+    with patch.object(sys, "argv", ["harbor-image-inventory.py", "--admission-namespace", "target",
+                                     "--admission-inventory", str(admission_file)]):
+        try:
+            with contextlib.redirect_stdout(output):
+                inventory.main()
+        except SystemExit as error:
+            assert error.code == 1
+        else:
+            raise AssertionError("CLI accepted non-Harbor namespace images")
+    cli_result = json.loads(output.getvalue())
+    assert len(cli_result["non_harbor_images"]) == 6
+    assert '"spec"' not in output.getvalue()
+
 assert inventory.runtime_references([{"helm": {"values": "image:\n  repository: docker.io/example\n  tag: latest"}}]) == set()
 assert inventory.runtime_references([{"helm": {"values": "image: docker.io/example:latest\ntag: ignored"}}]) == {"docker.io/example:latest"}
 documents = [{"initContainers": [{"image": "busybox:1.38@" + digest}],
@@ -650,4 +863,154 @@ with tempfile.TemporaryDirectory() as directory:
         check.AUTOMATION = original_automation
         check.AUTOMATION_STATE = original_state
         check.yaml_documents = original_yaml_documents
+# Ownership diagnostics preserve dry-run/held gaps and never promote a
+# publication receipt or a repository match into release-adoption evidence.
+owner_image = "harbor.stinkyboi.com/homelab/fixture:stable"
+owner_path = "clusters/homelab/apps/fixture/values.yaml"
+owner_row = {"source": owner_path, "slot": "/0/image", "image": owner_image, "held": False}
+owner_entry = {"manifest": {"metadata": {"name": "fixture"}, "spec": {
+    "syncPolicy": {"automated": {"enabled": True}}}}, "image_update": {
+    "paused": False, "images": [{"image_name": owner_image, "source_paths": [owner_path],
+                                 "helm": {"name": "image.repository", "tag": "image.tag"}}]}}
+no_renovate = {"version": "fixture", "mode": "dry-run", "dependencies": []}
+renovate_owner = {**no_renovate, "dependencies": [{**owner_row,
+    "repository": owner_image.rsplit(":", 1)[0], "managers": ["kubernetes", "helm-values"], "automerge": True}]}
+def owner_status(native, renovate=no_renovate, held=False, suspended=False):
+    return inventory.ownership_report([{**owner_row, "held": held}], native, renovate, suspended)["images"][0]
+assert owner_status([owner_entry])["status"] == "declared-automatic"
+assert owner_status([owner_entry])["automatic_update_gap"] is False
+assert owner_status([], renovate_owner)["status"] == "dry-run"
+assert owner_status([], renovate_owner)["automatic_update_gap"] is True
+assert owner_status([], renovate_owner, suspended=True)["status"] == "held"
+assert owner_status([], {**renovate_owner, "mode": "write-enabled"})["status"] == "declared-automatic"
+review_owner = {**renovate_owner, "mode": "write-enabled", "dependencies": [
+    {**renovate_owner["dependencies"][0], "automerge": False}]}
+assert owner_status([], review_owner)["status"] == "review-only"
+assert owner_status([], review_owner)["automatic_update_gap"] is True
+unknown_owner = copy.deepcopy(review_owner)
+del unknown_owner["dependencies"][0]["automerge"]
+assert owner_status([], unknown_owner)["status"] == "unestablished"
+assert owner_status([], unknown_owner)["automatic_update_gap"] is True
+unknown_owner["dependencies"][0]["automerge"] = "true"
+assert owner_status([], unknown_owner)["status"] == "unestablished"
+assert owner_status([], {**renovate_owner, "mode": None})["status"] == "unestablished"
+# A normal slot never grants its owner to another image variable in the file.
+custom_row = {**owner_row, "slot": "/0/controller/env/0"}
+custom_report = inventory.ownership_report([custom_row], [owner_entry], renovate_owner)["images"][0]
+assert custom_report["status"] == "unowned" and custom_report["owner_gap"] is True
+unproven_owner = {**no_renovate, "unproven": [{**custom_row,
+    "managers": ["kubernetes"], "reason": "file-repository-match-without-slot-proof"}]}
+custom_report = inventory.ownership_report([custom_row], [], unproven_owner)["images"][0]
+assert custom_report["status"] == "unestablished" and custom_report["owners"] == []
+assert custom_report["owner_gap"] is True and custom_report["automatic_update_gap"] is True
+kustomize_owner = copy.deepcopy(owner_entry)
+kustomize_owner["image_update"]["images"][0].pop("helm")
+kustomize_owner["image_update"]["images"][0]["kustomize"] = {"name": owner_image.rsplit(":", 1)[0]}
+standard_row = {**owner_row, "slot": "/0/spec/containers/0"}
+assert inventory.ownership_report([standard_row], [kustomize_owner], no_renovate)["images"][0]["status"] == "declared-automatic"
+assert inventory.ownership_report([custom_row], [kustomize_owner], no_renovate)["images"][0]["status"] == "unowned"
+assert owner_status([])["owner_gap"] is True
+assert owner_status([])["status"] == "unowned"
+assert owner_status([owner_entry], renovate_owner)["status"] == "ambiguous"
+# A native render-proven override owns effective output; bootstrap writers are
+# explicitly retained as ineffective rather than counted as competing owners.
+override_row = {**standard_row, "held": False}
+canonical = {**renovate_owner["dependencies"][0], "source": "clusters/homelab/apps/fixture/kustomization.yaml",
+             "slot": "/0/images/0", "managers": ["kustomize"]}
+proof = {**override_row, "owner_source": canonical["source"], "owner_slot": canonical["slot"],
+         "owner_image": canonical["image"], "effective_image": canonical["image"],
+         "proof": "native-kustomize-render-roundtrip"}
+bootstrap = {**renovate_owner["dependencies"][0], "slot": override_row["slot"]}
+overridden = {**renovate_owner, "dependencies": [bootstrap, canonical], "overrides": [proof]}
+result = inventory.ownership_report([override_row], [], overridden)["images"][0]
+assert result["status"] == "dry-run" and result["owner_gap"] is False
+assert result["owners"][0]["source"] == canonical["source"]
+assert {writer["owner"] for writer in result["ineffective_writers"]} == {"renovate"}
+assert result["override_proofs"] == [proof]
+# A declared runtime override is not a source-file edit and must remain a
+# competing candidate; source-only rendering cannot prove it ineffective.
+result = inventory.ownership_report([override_row], [kustomize_owner], overridden)["images"][0]
+assert result["status"] == "ambiguous"
+# Multiple build contexts stay ambiguous; a missing canonical eligible writer
+# cannot be invented from an override proof alone.
+result = inventory.ownership_report([override_row], [], {**overridden, "overrides": [proof, proof]})["images"][0]
+assert result["status"] == "ambiguous"
+result = inventory.ownership_report([override_row], [], {**overridden, "dependencies": [bootstrap]})["images"][0]
+assert result["status"] == "unowned" and result["owner_gap"] is True
+assert owner_status([owner_entry], held=True)["status"] == "held"
+paused_owner = copy.deepcopy(owner_entry)
+paused_owner["image_update"]["paused"] = True
+assert owner_status([paused_owner])["status"] == "held"
+assert owner_status([owner_entry])["release_adoption"] == "not-established"
+# One Renovate owner can discover a dependency through several native managers.
+assert len(owner_status([], renovate_owner)["owners"]) == 1
+with tempfile.TemporaryDirectory() as directory:
+    real_root = inventory.coverage.ROOT
+    inventory.coverage.ROOT = Path(directory)
+    fixture = Path(directory) / "clusters/fixture.yaml"
+    fixture.parent.mkdir()
+    fixture.write_text("""kind: CronJob
+metadata: {name: fixture}
+spec:
+  suspend: true
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          initContainers:
+            - {name: init, image: """ + owner_image + """}
+          containers:
+            - name: app
+              image: """ + owner_image + """
+              env:
+                - {name: BUNDLE_IMAGE, value: """ + owner_image + """}
+""")
+    source_rows = inventory.source_ownership_rows([fixture, fixture])
+    assert len(source_rows) == 3
+    assert all(row["held"] for row in source_rows)
+    assert {row["slot"].split("/")[-2] for row in source_rows} == {"containers", "initContainers", "env"}
+    fixture.write_text(fixture.read_text() + "---\nkind: Pod\nspec:\n  containers:\n    - image: " + owner_image + "\n")
+    source_rows = inventory.source_ownership_rows([fixture])
+    assert len(source_rows) == 4
+    assert {row["slot"].split("/")[1] for row in source_rows} == {"0", "1"}
+    assert len({row["slot"] for row in source_rows}) == 4
+    digest = "sha256:" + "a" * 64
+    fixture.write_text(json.dumps({"kind": "Kustomization", "images": [
+        {"name": "harbor.stinkyboi.com/homelab/tagged", "newTag": "v1"},
+        {"name": "harbor.stinkyboi.com/homelab/pinned", "digest": digest},
+        {"name": "harbor.stinkyboi.com/homelab/both", "newTag": "v1", "digest": digest},
+        {"name": "upstream/image", "newName": "harbor.stinkyboi.com/homelab/renamed", "newTag": "v2"},
+        {"name": "harbor.stinkyboi.com/homelab/outbound", "newName": "registry.example/other/image", "newTag": "v2"},
+    ]}))
+    assert {row["image"] for row in inventory.source_ownership_rows([fixture])} == {
+        "harbor.stinkyboi.com/homelab/tagged:v1", "harbor.stinkyboi.com/homelab/pinned@" + digest,
+        "harbor.stinkyboi.com/homelab/both@" + digest, "harbor.stinkyboi.com/homelab/renamed:v2",
+    }
+    # Complete image fields must not manufacture Harbor refs from host/path substrings.
+    native_image = "harbor.stinkyboi.com/homelab/chainguard/python:latest@" + digest
+    deceptive = ["evil" + native_image, "registry.example/" + native_image,
+                 native_image.replace(".com/", ".com.evil.example/"),
+                 native_image.replace(".com/", ".com:443/"), "https://" + native_image,
+                 'harbor.stinkyboi.com/homelab/app@sha256:{{ last .Values.image }}']
+    fixture.write_text(json.dumps({"kind": "Pod", "spec": {"containers": [
+        {"image": image} for image in [native_image, *deceptive]]}}))
+    assert [row["image"] for row in inventory.source_ownership_rows([fixture])] == [native_image]
+    fixture.write_text(json.dumps({"kind": "Pod", "spec": {"containers": [
+        {"image": "harbor.stinkyboi.com/homelab/invalid:bad!tag"}]}}))
+    try:
+        inventory.source_ownership_rows([fixture])
+    except inventory.AdmissionInventoryError:
+        pass
+    else:
+        raise AssertionError("Malformed exact Harbor reference entered the source inventory")
+    inventory.coverage.ROOT = real_root
+# Both maintained active-active overrides must reach native Kustomize ownership.
+deluge_overrides = [real_root / "clusters/homelab/apps/deluge/active-active" / suffix
+                   for suffix in ("kustomization.yaml", "canary/kustomization.yaml")]
+source_rows = inventory.source_ownership_rows(deluge_overrides)
+assert len(source_rows) == 2
+for path in deluge_overrides:
+    image = inventory.coverage.yaml_documents([path])[0]["images"][0]
+    assert any(row["source"] == str(path.relative_to(real_root)) and row["slot"] == "/0/images/0"
+               and row["image"] == image["name"] + ":" + image["newTag"] for row in source_rows)
 print("Harbor image coverage regression check passed")

@@ -13,9 +13,19 @@ const cacheInitPath = path.join(appDir, 'cache-init.cjs');
 const cacheInitSource = fs.readFileSync(cacheInitPath, 'utf8');
 const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
 const pem = privateKey.export({ type: 'pkcs8', format: 'pem' });
+const harborProject = 'harbor.stinkyboi.com/proxy-dockerhub';
+const harborUsername = 'robot$proxy-dockerhub+pull';
+const harborPassword = crypto.randomUUID();
+const harborReader = {
+  username: harborUsername,
+  password: harborPassword,
+  auth: Buffer.from(`${harborUsername}:${harborPassword}`).toString('base64'),
+};
+const harborConfig = JSON.stringify({ auths: { [harborProject]: harborReader } });
 
 function load(options = {}) {
   const calls = [];
+  const reads = [];
   const cacheWrites = [];
   const cacheUnlinks = [];
   const issuer = options.issuer ?? 'Iv1.example';
@@ -35,7 +45,13 @@ function load(options = {}) {
     require(name) {
       if (name === 'node:fs') {
         return {
-          readFileSync(file) {
+          readFileSync(file, encoding) {
+            assert.equal(encoding, 'utf8');
+            reads.push(file);
+            if (file === '/var/run/secrets/renovate-harbor/config.json') {
+              if (options.harborMissing) throw new Error(`EACCES: ${harborPassword}`);
+              return options.harborConfig ?? harborConfig;
+            }
             if (file === '/var/run/secrets/renovate/issuer-id') return issuer;
             if (file === '/var/run/secrets/renovate/private-key') return key;
             throw new Error('unexpected credential path');
@@ -66,7 +82,7 @@ function load(options = {}) {
     },
   };
   vm.runInNewContext(source, context, { filename: configPath });
-  return { config: context.module.exports, calls, cacheWrites, cacheUnlinks };
+  return { config: context.module.exports, calls, reads, cacheWrites, cacheUnlinks };
 }
 
 test('mints a signed installation token and preserves the current global policy', async () => {
@@ -107,6 +123,54 @@ test('mints a signed installation token and preserves the current global policy'
   assert.equal(resolved.baseDir, '/tmp/renovate');
   assert.equal(resolved.repositoryCache, 'enabled');
   assert.equal(resolved.cachePrivatePackages, true);
+});
+
+test('limits the Harbor reader to the Docker API and keeps it out of the policy helper', async () => {
+  const { config, calls, reads, cacheWrites } = load();
+  const policy = config.renovatePolicy('redacted');
+  assert.equal(policy.token, 'redacted');
+  assert.equal(Object.hasOwn(policy, 'hostRules'), false);
+  assert.deepEqual(reads, []);
+  assert.deepEqual(cacheWrites, []);
+  assert.deepEqual(calls, []);
+
+  const resolved = await config();
+  assert.deepEqual(Array.from(resolved.hostRules, (rule) => ({ ...rule })), [{
+    hostType: 'docker',
+    matchHost: 'https://harbor.stinkyboi.com/v2/',
+    username: harborUsername,
+    password: harborPassword,
+  }]);
+  assert.deepEqual(reads, [
+    '/var/run/secrets/renovate-harbor/config.json',
+    '/var/run/secrets/renovate/issuer-id',
+    '/var/run/secrets/renovate/private-key',
+  ]);
+  assert.ok(!JSON.stringify(calls).includes(harborPassword));
+  assert.ok(!JSON.stringify(calls).includes(harborReader.auth));
+});
+
+test('rejects missing, malformed and mismatched Harbor credentials without exposing them', async () => {
+  const invalidConfigs = [
+    `{ invalid JSON: ${harborPassword}`,
+    'null',
+    '{}',
+    JSON.stringify({ auths: { 'harbor.stinkyboi.com': harborReader } }),
+    JSON.stringify({ auths: { [harborProject]: harborReader, 'other.example': harborReader } }),
+    JSON.stringify({ auths: { [harborProject]: { ...harborReader, username: 'robot$proxy-ghcr+pull' } } }),
+    JSON.stringify({ auths: { [harborProject]: { username: harborUsername, auth: harborReader.auth } } }),
+    JSON.stringify({ auths: { [harborProject]: { ...harborReader, password: '   ' } } }),
+  ];
+  for (const options of [{ harborMissing: true }, ...invalidConfigs.map((harborConfig) => ({ harborConfig }))]) {
+    const { config, calls, reads } = load(options);
+    await assert.rejects(config(), (error) => {
+      assert.match(error.message, /^Renovate Harbor reader file (is unreadable or contains invalid JSON|does not match the Docker Hub proxy contract)$/);
+      assert.equal(error.cause, undefined);
+      return true;
+    });
+    assert.deepEqual(calls, []);
+    assert.deepEqual(reads, ['/var/run/secrets/renovate-harbor/config.json']);
+  }
 });
 
 test('fails closed for missing credentials and invalid signing keys', async () => {
@@ -247,8 +311,11 @@ test('limits root ownership initialization to the cache and nonsecret script mou
   assert.match(cronjob, /automountServiceAccountToken: false\n/);
   assert.match(cronjob, /securityContext:\n            runAsUser: 12021\n            runAsGroup: 0\n            runAsNonRoot: true\n/);
   assert.doesNotMatch(main, /runAsUser: 0|runAsNonRoot: false|\badd:/);
-  assert.match(main, /requests:\n                  cpu: 250m\n                  memory: 512Mi\n                  ephemeral-storage: 1Gi\n/);
-  assert.match(main, /limits:\n                  cpu: "2"\n                  memory: 4Gi\n                  ephemeral-storage: 8Gi\n/);
+  assert.doesNotMatch(init, /harbor-reader|renovate-harbor/);
+  assert.match(main, /- name: harbor-reader\n +mountPath: \/var\/run\/secrets\/renovate-harbor\n +readOnly: true\n/);
+  assert.match(cronjob, /- name: harbor-reader\n +secret:\n +secretName: harbor-proxy-dockerhub-pull\n +defaultMode: 0440\n +items:\n +- key: \.dockerconfigjson\n +path: config.json\n/);
+  assert.match(main, /requests:\n                  cpu: 250m\n                  memory: 1Gi\n                  ephemeral-storage: 1Gi\n/);
+  assert.match(main, /limits:\n                  cpu: "2"\n                  memory: 3328Mi\n                  ephemeral-storage: 8Gi\n/);
   assert.match(cronjob, /activeDeadlineSeconds: 2400\n/);
   assert.match(cronjob, /backoffLimit: 0\n/);
   assert.match(cronjob, /- name: cache-init\n              configMap:\n                name: renovate-cache-init\n                defaultMode: 0444\n/);

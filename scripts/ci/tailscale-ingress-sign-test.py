@@ -94,6 +94,11 @@ def canary_policy():
 
 
 class IngressSigning(unittest.TestCase):
+    def test_operator_api_policy_cannot_authorize_the_ingress_canary(self):
+        current = json.loads((ROOT / "scripts/config/tailscale-policy.json").read_text())
+        with self.assertRaises(SIGNER.GUARDS.Failure):
+            SIGNER.validate_canary_policy(current, current)
+
     def test_adguard_fixed_identity(self):
         target = ("automation", "svc", "adguard-dns", "homelab-adguard", "tag:homelab-ingress")
         self.assertEqual(SIGNER.ADGUARD_TARGET, target)

@@ -21,7 +21,7 @@ def require(value, category):
 
 def runtime_changed(paths):
     return any(not path.endswith(".md") and (
-        path.startswith("clusters/homelab/apps/litellm/") or
+        path.startswith(("clusters/homelab/apps/litellm/", "projects/litellm-gateway/")) or
         path.startswith("IaC/") and "/litellm/" in path or
         path in {"scripts/ci/litellm-release-check.py", "scripts/ci/litellm-release-check-test.py",
                  "scripts/ci/litellm-runtime-hardening-check.py", "scripts/network-policy-candidate-report.py",

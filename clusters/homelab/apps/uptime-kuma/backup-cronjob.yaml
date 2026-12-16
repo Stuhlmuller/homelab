@@ -3,8 +3,10 @@ kind: CronJob
 metadata:
   name: uptime-kuma-backup
   namespace: monitoring
+  labels:
+    homelab.stuhlmuller.dev/batch: exclusive
 spec:
-  schedule: 20 4 * * *
+  schedule: "42 4 * * *"
   timeZone: America/Los_Angeles
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 3600

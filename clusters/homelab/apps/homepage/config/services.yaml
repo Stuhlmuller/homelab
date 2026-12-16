@@ -10,11 +10,11 @@
 - Media:
     - Deluge:
         href: https://deluge.stinkyboi.com
-        description: Torrent client reached through the Octelium app access plane.
+        description: Torrent client available through private Tailscale access.
         icon: deluge.png
-    - Dispatcharr:
+    - Dispatcharr (paused):
         href: https://dispatcharr.stinkyboi.com
-        description: IPTV stream and EPG manager reached through the Octelium app access plane.
+        description: IPTV and program guide manager. The link is retained for recovery.
         icon: dispatcharr.png
     - Maintainerr:
         href: https://maintainerr.stinkyboi.com
@@ -50,13 +50,9 @@
         href: https://n8n.stinkyboi.com
         description: Workflow automation editor and execution UI.
         icon: n8n.png
-    - Cordium:
-        href: https://cordium.stinkyboi.com
-        description: Octelium-backed sandbox platform for users and AI agents.
-        icon: mdi-cube-outline
-    - OpenClaw:
+    - OpenClaw (paused):
         href: https://openclaw.stinkyboi.com
-        description: Local agent gateway and homelab assistant runtime.
+        description: Local agent gateway. The link is retained for recovery.
         icon: mdi-robot
     - Policy Bot:
         href: https://policy-bot.stinkyboi.com

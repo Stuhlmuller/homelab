@@ -1,0 +1,5 @@
+apiVersion: v2
+name: immich-valkey
+version: 0.1.0
+description: Inactive Immich queue backup with an explicit Valkey image input
+type: application

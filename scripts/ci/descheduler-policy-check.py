@@ -7,6 +7,9 @@ import subprocess
 import sys
 
 
+PORTABLE_LABEL = "homelab.stuhlmuller.dev/descheduler"
+
+
 def check(policy):
     assert set(policy) == {"apiVersion", "kind", "profiles", "maxNoOfPodsToEvictTotal"}
     assert policy["apiVersion"] == "descheduler/v1alpha2"
@@ -15,7 +18,7 @@ def check(policy):
     assert len(policy["profiles"]) == 1
     profile = policy["profiles"][0]
     assert set(profile) == {"name", "pluginConfig", "plugins"}
-    assert profile["name"] == "conservative"
+    assert profile["name"] == "portable"
     assert profile["plugins"] == {
         "balance": {"enabled": ["LowNodeUtilization"]},
         "deschedule": {"enabled": ["RemovePodsViolatingInterPodAntiAffinity"]},
@@ -31,8 +34,9 @@ def check(policy):
         assert type(args["DefaultEvictor"].get(flag)) is bool
     assert type(args["DefaultEvictor"]["minReplicas"]) is int
     assert args["DefaultEvictor"] == {
-        "evictSystemCriticalPods": False, "ignorePvcPods": True, "minReplicas": 2, "nodeFit": True,
-    }, "Preserve the existing eviction guards"
+        "evictSystemCriticalPods": False, "ignorePvcPods": False, "minReplicas": 1, "nodeFit": True,
+        "labelSelector": {"matchLabels": {PORTABLE_LABEL: "portable"}},
+    }, "Only explicitly qualified workloads may move"
     assert args["RemovePodsViolatingInterPodAntiAffinity"] == {}
     utilization = args["LowNodeUtilization"]
     assert set(utilization) == {"thresholds", "targetThresholds"}
@@ -46,8 +50,7 @@ def check(policy):
         "Keep utilization within the reviewed 70/85 percent thresholds"
 
 
-def main():
-    objects = json.loads(Path(sys.argv[1]).read_text())
+def check_rendered(objects):
     configs = [item for item in objects if item and item["kind"] == "ConfigMap"
                and item["metadata"]["name"] == "descheduler"]
     assert len(configs) == 1
@@ -56,7 +59,7 @@ def main():
     ], input=configs[0]["data"]["policy.yaml"], text=True))
     check(policy)
     for defect in ("missing-anti-affinity", "missing-utilization", "duplicate", "empty",
-                   "different-resources", "out-of-range", "reversed", "unsafe-guard", "extra-plugin",
+                   "different-resources", "out-of-range", "reversed", "unsafe-guard", "extra-plugin", "all-pods", "wrong-label",
                    "no-node-fit", "disabled-node-fit", "untyped-node-fit", "no-total-limit",
                    "zero-total-limit", "raised-total-limit", "untyped-total-limit"):
         changed = copy.deepcopy(policy)
@@ -79,7 +82,11 @@ def main():
         elif defect == "reversed":
             utilization["thresholds"]["cpu"] = 51
         elif defect == "unsafe-guard":
-            evictor["ignorePvcPods"] = False
+            evictor["evictSystemCriticalPods"] = True
+        elif defect == "all-pods":
+            evictor.pop("labelSelector")
+        elif defect == "wrong-label":
+            evictor["labelSelector"]["matchLabels"][PORTABLE_LABEL] = "any"
         elif defect == "no-node-fit":
             evictor.pop("nodeFit")
         elif defect == "disabled-node-fit":
@@ -101,8 +108,8 @@ def main():
         except AssertionError:
             continue
         raise AssertionError(f"Unsafe Descheduler policy accepted: {defect}")
-    print("Descheduler: rendered plugin configuration, eviction guards and sixteen negative cases passed")
+    print("Descheduler: rendered plugin configuration, eviction guards and eighteen negative cases passed")
 
 
 if __name__ == "__main__":
-    main()
+    check_rendered(json.loads(Path(sys.argv[1]).read_text()))

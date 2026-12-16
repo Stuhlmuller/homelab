@@ -7,6 +7,7 @@ spec:
   selector:
     matchLabels:
       app.kubernetes.io/name: homepage
+      app.kubernetes.io/instance: compass
   action: ALLOW
   rules:
     - from:
@@ -14,3 +15,19 @@ spec:
             principals:
               - cluster.local/ns/istio-system/sa/istio-ingressgateway
               - cluster.local/ns/traefik/sa/traefik
+      to:
+        - operation:
+            ports: ["3000"]
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: homepage-strict-mtls
+  namespace: monitoring
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: homepage
+      app.kubernetes.io/instance: compass
+  mtls:
+    mode: STRICT

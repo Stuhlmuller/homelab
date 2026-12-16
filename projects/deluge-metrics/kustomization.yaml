@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources: []
+configMapGenerator:
+  - name: deluge-catalog-recovery
+    behavior: merge
+    files:
+      - daemon-metrics.py
+      - daemon-status.py

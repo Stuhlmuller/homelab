@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline coverage for live identity verification and the no-op denial probe."""
+"""Offline coverage for CI network boundaries, identity and the no-op denial probe."""
 from contextlib import redirect_stderr, redirect_stdout
 import importlib.util
 import io
@@ -14,12 +14,67 @@ MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 
 
+CONFIG = Path(__file__).resolve().parents[1] / "config"
+
+
 class AccessCheckTest(unittest.TestCase):
-    def test_existing_ingress_tag_limits_mirror_dns_to_production_ci(self):
+    def test_operator_policy_preserves_talos_routes_and_scopes_member_destinations(self):
+        policy = json.loads((CONFIG / "tailscale-policy.json").read_text())
+        hosts = {"homelab-control-plane": "10.1.0.199", **{
+            f"homelab-worker-{i}": f"10.1.0.{200+i}" for i in range(3)
+        }}
+        self.assertEqual(policy["hosts"], hosts)
+        self.assertEqual(policy["acls"], [])
+        self.assertFalse(any("*" in grant["dst"] for grant in policy["grants"]))
+        destinations = [
+            "autogroup:member", "autogroup:internet", "10.1.0.0/24",
+            "tag:k8s-operator", "tag:k8s", "tag:ci", "tag:homelab-ingress",
+            "tag:homelab-funnel", "tag:homelab-ci-plan", "tag:homelab-ci-apply",
+            "tag:homelab-ci-cordium", "tag:codex-cloud", "tag:codex-cloud-signer",
+        ]
+        self.assertEqual([g for g in policy["grants"] if "*" in g["ip"]],
+                         [{"src": ["autogroup:member"], "dst": destinations, "ip": ["*"]}])
+        member = [g for g in policy["grants"] if "autogroup:member" in g["src"]]
+        self.assertEqual({dst for g in member for dst in g["dst"]}, set(destinations))
+        self.assertEqual([g for g in policy["grants"] if "tag:homelab-ci-apply" in g["src"]], [
+            {"src": ["tag:homelab-ci-plan", "tag:homelab-ci-apply"],
+             "dst": ["tag:k8s-operator"], "ip": ["tcp:443"]},
+            {"src": ["tag:homelab-ci-apply", "tag:homelab-ci-cordium"],
+             "dst": ["tag:homelab-ingress"], "ip": ["tcp:443"]},
+            {"src": ["tag:homelab-ci-apply"], "dst": ["tag:homelab-ingress"], "ip": ["tcp:53", "udp:53"]},
+            {"src": ["tag:homelab-ci-apply"], "dst": list(hosts), "ip": ["tcp:50000"]},
+            {"src": ["tag:homelab-ci-plan", "tag:homelab-ci-apply"],
+             "dst": ["svc:homelab-ci-api"], "ip": ["tcp:443"]},
+        ])
+        self.assertFalse({"tag:homelab-ci-renovate", "tag:homelab-harbor-registry"} & policy["tagOwners"].keys())
+        for src in ("tag:ci", "tag:k8s", "tag:k8s-operator"):
+            self.assertFalse(any(src in g["src"] for g in policy["grants"]))
+        tests = next(t for t in policy["tests"] if t["src"] == "tag:homelab-ci-apply" and not t.get("proto"))
+        self.assertTrue({host + ":50000" for host in hosts}.issubset(tests["accept"]))
+        self.assertTrue({"10.1.0.2:2049", "homelab-control-plane:6443",
+                         "tag:homelab-ingress:80", "tag:codex-cloud:443",
+                         "tag:homelab-ci-cordium:443"}.issubset(tests["deny"]))
+
+    def test_staged_grants_stay_separate_and_preserve_their_boundaries(self):
         policy = json.loads((Path(__file__).resolve().parents[1] / "config/tailscale-policy.json").read_text())
+        stage = json.loads((CONFIG / "tailscale-policy-staged.json").read_text())
+        self.assertEqual(set(stage), {"hosts", "tagOwners", "grants", "tests"})
+        policy["hosts"].update(stage["hosts"])
+        policy["grants"].extend(stage["grants"])
+        policy["tests"] = stage["tests"] + policy["tests"]
+        self.assertEqual(stage["tagOwners"], {
+            "tag:homelab-ci-renovate": ["autogroup:admin"], "tag:homelab-harbor-registry": ["autogroup:admin"]})
+        self.assertEqual([g for g in stage["grants"] if "tag:homelab-ci-renovate" in g["src"]], [
+            {"src": ["tag:homelab-ci-renovate"], "dst": ["tag:homelab-harbor-registry"], "ip": ["tcp:443"]}])
+        relay = next(t for t in stage["tests"] if t["src"] == "tag:homelab-ci-renovate")
+        self.assertEqual(relay["accept"], ["tag:homelab-harbor-registry:443"])
+        self.assertTrue({"svc:homelab-ci-api:443", "tag:homelab-ci-api:443",
+                         "homelab-nas-lan:2049", "homelab-control-plane:6443"}.issubset(relay["deny"]))
         self.assertEqual(policy["tagOwners"]["tag:homelab-ingress"], ["tag:k8s-operator"])
-        self.assertTrue(any("autogroup:member" in grant["src"] and "*" in grant["dst"]
-                            and "*" in grant["ip"] for grant in policy["grants"]))
+        self.assertFalse(any("autogroup:member" in grant["src"] for grant in stage["grants"]))
+        for grant in policy["grants"]:
+            if "autogroup:member" in grant["src"]:
+                self.assertTrue({"*", "tag:homelab-ci-api", "svc:homelab-ci-api"}.isdisjoint(grant["dst"]))
         self.assertFalse(any("tag:homelab-dns" in grant["dst"] for grant in policy["grants"]))
         ci_dns = [grant for grant in policy["grants"]
                   if any(src.startswith("tag:homelab-ci-") for src in grant["src"])
@@ -31,6 +86,7 @@ class AccessCheckTest(unittest.TestCase):
             "tag:homelab-ingress", "tag:k8s-operator", "tag:k8s", "tag:homelab-funnel",
             "homelab-nas", "homelab-nas-lan", "homelab-control-plane",
             "homelab-worker-0", "homelab-worker-1", "homelab-worker-2",
+            "svc:homelab-ci-api",
         }
         apply_destinations = {dst for grant in policy["grants"]
                               if "tag:homelab-ci-apply" in grant["src"] for dst in grant["dst"]}
@@ -43,6 +99,42 @@ class AccessCheckTest(unittest.TestCase):
         self.assertIn("homelab-control-plane:6443", apply_tests["accept"])
         self.assertIn("100.64.0.1:443", apply_tests["deny"])
 
+    def test_api_service_approval_and_access_do_not_include_raw_proxy_devices(self):
+        policy = json.loads((Path(__file__).resolve().parents[1] / "config/tailscale-policy.json").read_text())
+        service, tag = "svc:homelab-ci-api", "tag:homelab-ci-api"
+        sources = ["tag:homelab-ci-plan", "tag:homelab-ci-apply"]
+        self.assertEqual(policy["tagOwners"][tag], ["tag:k8s-operator"])
+        self.assertEqual(policy["autoApprovers"]["services"], {
+            "tag:ci": ["tag:ci"], service: [tag],
+        })
+        # The isolated proxy identity must not inherit route/exit-node approval
+        # or broad outbound authority from the ordinary tag:k8s proxy default.
+        self.assertNotIn(tag, policy["autoApprovers"]["exitNode"])
+        self.assertTrue(all(tag not in owners for owners in policy["autoApprovers"]["routes"].values()))
+        self.assertFalse(any(tag in owners for owners in policy["tagOwners"].values()))
+        self.assertFalse(any(tag in grant["src"] or tag in grant["dst"] for grant in policy["grants"]))
+        self.assertEqual([grant for grant in policy["grants"] if service in grant["dst"]], [
+            {"src": sources, "dst": [service], "ip": ["tcp:443"]},
+        ])
+        for source in sources:
+            # A wildcard destination would bypass the exact-Service boundary.
+            self.assertFalse(any("*" in grant["dst"] for grant in policy["grants"]
+                                 if source in grant["src"]))
+            tcp = next(test for test in policy["tests"]
+                       if test["src"] == source and test.get("proto") == "tcp")
+            self.assertEqual(tcp["accept"], [service + ":443"])
+            self.assertEqual(set(tcp["deny"]), {service + ":53", service + ":80", tag + ":443"})
+            udp = next(test for test in policy["tests"]
+                       if test["src"] == source and test.get("proto") == "udp")
+            self.assertEqual(udp["deny"], [service + ":443"])
+        for source in ("tag:ci", "tag:k8s", "tag:k8s-operator", "tag:homelab-ci-cordium", "tag:codex-cloud"):
+            tests = next(test for test in policy["tests"] if test["src"] == source)
+            self.assertTrue({service + ":443", tag + ":443"}.issubset(tests["deny"]))
+        isolated = next(test for test in policy["tests"] if test["src"] == tag)
+        self.assertTrue({"tag:k8s-operator:443", "tag:homelab-ingress:443",
+                         "tag:homelab-ingress:53", "homelab-control-plane:6443",
+                         "10.1.0.2:2049"}.issubset(isolated["deny"]))
+
     def test_codex_dns_exception_does_not_expand_ci_or_lan_access(self):
         policy = json.loads((Path(__file__).resolve().parents[1] / "config/tailscale-policy.json").read_text())
         self.assertEqual(policy["tagOwners"]["tag:codex-cloud"], ["autogroup:admin"])
@@ -53,19 +145,33 @@ class AccessCheckTest(unittest.TestCase):
             {"src": ["tag:codex-cloud"], "dst": ["tag:k8s-operator"], "ip": ["tcp:443"]},
         ])
 
-    def run_check(self, identity="plan", *, denial=True, message=None, groups=None, credentials=None):
+    def run_check(self, identity="plan", *, denial=True, message=None, groups=None, credentials=None,
+                  mode="auth", candidate_url=MODULE.SERVER, server=MODULE.SERVER,
+                  observed=1, available='True'):
         calls = []
         def fake(args):
             calls.append(args)
             if args[:2] == ["config", "view"]:
                 user = {"username": "tailscale"} if credentials is None else credentials
-                result = {"clusters": [{"cluster": {"server": MODULE.SERVER}}], "users": [{"user": user}]}
+                result = {"clusters": [{"cluster": {"server": server}}], "users": [{"user": user}]}
+            elif args[:3] == ["get", "proxygroup.tailscale.com", "homelab-ci-api"]:
+                conditions = [{"type": k, "status": "True", "observedGeneration": observed}
+                              for k in ("ProxyGroupReady", "KubeAPIServerProxyConfigured", "KubeAPIServerProxyValid")]
+                conditions.append({"type": "ProxyGroupAvailable", "status": available})
+                result = {"metadata": {"generation": 1}, "status": {"url": candidate_url, "conditions": conditions},
+                          "spec": {"type": "kube-apiserver", "tags": ["tag:homelab-ci-api"],
+                                   "proxyClass": "homelab-ci-api",
+                                   "kubeAPIServer": {"mode": mode, "hostname": "homelab-ci-api"}}}
             elif args[:2] == ["auth", "whoami"]:
                 result = {"status": {"userInfo": {"groups": groups or [f"tag:homelab-ci-{identity}", "system:authenticated"]}}}
             elif args[:2] == ["auth", "can-i"]:
                 return subprocess.CompletedProcess(args, 0, "yes\n", "")
             elif "patch" in args and "--dry-run=server" not in args:
-                return subprocess.CompletedProcess(args, 1 if denial else 0, "", message if message is not None else "homelab-ci-plan-dry-run: "+MODULE.DENIAL)
+                denied = denial if identity == "plan" else True
+                stderr = message
+                if stderr is None:
+                    stderr = "homelab-ci-plan-dry-run: "+MODULE.DENIAL
+                return subprocess.CompletedProcess(args, 1 if denied else 0, "", stderr)
             else:
                 return subprocess.CompletedProcess(args, 0, "application.argoproj.io/tailscale", "")
             return subprocess.CompletedProcess(args, 0, json.dumps(result), "")
@@ -73,6 +179,12 @@ class AccessCheckTest(unittest.TestCase):
         with patch.object(MODULE, "command", side_effect=fake), redirect_stdout(output), redirect_stderr(output):
             status = MODULE.main([identity])
         return status, output.getvalue(), calls
+
+    def test_missing_availability_or_stale_conditions_stop_before_patch(self):
+        for case in ({"observed": 0}, {"available": "False"}):
+            status, _, calls = self.run_check(**case)
+            self.assertEqual(status, 1)
+            self.assertFalse(any("patch" in args for args in calls))
 
     def test_plan_requires_successful_dry_run_then_specific_real_write_denial(self):
         status, output, calls = self.run_check()
@@ -104,6 +216,29 @@ class AccessCheckTest(unittest.TestCase):
         self.assertEqual(len([call for call in calls if "patch" in call]), 1)
         self.assertIn(["auth", "can-i", "*", "*", "--all-namespaces"], calls)
 
+    def test_dedicated_endpoint_requires_auth_mode_before_patch(self):
+        status, _, calls = self.run_check(mode="noauth")
+        self.assertEqual(status, 1)
+        self.assertFalse(any("patch" in args for args in calls))
+
+    def test_wrong_endpoint_including_operator_has_no_fallback(self):
+        for url in ("https://homelab-tailscale-operator.tail67beb.ts.net", MODULE.SERVER + ".example.invalid"):
+            status, _, calls = self.run_check(server=url)
+            self.assertEqual(status, 1)
+            self.assertEqual(calls, [["config", "view", "--minify", "-o", "json"]])
+
+    def test_observed_url_mismatch_blocks_writes_and_dynamic_server_input(self):
+        status, output, calls = self.run_check(candidate_url="https://unexpected.example")
+        self.assertEqual(status, 1)
+        self.assertIn("status URL does not match", output)
+        self.assertFalse(any("patch" in args for args in calls))
+        output = io.StringIO()
+        with patch.object(MODULE, "command") as command, redirect_stdout(output), redirect_stderr(output):
+            with self.assertRaises(SystemExit) as error:
+                MODULE.main(["plan", "--server=https://untrusted.example"])
+        status = error.exception.code
+        self.assertEqual(status, 2)
+        command.assert_not_called()
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,21 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: traefik-image-updater
+  namespace: traefik
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: traefik
+      io.cilium.k8s.policy.serviceaccount: traefik
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            io.cilium.k8s.policy.serviceaccount: argocd-image-updater
+            app.kubernetes.io/name: argocd-image-updater
+            app.kubernetes.io/instance: argocd-image-updater
+      toPorts:
+        - ports:
+            - port: "8443"
+              protocol: TCP

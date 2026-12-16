@@ -22,6 +22,7 @@ TAILNET = "tail67beb.ts.net"
 INGRESS = "homelab-ingress." + TAILNET
 TAILSCALE = "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
 CARRIER_PATH = Path(__file__).with_name("octelium-macos-api-carrier.py")
+HOSTS = Path("/etc/hosts")
 
 
 def run(*args):
@@ -157,9 +158,9 @@ def migrate(home, addresses):
         raise RuntimeError("The old supervisor has unexpected contents")
     authenticated_ready(addresses, credentials.get("token"), marker.read_text().strip())
     carrier = carrier_module()
-    if not all(carrier.probe(protocol, addresses[0]) for protocol in ("application/grpc", "application/grpc-web+proto")):
-        raise RuntimeError("Canonical Octelium API TLS/gRPC over the mesh is not ready")
-    if carrier.PLIST.exists() or carrier.MARKER in Path("/etc/hosts").read_text():
+    if carrier.PLIST.exists() or carrier.MARKER in HOSTS.read_text():
+        if not all(carrier.probe(protocol, addresses[0]) for protocol in ("application/grpc", "application/grpc-web+proto")):
+            raise RuntimeError("Canonical Octelium API TLS/gRPC over the mesh is not ready")
         # Complete the reversible privileged cutover before retiring the user transport.
         subprocess.run(["sudo", sys.executable, "-I", str(CARRIER_PATH), "migrate-to-tailscale",
                         *[item for address in addresses for item in ("--mesh-address", address)]], check=True)

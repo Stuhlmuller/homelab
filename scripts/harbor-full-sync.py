@@ -32,17 +32,19 @@ CHART = "1.19.2"
 SOURCES = [
     {"repoURL": "https://helm.goharbor.io", "chart": "harbor", "path": ".", "targetRevision": CHART,
      "helm": {"releaseName": "harbor", "valueFiles": ["$values/clusters/homelab/apps/harbor/values.yaml"]}},
-    {"repoURL": REPOSITORY, "path": ".", "targetRevision": "main", "ref": "values",
-     "directory": {"include": ".argocd-values-ref-placeholder.yaml"}},
+    {"repoURL": REPOSITORY, "targetRevision": "main", "ref": "values"},
     {"repoURL": REPOSITORY, "path": "clusters/homelab/apps/harbor", "targetRevision": "main"},
 ]
 DEPLOYMENTS = ["harbor/harbor-core", "harbor/harbor-vulnerability-exporter"]
 HOOKS = {"harbor-bootstrap", "harbor-postgres-backup-initial"}
 ECR_CORE = "716182248480.dkr.ecr.us-west-2.amazonaws.com/homelab-harbor-core"
+HARBOR_CORE = "harbor.stinkyboi.com/homelab/homelab-harbor-core"
+CORE_CHANNEL = HARBOR_CORE + ":stable"
+CORE_IMAGE_PARAMETERS = {"name": "core.image.repository", "tag": "core.image.tag"}
 BOOTSTRAP_ACCOUNT = "harbor-core-bootstrap"
 BOOTSTRAP_SECRET = "harbor-core-ecr-pull"
 CORE_IMAGE_TAGS = {
-    "harbor.stinkyboi.com/homelab/homelab-harbor-core": r"homelab-[0-9a-f]{40}@sha256:[0-9a-f]{64}",
+    HARBOR_CORE: r"(?:stable|homelab-[0-9a-f]{40}@sha256:[0-9a-f]{64})",
     ECR_CORE: r"homelab-[0-9a-f]{40}-[1-9][0-9]*-[1-9][0-9]*@sha256:[0-9a-f]{64}",
 }
 TIMEOUT_MESSAGE = re.compile(
@@ -59,24 +61,6 @@ def run(*command, timeout=30, input_data=None):
 def read(namespace, kind, *arguments):
     return json.loads(run("kubectl", "--request-timeout=15s", "-n", namespace,
                           "get", kind, *arguments, "-o", "json", timeout=20))
-
-
-def read_for_verification(namespace, kind, *arguments):
-    item = read(namespace, kind, *arguments)
-    if (namespace, kind, arguments) != ("argocd", "application", ("harbor",)):
-        return item
-    # Argo CD materializes this empty default on the values-reference source
-    # in the Application spec and comparison, then omits it in the sync result.
-    values_source = SOURCES[1]
-    with_default = {**values_source, "directory": {**values_source["directory"], "jsonnet": {}}}
-    status = item.get("status") or {}
-    sync = status.get("sync") or {}
-    operation = status.get("operationState") or {}
-    for group in (item["spec"], sync.get("comparedTo") or {}, operation.get("syncResult") or {}):
-        sources = group.get("sources", [])
-        if len(sources) > 1 and sources[1] == with_default:
-            del sources[1]["directory"]["jsonnet"]
-    return item
 
 
 def verify_main(expected):
@@ -166,21 +150,86 @@ def argocd_server(expected, expected_uid):
                     process.wait(timeout=5)
 
 
-def verify_application_spec(app):
+def stable_core_image(parameters):
+    require(isinstance(parameters, list) and len(parameters) == 2 and all(
+        isinstance(item, dict) and item.keys() == {"name", "value", "forceString"}
+        and isinstance(item["name"], str) and isinstance(item["value"], str) and item["forceString"] is True
+        for item in parameters), "core_image_override")
+    values = {item["name"]: item["value"] for item in parameters}
+    require(values.keys() == set(CORE_IMAGE_PARAMETERS.values())
+            and values[CORE_IMAGE_PARAMETERS["name"]] == HARBOR_CORE
+            and re.fullmatch(r"stable@sha256:[0-9a-f]{64}", values[CORE_IMAGE_PARAMETERS["tag"]]),
+            "core_image_override")
+    return HARBOR_CORE + ":" + values[CORE_IMAGE_PARAMETERS["tag"]]
+
+
+def verify_application_spec(app, declared_image):
     VERIFY.identity(app, "Application", "argocd", "harbor")
     spec = app["spec"]
-    require(spec.get("sources") == SOURCES and not spec.get("source")
+    sources = spec.get("sources")
+    require(isinstance(sources, list) and len(sources) == len(SOURCES) and not spec.get("source")
             and spec.get("project") == "homelab"
             and spec["destination"] == {"server": "https://kubernetes.default.svc", "namespace": "harbor"},
             "application_contract")
-    return spec
+    expected_sources = SOURCES
+    image = declared_image
+    if declared_image == CORE_CHANNEL:
+        parameters = sources[0].get("helm", {}).get("parameters")
+        image = stable_core_image(parameters)
+        chart = SOURCES[0]
+        expected_sources = [{**chart, "helm": {**chart["helm"], "parameters": parameters}}, *SOURCES[1:]]
+    require(sources == expected_sources, "application_contract")
+    return image
 
 
-def contract(app, expected):
-    spec, status = verify_application_spec(app), app["status"]
+def verify_core_updater(image):
+    item = read("argocd", "imageupdaters.argocd-image-updater.argoproj.io", "harbor")
+    identity = VERIFY.identity(item, "ImageUpdater", "argocd", "harbor")
+    spec = item["spec"]
+    require(item.get("apiVersion") == "argocd-image-updater.argoproj.io/v1alpha1"
+            and spec.keys() == {"writeBackConfig", "commonUpdateSettings", "applicationRefs"}
+            and spec["writeBackConfig"] == {"method": "argocd"}, "core_updater_contract")
+    defaults = spec["commonUpdateSettings"]
+    require(defaults.keys() <= {"updateStrategy", "ignoreTags", "forceUpdate"}
+            and defaults.get("updateStrategy") == "digest" and defaults.get("forceUpdate", False) is False
+            and defaults.get("ignoreTags", []) in ([], ["*"]), "core_updater_contract")
+    refs = spec["applicationRefs"]
+    require(isinstance(refs, list) and len(refs) == 1, "core_updater_contract")
+    ref = refs[0]
+    require(ref.keys() == {"namePattern", "useAnnotations", "images"}
+            and ref["namePattern"] == "harbor" and ref["useAnnotations"] is False
+            and isinstance(ref["images"], list) and len(ref["images"]) == 1, "core_updater_contract")
+    target = ref["images"][0]
+    alias = target.get("alias")
+    settings = target.get("commonUpdateSettings", {})
+    require(target.keys() == {"alias", "imageName", "manifestTargets", "commonUpdateSettings", "imagesVerification"}
+            and isinstance(alias, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", alias)
+            and target["imageName"] == CORE_CHANNEL and target["manifestTargets"] == {"helm": CORE_IMAGE_PARAMETERS}
+            and settings.keys() <= {"updateStrategy", "pullSecret", "forceUpdate"}
+            and settings.get("updateStrategy") == "digest" and settings.get("forceUpdate", False) is False
+            and settings.get("pullSecret") == "pullsecret:argocd/harbor-homelab-pull"
+            and target["imagesVerification"] == {"enabled": True,
+                                                "cosignKey": {"secretName": "harbor-image-verifier", "key": "cosign.pub"}},
+            "core_updater_contract")
+    generation = item["metadata"].get("generation")
+    status = item.get("status", {})
+    updates = status.get("recentUpdates", [])
+    require(type(generation) is int and generation > 0 and status.get("observedGeneration") == generation
+            and status.get("applicationsMatched") == 1 and isinstance(updates, list) and len(updates) == 1,
+            "core_updater_evidence")
+    update = updates[0]
+    require(update.get("alias") == alias and update.get("image") == HARBOR_CORE
+            and update.get("newVersion") == image.rsplit("@", 1)[1] and update.get("applicationsUpdated") == 1,
+            "core_updater_evidence")
+    return {"uid": identity["uid"], "generation": generation}
+
+
+def contract(app, expected, declared_image):
+    image = verify_application_spec(app, declared_image)
+    spec, status = app["spec"], app["status"]
     sync = status["sync"]
     compared = sync["comparedTo"]
-    require(compared.get("sources") == SOURCES and compared["destination"] == spec["destination"]
+    require(compared.get("sources") == spec["sources"] and compared["destination"] == spec["destination"]
             and compared.get("ignoreDifferences", []) == spec.get("ignoreDifferences", []),
             "stale_comparison")
     require(app.get("operation") is None and sync["status"] == "Synced"
@@ -189,6 +238,7 @@ def contract(app, expected):
     require(not any(item["type"].endswith("Error") for item in status.get("conditions", [])),
             "application_error")
     VERIFY.tracked_deployments(app, [target.split("/") for target in DEPLOYMENTS])
+    return image
 
 
 def runtime(expected_image):
@@ -280,10 +330,13 @@ def verify_bootstrap_pull(expected, publication_run, talosconfig, execute=False,
     context = kube_context()
     reference = bootstrap_reference(expected, publication_run)
     digest = reference.rsplit("@", 1)[1]
-    verify_application_spec(read_for_verification("argocd", "application", "harbor"))
+    declared_image = core_image()
+    image = verify_application_spec(read("argocd", "application", "harbor"), declared_image)
+    if declared_image == CORE_CHANNEL:
+        verify_core_updater(image)
     core = read("harbor", "deployment", "harbor-core")
     template = core["spec"]["template"]
-    require(VERIFY.images(template) == {"core": core_image()}, "core_image_mismatch")
+    require(VERIFY.images(template) == {"core": image}, "core_image_mismatch")
     if worker is None:
         worker = template["spec"].get("nodeSelector", {}).get("kubernetes.io/hostname")
     node_ips = {name: ip for ip, name in TALOS.NODES.items()}
@@ -352,24 +405,33 @@ def verify_bootstrap_pull(expected, publication_run, talosconfig, execute=False,
 def preflight(expected):
     verify_main(expected)
     context = kube_context()
-    image = core_image()
-    app = read_for_verification("argocd", "application", "harbor")
-    contract(app, expected)
+    declared_image = core_image()
+    app = read("argocd", "application", "harbor")
+    image = contract(app, expected, declared_image)
     operation = app["status"]["operationState"]
     require(operation["phase"] == "Failed" and operation.get("finishedAt") and operation.get("startedAt")
             and TIMEOUT_MESSAGE.fullmatch(operation.get("message", "")), "not_completed_sync_timeout")
     require(not operation.get("operation", {}).get("sync", {}).get("dryRun", False),
             "dry_run_operation")
+    updater = None
+    if declared_image == CORE_CHANNEL:
+        result = operation.get("syncResult", {})
+        require(result.get("sources") == app["spec"]["sources"], "stale_operation_sources")
+        updater = verify_core_updater(image)
     runtime(image)
     require(kube_context() == context, "kube_context_changed")
     return {"uid": app["metadata"]["uid"], "context": context, "operation_started": operation["startedAt"],
-            "operation_finished": operation["finishedAt"], "image": image}
+            "operation_finished": operation["finishedAt"], "image": image,
+            "declared_image": declared_image, "updater": updater}
 
 
 def postflight(expected, before):
-    receipt = VERIFY.verify("harbor", expected, DEPLOYMENTS, read_for_verification)
-    app = read_for_verification("argocd", "application", "harbor")
-    contract(app, expected)
+    receipt = VERIFY.verify("harbor", expected, DEPLOYMENTS, read)
+    app = read("argocd", "application", "harbor")
+    image = contract(app, expected, before["declared_image"])
+    require(image == before["image"], "core_image_override_changed")
+    if before["updater"] is not None:
+        require(verify_core_updater(image) == before["updater"], "core_updater_changed")
     operation = app["status"]["operationState"]
     require(app["metadata"]["uid"] == before["uid"] and operation["phase"] == "Succeeded"
             and operation.get("finishedAt") and operation.get("startedAt")
@@ -383,7 +445,7 @@ def postflight(expected, before):
             and all(item.get("group") == "batch" and item.get("hookType") == "PostSync"
                     and item.get("syncPhase") == "PostSync" and item.get("hookPhase") == "Succeeded"
                     for item in hooks), "postsync_hooks_unverified")
-    runtime(before["image"])
+    runtime(image)
     verify_main(expected)
     return receipt
 

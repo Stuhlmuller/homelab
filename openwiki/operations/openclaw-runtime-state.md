@@ -7,13 +7,57 @@ tags: ["operations", "openclaw", "storage"]
 
 # OpenClaw Runtime State
 
-Configuration, workspace, archived transcripts and recovery archives use the
-retained `openclaw` NFS claim. Global state, agent SQLite databases and native
-Codex state use retained local volumes on `zimaboard-1`. Platform storage owns
-the StorageClass and PVs; the OpenClaw application owns the namespaced PVCs.
-Local WAL state survives Pod replacement, but has no automatic node failover.
-Daily online SQLite backups retain seven snapshots on NFS. Node-disk loss needs
-a verified snapshot restore and can lose writes since the last backup.
+The legacy gateway is stopped and its backup CronJob is suspended. The
+retained `openclaw` NFS claim holds configuration, workspace, archived
+transcripts and historical SQLite snapshots. A separate NAS claim stages the
+retirement archive. The retirement reader mounts the original NAS claim and
+three local claims read-only. Those local PVs share one host path tree on
+`zimaboard-1` and hold runtime files, global state, agent SQLite databases and
+native Codex state. Restoring the versioned off-NAS archive into separate
+scratch was verified. The [isolated compatible boot](../../docs/evidence/openclaw-enterprise-acceptance.md)
+remains unproven.
+
+## Temporary retirement-reader hold
+
+The [retirement reader](../../clusters/homelab/apps/openclaw/retirement-reader.yaml)
+is declared at zero replicas for the temporary
+[#2467 Cilium capacity window](https://github.com/Stuhlmuller/homelab/issues/2467).
+This releases `128Mi` and `25m` of requests on `zimaboard-1` after the Pod
+terminates; its physical memory gain must be measured separately. Keep the
+legacy gateway stopped and its backup CronJob suspended. Keep all three local
+claims, the original `openclaw` NAS claim and `openclaw-retirement-archive`
+bound, with their existing contents, retention and access modes intact.
+
+Before stopping this idle reader, check for attached sessions, active
+processes and queued or running archive, restore or cache operations. Its
+`/private` and `/tmp` share an `emptyDir`. Stop if there are scratch files to
+preserve. Require the stopped gateway and backup writer, no other claim
+writers and the four read-only source mounts. Match all four PVC and PV
+identities against the versioned [off-NAS publication and isolated restore](../../docs/evidence/openclaw-enterprise-acceptance.md).
+Verify the exact archive version still exists and the private receipt
+matches the final digest. Keep version IDs and receipts outside Git.
+
+The [retirement status check](../../scripts/openclaw-retirement-status.py)
+also binds the historical application template. The stopped template now
+references Harbor at the same digest and has a different assistant checksum.
+It fails the historical check even with the original bound volumes. Keep
+archive publication, restoration and writer activation blocked until a
+reviewed compatibility check reconciles both identities. Preserve the
+original evidence and do not substitute a new baseline for a historical one.
+
+After sync, verify zero reader Pods, the five retained bound claims and the
+unchanged stopped gateway and backup writer. Retirement status, archive and
+cache-transfer tools require one Ready reader and intentionally fail closed
+during this hold; do not bypass their checks or start dependent operations.
+
+Resume the reader after the Cilium capacity window closes and before any
+dependent operation. Restore only this Deployment to one replica through a
+protected PR, first checking `zimaboard-1` has room for its requests, measured
+startup demand and current batch/network reservations. Verify GitOps sync,
+the Ready reader on `zimaboard-1`, original claim bindings and read-only source
+mounts, then capture a fresh retirement-status receipt before resuming an
+archive or restore. Preserve `Recreate`, policy and all storage declarations;
+resuming the reader does not resume the legacy gateway or backup writer.
 
 ## Direct Mount Identity
 
@@ -24,11 +68,10 @@ and child views to identify the same database inodes before starting a CLI.
 Missing local databases stop startup and require reviewed restoration. Never
 silently refill current state from stale NAS data.
 
-The current bootstrap verifies its versioned offline backup, runtime database
-integrity and mount identity before applying configuration. Existing archives
-remain private recovery data. A shared UID-private Pod-local coordinator volume
-keeps identity locks off NFS; single-replica `Recreate` and same-Pod writer
-ownership remain required.
+The retained bootstrap design verifies the versioned offline backup, database
+integrity and mount identity before applying configuration. Its UID-private
+Pod-local coordinator keeps identity locks off NFS. Any approved compatible
+boot rehearsal must use isolated copies and preserve single-writer ownership.
 
 On 2026-10-06, cleanup-triggered cold starts passed init, database-integrity
 and mount-identity gates, but native model-runtime publication repeatedly hit

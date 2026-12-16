@@ -47,7 +47,51 @@ def main():
         handoff["image_update_handoff"] = handoff.pop("image_update")
         handoff["image_update_handoff"]["paused"] = True
         assert validate([handoff]) == allowed
+
+        chart = copy.deepcopy(entry)
+        companion = {"repoURL": policy.REPOSITORY, "targetRevision": "main", "path": str(Path(path).parent)}
+        chart_spec = chart["manifest"]["spec"]
+        chart_spec.pop("source")
+        chart_spec["sources"] = [
+            {"repoURL": "https://helm.example.invalid", "targetRevision": "1.2.3", "path": ".", "chart": "example",
+             "helm": {"valueFiles": [f"$values/{path}"]}},
+            {**companion, "path": ".", "ref": "values", "directory": {"include": ".argocd-values-ref-placeholder.yaml"}},
+            companion,
+        ]
+        assert validate([chart]) == allowed
+        values_only = copy.deepcopy(chart)
+        ref = values_only["manifest"]["spec"]["sources"][1]
+        del ref["path"], ref["directory"]
+        assert validate([values_only]) == allowed
+        chart_handoff = copy.deepcopy(chart)
+        chart_handoff["image_update_handoff"] = chart_handoff.pop("image_update")
+        chart_handoff["image_update_handoff"]["paused"] = True
+        assert validate([chart_handoff]) == allowed
+
         invalid = []
+        for mutate in (
+            lambda sources: sources.insert(0, sources.pop(2)),
+            lambda sources: sources[1].update(ref="different"),
+            lambda sources: sources[1].pop("directory"),
+            lambda sources: sources[1].pop("path"),
+            lambda sources: sources[1]["directory"].update(include="*.yaml"),
+            lambda sources: [source.update(repoURL="https://example.invalid/remote") for source in sources[1:]],
+            lambda sources: sources[2].update(targetRevision="other"),
+            lambda sources: sources[2].update(helm={}),
+            lambda sources: sources[2].update(kustomize={}),
+            lambda sources: sources[2].update(ref="values"),
+            lambda sources: sources[2].update(path="clusters/homelab/apps/other"),
+        ):
+            conflicting = copy.deepcopy(chart)
+            mutate(conflicting["manifest"]["spec"]["sources"])
+            invalid.append(([conflicting], [rule], documents))
+        secondary_file = source.with_name("deployment.yaml")
+        secondary_file.write_text("fixture")
+        secondary_path = secondary_file.relative_to(root).as_posix()
+        takeover = copy.deepcopy(chart)
+        takeover["image_update"]["images"][0]["source_paths"] = [secondary_path]
+        invalid.append(([takeover], [{**rule, "matchFileNames": [secondary_path]}], {secondary_path: [{"image": image}]}))
+
         invalid.append(([], [rule], documents))  # orphaned runtime exclusion
         invalid.append(([entry], [], documents))
         invalid.append(([entry], [{**rule, "matchFileNames": ["**/*.yaml"]}], documents))
@@ -112,6 +156,53 @@ def main():
         assert checker.runtime_unmirrored([source], set(), set(), set(), allowed) == [image]
         source.write_text(f"image: {image}@sha256:{'a' * 64}\n")
         assert checker.runtime_unmirrored([source], set(), set(), known, allowed)
+        proxy = "harbor.stinkyboi.com/proxy-ghcr/example/app:latest"
+        proxy_entry = copy.deepcopy(entry)
+        mapping = proxy_entry["image_update"]["images"][0]
+        mapping.update(image_name=proxy, use_proxy_reader=True)
+        proxy_rule = {**rule, "matchPackageNames": [policy.package(proxy)]}
+        proxy_docs = {path: [{"image": proxy}]}
+        owned = validate([proxy_entry], [proxy_rule], proxy_docs)
+        mapping.update(force_update=True, helm={"spec": "image.ref"})
+        assert validate([proxy_entry], [proxy_rule], proxy_docs) == owned
+        for overrides in ({"helm": {"name": "image.repository", "tag": "image.tag"}},
+                          {"helm": {"spec": ""}}, {"force_update": "true"},
+                          {"kustomize": {"name": "image"}}, {"image_name": proxy.replace("proxy-ghcr", "proxy-fake")}):
+            forced = copy.deepcopy(proxy_entry)
+            forced["image_update"]["images"][0].update(overrides)
+            try:
+                validate([forced], [proxy_rule], proxy_docs)
+            except ValueError as exc:
+                assert "single Helm spec target" in str(exc)
+            else:
+                raise AssertionError(f"Invalid forced enrollment passed: {overrides}")
+        forced = copy.deepcopy(proxy_entry)
+        forced_source = forced["manifest"]["spec"]["source"]
+        forced_source["kustomize"] = forced_source.pop("helm")
+        try:
+            validate([forced], [proxy_rule], proxy_docs)
+        except ValueError as exc:
+            assert "single Helm spec target" in str(exc)
+        else:
+            raise AssertionError("Forced enrollment with a Kustomize source passed")
+        source.write_text(f"image: {proxy}\n")
+        other.write_text(f"image: {proxy}\n")
+        assert checker.runtime_unmirrored([source], set(), set(), set(), owned) == []
+        assert checker.runtime_unmirrored([other], set(), set(), set(), owned) == [proxy]
+        for invalid_channel in (proxy.replace(":latest", ":dev"), proxy.replace("/app:", "/other:"),
+                                proxy.replace("proxy-ghcr", "proxy-fake"), proxy.replace("example/", "../")):
+            source.write_text(f"image: {invalid_channel}\n")
+            assert checker.runtime_unmirrored([source], set(), set(), set(), owned)
+        for invalid_channel in (proxy.replace("proxy-ghcr", "proxy-fake"), proxy.replace("example/", "../")):
+            source.write_text(f"image: {invalid_channel}\n")
+            assert checker.runtime_unmirrored([source], set(), set(), set(), {(path, invalid_channel)})
+        del mapping["use_proxy_reader"]
+        try:
+            validate([proxy_entry], [proxy_rule], proxy_docs)
+        except ValueError as exc:
+            assert "project-scoped reader" in str(exc)
+        else:
+            raise AssertionError("Proxy enrollment without a reader passed")
     print(f"Image ownership policy: exact allowance, handoff, removal and {len(invalid)} rejection cases passed")
 
 

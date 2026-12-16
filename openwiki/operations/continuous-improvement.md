@@ -83,8 +83,36 @@ organization-policy blocker is tracked below.
 
 ## Open Findings
 
-- **Status:** PostgreSQL move superseded; CI credential follow-up open as of
-  2026-11-01.
+- **Status:** Offline replay and claim handoff verified. Verify single-writer service recovery.
+- **Area:** Prometheus TSDB storage and monitoring continuity.
+- **Evidence:** On 2026-12-14, one Prometheus replica on `zimaboard-0`
+  used `nfs-default` with 15-day retention and no remote write. Instant
+  TSDB metrics accounted for 10.36 GiB of blocks, 0.27 GiB of WAL and
+  0.07 GiB of head chunks. The roughly 10.7 GiB total is a lower bound.
+  Sizing also needs room for growth, compaction and restore. The worker had
+  11.53 GiB free on its shared system filesystem. The other workers had
+  less space. Talos found no spare data device. Acer had 366 GiB free and
+  its storage-integrity finding remains open.
+- **Risk:** [Prometheus excludes NFS for TSDB storage](https://prometheus.io/docs/prometheus/latest/storage/#operational-aspects).
+  Local XFS ties the writer to one host. Keep an independent backup and
+  preserve the offline NFS source.
+- **Next step:** During the monitoring gap, retain direct LAN access.
+  The recovered S3 archive matched the original capture. Isolated replay
+  preserved 22 blocks and five historical query samples. The operator
+  selected `tsdb-acer` with zero replicas in #2707. Confirm both original
+  claim bindings and no competing writer before starting one replica. After restart, verify the target
+  mount, historical and recent queries, fresh scrapes and rule evaluation.
+  Before new writes, stop a failed target and return to the preserved source
+  only after fencing it. After new writes, keep the target as the source of
+  truth. Stop it, capture and verify it offline, and reconcile divergent
+  history before restoring service. Never run concurrent writers. Follow
+  [the capture and replay procedure](../../docs/application-recovery.md#prometheus-tsdb-chunks),
+  [the retained target runbook](../../docs/storage-nfs.md#prometheus-local-storage-exception),
+  [#867](https://github.com/Stuhlmuller/homelab/issues/867), and
+  [#2467](https://github.com/Stuhlmuller/homelab/issues/2467).
+
+- **Status:** PostgreSQL move superseded. The November 1 credential finding
+  predates the December CI transport cutover.
 - **Area:** Langfuse / CI access and storage recovery.
 - **Evidence:** The proposed [evacuation PR #1584](https://github.com/Stuhlmuller/homelab/pull/1584)
   and [PostgreSQL move PR #1583](https://github.com/Stuhlmuller/homelab/pull/1583)
@@ -96,14 +124,12 @@ organization-policy blocker is tracked below.
   show 2026-09-26 update times on November 1, beyond the 30-day token lifetime
   configured for the `homelab-ci` User. The saved values cannot be read back,
   so their validity is not proven by those timestamps alone.
-- **Risk:** Protected diagnostics and backup jobs may fail authentication. No
-  Langfuse database relocation is currently queued.
-- **Next step:** Rotate the shared token through the guarded
-  [CI credential helper](../../scripts/octelium-ci-credential.sh), then verify
-  authenticated read-only Kubernetes access from a private operator terminal
-  using the [private route](../../docs/octelium.md#private-kubernetes-access).
-  Verify the CI token separately in the next authorized protected apply.
-  Any future PostgreSQL move needs fresh PVC/PV identity checks, versioned
+- **Risk:** The old token may have expired at the time of that checkpoint.
+  Its private failure was not classified.
+- **Current procedure:** The
+  [Langfuse checkpoint](../../.github/workflows/langfuse-postgres-checkpoint.yml)
+  uses the [Tailscale CI proxy](../../docs/ci-cd.md#kubernetes-ci-access).
+  Any new PostgreSQL move needs fresh PVC/PV identity checks, versioned
   off-NAS readback, and an isolated restore receipt before merge.
 
 - **Status:** recovered; capacity follow-up open
@@ -602,6 +628,10 @@ observations below retain their original dates.
 - **Next step:** Keep both the direct scrape alert and PostgreSQL kubelet
   fallback. Treat a future `up == 0` as transport regression before changing
   workload alert expressions.
+
+The PostgreSQL rule now covers AFFiNE, n8n and media PostgreSQL. Its current
+[evaluation contract](monitoring-resource-requests.md#postgresql-readiness-alert)
+also checks stalled success counters and excludes the retired Octelium target.
 
 - **Status:** mitigated; 30-minute rollout validation passed
 - **Area:** AFFiNE / storage I/O
