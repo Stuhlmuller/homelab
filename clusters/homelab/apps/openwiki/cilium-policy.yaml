@@ -1,0 +1,29 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: openwiki-viewer
+  namespace: openwiki
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: openwiki
+      io.cilium.k8s.policy.serviceaccount: openwiki-viewer
+      k8s:app.kubernetes.io/name: openwiki
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: public-tunnel
+            io.cilium.k8s.policy.serviceaccount: cloudflared
+            k8s:app.kubernetes.io/name: cloudflared
+            k8s:app.kubernetes.io/part-of: public-tunnel
+      toPorts:
+        - ports:
+            - {port: "8080", protocol: TCP}
+    # Non-ambient kubelet probes originate from the node host identity.
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - {port: "8080", protocol: TCP}
+  enableDefaultDeny:
+    ingress: true
+    egress: true

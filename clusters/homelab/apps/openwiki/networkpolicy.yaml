@@ -9,15 +9,3 @@ spec:
     matchLabels:
       app.kubernetes.io/name: openwiki
   policyTypes: [Ingress, Egress]
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: public-tunnel
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: cloudflared
-              app.kubernetes.io/part-of: public-tunnel
-      ports:
-        - port: 8080
-          protocol: TCP
