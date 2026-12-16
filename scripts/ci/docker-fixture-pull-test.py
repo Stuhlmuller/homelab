@@ -38,7 +38,9 @@ class PullTest(unittest.TestCase):
             self.assertEqual([c.args[0] for c in run.call_args_list], [[*docker, "pull", IMAGE]] * 4)
 
     def test_fatal_errors_and_deadline(self):
-        for reason in ("401 Unauthorized", "digest mismatch", "pull rate limit", "429 Too Many Requests"):
+        for reason in ("401 Unauthorized", "digest mismatch", "pull rate limit", "429 Too Many Requests",
+                       THROTTLE + ": too many failed login attempts for username or IP address",
+                       THROTTLE + ": pull quota exhausted"):
             with patch("subprocess.run", return_value=result(reason)) as run, patch("time.sleep") as sleep:
                 with self.assertRaises(subprocess.CalledProcessError):
                     pull(IMAGE)

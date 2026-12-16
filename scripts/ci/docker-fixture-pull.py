@@ -24,8 +24,10 @@ def pull(image, *, docker=("docker",), cached=False):
         result = subprocess.run([*docker, "pull", image], capture_output=True, text=True, timeout=remaining)
         if result.returncode == 0:
             return
-        if (not delay or time.monotonic() + delay >= deadline
-                or not re.search(r"https://auth\.docker\.io/token(?:\?[^\s]*)?: 429 Too Many Requests", result.stderr)):
+        throttle = re.search(
+            r"https://auth\.docker\.io/token(?:\?[^\s]*)?: 429 Too Many Requests\Z", result.stderr.strip(),
+        )
+        if not throttle or not delay or time.monotonic() + delay >= deadline:
             print(result.stderr, file=sys.stderr, flush=True)
             result.check_returncode()
         print(f"Docker Hub token request throttled. Retrying in {delay}s.", file=sys.stderr, flush=True)

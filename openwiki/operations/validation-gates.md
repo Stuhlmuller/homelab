@@ -881,9 +881,10 @@ on an isolated canary before enforcement. See the
 The two Kind checks and ClickHouse runtime test use a shared
 [fixture pull](../../scripts/ci/docker-fixture-pull.py). Hosted runners
 can receive [Docker Hub throttling](https://docs.docker.com/docker-hub/troubleshoot/)
-before the disposable cluster exists. A token endpoint HTTP 429 retries
-the same digest after 30, 60 and 120 seconds within a ten-minute pull
-budget. Other failures and exhausted retries fail the job. Keep the
+before the disposable cluster exists. Only a bare token endpoint HTTP 429
+retries the same digest after 30, 60 and 120 seconds within a ten-minute
+pull budget. Failed login limits, quota messages and other failures stop
+the job immediately. Wait for login limits to clear before rerunning. Keep the
 original runtime assertions and investigate any persistent quota issue.
 These checks use isolated hosted Docker, without cluster credentials.
 
