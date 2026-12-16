@@ -143,8 +143,8 @@ def check_pilot_config(app, config, revision, declared, *, staged=False):
 
 
 
-def check_steady_transition(app, config, revision, declared):
-    """Require a manual steady registration over the last successful coexistence sync."""
+def check_steady_transition(app, config, revision, declared, *, replacement=False):
+    """Require the manual steady or service-proxy registration over its prior sync."""
     sources = app["spec"]["sources"]
     chart, values = sources
     version = declared[0]["targetRevision"]
@@ -152,7 +152,9 @@ def check_steady_transition(app, config, revision, declared):
         return [f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
                 for name in ("migration", "homelab", last)]
     steady = paths("steady")
-    coexistence = paths("coexistence")
+    previous = steady if replacement else paths("coexistence")
+    expected = [*steady, "$values/clusters/homelab/platform/cilium/values-kube-proxy-replacement.yaml"] \
+        if replacement else steady
     status = app["status"]
     operation = status["operationState"]
     result = operation["syncResult"]
@@ -166,7 +168,7 @@ def check_steady_transition(app, config, revision, declared):
             or app["metadata"].get("annotations", {}) or sources != declared
             or chart["repoURL"] != "https://helm.cilium.io"
             or chart["chart"] != "cilium" or chart["targetRevision"] != version
-            or chart["helm"] != {"releaseName": "cilium", "valueFiles": steady}
+            or chart["helm"] != {"releaseName": "cilium", "valueFiles": expected}
             or values != {"repoURL": "https://github.com/Stuhlmuller/homelab.git",
                           "ref": "values", "targetRevision": "main"}
             or app["spec"]["destination"] != destination
@@ -182,16 +184,30 @@ def check_steady_transition(app, config, revision, declared):
             or operation["operation"]["sync"].get("dryRun", False)
             or len(result["revisions"]) != 2 or result["revisions"][0] != version
             or not re.fullmatch("[0-9a-f]{40}", operation["syncResult"]["revisions"][1])
-            or result["sources"] != [dict(chart, helm={"releaseName": "cilium", "valueFiles": coexistence}), values]):
-        raise ValueError("Expected manual steady registration over the last successful coexistence sync")
-    prior = {"routing-mode": "tunnel", "tunnel-protocol": "vxlan",
-             "kube-proxy-replacement": "false", "custom-cni-conf": "true",
-             "enable-policy": "never"}
+            or result["sources"] != [dict(chart, helm={"releaseName": "cilium", "valueFiles": previous}), values]):
+        transition = "steady to service replacement" if replacement else "coexistence to steady"
+        raise ValueError(f"Expected the reviewed manual transition from {transition}")
     metadata = config["metadata"]
     if (metadata["name"] != "cilium-config" or metadata["namespace"] != "kube-system"
             or metadata.get("labels", {}) or metadata.get("annotations", {}) != {
-                "argocd.argoproj.io/tracking-id": "platform-cilium:/ConfigMap:kube-system/cilium-config"}
-            or not prior.items() <= config["data"].items()
+                "argocd.argoproj.io/tracking-id": "platform-cilium:/ConfigMap:kube-system/cilium-config"}):
+        raise ValueError("Unexpected live Cilium ConfigMap metadata")
+    if replacement:
+        expected_config = {
+            "routing-mode": "tunnel", "tunnel-protocol": "vxlan", "tunnel-port": "8473",
+            "kube-proxy-replacement": "false", "custom-cni-conf": "false", "enable-policy": "never",
+            "mtu": "1500", "bpf-lb-sock": "false", "cni-exclusive": "false",
+            "write-cni-conf-when-ready": "/host/etc/cni/net.d/05-cilium.conflist",
+        }
+        config_keys = set(expected_config) | {"cni-chaining-mode", "bpf-lb-sock-hostns-only"}
+        actual_config = {key: value for key, value in config["data"].items() if key in config_keys}
+        if actual_config != expected_config:
+            raise ValueError("Expected the exact rendered steady Cilium config before kube-proxy replacement")
+        return
+    prior = {"routing-mode": "tunnel", "tunnel-protocol": "vxlan",
+             "kube-proxy-replacement": "false", "custom-cni-conf": "true",
+             "enable-policy": "never"}
+    if (not prior.items() <= config["data"].items()
             or {key for key in config["data"] if key in {
                 "routing-mode", "tunnel-protocol", "kube-proxy-replacement", "custom-cni-conf", "enable-policy",
                 "mtu", "cni-exclusive", "write-cni-conf-when-ready"}} != set(prior)):
@@ -272,8 +288,8 @@ def steady_routes(pool, nodes, cilium_nodes, snapshots):
     return routes
 
 
-def check_steady_node_state(nodes, node_configs, daemonsets, operators):
-    """Reject drift from the live coexistence baseline before steady registration."""
+def check_steady_node_state(nodes, node_configs, daemonsets, operators, *, replacement=False):
+    """Check the node and DaemonSet baseline for steady or replacement registration."""
     expected = {"acer", "zimaboard-0", "zimaboard-1", "zimaboard-2"}
     if len(nodes) != 4 or {n["metadata"]["name"] for n in nodes} != expected:
         raise ValueError("Expected all four reviewed nodes")
@@ -284,41 +300,59 @@ def check_steady_node_state(nodes, node_configs, daemonsets, operators):
                 or conditions.get("Ready") != "True"
                 or any(conditions.get(condition) != "False" for condition in (
                     "MemoryPressure", "DiskPressure", "PIDPressure"))
-                or labels.get("io.cilium.migration/cilium-default") != "true"
-                or labels.get("homelab.stuhlmuller.dev/cilium-coexistence") != "enabled"):
-            raise ValueError("Expected all nodes admitted to primary Cilium coexistence")
-    if len(node_configs) != 1:
-        raise ValueError("Expected the retained primary-CNI CiliumNodeConfig")
-    node_config = node_configs[0]
-    expected_defaults = {"mtu": "1500", "write-cni-conf-when-ready": "/host/etc/cni/net.d/05-cilium.conflist",
-                         "custom-cni-conf": "false", "cni-chaining-mode": "none", "cni-exclusive": "false"}
-    if (node_config["metadata"]["name"] != "homelab-primary-cni-cutover"
-            or node_config["metadata"]["namespace"] != "kube-system"
-            or node_config["metadata"].get("deletionTimestamp")
-            or node_config["spec"]["nodeSelector"].get("matchLabels") != {"io.cilium.migration/cilium-default": "true"}
-            or node_config["spec"]["defaults"] != expected_defaults):
-        raise ValueError("Unexpected primary CNI NodeConfig or MTU")
+                or (replacement and any(key in labels for key in (
+                    "io.cilium.migration/cilium-default", "homelab.stuhlmuller.dev/cilium-coexistence")))
+                or (not replacement and (
+                    labels.get("io.cilium.migration/cilium-default") != "true"
+                    or labels.get("homelab.stuhlmuller.dev/cilium-coexistence") != "enabled"))):
+            state = "replacement-ready" if replacement else "admitted to primary Cilium coexistence"
+            raise ValueError(f"Expected all nodes {state}")
+    if replacement:
+        if node_configs:
+            raise ValueError("Expected no CiliumNodeConfigs after primary CNI steady state")
+    else:
+        if len(node_configs) != 1:
+            raise ValueError("Expected the retained primary-CNI CiliumNodeConfig")
+        node_config = node_configs[0]
+        expected_defaults = {"mtu": "1500", "write-cni-conf-when-ready": "/host/etc/cni/net.d/05-cilium.conflist",
+                             "custom-cni-conf": "false", "cni-chaining-mode": "none", "cni-exclusive": "false"}
+        if (node_config["metadata"]["name"] != "homelab-primary-cni-cutover"
+                or node_config["metadata"]["namespace"] != "kube-system"
+                or node_config["metadata"].get("deletionTimestamp")
+                or node_config["spec"]["nodeSelector"].get("matchLabels") != {"io.cilium.migration/cilium-default": "true"}
+                or node_config["spec"]["defaults"] != expected_defaults):
+            raise ValueError("Unexpected primary CNI NodeConfig or MTU")
     expected_ds = {
-        ("kube-system", "cilium"): ({"k8s-app": "cilium"},
+        ("kube-system", "cilium"): (
+            {"k8s-app": "cilium"},
+            {"kubernetes.io/os": "linux"} if replacement else
             {"homelab.stuhlmuller.dev/cilium-coexistence": "enabled", "kubernetes.io/os": "linux"}, 2),
-        ("kube-system", "cilium-envoy"): ({"k8s-app": "cilium-envoy"},
+        ("kube-system", "cilium-envoy"): (
+            {"k8s-app": "cilium-envoy"},
+            {"kubernetes.io/os": "linux"} if replacement else
             {"homelab.stuhlmuller.dev/cilium-coexistence": "enabled", "kubernetes.io/os": "linux"}, 2),
-        ("kube-system", "kube-flannel"): ({"k8s-app": "flannel", "tier": "node"}, {}, 1),
         ("kube-system", "kube-proxy"): ({"k8s-app": "kube-proxy", "tier": "node"}, {}, 1),
         ("kube-system", "kube-multus-ds"): ({"name": "multus"}, {}, 1),
         ("istio-system", "istio-cni-node"): ({"k8s-app": "istio-cni-node"}, {"kubernetes.io/os": "linux"}, 1),
         ("istio-system", "ztunnel"): ({"app": "ztunnel"}, {"kubernetes.io/os": "linux"}, 1),
     }
     by_name = {(ds["metadata"]["namespace"], ds["metadata"]["name"]): ds for ds in daemonsets}
+    if replacement:
+        if ("kube-system", "kube-flannel") in by_name:
+            raise ValueError("Flannel must be retired before kube-proxy replacement")
+    else:
+        expected_ds[("kube-system", "kube-flannel")] = ({"k8s-app": "flannel", "tier": "node"}, {}, 1)
     for key, (selector, node_selector, max_unavailable) in expected_ds.items():
         ds = by_name.get(key)
         if not ds:
             raise ValueError(f"Missing network DaemonSet {key[0]}/{key[1]}")
         spec, status = ds["spec"], ds["status"]
         update = {"type": "RollingUpdate", "rollingUpdate": {"maxSurge": 0, "maxUnavailable": max_unavailable}}
+        expected_update = {"type": "OnDelete"} if replacement and key in {
+            ("kube-system", "cilium"), ("kube-system", "cilium-envoy")} else update
         if (spec.get("selector", {}).get("matchLabels") != selector
                 or (spec["template"]["spec"].get("nodeSelector") or {}) != node_selector
-                or spec.get("updateStrategy") != update
+                or spec.get("updateStrategy") != expected_update
                 or status.get("observedGeneration") != ds["metadata"].get("generation")
                 or any(status.get(field) != 4 for field in (
                     "desiredNumberScheduled", "currentNumberScheduled", "numberReady",
@@ -403,7 +437,7 @@ def inspect_pilot(pool, protected_reader=None, *, staged=False):
 
 
 
-def inspect_staged_steady(pool, protected_reader):
+def inspect_staged_steady(pool, protected_reader, *, replacement=False):
     """Read-only preflight through the approved acer endpoint and all-node route checks."""
     root = Path(__file__).resolve().parents[1]
     hosts = json.loads((root / "scripts/config/platform-maintenance.json").read_text())["expectedStart"]["nodes"]
@@ -413,12 +447,12 @@ def inspect_staged_steady(pool, protected_reader):
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True, timeout=10).strip()
     check_steady_transition(get("application.argoproj.io", "platform-cilium", "-n", "argocd"),
                             get("configmap", "cilium-config", "-n", "kube-system"), revision,
-                            reviewed_sources(root))
+                            reviewed_sources(root), replacement=replacement)
     nodes = get("nodes")["items"]
     node_configs = get("ciliumnodeconfigs", "-A")["items"]
     daemonsets = get("daemonsets", "-A")["items"]
     operators = [get("deployment", "cilium-operator", "-n", "kube-system")]
-    check_steady_node_state(nodes, node_configs, daemonsets, operators)
+    check_steady_node_state(nodes, node_configs, daemonsets, operators, replacement=replacement)
     cilium_nodes = get("ciliumnodes")["items"]
     services = get("servicecidrs")["items"]
     transport = ["--talosconfig", str(protected_reader), "--endpoints", hosts["acer"]["address"]]
@@ -437,7 +471,8 @@ def inspect_staged_steady(pool, protected_reader):
     conflicts = check(pool, nodes, services, routes)
     if conflicts:
         raise ValueError(f"Found {len(conflicts)} additional prefixes overlapping the Cilium pool")
-    print("Four Kubernetes and Talos inventories checked against the retained Cilium routes and Service CIDR.")
+    stage = "replacement" if replacement else "steady"
+    print(f"Four Kubernetes and Talos inventories checked for the {stage} Cilium stage and Service CIDR.")
 
 
 def main():
@@ -447,21 +482,24 @@ def main():
     mode.add_argument("--inspect-acer-pilot", action="store_true")
     mode.add_argument("--inspect-staged-coexistence", action="store_true")
     mode.add_argument("--inspect-staged-steady", action="store_true")
+    mode.add_argument("--inspect-staged-replacement", action="store_true")
     parser.add_argument("--protected-reader", type=Path, help="verified temporary Talos reader for the pilot job")
     parser.add_argument("--nodes", type=Path)
     parser.add_argument("--service-cidrs", type=Path)
     parser.add_argument("--node-routes", action="append", metavar="NODE=FILE",
                         help="one file per node containing one Talos route prefix per line")
     args = parser.parse_args()
-    if args.inspect_staged_steady:
+    if args.inspect_staged_steady or args.inspect_staged_replacement:
         if args.nodes or args.service_cidrs or args.node_routes:
             parser.error("Live steady inspection cannot use snapshot inputs")
         if not args.protected_reader:
             parser.error("Steady inspection requires the protected transport")
         try:
-            inspect_staged_steady(args.pool, args.protected_reader)
+            inspect_staged_steady(args.pool, args.protected_reader,
+                                  replacement=args.inspect_staged_replacement)
         except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
-            raise SystemExit(f"Steady Cilium inspection failed: {error}") from None
+            stage = "replacement" if args.inspect_staged_replacement else "steady"
+            raise SystemExit(f"{stage.capitalize()} Cilium inspection failed: {error}") from None
         return
     if args.inspect_acer_pilot or args.inspect_staged_coexistence:
         if args.nodes or args.service_cidrs or args.node_routes:

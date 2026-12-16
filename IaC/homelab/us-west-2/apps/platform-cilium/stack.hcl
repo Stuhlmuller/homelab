@@ -20,6 +20,7 @@ inputs = {
             "$values/clusters/homelab/platform/cilium/values-migration.yaml",
             "$values/clusters/homelab/platform/cilium/values-homelab.yaml",
             "$values/clusters/homelab/platform/cilium/values-steady.yaml",
+            "$values/clusters/homelab/platform/cilium/values-kube-proxy-replacement.yaml",
           ]
         }
       },
@@ -41,7 +42,7 @@ inputs = {
     info = [
       {
         name  = "activation"
-        value = "manual four-node coexistence only after AgentBox hold, restore, route and capacity acceptance; no primary CNI cutover"
+        value = "manual service replacement only after protected route receipt and LAN recovery checks, one node at a time"
       }
     ]
   }

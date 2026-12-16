@@ -369,12 +369,14 @@ case "$stage" in
       ($message | ascii_downcase | contains("[acer-pilot]")) as $pilot |
       ($message | ascii_downcase | contains("[staged-coexistence]")) as $staged |
       ($message | ascii_downcase | contains("[steady-cni]")) as $steady |
-      ([$pilot, $staged, $steady] | map(select(.)) | length) as $markers |
+      ($message | ascii_downcase | contains("[service-replacement]")) as $replacement |
+      ([$pilot, $staged, $steady, $replacement] | map(select(.)) | length) as $markers |
       if $markers > 1 then "invalid"
-      elif $pilot or $staged or $steady then
+      elif $pilot or $staged or $steady or $replacement then
         if ($subject | contains("[cilium-preflight]") and contains("[acer-pilot]")) then "pilot"
         elif ($subject | contains("[cilium-preflight]") and contains("[staged-coexistence]")) then "staged"
         elif ($subject | contains("[cilium-preflight]") and contains("[steady-cni]")) then "steady"
+        elif ($subject | contains("[cilium-preflight]") and contains("[service-replacement]")) then "replacement"
         else "invalid" end
       else "initial" end
     ' "$GITHUB_EVENT_PATH")"
@@ -382,6 +384,7 @@ case "$stage" in
       pilot) mode=--inspect-acer-pilot; marker=verified-scoped-acer-pilot ;;
       staged) mode=--inspect-staged-coexistence; marker=verified-staged-coexistence-routes ;;
       steady) mode=--inspect-staged-steady; marker=verified-staged-steady-cni ;;
+      replacement) mode=--inspect-staged-replacement; marker=verified-staged-service-replacement ;;
       initial) ;;
       *) exit 1 ;;
     esac

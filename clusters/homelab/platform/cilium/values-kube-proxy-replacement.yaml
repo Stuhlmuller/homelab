@@ -1,0 +1,17 @@
+# Manual service replacement after the protected steady-state preflight.
+kubeProxyReplacement: true
+k8sServiceHost: 10.1.0.199
+k8sServicePort: 6443
+
+# Match the single LAN uplink on each node, excluding retired tunnel devices.
+devices: "enp2s0+"
+
+# Keep socket-based service translation out of workload network namespaces.
+# This is required for the qualified Istio integration path.
+socketLB:
+  enabled: true
+  hostNamespaceOnly: true
+
+# Keep Multus and the native node scheduling choices unchanged.
+cni:
+  exclusive: false
