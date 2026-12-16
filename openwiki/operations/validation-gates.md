@@ -1299,6 +1299,14 @@ and exact usage. Include the real authentication-failure logging path; a
 pre-call-hook-only fixture misses dynamic callback extraction. Confirm actual
 Langfuse generations after rollout; a Ready Secret may still contain a provider
 placeholder and direct Astra recovery is outside gateway-only accounting.
+
+The [Langfuse probe policies](../../clusters/homelab/apps/langfuse/networkpolicy.yaml)
+select web, worker, Valkey and ClickHouse separately. Match the ambient
+kubelet source `169.254.7.127/32` only on TCP 3000, 3030, 6379 and 8123
+respectively. Check live Pod labels and named probe ports after chart changes.
+Verify fresh probe verdicts at each endpoint and stable readiness before
+enforcing. An exec probe on PostgreSQL requires no network grant.
+
 The [Langfuse capture fixture](../../scripts/ci/langfuse-postgres-checkpoint-test.py)
 checks protected CI capture and local upload-only mode, including source UID,
 exact-main, S3 readback and no verified receipt on local capture. The separate
