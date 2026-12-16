@@ -1,0 +1,63 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: tailnet-dns
+  namespace: tailnet-dns
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: tailnet-dns
+      app.kubernetes.io/name: k8s-gateway
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: tailnet-dns
+  namespace: tailnet-dns
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: tailnet-dns
+      io.cilium.k8s.policy.serviceaccount: tailnet-dns-k8s-gateway
+      k8s:app.kubernetes.io/instance: tailnet-dns
+      k8s:app.kubernetes.io/name: k8s-gateway
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailscale
+            io.cilium.k8s.policy.serviceaccount: proxies
+            k8s:tailscale.com/managed: "true"
+            k8s:tailscale.com/parent-resource-ns: tailnet-dns
+            k8s:tailscale.com/parent-resource-type: svc
+          matchExpressions:
+            - key: k8s:tailscale.com/parent-resource
+              operator: In
+              values: [tailnet-dns, tailnet-dns-secondary]
+      toPorts:
+        - ports:
+            - {port: "1053", protocol: UDP}
+            - {port: "1053", protocol: TCP}
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: automation
+            io.cilium.k8s.policy.serviceaccount: adguard
+            k8s:app.kubernetes.io/name: adguard
+      toPorts:
+        - ports:
+            - {port: "1053", protocol: UDP}
+            - {port: "1053", protocol: TCP}
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - {port: "8080", protocol: TCP}
+            - {port: "8181", protocol: TCP}
+  egress:
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports: [{port: "6443", protocol: TCP}]
+    - toCIDR: [1.1.1.1/32, 1.0.0.1/32]
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}

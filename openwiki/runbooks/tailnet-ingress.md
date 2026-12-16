@@ -596,6 +596,36 @@ operator-owned DNS-only Service, `automation/adguard-dns`, with hostname
 administration remains behind private Traefik at `adguard.stinkyboi.com`.
 No public administration endpoint is added.
 
+The [AdGuard rules](../../clusters/homelab/apps/adguard/networkpolicy.yaml)
+and [private resolver rules](../../clusters/homelab/platform/tailnet-dns/networkpolicy.yaml)
+pair each primary and secondary proxy with its parent Service and
+ServiceAccount. The shared proxy account alone cannot identify a Service.
+Both DNS transports use port 53 on the Service. Private resolver Pods
+receive traffic on 1053. AdGuard uses a tokenless account, forwards
+private names to that listener and uses the two configured external
+resolvers for other queries. The initializer uses CoreDNS, while the
+[AdGuard HTTP client](https://github.com/AdguardTeam/AdGuardHome/blob/v0.107.80/internal/home/httpclient.go)
+uses the [internal proxy](https://github.com/AdguardTeam/AdGuardHome/blob/v0.107.80/internal/dnsforward/dnsforward.go)
+and its configured upstreams to resolve filter downloads. Observe both
+DNS paths with Cilium. Allow arbitrary DNS questions on these paths so
+forwarding works. Only the configured filter name grants TCP 443.
+Cilium learns addresses from DNS and cannot distinguish sites sharing
+those addresses at L3/L4.
+Keep the DNS backends outside ambient for the non-mesh proxy clients.
+
+Hold all affected DNS Applications before merging. Apply AdGuard's account and
+Cilium rule first, then replace its singleton using Recreate and the
+same retained claim. Narrow its Kubernetes policy after the new identity
+is ready. Check both proxy addresses over UDP and TCP, filtering, private
+answers and the admin route before selecting the private resolver.
+Before the first filter refresh, check for a cold Cilium DNS cache for
+the filter name. Do not seed it with a separate lookup or clear a node's
+shared cache. Require a DNS answer from a configured upstream, a matching
+Cilium FQDN entry, an allowed HTTPS connection and an updated filter.
+Verify API watches, both forwarders and policy counters. Audit forwarding
+alone cannot prove a grant. Restore the affected previous policy before
+reverting an identity, and keep independent LAN access during recovery.
+
 Verify the observed Service address, online proxy, both DNS transports, filtering
 and authenticated HTTPS administration. Direct checks do not establish ordinary
 client DNS behavior. Client acceptance must identify DNS settings, caches and

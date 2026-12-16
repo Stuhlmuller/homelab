@@ -308,11 +308,23 @@ and device connection tests.
 | `platform-multus` | secondary network support | `kube-system` | `clusters/homelab/platform/multus` | `IaC/homelab/us-west-2/apps/platform-multus/argocd` | none declared |
 | `platform-cilium` | staged networking | `kube-system` | [Cilium chart values](../../clusters/homelab/platform/cilium/README.md) | [platform-cilium stack](../../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl) | platform-dns; automatic sync disabled |
 | `platform-storage`      | support                   | cluster-scoped          | `clusters/homelab/platform/storage`           | `IaC/homelab/us-west-2/apps/platform-storage/argocd`      | QNAP NFS export                                             |
-| `metrics-server`        | support                   | `kube-system`           | official `metrics-server` Helm chart          | `IaC/homelab/us-west-2/apps/metrics-server/argocd`        | Kubernetes API and node kubelets                            |
+| `metrics-server` | support | `kube-system` | official Helm chart and [Cilium policy](../../clusters/homelab/apps/metrics-server/networkpolicy.yaml) | `IaC/homelab/us-west-2/apps/metrics-server/argocd` | Kubernetes API and node kubelets |
 | `platform-crossplane`   | support                   | `crossplane-system`     | `clusters/homelab/platform/crossplane`        | `IaC/homelab/us-west-2/apps/platform-crossplane/argocd`   | Argo CD bootstrap                                           |
 | `harbor`                | private OCI registry      | `harbor`                | `clusters/homelab/apps/harbor`                | `IaC/homelab/us-west-2/apps/harbor/argocd`                | external-secrets, cert-manager, Istio, storage, Prometheus  |
 | `media-postgres`        | support                   | `media`                 | `clusters/homelab/apps/media-postgres`        | `IaC/homelab/us-west-2/apps/media-postgres/argocd`        | external-secrets, platform-storage for retained NFS backups |
 | `n8n-postgres`          | support                   | `automation`            | `clusters/homelab/apps/n8n-postgres`          | `IaC/homelab/us-west-2/apps/n8n-postgres/argocd`          | external-secrets, platform-storage                          |
+
+The [Metrics Server application](../../IaC/homelab/us-west-2/apps/metrics-server/stack.hcl)
+reconciles its Cilium policy when the Git source is registered. Stage that
+registration during the Metrics Server maintenance step. The policy selects
+its own service account and allows the API aggregator and node-local kubelet
+probes to reach HTTPS on TCP 10250. It permits egress to the Kubernetes API on
+TCP 6443 and to the four cluster kubelets on TCP 10250. Monitoring uses
+kube-state-metrics for deployment health, so the policy admits no direct
+Prometheus scrape. Confirm the control-plane tunnel identity, probe health,
+node address and port coverage, and aggregated node and pod metrics before
+moving on. If serving or collection regresses, revert the policy through GitOps
+and confirm those same checks recover.
 
 `platform-dns` forwards public lookups to the unfiltered Cloudflare resolvers
 `1.1.1.1` and `1.0.0.1`. This keeps explicit stable upstreams without
