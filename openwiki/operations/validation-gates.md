@@ -379,6 +379,12 @@ labeled `homelab.stuhlmuller.dev/descheduler: portable` opts in. Use the
 [enrollment checks](../../clusters/homelab/apps/descheduler/README.md)
 before adding the label. Recheck the live policy and capacity before activation.
 
+After a [maintenance hold](../../clusters/homelab/apps/descheduler/README.md#temporary-enrollment-hold),
+compare the live CronJob with its pre-hold spec. The chart can omit the
+false suspension flag, leaving a temporary field owned by the operator.
+Check the actual flag, freshness monitor and scheduled Jobs even when
+Argo CD reports Synced.
+
 The [Compass template](../../clusters/homelab/apps/homepage/templates/deployment.yaml)
 opts the existing dashboard into balancing. Check the effective Image Updater
 override and compare the running image digest before and after rescheduling.

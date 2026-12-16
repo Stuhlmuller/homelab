@@ -21,6 +21,14 @@
 - Operators perform bootstrap, local Terragrunt runs, and manual apply steps on a trusted LAN machine or via approved manual `terraform apply` commands.
 - All operational dispatches must be documented in `docs/repo-rules.md` with owner, purpose, and authorization requirements.
 
+### Descheduler enrollment maintenance
+
+During authorized rolling maintenance the LAN operator may temporarily
+suspend balancing for enrollment or storage changes. Follow the
+[hold and recovery procedure](../clusters/homelab/apps/descheduler/README.md#temporary-enrollment-hold).
+Preserve the reviewed Helm override and recheck capacity before restoring
+the original schedule. Keep temporary patches and receipts outside CI/CD.
+
 ### Protect existing local workspace volumes
 
 The storage operator can protect individual bound volumes during authorized
