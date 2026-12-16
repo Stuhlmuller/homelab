@@ -1,0 +1,5 @@
+---
+# Disable Talos generation after Cilium Service checks pass.
+cluster:
+  proxy:
+    disabled: true

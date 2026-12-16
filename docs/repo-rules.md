@@ -742,7 +742,10 @@ exact revision and run attempt. Check private receipt integrity and remove
 the temporary reader. Verify the steady sync, no migration labels or overrides,
 six ready network DaemonSets and the four route inventories. Then follow
 [service replacement](../clusters/homelab/platform/cilium/README.md#stage-service-replacement)
-locally. Keep kube-proxy running until separate retirement checks pass.
+locally. Keep kube-proxy running until the separate
+[retirement checks](../clusters/homelab/platform/cilium/retire-kube-proxy.md)
+pass. Disable the Talos generator locally and withdraw one node at a time.
+Keep the saved proxy manifest and rollback configuration outside Git.
 
 The local result cannot replace the protected receipt. No route check alone
 qualifies the overlay. Verify LAN and tailnet routing, UDP 8473, workspace

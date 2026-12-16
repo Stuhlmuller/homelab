@@ -562,7 +562,10 @@ uses direct API access and host-only socket load balancing to preserve
 Istio interception. Only the `enp2s0+` LAN uplink is selected for service
 traffic. Verify the match on each node before activation. Registration is manual. Verify the protected route
 receipt, restart one node's agents at a time and test the Service datapath
-before withdrawing kube-proxy separately.
+before [withdrawing kube-proxy](../../clusters/homelab/platform/cilium/retire-kube-proxy.md).
+Talos manifest generation, the DaemonSet and each node's IPv4 and IPv6
+nftables tables have independent lifetimes. Verify all three layers before
+declaring Cilium the sole Service translator.
 
 Use the [pilot-to-worker gates](../../clusters/homelab/platform/cilium/README.md#gates-from-active-pilot-to-first-worker)
 to verify independent LAN recovery, the current installed-pilot receipt,
