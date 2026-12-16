@@ -877,3 +877,52 @@ has a separate activation gate. Keep the AgentBox holds in place.
    reverse order. Prove the prior routes and Service paths before reopening.
    After success, qualify kube-proxy retirement separately. A working
    Service during coexistence cannot by itself prove exclusive ownership.
+
+### Verify the Service backends on each node
+
+Run these checks before and after each agent restart. From the operator
+host, set `node` to the Kubernetes node name. Keep the output private.
+
+```sh
+set -eu
+umask 077
+proof="$(mktemp -d)"
+lan="$(kubectl get node "$node" -o json | jq -er '
+  [.status.addresses[] | select(.type == "InternalIP").address] |
+  select(length == 1) | .[0]')"
+agent="$(kubectl -n kube-system get pods -l k8s-app=cilium \
+  --field-selector "spec.nodeName=$node" -o json | jq -er '
+  .items | select(length == 1 and .[0].metadata.deletionTimestamp == null) |
+  .[0].metadata.name')"
+kubectl -n kube-system exec "$agent" -c cilium-agent -- \
+  cilium-dbg status -o json >"$proof/status.json"
+kubectl -n kube-system exec "$agent" -c cilium-agent -- \
+  cilium-dbg service list -o json >"$proof/services.json"
+kubectl get services -A -o json >"$proof/frontends.json"
+kubectl get endpointslices -A -o json >"$proof/backends.json"
+port="$(kubectl -n traefik get service traefik-private -o json | jq -er '
+  .spec | select(.externalTrafficPolicy == "Cluster") |
+  [.ports[] | select(.name == "https" and .protocol == "TCP" and .port == 443)
+    | .nodePort] | select(length == 1) | .[0] | numbers')"
+curl --noproxy '*' --max-time 10 --fail --silent --show-error \
+  --connect-to "harbor.stinkyboi.com:443:$lan:$port" \
+  https://harbor.stinkyboi.com/api/v2.0/health |
+  jq -e '.status == "healthy"' >/dev/null
+```
+
+Match each ClusterIP, protocol and port against the agent's Service list.
+Check `default/kubernetes`, `kube-system/kube-dns`, both AdGuard DNS Services,
+private Traefik and both live test Services. For each port, compare the
+active backend IP and port set against Ready, non-terminating EndpointSlice
+addresses for the same namespace, Service UID, port name and protocol.
+The API's built-in slice has no owner reference. Require its exact name,
+Service label and single approved LAN endpoint instead.
+
+Before the first restart, all agents should show replacement disabled.
+During the rollout, require the new mode only on completed agents and
+the prior mode on the rest. On each converted node, require the HTTPS
+NodePort frontend on its LAN address with the matching Traefik backends.
+The direct request preserves TLS hostname validation and must return a
+healthy Harbor response. Confirm ordinary ingress separately through DNS.
+Stop on drift, an unexpected interface, a missing backend or a failed
+connection. Refresh the snapshots if an endpoint changed during capture.
