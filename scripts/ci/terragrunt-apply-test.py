@@ -253,6 +253,9 @@ elif tool == "terragrunt":
                 path = root / "IaC/homelab/us-west-2/apps" / name / "argocd/terragrunt.hcl"
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.touch()
+                stack = path.parent.parent / "terragrunt.stack.hcl"
+                with stack.open("a") as out:
+                    out.write('unit "app" {\n  path = "argocd"\n}\n')
     elif command == ["find", "--filter-affected", "--json", "--log-level", "warn"] and cwd == ".":
         selected = config.get("affected_units")
         if selected is None:
@@ -461,6 +464,9 @@ class TerragruntApplyTest(unittest.TestCase):
                 directory = root / "IaC" / unit
                 directory.mkdir(parents=True, exist_ok=True)
                 (directory / "terragrunt.hcl").touch()
+                stack = directory.parent / "terragrunt.stack.hcl"
+                with stack.open("a") as out:
+                    out.write(f'unit "fixture" {{\n  path = "{directory.name}"\n}}\n')
             (root / "fixture.json").write_text(json.dumps(config))
             environment = {"PATH": str(binaries), "FIXTURE_ROOT": str(root),
                            "RUNNER_TEMP": str(root), "APPLY_BASE_SHA": "base",
