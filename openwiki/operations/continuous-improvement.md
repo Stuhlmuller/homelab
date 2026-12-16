@@ -83,7 +83,7 @@ organization-policy blocker is tracked below.
 
 ## Open Findings
 
-- **Status:** Open. Verify the retained claim handoff and restart.
+- **Status:** Offline replay and claim handoff verified. Verify single-writer service recovery.
 - **Area:** Prometheus TSDB storage and monitoring continuity.
 - **Evidence:** On 2026-12-14, one Prometheus replica on `zimaboard-0`
   used `nfs-default` with 15-day retention and no remote write. Instant
@@ -97,11 +97,17 @@ organization-policy blocker is tracked below.
   Local XFS ties the writer to one host. Keep an independent backup and
   preserve the offline NFS source.
 - **Next step:** During the monitoring gap, retain direct LAN access.
-  Verify the [offline capture](../../docs/application-recovery.md#prometheus-tsdb-chunks)
-  and isolated replay. Hold replicas at zero while the operator reconciles
-  [the retained target](../../docs/storage-nfs.md#prometheus-local-storage-exception).
-  Check both claim bindings before restoring one writer. Verify historical
-  queries, fresh scrapes and rule evaluation on restart. Follow
+  The recovered S3 archive matched the original capture. Isolated replay
+  preserved 22 blocks and five historical query samples. The operator
+  selected `tsdb-acer` with zero replicas in #2707. Confirm both original
+  claim bindings and no competing writer before starting one replica. After restart, verify the target
+  mount, historical and recent queries, fresh scrapes and rule evaluation.
+  Before new writes, stop a failed target and return to the preserved source
+  only after fencing it. After new writes, keep the target as the source of
+  truth. Stop it, capture and verify it offline, and reconcile divergent
+  history before restoring service. Never run concurrent writers. Follow
+  [the capture and replay procedure](../../docs/application-recovery.md#prometheus-tsdb-chunks),
+  [the retained target runbook](../../docs/storage-nfs.md#prometheus-local-storage-exception),
   [#867](https://github.com/Stuhlmuller/homelab/issues/867), and
   [#2467](https://github.com/Stuhlmuller/homelab/issues/2467).
 
