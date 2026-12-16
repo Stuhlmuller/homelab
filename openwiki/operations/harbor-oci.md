@@ -220,6 +220,11 @@ also uses the release tag from the Harbor mirror. Verify the Ready endpoint,
 TLS and Dex redirect separately from the repository comparison. Direct
 Kubernetes and Helm access remain the recovery path during server downtime.
 
+The two [application controller replicas](../../docs/repo-rules.md#argo-cd-application-controller-recovery)
+use the same Harbor repository. Check the effective StatefulSet rollout order,
+both ordinals and a fresh Git comparison. A healthy UI alone cannot establish
+controller recovery.
+
 ## Historical pod image entries
 
 Argo CD can list images from retained terminal pods. A one-time GitOps Job

@@ -158,6 +158,24 @@ authorization endpoint. Verify the peer Pods and release values. If the
 server cannot start, restore Harbor first. Reconcile the reviewed bootstrap
 release locally. Revert only the server override through review if needed.
 
+### Argo CD application controller recovery
+
+`controller.image.repository` selects the Harbor mirror for both StatefulSet
+ordinals. Verify an independent recovery copy and a matching Harbor digest
+on each eligible node before the change. Check the rendered StatefulSet
+and live `podManagementPolicy`, update strategy and partition. Require
+`OrderedReady`, `RollingUpdate` and partition zero. Preserve the replica
+count and placement. Keep direct Kubernetes and Helm access.
+
+Wait for outstanding syncs to finish and record peer identities, Application
+health and existing holds. Watch ordinal 1 become Ready on the new revision
+before ordinal 0 is replaced. Confirm both image IDs, rollout revision,
+metrics endpoints, Application comparisons at main and unchanged holds.
+If a replacement stalls, recover registry access and reconcile the release
+from reviewed main. For a bad template revert the override through review,
+then replace only the stalled ordinal once the old template is restored.
+Verify its recovery before touching the other ordinal.
+
 ### QNAP provisioner bootstrap and disaster recovery
 
 The [child Application](../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)
