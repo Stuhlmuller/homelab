@@ -109,8 +109,9 @@ kubeScheduler:
   enabled: false
 prometheus:
   prometheusSpec:
-    # Approved offline recovery window, #2467. Retain the original data claim.
-    replicas: 0
+    # Resume the single writer on the retained local XFS claim after the
+    # verified offline recovery and claim handoff in #2467.
+    replicas: 1
     image:
       registry: harbor.stinkyboi.com
       repository: mirror/quay.io/prometheus/prometheus

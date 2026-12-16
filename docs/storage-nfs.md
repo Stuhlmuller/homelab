@@ -762,7 +762,7 @@ coverage and identifies retained recovery data for retired workloads.
 
 | App | Data classes | StorageClass | Backup expectation | Restore expectation | Rollback data behavior |
 | --- | --- | --- | --- | --- | --- |
-| Prometheus | TSDB blocks, WAL and head data | Existing `nfs-default` claim; [upstream excludes NFS for TSDB storage](https://prometheus.io/docs/prometheus/latest/storage/#operational-aspects) | Independently stored native snapshot with head data or a complete fenced copy | During approved downtime, use the [offline recovery procedure](application-recovery.md#prometheus-tsdb-chunks). Verify isolated replay, historical and recent samples, then scrapes and rules after restart | Preserve all existing metrics, the original PVC, and the verified checkpoint through migration and rollback |
+| Prometheus | TSDB blocks, WAL and head data | Retained local XFS on `acer` with the original NFS claim offline. [Upstream excludes NFS for TSDB storage](https://prometheus.io/docs/prometheus/latest/storage/#operational-aspects) | Independently stored native snapshot with head data or a complete fenced copy | During approved downtime, use the [offline recovery procedure](application-recovery.md#prometheus-tsdb-chunks). Verify isolated replay, historical and recent samples, then scrapes and rules after restart | Preserve all existing metrics, the original PVC, and the verified checkpoint through migration and rollback |
 | grafana | dashboards, config | `nfs-default` | NFS backup plus repo-owned dashboard and alerting config in `clusters/homelab/apps/grafana` | Restore PVC and re-sync Grafana desired state | Preserve PVC |
 | affine | PostgreSQL/pgvector database, uploaded blobs, instance config; ephemeral Redis cache/jobs | `nfs-default` for durable state; node-local `emptyDir` for Redis; former Redis AOF claim retained but unmounted | Coordinated NFS backup plus `pg_dump` before upgrades; Redis is excluded | Restore PostgreSQL and blob/config claims from one recovery point; Redis rebuilds empty and queued work may be lost | Preserve durable claims and the ECDSA signing key; preserve the inactive former Redis AOF claim during the tuning rollback window |
 | deluge | active config on `deluge-config-local`, retained NFS config/archive claim, shared downloads on `media-downloads` backed by `/media` | static local config PV plus retained `nfs-default` and static `/media` PV | Nightly verified config archive to NFS with 14-day retention plus `/media/downloads` backup | Stop Deluge, restore one validated config archive into the local claim through a reviewed Job, then verify `/media/downloads` before app sync | Preserve the local PV, retained NFS claim, and `/media/downloads` |
@@ -786,19 +786,21 @@ coverage and identifies retained recovery data for retired workloads.
 ### Prometheus local storage exception
 
 The [Prometheus values](../clusters/homelab/apps/prometheus/values.yaml)
-select the retained 50 GiB XFS claim on `acer`. Keep the writer at zero
+select one writer on the retained 50 GiB XFS claim on `acer`. Scale to zero
 during the claim switch. Preserve the original NFS claim, 15-day retention
 and off-node backup. [Prometheus excludes NFS](https://prometheus.io/docs/prometheus/latest/storage/#operational-aspects),
 including NFSv4.1, for its TSDB. This exception pins only the TSDB writer.
 Alertmanager keeps its separate claim.
 
-Before use, check the health, free bytes and inodes of `/var` on `acer`,
+Before first use, check the health, free bytes and inodes of `/var` on `acer`,
 including compaction, other local workloads and recovery scratch. A static
 PV advertises capacity without enforcing a disk quota. Verify the exact
 path `/var/lib/kubelet/prometheus-tsdb` is unused. Prepare it manually on that node
 and confirm an empty directory, no symlinks and write access for UID 1000
 and GID 2000. Kubernetes cannot create this native local volume's directory.
 Stop if the path is missing, points elsewhere or contains unexpected data.
+On subsequent starts, verify the existing data directory and binding.
+Never repeat initial directory preparation on an occupied volume.
 
 The first reserved PV at `/var/lib/prometheus-tsdb` is unusable. Talos
 reported XFS under `/var`, but the kubelet mounted its container overlay
@@ -823,15 +825,28 @@ release the mount and rename the validated directory to `prometheus-db`
 on the same filesystem. Require the destination to be absent and sync
 both parent directories. Keep the archive outside that data directory.
 
-With replicas at zero, verify the operator has reconciled template
-`tsdb-acer` and class `prometheus-tsdb-local`. Confirm both claims retain
-their original bindings across StatefulSet recreation. Stop on unexpected
-owners, mounts or writers. Resume one replica in a separate change.
-Verify the resulting mount, historical and recent samples, fresh targets
-and rule evaluations. If the target
-fails before accepting writes, stop it and revert to the preserved source.
-After new writes, capture the target and reconcile the divergent history
-before restoring service. Never run both writers against the same data.
+For large restores, bound dirty pages. Flush destination files in 8 MiB
+batches and sync directories before promotion. On memory exhaustion,
+retain the incomplete directory separately, verify the archive again and
+extract into a fresh directory. Compare the entire restored capture to the
+source before starting an isolated replay.
+
+Resume one replica only after the backup is complete, isolated replay has
+passed integrity checks, the target directory is the validated replay on
+acer's XFS filesystem, both source and target PVCs still have their expected
+bindings, and the operator has reconciled `tsdb-acer` with
+`prometheus-tsdb-local`. Confirm there are no unexpected owners, mounts or
+writers before setting replicas to one. After restart, verify the Pod mounts
+the target PVC, historical and recent queries succeed, fresh targets scrape,
+and rules evaluate. If any check fails, stop the writer and
+preserve both claims and the archive.
+
+If the target fails before accepting new writes, stop it and restore the
+preserved source as the sole writer after confirming the target is fenced.
+Once the target has accepted writes, keep it authoritative. Stop the
+target, take and verify a complete offline backup of its data, then
+reconcile the divergent histories before restoring service. Never run both
+writers against the same data.
 See [the rollout](https://github.com/Stuhlmuller/homelab/issues/2467) and
 [the storage move](https://github.com/Stuhlmuller/homelab/issues/867).
 
