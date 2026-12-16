@@ -277,6 +277,84 @@ def policy_bot_identity_errors(resources):
 
 
 class PeerTests(unittest.TestCase):
+    def test_automation_and_model_gateway_transport_matches_istio(self):
+        gateways = {"istio-system/istio-ingressgateway", "traefik/traefik"}
+        workloads = {
+            "policy-bot": ("automation", 8080, gateways),
+            "n8n": ("automation", 5678, gateways | {"automation/n8n", "monitoring/uptime-kuma"}),
+            "litellm": ("ai", 4000, gateways | {"ai/agentbox-inference", "ai/openclaw",
+                                                "nofx/nofx", "kagent/kagent-inference", "automation/n8n"}),
+        }
+        for app, (namespace, port, allowed) in workloads.items():
+            with self.subTest(app=app):
+                rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / app)])
+                docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+                label = {"app.kubernetes.io/name": app}
+                selector = {"matchLabels": label}
+                policies = [d for d in docs if d["metadata"].get("namespace") == namespace]
+
+                def specs(kind):
+                    return [d["spec"] for d in policies if d["kind"] == kind]
+
+                strict, = [p for p in specs("PeerAuthentication") if p.get("selector") == selector]
+                self.assertEqual(strict["mtls"], {"mode": "STRICT"})
+                principals = set()
+                for auth in specs("AuthorizationPolicy"):
+                    if auth.get("selector") != selector:
+                        continue
+                    self.assertEqual(auth["action"], "ALLOW")
+                    for rule in auth["rules"]:
+                        self.assertEqual(rule["to"], [{"operation": {"ports": [str(port)]}}])
+                        source, = rule["from"]
+                        principals.update(source["source"]["principals"])
+                self.assertEqual(principals, {"cluster.local/ns/" + item.replace("/", "/sa/")
+                                              for item in allowed})
+                cnp, = [p for p in specs("CiliumNetworkPolicy")
+                        if p["endpointSelector"].get("matchLabels", {}).get("app.kubernetes.io/name") == app]
+                self.assertEqual(cnp["endpointSelector"], {"matchLabels": {
+                    **label, "io.cilium.k8s.policy.serviceaccount": app}})
+                ingress, = cnp["ingress"]
+                self.assertEqual(set(ingress), {"fromEndpoints", "toPorts"})
+                self.assertCountEqual(ingress["fromEndpoints"], [
+                    {"matchLabels": {"k8s:io.kubernetes.pod.namespace": ns,
+                                     "io.cilium.k8s.policy.serviceaccount": account}}
+                    for ns, account in (peer.split("/") for peer in allowed)])
+                self.assertEqual(ingress["toPorts"], [{"ports": [{"port": "15008", "protocol": "TCP"}]}])
+                policy, = [p for p in specs("NetworkPolicy") if p["podSelector"] == selector]
+                self.assertEqual(policy["ingress"], [{"from": [{"ipBlock": {"cidr": "169.254.7.127/32"}}],
+                                                      "ports": [{"protocol": "TCP", "port": port}]}])
+                if app in ("policy-bot", "litellm"):
+                    self.assertEqual(policy["policyTypes"], ["Ingress", "Egress"])
+                    self.assertFalse(policy.get("egress"))
+                    dns, *internal, public = cnp["egress"]
+                    self.assertEqual(dns, {
+                        "toEndpoints": [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": "kube-system",
+                                                          "k8s:k8s-app": "kube-dns",
+                                                          "io.cilium.k8s.policy.serviceaccount": "coredns"}}],
+                        "toPorts": [{"ports": [{"port": "53", "protocol": p} for p in ("UDP", "TCP")],
+                                     "rules": {"dns": [{"matchPattern": "*"}]}}],
+                    })
+                    if app == "policy-bot":
+                        self.assertEqual(internal, [])
+                        names = ("api.github.com", "github.com")
+                    else:
+                        names = ("openrouter.ai", "bedrock-runtime.us-west-2.amazonaws.com")
+                        self.assertEqual(internal, [{
+                            "toEndpoints": [
+                                {"matchLabels": {"app.kubernetes.io/name": "litellm-postgres",
+                                                 "io.cilium.k8s.policy.serviceaccount": "litellm-postgres"}},
+                                {"matchLabels": {"k8s:io.kubernetes.pod.namespace": "langfuse",
+                                                 "app.kubernetes.io/name": "langfuse",
+                                                 "app.kubernetes.io/component": "web",
+                                                 "io.cilium.k8s.policy.serviceaccount": "langfuse"}},
+                            ],
+                            "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}],
+                        }])
+                    self.assertEqual(public, {
+                        "toFQDNs": [{"matchName": host} for host in names],
+                        "toPorts": [{"ports": [{"port": "443", "protocol": "TCP"}]}],
+                    })
+
     def test_alertmanager_singleton_scrapes_and_delivery(self):
         raw = subprocess.check_output(["kubectl", "kustomize", str(APPS / "prometheus")])
         docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
