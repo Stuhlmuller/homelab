@@ -167,8 +167,14 @@ Valkey. Core and nginx call the portal. None of these three backends opens
 outbound connections. The backup job needs PostgreSQL and CoreDNS only.
 Its archive uses the mounted backup volume.
 
+Nginx accepts Traefik, the Istio gateway and the bootstrap job on TCP 8080.
+It resolves the portal and Core with CoreDNS and connects to both on TCP
+8080 after Service translation. The chart exporter accepts only Prometheus
+on TCP 8001 and calls Core, PostgreSQL, Valkey and CoreDNS. Neither needs
+internet access. The separate scan collector retains its own policy.
+
 Apply the grants before the [deny baselines](../../clusters/homelab/apps/harbor/networkpolicy.yaml).
-Check all three receiving policy maps, Harbor health, authenticated pulls
+Check both directions in the policy maps, fresh Prometheus scrapes, Harbor health, authenticated pulls
 and a fresh successful backup. Restore the previous policies through Git
 on regression. Preserve both storage and the runtime Core override.
 
@@ -510,8 +516,8 @@ Follow [manual nginx recovery](../../docs/repo-rules.md#harbor-nginx-recovery)
 if the registry cannot serve its own image.
 
 Verify enforcement separately from policy presence. Harbor nginx's TCP/8080
-ingress now selects `istio=ingressgateway` Pods in `istio-system`, while retaining
-labeled Traefik Pods and same-namespace Harbor bootstrap Pods. Harbor component
+ingress requires the named service accounts and labels for the Istio
+gateway, Traefik and the local bootstrap job. Harbor component
 and vulnerability-exporter metrics ingress selects the labeled Prometheus Pod
 in `monitoring` on TCP/8001 and TCP/8080, respectively. Prove these paths on
 the isolated enforcing canary before activation. Traefik's Istio policy

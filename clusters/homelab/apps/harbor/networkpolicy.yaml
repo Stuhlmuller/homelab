@@ -23,7 +23,7 @@ spec:
     matchExpressions:
       - key: app.kubernetes.io/component
         operator: NotIn
-        values: [redis, portal]
+        values: [redis, portal, nginx, exporter]
   policyTypes: [Ingress]
   ingress:
     - from:
@@ -55,27 +55,22 @@ spec:
     matchLabels:
       app: harbor
       component: nginx
-  policyTypes: [Ingress]
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: traefik
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: traefik
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: istio-system
-          podSelector:
-            matchLabels:
-              istio: ingressgateway
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: harbor
-              app.kubernetes.io/component: bootstrap
-      ports:
-        - {protocol: TCP, port: 8080}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: harbor-exporter
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: harbor
+      app.kubernetes.io/instance: harbor
+      app.kubernetes.io/component: exporter
+  policyTypes: [Ingress, Egress]
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
