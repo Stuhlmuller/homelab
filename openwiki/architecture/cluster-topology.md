@@ -546,6 +546,13 @@ scoped production Tailscale CI identity for Kubernetes and authenticates
 directly to the Talos control plane over the verified Tailscale subnet route.
 It keeps revision-bound route evidence in a private receipt.
 
+After every node is on steady Cilium, retire Talos-managed Flannel as a
+separate, one-node-at-a-time stage. Talos owns the primary CNI selection and
+generated Flannel resources. Multus remains separately managed. Steady
+Cilium retains kube-proxy. Inventory active NAD plugin chains and Pod network
+annotations first, including the AgentBox Flannel delegate. The detailed
+acceptance and rollback gates are in the [Flannel retirement runbook](../../clusters/homelab/platform/cilium/README.md#retire-talos-managed-flannel).
+
 Use the [pilot-to-worker gates](../../clusters/homelab/platform/cilium/README.md#gates-from-active-pilot-to-first-worker)
 to verify independent LAN recovery, the current installed-pilot receipt,
 both volume restores and the manual coexistence overlay. A single Connector

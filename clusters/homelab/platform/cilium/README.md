@@ -727,22 +727,88 @@ and the [Talos Cilium guide](https://docs.siderolabs.com/kubernetes-guides/cni/d
 
 ## Retire Talos-managed Flannel
 
-The [cutover patch](../../../../clusters/homelab/talos/patches/cilium-cni.yaml) disables the
-Talos-managed CNI configuration. Apply it through the protected Talos
-delivery path only after Cilium has taken over primary CNI setup on all nodes
-and every non-host-network Pod has been recreated on the Cilium overlay.
-Verify node and API access, DNS, storage, mesh traffic and Multus attachments
-before retiring the Flannel resources. Confirm that new Pod sandboxes still
-use Cilium after each node configuration change.
+Keep Multus, Istio and kube-proxy throughout this stage. The
+[cutover patch](../../../../clusters/homelab/talos/patches/cilium-cni.yaml)
+sets `cluster.network.cni.name` to `none`. Multus still selects Cilium.
+Talos v1.11.3 [renders the Flannel manifest](https://github.com/siderolabs/talos/blob/v1.11.3/internal/app/machined/pkg/controllers/k8s/manifest.go)
+on the control plane. Its [apply controller](https://github.com/siderolabs/talos/blob/v1.11.3/internal/app/machined/pkg/controllers/k8s/manifest_apply.go#L257-L271)
+creates missing objects and leaves existing ones alone. Verify both the
+Talos manifest and the Kubernetes resources independently.
 
-Use contemporaneous, private all-namespace Pod and CiliumEndpoint JSON
-snapshots with `scripts/cilium-cutover-check.py --pods <pods.json> --endpoints
-<endpoints.json> --cidr 10.245.0.0/16`. The check rejects stale endpoint
-ownership, unready endpoints and legacy primary IP addresses. Repeat it
-around the cutover and verify host-network and Multus traffic separately.
+### Verify the last consumer
 
+Require the steady handoffs on all four nodes, removal of the temporary
+CiliumNodeConfig and both labels, authenticated direct LAN recovery, a
+verified etcd backup and healthy controllers. Verify all Pod templates,
+including suspended jobs, AgentBox and inference, no longer request a
+Flannel attachment. Retain the inactive `agentbox-primary` definition for
+rollback only. Check each NAD plugin chain, Multus default and secondary
+selections and live network status. Inspect host-local leases and host
+routes. Stop on any unexplained legacy address, attachment or lease.
 
-The [rollback patch](../../../../clusters/homelab/talos/patches/cilium-cni-rollback.yaml)
-restores the Flannel selection. Use it as part of a coordinated rollback
-that restores Flannel routing and Multus delegation before recreating
-affected workloads. Preserve kube-proxy throughout both changes.
+Keep snapshots on the private operator host. Repeat the Pod checks before
+and after each change. Do not publish raw manifests or machine configurations.
+
+```sh
+set -eu
+umask 077
+evidence="$(mktemp -d)"
+kubectl get pods -A -o json >"$evidence/pods.json"
+kubectl get ciliumendpoints -A -o json >"$evidence/endpoints.json"
+kubectl get network-attachment-definitions -A -o json >"$evidence/nads.json"
+python3 -I scripts/cilium-cutover-check.py --pods "$evidence/pods.json" \
+  --endpoints "$evidence/endpoints.json" --cidr 10.245.0.0/16
+talosctl -e 10.1.0.199 -n 10.1.0.199 get manifests 05-flannel -o json \
+  >"$evidence/flannel.json"
+```
+
+Save the Talos manifest before disabling generation. Afterward expect
+`05-flannel` to be absent. Compare the saved objects with their live
+counterparts, including their managers, UIDs, selectors, images and RBAC.
+Require exactly the `flannel` ClusterRole and ClusterRoleBinding, and
+`kube-system` ServiceAccount `flannel`, ConfigMap `kube-flannel-cfg` and
+DaemonSet `kube-flannel`. Stop on shared ownership or extra consumers.
+
+### Stop generation and withdraw agents
+
+Use the [validated local render and apply procedure](../../../../docs/talos-control-plane-maintenance.md#render-and-validate-the-control-plane-changes)
+with the current private input for each node and only the CNI patch.
+Do not replay the issuer changes. Work through zimaboard-0, -1, -2,
+then acer. Compare the rendered documents to the current machine
+configuration without printing secret values. Skip a worker if the
+setting is absent and unmanaged there. Require the only effective change
+to be the CNI name. Validate with `talosctl validate --mode metal --strict`,
+preview with `apply-config --dry-run --mode=no-reboot` and apply the same
+validated file to that node with `--mode=no-reboot`. Stop if a reboot or
+an unrelated change is required. Verify each node before continuing.
+
+On acer check `get bmc` for Flannel disabled and proxy enabled, the absence
+of `05-flannel` and presence of `10-kube-proxy`. Keep a private copy of the
+original DaemonSet. Switch only its update strategy to `OnDelete` with a
+server preview and UID and resource version tests. Verify no Pod changed.
+Add a cumulative `kubernetes.io/hostname` `NotIn` expression to the
+existing Linux node affinity term, excluding one more verified hostname
+at a time in the same order. Preserve the original expressions. Recheck
+the complete previous affinity and identity in each JSON patch. Require
+exactly the intended Pod to exit and all remaining Pod UIDs to match.
+
+After each step, recheck the API, Talos, node readiness, routes, MTU,
+new sandbox allocation, endpoint coverage, DNS, cross-node Pod and
+Service traffic, mTLS allow and deny, storage and the remaining network
+controllers. Stop on unexpected changes. After zero desired and current
+Flannel agents, remove only the five verified, unshared Flannel objects,
+DaemonSet first and RBAC last, using server previews and UID and resource
+version preconditions. Check for reappearance and stale CNI files or
+routes. Never remove a shared CNI directory or flush host routes.
+Record retained inactive files and cleanup needs before kube-proxy work.
+
+### Recover the previous overlay
+
+Stop the rollout. Use the [rollback patch](../../../../clusters/homelab/talos/patches/cilium-cni-rollback.yaml)
+through the same validation path on changed nodes, one at a time.
+Confirm Talos generates the original five objects again. Check their
+contents and restore the original DaemonSet affinity progressively if
+it still exists. Restore its original strategy only after all four agents
+are healthy with the intended template. Confirm Flannel routing and
+lease state before any separate rollback of Multus delegation. Recheck
+the saved connectivity matrix and record the outcome in #2467.
