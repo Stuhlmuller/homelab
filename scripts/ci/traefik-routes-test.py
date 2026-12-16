@@ -29,7 +29,6 @@ APPS = {
     "kagent": "kagent-ui.kagent:8080",
     "langfuse": "langfuse-web.langfuse:3000",
     "litellm": "litellm.ai:4000",
-    "multica": "multica-frontend.ai:3000",
     "n8n": "n8n.automation:5678",
     "nofx": "nofx-frontend.nofx:80",
     "openclaw": "openclaw.ai:8080",
@@ -58,6 +57,9 @@ ROUTERS = HTTP["routers"]
 
 
 class RouteTests(unittest.TestCase):
+    def test_retired_multica_has_no_router_or_upstream(self):
+        self.assertNotIn("multica", json.dumps(HTTP).lower())
+
     def test_funnel_proxy_classes_are_explicit_per_parent(self):
         manifest = ROOT / "clusters/homelab/apps/traefik/funnel.yaml"
         ingresses = json.loads(subprocess.check_output(

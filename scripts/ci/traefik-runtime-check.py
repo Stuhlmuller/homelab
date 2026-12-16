@@ -253,9 +253,10 @@ try:
     assert request('mastodon.stinkyboi.com', '/api/v1/streaming', websocket=True)[0] == 101
     assert request('mastodon.stinkyboi.com', '/auth/sign_in', entry='funnel')[0] == 404
     checks += 3
-    for name in ('multica', 'openclaw'):
-        assert request(name+'.stinkyboi.com','/ws',websocket=True)[0] == 101
-        checks += 1
+    assert request('openclaw.stinkyboi.com', '/ws', websocket=True)[0] == 101
+    assert request('multica.stinkyboi.com', '/ws', websocket=True)[0] == 404
+    assert request('multica.stinkyboi.com', '/')[0] == 404
+    checks += 3
     assert request('agent-' + 'a'*32 + '.agents.oce.stinkyboi.com', '/ws', websocket=True)[0] == 101
     checks += 1
     assert request('fleet.stinkyboi.com',entry='web')[0] in (301,308)

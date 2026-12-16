@@ -102,11 +102,6 @@ http:
       rule: Host(`mastodon.stinkyboi.com`)
       service: mastodon
       tls: {}
-    multica:
-      entryPoints: [websecure]
-      rule: Host(`multica.stinkyboi.com`)
-      service: multica
-      tls: {}
     n8n:
       entryPoints: [websecure]
       rule: Host(`n8n.stinkyboi.com`)
@@ -272,10 +267,6 @@ http:
         serversTransport: mastodon
         servers:
           - url: https://istio-ingressgateway.istio-system.svc.cluster.local:443
-    multica:
-      loadBalancer:
-        servers:
-          - url: http://multica-frontend.ai.svc.cluster.local:3000
     n8n:
       loadBalancer:
         servers:

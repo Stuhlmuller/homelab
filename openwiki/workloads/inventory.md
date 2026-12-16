@@ -634,6 +634,11 @@ ingestion before enforcement.
 Pod readiness does not establish UI or telemetry acceptance; see
 [AI observability](../architecture/ai-observability.md).
 
+The Multica retirement removes its private DNS entry and Traefik router.
+Check both the HTTPS root and WebSocket path against the private listener.
+A DNS cache miss alone does not prove route removal. Keep shared gateways,
+the wildcard certificate, archives and snapshots intact.
+
 Multica PostgreSQL uses SQL-query readiness, 30-minute recovery windows, and
 120-second shutdown grace on its retained NFS PVC. This is a probe hardening
 change; storage migration and restore verification remain separate work.

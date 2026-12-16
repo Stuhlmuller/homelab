@@ -286,7 +286,7 @@ top-level symlinks for `routes.yaml` and `tls.yaml`.
 The [private certificate](../clusters/homelab/apps/traefik/certificate.yaml)
 covers the apex, `*.stinkyboi.com` and `*.agents.oce.stinkyboi.com`.
 Certificate coverage and routing are separate declarations. AFFiNE, Langfuse,
-Multica and NOFX keep their own application authentication. Bazarr uses the
+and NOFX keep their own application authentication. Bazarr uses the
 private route as its network boundary, as does the [kagent UI](kagent.md). Prometheus has no ingress.
 
 The shared Istio gateway and legacy application VirtualServices remain for
