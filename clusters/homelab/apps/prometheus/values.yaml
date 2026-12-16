@@ -109,6 +109,8 @@ kubeScheduler:
   enabled: false
 prometheus:
   prometheusSpec:
+    # Approved offline recovery window, #2467. Retain the original data claim.
+    replicas: 0
     image:
       registry: harbor.stinkyboi.com
       repository: mirror/quay.io/prometheus/prometheus
