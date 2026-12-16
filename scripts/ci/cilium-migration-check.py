@@ -117,10 +117,14 @@ def verify_service_api(docs):
         raise ValueError("Missing Cilium workload")
 
 
-def verify_steady_render(chart, *, replacement=False):
+def verify_steady_render(chart, *, replacement=False, audit=False):
     """Check the real Talos overlay before applying any Kind-only overrides."""
     base = ROOT / "clusters/homelab/platform/cilium"
     overlay = ["-f", str(base / "values-kube-proxy-replacement.yaml")] if replacement else []
+    if audit:
+        if not replacement:
+            raise ValueError("Audit requires service replacement")
+        overlay.extend(["-f", str(base / "values-policy-audit.yaml")])
     rendered = run("helm", "template", "cilium", str(chart), "-n", "kube-system",
                    "--kube-version", "1.34.0", "-f", str(base / "values-migration.yaml"),
                    "-f", str(base / "values-homelab.yaml"), "-f", str(base / "values-steady.yaml"), *overlay)
@@ -137,6 +141,8 @@ def verify_steady_render(chart, *, replacement=False):
         expected.update({"kube-proxy-replacement": "true", "bpf-lb-sock": "true",
                          "bpf-lb-sock-hostns-only": "true", "devices": "enp2s0+"})
         verify_service_api(docs)
+    if audit:
+        expected.update({"enable-policy": "default", "policy-audit-mode": "true"})
     if len(configs) != 1 or not expected.items() <= configs[0].items():
         raise ValueError("Steady Cilium render changed Multus delegation, MTU, routing or policy mode")
     agents = [doc for doc in docs if doc["kind"] == "DaemonSet"]
@@ -150,6 +156,18 @@ def verify_steady_render(chart, *, replacement=False):
         for container in pod.get("initContainers", []) + pod["containers"]:
             if not steady_image(container["image"], agent["metadata"]["name"]):
                 raise ValueError("Steady Cilium images must use Harbor")
+    return docs
+
+
+def verify_policy_audit(chart):
+    expected = verify_steady_render(chart, replacement=True)
+    config, = [obj["data"] for obj in expected if obj["kind"] == "ConfigMap"
+               and obj["metadata"]["name"] == "cilium-config"]
+    if "policy-audit-mode" in config:
+        raise ValueError("The replacement baseline must precede audit")
+    config.update({"enable-policy": "default", "policy-audit-mode": "true"})
+    if verify_steady_render(chart, replacement=True, audit=True) != expected:
+        raise ValueError("Policy audit may change only the two policy settings in cilium-config")
 
 
 def install_cilium(kubectl, chart, *settings, pilot=False, homelab=False):
@@ -1385,7 +1403,7 @@ def run_trial(trial):
             download(FLANNEL, flannel, "2242ee218f3c3e724e4efe5f31826a3e38cfdabf334de41aee2b12b48fd4818d")
         download(CHART, chart, "0c7592eb75179ecf46dd3ec22145916f0164c4401214ea15afb5b230b1d11a21")
         verify_steady_render(chart)
-        verify_steady_render(chart, replacement=True)
+        verify_policy_audit(chart)
         config.write_text(json.dumps({
             "kind": "Cluster",
             "apiVersion": "kind.x-k8s.io/v1alpha4",

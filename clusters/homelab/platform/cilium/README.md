@@ -922,7 +922,54 @@ Before the first restart, all agents should show replacement disabled.
 During the rollout, require the new mode only on completed agents and
 the prior mode on the rest. On each converted node, require the HTTPS
 NodePort frontend on its LAN address with the matching Traefik backends.
+The Service list can display a wildcard frontend. Check
+`cilium-dbg bpf lb list -o json` on that agent for the exact LAN address,
+protocol, NodePort and backend slots. A wildcard alone is insufficient.
 The direct request preserves TLS hostname validation and must return a
 healthy Harbor response. Confirm ordinary ingress separately through DNS.
 Stop on drift, an unexpected interface, a missing backend or a failed
 connection. Refresh the snapshots if an endpoint changed during capture.
+
+## Stage policy audit
+
+Keep Cilium as the sole Service translator. Register
+[policy audit](values-policy-audit.yaml) last, after the four replacement
+files. Keep sync manual. The chart should change only `enable-policy` to
+`default` and `policy-audit-mode` to `true` in `cilium-config`.
+[Audit mode](https://docs.cilium.io/en/stable/security/policy-creation/)
+logs L3/L4 policy decisions while forwarding traffic. Existing Istio
+authorization remains independent.
+
+1. Verify authenticated LAN recovery, current backups and the Service
+   checks above. Require the successful four-file sync, no Flannel or
+   kube-proxy, and a Healthy, OutOfSync comparison at current main.
+   Manually inventory NetworkPolicies, CNPs and CCNPs. Preserve the
+   results privately and repeat immediately before sync. The route job
+   checks the prior live config and candidate registration only for this
+   transition. Stop for L7 redirects,
+   DNS proxy rules or an unreviewed change in the selected workloads.
+2. Obtain the [protected audit receipt](../../../../docs/repo-rules.md)
+   for that main revision. Verify temporary reader cleanup. Recheck
+   the comparison and rendered diff before manually syncing that revision.
+   Do not sync the cluster-wide deny manifest.
+3. Restart only one Cilium agent at a time. Start on `zimaboard-0`, then
+   `zimaboard-1`, `zimaboard-2` and finally `acer`. Confirm the new
+   effective settings on each agent. Verify endpoint regeneration, fresh
+   cross-node TCP and UDP, identity, API, DNS, Service translation, private
+   ingress and storage before advancing. Leave Envoy running.
+4. In an isolated test namespace select only test identities. Observe
+   `cilium-dbg monitor --type policy-verdict` on the relevant node while
+   opening fresh allowed and disallowed connections. Require the intended
+   disallowed connection to complete with an audit verdict. Record the
+   identity, direction, port and policy in private evidence. Investigate
+   unexpected verdicts before adding explicit grants. Include scheduled jobs,
+   backup, DNS and control paths. Silence alone cannot establish coverage.
+5. Keep enforcement separate. First prove actual denial in isolation
+   alongside a successful control, including direct IP and alternate port
+   checks. Review each allowlist before expanding the selected scope.
+
+On drift or loss of connectivity, stop. Via LAN, restore the saved
+four-file replacement configuration and restart affected agents one at
+a time, verifying `enable-policy=never`, the prior Service checks and
+storage on each. Reconcile the registration through a reviewed revert.
+Do not reintroduce kube-proxy or Flannel for an audit rollback.

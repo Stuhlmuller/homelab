@@ -557,7 +557,7 @@ Cilium retains kube-proxy. Inventory active NAD plugin chains and Pod network
 annotations first, including the AgentBox Flannel delegate. The detailed
 acceptance and rollback gates are in the [Flannel retirement runbook](../../clusters/homelab/platform/cilium/README.md#retire-talos-managed-flannel).
 
-The next [Cilium overlay](../../clusters/homelab/platform/cilium/values-kube-proxy-replacement.yaml)
+The [service replacement overlay](../../clusters/homelab/platform/cilium/values-kube-proxy-replacement.yaml)
 uses direct API access and host-only socket load balancing to preserve
 Istio interception. Only the `enp2s0+` LAN uplink is selected for service
 traffic. Verify the match on each node before activation. Registration is manual. Verify the protected route
@@ -566,6 +566,13 @@ before [withdrawing kube-proxy](../../clusters/homelab/platform/cilium/retire-ku
 Talos manifest generation, the DaemonSet and each node's IPv4 and IPv6
 nftables tables have independent lifetimes. Verify all three layers before
 declaring Cilium the sole Service translator.
+
+With both legacy DaemonSets retired, the
+[manual audit overlay](../../clusters/homelab/platform/cilium/values-policy-audit.yaml)
+evaluates existing L3/L4 policies while preserving forwarding. Keep the
+replacement overlay, Multus delegation and host-only socket load balancing.
+The [audit procedure](../../clusters/homelab/platform/cilium/README.md#stage-policy-audit)
+separates observed verdicts from enforcement evidence.
 
 Use the [pilot-to-worker gates](../../clusters/homelab/platform/cilium/README.md#gates-from-active-pilot-to-first-worker)
 to verify independent LAN recovery, the current installed-pilot receipt,

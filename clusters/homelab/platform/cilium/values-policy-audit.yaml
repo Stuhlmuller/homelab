@@ -1,0 +1,3 @@
+# Temporary L3/L4 policy evaluation. Keep the primary CNI and Service paths intact.
+policyEnforcementMode: default
+policyAuditMode: true

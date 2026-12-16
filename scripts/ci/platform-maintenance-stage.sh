@@ -370,13 +370,15 @@ case "$stage" in
       ($message | ascii_downcase | contains("[staged-coexistence]")) as $staged |
       ($message | ascii_downcase | contains("[steady-cni]")) as $steady |
       ($message | ascii_downcase | contains("[service-replacement]")) as $replacement |
-      ([$pilot, $staged, $steady, $replacement] | map(select(.)) | length) as $markers |
+      ($message | ascii_downcase | contains("[policy-audit]")) as $audit |
+      ([$pilot, $staged, $steady, $replacement, $audit] | map(select(.)) | length) as $markers |
       if $markers > 1 then "invalid"
-      elif $pilot or $staged or $steady or $replacement then
+      elif $pilot or $staged or $steady or $replacement or $audit then
         if ($subject | contains("[cilium-preflight]") and contains("[acer-pilot]")) then "pilot"
         elif ($subject | contains("[cilium-preflight]") and contains("[staged-coexistence]")) then "staged"
         elif ($subject | contains("[cilium-preflight]") and contains("[steady-cni]")) then "steady"
         elif ($subject | contains("[cilium-preflight]") and contains("[service-replacement]")) then "replacement"
+        elif ($subject | contains("[cilium-preflight]") and contains("[policy-audit]")) then "audit"
         else "invalid" end
       else "initial" end
     ' "$GITHUB_EVENT_PATH")"
@@ -385,6 +387,7 @@ case "$stage" in
       staged) mode=--inspect-staged-coexistence; marker=verified-staged-coexistence-routes ;;
       steady) mode=--inspect-staged-steady; marker=verified-staged-steady-cni ;;
       replacement) mode=--inspect-staged-replacement; marker=verified-staged-service-replacement ;;
+      audit) mode=--inspect-staged-audit; marker=verified-staged-policy-audit ;;
       initial) ;;
       *) exit 1 ;;
     esac
