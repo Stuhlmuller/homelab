@@ -309,6 +309,23 @@ these selectors. Recheck live Service and EndpointSlice routes and Pod labels,
 then prove allowed paths and denied peers on the isolated canary before
 enforcement; Mastodon's app Pods were absent at source review.
 
+### Monitoring listeners
+
+[Grafana](../../clusters/homelab/apps/grafana/networkpolicy.yaml) and
+[Uptime Kuma](../../clusters/homelab/apps/uptime-kuma/networkpolicy.yaml)
+accept Traefik over HBONE. Grafana also accepts its existing Istio gateway,
+Prometheus scrape and the paused OpenClaw client. Istio requires mTLS and
+limits those identities to TCP 3000 on Grafana or 3001 on Kuma. Only the
+rewritten local kubelet probe gets a direct application port grant.
+The legacy gateway retirement below remains separate.
+
+Hold both Argo applications before merging. Restore one at a time. Check
+the private Grafana health endpoint, database status and Prometheus scrape
+before releasing Kuma. Check its dashboard and monitor reconciliation.
+Compare the Pod and volume identities and verify Traefik tunnel counters
+on each destination. If a check fails, stop and revert the affected policy
+through a reviewed PR before releasing the next application.
+
 ### Legacy app ingress bypass
 
 During the migration, an audit probe from `media/radarr` reached Grafana
