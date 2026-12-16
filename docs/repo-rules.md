@@ -129,6 +129,21 @@ and unchanged generated Application identities afterward. If reconciliation fail
 registry, check the previous digest and revert only this repository change
 through a reviewed update. Never recreate an ApplicationSet to force a retry.
 
+### Argo CD repository server recovery
+
+`repoServer.image.repository` selects the same Harbor mirror for `copyutil`
+and `repo-server`. Before changing it, confirm a full pull, the same digest
+in both slots and a cached copy on every eligible node. Preserve the release
+tag. Check that no Argo operation is running. After the rollout, verify
+the init container completed, the repository server is Ready and both image
+IDs match. Force a hard refresh of an already healthy Git-backed Application
+and check the comparison finished at the expected revision without errors.
+
+If the server cannot start, stop further GitOps changes. Restore Harbor
+independently and check the cached images before retrying. The bootstrap
+Helm release can be reconciled by the operator without the repository server.
+Revert only the reviewed repository override if rollback is necessary.
+
 ### QNAP provisioner bootstrap and disaster recovery
 
 The [child Application](../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)

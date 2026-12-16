@@ -210,6 +210,11 @@ Both inherit the release tag. ApplicationSet uses `Recreate` to avoid
 overlap without leader election. Verify digest equivalence and check
 generated Application identities after the restart.
 
+The [repository server](../../docs/repo-rules.md#argo-cd-repository-server-recovery)
+uses the same mirror for initialization and serving. Check both image IDs
+and a fresh Git comparison. Its bootstrap Helm release remains independent
+of Argo CD manifest generation.
+
 ## Historical pod image entries
 
 Argo CD can list images from retained terminal pods. A one-time GitOps Job
