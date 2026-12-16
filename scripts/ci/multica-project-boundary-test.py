@@ -25,6 +25,7 @@ if RENDER_CHART:
     sys.argv.remove("--chart")
 OVERLAY_KINDS = {
     "AuthorizationPolicy", "ConfigMap", "Deployment", "ExternalSecret",
+    "CiliumNetworkPolicy", "PeerAuthentication",
     "NetworkPolicy", "PersistentVolumeClaim", "Service", "ServiceAccount",
     "VirtualService",
 }
