@@ -90,6 +90,14 @@ Traefik Pods and same-namespace Harbor bootstrap Pods. Mastodon's ambient
 namespace requires gateway-origin HBONE TCP/15008 before traffic reaches its
 TCP/3000 and TCP/4000 application ports.
 
+[Policy Bot](../../clusters/homelab/apps/policy-bot/networkpolicy.yaml)
+allows the local kubelet probe on TCP 8080 from `169.254.7.127/32`.
+[Ambient rewrites](https://istio.io/latest/docs/ambient/usage/networkpolicy/)
+node probes before they enter the Pod. Verify a fresh ingress allow verdict
+for this address and port, Pod readiness and the webhook path. Keep strict
+mTLS and application principals unchanged. Recheck the probe source before
+adding IPv6 or changing mesh mode.
+
 The offline peer regression ties these selectors to declared Cloudflared
 origins, gateway routes, ServiceMonitor settings, and the Mastodon namespace
 label. No enforcing canary has tested the flows. Recheck live Service selectors,
