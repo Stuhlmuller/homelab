@@ -667,6 +667,18 @@ class PeerTests(unittest.TestCase):
             },
         }])
 
+    def test_fleet_ambient_probe_is_limited_to_the_health_port(self):
+        spec = policy("fleet", "fleet-server")
+        self.assertEqual(spec["podSelector"], {"matchLabels": {
+            "app.kubernetes.io/name": "fleet",
+            "app.kubernetes.io/component": "server",
+        }})
+        grants = [(source, rule["ports"]) for rule in spec["ingress"]
+                  for source in rule.get("from", []) if "ipBlock" in source]
+        self.assertEqual(grants, [
+            ({"ipBlock": {"cidr": "169.254.7.127/32"}}, [{"protocol": "TCP", "port": 8080}]),
+        ])
+
     def test_harbor_metrics_accept_only_prometheus(self):
         monitor = peer("monitoring", labels={"app.kubernetes.io/name": "prometheus"})
         components = policy("harbor", "harbor-components")["ingress"][1]

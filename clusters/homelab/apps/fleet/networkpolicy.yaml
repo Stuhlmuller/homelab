@@ -40,6 +40,8 @@ spec:
   policyTypes: [Ingress]
   ingress:
     - from:
+        # Istio ambient rewrites local kubelet probes to this IPv4 address.
+        - ipBlock: {cidr: 169.254.7.127/32}
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: traefik
