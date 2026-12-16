@@ -147,6 +147,22 @@ replica to `zimaboard-1`. The Harbor image pull for ztunnel depended on the
 registry listener that ztunnel helped serve.
 [#1698](https://github.com/Stuhlmuller/homelab/pull/1698) points the Istio
 registration at the same ztunnel digest on Docker Hub to break that dependency.
+The [Traefik Cilium egress policy](../../clusters/homelab/apps/traefik/cilium-egress.yaml)
+selects the running Traefik service account for outbound audit. Its named peers
+cover the active route backends and CoreDNS. Ambient backends use TCP
+15008, while direct backends use their translated Pod ports. The file provider
+loads routes from a mounted ConfigMap and runs with a tokenless Pod, so its
+egress policy needs no Kubernetes API grant.
+
+Keep Cilium in audit mode while exercising the private routes, public callbacks,
+and an authenticated Harbor pull through both Traefik replicas. Observe the
+destination identity and port after Service translation and check ordinary
+egress for audit verdicts. The [route inventory](../../scripts/ci/traefik-routes-test.py)
+keeps dormant origins out of the grants. Before an approved restart, verify
+the dedicated service account and translated port, add the grant, and remove
+the origin from the held set. Revert this
+policy through GitOps if it blocks a required origin during enforcement.
+
 The [Traefik values](../../clusters/homelab/apps/traefik/values.yaml) prefer
 nodes labeled `homelab.stuhlmuller.dev/batch-memory=6gi-plus`, leaving the
 smallest worker available for Cilium. Two replicas use required hostname

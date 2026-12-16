@@ -708,6 +708,20 @@ need cluster-scoped resources use a project that grants them. For example,
 
 ## Mesh Policy Summary
 
+The [AFFiNE](../../clusters/homelab/apps/affine/cilium-networkpolicy.yaml)
+and [Fleet](../../clusters/homelab/apps/fleet/cilium-networkpolicy.yaml)
+server egress policies select each server and its migration container. They
+allow CoreDNS and HBONE to each server's own database and Redis. AFFiNE uses
+local blob storage and has Copilot disabled. Fleet also allows HTTPS to
+`api.push.apple.com` for MDM pushes and `fleetdm.com` for APNs CSR signing.
+Fleet's DNS proxy learns those FQDNs from CoreDNS answers.
+[Server egress requirements](https://fleetdm.com/docs/deploy/reference-architectures#apple-mdm).
+
+During the Cilium audit, verify cold-start datastore access, AFFiNE workspace
+reads and writes, and a Fleet device command acknowledgement. Check Fleet's
+DNS and HTTPS verdicts and separately verify the certificate renewal path
+before enforcement.
+
 Istio ambient is committed for the `affine`, `ai`, `automation`, and `monitoring`
 namespaces. The source of truth is `docs/runtime-isolation.md` plus the
 `authorizationpolicy.yaml` files in the affected app overlays.

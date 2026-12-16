@@ -72,3 +72,43 @@ spec:
       toPorts:
         - ports:
             - {port: "15008", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: affine-server-egress
+  namespace: affine
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: affine
+      app.kubernetes.io/name: affine
+      app.kubernetes.io/component: server
+      io.cilium.k8s.policy.serviceaccount: affine
+  enableDefaultDeny: {ingress: false, egress: true}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    # Istio ambient carries the datastore connections over HBONE.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: affine
+            app.kubernetes.io/name: affine-postgres
+            app.kubernetes.io/component: database
+            io.cilium.k8s.policy.serviceaccount: affine-postgres
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: affine
+            app.kubernetes.io/name: affine-redis
+            app.kubernetes.io/component: cache
+            io.cilium.k8s.policy.serviceaccount: affine-redis
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]

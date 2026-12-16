@@ -466,6 +466,16 @@ gate remains disabled; these permissions are source intent, not live access.
   change refreshes the `OnChange` Secret and a subsequent chart Pod annotation
   change restarts Grafana. Verify a fresh Entra sign-in before credential
   retirement.
+  [Grafana egress](../../clusters/homelab/apps/grafana/egress-policy.yaml)
+  permits CoreDNS, HBONE to Prometheus and Alertmanager, and HTTPS to the
+  GitHub API, Entra token and signing-key endpoints, and Grafana's dashboard
+  and plugin download hosts. The pinned Infinity plugin redirects to
+  `storage.googleapis.com`, a shared hostname. Cilium resolves it to IP
+  addresses and cannot distinguish the plugin bucket or URL path. Dashboard,
+  data source, and alert provisioning are file-backed and the Grafana pod has
+  no Kubernetes API token. Verify a fresh Entra login, both data sources,
+  alert delivery, the GitHub dashboard, and a cold start with dashboard and
+  plugin downloads before enforcing the allowlist.
 - Entra provider identities are operator-owned Terraform resources under
   `IaC/homelab/us-west-2/operator/azuread-ci-identities`. Separate plan/apply applications trust
   only their exact protected GitHub environments; no client secret, paid license

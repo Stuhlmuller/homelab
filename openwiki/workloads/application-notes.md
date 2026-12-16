@@ -54,6 +54,12 @@ reverting the identity commit, which restores the prior Deployment and policy
 set together. After rollout, verify both callback routes and a fresh signed
 delivery using the existing [Policy Bot callback gate](../../docs/networking-tailnet-ingress.md#policy-bot-webhook-callback).
 
+The [n8n client policy](../../clusters/homelab/apps/n8n/server-networkpolicy.yaml)
+allows CoreDNS and the ambient tunnel to PostgreSQL, n8n itself and LiteLLM.
+Istio checks the n8n identity on ports 5432, 5678 and 4000 respectively.
+While Cilium audits traffic, verify active workflow destinations before
+enforcement. An incoming webhook does not grant outbound Internet access.
+
 The Traefik Funnel listener carries the dedicated n8n, Policy Bot, Bulldozer,
 and Codex Signer callback names with path restrictions. The shared Cloudflare `public-tunnel`
 Application carries the retained Cloudflare callback hostnames and Mastodon

@@ -1,0 +1,113 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: traefik-egress
+  namespace: traefik
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/name: traefik
+      k8s:app.kubernetes.io/instance: traefik
+      io.cilium.k8s.policy.serviceaccount: traefik
+  enableDefaultDeny:
+    ingress: false
+    egress: true
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    # Ambient backends use HBONE. Istio enforces the application port.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: affine
+            k8s:app.kubernetes.io/name: affine
+            io.cilium.k8s.policy.serviceaccount: affine
+            k8s:app.kubernetes.io/component: server
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            k8s:app.kubernetes.io/name: homepage
+            io.cilium.k8s.policy.serviceaccount: homepage
+            k8s:app.kubernetes.io/instance: compass
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: fleet
+            k8s:app.kubernetes.io/name: fleet
+            io.cilium.k8s.policy.serviceaccount: fleet
+            k8s:app.kubernetes.io/component: server
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            k8s:app.kubernetes.io/name: grafana
+            io.cilium.k8s.policy.serviceaccount: grafana
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: immich
+            k8s:app.kubernetes.io/name: immich
+            io.cilium.k8s.policy.serviceaccount: immich
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: langfuse
+            k8s:app.kubernetes.io/name: langfuse
+            io.cilium.k8s.policy.serviceaccount: langfuse
+            k8s:app.kubernetes.io/component: web
+            k8s:app.kubernetes.io/instance: langfuse
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            k8s:app.kubernetes.io/name: litellm
+            io.cilium.k8s.policy.serviceaccount: litellm
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: automation
+            k8s:app.kubernetes.io/name: n8n
+            io.cilium.k8s.policy.serviceaccount: n8n
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: automation
+            k8s:app.kubernetes.io/name: policy-bot
+            io.cilium.k8s.policy.serviceaccount: policy-bot
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
+            k8s:app.kubernetes.io/name: prowlarr
+            io.cilium.k8s.policy.serviceaccount: prowlarr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            k8s:app.kubernetes.io/name: uptime-kuma
+            io.cilium.k8s.policy.serviceaccount: uptime-kuma
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
+    # Direct upstreams use the translated Pod port after Service routing.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-system
+            k8s:app.kubernetes.io/name: istio-ingressgateway
+            io.cilium.k8s.policy.serviceaccount: istio-ingressgateway
+            k8s:istio: ingressgateway
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: automation
+            k8s:app.kubernetes.io/name: adguard
+            io.cilium.k8s.policy.serviceaccount: adguard
+      toPorts:
+        - ports: [{port: "3000", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            k8s:app.kubernetes.io/name: argocd-server
+            io.cilium.k8s.policy.serviceaccount: argocd-server
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: harbor
+            k8s:app.kubernetes.io/name: harbor
+            io.cilium.k8s.policy.serviceaccount: harbor-nginx
+            k8s:app.kubernetes.io/component: nginx
+            k8s:app.kubernetes.io/instance: harbor
+      toPorts:
+        - ports: [{port: "8080", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
+            k8s:app.kubernetes.io/name: deluge
+            io.cilium.k8s.policy.serviceaccount: deluge
+      toPorts:
+        - ports: [{port: "8112", protocol: TCP}]
