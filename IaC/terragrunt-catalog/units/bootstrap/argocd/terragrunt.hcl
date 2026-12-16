@@ -219,6 +219,9 @@ inputs = {
       }
 
       repoServer = {
+        image = {
+          repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
+        }
         metrics = local.argocd_metrics
       }
 
