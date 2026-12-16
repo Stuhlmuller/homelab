@@ -139,8 +139,26 @@ if the source Pod changes.
    identity, exact desired revision and absence of unrelated changes.
    The client hold alone cannot establish a database writer fence.
 
-Stop the controller separately through review before final capture.
-Verify no writer sessions and repeat the [offsite and restore checks](../../docs/kagent.md#offline-backup-and-restore-support).
+### Controller maintenance
+
+After all five clients have stopped, reconcile the separate
+[controller hold](../../clusters/homelab/apps/kagent/values.yaml) from reviewed
+main. Expect zero controller replicas and no remaining controller Pod. Stop if
+the original database Pod changes, restarts or gains another client. Leave
+its Deployment at one replica. Run this read-only check on that exact Pod
+before and after capturing the final backup. Expect zero on both checks.
+
+```sh
+kubectl -n kagent exec "$pod" -c postgres -- psql -X -w -U kagent -d kagent \
+  -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM pg_stat_activity
+    WHERE datname = current_database() AND pid <> pg_backend_pid()
+    AND backend_type = 'client backend';"
+```
+
+Repeat the [offsite and restore checks](../../docs/kagent.md#offline-backup-and-restore-support).
+Record the exact recovery point privately. Do not replace the database Pod
+before verifying the independent copy and isolated restore.
+
 For rollback before any target write, confirm the original Pod still
 owns the verified database. Restore the controller first if needed.
 Reverse the client hold through review, one resource at a time, and check
