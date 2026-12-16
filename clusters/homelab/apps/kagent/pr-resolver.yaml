@@ -24,6 +24,7 @@ spec:
       insertions concatenate both complete blocks, including repeated lines.
       Example: ["H1","B1","B2"]. Omit all explanations and Markdown fences.
     deployment:
+      replicas: 0
       imageRegistry: harbor.stinkyboi.com/mirror/ghcr.io
       resources:
         requests: {cpu: 100m, memory: 128Mi}
@@ -68,7 +69,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata: {name: kagent-pr-publisher, namespace: automation}
 spec:
-  replicas: 1
+  replicas: 0
   strategy: {type: Recreate}
   selector:
     matchLabels: {app.kubernetes.io/name: kagent-pr-publisher}

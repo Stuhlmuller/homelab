@@ -113,6 +113,40 @@ The profile creates no credential or archive-transfer path.
    publishers, controllers and agents before final capture; never stop the
    source PostgreSQL before a verified independent recovery copy exists.
 
+## Client maintenance during the network cutover
+
+Before merging the client hold, record the synced Application spec and
+revision privately. Check the existing source Pod UID, restart count and
+`emptyDir`. Verify the last independent backup and a tested recovery path.
+Pause automated sync for this Application only. Keep it held while
+reconciling one resource at a time from reviewed main. Stop on drift or
+if the source Pod changes.
+
+1. Wait for any publication in progress to complete. Stop the
+   [PR publisher](../../clusters/homelab/apps/kagent/pr-resolver.yaml)
+   in `automation`, then the [alert adapter](../../clusters/homelab/apps/kagent/alert-adapter.yaml)
+   and [UI](../../clusters/homelab/apps/kagent/values.yaml) in `kagent`.
+   Check zero replicas and no Pods after each selective sync. Leave
+   monitoring, routes, credentials and the rest of GitOps intact.
+2. With the controller running, reconcile the resolver Agent, then the
+   [assistant](../../clusters/homelab/apps/kagent/agent.yaml). For each,
+   verify the Agent accepts zero replicas, its owned Deployment has
+   converged and its Pods are absent. If the controller restores replicas,
+   stop and investigate. Never patch the generated Deployment.
+3. Keep PostgreSQL and the controller at one replica in this phase.
+   Verify all five clients remain stopped through a fresh comparison.
+   Restore the saved sync settings after validating the Application
+   identity, exact desired revision and absence of unrelated changes.
+   The client hold alone cannot establish a database writer fence.
+
+Stop the controller separately through review before final capture.
+Verify no writer sessions and repeat the [offsite and restore checks](../../docs/kagent.md#offline-backup-and-restore-support).
+For rollback before any target write, confirm the original Pod still
+owns the verified database. Restore the controller first if needed.
+Reverse the client hold through review, one resource at a time, and check
+agent readiness, private UI, adapter and publisher health. After target
+writes, use the [writer recovery procedure](kagent-qnap-writer.md).
+
 ## Source validation
 
 ```sh
