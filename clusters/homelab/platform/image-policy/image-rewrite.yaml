@@ -207,3 +207,41 @@ webhooks:
         name: image-rewrite
         path: /mutate
         port: 443
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: image-rewrite
+  namespace: kube-system
+spec:
+  podSelector:
+    matchLabels:
+      app: image-rewrite
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress: []
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: image-rewrite
+  namespace: kube-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  endpointSelector:
+    matchLabels:
+      app: image-rewrite
+      io.cilium.k8s.policy.serviceaccount: image-rewrite
+  ingress:
+    - fromEntities: [kube-apiserver, host]
+      toPorts:
+        - ports:
+            - {port: "9443", protocol: TCP}
+    # Cross-node API server requests can arrive from the control plane tunnel.
+    - fromNodes:
+        - matchLabels:
+            node-role.kubernetes.io/control-plane: ""
+      toPorts:
+        - ports:
+            - {port: "9443", protocol: TCP}
