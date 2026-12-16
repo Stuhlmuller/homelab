@@ -396,14 +396,14 @@ class CiliumCoexistenceRegistration(unittest.TestCase):
         cls.app = json.loads(output)["inputs"]["manifest"]
         cls.values = documents((ROOT / "clusters/homelab/platform/cilium/values-coexistence.yaml").read_text())[0]
 
-    def test_registration_is_manual_and_stages_only_service_replacement(self):
+    def test_registration_is_manual_and_stages_only_policy_audit(self):
         self.assertEqual(self.app["metadata"]["name"], "platform-cilium")
         self.assertEqual(self.app["spec"]["destination"]["namespace"], "kube-system")
         chart, values = self.app["spec"]["sources"]
         self.assertEqual(chart["chart"], "cilium")
         self.assertEqual(chart["helm"]["valueFiles"], [
             f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
-            for name in ("migration", "homelab", "steady", "kube-proxy-replacement")])
+            for name in ("migration", "homelab", "steady", "kube-proxy-replacement", "policy-audit")])
         self.assertEqual(values, {"repoURL": "https://github.com/Stuhlmuller/homelab.git",
                                   "targetRevision": "main", "ref": "values"})
         policy = self.app["spec"]["syncPolicy"]

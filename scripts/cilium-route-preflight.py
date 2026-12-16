@@ -143,8 +143,8 @@ def check_pilot_config(app, config, revision, declared, *, staged=False):
 
 
 
-def check_steady_transition(app, config, revision, declared, *, replacement=False):
-    """Require the manual steady or service-proxy registration over its prior sync."""
+def check_steady_transition(app, config, revision, declared, *, stage="steady"):
+    """Require exactly one reviewed overlay transition over the last successful sync."""
     sources = app["spec"]["sources"]
     chart, values = sources
     version = declared[0]["targetRevision"]
@@ -152,9 +152,13 @@ def check_steady_transition(app, config, revision, declared, *, replacement=Fals
         return [f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
                 for name in ("migration", "homelab", last)]
     steady = paths("steady")
-    previous = steady if replacement else paths("coexistence")
-    expected = [*steady, "$values/clusters/homelab/platform/cilium/values-kube-proxy-replacement.yaml"] \
-        if replacement else steady
+    replacement = [*steady, "$values/clusters/homelab/platform/cilium/values-kube-proxy-replacement.yaml"]
+    audit = [*replacement, "$values/clusters/homelab/platform/cilium/values-policy-audit.yaml"]
+    previous, expected = {
+        "steady": (paths("coexistence"), steady),
+        "replacement": (steady, replacement),
+        "audit": (replacement, audit),
+    }[stage]
     status = app["status"]
     operation = status["operationState"]
     result = operation["syncResult"]
@@ -185,24 +189,31 @@ def check_steady_transition(app, config, revision, declared, *, replacement=Fals
             or len(result["revisions"]) != 2 or result["revisions"][0] != version
             or not re.fullmatch("[0-9a-f]{40}", operation["syncResult"]["revisions"][1])
             or result["sources"] != [dict(chart, helm={"releaseName": "cilium", "valueFiles": previous}), values]):
-        transition = "steady to service replacement" if replacement else "coexistence to steady"
-        raise ValueError(f"Expected the reviewed manual transition from {transition}")
+        raise ValueError(f"Expected the reviewed manual transition to {stage}")
     metadata = config["metadata"]
     if (metadata["name"] != "cilium-config" or metadata["namespace"] != "kube-system"
             or metadata.get("labels", {}) or metadata.get("annotations", {}) != {
                 "argocd.argoproj.io/tracking-id": "platform-cilium:/ConfigMap:kube-system/cilium-config"}):
         raise ValueError("Unexpected live Cilium ConfigMap metadata")
-    if replacement:
+    if stage in {"replacement", "audit"}:
         expected_config = {
             "routing-mode": "tunnel", "tunnel-protocol": "vxlan", "tunnel-port": "8473",
             "kube-proxy-replacement": "false", "custom-cni-conf": "false", "enable-policy": "never",
             "mtu": "1500", "bpf-lb-sock": "false", "cni-exclusive": "false",
             "write-cni-conf-when-ready": "/host/etc/cni/net.d/05-cilium.conflist",
         }
-        config_keys = set(expected_config) | {"cni-chaining-mode", "bpf-lb-sock-hostns-only"}
+        if stage == "audit":
+            # The Application has changed but has not synced. Require the
+            # previous replacement config with enforcement still disabled.
+            expected_config.update({
+                "kube-proxy-replacement": "true", "bpf-lb-sock": "true",
+                "bpf-lb-sock-hostns-only": "true", "devices": "enp2s0+",
+                "enable-k8s-networkpolicy": "true", "bpf-events-policy-verdict-enabled": "true",
+            })
+        config_keys = set(expected_config) | {"cni-chaining-mode", "bpf-lb-sock-hostns-only", "policy-audit-mode"}
         actual_config = {key: value for key, value in config["data"].items() if key in config_keys}
         if actual_config != expected_config:
-            raise ValueError("Expected the exact rendered steady Cilium config before kube-proxy replacement")
+            raise ValueError(f"Unexpected Cilium configuration before {stage}")
         return
     prior = {"routing-mode": "tunnel", "tunnel-protocol": "vxlan",
              "kube-proxy-replacement": "false", "custom-cni-conf": "true",
@@ -288,8 +299,9 @@ def steady_routes(pool, nodes, cilium_nodes, snapshots):
     return routes
 
 
-def check_steady_node_state(nodes, node_configs, daemonsets, operators, *, replacement=False):
-    """Check the node and DaemonSet baseline for steady or replacement registration."""
+def check_steady_node_state(nodes, node_configs, daemonsets, operators, *, stage="steady"):
+    """Verify network ownership and readiness before changing the registered stage."""
+    replacement = stage in {"replacement", "audit"}
     expected = {"acer", "zimaboard-0", "zimaboard-1", "zimaboard-2"}
     if len(nodes) != 4 or {n["metadata"]["name"] for n in nodes} != expected:
         raise ValueError("Expected all four reviewed nodes")
@@ -342,6 +354,10 @@ def check_steady_node_state(nodes, node_configs, daemonsets, operators, *, repla
             raise ValueError("Flannel must be retired before kube-proxy replacement")
     else:
         expected_ds[("kube-system", "kube-flannel")] = ({"k8s-app": "flannel", "tier": "node"}, {}, 1)
+    if stage == "audit":
+        if ("kube-system", "kube-proxy") in by_name:
+            raise ValueError("kube-proxy must remain retired during policy audit")
+        del expected_ds[("kube-system", "kube-proxy")]
     for key, (selector, node_selector, max_unavailable) in expected_ds.items():
         ds = by_name.get(key)
         if not ds:
@@ -437,7 +453,7 @@ def inspect_pilot(pool, protected_reader=None, *, staged=False):
 
 
 
-def inspect_staged_steady(pool, protected_reader, *, replacement=False):
+def inspect_staged_steady(pool, protected_reader, *, stage="steady"):
     """Read-only preflight through the approved acer endpoint and all-node route checks."""
     root = Path(__file__).resolve().parents[1]
     hosts = json.loads((root / "scripts/config/platform-maintenance.json").read_text())["expectedStart"]["nodes"]
@@ -447,12 +463,12 @@ def inspect_staged_steady(pool, protected_reader, *, replacement=False):
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True, timeout=10).strip()
     check_steady_transition(get("application.argoproj.io", "platform-cilium", "-n", "argocd"),
                             get("configmap", "cilium-config", "-n", "kube-system"), revision,
-                            reviewed_sources(root), replacement=replacement)
+                            reviewed_sources(root), stage=stage)
     nodes = get("nodes")["items"]
     node_configs = get("ciliumnodeconfigs", "-A")["items"]
     daemonsets = get("daemonsets", "-A")["items"]
     operators = [get("deployment", "cilium-operator", "-n", "kube-system")]
-    check_steady_node_state(nodes, node_configs, daemonsets, operators, replacement=replacement)
+    check_steady_node_state(nodes, node_configs, daemonsets, operators, stage=stage)
     cilium_nodes = get("ciliumnodes")["items"]
     services = get("servicecidrs")["items"]
     transport = ["--talosconfig", str(protected_reader), "--endpoints", hosts["acer"]["address"]]
@@ -471,7 +487,6 @@ def inspect_staged_steady(pool, protected_reader, *, replacement=False):
     conflicts = check(pool, nodes, services, routes)
     if conflicts:
         raise ValueError(f"Found {len(conflicts)} additional prefixes overlapping the Cilium pool")
-    stage = "replacement" if replacement else "steady"
     print(f"Four Kubernetes and Talos inventories checked for the {stage} Cilium stage and Service CIDR.")
 
 
@@ -481,25 +496,23 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--inspect-acer-pilot", action="store_true")
     mode.add_argument("--inspect-staged-coexistence", action="store_true")
-    mode.add_argument("--inspect-staged-steady", action="store_true")
-    mode.add_argument("--inspect-staged-replacement", action="store_true")
+    for stage in ("steady", "replacement", "audit"):
+        mode.add_argument(f"--inspect-staged-{stage}", dest="stage", action="store_const", const=stage)
     parser.add_argument("--protected-reader", type=Path, help="verified temporary Talos reader for the pilot job")
     parser.add_argument("--nodes", type=Path)
     parser.add_argument("--service-cidrs", type=Path)
     parser.add_argument("--node-routes", action="append", metavar="NODE=FILE",
                         help="one file per node containing one Talos route prefix per line")
     args = parser.parse_args()
-    if args.inspect_staged_steady or args.inspect_staged_replacement:
+    if args.stage:
         if args.nodes or args.service_cidrs or args.node_routes:
             parser.error("Live steady inspection cannot use snapshot inputs")
         if not args.protected_reader:
             parser.error("Steady inspection requires the protected transport")
         try:
-            inspect_staged_steady(args.pool, args.protected_reader,
-                                  replacement=args.inspect_staged_replacement)
+            inspect_staged_steady(args.pool, args.protected_reader, stage=args.stage)
         except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
-            stage = "replacement" if args.inspect_staged_replacement else "steady"
-            raise SystemExit(f"{stage.capitalize()} Cilium inspection failed: {error}") from None
+            raise SystemExit(f"{args.stage.capitalize()} Cilium inspection failed: {error}") from None
         return
     if args.inspect_acer_pilot or args.inspect_staged_coexistence:
         if args.nodes or args.service_cidrs or args.node_routes:

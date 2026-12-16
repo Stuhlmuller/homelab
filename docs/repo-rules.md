@@ -779,6 +779,15 @@ locally. Keep kube-proxy running until the separate
 pass. Disable the Talos generator locally and withdraw one node at a time.
 Keep the saved proxy manifest and rollback configuration outside Git.
 
+After kube-proxy retirement, register the five-file
+[policy audit overlay](../clusters/homelab/platform/cilium/README.md#stage-policy-audit).
+Once compared, use a separate reviewed main change with both
+`[cilium-preflight] [policy-audit]` in its subject. Require phase
+`audit-route-check`, exit zero, `verified: true` and detail
+`verified-staged-policy-audit` for that exact revision and run attempt.
+Verify the encrypted receipt and temporary reader removal before manual sync.
+No bootstrap, restart or enforcement operation runs in the route job.
+
 The local result cannot replace the protected receipt. No route check alone
 qualifies the overlay. Verify LAN and tailnet routing, UDP 8473, workspace
 recovery, policy holds and a reversible node change before proceeding.

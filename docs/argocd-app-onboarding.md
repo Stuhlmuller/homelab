@@ -160,8 +160,8 @@ have reconciled successfully. Verify the app's own authentication at that route.
 ### Cilium manual coexistence registration
 
 The [platform-cilium stack](../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)
-now stages [service replacement](../clusters/homelab/platform/cilium/README.md#stage-service-replacement)
-over steady Cilium. Keep it manual through the protected preflight. The
+now stages [policy audit](../clusters/homelab/platform/cilium/README.md#stage-policy-audit)
+over the verified service replacement. Keep it manual through the protected preflight. The
 earlier four-node coexistence stage used `values-migration.yaml`,
 `values-homelab.yaml`, then `values-coexistence.yaml`. Registration does not
 sync the chart: automation, pruning, self-heal and retries are disabled.

@@ -776,6 +776,12 @@ no temporary labels or NodeConfigs and both Cilium DaemonSets on manual
 restart. The existing protected route job checks the new baseline with
 `--inspect-staged-replacement`. Keep kube-proxy, Multus and Istio running
 during qualification and verify the private receipt before activation.
+
+After proxy retirement the [policy audit gate](../../clusters/homelab/platform/cilium/README.md#stage-policy-audit)
+uses `--inspect-staged-audit`. It requires a successful replacement sync,
+the five-file candidate, both legacy DaemonSets absent, the five remaining
+network DaemonSets ready and the original route checks. A new protected
+receipt is required. Audit verdicts cannot prove effective denial.
 Use the [per-node Service comparison](../../clusters/homelab/platform/cilium/README.md#verify-the-service-backends-on-each-node)
 to check Cilium frontends and active backends against Kubernetes. Verify
 the private ingress NodePort independently of DNS and keep the normal
