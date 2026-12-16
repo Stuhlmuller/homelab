@@ -334,14 +334,31 @@ and after an immediate restart and passed `pg_amcheck`. This covers process
 failure. A lost host still needs independent fencing before writer recovery.
 Application startup and the final fenced handoff remain open.
 
-### Final handoff remains separate
+### Offline source handoff
 
 After the preliminary backup and isolated restore succeed, stop new UI,
 alert-adapter and PR-publisher requests, fence controller/agent writes through
 reviewed GitOps, and keep PostgreSQL running while capturing a **new final set**.
 Deleting its Pod first destroys its `emptyDir`. Repeat publication, exact-version
 retrieval and isolated restore while writers stay fenced. Keep the source alive
-until this succeeds. A retained NFSv4.1 target, storage locking/recovery and
+until this succeeds. Compare full contents, including ownership and sequence
+state, before and after a crash in isolated scratch. Repeat the client and
+session checks immediately before the source hold.
+
+The source hold changes just the original PostgreSQL Deployment to zero.
+Its Pod owns an `emptyDir`, so termination removes its working directory.
+Merge only after verifying the fenced recovery point. Observe clean shutdown,
+no surviving database process or Pod, no Service endpoint and release of the
+old network lease. Preserve the final capture, offsite versions, retrieved
+copy and both retained NAS claims. Keep all clients and the controller stopped.
+
+To recover after termination, restore the verified final version into an
+isolated target with the [writer safeguards](../openwiki/runbooks/kagent-qnap-writer.md).
+Verify data and credentials before connecting the controller. Simply
+reverting the replica count would initialize an empty database. Restore
+clients individually after controller and database checks pass.
+
+A retained NFSv4.1 target, storage locking/recovery and
 capacity checks, safe single-writer startup, cutover, application acceptance and
 post-write rollback remain separate protected work. No staged application is
 activated by this backup or drill.

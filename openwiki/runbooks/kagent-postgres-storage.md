@@ -11,7 +11,9 @@ The [platform-storage root](../../clusters/homelab/platform/storage/kustomizatio
 includes the [Kagent profile](../../clusters/homelab/platform/storage/kagent-postgres-nfs41/kustomization.yaml).
 Argo manages two retained claims and an isolated recovery namespace with its
 own quota, tokenless service account and default-deny policy. There is no
-consumer in this profile. Kagent continues to use the original database Pod.
+consumer in this profile. The original database is held at zero replicas after
+the [offline handoff](../../docs/kagent.md#offline-source-handoff).
+Restoring its old replica count alone would start an empty database.
 Track the rollout in [#2467](https://github.com/Stuhlmuller/homelab/issues/2467)
 and keep volume identities, backup versions and database results private.
 
@@ -104,7 +106,8 @@ The profile creates no credential or archive-transfer path.
    outside the isolated restore. Prove exact S3 object/version retrieval, hash
    matches and full installed schema, migration, ownership and private
    relationship/checkpoint comparisons. Synthetic fixtures do not establish
-   a live backup or S3-prefix authorization. Keep the original database alive.
+   a live backup or S3-prefix authorization. Keep the original database alive
+   through verification of the final recovery point.
 5. Before activating the target writer, separately review safe ownership,
    persistent single-writer startup and locking, client fencing, capacity,
    credential projection and scoped network policies, backup schedule,
