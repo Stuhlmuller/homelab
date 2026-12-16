@@ -1257,8 +1257,8 @@ routes app-template, Argo CD Image Updater, Descheduler, External Secrets,
 Grafana, LiteLLM, Metrics Server, Prometheus and Tailscale charts through
 the [Harbor repository](../../clusters/homelab/argocd/self-management/harbor-helm-repository.yaml).
 The [LiteLLM render check](../../scripts/ci/litellm-runtime-hardening-check.py)
-compares the public CI fixture with the reviewed package hash before lint
-and render. Argo CD uses the Harbor reader for the running release.
+and [Descheduler cadence check](../../scripts/ci/descheduler-release-check.py)
+verify public CI fixtures against the reviewed package hashes before rendering. Argo CD uses the Harbor reader for the running release.
 Verify the Descheduler schedule and suspension state, monitoring targets,
 operator health and private routing between registrations. Keep the live
 release parameters and secret references intact.

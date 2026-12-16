@@ -81,18 +81,29 @@ class Activation(unittest.TestCase):
             with self.subTest(values=unsafe), self.assertRaises(ValueError):
                 release.validate_values({**values, **unsafe})
 
+        catalog = json.loads(release.CHARTS["MANIFEST"].read_bytes())
+        fixture, = [row for row in catalog["charts"] if row["chart"] == "descheduler"]
         manifest = {"metadata": {"name": "descheduler"}, "spec": {
             "destination": {"namespace": "kube-system"},
             "sources": [
-                {"chart": "descheduler", "repoURL": "https://example.com", "targetRevision": "1.2.3",
+                {"chart": "descheduler", "repoURL": catalog["destination"], "targetRevision": fixture["version"],
                  "helm": {"valueFiles": ["$values/clusters/homelab/apps/descheduler/values.yaml"],
                           "parameters": [{"name": "suspend", "value": "false"},
                                          {"name": "kind", "value": "CronJob"}]}},
                 {"ref": "values", "targetRevision": "main"},
             ],
         }}
-        command, _, overrides = release.chart_inputs(manifest)
-        self.assertEqual(command[command.index("--version") + 1], "1.2.3")
+        package, _, overrides = release.chart_inputs(manifest)
+        self.assertEqual(package, fixture)
+        for change in ({"repoURL": fixture["repository"]}, {"chart": "grafana"},
+                       {"targetRevision": "unreviewed"}):
+            invalid = copy.deepcopy(manifest)
+            invalid["spec"]["sources"][0].update(change)
+            with self.assertRaises(ValueError):
+                release.chart_inputs(invalid)
+        with patch.dict(release.CHARTS, {"upstream_package": lambda *args: Path("verified.tgz")}):
+            self.assertEqual(release.template_command(package, Path(".")),
+                             ["helm", "template", "descheduler", "verified.tgz", "--namespace", "kube-system"])
         self.assertEqual(overrides["suspend"], "false")
         for index, change in (
             (1, {"targetRevision": "feature"}),
@@ -150,6 +161,7 @@ class Activation(unittest.TestCase):
             patch.dict(release.POLICY, {"check": lambda _: None}),
             patch.object(release, "application"),
             patch.object(release, "chart_inputs", return_value=([], "values.yaml", {"suspend": "false"})),
+            patch.object(release, "template_command", return_value=[]),
             patch.object(release, "validate_values"),
             patch.object(release, "read_json", return_value=cron) as read,
             patch.object(release, "render", return_value=[cron]),
