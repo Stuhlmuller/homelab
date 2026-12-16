@@ -729,6 +729,13 @@ namespaces. The source of truth is `docs/runtime-isolation.md` plus the
   HBONE and to CoreDNS. See the [alert triage runbook](../../docs/kagent.md#argo-cd-health-alert-triage).
 - `monitoring` restricts Grafana, Prometheus, Alertmanager, and
   kube-state-metrics by service account.
+  [Alertmanager](../../clusters/homelab/apps/prometheus/alertmanager-policy.yaml)
+  runs as a singleton without peer gossip. Require strict ambient mTLS.
+  Grafana can use TCP 9093. Prometheus also scrapes the reloader on TCP
+  8080. The local reload request uses loopback. Outbound traffic is limited
+  to CoreDNS, Discord HTTPS and the Kagent adapter over HBONE. Check both
+  scrape targets and confirm a normal Discord delivery before enforcement.
+  Revisit the peer rules before enabling clustering.
   [kube-state-metrics](../../clusters/homelab/apps/prometheus/kube-state-metrics-policy.yaml)
   requires strict ambient mTLS. Cilium permits the Prometheus identity on
   TCP 15008 and Istio limits the inner scrape to TCP 8080. The link-local
