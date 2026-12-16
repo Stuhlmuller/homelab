@@ -430,6 +430,22 @@ may delete only that registration, and an existing Application must have the
 Argo CD cascading-deletion finalizer. The dispatch leaves the full-apply
 checkpoint in place.
 
+### Retired units in a reused checkout
+
+Terragrunt can leave a generated unit on disk after its declaration is
+removed. A later plan can propose recreating the retired Application.
+The [shared generation check](../../scripts/ci/terragrunt-filter-base.sh)
+compares live unit paths against the current stack declarations before
+plan or apply. It never removes files or changes state.
+
+If the check reports an undeclared unit, compare its path with the
+reviewed stack and the retirement record. Inspect for local work and
+saved plans. Move only verified stale generated output to a private
+directory outside the checkout. Leave the backend and application data
+untouched. Use a clean checkout if ownership is unclear. Rerun the
+[declared validation and plan](../../docs/validation-runbook.md) and
+confirm the retired Application is absent from proposed creates.
+
 ## CI unit selection
 
 Both pipelines use [affected-unit discovery](../../scripts/ci/terragrunt-affected-units.py).
