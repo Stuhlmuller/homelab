@@ -210,6 +210,9 @@ inputs = {
       }
 
       controller = {
+        image = {
+          repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
+        }
         replicas            = 2
         podManagementPolicy = "Parallel"
         metrics             = local.argocd_metrics
