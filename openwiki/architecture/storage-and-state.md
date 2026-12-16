@@ -245,6 +245,22 @@ operator SSO offsite cadence and post-write rollback. Completed and partial
 captures are retained without automatic pruning. It grants no AWS access.
 
 Fleet keeps dedicated MySQL and Redis state on retained `nfs-default` claims.
+The [Fleet](../../clusters/homelab/apps/fleet/cilium-networkpolicy.yaml)
+and [AFFiNE](../../clusters/homelab/apps/affine/cilium-networkpolicy.yaml)
+stores use separate tokenless identities. Cilium admits the matching app over
+HBONE. Strict Istio authentication limits each connection to its database or
+cache port. Only the Fleet backup identity also reaches MySQL. Its only other
+destination is CoreDNS. Node NFS mounts need no Pod egress rule.
+
+For a grouped release, hold automatic sync on both applications before merge.
+Sync accounts and new policies first, then one StatefulSet at a time. Check
+the original bound claim, readiness, Cilium identity and application health
+after each replacement. Prune obsolete grants and resume automatic sync only
+after checking the remaining diff. On failure keep the next workload held and
+restore the previous account and grants through a reviewed revert. Preserve
+the claims and backups. Keep the Fleet PostSync backup separate from the
+scheduled backup. Check both jobs before resuming sync.
+
 The [nightly MySQL job](../../clusters/homelab/apps/fleet/backup-cronjob.yaml)
 writes a transaction-consistent dump to a separate retained NFS claim with
 14-day retention. It keeps its `6gi-plus` node selector and uses the shared
