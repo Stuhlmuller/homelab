@@ -54,6 +54,8 @@ PROMETHEUS_CAPTURE = {
 }
 PROMETHEUS_STS = 'prometheus-prometheus-kube-prometheus-prometheus'
 PROMETHEUS_CLAIM = ('monitoring', f'{PROMETHEUS_STS}-db-{PROMETHEUS_STS}-0')
+PROMETHEUS_LOCAL_CLAIM = ('monitoring', f'tsdb-acer-{PROMETHEUS_STS}-0')
+PROMETHEUS_CLAIMS = (PROMETHEUS_CLAIM, PROMETHEUS_LOCAL_CLAIM)
 MAX_AGE = 30 * 3600
 ID = re.compile(r'[0-9]{8}T[0-9]{6}Z-[0-9a-f]{64}')
 
@@ -116,7 +118,7 @@ def validate_prometheus_capture(source_id, capture, objects, directory):
     if (not isinstance(capture, dict) or set(capture) != PROMETHEUS_CAPTURE
             or type(capture.get('format')) is not int or capture['format'] != 1
             or capture.get('app') != 'prometheus-tsdb'
-            or (capture.get('namespace'), capture.get('pvc')) != PROMETHEUS_CLAIM
+            or (capture.get('namespace'), capture.get('pvc')) not in PROMETHEUS_CLAIMS
             or capture.get('captured_at') != source_id
             or capture.get('writers_fenced') is not True
             or not isinstance(capture.get('approved_fence_reference'), str)
@@ -265,7 +267,10 @@ def seal_preparation(pending, workspace, app, stamp, objects):
     return complete
 
 
-def prometheus_identity(stamp, pvc_uid, fence_reference):
+def prometheus_identity(stamp, pvc_uid, fence_reference, pvc):
+    claim = ('monitoring', pvc)
+    if claim not in PROMETHEUS_CLAIMS:
+        raise ValueError('Prometheus source PVC is not allowlisted')
     if not re.fullmatch(r'[0-9]{8}T[0-9]{6}Z', stamp):
         raise ValueError('invalid Prometheus snapshot timestamp')
     fresh(stamp)
@@ -278,7 +283,7 @@ def prometheus_identity(stamp, pvc_uid, fence_reference):
             raise ValueError
     except (ValueError, AttributeError, TypeError):
         raise ValueError('source PVC UID is invalid') from None
-    return str(parsed_uid)
+    return str(parsed_uid), claim
 
 
 def split_prometheus(stream, pending, archive_bytes):
@@ -309,10 +314,11 @@ def split_prometheus(stream, pending, archive_bytes):
     return objects, overall.hexdigest()
 
 
-def record_prometheus(pending, stamp, uid, fence_reference, archive_bytes, archive_sha256, objects):
+def record_prometheus(pending, stamp, uid, fence_reference, archive_bytes, archive_sha256,
+                      objects, claim):
     capture = {
-        'format': 1, 'app': 'prometheus-tsdb', 'namespace': PROMETHEUS_CLAIM[0],
-        'pvc': PROMETHEUS_CLAIM[1], 'pvc_uid': uid, 'captured_at': stamp,
+        'format': 1, 'app': 'prometheus-tsdb', 'namespace': claim[0],
+        'pvc': claim[1], 'pvc_uid': uid, 'captured_at': stamp,
         'writers_fenced': True, 'approved_fence_reference': fence_reference.strip(),
         'archive_bytes': archive_bytes, 'archive_sha256': archive_sha256,
     }
@@ -328,9 +334,9 @@ def record_prometheus(pending, stamp, uid, fence_reference, archive_bytes, archi
     validate_prometheus_capture(stamp, capture, objects, pending)
 
 
-def capture_prometheus(source, workspace, stamp, pvc_uid, fence_reference):
+def capture_prometheus(source, workspace, stamp, pvc_uid, fence_reference, pvc):
     """Split a completed fenced TSDB snapshot into four streamed, ordered parts."""
-    uid = prometheus_identity(stamp, pvc_uid, fence_reference)
+    uid, claim = prometheus_identity(stamp, pvc_uid, fence_reference, pvc)
     source = Path(source)
     safe_source(source)
     OFFSITE.private_file(source)
@@ -356,7 +362,7 @@ def capture_prometheus(source, workspace, stamp, pvc_uid, fence_reference):
                 or final_info.st_mtime_ns != opened.st_mtime_ns
                 or final_info.st_ctime_ns != opened.st_ctime_ns):
             raise ValueError('Prometheus snapshot grew during split')
-    record_prometheus(pending, stamp, uid, fence_reference, info.st_size, checksum, objects)
+    record_prometheus(pending, stamp, uid, fence_reference, info.st_size, checksum, objects, claim)
     OFFSITE.backup.sync_directory(pending)
     if target.exists():
         raise ValueError('Prometheus capture destination already exists')
@@ -366,9 +372,9 @@ def capture_prometheus(source, workspace, stamp, pvc_uid, fence_reference):
 
 
 def capture_prometheus_stream(stream, workspace, stamp, pvc_uid, fence_reference,
-                             archive_bytes, archive_sha256):
+                              archive_bytes, archive_sha256, pvc):
     """Write stdin directly as the final prepared multipart recovery set."""
-    uid = prometheus_identity(stamp, pvc_uid, fence_reference)
+    uid, claim = prometheus_identity(stamp, pvc_uid, fence_reference, pvc)
     if type(archive_bytes) is not int or not 4 <= archive_bytes <= 4 * PROMETHEUS_PART_BYTES:
         raise ValueError('Prometheus snapshot must contain 4 bytes through 16 GiB')
     if not isinstance(archive_sha256, str) or not re.fullmatch(r'[0-9a-f]{64}', archive_sha256):
@@ -379,7 +385,7 @@ def capture_prometheus_stream(stream, workspace, stamp, pvc_uid, fence_reference
     objects, actual = split_prometheus(stream, pending, archive_bytes)
     if actual != archive_sha256:
         raise ValueError('Prometheus archive stream differs from independently measured SHA-256')
-    record_prometheus(pending, stamp, uid, fence_reference, archive_bytes, actual, objects)
+    record_prometheus(pending, stamp, uid, fence_reference, archive_bytes, actual, objects, claim)
     target = seal_preparation(pending, workspace, 'prometheus-tsdb', stamp, objects)
     load(target)
     return target
@@ -608,6 +614,8 @@ def main():
     parser.add_argument('--source-id', help='UTC snapshot ID YYYYMMDDTHHMMSSZ')
     parser.add_argument('--archive-bytes', type=int, help='independently measured raw archive byte count')
     parser.add_argument('--archive-sha256', help='independently measured raw archive SHA-256')
+    parser.add_argument('--source-pvc', choices=sorted(name for _, name in PROMETHEUS_CLAIMS),
+                        help='exact allowlisted claim name read from the fenced Prometheus source')
     parser.add_argument('--pvc-uid', help='UID read from the fenced Prometheus source PVC')
     parser.add_argument('--fence-reference', help='reviewed writer-fence evidence reference')
     parser.add_argument('--id')
@@ -619,25 +627,33 @@ def main():
     args = parser.parse_args()
     if args.create_only and (args.command != 'publish' or args.app not in CREATE_ONLY_APPS):
         parser.error('--create-only requires publish with a supported create-only application')
-    if args.command in ('capture-prometheus', 'capture-prometheus-stream') and args.app != 'prometheus-tsdb':
+    capturing = args.command in ('capture-prometheus', 'capture-prometheus-stream')
+    if args.source_pvc and not capturing:
+        parser.error('--source-pvc is only valid for Prometheus capture')
+    if capturing and args.app != 'prometheus-tsdb':
         parser.error(f'{args.command} requires --app prometheus-tsdb')
     os.umask(0o077)
     success, stamp = False, 0
     try:
         workspace = OFFSITE.backup.private_directory(args.workspace)
         if args.command == 'capture-prometheus-stream':
-            if (args.source is not None or not args.source_id or not args.pvc_uid
-                    or not args.fence_reference or args.archive_bytes is None or not args.archive_sha256):
-                parser.error('capture-prometheus-stream requires stdin, --source-id, --pvc-uid, '
-                             '--fence-reference, --archive-bytes and --archive-sha256 without --source')
-            print(capture_prometheus_stream(sys.stdin.buffer, workspace, args.source_id, args.pvc_uid,
-                                            args.fence_reference, args.archive_bytes, args.archive_sha256).name)
+            if (args.source is not None or not args.source_id or not args.source_pvc
+                    or not args.pvc_uid or not args.fence_reference
+                    or args.archive_bytes is None or not args.archive_sha256):
+                parser.error('capture-prometheus-stream requires stdin, --source-id, --source-pvc, '
+                             '--pvc-uid, --fence-reference, --archive-bytes and --archive-sha256 '
+                             'without --source')
+            print(capture_prometheus_stream(
+                sys.stdin.buffer, workspace, args.source_id, args.pvc_uid, args.fence_reference,
+                args.archive_bytes, args.archive_sha256, args.source_pvc).name)
             return 0
         if args.command == 'capture-prometheus':
-            if not args.source or not args.source_id or not args.pvc_uid or not args.fence_reference:
-                parser.error('capture-prometheus requires --source, --source-id, --pvc-uid, and --fence-reference')
+            if (not args.source or not args.source_id or not args.source_pvc
+                    or not args.pvc_uid or not args.fence_reference):
+                parser.error('capture-prometheus requires --source, --source-id, --source-pvc, '
+                             '--pvc-uid and --fence-reference')
             print(capture_prometheus(args.source, workspace, args.source_id, args.pvc_uid,
-                                     args.fence_reference))
+                                     args.fence_reference, args.source_pvc))
             return 0
         if args.command == 'prepare':
             print(prepare(args.source, workspace, args.app).name)

@@ -122,15 +122,23 @@ UTC capture time and the source PVC UID. Keep the original claim and archive.
 
 Use a mode-0700 workspace outside Git. For the file path below, keep a
 regular mode-0600 archive and allow room for the original, split copy,
-prepared copy, independent retrieval and interrupted transfers. The
-fixed contract covers the original chart-generated claim in `monitoring`.
-Each of the four ordered parts must be nonempty, at most 4 GiB, and within
-one byte of the other parts. The 16 GiB total includes archive headers.
+prepared copy, independent retrieval and interrupted transfers.
+The allowlist accepts the historical chart-generated claim
+`prometheus-prometheus-kube-prometheus-prometheus-db-prometheus-prometheus-kube-prometheus-prometheus-0` and the Acer migration
+claim `tsdb-acer-prometheus-prometheus-kube-prometheus-prometheus-0`, both in
+`monitoring`. Existing receipts remain bound to their recorded claim. New file
+and stream captures require an explicit `--source-pvc` selected from this
+allowlist. Check the mounted claim and its live UID together. The capture
+records operator input and cannot verify what the reader mounted. Each of
+the four ordered parts must be nonempty, at most 4 GiB, and within one byte
+of the other parts. The 16 GiB total includes archive headers.
 
 ```sh
 python3 -I scripts/application-backup.py capture-prometheus --app prometheus-tsdb \
   --source /private/prometheus-stopped.tar \
-  --source-id YYYYMMDDTHHMMSSZ --pvc-uid SOURCE-PVC-UID \
+  --source-id YYYYMMDDTHHMMSSZ \
+  --source-pvc tsdb-acer-prometheus-prometheus-kube-prometheus-prometheus-0 \
+  --pvc-uid SOURCE-PVC-UID \
   --fence-reference 'reviewed change and private execution record' \
   --workspace /private/application-backups/prometheus
 python3 -I scripts/application-backup.py prepare --app prometheus-tsdb \
@@ -155,7 +163,9 @@ fresh capture. Preserve the original claim and all complete archives.
 ```sh
 python3 -I scripts/application-backup.py capture-prometheus-stream \
   --app prometheus-tsdb --archive-bytes "$bytes" --archive-sha256 "$sha256" \
-  --source-id YYYYMMDDTHHMMSSZ --pvc-uid SOURCE-PVC-UID \
+  --source-id YYYYMMDDTHHMMSSZ \
+  --source-pvc tsdb-acer-prometheus-prometheus-kube-prometheus-prometheus-0 \
+  --pvc-uid SOURCE-PVC-UID \
   --fence-reference 'reviewed change and private execution record' \
   --workspace /private/application-backups/prometheus
 ```
