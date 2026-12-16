@@ -776,6 +776,10 @@ no temporary labels or NodeConfigs and both Cilium DaemonSets on manual
 restart. The existing protected route job checks the new baseline with
 `--inspect-staged-replacement`. Keep kube-proxy, Multus and Istio running
 during qualification and verify the private receipt before activation.
+Use the [per-node Service comparison](../../clusters/homelab/platform/cilium/README.md#verify-the-service-backends-on-each-node)
+to check Cilium frontends and active backends against Kubernetes. Verify
+the private ingress NodePort independently of DNS and keep the normal
+DNS and TLS checks in the same acceptance window.
 
 The operator-local [first-worker check](../../scripts/cilium-evacuate-worker.py)
 uses `--check --expected-sha <current-main-sha>` to inspect `zimaboard-0` after
