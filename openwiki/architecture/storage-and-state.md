@@ -373,6 +373,15 @@ failure.
 
 `platform-storage` owns the parent Argo CD Application, and the child
 `nfs-subdir-external-provisioner` Application owns the StorageClass.
+The [provisioner policies](../../clusters/homelab/platform/storage/provisioner-networkpolicy.yaml)
+close ingress and egress. Only the controller account with both chart labels
+gets a grant to the translated Kubernetes API on TCP 6443. The node mounts
+NFS. The controller needs no direct connection to the NAS. Verify that
+the leader annotation on `storage/k8s-sigs.io-qnap-nfs` Endpoints continues
+to renew, Cilium shows API traffic and the next scheduled PVC canary passes.
+If renewal fails after the change, revert the policies together through a PR.
+Leave the StorageClasses, existing mounts and claims intact.
+
 The provisioner pulls through Harbor and prefers larger nodes. During a
 replacement, new claim provisioning pauses until the one controller is Ready.
 Existing NAS mounts stay in place. The [manual recovery procedure](../../docs/repo-rules.md#qnap-provisioner-bootstrap-and-disaster-recovery)

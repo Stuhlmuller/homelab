@@ -1,0 +1,32 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: nfs-subdir-external-provisioner
+  namespace: storage
+spec:
+  podSelector:
+    matchLabels:
+      app: nfs-subdir-external-provisioner
+      release: nfs-subdir-external-provisioner
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress: []
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: nfs-subdir-external-provisioner-api
+  namespace: storage
+spec:
+  endpointSelector:
+    matchLabels:
+      app: nfs-subdir-external-provisioner
+      release: nfs-subdir-external-provisioner
+      io.cilium.k8s.policy.serviceaccount: nfs-subdir-external-provisioner
+  egress:
+    # The node mounts NFS. The controller watches PVCs and renews leadership
+    # through the API Service, translated to the control plane on TCP 6443.
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports:
+            - {port: "6443", protocol: TCP}

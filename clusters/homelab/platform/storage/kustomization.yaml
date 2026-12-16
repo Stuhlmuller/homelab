@@ -5,6 +5,7 @@ resources:
   - namespace.yaml
   - cordium-namespace.yaml
   - cordium-local-path-provisioner-application.yaml
+  - provisioner-networkpolicy.yaml
   - nfs-subdir-external-provisioner-application.yaml
   - qnap-nfs41-qualification.yaml
   - qnap-nfs41-retain.yaml
