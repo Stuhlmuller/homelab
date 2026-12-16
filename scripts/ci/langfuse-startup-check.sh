@@ -20,7 +20,9 @@ helm template langfuse langfuse --repo https://langfuse.github.io/langfuse-k8s \
     ([.[] | select(.metadata.name == "langfuse-web")
       | .spec.template.spec.containers[] | select(.name == "langfuse-web")] |
     length == 1 and (.[0] |
+      .resources.requests.cpu == "250m" and
       .resources.requests.memory == "1280Mi" and
+      .resources.limits.cpu == "1" and
       .resources.limits.memory == "2Gi" and
       .livenessProbe.initialDelaySeconds >= 600 and
       .livenessProbe.httpGet.path == "/api/public/health" and
@@ -29,9 +31,20 @@ helm template langfuse langfuse --repo https://langfuse.github.io/langfuse-k8s \
       .readinessProbe.httpGet.path == "/api/public/ready" and
       .readinessProbe.initialDelaySeconds == 20)) and
     ([.[] | select(.metadata.name == "langfuse-web")
-      | .spec.template.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[]?.matchExpressions[]?
-      | select(.key == "kubernetes.io/hostname" and .operator == "In" and
-          .values == ["acer"])] | length == 1) and
+      | .spec.template.spec
+      | select((.nodeSelector // {}) == {} and .nodeName == null and
+          .affinity.nodeAffinity == {
+            "requiredDuringSchedulingIgnoredDuringExecution": {
+              "nodeSelectorTerms": [{"matchExpressions": [{
+                "key": "kubernetes.io/hostname", "operator": "NotIn", "values": ["zimaboard-2"]
+              }]}]
+            },
+            "preferredDuringSchedulingIgnoredDuringExecution": [{
+              "weight": 100, "preference": {"matchExpressions": [{
+                "key": "kubernetes.io/hostname", "operator": "In", "values": ["zimaboard-0", "zimaboard-1"]
+              }]}
+            }]
+          })] | length == 1) and
     ([.[] | select(.metadata.name == "langfuse-worker")
       | .spec.template.spec.containers[] | select(.name == "langfuse-worker")] |
     length == 1 and (.[0] |
@@ -42,7 +55,7 @@ helm template langfuse langfuse --repo https://langfuse.github.io/langfuse-k8s \
       | select(.key == "kubernetes.io/hostname" and .operator == "NotIn" and
           .values == ["zimaboard-2"])] | length == 1)
   ' >/dev/null
-echo "Langfuse: rendered replicas, web memory budget, worker placement and startup allowances verified"
+echo "Langfuse: rendered replicas, web resources and placement, worker placement, and startup allowances verified"
 
 # Keep the recovery copy managed without redeploying its one-shot writer.
 kubectl kustomize clusters/homelab/apps/langfuse |

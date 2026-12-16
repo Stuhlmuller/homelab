@@ -46,8 +46,15 @@ langfuse:
             nodeSelectorTerms:
               - matchExpressions:
                   - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values: [zimaboard-2]
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
                     operator: In
-                    values: [acer]
+                    values: [zimaboard-0, zimaboard-1]
       additionalEnv:
         - name: LANGFUSE_INIT_ORG_ID
           value: homelab

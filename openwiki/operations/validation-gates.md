@@ -2409,15 +2409,18 @@ changed. If a device client receives 403, inspect edge events and capture any
 needed exception in desired state; this probe does not establish device
 enrollment compatibility.
 
-## Cordium workspace capacity gate
+## Langfuse web placement and capacity gate
 
 The pinned Langfuse chart render requires one web replica with no explicit
-strategy, a 1280 MiB request, unchanged 2 GiB limit, and required Acer node
-affinity. This checks the declared rolling replacement path. A live Workspace
-still requires the new web Pod Ready on Acer, the old web Pod gone from
-`zimaboard-1`, recovered SQL/web behavior, and fresh node headroom and pressure
-readback. The [capacity receipt](../../docs/evidence/acer-cordium-capacity-2026-10-17.json)
-is a projection, not rollout acceptance.
+strategy, unchanged `250m` CPU/`1280Mi` memory requests and `1` CPU/`2Gi`
+limits, required exclusion of `zimaboard-2`, and preferred placement on
+`zimaboard-0` and `zimaboard-1`. The former Cordium plan pinned the web Pod to acer. Before
+rollout, verify the candidate workers have allocatable CPU and memory for the
+requests and fresh memory-pressure headroom. If neither worker qualifies, hold
+the rollout without lowering the Langfuse request. The
+[capacity receipt](../../docs/evidence/acer-cordium-capacity-2026-10-17.json)
+records the earlier projection. Verify web readiness, SQL health,
+telemetry ingestion and destination headroom after reconciliation.
 
 ## Harbor OCI rollout
 
