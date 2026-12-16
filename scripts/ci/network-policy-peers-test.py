@@ -185,6 +185,15 @@ class PeerTests(unittest.TestCase):
             manifest = Path(directory) / "policy-bot.yaml"
             manifest.write_text(rendered)
             resources = documents(manifest)
+        policy, = [item for item in resources if item["kind"] == "NetworkPolicy"]
+        self.assertEqual(policy["spec"]["podSelector"], {
+            "matchLabels": {"app.kubernetes.io/name": "policy-bot"},
+        })
+        probe_grants = [(source, rule["ports"]) for rule in policy["spec"]["ingress"]
+                        for source in rule.get("from", []) if "ipBlock" in source]
+        self.assertEqual(probe_grants, [
+            ({"ipBlock": {"cidr": "169.254.7.127/32"}}, [{"protocol": "TCP", "port": 8080}]),
+        ])
         self.assertEqual(policy_bot_identity_errors(resources), [])
 
         mutations = []
