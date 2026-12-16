@@ -206,8 +206,9 @@ The [Argo CD bootstrap unit](../../IaC/terragrunt-catalog/units/bootstrap/argocd
 selects the Argo CD mirror independently for
 [notifications](../../docs/repo-rules.md#argo-cd-notifications-recovery)
 and the [ApplicationSet controller](../../docs/repo-rules.md#argo-cd-applicationset-recovery).
-Both inherit the release tag. Verify digest equivalence and check generated
-Application identities when the ApplicationSet controller changes.
+Both inherit the release tag. ApplicationSet uses `Recreate` to avoid
+overlap without leader election. Verify digest equivalence and check
+generated Application identities after the restart.
 
 ## Historical pod image entries
 

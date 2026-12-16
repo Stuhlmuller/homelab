@@ -200,6 +200,10 @@ inputs = {
       }
 
       applicationSet = {
+        # Single replica with leader election disabled. Avoid overlapping reconcilers.
+        deploymentStrategy = {
+          type = "Recreate"
+        }
         image = {
           repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
         }
