@@ -590,6 +590,55 @@ class PeerTests(unittest.TestCase):
             "ports": [{"protocol": "TCP", "port": 53}, {"protocol": "UDP", "port": 53}],
         }])
 
+    def test_langfuse_ambient_ingress_and_store_egress(self):
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "langfuse")])
+        items = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        specs = {(o["kind"], o["metadata"]["name"]): o["spec"] for o in items
+                 if o["kind"] in {"CiliumNetworkPolicy", "NetworkPolicy", "AuthorizationPolicy", "PeerAuthentication"}}
+        app = {"app.kubernetes.io/name": "langfuse", "app.kubernetes.io/instance": "langfuse"}
+        component = "app.kubernetes.io/component"
+        account = "io.cilium.k8s.policy.serviceaccount"
+        namespace = "k8s:io.kubernetes.pod.namespace"
+        ports = {"postgresql": ["5432"], "valkey": ["6379"], "clickhouse": ["8123", "9000"]}
+        stores = [{"key": component, "operator": "In", "values": list(ports)}]
+        self.assertEqual(specs["NetworkPolicy", "langfuse-ingress"],
+                         {"podSelector": {}, "policyTypes": ["Ingress"]})
+        self.assertEqual(specs["NetworkPolicy", "langfuse-datastore-egress"],
+                         {"podSelector": {"matchExpressions": stores}, "policyTypes": ["Egress"]})
+        self.assertEqual(specs["PeerAuthentication", "langfuse-strict-mtls"], {"mtls": {"mode": "STRICT"}})
+        self.assertEqual(specs["AuthorizationPolicy", "langfuse-default-deny"], {})
+        self.assertEqual(len(specs), 15)
+        for name, allowed in ports.items():
+            self.assertEqual(specs["AuthorizationPolicy", f"langfuse-{name}-allow"], {
+                "selector": {"matchLabels": {**app, component: name}}, "action": "ALLOW",
+                "rules": [{"from": [{"source": {"principals": ["cluster.local/ns/langfuse/sa/langfuse"]}}],
+                           "to": [{"operation": {"ports": allowed}}]}],
+            })
+        hbone = [{"ports": [{"port": "15008", "protocol": "TCP"}]}]
+        self.assertEqual(specs["CiliumNetworkPolicy", "langfuse-datastores"], {
+            "endpointSelector": {"matchLabels": {**app, account: "default"}, "matchExpressions": stores},
+            "ingress": [{"fromEndpoints": [{
+                "matchLabels": {**app, account: "langfuse", namespace: "langfuse"},
+                "matchExpressions": [{"key": component, "operator": "In", "values": ["web", "worker"]}],
+            }], "toPorts": hbone}],
+        })
+        clients = [("ai", "litellm"), ("monitoring", "uptime-kuma"),
+                   ("traefik", "traefik"), ("istio-system", "istio-ingressgateway")]
+        self.assertEqual(specs["CiliumNetworkPolicy", "langfuse-web"], {
+            "endpointSelector": {"matchLabels": {**app, account: "langfuse", component: "web"}},
+            "ingress": [{"fromEndpoints": [{"matchLabels": {
+                namespace: ns, account: name, "app.kubernetes.io/name": name, "app.kubernetes.io/instance": name,
+            }} for ns, name in clients], "toPorts": hbone}],
+        })
+        for policy_name, expected in [("langfuse-allow-ui-and-ingestion", [clients[i] for i in (3, 2, 0)]),
+                                      ("uptime-kuma-3000", [clients[1]])]:
+            principals = [f"cluster.local/ns/{ns}/sa/{name}" for ns, name in expected]
+            self.assertEqual(specs["AuthorizationPolicy", policy_name], {
+                "selector": {"matchLabels": {**app, component: "web"}}, "action": "ALLOW",
+                "rules": [{"from": [{"source": {"principals": principals}}],
+                           "to": [{"operation": {"ports": ["3000"]}}]}],
+            })
+
     def test_langfuse_probe_grants_are_exact_and_component_selected(self):
         expected = {
             "langfuse-web-probe": ("web", 3000),

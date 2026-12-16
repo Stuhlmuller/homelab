@@ -161,11 +161,22 @@ verify the transport verdict separately from Istio authorization. For rollback,
 revert the policy and identity change together through GitOps. Preserve the
 claim and wait for the single database writer to become Ready again.
 
+Langfuse uses ambient redirection and namespace-wide strict mTLS. Cilium
+permits HBONE from LiteLLM, Uptime Kuma and both ingress gateways to web.
+Only web and worker may reach the three data stores. Istio checks the
+authenticated principal and each destination port. The stores have no
+outbound clients. Health probes retain their component-specific ports.
+
+Check the five endpoint identities, database connections, web health and
+fresh ingestion before and after a policy change. Verify each allowed
+transport and an unrelated identity denial separately. Revert the policy
+change in Git if an expected client fails. Keep the writer Pods and claims
+in place. Web and worker still share an account and the stores currently
+use the default account. Update the Cilium selectors alongside any future
+identity change, one backed-up writer at a time.
+
 Ambient is intentionally not enabled for:
 
-- `langfuse`, because its dedicated single-node data stores use the ordinary
-  Kubernetes service path; mesh enrollment needs a complete store-to-web/worker
-  identity policy and rollback plan;
 - `media`, because Deluge Gluetun/WireGuard and the current media app traffic
   model still need a repo-owned waypoint or equivalent policy design before
   re-enrollment;

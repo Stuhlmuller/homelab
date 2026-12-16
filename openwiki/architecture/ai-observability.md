@@ -27,6 +27,13 @@ credentials profile. The initial OpenRouter credential came from
 `/homelab/litellm/openai-api-key`. The active credential is now held in the
 native database.
 
+[Cilium rules](../../clusters/homelab/apps/langfuse/cilium-networkpolicy.yaml)
+limit web and store ingress to named clients over HBONE. The
+[Istio policies](../../clusters/homelab/apps/langfuse/authorizationpolicy.yaml)
+require mTLS and authorize the inner port for each server. Store egress is
+closed. Web and worker still need S3 access for raw events. Verify fresh
+ingestion separately from UI health after a change.
+
 The gateway rejects request-supplied callback, tracing and credential overrides
 before LiteLLM parses them. Langfuse credentials are file-mounted, never passed
 by callers. See the [gateway contract](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/litellm/README.md).
