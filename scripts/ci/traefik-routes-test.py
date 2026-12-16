@@ -542,13 +542,14 @@ class RouteTests(unittest.TestCase):
                         "10.245.2.118", "10.245.3.93"):
             self.assertFalse(any(ipaddress.ip_address(address) in net for net in networks))
 
-    def test_image_updater_reaches_only_private_https_on_traefik(self):
+    def assert_private_https_peer(self, peer, instance):
         app = "clusters/homelab/apps/traefik"
-        self.assertIn("image-updater-ingress.yaml",
+        self.assertIn(f"{peer}-ingress.yaml",
                       read_yaml(f"{app}/kustomization.yaml")["resources"])
-        policy = read_yaml(f"{app}/image-updater-ingress.yaml")
+        policy = read_yaml(f"{app}/{peer}-ingress.yaml")
         self.assertEqual(policy["kind"], "CiliumNetworkPolicy")
         self.assertEqual(policy["metadata"]["namespace"], "traefik")
+        self.assertEqual(policy["metadata"]["name"], f"traefik-{peer}")
         self.assertEqual(policy["spec"], {
             "endpointSelector": {"matchLabels": {
                 "app.kubernetes.io/name": "traefik",
@@ -557,13 +558,19 @@ class RouteTests(unittest.TestCase):
             "ingress": [{
                 "fromEndpoints": [{"matchLabels": {
                     "k8s:io.kubernetes.pod.namespace": "argocd",
-                    "io.cilium.k8s.policy.serviceaccount": "argocd-image-updater",
-                    "app.kubernetes.io/name": "argocd-image-updater",
-                    "app.kubernetes.io/instance": "argocd-image-updater",
+                    "io.cilium.k8s.policy.serviceaccount": f"argocd-{peer}",
+                    "app.kubernetes.io/name": f"argocd-{peer}",
+                    "app.kubernetes.io/instance": instance,
                 }}],
                 "toPorts": [{"ports": [{"port": "8443", "protocol": "TCP"}]}],
             }],
         })
+
+    def test_image_updater_reaches_only_private_https_on_traefik(self):
+        self.assert_private_https_peer("image-updater", "argocd-image-updater")
+
+    def test_repo_server_reaches_only_private_https_on_traefik(self):
+        self.assert_private_https_peer("repo-server", "argocd")
 
     def test_renovate_uses_only_the_registry_listener_and_its_own_identity(self):
         registry = read_yaml("clusters/homelab/apps/traefik/values.yaml")["service"]["registry"]

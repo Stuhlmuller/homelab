@@ -802,6 +802,13 @@ class PeerTests(unittest.TestCase):
         root = ROOT / "clusters/homelab/argocd/self-management"
         raw = subprocess.check_output(["kubectl", "kustomize", str(root)])
         docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
+        root_app, = [d for d in docs if d["kind"] == "Application"
+                     and d["metadata"]["name"] == "argocd-self-management"]
+        self.assertEqual(root_app["spec"]["source"], {
+            "repoURL": "https://github.com/Stuhlmuller/homelab.git",
+            "path": "clusters/homelab/argocd/self-management",
+            "targetRevision": "main",
+        })
         policies = {d["metadata"]["name"]: d for d in docs
                     if d["kind"] in ("CiliumNetworkPolicy", "NetworkPolicy")}
         controller, redis, updater = "argocd-application-controller", "argocd-redis", "argocd-image-updater"
@@ -838,11 +845,20 @@ class PeerTests(unittest.TestCase):
         dex_dns = copy.deepcopy(dns)
         dex_dns["toPorts"][0]["rules"] = {"dns": [{"matchPattern": "*"}]}
         expected = {
-            renderer: {"ingress": [
-                {"fromEntities": ["host"], "toPorts": ports(8084)},
-                {"fromEndpoints": [prom], "toPorts": ports(8084)},
-                {"fromEndpoints": [peer(controller), peer(server)], "toPorts": ports(8081)},
-            ]},
+            renderer: {
+                "enableDefaultDeny": {"egress": True},
+                "ingress": [
+                    {"fromEntities": ["host"], "toPorts": ports(8084)},
+                    {"fromEndpoints": [prom], "toPorts": ports(8084)},
+                    {"fromEndpoints": [peer(controller), peer(server)], "toPorts": ports(8081)},
+                ],
+                "egress": [
+                    dex_dns,
+                    {"toEndpoints": [peer(redis)], "toPorts": ports(6379)},
+                    {"toEndpoints": [peer("traefik", "traefik")], "toPorts": ports(8443)},
+                    {"toFQDNs": [{"matchName": "github.com"}], "toPorts": ports(443)},
+                ],
+            },
             server: {
                 "ingress": [{"fromEntities": ["host"], "toPorts": ports(8080)},
                             {"fromEndpoints": [prom], "toPorts": ports(8083)},
@@ -2312,6 +2328,49 @@ class PeerTests(unittest.TestCase):
         self.assertEqual(grants, [
             ({"ipBlock": {"cidr": "169.254.7.127/32"}}, [{"protocol": "TCP", "port": 8080}]),
         ])
+
+    def test_home_assistant_uses_tokenless_identity_and_scoped_dns_egress(self):
+        name = "home-assistant"
+        root = APPS / name
+        manifest = subprocess.check_output(["kubectl", "kustomize", str(root)])
+        docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=manifest))
+        account, = [item for item in docs if item["kind"] == "ServiceAccount"]
+        self.assertEqual(account["metadata"]["name"], name)
+        self.assertEqual(account["metadata"]["namespace"], name)
+        self.assertIs(account["automountServiceAccountToken"], False)
+
+        values, = documents(root / "values.yaml")
+        controller = values["controllers"][name]
+        self.assertEqual(controller["serviceAccount"], {"name": name})
+        self.assertIs(controller["pod"]["automountServiceAccountToken"], False)
+        self.assertEqual(values["persistence"]["config"]["existingClaim"], "home-assistant-config")
+        self.assertEqual(values["persistence"]["config"]["globalMounts"], [{"path": "/config"}])
+
+        cilium, = [item for item in docs if item["kind"] == "CiliumNetworkPolicy"]
+        self.assertEqual(cilium["metadata"]["namespace"], name)
+        service_account = "io.cilium.k8s.policy.serviceaccount"
+        self.assertEqual(cilium["spec"], {
+            "endpointSelector": {"matchLabels": {
+                "app.kubernetes.io/name": name,
+                "app.kubernetes.io/instance": name,
+                "app.kubernetes.io/controller": name,
+                service_account: name,
+            }},
+            "enableDefaultDeny": {"egress": True},
+            "egress": [{
+                "toEndpoints": [{"matchLabels": {
+                    "k8s:io.kubernetes.pod.namespace": "kube-system",
+                    "k8s:k8s-app": "kube-dns",
+                    service_account: "coredns",
+                }}],
+                "toPorts": [{"ports": [{"port": "53", "protocol": protocol} for protocol in ("UDP", "TCP")]}],
+            }],
+        })
+        ingress, = [item for item in docs if item["kind"] == "NetworkPolicy"]
+        self.assertEqual(ingress["spec"], {
+            "podSelector": {"matchLabels": {"app.kubernetes.io/name": name}},
+            "policyTypes": ["Ingress"], "ingress": [],
+        })
 
     def test_harbor_backends_require_exact_callers_and_closed_egress(self):
         root = APPS / "harbor"

@@ -1,5 +1,7 @@
 controllers:
   home-assistant:
+    serviceAccount:
+      name: home-assistant
     strategy: Recreate
     annotations:
       checkov.io/skip1: CKV_K8S_40=Only the ownership init container runs as root to initialize the local claim.

@@ -312,6 +312,8 @@ spec:
       app.kubernetes.io/name: argocd-repo-server
       app.kubernetes.io/instance: argocd
       io.cilium.k8s.policy.serviceaccount: argocd-repo-server
+  enableDefaultDeny:
+    egress: true
   ingress:
     - fromEntities: [host]
       toPorts:
@@ -339,6 +341,43 @@ spec:
       toPorts:
         - ports:
             - {port: "8081", protocol: TCP}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            app.kubernetes.io/name: argocd-redis
+            app.kubernetes.io/instance: argocd
+            io.cilium.k8s.policy.serviceaccount: argocd-redis
+      toPorts:
+        - ports:
+            - {port: "6379", protocol: TCP}
+    # CoreDNS rewrites the Harbor hostname to the private Traefik Service.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            app.kubernetes.io/name: traefik
+            app.kubernetes.io/instance: traefik
+            io.cilium.k8s.policy.serviceaccount: traefik
+      toPorts:
+        - ports:
+            - {port: "8443", protocol: TCP}
+    - toFQDNs:
+        - matchName: github.com
+      toPorts:
+        - ports:
+            - {port: "443", protocol: TCP}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
