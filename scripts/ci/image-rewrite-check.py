@@ -67,8 +67,21 @@ assert webhook["failurePolicy"] == "Fail" and webhook["timeoutSeconds"] <= 5
 assert webhook["namespaceSelector"]["matchExpressions"][0]["values"] == ["image-rewrite-canary"]
 assert webhook["rules"][0]["resources"] == ["pods"] and webhook["rules"][0]["operations"] == ["CREATE"]
 assert webhook["rules"][1]["resources"] == ["pods/ephemeralcontainers"] and webhook["rules"][1]["operations"] == ["UPDATE"]
+account = next(doc for doc in resources if doc.get("kind") == "ServiceAccount"
+               and doc["metadata"]["namespace"] == "kube-system"
+               and doc["metadata"]["name"] == "image-rewrite")
+assert account["automountServiceAccountToken"] is False
 deployment = next(doc for doc in resources if doc.get("kind") == "Deployment"
                   and doc["metadata"]["name"] == "image-rewrite")
+pod = deployment["spec"]["template"]["spec"]
+assert pod["serviceAccountName"] == "image-rewrite"
+assert pod["automountServiceAccountToken"] is False
 assert deployment["spec"]["replicas"] >= 2
-assert deployment["spec"]["template"]["spec"]["topologySpreadConstraints"]
+assert pod["topologySpreadConstraints"]
+assert not any(doc.get("kind") in ("Role", "RoleBinding", "ClusterRole", "ClusterRoleBinding")
+               and any(subject.get("kind") == "ServiceAccount"
+                       and subject.get("name") == "image-rewrite"
+                       and subject.get("namespace", "kube-system") == "kube-system"
+                       for subject in doc.get("subjects", []))
+               for doc in resources)
 print(f"Image rewrite checks passed: {len(selected['images'])} reviewed sources")
