@@ -411,6 +411,18 @@ cannot recover a lost node. The provisioner and its `hostPath` helper Pods
 run in the dedicated privileged `cordium-storage` namespace so the broader
 `storage` namespace can keep baseline Pod Security enforcement.
 
+The [AgentBox foundation](../../clusters/homelab/apps/agentbox-foundation/storage-policy.yaml)
+owns the tokenless helper account and a closed NetworkPolicy for controller
+and helper Pods. Its manual child uses a [dedicated AppProject](../../clusters/homelab/argocd/self-management/agentbox-storage-policy-appproject.yaml)
+limited to CiliumNetworkPolicy in `agentbox-storage`. The pilot project
+retains its existing permissions. Sync the child Application object first,
+then its [API allow rule](../../clusters/homelab/apps/agentbox-storage-cilium/ciliumnetworkpolicy.yaml),
+the helper account, and the baseline. Sync the [provisioner](../../clusters/homelab/apps/agentbox-foundation/local-path-application.yaml)
+separately. Confirm its final helper flag and API watch on TCP 6443. Check
+that helpers have no API grant. Keep the pilot workloads and claims untouched.
+On rollback, revert through Git and restore controller connectivity before
+removing the API grant. Preserve both claims and their retention settings.
+
 The Cordium v0.12.7 supervisor places the rootless Podman graphroot
 under `/octelium/podman`. Talos confirmed that the older QNAP-backed Workspace
 mounts `/octelium` over NFS. Starting in v0.16.0, Cordium can provision separate
