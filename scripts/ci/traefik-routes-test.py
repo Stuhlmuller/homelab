@@ -382,6 +382,29 @@ class RouteTests(unittest.TestCase):
                         "10.245.2.118", "10.245.3.93"):
             self.assertFalse(any(ipaddress.ip_address(address) in net for net in networks))
 
+    def test_image_updater_reaches_only_private_https_on_traefik(self):
+        app = "clusters/homelab/apps/traefik"
+        self.assertIn("image-updater-ingress.yaml",
+                      read_yaml(f"{app}/kustomization.yaml")["resources"])
+        policy = read_yaml(f"{app}/image-updater-ingress.yaml")
+        self.assertEqual(policy["kind"], "CiliumNetworkPolicy")
+        self.assertEqual(policy["metadata"]["namespace"], "traefik")
+        self.assertEqual(policy["spec"], {
+            "endpointSelector": {"matchLabels": {
+                "app.kubernetes.io/name": "traefik",
+                "io.cilium.k8s.policy.serviceaccount": "traefik",
+            }},
+            "ingress": [{
+                "fromEndpoints": [{"matchLabels": {
+                    "k8s:io.kubernetes.pod.namespace": "argocd",
+                    "io.cilium.k8s.policy.serviceaccount": "argocd-image-updater",
+                    "app.kubernetes.io/name": "argocd-image-updater",
+                    "app.kubernetes.io/instance": "argocd-image-updater",
+                }}],
+                "toPorts": [{"ports": [{"port": "8443", "protocol": "TCP"}]}],
+            }],
+        })
+
     def test_renovate_uses_only_the_registry_listener_and_its_own_identity(self):
         registry = read_yaml("clusters/homelab/apps/traefik/values.yaml")["service"]["registry"]
         self.assertEqual(registry["clusterIP"], "10.96.0.50")

@@ -353,6 +353,15 @@ Before the October 10 rollout, read-only Talos inspection found no configured
 registry mirrors or extra host entries on the four nodes. The strict mirror patches below remain
 a separate rollout; the mesh migration must not activate them implicitly.
 
+Argo CD Image Updater checks Harbor through the private HTTPS listener.
+The [Cilium rule](../../clusters/homelab/apps/traefik/image-updater-ingress.yaml)
+matches its namespace, ServiceAccount and release labels on TCP 8443.
+The listener serves multiple hosts. This transport grant does not restrict
+HTTP paths or grant Harbor project access. Keep the existing scoped readers.
+After sync check each Traefik endpoint for an allow verdict from the updater,
+then verify fresh reconciliation times and unchanged runtime overrides.
+Reverting the grant can interrupt registry checks when enforcement is active.
+
 The staged Traefik `traefik-registry` Service reserves `10.96.0.50:443`.
 Its dedicated listener permits only Harbor `/v2` descendants and the token
 endpoint, preserves Authorization, and excludes management/dashboard routes.
