@@ -2316,7 +2316,9 @@ class PeerTests(unittest.TestCase):
     def test_harbor_backends_require_exact_callers_and_closed_egress(self):
         root = APPS / "harbor"
         self.assertIn("cilium-networkpolicy.yaml", documents(root / "kustomization.yaml")[0]["resources"])
-        grants = documents(root / "cilium-networkpolicy.yaml")
+        raw = subprocess.check_output(["kubectl", "kustomize", str(root)])
+        rendered = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
+        grants = [item for item in rendered if item["kind"] == "CiliumNetworkPolicy"]
         self.assertEqual(len(grants), 10)
         self.assertTrue(all(g["kind"] == "CiliumNetworkPolicy" and g["metadata"]["namespace"] == "harbor"
                             and g["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "-4"
@@ -2364,6 +2366,38 @@ class PeerTests(unittest.TestCase):
                         "toPorts": [{"ports": [{"port": "53", "protocol": proto} for proto in ("UDP", "TCP")]}]}]})
 
         dns = specs["harbor-postgres-backup-egress"]["egress"][1]
+        proxy_dns = {
+            **dns,
+            "toPorts": [{**dns["toPorts"][0], "rules": {"dns": [{"matchPattern": "*"}]}}],
+        }
+
+        def internal(port, *roles):
+            return {"toEndpoints": [peer_for(role) for role in roles], "toPorts": ports(port)}
+
+        def external(*hosts):
+            return {"toFQDNs": [{"matchName": host} for host in hosts], "toPorts": ports(443)}
+
+        ghcr = ("ghcr.io", "pkg-containers.githubusercontent.com")
+        egress = {
+            "core": [
+                proxy_dns, internal(8080, "jobservice", "portal", "registry", "trivy"),
+                internal(5000, "registry"), internal(5432, "postgres"), internal(6379, "valkey"),
+                external("hub.docker.com", "registry-1.docker.io", "auth.docker.io",
+                         "production.cloudfront.docker.com", *ghcr, "quay.io", "cdn.quay.io",
+                         *(f"cdn0{i}.quay.io" for i in range(1, 7)), "cgr.dev"),
+            ],
+            "jobservice": [
+                proxy_dns, internal(8080, "core", "registry", "trivy"), internal(5000, "registry"),
+                internal(6379, "valkey"),
+                external("cgr.dev", "9236a389bd48b984df91adc1bc924620.r2.cloudflarestorage.com"),
+            ],
+            "trivy": [
+                proxy_dns, internal(8080, "core"), internal(6379, "valkey"),
+                external("mirror.gcr.io", *ghcr, "repo.maven.apache.org"),
+            ],
+            "registry": [dns, internal(6379, "valkey")],
+        }
+
         traefik = {"k8s:io.kubernetes.pod.namespace": "traefik", "app.kubernetes.io/name": "traefik",
                    "io.cilium.k8s.policy.serviceaccount": "traefik"}
         gateway = {"k8s:io.kubernetes.pod.namespace": "istio-system", "istio": "ingressgateway",
@@ -2406,6 +2440,7 @@ class PeerTests(unittest.TestCase):
                 ingress.append({"fromEndpoints": [{"matchLabels": monitor}], "toPorts": ports(8001)})
             self.assertEqual(specs["harbor-" + name], {
                 "endpointSelector": {"matchLabels": labels(name)}, "ingress": ingress,
+                "egress": egress[name],
             })
 
     def test_harbor_metrics_accept_only_prometheus(self):
