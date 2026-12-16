@@ -821,7 +821,7 @@ class PeerTests(unittest.TestCase):
                          {"podSelector": {"matchExpressions": stores}, "policyTypes": ["Egress"]})
         self.assertEqual(specs["PeerAuthentication", "langfuse-strict-mtls"], {"mtls": {"mode": "STRICT"}})
         self.assertEqual(specs["AuthorizationPolicy", "langfuse-default-deny"], {})
-        self.assertEqual(len(specs), 15)
+        self.assertEqual(len(specs), 16)
         for name, allowed in ports.items():
             self.assertEqual(specs["AuthorizationPolicy", f"langfuse-{name}-allow"], {
                 "selector": {"matchLabels": {**app, component: name}}, "action": "ALLOW",
@@ -843,6 +843,28 @@ class PeerTests(unittest.TestCase):
             "ingress": [{"fromEndpoints": [{"matchLabels": {
                 namespace: ns, account: name, "app.kubernetes.io/name": name, "app.kubernetes.io/instance": name,
             }} for ns, name in clients], "toPorts": hbone}],
+        })
+        self.assertEqual(specs["CiliumNetworkPolicy", "langfuse-runtime-egress"], {
+            "endpointSelector": {
+                "matchLabels": {**app, account: "langfuse"},
+                "matchExpressions": [{"key": component, "operator": "In", "values": ["web", "worker"]}],
+            },
+            "enableDefaultDeny": {"ingress": False, "egress": True},
+            "egress": [
+                {"toEndpoints": [{"matchLabels": {
+                    namespace: "kube-system", account: "coredns", "k8s:k8s-app": "kube-dns",
+                }}], "toPorts": [{"ports": [
+                    {"port": "53", "protocol": "UDP"}, {"port": "53", "protocol": "TCP"},
+                ], "rules": {"dns": [{"matchPattern": "*"}]}}]},
+                {"toEndpoints": [{
+                    "matchLabels": {namespace: "langfuse", **app, account: "default"},
+                    "matchExpressions": [{"key": component, "operator": "In",
+                                         "values": ["postgresql", "valkey", "clickhouse"]}],
+                }], "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}]},
+                {"toFQDNs": [{
+                    "matchName": "homelab-langfuse-716182248480-us-west-2.s3.us-west-2.amazonaws.com",
+                }], "toPorts": [{"ports": [{"port": "443", "protocol": "TCP"}]}]},
+            ],
         })
         for policy_name, expected in [("langfuse-allow-ui-and-ingestion", [clients[i] for i in (3, 2, 0)]),
                                       ("uptime-kuma-3000", [clients[1]])]:

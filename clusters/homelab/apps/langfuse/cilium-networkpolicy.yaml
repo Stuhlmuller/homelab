@@ -31,6 +31,58 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
+  name: langfuse-runtime-egress
+  namespace: langfuse
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: langfuse
+      app.kubernetes.io/instance: langfuse
+      io.cilium.k8s.policy.serviceaccount: langfuse
+    matchExpressions:
+      - key: app.kubernetes.io/component
+        operator: In
+        values: [web, worker]
+  enableDefaultDeny:
+    ingress: false
+    egress: true
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            io.cilium.k8s.policy.serviceaccount: coredns
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+          # Learn DNS answers for the bucket. This grants DNS to CoreDNS
+          # only. Connections to resolved addresses still need a separate rule.
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: langfuse
+            app.kubernetes.io/name: langfuse
+            app.kubernetes.io/instance: langfuse
+            io.cilium.k8s.policy.serviceaccount: default
+          matchExpressions:
+            - key: app.kubernetes.io/component
+              operator: In
+              values: [postgresql, valkey, clickhouse]
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+    - toFQDNs:
+        - matchName: homelab-langfuse-716182248480-us-west-2.s3.us-west-2.amazonaws.com
+      toPorts:
+        - ports:
+            - {port: "443", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
   name: langfuse-web
   namespace: langfuse
 spec:

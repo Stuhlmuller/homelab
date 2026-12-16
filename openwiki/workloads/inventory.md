@@ -614,6 +614,13 @@ Web, worker and Valkey return to one replica after the October 10 offline AOF
 repair. A credential-free inspector was used for capture and approved promotion;
 Argo pruned it in a separate revision before this writer restart. The separate 1Gi
 `langfuse-migration-recovery` NFS claim preserves private recovery artifacts.
+Web and worker egress selects CoreDNS, the three datastores over HBONE
+and the regional S3 bucket endpoint over HTTPS. The [DNS proxy rule](https://docs.cilium.io/en/stable/security/policy/layer3/)
+lets CoreDNS answer service lookups and search suffixes. Only the configured
+bucket name grants TCP 443 to its resolved IPs. Those IPs can be shared.
+The AWS permission boundary still determines which objects can be read
+or written. Check DNS proxy counters, FQDN cache entries and end-to-end
+ingestion before enforcement.
 Pod readiness does not establish UI or telemetry acceptance; see
 [AI observability](../architecture/ai-observability.md).
 
