@@ -472,7 +472,7 @@ def verify_copies(expected, registry_auth=None):
     if not images:
         raise RuntimeError("Mirror inventory is empty")
     curl = ("curl", "--disable", "--fail", "--silent", "--show-error", "--noproxy", "*",
-            "--max-time", "30", "--doh-url", "https://1.1.1.1/dns-query", "--proto", "=https")
+            "--max-time", "30", "--proto", "=https")
     accept = ", ".join(("application/vnd.oci.image.index.v1+json", "application/vnd.oci.image.manifest.v1+json",
                         "application/vnd.docker.distribution.manifest.list.v2+json",
                         "application/vnd.docker.distribution.manifest.v2+json"))

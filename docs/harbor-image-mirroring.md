@@ -494,11 +494,12 @@ native image API. Both therefore consume `machine.registries.mirrors`; there is
 no separate kubelet/etcd mirror configuration. The [image pull cache check](https://github.com/siderolabs/talos/blob/v1.11.3/internal/pkg/containers/image/image.go#L85-L99)
 explains why the probe uses the initially uncached system-namespace reference.
 
-The operator helper verifies destination manifests with curl using the fixed
-`https://1.1.1.1/dns-query` DNS-over-HTTPS resolver. Workstation split DNS can
-otherwise return the unreachable Istio ClusterIP. Requests retain the Harbor
-hostname and TLS verification; no system DNS, hosts file, or environment override
-is changed. Registry authentication and Bearer token headers stay in private
+Run the operator helper from a workstation with private Harbor DNS. Both
+the preflight and full catalog readback use the workstation resolver. Before
+starting, run `curl --disable --noproxy '*' -sS -o /dev/null -w '%{http_code}' https://harbor.stinkyboi.com/v2/`.
+Expect HTTP 401 from the registry challenge. If resolution or TLS fails, repair
+private access before continuing. The helper keeps the canonical hostname,
+verifies TLS and never retries through a public resolver. Registry authentication and Bearer token headers stay in private
 temporary files and are removed on exit. Every digest-named tag and source-tag
 alias must return the catalog's exact manifest bytes after a successful copy
 workflow for the same
