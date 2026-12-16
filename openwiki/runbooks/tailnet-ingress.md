@@ -137,6 +137,10 @@ cert-manager supplies their public-trust TLS certificate. `homelab-ingress` is
 the Tailscale device name. Explicit file-provider routes select fixed Services;
 Traefik does not discover arbitrary workloads. Fleet's setup paths remain denied.
 
+The [AgentBox route](../../docs/agentbox-pilot.md#private-opencode-browser)
+serves OpenCode on private HTTPS only. Check the browser challenge, a free
+model prompt and direct Pod denial. Keep the supervisor off the route.
+
 During the 2026-10-27 ztunnel bootstrap outage on `zimaboard-0`,
 [#1703](https://github.com/Stuhlmuller/homelab/pull/1703) moved the only Traefik
 replica to `zimaboard-1`. The Harbor image pull for ztunnel depended on the

@@ -1,0 +1,41 @@
+# Apply only after checking that the local listener requires authentication.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: agentbox-web
+  namespace: agentbox-pilot-a
+spec:
+  selector:
+    matchLabels:
+      agentbox.dev/instance: 653a2b45-8c26-4c73-a1d9-4360afff5b86
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/traefik/sa/traefik"]
+      to:
+        - operation:
+            ports: ["8080"]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: agentbox-web
+  namespace: agentbox-pilot-a
+spec:
+  endpointSelector:
+    matchLabels:
+      io.cilium.k8s.policy.serviceaccount: agentbox-runtime
+      agentbox.dev/instance: 653a2b45-8c26-4c73-a1d9-4360afff5b86
+  # Flannel peers lack a Cilium workload identity. Permit just the ambient
+  # tunnel from remote Pod networks and local unmanaged peers. Istio checks
+  # the authenticated caller and inner port. Never open cleartext 8080.
+  ingress:
+    - fromCIDR: [10.244.2.0/24, 10.244.3.0/24, 10.244.4.0/24]
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+    - fromEntities: [unmanaged]
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}

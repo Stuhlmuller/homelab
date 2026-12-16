@@ -29,6 +29,11 @@ http:
       rule: Host(`affine.stinkyboi.com`)
       service: affine
       tls: {}
+    agentbox:
+      entryPoints: [websecure]
+      rule: Host(`agentbox.stinkyboi.com`) && (!HeaderRegexp(`Origin`, `.+`) || Header(`Origin`, `https://agentbox.stinkyboi.com`))
+      service: agentbox
+      tls: {}
     argocd:
       entryPoints: [websecure]
       rule: Host(`argocd.stinkyboi.com`)
@@ -214,6 +219,10 @@ http:
       loadBalancer:
         servers:
           - url: http://affine.affine.svc.cluster.local:3010
+    agentbox:
+      loadBalancer:
+        servers:
+          - url: http://abx-acer-653a2b45.agentbox-pilot-a.svc.cluster.local:8080
     argocd:
       loadBalancer:
         servers:

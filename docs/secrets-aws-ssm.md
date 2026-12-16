@@ -269,6 +269,9 @@ in the private OpenCode home on the pilot claim. It has no SSM import or
 direct provider access. Block the key in LiteLLM to revoke it, including
 after a workspace restore. Reissue through the native API and replace the
 private file before testing the new caller.
+The [browser password](agentbox-pilot.md#private-opencode-browser) is a
+separate operator-generated file on that claim. Rotate it independently
+after restore. Neither credential enters the Traefik route or CI.
 
 The operator `litellm-bedrock` Terragrunt unit generates
 `/homelab/litellm/bedrock-credentials` as a SecureString. External Secrets
