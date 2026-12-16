@@ -203,3 +203,8 @@ IaC/homelab/**/terragrunt.values *.hcl
 
 # Retired Harbor Core Actions-only ECR bootstrap publisher.
 /builds/harbor-core/publish-bootstrap.sh
+/IaC/homelab/us-west-2/apps/multica/
+/clusters/homelab/apps/multica/
+/clusters/homelab/platform/storage/multica-runtime.yaml
+/scripts/ci/multica-project-boundary-test.py
+/scripts/ci/multica-runtime-check.py

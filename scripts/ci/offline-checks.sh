@@ -64,7 +64,6 @@ python3 -I scripts/ci/mastodon-public-dns-test.py
 python3 -I scripts/ci/openwiki-check.py
 node --test projects/openwiki-viewer/openwiki-viewer-navigation-test.mjs
 python3 -I scripts/ci/pr-delivery-test.py
-python3 -I scripts/ci/multica-runtime-check.py
 python3 -I scripts/ci/traefik-routes-test.py
 ruby scripts/ci/traefik-sidecar-canary-test.rb
 python3 -I scripts/ci/network-policy-peers-test.py
@@ -700,25 +699,6 @@ echo "::group::NOFX runtime storage"
 kubectl kustomize clusters/homelab/apps/nofx |
   yq ea -o=json -I=0 '[.]' - |
   python3 scripts/ci/nofx-runtime-check.py
-echo "::endgroup::"
-
-echo "::group::Multica PostgreSQL recovery probes"
-kubectl kustomize clusters/homelab/apps/multica |
-  yq ea -o=json -I=0 '[.]' - |
-  jq -e '
-    [.[] | select(.kind == "Deployment" and .metadata.name == "multica-postgres")] |
-    length == 1 and (.[0].spec.template.spec |
-      .terminationGracePeriodSeconds == 120 and
-      (.containers[] | select(.name == "postgres") |
-        .startupProbe.exec.command == ["pg_isready", "-U", "multica", "-d", "multica"] and
-        [.startupProbe.periodSeconds, .startupProbe.timeoutSeconds, .startupProbe.failureThreshold] == [10, 5, 180] and
-        .readinessProbe.exec.command == ["psql", "-U", "multica", "-d", "multica", "-Atqc", "SELECT 1"] and
-        [.readinessProbe.periodSeconds, .readinessProbe.timeoutSeconds, .readinessProbe.failureThreshold] == [10, 5, 6] and
-        .livenessProbe.exec.command == .readinessProbe.exec.command and
-        [.livenessProbe.periodSeconds, .livenessProbe.timeoutSeconds, .livenessProbe.failureThreshold] == [30, 5, 60]
-      )
-    )
-  ' >/dev/null
 echo "::endgroup::"
 
 echo "::group::Media PostgreSQL backup and restore verification"
@@ -1842,7 +1822,6 @@ yq -o=json '.' "$cert_manager_values" \
 echo "::endgroup::"
 
 echo "::group::Multica Argo project boundary"
-python3 -I scripts/ci/multica-project-boundary-test.py
 echo "::endgroup::"
 
 echo "::group::OpenClaw Discord plugin"

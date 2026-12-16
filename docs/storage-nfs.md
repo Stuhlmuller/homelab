@@ -841,8 +841,6 @@ coverage and identifies retained recovery data for retired workloads.
 | dispatcharr | file-backed runtime data plus dedicated `dispatcharr-postgres` database | `nfs-default` | NFS backup for data PVC and `dispatcharr-postgres` PVC plus PostgreSQL logical dump | Restore data PVC and `dispatcharr-postgres` PVC or logical dump before app sync | Preserve PVCs and database unless intentionally resetting IPTV state |
 | media-postgres | Sonarr, Radarr, and Prowlarr PostgreSQL databases | static `media-postgres-local` on `acer`; retained `nfs-default` backup claim | Nightly role globals without password hashes, six custom-format dumps, and checksums on retained NFS; 14-day retention; nominal 24-hour RPO, but actual RPO is the newest verified set; Grafana warns after 30 hours without a verified success | Fence the writer with the repository recovery overlay, restore globals plus all six matching dumps, then restart the media apps | Preserve both claims; the NFS physical copy is stale after local writes begin |
 | immich | Immich Valkey job queue | Retained 1Gi RWO claim `immich-valkey-data-nfs41` on `qnap-nfs41-retain`; currently unmounted | Manual private versioned S3 RDB capture and exact-version restore; a daily retained-NFS RDB smoke-backup component is staged but disconnected and suspended. No automatic offsite producer or measured recurring RPO | Verify isolated restore, seed the retained claim, then separately prove NFS-backed Valkey recovery before mounting it in the workload | Keep the original in-memory queue, S3 version, backup claim and unused data claim until the separate cutover succeeds |
-| multica backend | pgvector PostgreSQL database and backend uploads | `nfs-default` | NFS backup plus PostgreSQL logical dump before upgrades | Restore database and uploads PVCs from the same recovery point before app sync | Preserve PVCs unless intentionally rebuilding the Multica instance |
-| multica runtime | CLI identity, agent state and workspaces | Retained static `multica-runtime-local` on `acer`; staged QNAP workspace target | Capture local state independently with the runtime stopped | Restore runtime files and separately approve recovery or re-enrollment of private credentials. Follow the [runtime recovery contract](application-recovery.md#inventory-and-recovery-contracts) | Preserve local state and the retained workspace claim |
 | Octelium (retired) | Former PostgreSQL, Redis AOF and Enterprise package state | Retained QNAP backing data | PostgreSQL capture has ended | Follow the [retained archive procedure](application-recovery.md#retained-octelium-archives) for an approved historical recovery | Preserve retained data and S3 archive versions |
 | prowlarr | config, indexer refs, PostgreSQL app/log databases | `nfs-default` | NFS backup for config plus PostgreSQL logical dump | Restore config PVC and PostgreSQL databases before app sync and re-test app integrations | Preserve PVCs |
 | bazarr | local SQLite/config, generated subtitles on `media-tv` and `media-movies` | retained local config PV on `zimaboard-0`, separate retained NFS backup claim, shared static `/media` claims | Verified config/database backup to NFS; caption sidecars need NAS media backup coverage | Stop Bazarr through GitOps, restore a verified config/database archive to its local claim, restore caption files from media backups if needed, then verify both libraries | Preserve config/backup/media claims; reverting the app image does not reverse a database migration |
@@ -992,3 +990,25 @@ fresh filter download before filtering readiness can pass. This claim is not a
 configuration backup. See the [isolated recovery procedure](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/adguard/README.md#isolated-recovery-verification)
 for replacement and fresh-cache checks and their limits; independently preserve
 AWS administrator access and encrypted state recovery material.
+
+## Multica retirement
+
+<!-- uptime-kuma-retired: multica -->
+
+Multica is retired. Its failed restore no longer gates migrations. Preserve
+the independent backup archives and NAS snapshots. Do not restore the
+Application or sync the old chart during removal.
+
+Stop the frontend, runtime, backend and database in order. Confirm no
+consumers remain and compare each claim UID with its bound Retain volume.
+Only the dedicated uploads, PostgreSQL and workspace subdirectories on
+QNAP and the runtime directory on the local volume belong to this app.
+Never clean the export root, the shared provisioner, or any archive.
+Check for nested mounts, backup material and other owners before removing
+live files. Verify each directory independently before releasing its claim.
+An uncertain path stays untouched.
+
+Check the private HTTPS root and WebSocket route, both DNS replicas,
+the absence of Multica workloads and the disabled historical monitor.
+Reverting source cannot recover erased files. Any recovery would require
+separate authorization and an isolated restore from retained backups.

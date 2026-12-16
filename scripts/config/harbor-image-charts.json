@@ -228,12 +228,6 @@
     "targetRevision": "3.13.1"
   },
   {
-    "chart": "multica",
-    "repoURL": "ghcr.io/multica-ai/charts",
-    "source": "IaC/homelab/us-west-2/apps/multica/stack.hcl",
-    "targetRevision": "0.4.29"
-  },
-  {
     "chart": "nfs-subdir-external-provisioner",
     "repoURL": "https://kubernetes-sigs.github.io/nfs-subdir-external-provisioner/",
     "source": "clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml",

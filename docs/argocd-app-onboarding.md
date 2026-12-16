@@ -13,8 +13,8 @@ requested workloads.
 ## Project Boundaries
 
 The [`homelab-workloads` AppProject](../clusters/homelab/argocd/self-management/workloads-appproject.yaml)
-allows this repository and the declared app-template and Multica chart
-repositories in `ai`, `automation` and `media`, with no cluster-scoped
+allows this repository and the declared app-template chart
+repository in `ai`, `automation` and `media`, with no cluster-scoped
 resources. Inspect the per-app stack for
 the intended project and check the registered Application before relying on
 those permissions.

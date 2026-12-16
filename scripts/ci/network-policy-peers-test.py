@@ -60,40 +60,6 @@ def peer(namespace, labels=None, expression=None):
     return result
 
 
-def multica_postgres_network_errors(resources):
-    db = {"app.kubernetes.io/name": "multica", "app.kubernetes.io/instance": "multica",
-          "app.kubernetes.io/component": "postgres"}
-    selector = {"matchLabels": db}
-    endpoint = {**db, "io.cilium.k8s.policy.serviceaccount": "default",
-                "k8s:io.kubernetes.pod.namespace": "ai"}
-    backend = {**endpoint, "app.kubernetes.io/component": "backend"}
-    contracts = {
-        "NetworkPolicy": ("multica-postgres", "podSelector", {
-            "podSelector": selector, "policyTypes": ["Ingress", "Egress"],
-            "ingress": [], "egress": []}),
-        "CiliumNetworkPolicy": ("multica-postgres-ambient", "endpointSelector", {
-            "endpointSelector": {"matchLabels": endpoint},
-            "ingress": [{"fromEndpoints": [{"matchLabels": backend}],
-                         "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}]}]}),
-        "PeerAuthentication": ("multica-postgres-strict-mtls", "selector", {
-            "selector": selector, "mtls": {"mode": "STRICT"}}),
-        "AuthorizationPolicy": ("multica-postgres-allow-required-clients", "selector", {
-            "selector": selector, "action": "ALLOW",
-            "rules": [{"from": [{"source": {"principals": ["cluster.local/ns/ai/sa/default"]}}],
-                       "to": [{"operation": {"ports": ["5432"]}}]}]}),
-    }
-    errors = []
-    for kind, (name, field, spec) in contracts.items():
-        labels = endpoint if kind == "CiliumNetworkPolicy" else db
-        matches = [obj for obj in resources if obj["kind"] == kind
-                   and obj["metadata"]["namespace"] == "ai"
-                   and obj["spec"].get(field, {}).get("matchLabels", {}).items() <= labels.items()]
-        if (len(matches) != 1 or matches[0]["metadata"]["name"] != name
-                or matches[0]["spec"] != spec):
-            errors.append(f"Expected one exact {kind} for Multica PostgreSQL")
-    return errors
-
-
 def sure_postgres_network_errors(resources):
     """Require Sure PostgreSQL and its scheduled backup to use scoped HBONE."""
     namespace = "sure"
@@ -636,36 +602,6 @@ class PeerTests(unittest.TestCase):
                  "spec": {"podSelector": {"matchLabels": {"app.kubernetes.io/name": "sure-postgres"}},
                           "policyTypes": ["Ingress"], "ingress": [{}]}}
         self.assertTrue(sure_postgres_network_errors([*resources, broad]))
-
-    def test_multica_postgres_allows_only_ambient_backend_transport(self):
-        rendered = subprocess.check_output(
-            ["kubectl", "kustomize", str(APPS / "multica")], text=True)
-        with tempfile.TemporaryDirectory() as directory:
-            manifest = Path(directory) / "multica.yaml"
-            manifest.write_text(rendered)
-            resources = documents(manifest)
-        self.assertEqual(multica_postgres_network_errors(resources), [])
-
-        def mutate(kind, change):
-            changed = copy.deepcopy(resources)
-            target, = [obj for obj in changed if obj["kind"] == kind
-                       and obj["metadata"]["name"].startswith("multica-postgres")]
-            change(target["spec"])
-            self.assertTrue(multica_postgres_network_errors(changed), kind)
-
-        account = "io.cilium.k8s.policy.serviceaccount"
-        mutate("CiliumNetworkPolicy", lambda s: s["endpointSelector"]["matchLabels"].pop(account))
-        mutate("CiliumNetworkPolicy", lambda s: s["ingress"][0]["fromEndpoints"][0]["matchLabels"].pop(account))
-        mutate("CiliumNetworkPolicy", lambda s: s["ingress"][0]["fromEndpoints"][0]["matchLabels"].update(
-            {account: "multica-runtime"}))
-        mutate("CiliumNetworkPolicy", lambda s: s["ingress"][0]["toPorts"][0]["ports"].append(
-            {"port": "5432", "protocol": "TCP"}))
-        mutate("PeerAuthentication", lambda s: s["mtls"].update(mode="PERMISSIVE"))
-        mutate("AuthorizationPolicy", lambda s: s["rules"][0].pop("to"))
-        mutate("NetworkPolicy", lambda s: s.update(ingress=[{"ports": [{"port": 5432}]}]))
-        for kind in ("NetworkPolicy", "CiliumNetworkPolicy", "AuthorizationPolicy"):
-            broad = {"kind": kind, "metadata": {"namespace": "ai", "name": "overlap"}, "spec": {}}
-            self.assertTrue(multica_postgres_network_errors([*resources, broad]), kind)
 
     def test_n8n_postgres_identity_storage_and_ambient_transport(self):
         rendered = subprocess.check_output(

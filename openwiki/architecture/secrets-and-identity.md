@@ -27,7 +27,7 @@ sources:
   - id: openwiki-source-8547ae9691c6849e109e322b
     resource: repo://clusters/homelab/apps/mastodon/runtime-externalsecret.yaml
   - id: openwiki-source-846efb58b681f5ac619edfd7
-    resource: repo://clusters/homelab/apps/multica/runtime/bootstrap.py
+    resource: repo://docs/storage-nfs.md#multica-retirement
   - id: openwiki-source-584942349e9deaf323c58e09
     resource: repo://clusters/homelab/apps/openclaw-enterprise-foundation/externalsecret.yaml
   - id: openwiki-source-9cb199d7fd0a511b7c7d689f
@@ -545,51 +545,9 @@ gate remains disabled; these permissions are source intent, not live access.
   `/homelab/media-postgres/dispatcharr-app-password` and rendered by
   `dispatcharr-postgres-env`; IPTV provider credentials and playlist URLs
   remain operator-configured and must not be committed.
-- Multica uses generated `/homelab/multica/jwt-secret`,
-  `/homelab/multica/postgres-password`, and six-digit
-  `/homelab/multica/dev-verification-code` values. ExternalSecrets in `ai`
-  render the database credentials into `multica-secrets` and backend credentials
-  plus the fixed code into `multica-backend-secrets`, both with
-  `refreshPolicy: OnChange` and `deletionPolicy: Retain`. The new backend Secret
-  prevents starting before the fixed code is present; PostgreSQL retains its
-  original Secret. Rotate generated JWT and PostgreSQL values through
-  the committed `IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl`
-  catalog source and regenerated `IaC/homelab/us-west-2/shared/aws-ssm-parameters` OpenTofu stack;
-  do not hand-edit
-  `/homelab/multica/postgres-password`, because future applies restore the
-  repository-owned generated value. PostgreSQL password rotation also requires
-  the database-role procedure in [AWS SSM Secret References](../runbooks/secrets-aws-ssm.md) before rolling
-  consumers, since changing SSM alone does not update the retained PostgreSQL
-  role on an initialized PVC. Preserve the target Secret and PostgreSQL PVC
-  during rollback unless intentionally rebuilding the instance. The backend
-  uses `APP_ENV=development` to accept the private fixed code without email
-  delivery. The browser and desktop use the canonical HTTPS host through
-  [private Traefik](../../clusters/homelab/apps/traefik/route-config/routes.yaml).
-  Anyone with route access and the fixed code can impersonate existing Multica
-  users. Keep the route limited to trusted operators and restore production
-  authentication before regular multi-user use.
-  The server runtime uses only the fixed-code key in an init container to
-  bootstrap a 90-day Rodman PAT, then retains that PAT privately on its own
-  local PVC. The pinned daemon asks the backend to renew that token in place
-  when seven days or less remain; revoked or expired tokens fail startup rather
-  than silently creating a replacement. A Ready daemon starts the renewal loop
-  but does not prove a successful renewal; verify expiry metadata during the
-  eligible window without exposing token material. The main container retains
-  its own profile and mounts the dedicated `multica-litellm` token as a read-only
-  file for model access. The committed OpenCode configuration routes through
-  LiteLLM; no ChatGPT/Codex OAuth runtime is configured. It does not mount the
-  backend JWT, database password, fixed code, or upstream OpenRouter key.
-  This remains a trusted operator runtime because tasks can read that profile.
-  Its dedicated ServiceAccount has no Kubernetes token and receives explicit
-  Istio access only to the Multica backend.
-  The [PostgreSQL policies](../../clusters/homelab/apps/multica/postgres.yaml)
-  close ingress and egress by default. Cilium selects the backend and database
-  by namespace, component, instance, application and service account for
-  HBONE on TCP 15008. [Istio](../../clusters/homelab/apps/multica/authorizationpolicy.yaml)
-  requires strict mTLS and limits database access to TCP 5432. Both workloads
-  still use `ai/default`, so Istio alone cannot distinguish the backend from
-  other users of that account. Keep the component selectors when migrating to
-  dedicated accounts. Update the matching Cilium selectors in the same release.
+- The retired Multica runtime no longer has a LiteLLM mesh grant. Retain
+  external secret material with the backup recovery procedures. The shared
+  LiteLLM service and its other clients remain independent of this retirement.
 - NOFX uses generated `/homelab/nofx/jwt-secret`,
   `/homelab/nofx/data-encryption-key`, and
   `/homelab/nofx/rsa-private-key` values. The RSA key is a 2048-bit PEM key
