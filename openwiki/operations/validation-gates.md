@@ -2292,6 +2292,11 @@ disabled recovery-admin unit remain unchanged. Fleet console
 SAML still needs a real browser callback and independent recovery login; API
 readback, Argo health and source tests do not establish live acceptance.
 
+The [Fleet policy](../../clusters/homelab/apps/fleet/networkpolicy.yaml)
+admits ambient kubelet checks from `169.254.7.127/32` on TCP 8080.
+Verify both HTTP probes and the Cilium ingress verdict after changes to the
+Fleet Pod or the mesh. Keep the existing client identities unchanged.
+
 Fleet adds bootstrap API regression tests for closed first-admin setup,
 administrator identity validation, token revocation and credential redaction.
 Backup tests cover dump and checksum failures, atomic publication, collision
