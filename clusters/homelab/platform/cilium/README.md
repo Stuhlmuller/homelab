@@ -234,12 +234,55 @@ check. A green endpoint comparison covers neither host-network Pods nor
 secondary attachments. Verify direct authenticated Kubernetes and Talos
 access and check a real secondary interface before changing the next node.
 
-If a replacement agent cannot restore connectivity, stop the rollout.
-Keep the remaining nodes unchanged. Revert the steady source selection
-through review, reconcile the prior coexistence values and verify the
-retained NodeConfig before restarting the affected agent. Recheck its
-routes, new Pod sandbox, DNS and cross-node traffic before resuming.
-Retain Flannel, Multus and kube-proxy throughout this recovery.
+If an agent fails, stop the rollout and keep the other nodes unchanged.
+The old coexistence values alone select automatic rolling updates.
+Preserve both `OnDelete` strategies throughout recovery. Prepare a reviewed
+change to the [registration](../../../../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)
+that selects the migration, homelab and coexistence files in order, then
+applies these overrides last. Include this final values file beside the
+chart overlays in the recovery PR. Keep automated sync disabled.
+
+Use the private directory above and set `chart` to the verified 1.20.5
+archive. Check the rendered strategies before changing the registration.
+
+```sh
+set -eu
+cat >"$evidence/manual-restarts.yaml" <<'ROLLBACK'
+rollOutCiliumPods: false
+updateStrategy:
+  type: OnDelete
+  rollingUpdate: null
+envoy:
+  rollOutPods: false
+  updateStrategy:
+    type: OnDelete
+    rollingUpdate: null
+ROLLBACK
+# Require the checksum-verified chart from the protected trial.
+base=clusters/homelab/platform/cilium
+helm template cilium "$chart" --namespace kube-system \
+  -f "$base/values-migration.yaml" -f "$base/values-homelab.yaml" \
+  -f "$base/values-coexistence.yaml" -f "$evidence/manual-restarts.yaml" \
+  >"$evidence/rollback.yaml"
+yq ea -o=json '[select(.kind == "DaemonSet")]' "$evidence/rollback.yaml" |
+  jq -e '
+    (map(.metadata.name) | sort) == ["cilium","cilium-envoy"] and
+    all(.[]; .spec.updateStrategy == {"type":"OnDelete"} and
+      .spec.template.spec.nodeSelector["homelab.stuhlmuller.dev/cilium-coexistence"] == "enabled")
+  '
+yq ea 'select(.kind == "DaemonSet")' "$evidence/rollback.yaml" |
+  kubectl -n kube-system apply --server-side --dry-run=server \
+    --field-manager=argocd-controller -f -
+```
+
+Stop if the check fails, a node lacks either retained migration label,
+or the Argo CD diff differs from this preview. Verify the MTU NodeConfig
+and record current Pod UIDs. After review and protected delivery, sync
+manually. Verify both live DaemonSets still use `OnDelete`, no Pod has
+been replaced automatically and the retained NodeConfig still selects
+all four nodes. Restart only the affected node's agent. Check its routes,
+new Pod sandbox, DNS and cross-node traffic before any further change.
+Keep Flannel, Multus and kube-proxy throughout recovery.
 
 ### First sync on acer
 
