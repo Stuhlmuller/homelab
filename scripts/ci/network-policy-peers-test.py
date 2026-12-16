@@ -726,13 +726,40 @@ class PeerTests(unittest.TestCase):
         viewer = policy("openwiki", "openwiki")
         self.assertEqual(set(viewer["policyTypes"]), {"Ingress", "Egress"})
         self.assertEqual(viewer.get("egress", []), [])
-        self.assertEqual(viewer["ingress"], [{
-            "from": [peer("public-tunnel", labels={
-                "app.kubernetes.io/name": "cloudflared",
-                "app.kubernetes.io/part-of": "public-tunnel",
-            })],
-            "ports": [{"protocol": "TCP", "port": 8080}],
-        }])
+        self.assertFalse(viewer.get("ingress"))
+        self.assertEqual(viewer["podSelector"], {"matchLabels": {"app.kubernetes.io/name": "openwiki"}})
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(app)])
+        resources = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        cilium, = [o for o in resources if o["kind"] == "CiliumNetworkPolicy"]
+        self.assertEqual(cilium["metadata"]["namespace"], "openwiki")
+        self.assertEqual(cilium["metadata"]["name"], "openwiki-viewer")
+        spec = cilium["spec"]
+        endpoint_selector = {"matchLabels": {
+            "k8s:io.kubernetes.pod.namespace": "openwiki",
+            "io.cilium.k8s.policy.serviceaccount": "openwiki-viewer",
+            "k8s:app.kubernetes.io/name": "openwiki",
+        }}
+        tunnel = {"matchLabels": {
+            "k8s:io.kubernetes.pod.namespace": "public-tunnel",
+            "io.cilium.k8s.policy.serviceaccount": "cloudflared",
+            "k8s:app.kubernetes.io/name": "cloudflared",
+            "k8s:app.kubernetes.io/part-of": "public-tunnel",
+        }}
+        self.assertEqual(spec, {
+            "endpointSelector": endpoint_selector,
+            "ingress": [
+                {"fromEndpoints": [tunnel], "toPorts": [{"ports": [
+                    {"port": "8080", "protocol": "TCP"}]}]},
+                {"fromEntities": ["host"], "toPorts": [{"ports": [
+                    {"port": "8080", "protocol": "TCP"}]}]},
+            ],
+            "enableDefaultDeny": {"ingress": True, "egress": True},
+        })
+        server = pod["containers"][0]
+        self.assertEqual(server["readinessProbe"]["httpGet"]["port"], "http")
+        self.assertEqual(server["livenessProbe"]["httpGet"]["port"], "http")
+        self.assertEqual([p["containerPort"] for p in server["ports"] if p["name"] == "http"], [8080])
+        self.assertNotIn("proxy_pass", (app / "nginx.conf").read_text())
         outgoing = policy("public-tunnel", "cloudflared-egress")["egress"]
         wiki_namespace = peer("openwiki")["namespaceSelector"]
         self.assertEqual([rule for rule in outgoing if any(

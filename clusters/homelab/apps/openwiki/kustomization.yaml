@@ -10,6 +10,7 @@ resources:
   - deployment.yaml
   - service.yaml
   - networkpolicy.yaml
+  - cilium-policy.yaml
 configMapGenerator:
   - name: openwiki-config
     files:
