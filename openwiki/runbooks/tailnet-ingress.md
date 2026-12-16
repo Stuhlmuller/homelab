@@ -592,6 +592,27 @@ operator-owned DNS-only Service, `automation/adguard-dns`, with hostname
 administration remains behind private Traefik at `adguard.stinkyboi.com`.
 No public administration endpoint is added.
 
+The [AdGuard rules](../../clusters/homelab/apps/adguard/networkpolicy.yaml)
+and [private resolver rules](../../clusters/homelab/platform/tailnet-dns/networkpolicy.yaml)
+pair each primary and secondary proxy with its parent Service and
+ServiceAccount. The shared proxy account alone cannot identify a Service.
+Both DNS transports use port 53 on the Service. Private resolver Pods
+receive traffic on 1053. AdGuard uses a tokenless account, forwards
+private names to that listener and uses the two configured external
+resolvers for other queries. Only CoreDNS sees its DNS proxy rule.
+The filter update uses a single HTTPS name. Cilium learns addresses
+from DNS and cannot distinguish sites sharing those addresses at L3/L4.
+Keep the DNS backends outside ambient for the non-mesh proxy clients.
+
+Hold both Applications before merging. Apply AdGuard's account and
+Cilium rule first, then replace its singleton using Recreate and the
+same retained claim. Narrow its Kubernetes policy after the new identity
+is ready. Check both proxy addresses over UDP and TCP, filtering, private
+answers and the admin route before selecting the private resolver.
+Verify API watches, both forwarders and policy counters. Audit forwarding
+alone cannot prove a grant. Restore the affected previous policy before
+reverting an identity, and keep independent LAN access during recovery.
+
 Verify the observed Service address, online proxy, both DNS transports, filtering
 and authenticated HTTPS administration. Direct checks do not establish ordinary
 client DNS behavior. Client acceptance must identify DNS settings, caches and
