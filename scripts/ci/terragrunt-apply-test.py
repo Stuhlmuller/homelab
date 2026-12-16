@@ -1497,18 +1497,19 @@ class ApplyDiagnosticsTest(unittest.TestCase):
                 helper = root / "scripts/ci/terragrunt-plan-stage.sh"
                 helper.parent.mkdir(parents=True)
                 helper.write_bytes((SOURCE / helper.name).read_bytes() + (b"\n" if modified else b""))
-                nix = root / "nix"
-                nix.write_text("#!/bin/bash\n"
-                               "echo SYNTHETIC_PRIVATE_STDOUT\n"
-                               "echo '::group::Deleted Terragrunt unit state destroy: SYNTHETIC_PRIVATE_UNIT'\n"
-                               "echo SYNTHETIC_PRIVATE_STDERR >&2\n"
-                               f"exit {status}\n")
-                nix.chmod(0o700)
+                apply = helper.with_name("terragrunt-apply.sh")
+                apply.write_text(
+                    "#!/bin/bash\n"
+                    "echo SYNTHETIC_PRIVATE_STDOUT\n"
+                    "echo '::group::Deleted Terragrunt unit state destroy: SYNTHETIC_PRIVATE_UNIT'\n"
+                    "echo SYNTHETIC_PRIVATE_STDERR >&2\n"
+                    f"exit {status}\n"
+                )
                 temp = root / "tmp"
                 temp.mkdir()
                 result = subprocess.run(
                     ["bash", "-euo", "pipefail", "-c", run], cwd=root,
-                    env={**os.environ, "PATH": f"{root}{os.pathsep}{os.environ['PATH']}", "TMPDIR": str(temp)},
+                    env={**os.environ, "TMPDIR": str(temp)},
                     text=True, capture_output=True, timeout=10, check=False,
                 )
                 self.assertEqual(result.returncode, expected_status)
