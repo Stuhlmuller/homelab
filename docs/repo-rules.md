@@ -116,6 +116,19 @@ Do not restore direct upstream access or enable a node fallback. If the
 controller fails, preserve diagnostics and roll back the repository
 selection through review after checking the previous image is cached.
 
+### Argo CD ApplicationSet recovery
+
+Use the same verified Argo CD mirror for `applicationSet.image.repository`.
+Record the current ApplicationSet generations, conditions and generated
+Application identities before a change. Keep the release version, generators,
+templates, pruning policy and other controllers unchanged. Check the digest
+and cached copies on eligible nodes before starting the rollout. Leader
+election is disabled for this single replica. Use `Recreate` to stop the
+old controller first. Verify one Ready controller, a fresh reconciliation
+and unchanged generated Application identities afterward. If reconciliation fails, pause further upgrades. Restore the
+registry, check the previous digest and revert only this repository change
+through a reviewed update. Never recreate an ApplicationSet to force a retry.
+
 ### QNAP provisioner bootstrap and disaster recovery
 
 The [child Application](../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)
