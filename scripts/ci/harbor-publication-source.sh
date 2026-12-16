@@ -62,6 +62,7 @@ files=(
   scripts/ci/install-kubeconfig.sh
   scripts/ci/harbor-encrypt-diagnostic.py
   scripts/ci/offline-validation.sh
+  scripts/ci/xerj-mcp-wrapper.sh
   scripts/ci/static-checks.sh
   scripts/ci/offline-checks.sh
   scripts/config/harbor-images.json

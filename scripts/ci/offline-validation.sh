@@ -51,5 +51,7 @@ curl --fail --silent --show-error --location --retry 3 \
 printf '%s  %s\n' 1628ee401a9a121156cc380950f9d48923e6e856458ae1e6648f0ef18db7b693 "$work/xerj.tar.gz" |
   sha256sum --check --status
 tar -xzf "$work/xerj.tar.gz" -C "$work" "$xerj_release/xerj"
-PATH="$work/$xerj_release:$PATH" python3 -I scripts/ci/xerj-autoindex-check.py
+install -Dm755 "$work/$xerj_release/xerj" "$work/xerj/libexec/xerj"
+install -Dm755 scripts/ci/xerj-mcp-wrapper.sh "$work/xerj/bin/xerj"
+PATH="$work/xerj/bin:$PATH" python3 -I scripts/ci/xerj-autoindex-check.py
 echo "::endgroup::"
