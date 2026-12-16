@@ -37,7 +37,7 @@ PROJECT = {"spec": {
 }}
 TRAEFIK_PROJECT = {"spec": {
     "sourceRepos": ["https://github.com/Stuhlmuller/homelab.git",
-                    "https://bjw-s-labs.github.io/helm-charts"],
+                    "harbor.stinkyboi.com/mirror/helm"],
     "destinations": [{"namespace": "traefik", "server": "https://kubernetes.default.svc"}],
     "clusterResourceWhitelist": [{"group": "", "kind": "Namespace"}],
 }}
@@ -396,7 +396,6 @@ class TerragruntApplyTest(unittest.TestCase):
             app_names = [*APPS, "traefik", "tailnet-dns"]
         elif target == "uptime-kuma":
             project["spec"]["destinations"][0]["namespace"] = "monitoring"
-            project["spec"]["sourceRepos"].append("https://bjw-s-labs.github.io/helm-charts")
             project["spec"]["clusterResourceWhitelist"] += [
                 {"group": "", "kind": "PersistentVolume"},
                 {"group": "storage.k8s.io", "kind": "StorageClass"},
@@ -499,6 +498,22 @@ class TerragruntApplyTest(unittest.TestCase):
         result, events = self.run_apply(project=project)
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(events, ["generate", "preflight.project"])
+
+    def test_app_template_upstream_alone_cannot_authorize_apply(self):
+        for target in ("traefik", "uptime-kuma"):
+            with self.subTest(target=target):
+                project = copy.deepcopy(TRAEFIK_PROJECT)
+                project["spec"]["sourceRepos"][1] = "https://bjw-s-labs.github.io/helm-charts"
+                if target == "uptime-kuma":
+                    project["spec"]["destinations"][0]["namespace"] = "monitoring"
+                    project["spec"]["clusterResourceWhitelist"] += [
+                        {"group": "", "kind": "PersistentVolume"},
+                        {"group": "storage.k8s.io", "kind": "StorageClass"},
+                    ]
+                result, events = self.run_apply(target=target, project=project)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("preflight.project", events)
+                self.assertFalse(any(e.endswith((".apply", ".repair")) for e in events))
 
     def test_targeted_order_and_checked_saved_plans(self):
         result, events = self.run_apply()

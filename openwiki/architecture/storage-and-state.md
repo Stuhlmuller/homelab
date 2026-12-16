@@ -1252,6 +1252,20 @@ Record the sampling gap in [the migration issue](https://github.com/Stuhlmuller/
 
 ## Harbor registry state
 
+The [registration inventory](../../scripts/config/harbor-image-charts.json)
+routes app-template releases through the [Harbor repository](../../clusters/homelab/argocd/self-management/harbor-helm-repository.yaml).
+The [workloads project](../../clusters/homelab/argocd/self-management/workloads-appproject.yaml)
+also needs that source for Dispatcharr, OpenClaw and Prowlarr. Retain the
+previous project permission until all live registrations leave the old
+source. Each registration selects a single chart repository.
+
+Check the [published package](../../scripts/config/harbor-helm-charts.json)
+against the catalog hash. Apply one registration at a time. Require a plan
+limited to the repository URL, then force a fresh Argo render and compare
+release values, controller generations, replicas and claim bindings. Keep
+paused clients at zero. On failure stop the batch, keep running Pods in
+place and restore the reader or the approved package before retrying.
+
 [Harbor's current state contract](../operations/harbor-oci.md#identity-and-state)
 places its PostgreSQL writer on `harbor-postgres-qnap`, with the QNAP guest
 identity and worker-only placement. The original local claim on Acer is
