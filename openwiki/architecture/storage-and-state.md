@@ -245,6 +245,22 @@ operator SSO offsite cadence and post-write rollback. Completed and partial
 captures are retained without automatic pruning. It grants no AWS access.
 
 Fleet keeps dedicated MySQL and Redis state on retained `nfs-default` claims.
+The [Fleet](../../clusters/homelab/apps/fleet/cilium-networkpolicy.yaml)
+and [AFFiNE](../../clusters/homelab/apps/affine/cilium-networkpolicy.yaml)
+stores use separate tokenless identities. Cilium admits the matching app over
+HBONE. Strict Istio authentication limits each connection to its database or
+cache port. Only the Fleet backup identity also reaches MySQL. Its only other
+destination is CoreDNS. Node NFS mounts need no Pod egress rule.
+
+For a grouped release, hold automatic sync on both applications before merge.
+Sync accounts and new policies first, then one StatefulSet at a time. Check
+the original bound claim, readiness, Cilium identity and application health
+after each replacement. Prune obsolete grants and resume automatic sync only
+after checking the remaining diff. On failure keep the next workload held and
+restore the previous account and grants through a reviewed revert. Preserve
+the claims and backups. Keep the Fleet PostSync backup separate from the
+scheduled backup. Check both jobs before resuming sync.
+
 The [nightly MySQL job](../../clusters/homelab/apps/fleet/backup-cronjob.yaml)
 writes a transaction-consistent dump to a separate retained NFS claim with
 14-day retention. It keeps its `6gi-plus` node selector and uses the shared
@@ -853,6 +869,16 @@ bootstrap claim. The [staged operator bundle](https://github.com/Stuhlmuller/hom
 declares a retained 1Gi journal PVC and local StorageClass, but no static PV,
 node placement or active GitOps registration; the claim is not live or admitted.
 The standalone operations workflow has been retired.
+The [Langfuse registration](../../IaC/homelab/us-west-2/apps/langfuse/stack.hcl)
+uses the [Harbor Helm repository](../../clusters/homelab/argocd/self-management/harbor-helm-repository.yaml).
+The upstream location in the [chart catalog](../../scripts/config/harbor-helm-charts.json)
+is for publication only. Verify the package hash, repository reader readiness
+and project allowlist before applying a registration change. Refresh Argo
+and check the chart version, unchanged workload generations, four bound
+claims and private health endpoint. If rendering fails, leave workloads
+running, repair chart access and reconcile the same version. Never enable
+automatic upstream fallback.
+
 Langfuse runs chart `2.1.1` in its own `langfuse` namespace for traces, token
 usage, and prompt logs. The overlay directly runs single-replica PostgreSQL
 (`20Gi`), Valkey (`8Gi`), and ClickHouse (`100Gi`) on retained `nfs-default`
@@ -862,6 +888,16 @@ raw events, uploaded media and batch exports expires all objects after 30 days
 Neither that lifecycle policy nor the retained
 PVCs is an independent backup: no automatic logical backup is configured, and
 restore coverage remains unverified.
+The [three datastore accounts](../../clusters/homelab/apps/langfuse/datastore-accounts.yaml)
+are tokenless. Each [Cilium rule](../../clusters/homelab/apps/langfuse/cilium-networkpolicy.yaml)
+matches one component and its own account. Istio checks strict mTLS, the
+Langfuse client principal and the database port. Keep automatic sync held
+during identity changes. Apply accounts before workloads, sync one Recreate
+Deployment at a time and check a single Ready writer on the original claim
+and application health between changes. For rollback, restore the previous
+policy and affected identity under the same hold. Resume automation after
+the reviewed resources and running identities agree.
+
 The [one-shot PostgreSQL checkpoint](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/langfuse/README.md#one-shot-postgresql-checkpoint)
 has a protected CI capture-and-restore path. When CI cluster access is down,
 a clean exact-main operator checkout can capture and verify the S3 object
@@ -1215,6 +1251,36 @@ Record the sampling gap in [the migration issue](https://github.com/Stuhlmuller/
 
 
 ## Harbor registry state
+
+The [registration inventory](../../scripts/config/harbor-image-charts.json)
+routes app-template, Argo CD Image Updater, Descheduler, External Secrets,
+Grafana, LiteLLM, Metrics Server, Prometheus and Tailscale charts through
+the [Harbor repository](../../clusters/homelab/argocd/self-management/harbor-helm-repository.yaml).
+The [LiteLLM render check](../../scripts/ci/litellm-runtime-hardening-check.py)
+and [Descheduler cadence check](../../scripts/ci/descheduler-release-check.py)
+verify public CI fixtures against the reviewed package hashes before rendering. Argo CD uses the Harbor reader for the running release.
+Verify the Descheduler schedule and suspension state, monitoring targets,
+operator health and private routing between registrations. Keep the live
+release parameters and secret references intact.
+
+Keep [Metrics Server](../../IaC/homelab/us-west-2/apps/metrics-server/stack.hcl)
+portable. The earlier Acer-only placement and 96 MiB request never reached
+the live registration. Retain the running chart defaults of 100 millicores
+and 200 MiB, with no hostname selector. Confirm the Metrics API still
+reports all four nodes and the Deployment generation stays unchanged when
+switching repositories.
+
+The [workloads project](../../clusters/homelab/argocd/self-management/workloads-appproject.yaml)
+also needs that source for Dispatcharr, OpenClaw and Prowlarr. Retain the
+previous project permission until all live registrations leave the old
+source. Each registration selects a single chart repository.
+
+Check the [published package](../../scripts/config/harbor-helm-charts.json)
+against the catalog hash. Apply one registration at a time. Require a plan
+limited to the repository URL, then force a fresh Argo render and compare
+release values, controller generations, replicas and claim bindings. Keep
+paused clients at zero. On failure stop the batch, keep running Pods in
+place and restore the reader or the approved package before retrying.
 
 [Harbor's current state contract](../operations/harbor-oci.md#identity-and-state)
 places its PostgreSQL writer on `harbor-postgres-qnap`, with the QNAP guest

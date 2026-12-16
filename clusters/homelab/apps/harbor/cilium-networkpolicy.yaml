@@ -266,3 +266,182 @@ spec:
       toPorts:
         - ports:
             - {port: "6379", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: harbor-core
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: harbor
+      app.kubernetes.io/instance: harbor
+      app.kubernetes.io/component: core
+      io.cilium.k8s.policy.serviceaccount: harbor-core
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: harbor
+            app.kubernetes.io/name: harbor
+            app.kubernetes.io/instance: harbor
+            app.kubernetes.io/component: nginx
+            io.cilium.k8s.policy.serviceaccount: harbor-nginx
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: harbor
+            app.kubernetes.io/name: harbor
+            app.kubernetes.io/instance: harbor
+            app.kubernetes.io/component: exporter
+            io.cilium.k8s.policy.serviceaccount: harbor-exporter
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: harbor
+            app.kubernetes.io/name: harbor
+            app.kubernetes.io/instance: harbor
+            app.kubernetes.io/component: jobservice
+            io.cilium.k8s.policy.serviceaccount: harbor-jobservice
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: harbor
+            app.kubernetes.io/name: harbor
+            app.kubernetes.io/instance: harbor
+            app.kubernetes.io/component: registry
+            io.cilium.k8s.policy.serviceaccount: harbor-registry
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: harbor
+            app.kubernetes.io/name: harbor
+            app.kubernetes.io/instance: harbor
+            app.kubernetes.io/component: trivy
+            io.cilium.k8s.policy.serviceaccount: harbor-trivy
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: harbor
+            app.kubernetes.io/name: harbor
+            app.kubernetes.io/component: bootstrap
+            io.cilium.k8s.policy.serviceaccount: harbor-bootstrap
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: harbor
+            app.kubernetes.io/name: harbor
+            app.kubernetes.io/component: scan-backfill
+            io.cilium.k8s.policy.serviceaccount: harbor-scan-backfill
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: harbor
+            app.kubernetes.io/name: harbor-vulnerability-exporter
+            io.cilium.k8s.policy.serviceaccount: harbor-vulnerability-exporter
+      toPorts:
+        - ports:
+            - {port: "8080", protocol: TCP}
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+            io.cilium.k8s.policy.serviceaccount: prometheus-kube-prometheus-prometheus
+      toPorts:
+        - ports:
+            - {port: "8001", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: harbor-jobservice
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: harbor
+      app.kubernetes.io/instance: harbor
+      app.kubernetes.io/component: jobservice
+      io.cilium.k8s.policy.serviceaccount: harbor-jobservice
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: harbor
+            app.kubernetes.io/name: harbor
+            app.kubernetes.io/instance: harbor
+            app.kubernetes.io/component: core
+            io.cilium.k8s.policy.serviceaccount: harbor-core
+      toPorts:
+        - ports:
+            - {port: "8080", protocol: TCP}
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+            io.cilium.k8s.policy.serviceaccount: prometheus-kube-prometheus-prometheus
+      toPorts:
+        - ports:
+            - {port: "8001", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: harbor-trivy
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: harbor
+      app.kubernetes.io/instance: harbor
+      app.kubernetes.io/component: trivy
+      io.cilium.k8s.policy.serviceaccount: harbor-trivy
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: harbor
+            app.kubernetes.io/name: harbor
+            app.kubernetes.io/instance: harbor
+            app.kubernetes.io/component: core
+            io.cilium.k8s.policy.serviceaccount: harbor-core
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: harbor
+            app.kubernetes.io/name: harbor
+            app.kubernetes.io/instance: harbor
+            app.kubernetes.io/component: jobservice
+            io.cilium.k8s.policy.serviceaccount: harbor-jobservice
+      toPorts:
+        - ports:
+            - {port: "8080", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: harbor-registry
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: harbor
+      app.kubernetes.io/instance: harbor
+      app.kubernetes.io/component: registry
+      io.cilium.k8s.policy.serviceaccount: harbor-registry
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: harbor
+            app.kubernetes.io/name: harbor
+            app.kubernetes.io/instance: harbor
+            app.kubernetes.io/component: core
+            io.cilium.k8s.policy.serviceaccount: harbor-core
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: harbor
+            app.kubernetes.io/name: harbor
+            app.kubernetes.io/instance: harbor
+            app.kubernetes.io/component: jobservice
+            io.cilium.k8s.policy.serviceaccount: harbor-jobservice
+      toPorts:
+        - ports:
+            - {port: "8080", protocol: TCP}
+            - {port: "5000", protocol: TCP}
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+            io.cilium.k8s.policy.serviceaccount: prometheus-kube-prometheus-prometheus
+      toPorts:
+        - ports:
+            - {port: "8001", protocol: TCP}

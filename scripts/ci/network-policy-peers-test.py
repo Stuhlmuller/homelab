@@ -277,6 +277,95 @@ def policy_bot_identity_errors(resources):
 
 
 class PeerTests(unittest.TestCase):
+    def test_automation_and_model_gateway_transport_matches_istio(self):
+        gateways = {"istio-system/istio-ingressgateway", "traefik/traefik"}
+        workloads = {
+            "policy-bot": ("automation", 8080, gateways),
+            "n8n": ("automation", 5678, gateways | {"automation/n8n", "monitoring/uptime-kuma"}),
+            "litellm": ("ai", 4000, gateways | {"ai/agentbox-inference", "ai/openclaw",
+                                                "nofx/nofx", "kagent/kagent-inference", "automation/n8n"}),
+        }
+        for app, (namespace, port, allowed) in workloads.items():
+            with self.subTest(app=app):
+                rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / app)])
+                docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+                label = {"app.kubernetes.io/name": app}
+                selector = {"matchLabels": label}
+                policies = [d for d in docs if d["metadata"].get("namespace") == namespace]
+
+                def specs(kind):
+                    return [d["spec"] for d in policies if d["kind"] == kind]
+
+                strict, = [p for p in specs("PeerAuthentication") if p.get("selector") == selector]
+                self.assertEqual(strict["mtls"], {"mode": "STRICT"})
+                principals = set()
+                for auth in specs("AuthorizationPolicy"):
+                    if auth.get("selector") != selector:
+                        continue
+                    self.assertEqual(auth["action"], "ALLOW")
+                    for rule in auth["rules"]:
+                        self.assertEqual(rule["to"], [{"operation": {"ports": [str(port)]}}])
+                        source, = rule["from"]
+                        principals.update(source["source"]["principals"])
+                self.assertEqual(principals, {"cluster.local/ns/" + item.replace("/", "/sa/")
+                                              for item in allowed})
+                cnp, = [p for p in specs("CiliumNetworkPolicy")
+                        if p["endpointSelector"].get("matchLabels", {}).get("app.kubernetes.io/name") == app]
+                self.assertEqual(cnp["endpointSelector"], {"matchLabels": {
+                    **label, "io.cilium.k8s.policy.serviceaccount": app}})
+                ingress, = cnp["ingress"]
+                self.assertEqual(set(ingress), {"fromEndpoints", "toPorts"})
+                self.assertCountEqual(ingress["fromEndpoints"], [
+                    {"matchLabels": {"k8s:io.kubernetes.pod.namespace": ns,
+                                     "io.cilium.k8s.policy.serviceaccount": account}}
+                    for ns, account in (peer.split("/") for peer in allowed)])
+                self.assertEqual(ingress["toPorts"], [{"ports": [{"port": "15008", "protocol": "TCP"}]}])
+                policy, = [p for p in specs("NetworkPolicy") if p["podSelector"] == selector]
+                self.assertEqual(policy["ingress"], [{"from": [{"ipBlock": {"cidr": "169.254.7.127/32"}}],
+                                                      "ports": [{"protocol": "TCP", "port": port}]}])
+                if app in ("policy-bot", "litellm"):
+                    self.assertEqual(policy["policyTypes"], ["Ingress", "Egress"])
+                    self.assertFalse(policy.get("egress"))
+                    dns, *internal, public = cnp["egress"]
+                    self.assertEqual(dns, {
+                        "toEndpoints": [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": "kube-system",
+                                                          "k8s:k8s-app": "kube-dns",
+                                                          "io.cilium.k8s.policy.serviceaccount": "coredns"}}],
+                        "toPorts": [{"ports": [{"port": "53", "protocol": p} for p in ("UDP", "TCP")],
+                                     "rules": {"dns": [{"matchPattern": "*"}]}}],
+                    })
+                    if app == "policy-bot":
+                        self.assertEqual(internal, [])
+                        names = ("api.github.com", "github.com")
+                    else:
+                        names = ("openrouter.ai", "bedrock-runtime.us-west-2.amazonaws.com")
+                        waypoint, = documents(ROOT / "clusters/homelab/platform/istio-egress/waypoint.yaml")
+                        self.assertEqual(waypoint["metadata"]["namespace"], "istio-egress")
+                        self.assertEqual(waypoint["metadata"]["name"], "waypoint")
+                        self.assertNotIn("gateway.istio.io/service-account",
+                                         waypoint["metadata"].get("annotations", {}))
+                        self.assertEqual(waypoint["spec"]["listeners"], [
+                            {"name": "mesh", "port": 15008, "protocol": "HBONE"},
+                        ])
+                        self.assertEqual(internal, [{
+                            "toEndpoints": [
+                                {"matchLabels": {"app.kubernetes.io/name": "litellm-postgres",
+                                                 "io.cilium.k8s.policy.serviceaccount": "litellm-postgres"}},
+                                {"matchLabels": {"k8s:io.kubernetes.pod.namespace": "langfuse",
+                                                 "app.kubernetes.io/name": "langfuse",
+                                                 "app.kubernetes.io/component": "web",
+                                                 "io.cilium.k8s.policy.serviceaccount": "langfuse"}},
+                                {"matchLabels": {"k8s:io.kubernetes.pod.namespace": "istio-egress",
+                                                 "gateway.networking.k8s.io/gateway-name": "waypoint",
+                                                 "io.cilium.k8s.policy.serviceaccount": "waypoint"}},
+                            ],
+                            "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}],
+                        }])
+                    self.assertEqual(public, {
+                        "toFQDNs": [{"matchName": host} for host in names],
+                        "toPorts": [{"ports": [{"port": "443", "protocol": "TCP"}]}],
+                    })
+
     def test_alertmanager_singleton_scrapes_and_delivery(self):
         raw = subprocess.check_output(["kubectl", "kustomize", str(APPS / "prometheus")])
         docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
@@ -418,9 +507,13 @@ class PeerTests(unittest.TestCase):
         controller, redis, updater = "argocd-application-controller", "argocd-redis", "argocd-image-updater"
         appset = "argocd-applicationset-controller"
         notifications = "argocd-notifications-controller"
+        server, dex, renderer = "argocd-server", "argocd-dex-server", "argocd-repo-server"
+        self.assertEqual(policies["argocd-renderer-ingress"]["spec"], {
+            "podSelector": {"matchLabels": {"app.kubernetes.io/name": renderer}},
+            "policyTypes": ["Ingress"], "ingress": []})
         baseline = policies["argocd-runtime"]["spec"]
         self.assertEqual(baseline, {"podSelector": {"matchExpressions": [{
-            "key": "app.kubernetes.io/name", "operator": "In", "values": [controller, redis, updater, appset, notifications]}]},
+            "key": "app.kubernetes.io/name", "operator": "In", "values": [controller, redis, updater, appset, notifications, server, dex]}]},
             "policyTypes": ["Ingress", "Egress"], "ingress": [], "egress": []})
 
         def peer(name, ns="argocd", sa=None):
@@ -439,8 +532,28 @@ class PeerTests(unittest.TestCase):
         prom = {"matchLabels": {"k8s:io.kubernetes.pod.namespace": "monitoring",
                                 "app.kubernetes.io/name": "prometheus",
                                 "io.cilium.k8s.policy.serviceaccount": "prometheus-kube-prometheus-prometheus"}}
-        repo = peer("argocd-repo-server")
+        repo = peer(renderer)
+        gateway = peer("istio-ingressgateway", "istio-system")
+        gateway["matchLabels"]["app.kubernetes.io/instance"] = "istio-ingressgateway"
+        dex_dns = copy.deepcopy(dns)
+        dex_dns["toPorts"][0]["rules"] = {"dns": [{"matchPattern": "*"}]}
         expected = {
+            renderer: {"ingress": [
+                {"fromEntities": ["host"], "toPorts": ports(8084)},
+                {"fromEndpoints": [prom], "toPorts": ports(8084)},
+                {"fromEndpoints": [peer(controller), peer(server)], "toPorts": ports(8081)},
+            ]},
+            server: {
+                "ingress": [{"fromEntities": ["host"], "toPorts": ports(8080)},
+                            {"fromEndpoints": [prom], "toPorts": ports(8083)},
+                            {"fromEndpoints": [peer("traefik", "traefik"), gateway], "toPorts": ports(8080)}],
+                "egress": [dns, api, {"toEndpoints": [repo], "toPorts": ports(8081)},
+                           {"toEndpoints": [peer(redis)], "toPorts": ports(6379)},
+                           {"toEndpoints": [peer(dex)], "toPorts": ports(5556)}],
+            },
+            dex: {"ingress": [{"fromEndpoints": [peer(server)], "toPorts": ports(5556)}],
+                  "egress": [dex_dns, api, {"toFQDNs": [{"matchName": "login.microsoftonline.com"}],
+                                            "toPorts": ports(443)}]},
             appset: {"egress": [api]},
             notifications: {"egress": [api]},
             controller: {"ingress": [{"fromEntities": ["host"], "toPorts": ports(8082)},
@@ -456,7 +569,7 @@ class PeerTests(unittest.TestCase):
         enrollment = documents(APPS / "argocd-image-updater/canary-enrollment.yaml")
         canary, = [o for o in enrollment if o["kind"] == "ApplicationSet"]
         self.assertEqual([set(item) for item in canary["spec"]["generators"]], [{"list"}])
-        self.assertEqual(set(policies), set(expected) | {"argocd-runtime"})
+        self.assertEqual(set(policies), set(expected) | {"argocd-runtime", "argocd-renderer-ingress"})
         for name, spec in expected.items():
             d = policies[name]
             self.assertEqual(d["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"], "-1")
@@ -887,6 +1000,46 @@ class PeerTests(unittest.TestCase):
         self.assertEqual(grants, [
             ({"ipBlock": {"cidr": "169.254.7.127/32"}}, [{"protocol": "TCP", "port": 3001}]),
         ])
+
+    def test_monitoring_listeners_match_tunnel_identities_and_application_ports(self):
+        traefik = ("traefik", "traefik")
+        for name, port, clients in [
+            ("grafana", 3000, [("ai", "openclaw"), ("istio-system", "istio-ingressgateway"),
+                               traefik, ("monitoring", "prometheus-kube-prometheus-prometheus")]),
+            ("uptime-kuma", 3001, [traefik]),
+        ]:
+            with self.subTest(app=name):
+                raw = subprocess.check_output(["kubectl", "kustomize", str(APPS / name)])
+                docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
+                specs = {o["kind"]: o["spec"] for o in docs if o["metadata"].get("namespace") == "monitoring"
+                         and o["kind"] in ("CiliumNetworkPolicy", "PeerAuthentication", "AuthorizationPolicy",
+                                           "NetworkPolicy") and o["metadata"]["name"] in
+                         (name, name + "-strict-mtls", "grafana-allow-required-clients")}
+                labels = {"app.kubernetes.io/name": name}
+                selector = {"matchLabels": labels}
+                probe = specs["NetworkPolicy"]
+                self.assertEqual(probe["podSelector"], selector)
+                self.assertIn("Ingress", probe["policyTypes"])
+                self.assertEqual(probe["ingress"], [{
+                    "from": [{"ipBlock": {"cidr": "169.254.7.127/32"}}],
+                    "ports": [{"protocol": "TCP", "port": port}],
+                }])
+                self.assertEqual(specs["PeerAuthentication"], {"selector": selector, "mtls": {"mode": "STRICT"}})
+                self.assertEqual(specs["AuthorizationPolicy"], {
+                    "selector": selector, "action": "ALLOW", "rules": [{
+                        "from": [{"source": {"principals": [f"cluster.local/ns/{ns}/sa/{sa}" for ns, sa in clients]}}],
+                        "to": [{"operation": {"ports": [str(port)]}}],
+                    }],
+                })
+                account = "io.cilium.k8s.policy.serviceaccount"
+                cilium = specs["CiliumNetworkPolicy"]
+                self.assertEqual(cilium["endpointSelector"], {"matchLabels": {**labels, account: name}})
+                ingress, = cilium["ingress"]
+                self.assertEqual(set(ingress), {"fromEndpoints", "toPorts"})
+                self.assertCountEqual(ingress["fromEndpoints"], [
+                    {"matchLabels": {"k8s:io.kubernetes.pod.namespace": ns, account: sa}} for ns, sa in clients
+                ])
+                self.assertEqual(ingress["toPorts"], [{"ports": [{"port": "15008", "protocol": "TCP"}]}])
 
     def test_nfs_provisioner_uses_only_the_translated_api(self):
         platform = ROOT / "clusters/homelab/platform/storage"
@@ -1372,7 +1525,7 @@ class PeerTests(unittest.TestCase):
                          {"podSelector": {"matchExpressions": stores}, "policyTypes": ["Egress"]})
         self.assertEqual(specs["PeerAuthentication", "langfuse-strict-mtls"], {"mtls": {"mode": "STRICT"}})
         self.assertEqual(specs["AuthorizationPolicy", "langfuse-default-deny"], {})
-        self.assertEqual(len(specs), 16)
+        self.assertEqual(len(specs), 18)
         for name, allowed in ports.items():
             self.assertEqual(specs["AuthorizationPolicy", f"langfuse-{name}-allow"], {
                 "selector": {"matchLabels": {**app, component: name}}, "action": "ALLOW",
@@ -1380,13 +1533,29 @@ class PeerTests(unittest.TestCase):
                            "to": [{"operation": {"ports": allowed}}]}],
             })
         hbone = [{"ports": [{"port": "15008", "protocol": "TCP"}]}]
-        self.assertEqual(specs["CiliumNetworkPolicy", "langfuse-datastores"], {
-            "endpointSelector": {"matchLabels": {**app, account: "default"}, "matchExpressions": stores},
-            "ingress": [{"fromEndpoints": [{
-                "matchLabels": {**app, account: "langfuse", namespace: "langfuse"},
-                "matchExpressions": [{"key": component, "operator": "In", "values": ["web", "worker"]}],
-            }], "toPorts": hbone}],
-        })
+        identities = {"postgresql": "langfuse-postgres", "valkey": "langfuse-valkey",
+                      "clickhouse": "langfuse-clickhouse"}
+        resources = {(o["kind"], o["metadata"]["name"]): o for o in items}
+        wave = "argocd.argoproj.io/sync-wave"
+        for store, identity in identities.items():
+            deploy = resources["Deployment", identity]
+            pod = deploy["spec"]["template"]
+            sa = resources["ServiceAccount", identity]
+            self.assertEqual(pod["metadata"]["labels"][component], store)
+            self.assertEqual(pod["spec"]["serviceAccountName"], identity)
+            self.assertIs(pod["spec"]["automountServiceAccountToken"], False)
+            self.assertIs(sa["automountServiceAccountToken"], False)
+            self.assertLess(int(sa["metadata"]["annotations"][wave]),
+                            int(deploy["metadata"]["annotations"][wave]))
+            self.assertEqual(deploy["spec"]["strategy"]["type"], "Recreate")
+            self.assertEqual(deploy["spec"]["replicas"], 1)
+            self.assertEqual(specs["CiliumNetworkPolicy", identity], {
+                "endpointSelector": {"matchLabels": {**app, component: store, account: identity}},
+                "ingress": [{"fromEndpoints": [{
+                    "matchLabels": {**app, account: "langfuse", namespace: "langfuse"},
+                    "matchExpressions": [{"key": component, "operator": "In", "values": ["web", "worker"]}],
+                }], "toPorts": hbone}],
+            })
         clients = [("ai", "litellm"), ("monitoring", "uptime-kuma"),
                    ("traefik", "traefik"), ("istio-system", "istio-ingressgateway")]
         self.assertEqual(specs["CiliumNetworkPolicy", "langfuse-web"], {
@@ -1407,11 +1576,9 @@ class PeerTests(unittest.TestCase):
                 }}], "toPorts": [{"ports": [
                     {"port": "53", "protocol": "UDP"}, {"port": "53", "protocol": "TCP"},
                 ], "rules": {"dns": [{"matchPattern": "*"}]}}]},
-                {"toEndpoints": [{
-                    "matchLabels": {namespace: "langfuse", **app, account: "default"},
-                    "matchExpressions": [{"key": component, "operator": "In",
-                                         "values": ["postgresql", "valkey", "clickhouse"]}],
-                }], "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}]},
+                {"toEndpoints": [{"matchLabels": {
+                    namespace: "langfuse", **app, component: store, account: identity,
+                }} for store, identity in identities.items()], "toPorts": hbone},
                 {"toFQDNs": [{
                     "matchName": "homelab-langfuse-716182248480-us-west-2.s3.us-west-2.amazonaws.com",
                 }], "toPorts": [{"ports": [{"port": "443", "protocol": "TCP"}]}]},
@@ -1588,6 +1755,82 @@ class PeerTests(unittest.TestCase):
             },
         }])
 
+    def test_affine_and_fleet_datastores_only_admit_paired_ambient_clients(self):
+        account = "io.cilium.k8s.policy.serviceaccount"
+        namespace = "k8s:io.kubernetes.pod.namespace"
+        name = "app.kubernetes.io/name"
+        role = "app.kubernetes.io/component"
+        hbone = [{"ports": [{"port": "15008", "protocol": "TCP"}]}]
+        for app, stores in {
+            "affine": [("postgres", "database", 5432), ("redis", "cache", 6379)],
+            "fleet": [("mysql", "mysql", 3306), ("redis", "redis", 6379)],
+        }.items():
+            root = APPS / app
+            self.assertIn("cilium-networkpolicy.yaml", documents(root / "kustomization.yaml")[0]["resources"])
+            cnps = {o["metadata"]["name"]: o["spec"] for o in documents(root / "cilium-networkpolicy.yaml")}
+            auth = {o["metadata"]["name"]: o["spec"] for o in documents(root / "authorizationpolicy.yaml")}
+            self.assertEqual(auth[app + "-default-deny"], {})
+            self.assertEqual(auth[app + "-strict"], {"mtls": {"mode": "STRICT"}})
+            self.assertNotIn("affine-allow-internal", auth)
+            self.assertNotIn("fleet-datastores", auth)
+            accounts = {o["metadata"]["name"]: o for o in documents(root / "serviceaccount.yaml")}
+            nets = {o["metadata"]["name"]: o["spec"] for o in documents(root / "networkpolicy.yaml")}
+            self.assertNotIn("fleet-ambient", nets)
+            self.assertNotIn("affine-data-services", nets)
+            self.assertNotIn("fleet-datastores", nets)
+            servers = [("traefik", "traefik"), ("istio-system", "istio-ingressgateway")]
+            if app == "fleet":
+                servers.extend([("fleet", "fleet-bootstrap"), ("monitoring", "uptime-kuma")])
+            self.assertEqual(cnps[app], {
+                "endpointSelector": {"matchLabels": {name: app, role: "server", account: app}},
+                "ingress": [{"fromEndpoints": [{"matchLabels": {namespace: ns, name: n, account: n}}
+                                               for ns, n in servers], "toPorts": hbone}],
+            })
+            self.assertNotIn("uptime-kuma-8080", nets)
+            self.assertEqual(nets[app + "-server"]["ingress"], [{
+                "from": [{"ipBlock": {"cidr": "169.254.7.127/32"}}],
+                "ports": [{"protocol": "TCP", "port": 8080 if app == "fleet" else 3010}],
+            }])
+            for store, component, port in stores:
+                identity = f"{app}-{store}"
+                template, = [o["spec"]["template"] for o in documents(root / f"{store}.yaml")
+                             if o["kind"] == "StatefulSet"]
+                labels = {name: "fleet" if app == "fleet" else identity, role: component}
+                self.assertEqual({k: template["metadata"]["labels"][k] for k in labels}, labels)
+                self.assertEqual(template["spec"]["serviceAccountName"], identity)
+                self.assertIs(template["spec"]["automountServiceAccountToken"], False)
+                self.assertIs(accounts[identity]["automountServiceAccountToken"], False)
+                expected = {"podSelector": {"matchLabels": labels}, "policyTypes": ["Ingress", "Egress"]}
+                if identity == "fleet-redis":
+                    expected["ingress"] = [{"from": [{"ipBlock": {"cidr": "169.254.7.127/32"}}],
+                                            "ports": [{"protocol": "TCP", "port": 6379}]}]
+                self.assertEqual(nets[identity], expected)
+                callers = [{namespace: app, account: app, name: app, role: "server"}]
+                if store == "mysql":
+                    callers.append({namespace: app, account: "fleet-backup", name: "fleet-backup"})
+                self.assertEqual(cnps[identity], {
+                    "endpointSelector": {"matchLabels": {**labels, account: identity}},
+                    "ingress": [{"fromEndpoints": [{"matchLabels": c} for c in callers], "toPorts": hbone}],
+                })
+                principals = [f"cluster.local/ns/{app}/sa/{c[account]}" for c in callers]
+                self.assertEqual(auth[identity], {
+                    "selector": {"matchLabels": labels}, "action": "ALLOW",
+                    "rules": [{"from": [{"source": {"principals": principals}}],
+                               "to": [{"operation": {"ports": [str(port)]}}]}],
+                })
+            if app == "fleet":
+                self.assertEqual(cnps["fleet-backup"], {
+                    "endpointSelector": {"matchLabels": {name: "fleet-backup", account: "fleet-backup"}},
+                    "egress": [
+                        {"toEndpoints": [{"matchLabels": {
+                            namespace: "kube-system", "k8s:k8s-app": "kube-dns", account: "coredns"}}],
+                         "toPorts": [{"ports": [{"port": "53", "protocol": p} for p in ["UDP", "TCP"]]}]},
+                        {"toEndpoints": [{"matchLabels": {
+                            namespace: "fleet", name: "fleet", role: "mysql", account: "fleet-mysql"}}],
+                         "toPorts": hbone},
+                    ],
+                })
+
     def test_fleet_ambient_probe_is_limited_to_the_health_port(self):
         spec = policy("fleet", "fleet-server")
         self.assertEqual(spec["podSelector"], {"matchLabels": {
@@ -1604,7 +1847,7 @@ class PeerTests(unittest.TestCase):
         root = APPS / "harbor"
         self.assertIn("cilium-networkpolicy.yaml", documents(root / "kustomization.yaml")[0]["resources"])
         grants = documents(root / "cilium-networkpolicy.yaml")
-        self.assertEqual(len(grants), 6)
+        self.assertEqual(len(grants), 10)
         self.assertTrue(all(g["kind"] == "CiliumNetworkPolicy" and g["metadata"]["namespace"] == "harbor"
                             and g["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "-4"
                             for g in grants))
@@ -1614,12 +1857,10 @@ class PeerTests(unittest.TestCase):
             rule = policy("harbor", name)
             self.assertEqual(rule["policyTypes"], ["Ingress", "Egress"])
             self.assertFalse(rule.get("ingress") or rule.get("egress"))
-        for name, op, roles in (
-            ("harbor-components", "NotIn", ["redis", "portal", "nginx", "exporter"]),
-            ("harbor-backends", "In", ["redis", "portal"]),
-        ):
-            self.assertEqual(policy("harbor", name)["podSelector"]["matchExpressions"], [
-                {"key": "app.kubernetes.io/component", "operator": op, "values": roles}])
+        names = {doc["metadata"]["name"] for doc in documents(root / "networkpolicy.yaml")}
+        self.assertFalse(names & {"harbor-components", "harbor-core-bootstrap"})
+        self.assertEqual(policy("harbor", "harbor-backends")["podSelector"]["matchExpressions"], [
+            {"key": "app.kubernetes.io/component", "operator": "In", "values": ["redis", "portal"]}])
 
         def labels(role):
             sa = "harbor-" + role
@@ -1675,12 +1916,31 @@ class PeerTests(unittest.TestCase):
                        {"toEndpoints": [peer_for("postgres")], "toPorts": ports(5432)},
                        {"toEndpoints": [peer_for("valkey")], "toPorts": ports(6379)}]})
 
+        scan = {**bootstrap, "app.kubernetes.io/component": "scan-backfill",
+                "io.cilium.k8s.policy.serviceaccount": "harbor-scan-backfill"}
+        metrics = {"k8s:io.kubernetes.pod.namespace": "harbor",
+                   "app.kubernetes.io/name": "harbor-vulnerability-exporter",
+                   "io.cilium.k8s.policy.serviceaccount": "harbor-vulnerability-exporter"}
+        for name, callers in (
+            ("core", ["nginx", "exporter", "jobservice", "registry", "trivy"]),
+            ("jobservice", ["core"]), ("trivy", ["core", "jobservice"]), ("registry", ["core", "jobservice"]),
+        ):
+            peers = [peer_for(c) for c in callers]
+            if name == "core":
+                peers.extend({"matchLabels": item} for item in (bootstrap, scan, metrics))
+            allowed = ports(8080)
+            if name == "registry":
+                allowed[0]["ports"].append({"port": "5000", "protocol": "TCP"})
+            ingress = [{"fromEndpoints": peers, "toPorts": allowed}]
+            if name != "trivy":
+                ingress.append({"fromEndpoints": [{"matchLabels": monitor}], "toPorts": ports(8001)})
+            self.assertEqual(specs["harbor-" + name], {
+                "endpointSelector": {"matchLabels": labels(name)}, "ingress": ingress,
+            })
+
     def test_harbor_metrics_accept_only_prometheus(self):
         monitor = peer("monitoring", labels={"app.kubernetes.io/name": "prometheus"})
-        components = policy("harbor", "harbor-components")["ingress"][1]
         exporter = policy("harbor", "harbor-vulnerability-exporter")["ingress"][0]
-        self.assertEqual(components, {"from": [monitor],
-                                      "ports": [{"protocol": "TCP", "port": 8001}]})
         self.assertEqual(exporter, {"from": [monitor],
                                     "ports": [{"protocol": "TCP", "port": 8080}]})
         self.assertTrue(documents(APPS / "harbor/values.yaml")[0]

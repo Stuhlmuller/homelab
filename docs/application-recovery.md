@@ -50,8 +50,6 @@ require their own copies.
 | Immich Valkey (`apps/immich`) | Volatile in-memory queue; new fenced RDB recovery set can use the existing versioned application-backup bucket | No loss accepted for the planned move / not established | Valkey restart loses queued work. Keep Immich paused; capture with remote `valkey-cli --rdb`, publish and retrieve the exact private RDB, check it with the pinned Valkey tools, restore in quota-bound isolation, and compare every key/type/value/TTL. A reviewed target transfer path and service cutover must pass before any Valkey roll. |
 | Kagent PostgreSQL (`apps/kagent`) | Ephemeral database; operator online capture, exact-version S3 retrieval and contained PostgreSQL 18 database restore passed in #2467 | Not established | Keep the current Pod and backups; the [scheduled producer](kagent.md#inactive-scheduled-logical-capture) is inactive/suspended, with no active durable target. QNAP scratch recovered the real set after a crash. Writer activation still requires fencing, restored application checks and rollback. See [Kagent operator recovery](kagent.md#operator-capture-and-exact-version-retrieval) |
 | AFFiNE (`apps/affine`) | NFS PostgreSQL 16/pgvector, blobs and config; dormant [protected paired checkpoint](affine-checkpoint.md) | 24h / 8h | Paired publication adapter accepts `globals.sql`, `affine.dump`, `blobs.tar`, `config.tar`, `capture.json`; fence all writers and verify the fence live, then capture one window; preserve ECDSA signing key and extensions. Ephemeral Redis/queued work loss needs approval |
-| Multica backend (`apps/multica`) | NFS pgvector PostgreSQL and uploads, no automatic independent capture | 24h / 8h | Paired adapter requires `globals.sql`, `multica.dump`, `uploads.tar`, `capture.json`; fence API/workers, retain JWT/DB secret dependencies; prove records refer to recovered uploads |
-| Multica runtime (`apps/multica`, runtime manifests) | Node-local runtime PVC, PAT and native OAuth/session material | No loss accepted / 8h | Stop runtime before capture; separately approve recovery or re-enrollment of credentials; never export OAuth to SSM to make backup easier |
 | n8n (`apps/n8n`, `apps/n8n-postgres`) | NFS DB, config and file-backed state; no independent scheduled set | 24h / 8h | Quiesce workflows/webhook writers, pair dump and files, retain the exact credential encryption key; disable outbound workflows during drill |
 | Harbor (`apps/harbor`) | Active DB (`harbor-postgres-qnap`), logical backups and registry blobs use separate claims on the same QNAP; Acer claim is retained from the prior layout | 24h / 8h | Fence pushes/GC and pair a verified DB dump with matching blobs. Keep independent copies outside QNAP, restore the encryption key and signing Secret separately, and retain the public verification key. DB dump excludes the private signing key. See [Harbor storage and recovery](storage-nfs.md#harbor-oci-registry) |
 | Langfuse (`apps/langfuse`) | NFS PostgreSQL/ClickHouse/Valkey; S3 raw events expire after 30d; protected one-shot PostgreSQL checkpoint and isolated restore [passed on October 25, 2026](https://github.com/Stuhlmuller/homelab/actions/runs/40178714316) | 24h / 8h | Before a move or retirement, coordinate fresh stopped-writer PostgreSQL, ClickHouse, Valkey and raw-object-version captures; independently restore them with the application encryption/salt secrets and verify startup/ingestion. Decide queue losses. The PostgreSQL-only receipt and lifecycle-managed raw-event bucket do not establish whole-service recovery |
@@ -424,8 +422,14 @@ application-specific restore entry point. For an approved historical Octelium
 PostgreSQL drill, use PostgreSQL 14 and the required extensions. The
 [archived drill](https://github.com/Stuhlmuller/homelab/tree/830a6d7716d8e2bc0d48c44c028949ef52dcf649/clusters/homelab/apps/octelium-storage/restore-drill-candidate)
 records the original SQL invariants. Review any adaptation to accept only the
-verified set in private scratch. AFFiNE and Multica require their chart versions
-and pgvector.
+verified set in private scratch. Match AFFiNE's application and pgvector
+versions to its recovery set.
+
+[Multica is retired](storage-nfs.md#multica-retirement). Its paired-backup
+adapter remains available for archive verification. Do not include it in
+routine restore or upgrade gates. A separate, authorized recovery would
+require an isolated target, the matching historic chart and pgvector
+versions, paired uploads and independently preserved credentials.
 
 A private acceptance record must include capture UTC, object IDs/versions,
 retrieval UTC, hashes, containment proof, database version, record/key/blob

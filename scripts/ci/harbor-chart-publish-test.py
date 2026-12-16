@@ -72,6 +72,23 @@ for row in (http_chart, git_chart):
     assert publisher.validate(package, [chart_declaration(row), alias]) == [row]
 
 
+def changed_public_chart(*args):
+    target = Path(args[args.index("--destination") + 1])
+    assert Path(args[args.index("--repository-config") + 1]) == target.parent / "repositories.yaml"
+    assert Path(args[args.index("--repository-cache") + 1]) == target.parent / "cache"
+    (target / "changed.tgz").write_bytes(b"changed package bytes")
+
+
+with tempfile.TemporaryDirectory() as temporary, patch.object(publisher, "run", changed_public_chart), patch.object(
+        publisher, "package_identity", return_value=(http_chart["chart"], http_chart["version"])):
+    try:
+        publisher.upstream_package(http_chart, Path(temporary), Path(temporary) / "anonymous.json")
+    except ValueError as error:
+        assert "Upstream chart bytes changed" in str(error)
+    else:
+        raise AssertionError("changed chart bytes were accepted")
+
+
 def fixture_upstream(row, directory, _):
     assert directory.is_dir()
     return directory / f"{row['chart']}-{row['version']}.tgz"

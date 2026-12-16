@@ -41,6 +41,7 @@ spec:
         app.kubernetes.io/instance: langfuse
         app.kubernetes.io/component: postgresql
     spec:
+      serviceAccountName: langfuse-postgres
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 120
       securityContext:
@@ -182,6 +183,7 @@ spec:
     spec:
       nodeSelector:
         kubernetes.io/hostname: acer
+      serviceAccountName: langfuse-valkey
       automountServiceAccountToken: false
       securityContext:
         fsGroup: 65534
@@ -297,6 +299,7 @@ spec:
         app.kubernetes.io/instance: langfuse
         app.kubernetes.io/component: clickhouse
     spec:
+      serviceAccountName: langfuse-clickhouse
       automountServiceAccountToken: false
       securityContext:
         fsGroup: 65534

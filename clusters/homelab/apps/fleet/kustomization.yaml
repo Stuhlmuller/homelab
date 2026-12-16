@@ -12,6 +12,7 @@ resources:
   - redis.yaml
   - deployment.yaml
   - networkpolicy.yaml
+  - cilium-networkpolicy.yaml
   - authorizationpolicy.yaml
   - backup-cronjob.yaml
   - backup-job.yaml

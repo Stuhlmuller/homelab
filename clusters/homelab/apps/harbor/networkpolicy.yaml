@@ -12,40 +12,6 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: harbor-components
-  namespace: harbor
-  annotations:
-    argocd.argoproj.io/sync-wave: "-3"
-spec:
-  podSelector:
-    matchLabels:
-      app: harbor
-    matchExpressions:
-      - key: app.kubernetes.io/component
-        operator: NotIn
-        values: [redis, portal, nginx, exporter]
-  policyTypes: [Ingress]
-  ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              app: harbor
-      ports:
-        - {protocol: TCP, port: 8080}
-        - {protocol: TCP, port: 5000}
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: monitoring
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: prometheus
-      ports:
-        - {protocol: TCP, port: 8001}
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
   name: harbor-nginx
   namespace: harbor
   annotations:
@@ -71,35 +37,6 @@ spec:
       app.kubernetes.io/instance: harbor
       app.kubernetes.io/component: exporter
   policyTypes: [Ingress, Egress]
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: harbor-core-bootstrap
-  namespace: harbor
-  annotations:
-    argocd.argoproj.io/sync-wave: "-3"
-spec:
-  podSelector:
-    matchLabels:
-      app: harbor
-      component: core
-  policyTypes: [Ingress]
-  ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: harbor
-              app.kubernetes.io/component: bootstrap
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: harbor
-              app.kubernetes.io/component: scan-backfill
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: harbor-vulnerability-exporter
-      ports:
-        - {protocol: TCP, port: 8080}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

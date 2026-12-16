@@ -11,5 +11,6 @@ resources:
   - deployment.yaml
   - service.yaml
   - networkpolicy.yaml
+  - cilium-networkpolicy.yaml
   - authorizationpolicy.yaml
   - virtualservice.yaml

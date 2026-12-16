@@ -45,46 +45,6 @@ spec:
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:
-  name: fleet-datastores
-  namespace: fleet
-  annotations:
-    argocd.argoproj.io/sync-wave: "-2"
-spec:
-  action: ALLOW
-  rules:
-    - from:
-        - source:
-            principals:
-              - cluster.local/ns/fleet/sa/fleet
-      to:
-        - operation:
-            ports: ["3306", "6379"]
----
-apiVersion: security.istio.io/v1
-kind: AuthorizationPolicy
-metadata:
-  name: fleet-mysql-backup
-  namespace: fleet
-  annotations:
-    argocd.argoproj.io/sync-wave: "-2"
-spec:
-  selector:
-    matchLabels:
-      app.kubernetes.io/name: fleet
-      app.kubernetes.io/component: mysql
-  action: ALLOW
-  rules:
-    - from:
-        - source:
-            principals:
-              - cluster.local/ns/fleet/sa/fleet-backup
-      to:
-        - operation:
-            ports: ["3306"]
----
-apiVersion: security.istio.io/v1
-kind: AuthorizationPolicy
-metadata:
   name: uptime-kuma-8080
   namespace: fleet
 spec:
@@ -102,3 +62,48 @@ spec:
     - operation:
         ports:
         - '8080'
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: fleet-mysql
+  namespace: fleet
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: fleet
+      app.kubernetes.io/component: mysql
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/fleet/sa/fleet
+              - cluster.local/ns/fleet/sa/fleet-backup
+      to:
+        - operation:
+            ports: ["3306"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: fleet-redis
+  namespace: fleet
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: fleet
+      app.kubernetes.io/component: redis
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/fleet/sa/fleet
+      to:
+        - operation:
+            ports: ["6379"]

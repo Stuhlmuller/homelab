@@ -1133,7 +1133,11 @@ class RolloutTest(unittest.TestCase):
                         self.assertEqual(command[1], "--disable")
                         self.assertIn("--fail", command)
                         self.assertEqual(command[command.index("--max-time") + 1], "30")
-                        self.assertEqual(command[command.index("--doh-url") + 1], "https://1.1.1.1/dns-query")
+                        for override in ("--doh-url", "--resolve", "--connect-to"):
+                            self.assertNotIn(override, command)
+                        self.assertEqual(command[command.index("--noproxy") + 1], "*")
+                        self.assertEqual(command[command.index("--proto") + 1], "=https")
+                        self.assertEqual(urllib.parse.urlsplit(command[-1]).hostname, rollout.REGISTRY_HOST)
                         self.assertNotIn("--insecure", command)
                         self.assertNotIn("--location", command)
                         self.assertNotIn("test.anonymous-token", " ".join(command))

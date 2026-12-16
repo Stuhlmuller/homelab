@@ -242,6 +242,31 @@ identity. Reverting only the label restores the shared proxy defaults through
 another restart; do not delete generated resources. The operator, other
 proxies, routes and callback access rules remain unchanged.
 
+The [Policy Bot](../../clusters/homelab/apps/policy-bot/networkpolicy.yaml),
+[n8n](../../clusters/homelab/apps/n8n/server-networkpolicy.yaml) and
+[LiteLLM](../../clusters/homelab/apps/litellm/server-networkpolicy.yaml)
+listeners use Cilium to select the source namespace and service account
+on the encrypted tunnel. Istio requires mTLS and authorizes the same
+principals on ports 8080, 5678 and 4000 respectively. The only separate
+ingress grant is the rewritten kubelet probe on each application port.
+Policy Bot resolves through CoreDNS and uses HTTPS to GitHub and its API.
+LiteLLM uses CoreDNS, its own PostgreSQL service, Langfuse web and HTTPS
+to [OpenRouter](../../clusters/homelab/apps/litellm/values.yaml) and the
+[AWS Bedrock runtime in Oregon](https://docs.aws.amazon.com/general/latest/gr/bedrock.html).
+Keep direct OpenRouter HTTPS while the
+[egress waypoint](../../clusters/homelab/platform/istio-egress/waypoint.yaml)
+is staged. LiteLLM may also use HBONE on TCP 15008 to that gateway's
+`istio-egress/waypoint` identity. Once activated, verify OpenRouter calls
+through the waypoint before removing the direct OpenRouter grant.
+Validate model calls and trace delivery before enforcement. The n8n
+workflow destinations still need separate egress qualification.
+
+Hold automatic sync for all affected registrations before merging. Restore
+one at a time and check the private application, the controller generation,
+the mesh identity and Cilium traffic counters before moving on. Check the
+Policy Bot result on the next protected PR. On failure stop and deliver a
+reviewed revert for the affected app, retaining the other holds.
+
 n8n accepts the three declared webhook path families. Its `N8N_WEBHOOK_URL`
 points both production and temporary test callbacks at Funnel;
 `N8N_EDITOR_BASE_URL` keeps the editor
@@ -283,6 +308,23 @@ TCP/4000, plus TCP/15008 for ambient HBONE delivery. Flannel does not enforce
 these selectors. Recheck live Service and EndpointSlice routes and Pod labels,
 then prove allowed paths and denied peers on the isolated canary before
 enforcement; Mastodon's app Pods were absent at source review.
+
+### Monitoring listeners
+
+[Grafana](../../clusters/homelab/apps/grafana/networkpolicy.yaml) and
+[Uptime Kuma](../../clusters/homelab/apps/uptime-kuma/networkpolicy.yaml)
+accept Traefik over HBONE. Grafana also accepts its existing Istio gateway,
+Prometheus scrape and the paused OpenClaw client. Istio requires mTLS and
+limits those identities to TCP 3000 on Grafana or 3001 on Kuma. Only the
+rewritten local kubelet probe gets a direct application port grant.
+The legacy gateway retirement below remains separate.
+
+Hold both Argo applications before merging. Restore one at a time. Check
+the private Grafana health endpoint, database status and Prometheus scrape
+before releasing Kuma. Check its dashboard and monitor reconciliation.
+Compare the Pod and volume identities and verify Traefik tunnel counters
+on each destination. If a check fails, stop and revert the affected policy
+through a reviewed PR before releasing the next application.
 
 ### Legacy app ingress bypass
 

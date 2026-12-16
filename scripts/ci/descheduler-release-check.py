@@ -8,12 +8,14 @@ from pathlib import Path
 import runpy
 import subprocess
 import sys
+import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
 STACK = ROOT / "IaC/homelab/us-west-2/apps/descheduler"
 APP_VALUES = Path("clusters/homelab/apps/descheduler")
 CAPACITY = runpy.run_path(str(ROOT / "scripts/network-policy-candidate-report.py"))
+CHARTS = runpy.run_path(str(Path(__file__).with_name("harbor-chart-publish.py")))
 POLICY = runpy.run_path(str(Path(__file__).with_name("descheduler-policy-check.py")))
 NODES = {"acer", "zimaboard-0", "zimaboard-1", "zimaboard-2"}
 JOB_SELECTOR = {"homelab.stuhlmuller.dev/batch-memory": "6gi-plus"}
@@ -68,12 +70,20 @@ def chart_inputs(manifest):
     overrides = {parameter["name"]: parameter["value"] for parameter in parameters}
     require(overrides.get("kind") == "CronJob" and overrides.get("suspend") in {"true", "false"},
             "invalid_cron_override")
-    command = [
-        "helm", "template", helm.get("releaseName", manifest["metadata"]["name"]), chart["chart"],
-        "--repo", chart["repoURL"], "--version", chart["targetRevision"],
-        "--namespace", spec["destination"]["namespace"],
-    ]
-    return command, path, overrides
+    require(chart["repoURL"] == CHARTS["DESTINATION"] and chart["chart"] == "descheduler"
+            and helm.get("releaseName", manifest["metadata"]["name"]) == "descheduler",
+            "unexpected_descheduler_chart")
+    packages = CHARTS["validate"](json.loads(CHARTS["MANIFEST"].read_bytes()),
+                                  json.loads(CHARTS["SOURCES"].read_bytes()))
+    package, = [row for row in packages if row["chart"] == chart["chart"]
+                and row["version"] == chart["targetRevision"]]
+    return package, path, overrides
+
+
+def template_command(package, directory):
+    # CI uses the publisher's verified public fixture. Only Argo pulls from the private mirror.
+    path = CHARTS["upstream_package"](package, directory, directory / "anonymous.json")
+    return ["helm", "template", "descheduler", str(path), "--namespace", "kube-system"]
 
 
 def validate_values(values):
@@ -428,12 +438,14 @@ def main():
             if not runtime_changed(paths):
                 print("Descheduler runtime unchanged; activation check not applicable.")
                 return 0
-        command, values_path, overrides = chart_inputs(application())
+        package, values_path, overrides = chart_inputs(application())
         values = json.loads(subprocess.run(["yq", "-o=json", ".", str(values_path)],
                             capture_output=True, text=True, timeout=15, check=True).stdout)
         validate_values(values)
         if args.cadence:
-            check_cadence(command, values_path, overrides, sys.stdin.read())
+            with tempfile.TemporaryDirectory() as directory:
+                command = template_command(package, Path(directory))
+                check_cadence(command, values_path, overrides, sys.stdin.read())
             return 0
         POLICY["check"]({"apiVersion": "descheduler/v1alpha2", "kind": "DeschedulerPolicy",
                          **values["deschedulerPolicy"]})
@@ -442,7 +454,8 @@ def main():
             if cron and cron["spec"].get("suspend", False) is False:
                 print("Descheduler is already active.")
                 return 0
-            rendered = render(command, values_path, overrides)
+            with tempfile.TemporaryDirectory() as directory:
+                rendered = render(template_command(package, Path(directory)), values_path, overrides)
             POLICY["check_rendered"](rendered)
             collect_live_capacity_evidence(check_cron(rendered, False))
         else:

@@ -1,6 +1,7 @@
 """Render the declared LiteLLM chart and check runtime controls and gateway placement."""
 
 import copy
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -59,7 +60,7 @@ def check(objects):
 def main():
     expected = f'''
     {{
-      repoURL = "ghcr.io/berriai"
+      repoURL = "harbor.stinkyboi.com/mirror/helm"
       chart = "litellm-helm"
       path = "."
       targetRevision = "{CHART_VERSION}"
@@ -85,6 +86,11 @@ def main():
             "--registry-config", str(registry),
         ], env={**os.environ, "DOCKER_CONFIG": str(docker)}, check=True)
         chart = scratch / f"litellm-helm-{CHART_VERSION}.tgz"
+        # Verify the public CI fixture is byte-for-byte the reviewed Harbor package.
+        catalog = json.loads((ROOT / "scripts/config/harbor-helm-charts.json").read_text())
+        package, = [p for p in catalog["charts"] if p["chart"] == "litellm-helm"
+                    and p["version"] == CHART_VERSION and p["repository"] == "ghcr.io/berriai"]
+        assert hashlib.sha256(chart.read_bytes()).hexdigest() == package["sha256"]
         subprocess.run(["helm", "lint", str(chart), "--values", str(VALUES)], check=True)
         rendered = subprocess.check_output([
             "helm", "template", "litellm", str(chart), "--namespace", "ai",

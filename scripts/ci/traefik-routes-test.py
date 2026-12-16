@@ -339,11 +339,58 @@ class RouteTests(unittest.TestCase):
         }
         self.assertTrue({"octelium", "octelium-client"}.isdisjoint(ingress_namespaces))
 
+    def test_affine_and_fleet_traefik_use_authenticated_hbone_only(self):
+        for app, port in [("affine", 3010), ("fleet", 8080)]:
+            with self.subTest(app=app):
+                def resource(file, name):
+                    docs = json.loads(subprocess.check_output([
+                        "yq", "ea", "-o=json", "[.]",
+                        str(ROOT / f"clusters/homelab/apps/{app}/{file}.yaml")], text=True))
+                    match, = [o for o in docs if o["metadata"]["name"] == name]
+                    return match["spec"]
+
+                server = resource("networkpolicy", app + "-server")
+                self.assertEqual(server["ingress"], [{
+                    "from": [{"ipBlock": {"cidr": "169.254.7.127/32"}}],
+                    "ports": [{"protocol": "TCP", "port": port}],
+                }])
+                tunnel, = resource("cilium-networkpolicy", app)["ingress"]
+                self.assertEqual(tunnel["toPorts"], [{"ports": [{"protocol": "TCP", "port": "15008"}]}])
+                self.assertIn({"matchLabels": {
+                    "k8s:io.kubernetes.pod.namespace": "traefik",
+                    "app.kubernetes.io/name": "traefik",
+                    "io.cilium.k8s.policy.serviceaccount": "traefik",
+                }}, tunnel["fromEndpoints"])
+                self.assertEqual(resource("authorizationpolicy", app + "-strict"), {"mtls": {"mode": "STRICT"}})
+                name = "affine-server-allow-gateway" if app == "affine" else "fleet-server"
+                auth = resource("authorizationpolicy", name)
+                self.assertEqual(auth["selector"], server["podSelector"])
+                self.assertEqual(auth["action"], "ALLOW")
+                rule, = auth["rules"]
+                self.assertEqual(rule["to"], [{"operation": {"ports": [str(port)]}}])
+                source, = rule["from"]
+                self.assertIn("cluster.local/ns/traefik/sa/traefik", source["source"]["principals"])
+
+    def test_callbacks_and_model_gateway_require_the_traefik_identity(self):
+        for app, port in (("policy-bot", 8080), ("n8n", 5678), ("litellm", 4000)):
+            with self.subTest(app=app):
+                filename = "networkpolicy" if app == "policy-bot" else "server-networkpolicy"
+                policies = json.loads(subprocess.check_output([
+                    "yq", "ea", "-o=json", "[.]",
+                    str(ROOT / f"clusters/homelab/apps/{app}/{filename}.yaml")], text=True))
+                ingress, = [p["spec"]["ingress"] for p in policies if p["kind"] == "NetworkPolicy"]
+                self.assertEqual(ingress, [{"from": [{"ipBlock": {"cidr": "169.254.7.127/32"}}],
+                                            "ports": [{"protocol": "TCP", "port": port}]}])
+                tunnel, = [p["spec"]["ingress"] for p in policies if p["kind"] == "CiliumNetworkPolicy"]
+                rule, = tunnel
+                self.assertEqual(rule["toPorts"], [{"ports": [{"protocol": "TCP", "port": "15008"}]}])
+                self.assertIn({"matchLabels": {"k8s:io.kubernetes.pod.namespace": "traefik",
+                                               "io.cilium.k8s.policy.serviceaccount": "traefik"}},
+                              rule["fromEndpoints"])
+
     def test_ambient_app_policies_separate_hbone_from_cleartext_sources(self):
-        for app, name, port in (("affine", "affine-server", 3010),
-                                ("nofx", "nofx-frontend", 80),
+        for app, name, port in (("nofx", "nofx-frontend", 80),
                                 ("openclaw", "openclaw", 8080),
-                                ("policy-bot", "policy-bot", 8080),
                                 ("bulldozer", "bulldozer", 8080)):
             with self.subTest(app=app):
                 policies = json.loads(subprocess.check_output([
