@@ -593,6 +593,16 @@ above a measured `75Mi` peak over 24 hours. It prefers nodes labeled
 `zimaboard-2`. Verify [placement and leadership](../../docs/rollback-argocd-apps.md#ca-injector-placement)
 before counting any capacity gain.
 
+The [cert-manager policies](../../clusters/homelab/apps/cert-manager/networkpolicy.yaml)
+deny both directions by default. All four service accounts can reach the
+Kubernetes API, including the startup check. Only the controller uses CoreDNS
+and HTTPS to the configured ACME directory and Cloudflare. Recursive-only
+[DNS-01 self-checks](https://cert-manager.io/docs/configuration/acme/dns01/#setting-nameservers-for-dns01-self-check)
+can take longer due to resolver caching. The admission webhook accepts API
+traffic on TCP 10250 from the API entity and the control plane node identity.
+The startup check and solver images use the Harbor mirror. Verify a successful
+PostSync check, Ready issuers and certificate renewal after changes.
+
 The 2026-10-10 cleanup removed the empty `grafana-alert-cleanup` source after
 read-only checks confirmed its Application and retired monitoring objects were
 absent. cert-manager continues using `values-v1.20.3.yaml`; its unused v1.19.2

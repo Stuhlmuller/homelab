@@ -1,4 +1,7 @@
 installCRDs: true
+# Keep DNS-01 self-checks on CoreDNS, including propagation checks.
+extraArgs:
+  - --dns01-recursive-nameservers-only
 replicaCount: 1
 image:
   repository: harbor.stinkyboi.com/mirror/quay.io/jetstack/cert-manager-controller
@@ -60,10 +63,10 @@ cainjector:
     digest: sha256:06ad347fe0dc2eb84cc355c26f6752e05e87dceb6447f5cd29b963dd66dfd8bd
 acmesolver:
   image:
-    repository: quay.io/jetstack/cert-manager-acmesolver
+    repository: harbor.stinkyboi.com/mirror/quay.io/jetstack/cert-manager-acmesolver
     digest: sha256:d8d948a9fa0fb9eeb9fd2432dee4945cc202c840ee25a733f0b238fd89fe5cbb
 startupapicheck:
   enabled: true
   image:
-    repository: quay.io/jetstack/cert-manager-startupapicheck
+    repository: harbor.stinkyboi.com/mirror/quay.io/jetstack/cert-manager-startupapicheck
     digest: sha256:b0c9a2c18d02f3c40a9e091a6fe9afdf39cbf7fb2d9acc18c9881c21c625f2dc
