@@ -14,6 +14,7 @@ resources:
   - cronjob.yaml
   - externalsecret.yaml
   - local-cache-pvc.yaml
+  - nfs41-cache-pvc.yaml
   - networkpolicy.yaml
   - pvc.yaml
   - serviceaccount.yaml

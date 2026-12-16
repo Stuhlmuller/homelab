@@ -182,6 +182,35 @@ declared for rollback.
   claim and placement through GitOps, and remove the local-only initializer
   from that rollout. Verify the mounted claim and the next scheduled Job.
 
+### Portable QNAP cache
+
+The unused [`renovate-cache-nfs41` claim](../clusters/homelab/apps/renovate/nfs41-cache-pvc.yaml)
+provisions a fresh subdirectory on the existing `/homelab` export through
+[`qnap-nfs41-retain`](../clusters/homelab/platform/storage/qnap-nfs41-retain.yaml).
+The 20 GiB request is advisory. Use the NAS's available capacity and keep
+headroom for other workloads. Capacity-fill drills apply only to the separate
+dedicated-export plan.
+
+Before a separate workload change, verify the exact bound PV and PVC UID,
+the fresh subdirectory, the Retain policy, and a writable hard NFSv4.1
+mount with `local_lock=none` on two eligible nodes. The QNAP export maps all
+clients to guest, including the current local-only root initializer. Run the
+mount check without that initializer. As UID 12021, verify the effective
+ownership and mode and prove create, fsync, atomic rename, readback by a Pod
+on the other node, and lock contention and recovery. Confirm that untrusted
+workloads cannot mount or reach the cache. The claim contains rebuildable
+private cache data after use. Guest mapping cannot isolate it by POSIX UID.
+
+Keep the hourly local dry run during preparation. Before changing its mount,
+suspend and drain all Renovate Jobs. Start with an empty cache, keep
+`concurrencyPolicy: Forbid`, and exclude additional Jobs that could mount the
+same claim. `ReadWriteOnce` does not fence writers. Verify a successful cold
+run and a later warm run within the existing Job deadline, including
+completion of cache cleanup and discovery. Earlier NFS runs took 1,679 and
+1,566 seconds versus 304 and 267 seconds on local storage. Node placement
+changed at the same time. Roll back through GitOps if permissions, locking,
+shared capacity, or a completed run cannot be established. Retain all claims.
+
 ## Rotate the GitHub App credentials
 
 SSM owns the App issuer and private key. External Secrets projects both as

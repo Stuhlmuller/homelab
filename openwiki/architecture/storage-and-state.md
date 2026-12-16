@@ -1386,6 +1386,14 @@ the old claim/placement, and removes the local-only initializer before NFS use.
 Memory requests fitting on `acer` do not reserve the unchanged 4 GiB limit;
 observe node pressure during the first local runs.
 
+The unused [portable cache claim](../../clusters/homelab/apps/renovate/nfs41-cache-pvc.yaml)
+uses the existing retained QNAP NFSv4.1 class and an isolated subdirectory on
+`/homelab`. Its 20 GiB request is advisory. Qualification needs the actual
+guest-mapped permissions, remote locking and cross-node cache recovery, plus
+a successful cold and warm run before accepting the shared export as the
+runtime cache. The local runner and retained fallback stay in place during
+claim staging. See the [portable cache procedure](../../docs/renovate.md#portable-qnap-cache).
+
 No verified QNAP `/homelab` capacity-restoration operation is declared. The
 staged static PV and separate PVC target a dedicated 20 GiB QTS thick volume
 exported as `/renovate-cache`; both remain outside active Kustomizations until

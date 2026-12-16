@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: renovate-cache-nfs41
+  namespace: automation
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    argocd.argoproj.io/sync-wave: "-2"
+  labels:
+    app.kubernetes.io/name: renovate
+    app.kubernetes.io/component: cache
+    app.kubernetes.io/part-of: homelab-automation
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: qnap-nfs41-retain
+  resources:
+    requests:
+      # Advisory capacity on the shared export. This claim has no quota.
+      storage: 20Gi
