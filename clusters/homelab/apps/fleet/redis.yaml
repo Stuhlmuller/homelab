@@ -39,7 +39,7 @@ spec:
         app.kubernetes.io/name: fleet
         app.kubernetes.io/component: redis
     spec:
-      serviceAccountName: fleet-datastores
+      serviceAccountName: fleet-redis
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 120
       securityContext:

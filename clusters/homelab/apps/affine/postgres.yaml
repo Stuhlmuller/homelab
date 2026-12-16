@@ -50,7 +50,7 @@ spec:
     spec:
       nodeSelector:
         kubernetes.io/hostname: acer
-      serviceAccountName: affine
+      serviceAccountName: affine-postgres
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 120
       securityContext:

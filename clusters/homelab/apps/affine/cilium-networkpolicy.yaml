@@ -1,0 +1,74 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: affine
+  namespace: affine
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: affine
+      app.kubernetes.io/component: server
+      io.cilium.k8s.policy.serviceaccount: affine
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            app.kubernetes.io/name: traefik
+            io.cilium.k8s.policy.serviceaccount: traefik
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-system
+            app.kubernetes.io/name: istio-ingressgateway
+            io.cilium.k8s.policy.serviceaccount: istio-ingressgateway
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: affine-postgres
+  namespace: affine
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: affine-postgres
+      app.kubernetes.io/component: database
+      io.cilium.k8s.policy.serviceaccount: affine-postgres
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: affine
+            app.kubernetes.io/name: affine
+            app.kubernetes.io/component: server
+            io.cilium.k8s.policy.serviceaccount: affine
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: affine-redis
+  namespace: affine
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: affine-redis
+      app.kubernetes.io/component: cache
+      io.cilium.k8s.policy.serviceaccount: affine-redis
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: affine
+            app.kubernetes.io/name: affine
+            app.kubernetes.io/component: server
+            io.cilium.k8s.policy.serviceaccount: affine
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}

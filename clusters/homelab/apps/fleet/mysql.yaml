@@ -39,7 +39,7 @@ spec:
         app.kubernetes.io/name: fleet
         app.kubernetes.io/component: mysql
     spec:
-      serviceAccountName: fleet-datastores
+      serviceAccountName: fleet-mysql
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 120
       securityContext:

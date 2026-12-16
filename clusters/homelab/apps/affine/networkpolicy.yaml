@@ -14,45 +14,33 @@ spec:
     - from:
         # Istio ambient rewrites local kubelet probes to this IPv4 address.
         - ipBlock: {cidr: 169.254.7.127/32}
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: traefik
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: traefik
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: istio-system
       ports:
-        - protocol: TCP
-          port: 3010
-    # HBONE is encrypted; AuthorizationPolicy checks workload identity and ports.
-    - ports:
-        - protocol: TCP
-          port: 15008
+        - {protocol: TCP, port: 3010}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: affine-data-services
+  name: affine-postgres
   namespace: affine
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
 spec:
   podSelector:
-    matchExpressions:
-      - key: app.kubernetes.io/component
-        operator: In
-        values:
-          - database
-          - cache
-  policyTypes:
-    - Ingress
-  ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/part-of: homelab-productivity
-      ports:
-        - protocol: TCP
-          port: 5432
-        - protocol: TCP
-          port: 6379
+    matchLabels:
+      app.kubernetes.io/name: affine-postgres
+      app.kubernetes.io/component: database
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: affine-redis
+  namespace: affine
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: affine-redis
+      app.kubernetes.io/component: cache
+  policyTypes: [Ingress, Egress]

@@ -1602,6 +1602,82 @@ class PeerTests(unittest.TestCase):
             },
         }])
 
+    def test_affine_and_fleet_datastores_only_admit_paired_ambient_clients(self):
+        account = "io.cilium.k8s.policy.serviceaccount"
+        namespace = "k8s:io.kubernetes.pod.namespace"
+        name = "app.kubernetes.io/name"
+        role = "app.kubernetes.io/component"
+        hbone = [{"ports": [{"port": "15008", "protocol": "TCP"}]}]
+        for app, stores in {
+            "affine": [("postgres", "database", 5432), ("redis", "cache", 6379)],
+            "fleet": [("mysql", "mysql", 3306), ("redis", "redis", 6379)],
+        }.items():
+            root = APPS / app
+            self.assertIn("cilium-networkpolicy.yaml", documents(root / "kustomization.yaml")[0]["resources"])
+            cnps = {o["metadata"]["name"]: o["spec"] for o in documents(root / "cilium-networkpolicy.yaml")}
+            auth = {o["metadata"]["name"]: o["spec"] for o in documents(root / "authorizationpolicy.yaml")}
+            self.assertEqual(auth[app + "-default-deny"], {})
+            self.assertEqual(auth[app + "-strict"], {"mtls": {"mode": "STRICT"}})
+            self.assertNotIn("affine-allow-internal", auth)
+            self.assertNotIn("fleet-datastores", auth)
+            accounts = {o["metadata"]["name"]: o for o in documents(root / "serviceaccount.yaml")}
+            nets = {o["metadata"]["name"]: o["spec"] for o in documents(root / "networkpolicy.yaml")}
+            self.assertNotIn("fleet-ambient", nets)
+            self.assertNotIn("affine-data-services", nets)
+            self.assertNotIn("fleet-datastores", nets)
+            servers = [("traefik", "traefik"), ("istio-system", "istio-ingressgateway")]
+            if app == "fleet":
+                servers.extend([("fleet", "fleet-bootstrap"), ("monitoring", "uptime-kuma")])
+            self.assertEqual(cnps[app], {
+                "endpointSelector": {"matchLabels": {name: app, role: "server", account: app}},
+                "ingress": [{"fromEndpoints": [{"matchLabels": {namespace: ns, name: n, account: n}}
+                                               for ns, n in servers], "toPorts": hbone}],
+            })
+            self.assertNotIn("uptime-kuma-8080", nets)
+            self.assertEqual(nets[app + "-server"]["ingress"], [{
+                "from": [{"ipBlock": {"cidr": "169.254.7.127/32"}}],
+                "ports": [{"protocol": "TCP", "port": 8080 if app == "fleet" else 3010}],
+            }])
+            for store, component, port in stores:
+                identity = f"{app}-{store}"
+                template, = [o["spec"]["template"] for o in documents(root / f"{store}.yaml")
+                             if o["kind"] == "StatefulSet"]
+                labels = {name: "fleet" if app == "fleet" else identity, role: component}
+                self.assertEqual({k: template["metadata"]["labels"][k] for k in labels}, labels)
+                self.assertEqual(template["spec"]["serviceAccountName"], identity)
+                self.assertIs(template["spec"]["automountServiceAccountToken"], False)
+                self.assertIs(accounts[identity]["automountServiceAccountToken"], False)
+                expected = {"podSelector": {"matchLabels": labels}, "policyTypes": ["Ingress", "Egress"]}
+                if identity == "fleet-redis":
+                    expected["ingress"] = [{"from": [{"ipBlock": {"cidr": "169.254.7.127/32"}}],
+                                            "ports": [{"protocol": "TCP", "port": 6379}]}]
+                self.assertEqual(nets[identity], expected)
+                callers = [{namespace: app, account: app, name: app, role: "server"}]
+                if store == "mysql":
+                    callers.append({namespace: app, account: "fleet-backup", name: "fleet-backup"})
+                self.assertEqual(cnps[identity], {
+                    "endpointSelector": {"matchLabels": {**labels, account: identity}},
+                    "ingress": [{"fromEndpoints": [{"matchLabels": c} for c in callers], "toPorts": hbone}],
+                })
+                principals = [f"cluster.local/ns/{app}/sa/{c[account]}" for c in callers]
+                self.assertEqual(auth[identity], {
+                    "selector": {"matchLabels": labels}, "action": "ALLOW",
+                    "rules": [{"from": [{"source": {"principals": principals}}],
+                               "to": [{"operation": {"ports": [str(port)]}}]}],
+                })
+            if app == "fleet":
+                self.assertEqual(cnps["fleet-backup"], {
+                    "endpointSelector": {"matchLabels": {name: "fleet-backup", account: "fleet-backup"}},
+                    "egress": [
+                        {"toEndpoints": [{"matchLabels": {
+                            namespace: "kube-system", "k8s:k8s-app": "kube-dns", account: "coredns"}}],
+                         "toPorts": [{"ports": [{"port": "53", "protocol": p} for p in ["UDP", "TCP"]]}]},
+                        {"toEndpoints": [{"matchLabels": {
+                            namespace: "fleet", name: "fleet", role: "mysql", account: "fleet-mysql"}}],
+                         "toPorts": hbone},
+                    ],
+                })
+
     def test_fleet_ambient_probe_is_limited_to_the_health_port(self):
         spec = policy("fleet", "fleet-server")
         self.assertEqual(spec["podSelector"], {"matchLabels": {

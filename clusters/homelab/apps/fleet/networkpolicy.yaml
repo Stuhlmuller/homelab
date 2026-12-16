@@ -12,22 +12,6 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: fleet-ambient
-  namespace: fleet
-  annotations:
-    argocd.argoproj.io/sync-wave: "-2"
-spec:
-  podSelector: {}
-  policyTypes: [Ingress]
-  ingress:
-    # HBONE is encrypted; AuthorizationPolicy enforces workload identities
-    # and destination ports after the ambient tunnel is authenticated.
-    - ports:
-        - {protocol: TCP, port: 15008}
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
   name: fleet-server
   namespace: fleet
   annotations:
@@ -42,51 +26,13 @@ spec:
     - from:
         # Istio ambient rewrites local kubelet probes to this IPv4 address.
         - ipBlock: {cidr: 169.254.7.127/32}
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: traefik
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: traefik
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: istio-system
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: fleet-bootstrap
       ports:
         - {protocol: TCP, port: 8080}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: fleet-datastores
-  namespace: fleet
-  annotations:
-    argocd.argoproj.io/sync-wave: "-2"
-spec:
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/name: fleet
-    matchExpressions:
-      - key: app.kubernetes.io/component
-        operator: In
-        values: [mysql, redis]
-  policyTypes: [Ingress]
-  ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: fleet
-              app.kubernetes.io/component: server
-      ports:
-        - {protocol: TCP, port: 3306}
-        - {protocol: TCP, port: 6379}
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: fleet-mysql-backup
+  name: fleet-mysql
   namespace: fleet
   annotations:
     argocd.argoproj.io/sync-wave: "-2"
@@ -95,35 +41,23 @@ spec:
     matchLabels:
       app.kubernetes.io/name: fleet
       app.kubernetes.io/component: mysql
-  policyTypes: [Ingress]
-  ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: fleet-backup
-      ports:
-        - {protocol: TCP, port: 3306}
+  policyTypes: [Ingress, Egress]
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: uptime-kuma-8080
+  name: fleet-redis
   namespace: fleet
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
 spec:
   podSelector:
     matchLabels:
       app.kubernetes.io/name: fleet
-      app.kubernetes.io/component: server
-  policyTypes:
-  - Ingress
+      app.kubernetes.io/component: redis
+  policyTypes: [Ingress, Egress]
   ingress:
-  - from:
-    - namespaceSelector:
-        matchLabels:
-          kubernetes.io/metadata.name: monitoring
-      podSelector:
-        matchLabels:
-          app.kubernetes.io/name: uptime-kuma
-    ports:
-    - protocol: TCP
-      port: 8080
+    - from:
+        - ipBlock: {cidr: 169.254.7.127/32}
+      ports:
+        - {protocol: TCP, port: 6379}
