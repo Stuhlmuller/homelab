@@ -33,6 +33,7 @@ class Readiness(unittest.TestCase):
         self.assertEqual(set(value['retired_hostnames']), {f'{name}.stinkyboi.com' for name in (
             'octelium-transport', 'kubernetes-api-ci', 'n8n-webhook', 'policy-bot-hook')})
         self.assertEqual(set(value['retired_private_hostnames']), {
+            'multica.stinkyboi.com',
             'kiali.stinkyboi.com', 'stinkyboi.com', 'cordium.stinkyboi.com', '*.cordium.stinkyboi.com',
             'console.stinkyboi.com', 'octelium.stinkyboi.com', 'octelium-api.stinkyboi.com',
             'portal.stinkyboi.com', 'console.oce.stinkyboi.com',

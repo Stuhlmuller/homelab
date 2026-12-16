@@ -204,6 +204,11 @@ later passed protected `all` publication and authenticated Harbor pulls in
 
 ## Import Note
 
+The Multica retirement removes its private DNS entry and Traefik router.
+Check both the HTTPS root and WebSocket path against the private listener.
+A DNS cache miss alone does not prove route removal. Keep shared gateways,
+the wildcard certificate, archives and snapshots intact.
+
 Private application ingress uses Tailscale and Traefik. The scoped public
 Funnel callbacks and the shared `public-tunnel` Cloudflare connector have
 separate route inventories. Protected GitHub Actions use GitHub OIDC to reach

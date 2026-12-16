@@ -10,7 +10,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
 APPS = frozenset("""affine argocd bazarr compass deluge dispatcharr grafana harbor
-langfuse litellm multica n8n nofx policy-bot prowlarr radarr sonarr""".split())
+langfuse litellm n8n nofx policy-bot prowlarr radarr sonarr""".split())
 ISTIO = "https://istio-ingressgateway.istio-system.svc.cluster.local:443"
 BAZARR = "http://bazarr.media.svc.cluster.local:6767"
 CLUSTER_BACKEND = re.compile(
@@ -59,6 +59,9 @@ def main():
 
     errors = []
     pending = []
+    if ("multica" in routes["routers"] or "multica" in routes["services"]
+            or any(host.rstrip(".").casefold() == "multica.stinkyboi.com" for host in dns)):
+        errors.append("Retired Multica route or DNS entry remains")
     for app in sorted(APPS):
         host = f"{app}.stinkyboi.com"
         router = routes["routers"].get(app, {})
