@@ -14,8 +14,12 @@ The workflow is restricted to `Stuhlmuller/homelab` on `main` and the
 `homelab-production` environment. It verifies the event and publication inputs
 before joining Tailscale or loading AWS credentials. The pinned Tailscale GitHub
 Action uses the environment secret `TS_OIDC_CLIENT_ID`, GitHub's OIDC apply
-audience, and `tag:homelab-ci-apply`. It accepts tailnet DNS and declines subnet
-routes. The workflow then assumes the existing AWS role and reads only the
+audience, and `tag:homelab-ci-apply`. The [pinned action](https://github.com/tailscale/github-action/blob/d1b6cd204f8dceda5b3eaad7f1f767be390056cd/src/main.ts#L875)
+enables subnet routes during enrollment. Passing a second route flag breaks
+the join. Keep DNS off during enrollment, then immediately use `tailscale set`
+to disable subnet routes and enable tailnet DNS. Check the effective settings,
+absence of an exit node, Tailnet Lock status and assigned tag before loading
+cloud credentials. The workflow then assumes the existing AWS role and reads only the
 Harbor mirror pull credential from SSM. It does not receive the mirror publisher
 credential.
 
