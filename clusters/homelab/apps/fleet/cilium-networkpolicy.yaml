@@ -116,3 +116,53 @@ spec:
       toPorts:
         - ports:
             - {port: "15008", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: fleet-server-egress
+  namespace: fleet
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: fleet
+      app.kubernetes.io/name: fleet
+      app.kubernetes.io/component: server
+      io.cilium.k8s.policy.serviceaccount: fleet
+  enableDefaultDeny: {ingress: false, egress: true}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+          # Observe lookups for the exact HTTPS destinations below without filtering names.
+          rules:
+            dns:
+              - matchPattern: "*"
+    # Istio ambient carries the datastore connections over HBONE.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: fleet
+            app.kubernetes.io/name: fleet
+            app.kubernetes.io/component: mysql
+            io.cilium.k8s.policy.serviceaccount: fleet-mysql
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: fleet
+            app.kubernetes.io/name: fleet
+            app.kubernetes.io/component: redis
+            io.cilium.k8s.policy.serviceaccount: fleet-redis
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
+    # Apple MDM push delivery and Fleet's APNs CSR signing service.
+    - toFQDNs:
+        - matchName: api.push.apple.com
+        - matchName: fleetdm.com
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]

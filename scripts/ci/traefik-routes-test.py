@@ -56,6 +56,117 @@ HTTP = read_yaml("clusters/homelab/apps/traefik/routes.yaml")["http"]
 ROUTERS = HTTP["routers"]
 
 
+class EgressTests(unittest.TestCase):
+    # Keep dormant routes visible in the inventory without authorizing them.
+    held = {"bazarr", "bulldozer", "cleanuparr", "codex-cloud-signer", "dispatcharr",
+            "kagent", "maintainerr", "nofx", "oce-api", "openclaw", "radarr", "sonarr", "sure"}
+
+    # Router service, Service host and port, Pod name label, account, wire port,
+    # and optional Pod component and instance labels.
+    origins = (
+        ("adguard", "adguard-admin.automation:3000", "adguard", "adguard", 3000),
+        ("affine", "affine.affine:3010", "affine", "affine", 15008, "server"),
+        ("argocd", "argocd-server.argocd:80", "argocd-server", "argocd-server", 8080),
+        ("bazarr", "bazarr.media:6767", "bazarr", "bazarr", 6767),
+        ("bulldozer", "bulldozer.automation:8080", "bulldozer", "default", 15008),
+        ("cleanuparr", "cleanuparr.media:11011", "cleanuparr", "cleanuparr", 11011),
+        ("codex-cloud-signer", "codex-cloud-signer.automation:8080", "codex-cloud-signer", "default", 8080),
+        ("compass", "compass.monitoring:8080", "homepage", "homepage", 15008, None, "compass"),
+        ("deluge", "deluge.media:8112", "deluge", "deluge", 8112),
+        ("dispatcharr", "dispatcharr.media:9191", "dispatcharr", "dispatcharr", 15008),
+        ("fleet", "fleet.fleet:8080", "fleet", "fleet", 15008, "server"),
+        ("grafana", "grafana.monitoring:80", "grafana", "grafana", 15008),
+        ("harbor", "harbor.harbor:80", "harbor", "harbor-nginx", 8080, "nginx", "harbor"),
+        ("immich", "immich.immich:2283", "immich", "immich", 15008),
+        ("kagent", "kagent-ui.kagent:8080", "kagent", "kagent-ui", 15008, "ui", "kagent"),
+        ("langfuse", "langfuse-web.langfuse:3000", "langfuse", "langfuse", 15008, "web", "langfuse"),
+        ("litellm", "litellm.ai:4000", "litellm", "litellm", 15008),
+        ("maintainerr", "maintainerr.media:6246", "maintainerr", "maintainerr", 6246),
+        ("mastodon", "istio-ingressgateway.istio-system:443",
+         "istio-ingressgateway", "istio-ingressgateway", 443),
+        ("n8n", "n8n.automation:5678", "n8n", "n8n", 15008),
+        ("nofx", "nofx-frontend.nofx:80", "nofx", "nofx-frontend", 15008, "frontend"),
+        ("oce-api", "openclaw-enterprise-api.openclaw-system:8080",
+         "openclaw-enterprise", "openclaw-enterprise-api", 8080, "api", "oce"),
+        ("openclaw", "openclaw.ai:8080", "openclaw", "openclaw", 15008),
+        ("policy-bot", "policy-bot.automation:8080", "policy-bot", "policy-bot", 15008),
+        ("prowlarr", "prowlarr.media:9696", "prowlarr", "prowlarr", 15008),
+        ("radarr", "radarr.media:7878", "radarr", "radarr", 15008),
+        ("sonarr", "sonarr.media:8989", "sonarr", "sonarr", 15008),
+        ("sure", "sure.sure:3000", "sure", "sure", 15008),
+        ("uptime-kuma", "uptime-kuma.monitoring:3001", "uptime-kuma", "uptime-kuma", 15008),
+    )
+
+    @classmethod
+    def setUpClass(cls):
+        overlay = ROOT / "clusters/homelab/apps/traefik"
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(overlay)], text=True)
+        resources = json.loads(subprocess.check_output(
+            ["yq", "ea", "-o=json", "[.]", "-"], input=rendered, text=True))
+        cls.policy, = [resource for resource in resources
+                       if resource["kind"] == "CiliumNetworkPolicy"
+                       and resource["metadata"]["name"] == "traefik-egress"]
+        route_config, = [resource for resource in resources if resource["kind"] == "ConfigMap"
+                         and resource["metadata"]["name"] == "traefik-routes"]
+        cls.http = json.loads(subprocess.check_output(
+            ["yq", "-o=json", ".http", "-"], input=route_config["data"]["routes.yaml"], text=True))
+
+    def test_routed_services_match_egress_inventory(self):
+        services = self.http["services"]
+        routed = {router["service"] for router in self.http["routers"].values()}
+        self.assertEqual(routed, set(services))
+        self.assertLessEqual(self.held, routed)
+        self.assertCountEqual(routed, [origin[0] for origin in self.origins])
+        for name, authority, *_ in self.origins:
+            with self.subTest(service=name):
+                host, port = authority.split(":")
+                scheme = "https" if name == "mastodon" else "http"
+                self.assertEqual(services[name]["loadBalancer"]["servers"],
+                                 [{"url": f"{scheme}://{host}.svc.cluster.local:{port}"}])
+
+    def test_audited_egress_is_only_for_traefik_to_exact_origins(self):
+        self.assertEqual(self.policy["metadata"]["namespace"], "traefik")
+        spec = self.policy["spec"]
+        self.assertEqual(set(spec), {"endpointSelector", "enableDefaultDeny", "egress"})
+        self.assertEqual(spec["endpointSelector"], {"matchLabels": {
+            "k8s:app.kubernetes.io/name": "traefik",
+            "k8s:app.kubernetes.io/instance": "traefik",
+            "io.cilium.k8s.policy.serviceaccount": "traefik",
+        }})
+        self.assertEqual(spec["enableDefaultDeny"], {"ingress": False, "egress": True})
+        expected = [
+            ({"k8s:io.kubernetes.pod.namespace": "kube-system",
+              "k8s:k8s-app": "kube-dns",
+              "io.cilium.k8s.policy.serviceaccount": "coredns"}, {"port": "53", "protocol": protocol})
+            for protocol in ("TCP", "UDP")
+        ]
+        for name, authority, app, account, port, *extra_labels in self.origins:
+            if name in self.held:
+                continue
+            self.assertNotEqual(account, "default")
+            labels = {
+                "k8s:io.kubernetes.pod.namespace": authority.split(":")[0].split(".")[1],
+                "k8s:app.kubernetes.io/name": app,
+                "io.cilium.k8s.policy.serviceaccount": account,
+            }
+            for label, value in zip(("component", "instance"), extra_labels):
+                if value:
+                    labels[f"k8s:app.kubernetes.io/{label}"] = value
+            if name == "mastodon":
+                labels["k8s:istio"] = "ingressgateway"
+            expected.append((labels, {"port": str(port), "protocol": "TCP"}))
+
+        actual = []
+        for rule in spec["egress"]:
+            self.assertEqual(set(rule), {"toEndpoints", "toPorts"})
+            for peer in rule["toEndpoints"]:
+                self.assertEqual(set(peer), {"matchLabels"})
+                for ports in rule["toPorts"]:
+                    self.assertEqual(set(ports), {"ports"})
+                    actual.extend((peer["matchLabels"], port) for port in ports["ports"])
+        self.assertCountEqual(actual, expected)
+
+
 class RouteTests(unittest.TestCase):
     def test_retired_multica_has_no_router_or_upstream(self):
         self.assertNotIn("multica", json.dumps(HTTP).lower())

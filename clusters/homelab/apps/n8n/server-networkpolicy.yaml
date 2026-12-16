@@ -44,6 +44,32 @@ spec:
       toPorts:
         - ports:
             - {port: "15008", protocol: TCP}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: automation
+            app.kubernetes.io/name: n8n-postgres
+            io.cilium.k8s.policy.serviceaccount: n8n-postgres
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: automation
+            app.kubernetes.io/name: n8n
+            io.cilium.k8s.policy.serviceaccount: n8n
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: litellm
+            io.cilium.k8s.policy.serviceaccount: litellm
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
 ---
 apiVersion: security.istio.io/v1
 kind: PeerAuthentication

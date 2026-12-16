@@ -520,6 +520,23 @@ class PeerTests(unittest.TestCase):
                 policy, = [p for p in specs("NetworkPolicy") if p["podSelector"] == selector]
                 self.assertEqual(policy["ingress"], [{"from": [{"ipBlock": {"cidr": "169.254.7.127/32"}}],
                                                       "ports": [{"protocol": "TCP", "port": port}]}])
+                if app == "n8n":
+                    self.assertEqual(cnp["egress"], [
+                        {
+                            "toEndpoints": [{"matchLabels": {
+                                "k8s:io.kubernetes.pod.namespace": "kube-system", "k8s:k8s-app": "kube-dns",
+                                "io.cilium.k8s.policy.serviceaccount": "coredns"}}],
+                            "toPorts": [{"ports": [{"port": "53", "protocol": p} for p in ("UDP", "TCP")]}],
+                        },
+                        {
+                            "toEndpoints": [{"matchLabels": {
+                                "k8s:io.kubernetes.pod.namespace": ns, "app.kubernetes.io/name": name,
+                                "io.cilium.k8s.policy.serviceaccount": name}}
+                                for ns, name in (("automation", "n8n-postgres"), ("automation", "n8n"),
+                                                 ("ai", "litellm"))],
+                            "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}],
+                        },
+                    ])
                 if app in ("policy-bot", "litellm"):
                     self.assertEqual(policy["policyTypes"], ["Ingress", "Egress"])
                     self.assertFalse(policy.get("egress"))
@@ -1316,6 +1333,60 @@ class PeerTests(unittest.TestCase):
         self.assertEqual(grants, [
             ({"ipBlock": {"cidr": "169.254.7.127/32"}}, [{"protocol": "TCP", "port": 3001}]),
         ])
+
+    def test_grafana_egress_matches_configured_clients_and_provisioning(self):
+        raw = subprocess.check_output(["kubectl", "kustomize", str(APPS / "grafana")])
+        docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
+        policy, = [item for item in docs if item["kind"] == "CiliumNetworkPolicy"
+                   and item["metadata"]["name"] == "grafana-egress"]
+        self.assertEqual(policy["metadata"]["namespace"], "monitoring")
+        service_account = "io.cilium.k8s.policy.serviceaccount"
+        prometheus = "prometheus-kube-prometheus-prometheus"
+        alertmanager = "prometheus-kube-prometheus-alertmanager"
+
+        def endpoint(namespace, account, labels):
+            return {"matchLabels": {
+                "k8s:io.kubernetes.pod.namespace": namespace, service_account: account, **labels,
+            }}
+
+        def tcp(port):
+            return [{"ports": [{"port": str(port), "protocol": "TCP"}]}]
+
+        self.assertEqual(policy["spec"], {
+            "endpointSelector": {"matchLabels": {
+                "app.kubernetes.io/name": "grafana", "app.kubernetes.io/instance": "grafana",
+                service_account: "grafana",
+            }},
+            "enableDefaultDeny": {"egress": True},
+            "egress": [
+                {"toEndpoints": [endpoint("kube-system", "coredns", {"k8s:k8s-app": "kube-dns"})],
+                 "toPorts": [{"ports": [{"port": "53", "protocol": "UDP"},
+                                        {"port": "53", "protocol": "TCP"}],
+                              "rules": {"dns": [{"matchPattern": "*"}]}}]},
+                {"toEndpoints": [
+                    endpoint("monitoring", prometheus, {
+                        "app.kubernetes.io/name": "prometheus", "operator.prometheus.io/name": prometheus,
+                    }),
+                    endpoint("monitoring", alertmanager, {
+                        "app.kubernetes.io/name": "alertmanager", "alertmanager": alertmanager,
+                    }),
+                ], "toPorts": tcp(15008)},
+                {"toFQDNs": [{"matchName": host} for host in (
+                    "api.github.com", "login.microsoftonline.com", "grafana.com", "storage.googleapis.com",
+                )], "toPorts": tcp(443)},
+            ],
+        })
+        values, = documents(APPS / "grafana/values.yaml")
+        self.assertIs(values["automountServiceAccountToken"], False)
+        self.assertIs(values["grafana.ini"]["auth.azuread"]["allow_assign_grafana_admin"], False)
+        datasources = {item["uid"]: item for item in values["datasources"]["datasources.yaml"]["datasources"]}
+        self.assertEqual(datasources["prometheus"]["url"], f"http://{prometheus}.monitoring:9090")
+        self.assertEqual(datasources["alertmanager"]["url"], f"http://{alertmanager}.monitoring:9093")
+        self.assertEqual(datasources["github"]["jsonData"]["allowedHosts"], ["https://api.github.com"])
+        receivers = [receiver for point in values["alerting"]["contactpoints.yaml"]["contactPoints"]
+                     for receiver in point["receivers"]]
+        contact, = [receiver for receiver in receivers if receiver["type"] == "prometheus-alertmanager"]
+        self.assertEqual(contact["settings"]["url"], datasources["alertmanager"]["url"])
 
     def test_monitoring_listeners_match_tunnel_identities_and_application_ports(self):
         traefik = ("traefik", "traefik")
@@ -2167,6 +2238,66 @@ class PeerTests(unittest.TestCase):
                             namespace: "fleet", name: "fleet", role: "mysql", account: "fleet-mysql"}}],
                          "toPorts": hbone},
                     ],
+                })
+
+    def test_affine_and_fleet_server_egress_is_limited_to_required_dependencies(self):
+        account = "io.cilium.k8s.policy.serviceaccount"
+        namespace = "k8s:io.kubernetes.pod.namespace"
+        name = "app.kubernetes.io/name"
+        component = "app.kubernetes.io/component"
+        cases = {
+            "affine": (("affine-postgres", "affine-postgres", "database"),
+                       ("affine-redis", "affine-redis", "cache")),
+            "fleet": (("fleet-mysql", "fleet", "mysql"), ("fleet-redis", "fleet", "redis")),
+        }
+
+        def ports(*pairs):
+            return [{"ports": [{"port": str(port), "protocol": proto}
+                               for port, proto in pairs]}]
+
+        for app, stores in cases.items():
+            with self.subTest(app=app):
+                rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / app)])
+                resources = json.loads(subprocess.check_output(
+                    ["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+
+                def resource(kind, resource_name):
+                    match, = [item for item in resources if item["kind"] == kind
+                              and item["metadata"]["name"] == resource_name]
+                    return match
+
+                server = resource("Deployment", app)
+                server_template = server["spec"]["template"]
+                self.assertEqual(server_template["spec"]["serviceAccountName"], app)
+                self.assertEqual(server_template["metadata"]["labels"][name], app)
+                self.assertEqual(server_template["metadata"]["labels"][component], "server")
+
+                peer_selectors = []
+                for store, store_name, role in stores:
+                    labels = {name: store_name, component: role}
+                    template = resource("StatefulSet", store)["spec"]["template"]
+                    self.assertEqual(template["spec"]["serviceAccountName"], store)
+                    self.assertEqual({key: template["metadata"]["labels"][key] for key in labels}, labels)
+                    peer_selectors.append({"matchLabels": {namespace: app, account: store, **labels}})
+
+                dns = {"toEndpoints": [{"matchLabels": {
+                    namespace: "kube-system", account: "coredns", "k8s:k8s-app": "kube-dns",
+                }}], "toPorts": ports((53, "UDP"), (53, "TCP"))}
+                expected = [dns, {"toEndpoints": peer_selectors, "toPorts": ports((15008, "TCP"))}]
+                if app == "fleet":
+                    dns["toPorts"][0]["rules"] = {"dns": [{"matchPattern": "*"}]}
+                    expected.append({
+                        "toFQDNs": [{"matchName": "api.push.apple.com"}, {"matchName": "fleetdm.com"}],
+                        "toPorts": ports((443, "TCP")),
+                    })
+                grant = resource("CiliumNetworkPolicy", f"{app}-server-egress")
+                self.assertEqual(grant["metadata"]["namespace"], app)
+                self.assertEqual(grant["spec"], {
+                    "endpointSelector": {"matchLabels": {
+                        namespace: app, name: app, component: "server", account: app,
+                    }},
+                    "enableDefaultDeny": {"ingress": False, "egress": True},
+                    "egress": expected,
                 })
 
     def test_fleet_ambient_probe_is_limited_to_the_health_port(self):
