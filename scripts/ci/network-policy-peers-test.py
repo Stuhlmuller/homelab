@@ -350,6 +350,50 @@ class PeerTests(unittest.TestCase):
             "egress": [{"toEntities": ["kube-apiserver"], "toPorts": tcp(6443)}],
         })
 
+    def test_prometheus_operator_separates_admission_hooks_and_metrics(self):
+        raw = subprocess.check_output(["kubectl", "kustomize", str(APPS / "prometheus")])
+        docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
+        op = "prometheus-operator"
+        hook = "prometheus-admission"
+        selected = [o for o in docs if o["metadata"]["name"] in (op, hook)]
+        self.assertTrue(all(o["metadata"]["namespace"] == "monitoring" for o in selected))
+        self.assertEqual(len(selected), 4)
+        policies = {(o["kind"], o["metadata"]["name"]): o["spec"] for o in selected}
+        common = {"app.kubernetes.io/name": "kube-prometheus-stack-prometheus-operator",
+                  "app.kubernetes.io/instance": "prometheus"}
+        labels = {**common, "app.kubernetes.io/component": op}
+        self.assertEqual(policies["NetworkPolicy", op], {
+            "podSelector": {"matchLabels": common}, "policyTypes": ["Ingress", "Egress"],
+            "ingress": [], "egress": []})
+
+        def tcp(port):
+            return [{"ports": [{"port": str(port), "protocol": "TCP"}]}]
+
+        prom = "prometheus-kube-prometheus-prometheus"
+        sa = "io.cilium.k8s.policy.serviceaccount"
+        api = [{"toEntities": ["kube-apiserver"], "toPorts": tcp(6443)}]
+        self.assertEqual(policies["CiliumNetworkPolicy", hook], {
+            "endpointSelector": {"matchLabels": {
+                **common, "app.kubernetes.io/component": op + "-webhook",
+                sa: "prometheus-kube-prometheus-admission"}}, "egress": api})
+        self.assertEqual(policies["CiliumNetworkPolicy", op], {
+            "endpointSelector": {"matchLabels": {**labels, sa: "prometheus-kube-prometheus-operator"}},
+            "ingress": [
+                {"fromEndpoints": [{"matchLabels": {
+                    "k8s:io.kubernetes.pod.namespace": "monitoring",
+                    "app.kubernetes.io/name": "prometheus", "operator.prometheus.io/name": prom,
+                    sa: prom}}], "toPorts": tcp(15008)},
+                {"fromEntities": ["kube-apiserver"], "toPorts": tcp(10250)},
+                {"fromNodes": [{"matchLabels": {"node-role.kubernetes.io/control-plane": ""}}],
+                 "toPorts": tcp(10250)},
+                {"fromCIDR": ["169.254.7.127/32"], "toPorts": tcp(10250)},
+            ], "egress": api})
+        self.assertEqual(policies["AuthorizationPolicy", op], {
+            "selector": {"matchLabels": labels}, "action": "ALLOW",
+            "rules": [{"from": [{"source": {"principals": [f"cluster.local/ns/monitoring/sa/{prom}"]}},
+                                {"source": {"notPrincipals": ["*"]}}],
+                       "to": [{"operation": {"ports": ["10250"]}}]}]})
+
     def test_argocd_controller_cache_and_updater_boundaries(self):
         root = ROOT / "clusters/homelab/argocd/self-management"
         raw = subprocess.check_output(["kubectl", "kustomize", str(root)])

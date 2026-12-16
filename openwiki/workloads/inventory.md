@@ -740,8 +740,17 @@ namespaces. The source of truth is `docs/runtime-isolation.md` plus the
   HBONE, probes, CoreDNS, and the Kubernetes API. Homepage reads opted-in Kubernetes
   Ingresses. Its configuration lists the Istio and Traefik file-provider apps
   so Argo CD can finish syncing without load-balancer status for catalog
-  links. The Prometheus operator
-  remains unselected until its webhook/control-plane paths are modeled.
+  links.
+- The [Prometheus operator](../../clusters/homelab/apps/prometheus/operator-policy.yaml)
+  serves admission and metrics on the same TLS listener. Only Prometheus
+  may scrape through HBONE. The API server has no mesh principal, so
+  retain native TLS on TCP 10250. Cilium limits direct traffic to the
+  API server, control-plane tunnel and ambient health probes. This limit
+  becomes effective once audit mode ends. The operator and certificate
+  Jobs use separate identities and need only TCP 6443 to the API server.
+  Check both hook Jobs, the HTTPS scrape and server dry runs with a valid
+  and an invalid PromQL expression. A successful sync alone cannot prove
+  admission ran because the webhook failure policy is Ignore.
 - `kagent` requires strict ambient mTLS for its UI and PostgreSQL. Istio
   allows only the Traefik service account to reach the UI on TCP 8080 and
   only the controller service account to reach PostgreSQL on TCP 5432. The
