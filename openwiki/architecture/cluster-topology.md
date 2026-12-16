@@ -290,7 +290,7 @@ rolling their single-replica fallbacks and verify backup execution and LiteLLM
 rollout headroom after reconciliation. See the
 [capacity measurements and trial budgets](https://github.com/Stuhlmuller/homelab/issues/793).
 
-### October 17 Cordium capacity preparation
+### October 17 Cordium capacity preparation (historical)
 
 Acer's measured allocatable memory was 15,260.7 MiB against 14,483 MiB of
 requests. The [capacity receipt](../../docs/evidence/acer-cordium-capacity-2026-10-17.json)
@@ -305,13 +305,18 @@ controllers before adding packages or compositions.
 
 `zimaboard-1` is the Cordium-eligible node. Its observed request headroom was
 710.5 MiB; removing the old 2 GiB Langfuse web reservation projects
-2,758.5 MiB before one 2 GiB Workspace and 710.5 MiB afterward. The chart's
-rolling web Deployment keeps the old Pod until the Acer replacement is Ready.
-These are desired-state projections, not live rollout proof. Before starting
-a Workspace, verify the new web Pod is Ready on Acer, the old Pod has left
-`zimaboard-1`, SQL and web behavior recover, and both nodes retain measured
-headroom without pressure. Preserve workspace PV bindings and run only one
-Workspace. See the [standby and rollback procedure](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/crossplane/README.md#standby-for-cordium-capacity).
+2,758.5 MiB before one 2 GiB Workspace and 710.5 MiB afterward. The former
+chart placement supported a rolling web replacement onto Acer. These were
+desired-state projections, not live rollout proof; this paragraph records the
+retired Cordium capacity plan. See the historical [standby and rollback
+procedure](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/crossplane/README.md#standby-for-cordium-capacity).
+
+The Cordium capacity requirement has since been retired, so the Acer-only
+Langfuse web placement is no longer desired. Current chart values preserve the
+web request and limit, require exclusion of undersized `zimaboard-2`, and
+prefer both `zimaboard-0` and `zimaboard-1` over the sole control plane. This
+preference leaves acer eligible for fallback. Check worker requests and
+memory pressure before rollout.
 
 ### Octelium dataplane capacity
 
