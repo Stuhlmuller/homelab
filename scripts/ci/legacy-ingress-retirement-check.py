@@ -60,7 +60,7 @@ def main():
     errors = []
     pending = []
     if ("multica" in routes["routers"] or "multica" in routes["services"]
-            or "multica.stinkyboi.com" in dns):
+            or any(host.rstrip(".").casefold() == "multica.stinkyboi.com" for host in dns)):
         errors.append("Retired Multica route or DNS entry remains")
     for app in sorted(APPS):
         host = f"{app}.stinkyboi.com"
