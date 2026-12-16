@@ -77,6 +77,13 @@ spec:
       toPorts:
         - ports:
             - {port: "10250", protocol: TCP}
+    # Cross-node admission can arrive from the control plane tunnel.
+    - fromNodes:
+        - matchLabels:
+            node-role.kubernetes.io/control-plane: ""
+      toPorts:
+        - ports:
+            - {port: "10250", protocol: TCP}
   egress:
     - toEntities: [kube-apiserver]
       toPorts:

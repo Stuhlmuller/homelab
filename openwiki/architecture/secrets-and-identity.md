@@ -166,8 +166,11 @@ The [External Secrets traffic rules](../../clusters/homelab/apps/external-secret
 close both directions for the namespace. All three identities can reach the
 Kubernetes API. Only the reconciler gets CoreDNS and HTTPS to the regional
 [Parameter Store endpoint](../../clusters/homelab/apps/external-secrets/cluster-secret-store.yaml).
-Only the webhook receives API server calls on TCP 10250. Keep the chart
-accounts distinct. Before enforcement, verify an admission dry run, fresh
+Only the webhook receives API server calls on TCP 10250. Cross-node calls
+can arrive from the control plane tunnel address. The additional ingress
+rule requires the [control plane node identity](../../clusters/homelab/platform/cilium/README.md#identify-control-plane-webhook-traffic).
+Verify admission increases the corresponding policy counter and workers
+do not match. Keep the chart accounts distinct. Before enforcement, verify fresh
 ExternalSecret refresh times, a Ready shared store and Cilium DNS learning.
 If a required path fails, revert the policy change through Git and confirm
 that reconciliation resumes. Leave existing targets and credentials intact.

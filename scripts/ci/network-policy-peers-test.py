@@ -399,7 +399,11 @@ class PeerTests(unittest.TestCase):
                      "toPorts": tcp(443)},
                 ])
             if name == "external-secrets-webhook":
-                expected["ingress"] = [{"fromEntities": ["kube-apiserver"], "toPorts": tcp(10250)}]
+                expected["ingress"] = [
+                    {"fromEntities": ["kube-apiserver"], "toPorts": tcp(10250)},
+                    {"fromNodes": [{"matchLabels": {"node-role.kubernetes.io/control-plane": ""}}],
+                     "toPorts": tcp(10250)},
+                ]
             self.assertEqual(policy["spec"], expected)
 
     def test_sure_web_and_redis_have_exact_workload_scoped_policies(self):
