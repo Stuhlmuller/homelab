@@ -1,0 +1,30 @@
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: n8n-postgres-strict-mtls
+  namespace: automation
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: n8n-postgres
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: n8n-postgres-allow-n8n
+  namespace: automation
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: n8n-postgres
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/automation/sa/n8n
+      to:
+        - operation:
+            ports: ["5432"]

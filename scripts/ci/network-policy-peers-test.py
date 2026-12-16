@@ -106,6 +106,78 @@ def policy_bot_identity_errors(resources):
 
 
 class PeerTests(unittest.TestCase):
+    def test_n8n_postgres_identity_storage_and_ambient_transport(self):
+        rendered = subprocess.check_output(
+            ["kubectl", "kustomize", str(APPS / "n8n-postgres")], text=True)
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = Path(directory) / "n8n-postgres.yaml"
+            manifest.write_text(rendered)
+            resources = documents(manifest)
+        by_kind_name = {
+            (item.get("kind"), item.get("metadata", {}).get("name")): item
+            for item in resources
+        }
+        account = by_kind_name["ServiceAccount", "n8n-postgres"]
+        self.assertEqual(account["metadata"]["namespace"], "automation")
+        self.assertIs(account["automountServiceAccountToken"], False)
+        self.assertFalse(account.get("secrets"))
+        self.assertFalse(account.get("imagePullSecrets"))
+
+        statefulset = by_kind_name["StatefulSet", "n8n-postgres"]
+        pod = statefulset["spec"]["template"]["spec"]
+        self.assertEqual(pod["serviceAccountName"], "n8n-postgres")
+        self.assertIs(pod["automountServiceAccountToken"], False)
+        self.assertFalse(any(item["kind"] in (
+            "Role", "RoleBinding", "ClusterRole", "ClusterRoleBinding")
+            for item in resources))
+
+        self.assertEqual(statefulset["spec"]["volumeClaimTemplates"][0]["spec"], {
+            "accessModes": ["ReadWriteOnce"],
+            "storageClassName": "nfs-default",
+            "resources": {"requests": {"storage": "20Gi"}},
+        })
+        pvc = by_kind_name["PersistentVolumeClaim", "data-n8n-postgres-0"]
+        self.assertEqual(pvc["spec"]["storageClassName"], "nfs-default")
+        self.assertEqual(pvc["spec"]["resources"]["requests"]["storage"], "20Gi")
+        self.assertEqual(pvc["metadata"]["annotations"][
+            "argocd.argoproj.io/sync-options"], "Prune=false")
+
+        network = by_kind_name["NetworkPolicy", "n8n-postgres"]
+        self.assertEqual(network["spec"], {
+            "podSelector": {"matchLabels": {"app.kubernetes.io/name": "n8n-postgres"}},
+            "policyTypes": ["Ingress", "Egress"],
+        })
+        selector = network["spec"]["podSelector"]
+        cilium = by_kind_name["CiliumNetworkPolicy", "n8n-postgres-ambient"]
+        self.assertEqual(cilium["spec"], {
+            "endpointSelector": {"matchLabels": {
+                "app.kubernetes.io/name": "n8n-postgres",
+                "io.cilium.k8s.policy.serviceaccount": "n8n-postgres",
+            }},
+            "ingress": [{
+                "fromEndpoints": [{"matchLabels": {
+                    "app.kubernetes.io/name": "n8n",
+                    "io.cilium.k8s.policy.serviceaccount": "n8n",
+                    "k8s:io.kubernetes.pod.namespace": "automation",
+                }}],
+                "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}],
+            }],
+        })
+        peer = by_kind_name["PeerAuthentication", "n8n-postgres-strict-mtls"]
+        self.assertEqual(peer["spec"], {"selector": selector, "mtls": {"mode": "STRICT"}})
+        auth = by_kind_name["AuthorizationPolicy", "n8n-postgres-allow-n8n"]
+        self.assertEqual(auth["spec"], {
+            "selector": selector,
+            "action": "ALLOW",
+            "rules": [{
+                "from": [{"source": {"principals": ["cluster.local/ns/automation/sa/n8n"]}}],
+                "to": [{"operation": {"ports": ["5432"]}}],
+            }],
+        })
+        service = by_kind_name["Service", "n8n-postgres"]
+        self.assertEqual(service["spec"]["selector"], {
+            "app.kubernetes.io/name": "n8n-postgres"})
+
     def test_policy_bot_identity_has_exact_clients_port_and_strict_mtls(self):
         rendered = subprocess.check_output(
             ["kubectl", "kustomize", str(APPS / "policy-bot")], text=True)

@@ -143,11 +143,23 @@ service-to-service paths out of the mesh until
 the source service account, destination selector, and rollback path are
 documented in the same change.
 
-`n8n-postgres` has a repository-owned `NetworkPolicy` that allows PostgreSQL
-traffic only from pods labeled `app.kubernetes.io/name=n8n`. Because the
-current CNI does not enforce `NetworkPolicy`, treat that policy as desired
-intent until a repo-owned enforcing dataplane or matching Istio authorization
-policy is added and validated.
+The n8n database runs under a dedicated tokenless ServiceAccount without
+application RBAC grants. Both Pods use ambient mode. Cilium evaluates the
+[HBONE connection](https://istio.io/latest/docs/ambient/usage/networkpolicy/)
+on TCP 15008. A NetworkPolicy closes both directions. The Cilium policy
+permits only the n8n client in the same namespace and matches both workload
+labels and ServiceAccounts. The database initiates no outbound connections.
+Istio requires strict mTLS and checks the n8n principal on TCP 5432.
+Readiness and backup commands run inside the database Pod.
+
+Before changing the database identity, verify both Pods have ambient
+redirection and verify a fresh PostgreSQL backup. Keep the paired checkpoint
+requirement for upgrades. Check the claim binding, both ExternalSecrets, database
+readiness and a new n8n database connection after sync. Check that a separate
+test identity cannot complete the same connection. During Cilium audit,
+verify the transport verdict separately from Istio authorization. For rollback,
+revert the policy and identity change together through GitOps. Preserve the
+claim and wait for the single database writer to become Ready again.
 
 Ambient is intentionally not enabled for:
 
