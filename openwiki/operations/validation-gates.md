@@ -758,7 +758,10 @@ allocations, and the inspected network controllers. Require the exact kernel
 host and allocation routes on `cilium_host` plus the local loopback route in
 table 252. An unexpected route inside an assigned prefix fails the check.
 Keep the [protected receipt](../../docs/repo-rules.md#cilium-route-preflight)
-and verify reader cleanup before manual sync. Restart agents one at a time
+and verify reader cleanup before manual sync. Run the
+[final comparison](../../clusters/homelab/platform/cilium/README.md#final-comparison-and-rollback)
+against fresh Pod and endpoint snapshots. Track recovery points for stopped
+writers independently of endpoint coverage. Restart agents one at a time
 and verify each host and workload path before moving on.
 
 The operator-local [first-worker check](../../scripts/cilium-evacuate-worker.py)

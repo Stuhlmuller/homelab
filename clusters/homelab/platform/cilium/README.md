@@ -210,6 +210,80 @@ template changes. Keep the NodeConfig until chart-owned settings are proven on
 all four nodes; remove it and its labels in a separate reviewed step. Flannel
 retirement, policy activation and kube-proxy replacement remain separate.
 
+#### Final comparison and rollback
+
+Check the old Pod IPs and current endpoint owners before the manual sync.
+Keep the protected job on the reviewed main revision until its receipt and
+temporary reader cleanup have been verified. Repeat the comparison if main
+changes before activation. Capture both resource lists in a private operator
+directory outside Git with the direct LAN context selected.
+
+```sh
+set -eu
+umask 077
+evidence="$(mktemp -d)"
+kubectl get pods -A -o json >"$evidence/pods.json"
+kubectl get ciliumendpoints -A -o json >"$evidence/endpoints.json"
+python3 -I scripts/cilium-cutover-check.py --cidr 10.245.0.0/16 \
+  --pods "$evidence/pods.json" --endpoints "$evidence/endpoints.json"
+```
+
+If a held workload has no running Pods, record its retained state and
+recovery point separately. Do not start a paused workload to satisfy this
+check. A green endpoint comparison covers neither host-network Pods nor
+secondary attachments. Verify direct authenticated Kubernetes and Talos
+access and check a real secondary interface before changing the next node.
+
+If an agent fails, stop the rollout and keep the other nodes unchanged.
+The old coexistence values alone select automatic rolling updates.
+Preserve both `OnDelete` strategies throughout recovery. Prepare a reviewed
+change to the [registration](../../../../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)
+that selects the migration, homelab and coexistence files in order, then
+applies these overrides last. Include this final values file beside the
+chart overlays in the recovery PR. Keep automated sync disabled.
+
+Use the private directory above and set `chart` to the verified 1.20.5
+archive. Check the rendered strategies before changing the registration.
+
+```sh
+set -eu
+cat >"$evidence/manual-restarts.yaml" <<'ROLLBACK'
+rollOutCiliumPods: false
+updateStrategy:
+  type: OnDelete
+  rollingUpdate: null
+envoy:
+  rollOutPods: false
+  updateStrategy:
+    type: OnDelete
+    rollingUpdate: null
+ROLLBACK
+# Require the checksum-verified chart from the protected trial.
+base=clusters/homelab/platform/cilium
+helm template cilium "$chart" --namespace kube-system \
+  -f "$base/values-migration.yaml" -f "$base/values-homelab.yaml" \
+  -f "$base/values-coexistence.yaml" -f "$evidence/manual-restarts.yaml" \
+  >"$evidence/rollback.yaml"
+yq ea -o=json '[select(.kind == "DaemonSet")]' "$evidence/rollback.yaml" |
+  jq -e '
+    (map(.metadata.name) | sort) == ["cilium","cilium-envoy"] and
+    all(.[]; .spec.updateStrategy == {"type":"OnDelete"} and
+      .spec.template.spec.nodeSelector["homelab.stuhlmuller.dev/cilium-coexistence"] == "enabled")
+  '
+yq ea 'select(.kind == "DaemonSet")' "$evidence/rollback.yaml" |
+  kubectl -n kube-system apply --server-side --dry-run=server \
+    --field-manager=argocd-controller -f -
+```
+
+Stop if the check fails, a node lacks either retained migration label,
+or the Argo CD diff differs from this preview. Verify the MTU NodeConfig
+and record current Pod UIDs. After review and protected delivery, sync
+manually. Verify both live DaemonSets still use `OnDelete`, no Pod has
+been replaced automatically and the retained NodeConfig still selects
+all four nodes. Restart only the affected node's agent. Check its routes,
+new Pod sandbox, DNS and cross-node traffic before any further change.
+Keep Flannel, Multus and kube-proxy throughout recovery.
+
 ### First sync on acer
 
 The [AgentBox pilot](https://github.com/Stuhlmuller/homelab/issues/2451)
