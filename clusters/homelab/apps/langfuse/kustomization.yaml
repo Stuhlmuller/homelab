@@ -6,6 +6,7 @@ resources:
   - cilium-networkpolicy.yaml
   - namespace.yaml
   - externalsecret.yaml
+  - datastore-accounts.yaml
   - datastores.yaml
   - virtualservice.yaml
   - recovery-pvc.yaml

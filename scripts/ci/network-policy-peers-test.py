@@ -1372,7 +1372,7 @@ class PeerTests(unittest.TestCase):
                          {"podSelector": {"matchExpressions": stores}, "policyTypes": ["Egress"]})
         self.assertEqual(specs["PeerAuthentication", "langfuse-strict-mtls"], {"mtls": {"mode": "STRICT"}})
         self.assertEqual(specs["AuthorizationPolicy", "langfuse-default-deny"], {})
-        self.assertEqual(len(specs), 16)
+        self.assertEqual(len(specs), 18)
         for name, allowed in ports.items():
             self.assertEqual(specs["AuthorizationPolicy", f"langfuse-{name}-allow"], {
                 "selector": {"matchLabels": {**app, component: name}}, "action": "ALLOW",
@@ -1380,13 +1380,29 @@ class PeerTests(unittest.TestCase):
                            "to": [{"operation": {"ports": allowed}}]}],
             })
         hbone = [{"ports": [{"port": "15008", "protocol": "TCP"}]}]
-        self.assertEqual(specs["CiliumNetworkPolicy", "langfuse-datastores"], {
-            "endpointSelector": {"matchLabels": {**app, account: "default"}, "matchExpressions": stores},
-            "ingress": [{"fromEndpoints": [{
-                "matchLabels": {**app, account: "langfuse", namespace: "langfuse"},
-                "matchExpressions": [{"key": component, "operator": "In", "values": ["web", "worker"]}],
-            }], "toPorts": hbone}],
-        })
+        identities = {"postgresql": "langfuse-postgres", "valkey": "langfuse-valkey",
+                      "clickhouse": "langfuse-clickhouse"}
+        resources = {(o["kind"], o["metadata"]["name"]): o for o in items}
+        wave = "argocd.argoproj.io/sync-wave"
+        for store, identity in identities.items():
+            deploy = resources["Deployment", identity]
+            pod = deploy["spec"]["template"]
+            sa = resources["ServiceAccount", identity]
+            self.assertEqual(pod["metadata"]["labels"][component], store)
+            self.assertEqual(pod["spec"]["serviceAccountName"], identity)
+            self.assertIs(pod["spec"]["automountServiceAccountToken"], False)
+            self.assertIs(sa["automountServiceAccountToken"], False)
+            self.assertLess(int(sa["metadata"]["annotations"][wave]),
+                            int(deploy["metadata"]["annotations"][wave]))
+            self.assertEqual(deploy["spec"]["strategy"]["type"], "Recreate")
+            self.assertEqual(deploy["spec"]["replicas"], 1)
+            self.assertEqual(specs["CiliumNetworkPolicy", identity], {
+                "endpointSelector": {"matchLabels": {**app, component: store, account: identity}},
+                "ingress": [{"fromEndpoints": [{
+                    "matchLabels": {**app, account: "langfuse", namespace: "langfuse"},
+                    "matchExpressions": [{"key": component, "operator": "In", "values": ["web", "worker"]}],
+                }], "toPorts": hbone}],
+            })
         clients = [("ai", "litellm"), ("monitoring", "uptime-kuma"),
                    ("traefik", "traefik"), ("istio-system", "istio-ingressgateway")]
         self.assertEqual(specs["CiliumNetworkPolicy", "langfuse-web"], {
@@ -1407,11 +1423,9 @@ class PeerTests(unittest.TestCase):
                 }}], "toPorts": [{"ports": [
                     {"port": "53", "protocol": "UDP"}, {"port": "53", "protocol": "TCP"},
                 ], "rules": {"dns": [{"matchPattern": "*"}]}}]},
-                {"toEndpoints": [{
-                    "matchLabels": {namespace: "langfuse", **app, account: "default"},
-                    "matchExpressions": [{"key": component, "operator": "In",
-                                         "values": ["postgresql", "valkey", "clickhouse"]}],
-                }], "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}]},
+                {"toEndpoints": [{"matchLabels": {
+                    namespace: "langfuse", **app, component: store, account: identity,
+                }} for store, identity in identities.items()], "toPorts": hbone},
                 {"toFQDNs": [{
                     "matchName": "homelab-langfuse-716182248480-us-west-2.s3.us-west-2.amazonaws.com",
                 }], "toPorts": [{"ports": [{"port": "443", "protocol": "TCP"}]}]},

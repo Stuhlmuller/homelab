@@ -862,6 +862,16 @@ raw events, uploaded media and batch exports expires all objects after 30 days
 Neither that lifecycle policy nor the retained
 PVCs is an independent backup: no automatic logical backup is configured, and
 restore coverage remains unverified.
+The [three datastore accounts](../../clusters/homelab/apps/langfuse/datastore-accounts.yaml)
+are tokenless. Each [Cilium rule](../../clusters/homelab/apps/langfuse/cilium-networkpolicy.yaml)
+matches one component and its own account. Istio checks strict mTLS, the
+Langfuse client principal and the database port. Keep automatic sync held
+during identity changes. Apply accounts before workloads, sync one Recreate
+Deployment at a time and check a single Ready writer on the original claim
+and application health between changes. For rollback, restore the previous
+policy and affected identity under the same hold. Resume automation after
+the reviewed resources and running identities agree.
+
 The [one-shot PostgreSQL checkpoint](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/langfuse/README.md#one-shot-postgresql-checkpoint)
 has a protected CI capture-and-restore path. When CI cluster access is down,
 a clean exact-main operator checkout can capture and verify the S3 object
