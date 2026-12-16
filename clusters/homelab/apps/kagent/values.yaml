@@ -8,6 +8,7 @@ database:
     urlFile: /var/run/secrets/kagent-postgres/url
 
 controller:
+  replicas: 0
   affinity:
     nodeAffinity:
       preferredDuringSchedulingIgnoredDuringExecution:
