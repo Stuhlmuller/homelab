@@ -11,7 +11,7 @@ the private network use the normal Immich server.
 ## Valkey placement and queue preservation
 
 Valkey has no persistent volume. It disables snapshots and AOF, so replacing
-its Pod loses the queue. Keep the Immich server paused and Valkey running.
+its Pod loses the queue. Pause the Immich server and keep Valkey running during queue maintenance.
 Verify the source UID, zero server replicas, no active writers, the client
 authorization policy, key count, expirations and available memory before
 capture. Record the private fence reference. Stop on new clients or writes.
@@ -125,13 +125,12 @@ guard inactive until exact-image, NFS, restore and protected rollout checks pass
 
 ## Capacity pause
 
-The server is at zero replicas to free 768 MiB of requested memory during
-[the migration](https://github.com/Stuhlmuller/homelab/issues/2467). Uploads,
-including mobile uploads, browsing and background processing are unavailable.
+Scaling the server to zero frees 768 MiB of requested memory. During a pause,
+uploads, browsing and background processing are unavailable.
 Keep Valkey running to preserve the queue. PostgreSQL and its scheduled
 backup continue independently. Keep all four claims bound, including the
-unused QNAP database target and the new NFSv4.1 queue target. Check the last backup and the
-two running services.
+unused QNAP database target and the staged NFSv4.1 queue target. Check the last
+backup and both running services.
 
 ```sh
 kubectl -n immich get deployment,statefulset,pvc,cronjob
@@ -141,7 +140,7 @@ kubectl -n immich get jobs --sort-by=.metadata.creationTimestamp
 Before resuming, verify available capacity, the library mount, the latest
 successful database dump and the existing image. Restore one server replica
 in `server.yaml` and its workload in the [Kuma catalog](../uptime-kuma/monitors.json)
-in one reviewed revert. Follow the delivery checks below and verify queued
+in one reviewed PR. Follow the delivery checks below and verify queued
 work and upload completion before closing the maintenance window.
 
 ## Access and first setup
