@@ -1,8 +1,10 @@
 # PostgreSQL 17 pgvector update
 
-HOME-49 reconciles [Renovate PR #1143](https://github.com/Stuhlmuller/homelab/pull/1143)
-with the reviewed Harbor catalog. This is a desired-state change; no live
-database, backup, restore, publication or rollout result is asserted here.
+[Renovate PR #1143](https://github.com/Stuhlmuller/homelab/pull/1143)
+merged in October 2026. The historical comparison below describes that
+release. Use the current [Langfuse datastore](../clusters/homelab/apps/langfuse/datastores.yaml)
+and verified backups for any new rollout. [Multica](storage-nfs.md#multica-retirement)
+is retired and has no active database to upgrade.
 
 ## Immutable identities and compatibility
 
@@ -36,73 +38,42 @@ part of this change.
 
 ## Publication before consumers
 
-1. Review and merge only the prerequisite catalog/docs change through existing
-   signed-commit, independent platform/security review and static CI gates.
-   The catalog adds the candidate as a digest-only source, retains the old
-   index and its sole `pg17` alias, and leaves the PG16/AFFiNE entries unchanged.
-   Digest-pinned consumers do not require promotion of the mutable alias.
-2. Obtain separate authorization for publication. Follow
-   [Harbor image mirroring](harbor-image-mirroring.md): dispatch the protected
-   workflow for exact reviewed `main`, preserve every platform digest, verify
-   complete authenticated Harbor pulls and review scanning results. Record the run
-   and publication bundle revision. A passing coverage check proves none of
-   these operations. Retain existing signing requirements; mirror
-   coverage does not assert private-image signature verification.
-3. Keep #1143 unmerged until publication and database acceptance gates pass.
-   Incorporate the companion values correction into its existing branch;
-   rebase onto the published catalog revision and rerun current-head CI/review.
-   Check all three declarations resolve to the candidate:
-   `clusters/homelab/apps/langfuse/datastores.yaml`,
-   `clusters/homelab/apps/multica/postgres.yaml`, and
-   `clusters/homelab/apps/multica/values.yaml` (`images.postgres.tag`).
-   Multica sets `postgres.external.enabled: true`; its chart image setting is
-   inactive today, but must not retain a divergent default. Preserve that flag.
-4. Before an authorized consumer merge/rollout, privately inventory
-   `SHOW server_version`, `SHOW data_directory`, and
-   `SELECT extname, extversion FROM pg_extension WHERE extname = 'vector'`
-   for both databases. Require major 17, expected data paths, and an explicit
-   extension-version decision. Stop if live state differs from expectations.
-   Require verified pre-upgrade logical dumps, coordinated retained-volume
-   recovery points, and restore evidence per [storage recovery](storage-nfs.md).
-   Multica's database and uploads need the same recovery point; Langfuse's
-   PostgreSQL, ClickHouse and object-store recovery must be coordinated.
-5. In a separately authorized disposable synthetic fixture, test startup with
-   existing major-17 data, vector queries/indexes, application migrations,
-   backup/restore, and rollback. Any `ALTER EXTENSION` or application schema
-   migration needs its own reviewed procedure; do not run it as an implicit
-   image-update step. No real data or live mutation is authorized by HOME-49.
-6. After separately authorized GitOps rollout, require both PostgreSQL
-   deployments healthy, expected image IDs and SQL readiness, plus Langfuse
-   ingestion/query and Multica login/task/upload acceptance. Retain the two
-   consecutive successful scheduled observations before issue closure.
+Use the [Harbor publication checks](harbor-image-mirroring.md) before
+rolling a new database image. Verify the complete platform pull, package
+identity, digest and scan receipt. Retain the previous artifact. Confirm
+the updater owns this dependency and cannot start the upgrade before
+a verified backup and isolated restore.
+
+Check the running server version, data directory and installed extension
+version from the database container with the local operator connection.
+
+```sql
+SHOW server_version;
+SHOW data_directory;
+SELECT extname, extversion FROM pg_extension WHERE extname = 'vector';
+```
+
+For an in-major update require PostgreSQL 17, the original data directory
+and an explicit extension compatibility check. Rehearse any extension
+change on the isolated copy before modifying the live database.
 
 ## Validation and rollback
-
-From each exact reviewed revision, run:
 
 ```sh
 python3 -I scripts/ci/harbor-images-check-test.py
 python3 -I scripts/ci/harbor-images-check.py
 kubectl kustomize clusters/homelab/apps/langfuse >/dev/null
-kubectl kustomize clusters/homelab/apps/multica >/dev/null
 git diff --check
 ```
 
-Also require the full current-head static CI gate. A combined local integration
-checkout is useful evidence, but cannot substitute for checks on the final
-rebased consumer PR. Catalog, consumer and CI revisions must be recorded.
+Use protected delivery and stop conflicting writers. Verify exactly one
+Ready PostgreSQL instance on the original retained volume, the expected
+Harbor image ID, SQL readiness, web and worker health, and a fresh trace.
+Recheck the installed extension version. Keep the previous artifact and
+recovery set until the post-upgrade backup and restore succeed.
 
-Before consumer rollout, rollback is simply deferral; retain the additional
-catalog artifact. After rollout, prepare a reviewed GitOps revert of all three
-consumer declarations to the full prior digest above, preserve credentials,
-PVCs, `PGDATA`, UID/GID 65534, probes and `Recreate` strategy, and verify the
-retained old artifact is completely pullable before approving that action.
-Do not delete the candidate or old catalog entries or change mirror fallback.
-
-Image rollback alone is acceptable only after verifying database/extension and
-application schema compatibility with the old binaries. If extension or schema
-migrations occurred, stop and use the separately reviewed restore procedure
-and coordinated pre-upgrade recovery point; do not assume an extension
-downgrade or overwrite existing PVCs. Revalidate SQL and application behavior
-after any authorized rollback. No merge, publication, deployment or rollback
-execution is authorized by this document.
+Roll back through the owning updater only if the previous binaries can
+read the database and extension state. If compatibility is uncertain,
+fence the current writer, preserve new writes and use the
+[isolated recovery procedure](application-recovery.md). Never overwrite
+the source PVC or assume an extension downgrade is safe.

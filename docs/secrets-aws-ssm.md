@@ -261,8 +261,9 @@ inference, which would bypass UI changes. See the
 `/homelab/litellm/openai-api-key` is an existing operator-supplied OpenRouter
 provider credential. LiteLLM is its only Kubernetes consumer. Generated caller
 keys at `/homelab/openclaw/litellm-app-token` and
-`/homelab/{nofx,multica,n8n}/litellm-token` authenticate individual workloads
-to the in-cluster gateway; none grants direct provider access. Do not read,
+`/homelab/{nofx,n8n}/litellm-token` identify individual gateway clients.
+These keys grant no direct provider access. Multica is retired. Keep its
+external recovery material separate from active client configuration. Do not read,
 copy or place any of these values in Git, workflow exports or application
 configuration.
 
@@ -447,7 +448,6 @@ key also occupies an IAM key slot.
 | mastodon | `mastodon-runtime` | `mastodon-runtime` | `/homelab/mastodon/postgres-app-password`, `/homelab/mastodon/redis-password`, `/homelab/mastodon/secret-key-base`, `/homelab/mastodon/encryption-primary-key`, `/homelab/mastodon/encryption-deterministic-key`, `/homelab/mastodon/encryption-salt`, `/homelab/mastodon/vapid-private-key`, `/homelab/mastodon/smtp-password` |
 | mastodon owner | `mastodon-runtime` | `mastodon-runtime` (Job-only file mount) | `/homelab/mastodon/admin-password` |
 | media-postgres | `media-postgres-auth`, `media-postgres-arr-env` | `media-postgres-auth`, `media-postgres-arr-env` | `/homelab/media-postgres/app-password` |
-| multica | `multica-secrets`, `multica-backend-secrets` | `multica-secrets` (database), `multica-backend-secrets` (backend) | `/homelab/multica/jwt-secret`, `/homelab/multica/postgres-password`, `/homelab/multica/dev-verification-code` |
 | langfuse | `langfuse-secrets` | `langfuse-secrets` | `/homelab/langfuse/*`, including app keys and S3 runtime credentials |
 | n8n-postgres | `n8n-postgres-auth`, `n8n-postgres-client` | `n8n-postgres-auth`, `n8n-postgres-client` | `/homelab/n8n/postgres-admin-password`, `/homelab/n8n/postgres-app-password` |
 | openclaw | `openclaw-secrets` | `openclaw-secrets` | `/homelab/openclaw/app-secret`, `/homelab/openclaw/litellm-app-token`, `/homelab/openclaw/discord-bot-token`, `/homelab/openclaw/grafana/username`, `/homelab/openclaw/grafana/password` |
@@ -501,9 +501,6 @@ Terragrunt-generated internal values:
 - `/homelab/langfuse/postgres-password`, `/homelab/langfuse/redis-password`, `/homelab/langfuse/clickhouse-password`
 - `/homelab/langfuse/project-public-key`, `/homelab/langfuse/project-secret-key`, `/homelab/langfuse/init-user-password`
 - `/homelab/media-postgres/app-password`
-- `/homelab/multica/jwt-secret`
-- `/homelab/multica/postgres-password`
-- `/homelab/multica/dev-verification-code` (six-digit sign-in code for the private Traefik route)
 - `/homelab/n8n/encryption-key`
 - `/homelab/n8n/postgres-admin-password`
 - `/homelab/n8n/postgres-app-password`
