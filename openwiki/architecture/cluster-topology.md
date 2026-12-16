@@ -579,6 +579,12 @@ replacement overlay, Multus delegation and host-only socket load balancing.
 The [audit procedure](../../clusters/homelab/platform/cilium/README.md#stage-policy-audit)
 separates observed verdicts from enforcement evidence.
 
+Cross-node webhook calls can carry the control plane's Cilium router
+address. The [node identity transition](../../clusters/homelab/platform/cilium/README.md#identify-control-plane-webhook-traffic)
+uses the control-plane role to distinguish that host from workers.
+Keep audit enabled until a server-side admission dry run also matches
+the intended policy in the receiving agent.
+
 Use the [pilot-to-worker gates](../../clusters/homelab/platform/cilium/README.md#gates-from-active-pilot-to-first-worker)
 to verify independent LAN recovery, the current installed-pilot receipt,
 both volume restores and the manual coexistence overlay. A single Connector

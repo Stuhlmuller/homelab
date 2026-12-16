@@ -449,6 +449,20 @@ class PlatformStageTests(unittest.TestCase):
             app["status"]["operationState"]["syncResult"]["sources"] = steady_declared
             check(app, config, SHA, audit, stage="audit")
 
+        app, config = audit_fixture()
+        app["status"]["operationState"]["syncResult"]["sources"] = json.loads(json.dumps(audit))
+        config["data"].update({"enable-policy": "default", "policy-audit-mode": "true",
+                               "enable-node-selector-labels": "false"})
+        check(app, config, SHA, audit, stage="nodes")
+        for key, value in (("enable-policy", "never"), ("policy-audit-mode", "false"),
+                           ("enable-node-selector-labels", "true"), ("node-labels", "k8s:other"),
+                           ("kube-proxy-replacement", "false")):
+            with self.subTest(key=key), mock.patch.dict(config["data"], {key: value}), self.assertRaises(ValueError):
+                check(app, config, SHA, audit, stage="nodes")
+        app["status"]["operationState"]["syncResult"]["sources"] = declared
+        with self.assertRaises(ValueError):
+            check(app, config, SHA, audit, stage="nodes")
+
         cases = (
             (lambda app, config, candidate, previous, result: candidate[0]["helm"]["valueFiles"].reverse()),
             (lambda app, config, candidate, previous, result: previous["helm"]["valueFiles"].__setitem__(
@@ -541,6 +555,19 @@ class PlatformStageTests(unittest.TestCase):
             verify(replacement_nodes, [], replacement_daemonsets, [operator], stage="audit")
         audit_ds = [ds for ds in replacement_daemonsets if ds["metadata"]["name"] != "kube-proxy"]
         verify(replacement_nodes, [], audit_ds, [operator], stage="audit")
+        role = "node-role.kubernetes.io/control-plane"
+        labeled = json.loads(json.dumps(replacement_nodes))
+        control, = [n for n in labeled if n["metadata"]["name"] == "acer"]
+        control["metadata"]["labels"][role] = ""
+        verify(labeled, [], audit_ds, [operator], stage="nodes")
+        with self.assertRaises(ValueError):
+            verify(labeled, [], replacement_daemonsets, [operator], stage="nodes")
+        other = next(n for n in labeled if n != control)
+        with mock.patch.dict(other["metadata"]["labels"], {role: ""}), self.assertRaises(ValueError):
+            verify(labeled, [], audit_ds, [operator], stage="nodes")
+        del control["metadata"]["labels"][role]
+        with self.assertRaises(ValueError):
+            verify(labeled, [], audit_ds, [operator], stage="nodes")
         for ds in audit_ds:
             with self.subTest(missing=ds["metadata"]["name"]), self.assertRaises(ValueError):
                 verify(replacement_nodes, [], [v for v in audit_ds if v != ds], [operator], stage="audit")
@@ -676,7 +703,7 @@ class PlatformStageTests(unittest.TestCase):
                                    "steady_routes": route_mock,
                                    "check": cidr_check_mock}),
               mock.patch.object(api["subprocess"], "check_output", side_effect=check_output)):
-            for stage in ("steady", "replacement", "audit"):
+            for stage in ("steady", "replacement", "audit", "nodes"):
                 calls.clear()
                 api["inspect_staged_steady"](ipaddress.ip_network("10.245.0.0/16"), Path("protected-reader"),
                                               stage=stage)
@@ -687,8 +714,8 @@ class PlatformStageTests(unittest.TestCase):
                 self.assertTrue(all(args[args.index("--endpoints") + 1] == hosts["acer"] for args in talos))
                 self.assertEqual({args[args.index("--nodes") + 1] for args in talos}, set(hosts.values()))
                 self.assertTrue(all("--talosconfig" in args for args in talos))
-        self.assertEqual(route_mock.call_count, 3)
-        self.assertEqual(cidr_check_mock.call_count, 3)
+        self.assertEqual(route_mock.call_count, 4)
+        self.assertEqual(cidr_check_mock.call_count, 4)
         self.assertEqual(cidr_check_mock.call_args.args[2], payloads[("servicecidrs",)]["items"])
 
     def test_replacement_cli_mode_selects_protected_replacement_inspection(self):
@@ -904,8 +931,11 @@ if [[ "$fixture_phase" == staged-* ]]; then message="$message [staged-coexistenc
 if [[ "$fixture_phase" == steady-* ]]; then message="$message [steady-cni]"; fi
 if [[ "$fixture_phase" == replacement-* ]]; then message="$message [service-replacement]"; fi
 if [[ "$fixture_phase" == audit-* ]]; then message="$message [policy-audit]"; fi
+if [[ "$fixture_phase" == nodes-* ]]; then message="$message [node-identities]"; fi
 if [[ "$fixture_phase" == audit-both ]]; then message="$message [service-replacement]"; fi
+if [[ "$fixture_phase" == nodes-both ]]; then message="$message [policy-audit]"; fi
 if [[ "$fixture_phase" == audit-split ]]; then message=$'[cilium-preflight]\\n[policy-audit]'; fi
+if [[ "$fixture_phase" == nodes-split ]]; then message=$'[cilium-preflight]\\n[node-identities]'; fi
 if [[ "$fixture_phase" == staged-both ]]; then message="$message [acer-pilot]"; fi
 if [[ "$fixture_phase" == replacement-both ]]; then message="$message [staged-coexistence]"; fi
 if [[ "$fixture_phase" == staged-split ]]; then message=$'[cilium-preflight]\\n[staged-coexistence]'; fi
@@ -920,6 +950,7 @@ python3() {
   if [[ "$fixture_phase" == staged-* ]]; then expected=--inspect-staged-coexistence; fi
   if [[ "$fixture_phase" == steady-* ]]; then expected=--inspect-staged-steady; fi
   if [[ "$fixture_phase" == audit-* ]]; then expected=--inspect-staged-audit; fi
+  if [[ "$fixture_phase" == nodes-* ]]; then expected=--inspect-staged-nodes; fi
   if [[ "$fixture_phase" == replacement-* ]]; then expected=--inspect-staged-replacement; fi
   [[ "$1" == -I && "$2" == scripts/cilium-route-preflight.py && "$3" == --pool &&
      "$4" == 10.245.0.0/16 && "$5" == "$expected" && "$6" == --protected-reader &&
@@ -927,7 +958,7 @@ python3() {
   echo private-output
   echo private-error >&2
   [[ "$fixture_phase" == pilot-matched || "$fixture_phase" == staged-matched ||
-     "$fixture_phase" == steady-matched || "$fixture_phase" == replacement-matched || "$fixture_phase" == audit-matched ]]
+     "$fixture_phase" == steady-matched || "$fixture_phase" == replacement-matched || "$fixture_phase" == audit-matched || "$fixture_phase" == nodes-matched ]]
 }
 stage=cilium-route-preflight
 GITHUB_RUN_ATTEMPT=1
@@ -944,7 +975,7 @@ kubectl() {
   case "$*" in
     *"get daemonset cilium"*)
       case "$fixture_phase" in
-        present|pilot-matched|pilot-drift|pilot-split|staged-both|staged-split|staged-matched|staged-drift|steady-both|steady-split|steady-matched|steady-drift|replacement-both|replacement-split|replacement-matched|replacement-drift|audit-both|audit-split|audit-matched|audit-drift) echo daemonset.apps/cilium;;
+        present|pilot-matched|pilot-drift|pilot-split|staged-both|staged-split|staged-matched|staged-drift|steady-both|steady-split|steady-matched|steady-drift|replacement-both|replacement-split|replacement-matched|replacement-drift|audit-both|audit-split|audit-matched|audit-drift|nodes-matched|nodes-drift|nodes-both|nodes-split) echo daemonset.apps/cilium;;
         dns) echo 'lookup sensitive-fixture: no such host' >&2; return 49;;
       esac
       return 0;;
@@ -964,10 +995,15 @@ kubectl() {
                 ("staged-matched", "staged-route-check", 0, "verified-staged-coexistence-routes\n"),
                 ("staged-drift", "staged-route-check", 1, "staged-verification-failed\n"),
                 ("audit-both", "cilium-daemonset-check", 1, ""),
+                ("nodes-both", "cilium-daemonset-check", 1, ""),
                 ("audit-split", "cilium-daemonset-check", 1, ""),
+                ("nodes-split", "cilium-daemonset-check", 1, ""),
                 ("audit-absent", "cilium-daemonset-check", 1, ""),
+                ("nodes-absent", "cilium-daemonset-check", 1, ""),
                 ("audit-matched", "audit-route-check", 0, "verified-staged-policy-audit\n"),
+                ("nodes-matched", "nodes-route-check", 0, "verified-staged-node-identities\n"),
                 ("audit-drift", "audit-route-check", 1, "audit-verification-failed\n"),
+                ("nodes-drift", "nodes-route-check", 1, "nodes-verification-failed\n"),
                 ("replacement-both", "cilium-daemonset-check", 1, ""),
                 ("replacement-split", "cilium-daemonset-check", 1, ""),
                 ("replacement-absent", "cilium-daemonset-check", 1, ""),

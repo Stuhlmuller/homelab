@@ -796,6 +796,14 @@ Once compared, use a separate reviewed main change with both
 Verify the encrypted receipt and temporary reader removal before manual sync.
 No bootstrap, restart or enforcement operation runs in the route job.
 
+For an existing audit deployment, use `[cilium-preflight] [node-identities]`
+in the reviewed subject for the
+[control-plane identity transition](../clusters/homelab/platform/cilium/README.md#identify-control-plane-webhook-traffic).
+Check the previous five-file audit sync and the exact new comparison.
+Require `nodes-route-check`, zero exit, `verified: true`, detail
+`verified-staged-node-identities`, matching revision and attempt, and
+temporary reader removal. Keep activation manual.
+
 The local result cannot replace the protected receipt. No route check alone
 qualifies the overlay. Verify LAN and tailnet routing, UDP 8473, workspace
 recovery, policy holds and a reversible node change before proceeding.

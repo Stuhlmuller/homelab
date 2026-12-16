@@ -168,7 +168,7 @@ jobs:
           set -euo pipefail
           umask 077
           talosctl version --client >/dev/null
-          sha256sum --check --status <<<'64a432f844e54f554402c1d6ed54de58e59a21cff0cb7475f9645e4e9d48d0c0  scripts/ci/platform-maintenance-stage.sh'
+          sha256sum --check --status <<<'d138741c1278c702f75cd0eedad9b1b972f91f45c7d267e0ffe287dd54716aa8  scripts/ci/platform-maintenance-stage.sh'
           bash scripts/ci/platform-maintenance-stage.sh
           EOF
           then

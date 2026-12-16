@@ -1,3 +1,6 @@
 # Temporary L3/L4 policy evaluation. Keep the primary CNI and Service paths intact.
 policyEnforcementMode: default
 policyAuditMode: true
+# VXLAN carries admission from the control plane's Cilium router address.
+nodeSelectorLabels: true
+nodeLabels: "k8s:node-role.kubernetes.io/control-plane"
