@@ -94,6 +94,10 @@ class BootstrapError(Exception):
     """Safe diagnostic assembled from repository-owned text only."""
 
 
+class TransportError(BootstrapError):
+    """The API did not return a complete response."""
+
+
 class APIError(BootstrapError):
     def __init__(self, status):
         self.status = status
@@ -313,7 +317,7 @@ class Client:
             elapsed_ms = (time.monotonic_ns() - started) // 1_000_000
             print(f"Harbor API transport diagnostic: family={family} phase={phase} elapsed_ms={elapsed_ms}",
                   file=sys.stderr)
-            raise BootstrapError("Harbor API connection failed") from None
+            raise TransportError("Harbor API connection failed") from None
         if status not in expected:
             raise APIError(status)
         if len(raw) > MAX_RESPONSE_BYTES:
@@ -487,6 +491,21 @@ def robot_name(name, project_name):
     return f"{PREFIX}{project_name}+{name}"
 
 
+def read_page(client, url):
+    # A Core rollout can interrupt a single page after many successful reads.
+    # Repeat only that GET. The caller still checks totals, IDs and page sizes.
+    for delay in (1, 2):
+        try:
+            return client.request("GET", url)
+        except APIError as error:
+            if error.status not in (502, 503, 504):
+                raise
+        except TransportError:
+            pass
+        time.sleep(delay)
+    return client.request("GET", url)
+
+
 def read_pages(client, path, parameters, max_count=None, page_size=100):
     objects = []
     seen_ids = set()
@@ -495,7 +514,7 @@ def read_pages(client, path, parameters, max_count=None, page_size=100):
     page = 1
     while True:
         query = urllib.parse.urlencode({**parameters, "page": page, "page_size": page_size})
-        document, headers = client.request("GET", path + "?" + query)
+        document, headers = read_page(client, path + "?" + query)
         try:
             total = int(headers.get("X-Total-Count", ""))
         except (ValueError, TypeError):
@@ -780,8 +799,8 @@ def main(args=()):
             except APIError as error:
                 if error.status not in (502, 503, 504) or attempt == 11:
                     raise
-            except BootstrapError as error:
-                if str(error) != "Harbor API connection failed" or attempt == 11:
+            except TransportError:
+                if attempt == 11:
                     raise
             time.sleep(5)
         print("Harbor bootstrap verified API readiness.", flush=True)
