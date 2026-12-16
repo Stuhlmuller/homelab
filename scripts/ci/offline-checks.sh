@@ -841,7 +841,10 @@ yq -e '.metadata.namespace == "kube-system" and
   done
   yq ea -o=json -I=0 '[.]' "$rendered" |
     jq -e '
-      ["harbor/harbor-postgres-backup", "harbor/harbor-vulnerability-exporter",
+      [.[] | select(.kind == "CiliumNetworkPolicy" and .metadata.namespace == "harbor" and
+                    .metadata.name == "harbor-postgres-backup-egress")] as $backup |
+      [$backup[].spec.egress[]? | select(any(.toPorts[]?.ports[]?; .port == "53"))] as $backup_dns |
+      ["harbor/harbor-vulnerability-exporter",
        "harbor/harbor-image-signing", "mastodon/mastodon-datastores",
        "nix-builder/nix-builder", "nofx/nofx-frontend",
        "public-tunnel/cloudflared-egress"] as $ids |
@@ -850,6 +853,19 @@ yq -e '.metadata.namespace == "kube-system" and
         select($ids | index($id)) |
         {id: $id, dns: [.spec.egress[]? | select(any(.ports[]?; .port == 53))]}
       ] as $reviewed |
+      ($backup | length) == 1 and
+      $backup[0].spec.endpointSelector.matchLabels == {
+        "app.kubernetes.io/name": "harbor-postgres-backup",
+        "io.cilium.k8s.policy.serviceaccount": "harbor-postgres-backup"
+      } and
+      $backup_dns == [{
+        "toEndpoints": [{"matchLabels": {
+          "k8s:io.kubernetes.pod.namespace": "kube-system",
+          "k8s:k8s-app": "kube-dns",
+          "io.cilium.k8s.policy.serviceaccount": "coredns"
+        }}],
+        "toPorts": [{"ports": [{"protocol": "UDP", "port": "53"}, {"protocol": "TCP", "port": "53"}]}]
+      }] and
       ($reviewed | map(.id) | sort) == ($ids | sort) and
       all($reviewed[];
         (.dns | length) == 1 and
