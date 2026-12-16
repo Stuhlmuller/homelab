@@ -14,7 +14,16 @@ spec:
         - source:
             principals:
               - cluster.local/ns/monitoring/sa/grafana
+      to:
+        - operation:
+            ports: ["9090"]
+    - from:
+        - source:
+            principals:
               - cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-prometheus
+      to:
+        - operation:
+            ports: ["8080", "9090"]
 ---
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy

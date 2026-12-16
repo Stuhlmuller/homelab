@@ -6,3 +6,4 @@ resources:
   - harbor-pull-secret.yaml
   - exit-node-connector.yaml
   - ci-rbac.yaml
+  - cilium-networkpolicy.yaml

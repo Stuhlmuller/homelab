@@ -326,6 +326,19 @@ objects and repo-owned `PrometheusRule` objects in the `monitoring` namespace
 without requiring Helm release labels, so cross-workload alert coverage can
 live beside the responsible application manifests.
 
+The [Prometheus server policy](../../clusters/homelab/apps/prometheus/server-policy.yaml)
+selects the server StatefulSet's service account and operator label. Grafana,
+Uptime Kuma, and Prometheus itself reach it through HBONE. The
+[Istio authorization policy](../../clusters/homelab/apps/prometheus/authorizationpolicy.yaml)
+limits each identity to its application listener. The server uses HBONE for
+monitoring scrapes and alert delivery. It uses direct metrics ports for Argo CD,
+Harbor, Istio system components, CoreDNS, and Deluge. Kubernetes discovery and
+API metrics use the API server, and kubelet metrics use the node identities.
+When changing a scrape or its transport, update the server allowlist and the
+destination policy together. Compare healthy targets and Alertmanager delivery
+before and after enforcement, and verify Grafana queries and the Uptime Kuma
+check.
+
 Argo CD application health and sync alerting has a Prometheus-native safety
 net in `clusters/homelab/apps/prometheus/argocd-prometheusrules.yaml`. Keep
 that rule file aligned with the Grafana-managed Argo CD alerts, but do not

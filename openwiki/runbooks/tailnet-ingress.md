@@ -401,6 +401,38 @@ passed all 20 tested root/admin/private-Host negative cases. This proves those
 rejection paths only; authenticated callback delivery and complete traffic
 cutover remain separate gates.
 
+### Staged Cilium grants for Tailscale
+
+The [Tailscale Cilium policies](../../clusters/homelab/apps/tailscale/cilium-networkpolicy.yaml)
+allow the operator and authenticated CI ProxyGroup to reach CoreDNS and the
+Kubernetes API. The private Traefik Service proxy, the four Funnel Ingress
+proxies, and the paired AdGuard and tailnet DNS Service proxies can also reach
+their own backends on translated Pod ports. Each grant binds the Tailscale
+namespace and service account to the workload or the operator's parent labels.
+
+Each parent has one independently reconciled policy. Verify Cilium audit
+mode on every agent before applying these two-direction policies. Hold
+Tailscale automatic sync during a batch. Reconcile one resource, verify its
+endpoint selector and translated traffic, then proceed. Revert the affected
+policy through GitOps if its route fails. Preserve the approved Connector
+routes and their separate transit policy boundary.
+
+The policies include the [published coordination and logging ranges](https://tailscale.com/docs/reference/faq/firewall-ports)
+for IPv4. DNS uses TCP and UDP on port 53. **Keep enforcement pending.**
+The Kubernetes operator also needs the provider API. DERP, STUN and direct
+peer destinations can change as peers roam and relays change. Static
+coordination IPs do not cover those paths. Verify startup and reconnection,
+restrict these exceptions to the identities that require them and check
+registry denial before switching out of audit. The exit-node Connector
+needs a separate review of LAN and internet transit. It is outside these
+selectors.
+
+Confirm direct LAN Talos and Kubernetes access before changing enforcement.
+Exercise the protected CI API proxy, split DNS and both AdGuard devices,
+private TLS ingress, and the declared Funnel callbacks. Confirm the
+authorized subnet and exit-node paths separately. Record matching allow and
+drop evidence per workload before changing the next one.
+
 ## Cutover utilities
 
 Follow the [staged cutover](../../clusters/homelab/apps/traefik/CUTOVER.md).
