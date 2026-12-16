@@ -311,6 +311,55 @@ def policy_bot_identity_errors(resources):
 
 
 class PeerTests(unittest.TestCase):
+    def test_argocd_controller_cache_and_updater_boundaries(self):
+        root = ROOT / "clusters/homelab/argocd/self-management"
+        raw = subprocess.check_output(["kubectl", "kustomize", str(root)])
+        docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
+        policies = {d["metadata"]["name"]: d for d in docs
+                    if d["kind"] in ("CiliumNetworkPolicy", "NetworkPolicy")}
+        controller, redis, updater = "argocd-application-controller", "argocd-redis", "argocd-image-updater"
+        baseline = policies["argocd-runtime"]["spec"]
+        self.assertEqual(baseline, {"podSelector": {"matchExpressions": [{
+            "key": "app.kubernetes.io/name", "operator": "In", "values": [controller, redis, updater]}]},
+            "policyTypes": ["Ingress", "Egress"], "ingress": [], "egress": []})
+
+        def peer(name, ns="argocd", sa=None):
+            return {"matchLabels": {"k8s:io.kubernetes.pod.namespace": ns,
+                                    "app.kubernetes.io/name": name, "app.kubernetes.io/instance": ns,
+                                    "io.cilium.k8s.policy.serviceaccount": sa or name}}
+
+        def ports(port):
+            return [{"ports": [{"port": str(port), "protocol": "TCP"}]}]
+
+        dns = {"toEndpoints": [{"matchLabels": {
+            "k8s:io.kubernetes.pod.namespace": "kube-system", "k8s:k8s-app": "kube-dns",
+            "io.cilium.k8s.policy.serviceaccount": "coredns"}}],
+            "toPorts": [{"ports": [{"port": "53", "protocol": proto} for proto in ("UDP", "TCP")]}]}
+        api = {"toEntities": ["kube-apiserver"], "toPorts": ports(6443)}
+        prom = {"matchLabels": {"k8s:io.kubernetes.pod.namespace": "monitoring",
+                                "app.kubernetes.io/name": "prometheus",
+                                "io.cilium.k8s.policy.serviceaccount": "prometheus-kube-prometheus-prometheus"}}
+        repo = peer("argocd-repo-server")
+        expected = {
+            controller: {"ingress": [{"fromEntities": ["host"], "toPorts": ports(8082)},
+                                     {"fromEndpoints": [prom], "toPorts": ports(8082)}],
+                         "egress": [dns, api, {"toEndpoints": [repo], "toPorts": ports(8081)},
+                                    {"toEndpoints": [peer(redis)], "toPorts": ports(6379)}]},
+            redis: {"ingress": [{"fromEndpoints": [peer(controller), repo, peer("argocd-server")],
+                                 "toPorts": ports(6379)}]},
+            updater: {"ingress": [{"fromEntities": ["host"], "toPorts": ports(8081)}],
+                      "egress": [dns, api, {"toEndpoints": [peer("traefik", "traefik")],
+                                           "toPorts": ports(8443)}]},
+        }
+        for name, spec in expected.items():
+            d = policies[name]
+            self.assertEqual(d["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"], "-1")
+            self.assertEqual(d["metadata"]["namespace"], "argocd")
+            spec["endpointSelector"] = {"matchLabels": {
+                "app.kubernetes.io/name": name, "app.kubernetes.io/instance": updater if name == updater else "argocd",
+                "io.cilium.k8s.policy.serviceaccount": name}}
+            self.assertEqual(d["spec"], spec)
+
     def test_external_secrets_separates_store_access_from_admission(self):
         ns = "external-secrets"
         rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / ns)], text=True)

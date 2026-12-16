@@ -276,6 +276,24 @@ the retained native Services or their credentials.
 See [Argo CD Bootstrap](../runbooks/argocd-bootstrap.md), [Argo CD App Onboarding](../runbooks/argocd-app-onboarding.md), and
 [Validation](../runbooks/validation.md) for the OpenWiki runbook summaries.
 
+## Controller, cache and updater traffic
+
+[Self-management policies](../../clusters/homelab/argocd/self-management/cilium-core-policy.yaml)
+select both application controller replicas, Redis and Image Updater. Install
+Cilium and its CRDs before reconciling these rules. The identity grants
+precede the deny baseline. The controller calls the Kubernetes API, Repo
+Server and Redis. Prometheus reads its metrics. Redis accepts only the two
+Argo servers and the application controller. Image Updater reads Harbor via
+[private Traefik](../../clusters/homelab/apps/traefik/image-updater-ingress.yaml)
+and writes runtime parameters through the Kubernetes API. It needs no
+direct upstream registry or Git write access for these applications.
+
+Check both controller replicas, cache connections, metrics scrapes, a fresh
+comparison and a complete updater poll before enforcement. Keep LAN API
+access for recovery. If reconciliation fails, revert this policy set through
+Git. If Argo cannot apply the revert, restore the reviewed baseline locally
+and check that automatic reconciliation resumes.
+
 ## Registration Pattern
 
 Argo CD Applications are registered through the shared Terragrunt unit template
