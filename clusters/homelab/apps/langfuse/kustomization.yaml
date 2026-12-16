@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - authorizationpolicy.yaml
   - networkpolicy.yaml
+  - cilium-networkpolicy.yaml
   - namespace.yaml
   - externalsecret.yaml
   - datastores.yaml

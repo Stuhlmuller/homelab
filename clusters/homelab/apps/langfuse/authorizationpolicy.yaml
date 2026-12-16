@@ -1,4 +1,13 @@
 apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: langfuse-strict-mtls
+  namespace: langfuse
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:
   name: langfuse-default-deny
@@ -14,6 +23,7 @@ spec:
   selector:
     matchLabels:
       app.kubernetes.io/name: langfuse
+      app.kubernetes.io/instance: langfuse
       app.kubernetes.io/component: web
   action: ALLOW
   rules:
@@ -30,18 +40,62 @@ spec:
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:
-  name: langfuse-allow-datastores
+  name: langfuse-postgresql-allow
   namespace: langfuse
 spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: langfuse
+      app.kubernetes.io/instance: langfuse
+      app.kubernetes.io/component: postgresql
   action: ALLOW
   rules:
     - from:
         - source:
-            principals:
-              - cluster.local/ns/langfuse/sa/langfuse
+            principals: [cluster.local/ns/langfuse/sa/langfuse]
       to:
         - operation:
-            ports: ["5432", "6379", "8123", "9000"]
+            ports: ["5432"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: langfuse-valkey-allow
+  namespace: langfuse
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: langfuse
+      app.kubernetes.io/instance: langfuse
+      app.kubernetes.io/component: valkey
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/langfuse/sa/langfuse]
+      to:
+        - operation:
+            ports: ["6379"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: langfuse-clickhouse-allow
+  namespace: langfuse
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: langfuse
+      app.kubernetes.io/instance: langfuse
+      app.kubernetes.io/component: clickhouse
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/langfuse/sa/langfuse]
+      to:
+        - operation:
+            ports: ["8123", "9000"]
 ---
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
@@ -52,6 +106,7 @@ spec:
   selector:
     matchLabels:
       app.kubernetes.io/name: langfuse
+      app.kubernetes.io/instance: langfuse
       app.kubernetes.io/component: web
   action: ALLOW
   rules:
