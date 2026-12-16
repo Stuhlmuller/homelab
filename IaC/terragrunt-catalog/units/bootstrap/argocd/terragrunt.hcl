@@ -199,6 +199,12 @@ inputs = {
         }
       }
 
+      applicationSet = {
+        image = {
+          repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
+        }
+      }
+
       controller = {
         replicas            = 2
         podManagementPolicy = "Parallel"
