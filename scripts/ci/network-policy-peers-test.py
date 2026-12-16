@@ -567,6 +567,32 @@ class PeerTests(unittest.TestCase):
             "ports": [{"protocol": "TCP", "port": 53}, {"protocol": "UDP", "port": 53}],
         }])
 
+    def test_langfuse_probe_grants_are_exact_and_component_selected(self):
+        expected = {
+            "langfuse-web-probe": ("web", 3000),
+            "langfuse-worker-probe": ("worker", 3030),
+            "langfuse-valkey-probe": ("valkey", 6379),
+            "langfuse-clickhouse-probe": ("clickhouse", 8123),
+        }
+        resources = documents(APPS / "langfuse/networkpolicy.yaml")
+        actual = {item["metadata"]["name"]: item["spec"] for item in resources
+                  if item["metadata"]["name"] in expected}
+        self.assertEqual(set(actual), set(expected))
+        for name, (component, port) in expected.items():
+            with self.subTest(policy=name):
+                self.assertEqual(actual[name], {
+                    "podSelector": {"matchLabels": {
+                        "app.kubernetes.io/name": "langfuse",
+                        "app.kubernetes.io/instance": "langfuse",
+                        "app.kubernetes.io/component": component,
+                    }},
+                    "policyTypes": ["Ingress"],
+                    "ingress": [{
+                        "from": [{"ipBlock": {"cidr": "169.254.7.127/32"}}],
+                        "ports": [{"protocol": "TCP", "port": port}],
+                    }],
+                })
+
     def test_cloudflared_targets_only_declared_cluster_services(self):
         egress = policy("public-tunnel", "cloudflared-egress")["egress"]
         gateway = next(rule for rule in egress if rule["ports"] == [
