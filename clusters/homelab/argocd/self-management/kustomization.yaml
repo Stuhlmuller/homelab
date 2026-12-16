@@ -13,3 +13,4 @@ resources:
   - oidc-external-secret.yaml
   - harbor-helm-repository.yaml
   - virtualservice.yaml
+  - cilium-core-policy.yaml
