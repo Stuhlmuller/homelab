@@ -363,6 +363,9 @@ requires verified media and an isolated cold start. Build the inventory from
 the installed Kubernetes release and the actual workload references. Talos
 defaults can lag the running release. Strict mirrors still require the
 bootstrap guard and the protected full-catalog publication receipt.
+The [inventory](../../scripts/talos-harbor-mirrors.py) now requires the
+Cilium agent, Envoy, operator, Multus and CoreDNS, including init containers.
+Reconcile a changed kube-system DaemonSet list before mirror activation.
 
 On October 27, `ztunnel` on the Traefik node was in `ImagePullBackOff`:
 its Harbor image depended on the registry listener served through that same
@@ -476,7 +479,7 @@ and test a cached-only start on each eligible node before replacement.
 Follow [manual nginx recovery](../../docs/repo-rules.md#harbor-nginx-recovery)
 if the registry cannot serve its own image.
 
-Flannel does not enforce the declared NetworkPolicy. Harbor nginx's TCP/8080
+Verify enforcement separately from policy presence. Harbor nginx's TCP/8080
 ingress now selects `istio=ingressgateway` Pods in `istio-system`, while retaining
 labeled Traefik Pods and same-namespace Harbor bootstrap Pods. Harbor component
 and vulnerability-exporter metrics ingress selects the labeled Prometheus Pod
@@ -1603,7 +1606,7 @@ Image Updater v1.3.0 and the older Kubernetes SIG Network
 `kube-network-policies` v1.1.2 source. The [Image Updater canary](../../docs/argocd-image-updater.md)
 uses direct Argo CD write-back. The [staged enforcer](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/network-policy/README.md)
 instead uses pinned firewall-only kube-router; its Argo Application is dormant
-and selects no node. Flannel remains the CNI and kube-proxy the service proxy.
+and selects no node. Cilium now owns primary networking and Service translation.
 Cataloging an image does not activate enforcement. Activation needs published
 images, review of every rendered and generated policy, measured isolated-canary
 placement, and live allowed/denied traffic plus restart, API-loss, IP-reuse and

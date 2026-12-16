@@ -646,8 +646,8 @@ mesh, apply the separate
 the existing helper's `--registry-host-only` mode. This maps only
 `harbor.stinkyboi.com` to the dedicated `traefik/traefik-registry` ClusterIP
 `10.96.0.50:443`. That address is explicitly reserved in the `10.96.0.0/12`
-Service CIDR; read-only inventory on 2026-10-10 found it unused. Node
-kube-proxy routes the connection to Traefik's registry entrypoint on port 9443.
+Service CIDR; read-only inventory on 2026-10-10 found it unused. Cilium
+now routes the connection to Traefik's registry entrypoint on port 9443.
 Only `/v2`, `/v2/…`, and `/service/token` for the Harbor hostname are served;
 dashboard and management API paths return 404. No LAN or public listener is added.
 The URL, TLS certificate name, Authorization header and bearer-token realm remain
@@ -982,6 +982,12 @@ the parent or partition mapping is ambiguous.
    ```
 
    The report uses the same bootstrap inventory as the strict mirror guard.
+   In `kube-system`, require the full DaemonSet list to match Cilium,
+   Envoy and Multus. Include the Cilium operator and CoreDNS Deployments.
+   Stop on a missing or unexpected DaemonSet, including a restored Flannel
+   or kube-proxy. Reconcile network ownership before retrying. After a
+   network rollback, use the reviewed inventory for that earlier topology.
+   Inventory success alone cannot qualify a cold start.
    It validates controller and hook identities and lists each regular and
    init container slot with its exact requested reference. It uses the
    supplied Talos config for configured system images and matching client
