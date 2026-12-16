@@ -764,6 +764,41 @@ class BootstrapTest(unittest.TestCase):
         self.assertEqual(self.main("--backfill-scans")[0], 0)
         self.assertFalse(any(path.endswith("/scan") for _, path, _ in self.api.requests))
 
+    def test_list_transport_recovery_repeats_only_interrupted_page(self):
+        client = Mock()
+        headers = {"X-Total-Count": "2"}
+        client.request.side_effect = [
+            ([{"id": 1}], headers),
+            bootstrap.TransportError("Harbor API connection failed"),
+            bootstrap.APIError(502),
+            ([{"id": 2}], headers),
+        ]
+        with patch.object(bootstrap.time, "sleep") as wait:
+            items = bootstrap.read_pages(client, "/repositories", {}, page_size=1)
+        self.assertEqual(items, [{"id": 1}, {"id": 2}])
+        self.assertEqual(client.request.call_args_list, [
+            call("GET", "/repositories?page=1&page_size=1"),
+            *[call("GET", "/repositories?page=2&page_size=1")] * 3,
+        ])
+        self.assertEqual(wait.call_args_list, [call(1), call(2)])
+
+    def test_page_retries_fail_closed_on_drift_and_nontransient_errors(self):
+        for error in [bootstrap.APIError(code) for code in (401, 403, 404, 500)] + [
+                bootstrap.BootstrapError("Harbor API returned malformed JSON")]:
+            client = Mock()
+            client.request.side_effect = error
+            with self.assertRaises(bootstrap.BootstrapError):
+                bootstrap.read_pages(client, "/repositories", {})
+            client.request.assert_called_once()
+        client = Mock()
+        client.request.side_effect = [
+            ([{"id": 1}], {"X-Total-Count": "2"}),
+            bootstrap.APIError(504),
+            ([{"id": 2}], {"X-Total-Count": "3"}),
+        ]
+        with patch.object(bootstrap.time, "sleep"), self.assertRaisesRegex(bootstrap.BootstrapError, "listing changed"):
+            bootstrap.read_pages(client, "/repositories", {}, page_size=1)
+
     def test_backfill_inventory_failure_does_not_block_policy_bootstrap(self):
         inventory = "/projects/homelab/repositories"
         self.api.repositories = [{"id": 1, "name": "homelab/app"}]
@@ -773,10 +808,12 @@ class BootstrapTest(unittest.TestCase):
         self.assertEqual(result, 0, output)
         self.assertFalse(any(path.startswith(inventory) for _, path, _ in self.api.requests))
         self.api.requests.clear()
-        result, output = self.main("--backfill-scans")
+        with patch.object(bootstrap.time, "sleep") as wait:
+            result, output = self.main("--backfill-scans")
         self.assertEqual(result, 1)
         self.assertIn("Harbor scan backfill failed", output)
-        self.assertTrue(any("/artifacts?" in path for _, path, _ in self.api.requests))
+        self.assertEqual(sum("/artifacts?" in path for _, path, _ in self.api.requests), 3)
+        self.assertEqual(wait.call_args_list, [call(1), call(2)])
         self.assertEqual(self.mutations(), [])
 
     def test_backfill_rejects_unverified_private_project_policy(self):

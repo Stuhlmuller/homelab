@@ -720,7 +720,11 @@ generation. The [historical backfill CronJob](../../clusters/homelab/apps/harbor
 submits missing reports of each type for retained private `homelab` images at
 05:15 Pacific daily. It verifies private project scan policy, leaves existing
 reports and active scans alone, and excludes signatures and attestations.
-Check Job status and completed reports separately. See the
+On a dropped connection or HTTP 502–504, the [API client](../../clusters/homelab/apps/harbor/bootstrap.py)
+retries only the interrupted list page after one and two seconds. Changed
+totals, duplicate IDs and invalid responses still stop inventory. Writes are
+never replayed by the page reader. Check the Job and completed reports separately.
+See the
 [backfill runbook](../../docs/harbor-image-mirroring.md#historical-scan-backfill).
 
 On December 6, 2026, both native Chainguard imports reached their reviewed
