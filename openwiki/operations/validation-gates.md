@@ -763,6 +763,11 @@ and verify reader cleanup before manual sync. Run the
 against fresh Pod and endpoint snapshots. Track recovery points for stopped
 writers independently of endpoint coverage. Restart agents one at a time
 and verify each host and workload path before moving on.
+After the steady handoffs, follow the separate
+[override removal procedure](../../clusters/homelab/platform/cilium/README.md#remove-the-temporary-node-override).
+Verify the chart settings and all network controllers. Remove the exact
+NodeConfig before removing labels on one node at a time. Keep Multus,
+Flannel and kube-proxy in place.
 
 The operator-local [first-worker check](../../scripts/cilium-evacuate-worker.py)
 uses `--check --expected-sha <current-main-sha>` to inspect `zimaboard-0` after

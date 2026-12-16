@@ -284,6 +284,111 @@ all four nodes. Restart only the affected node's agent. Check its routes,
 new Pod sandbox, DNS and cross-node traffic before any further change.
 Keep Flannel, Multus and kube-proxy throughout recovery.
 
+#### Remove the temporary node override
+
+This is a separate reviewed maintenance step after the steady sync and
+all four agent and Envoy handoffs. Keep the
+[override manifest](node-migration.yaml) for recovery. The operator owns
+the live object and both labels. Argo CD owns the chart settings.
+
+Use the direct LAN context. Verify the protected steady receipt against
+the last successful sync revision, reader removal and no subsequent changes
+to the chart or its registration. Require a Healthy, Synced
+`platform-cilium` Application with the steady values last, automatic sync
+disabled and no operation pending. Compare its last sync sources with the
+desired sources. Check all seven network DaemonSets on all four nodes,
+including ownership and readiness of each current Pod.
+
+```sh
+set -eu
+umask 077
+evidence="$(mktemp -d)"
+check_network_controllers() {
+  kubectl get daemonsets -A -o json | jq -e '
+    [.items[] | select(
+      (.metadata.namespace == "kube-system" and
+       (.metadata.name | IN("cilium","cilium-envoy","kube-flannel","kube-proxy","kube-multus-ds"))) or
+      (.metadata.namespace == "istio-system" and
+       (.metadata.name | IN("istio-cni-node","ztunnel"))))] |
+    length == 7 and all(.[];
+      .status.observedGeneration == .metadata.generation and
+      .status.desiredNumberScheduled == 4 and .status.numberAvailable == 4 and
+      .status.numberReady == 4 and .status.updatedNumberScheduled == 4)'
+}
+check_network_controllers
+kubectl -n kube-system get ds cilium cilium-envoy -o json | jq -e '
+  (.items | length == 2) and all(.items[];
+    .spec.updateStrategy.type == "OnDelete" and
+    .spec.template.spec.nodeSelector == {"kubernetes.io/os":"linux"})'
+kubectl -n kube-system get cm cilium-config -o json | jq -e '
+  .data | .mtu == "1500" and .["custom-cni-conf"] == "false" and
+  .["cni-exclusive"] == "false" and .["enable-policy"] == "never" and
+  .["kube-proxy-replacement"] == "false" and
+  .["write-cni-conf-when-ready"] == "/host/etc/cni/net.d/05-cilium.conflist"'
+```
+
+Confirm the effective MTU, non-chained primary CNI, Multus delegation,
+Istio enrollment, routes and DNS on each node. Verify the four expected
+nodes are Ready with both labels. Keep Flannel and kube-proxy. Stop on
+unrelated changes, abnormal traffic or missing recovery access.
+
+Remove only the exact override. Do the server preview and live request
+with the same preconditions. Do not remove labels while the object exists.
+
+```sh
+manifest=clusters/homelab/platform/cilium/node-migration.yaml
+kubectl create --dry-run=client -f "$manifest" -o json >"$evidence/want.json"
+kubectl get ciliumnodeconfigs -A -o json |
+  jq -e --slurpfile want "$evidence/want.json" '
+    select((.items | length) == 1) | .items[0] |
+    select(.metadata.name == $want[0].metadata.name and
+      .metadata.namespace == $want[0].metadata.namespace and
+      .spec == $want[0].spec and .metadata.deletionTimestamp == null) |
+    {apiVersion:"v1",kind:"DeleteOptions",
+     preconditions:{uid:.metadata.uid,resourceVersion:.metadata.resourceVersion}}' \
+  >"$evidence/remove.json"
+uri=/apis/cilium.io/v2/namespaces/kube-system/ciliumnodeconfigs/homelab-primary-cni-cutover
+jq '.dryRun=["All"]' "$evidence/remove.json" |
+  kubectl delete --raw "$uri" -f - >/dev/null
+kubectl delete --raw "$uri" -f "$evidence/remove.json" >/dev/null
+kubectl get ciliumnodeconfigs -A -o json | jq -e '.items | length == 0'
+check_network_controllers
+```
+
+Start with `zimaboard-0`. Repeat the following block manually for
+`zimaboard-1`, `zimaboard-2` and `acer`, only after verifying the previous
+node. Require the same node identity recorded at handoff.
+
+```sh
+node=zimaboard-0
+kubectl get node "$node" -o json |
+  jq -e '[
+    {op:"test",path:"/metadata/uid",value:.metadata.uid},
+    {op:"test",path:"/metadata/resourceVersion",value:.metadata.resourceVersion},
+    {op:"test",path:"/metadata/labels/io.cilium.migration~1cilium-default",value:"true"},
+    {op:"test",path:"/metadata/labels/homelab.stuhlmuller.dev~1cilium-coexistence",value:"enabled"},
+    {op:"remove",path:"/metadata/labels/io.cilium.migration~1cilium-default"},
+    {op:"remove",path:"/metadata/labels/homelab.stuhlmuller.dev~1cilium-coexistence"}
+  ]' >"$evidence/$node.json"
+kubectl patch node "$node" --type=json --patch-file "$evidence/$node.json" --dry-run=server
+kubectl patch node "$node" --type=json --patch-file "$evidence/$node.json"
+kubectl get node "$node" -o json | jq -e '
+  .metadata.labels["io.cilium.migration/cilium-default"] == null and
+  .metadata.labels["homelab.stuhlmuller.dev/cilium-coexistence"] == null and
+  any(.status.conditions[]; .type == "Ready" and .status == "True")'
+check_network_controllers
+```
+
+After each change, compare Pod UIDs, routes, new sandbox creation,
+Pod and Service traffic, DNS, mTLS and the endpoint inventory against
+the previous checkpoint. On failure stop. Restore missing labels only
+on changed nodes using fresh UID and resource version tests and JSON
+Patch `add` with the original values. Confirm the four original selectors,
+then preview and recreate the exact manifest if absent. Verify recovery
+before any agent restart. Follow the [rollback procedure](#final-comparison-and-rollback)
+if the chart must also revert. Record results in
+[#2467](https://github.com/Stuhlmuller/homelab/issues/2467).
+
 ### First sync on acer
 
 The [AgentBox pilot](https://github.com/Stuhlmuller/homelab/issues/2451)
