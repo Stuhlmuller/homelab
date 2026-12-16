@@ -2715,6 +2715,11 @@ live workload acceptance.
 
 ## Uptime Kuma validation
 
+The [Uptime Kuma policy](../../clusters/homelab/apps/uptime-kuma/networkpolicy.yaml)
+admits ambient kubelet checks from `169.254.7.127/32` on TCP 3001.
+Verify both HTTP probes and the Cilium ingress verdict after changes to the
+Uptime Kuma Pod or the mesh. Keep the existing client identities unchanged.
+
 Run from repository root in the pinned Nix environment (it supplies `promtool`):
 
 ```sh

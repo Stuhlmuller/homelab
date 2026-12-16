@@ -263,6 +263,17 @@ class PeerTests(unittest.TestCase):
                         })
                         self.assertTrue(inventory.selector_matches(selector, template["metadata"]["labels"]))
 
+    def test_uptime_kuma_ambient_probe_is_limited_to_the_health_port(self):
+        spec = policy("uptime-kuma", "uptime-kuma")
+        self.assertEqual(spec["podSelector"], {"matchLabels": {
+            "app.kubernetes.io/name": "uptime-kuma",
+        }})
+        grants = [(source, rule["ports"]) for rule in spec["ingress"]
+                  for source in rule.get("from", []) if "ipBlock" in source]
+        self.assertEqual(grants, [
+            ({"ipBlock": {"cidr": "169.254.7.127/32"}}, [{"protocol": "TCP", "port": 3001}]),
+        ])
+
     def test_homepage_has_exact_mesh_ingress_dns_and_api_egress(self):
         rendered = subprocess.check_output(
             ["helm", "template", "compass", str(APPS / "homepage"), "--namespace", "monitoring"], text=True)
