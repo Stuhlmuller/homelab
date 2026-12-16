@@ -311,6 +311,55 @@ def policy_bot_identity_errors(resources):
 
 
 class PeerTests(unittest.TestCase):
+    def test_alertmanager_singleton_scrapes_and_delivery(self):
+        raw = subprocess.check_output(["kubectl", "kustomize", str(APPS / "prometheus")])
+        docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
+        selected = [o for o in docs if o["metadata"]["name"] in ("alertmanager", "alertmanager-allow-monitoring-clients")]
+        self.assertEqual(len(selected), 4)
+        self.assertTrue(all(o["metadata"]["namespace"] == "monitoring" for o in selected))
+        specs = {o["kind"]: o["spec"] for o in selected}
+        am = "prometheus-kube-prometheus-alertmanager"
+        prom = "prometheus-kube-prometheus-prometheus"
+        selector = {"matchLabels": {"app.kubernetes.io/name": "alertmanager", "alertmanager": am}}
+        self.assertEqual(specs["NetworkPolicy"], {
+            "podSelector": selector, "policyTypes": ["Ingress", "Egress"], "ingress": [], "egress": []})
+        self.assertEqual(specs["PeerAuthentication"], {"selector": selector, "mtls": {"mode": "STRICT"}})
+        self.assertEqual(specs["AuthorizationPolicy"], {
+            "selector": selector, "action": "ALLOW",
+            "rules": [{"from": [{"source": {"principals": [f"cluster.local/ns/monitoring/sa/{sa}"]}}],
+                       "to": [{"operation": {"ports": ports}}]}
+                      for sa, ports in (("grafana", ["9093"]), (prom, ["9093", "8080"]))]})
+
+        def tcp(port):
+            return [{"ports": [{"port": str(port), "protocol": "TCP"}]}]
+
+        def endpoint(ns, sa, labels):
+            return {"matchLabels": {"k8s:io.kubernetes.pod.namespace": ns,
+                                    "io.cilium.k8s.policy.serviceaccount": sa, **labels}}
+
+        adapter = "kagent-alert-adapter"
+        self.assertEqual(specs["CiliumNetworkPolicy"], {
+            "endpointSelector": {"matchLabels": {**selector["matchLabels"], "io.cilium.k8s.policy.serviceaccount": am}},
+            "ingress": [
+                {"fromEndpoints": [
+                    endpoint("monitoring", prom, {"app.kubernetes.io/name": "prometheus",
+                                                  "operator.prometheus.io/name": prom}),
+                    endpoint("monitoring", "grafana", {"app.kubernetes.io/name": "grafana",
+                                                       "app.kubernetes.io/instance": "grafana"})],
+                 "toPorts": tcp(15008)},
+                {"fromCIDR": ["169.254.7.127/32"], "toPorts": tcp(9093)}],
+            "egress": [
+                {"toEndpoints": [endpoint("kube-system", "coredns", {"k8s:k8s-app": "kube-dns"})],
+                 "toPorts": [{"ports": [{"port": "53", "protocol": proto} for proto in ("UDP", "TCP")],
+                              "rules": {"dns": [{"matchPattern": "*"}]}}]},
+                {"toFQDNs": [{"matchName": "discord.com"}], "toPorts": tcp(443)},
+                {"toEndpoints": [endpoint("kagent", adapter, {"app.kubernetes.io/name": adapter})],
+                 "toPorts": tcp(15008)}],
+        })
+        values = documents(APPS / "prometheus/values.yaml")[0]["alertmanager"]["alertmanagerSpec"]
+        self.assertEqual(values.get("replicas", 1), 1)
+        self.assertFalse(values.get("forceEnableClusterMode", False))
+
     def test_kube_state_metrics_only_allows_the_prometheus_scrape(self):
         rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "prometheus")], text=True)
         with tempfile.TemporaryDirectory() as directory:
