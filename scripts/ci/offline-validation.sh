@@ -21,7 +21,7 @@ echo "::group::OpenWiki package"
 wiki="$work/openwiki/libexec/openwiki"
 mkdir -p "$wiki"
 cp builds/openwiki/package{,-lock}.json "$wiki/"
-npm ci --prefix "$wiki" --ignore-scripts --no-audit --no-fund
+npm ci --prefix "$wiki" --cache "$work/npm-cache" --ignore-scripts --no-audit --no-fund
 python3 -I - "$wiki/node_modules/openwiki/dist/ingestion/code-mode.js" <<'PY'
 from pathlib import Path
 import sys
@@ -44,7 +44,6 @@ curl --fail --silent --show-error --location --retry 3 \
   "https://github.com/xerj-org/xerj/releases/download/v1.0.0-rc.104/$xerj_release.tar.gz" -o "$work/xerj.tar.gz"
 printf '%s  %s\n' 1628ee401a9a121156cc380950f9d48923e6e856458ae1e6648f0ef18db7b693 "$work/xerj.tar.gz" |
   sha256sum --check --status
-mkdir "$work/xerj"
-tar -xzf "$work/xerj.tar.gz" -C "$work/xerj"
-PATH="$work/xerj:$PATH" python3 -I scripts/ci/xerj-autoindex-check.py
+tar -xzf "$work/xerj.tar.gz" -C "$work" "$xerj_release/xerj"
+PATH="$work/$xerj_release:$PATH" python3 -I scripts/ci/xerj-autoindex-check.py
 echo "::endgroup::"

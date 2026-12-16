@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [[ "$CI_TOOLS" == validation ]]; then
-  tools=(argocd conftest cosign gitleaks helm kubectl kustomize node opentofu promtool regctl sops talosctl terragrunt yq)
+  tools=(argocd cloudflared conftest cosign gitleaks helm kubectl kustomize node opentofu promtool regctl sops talosctl terragrunt yq)
 else
   read -r -a tools <<<"$CI_TOOLS"
 fi
@@ -35,7 +35,7 @@ if [[ "$CI_TOOLS" == validation ]]; then
   printf '%s\n' /usr/lib/postgresql/14/bin /usr/lib/postgresql/18/bin >>"$GITHUB_PATH"
 
   python3 -m venv "$RUNNER_TEMP/homelab-ci-python"
-  "$RUNNER_TEMP/homelab-ci-python/bin/pip" install --disable-pip-version-check checkov==3.2.529 pre-commit==4.3.0
+  "$RUNNER_TEMP/homelab-ci-python/bin/pip" install --disable-pip-version-check checkov==3.2.529 pre-commit==4.5.1
   # Expose only scanner entrypoints and keep workflow Python on the runner PATH.
   scanner_bin="$RUNNER_TEMP/homelab-ci-scanners"
   mkdir -p "$scanner_bin"
