@@ -1620,18 +1620,56 @@ class PeerTests(unittest.TestCase):
                 })
 
     def test_cloudflared_targets_only_declared_cluster_services(self):
-        egress = policy("public-tunnel", "cloudflared-egress")["egress"]
-        gateway = next(rule for rule in egress if rule["ports"] == [
-            {"protocol": "TCP", "port": 443}])
-        self.assertEqual(gateway["to"], [
-            peer("istio-system", labels={"istio": "ingressgateway"}),
-        ])
-        http_peers = [rule["to"] for rule in egress if rule["ports"] == [
-            {"protocol": "TCP", "port": 8080}]]
-        self.assertEqual(http_peers, [
-            [{"podSelector": {"matchLabels": {"app.kubernetes.io/name": "bazel-cache"}}}],
-            [peer("openwiki", labels={"app.kubernetes.io/name": "openwiki"})],
-        ])
+        app = APPS / "public-tunnel"
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(app)])
+        docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        policies = [doc for doc in docs if doc["kind"] in ("NetworkPolicy", "CiliumNetworkPolicy")]
+        self.assertEqual(len(policies), 4)
+        self.assertTrue(all(doc["metadata"]["namespace"] == "public-tunnel" for doc in policies))
+        specs = {(doc["kind"], doc["metadata"]["name"]): doc["spec"] for doc in policies}
+        ns = "k8s:io.kubernetes.pod.namespace"
+        sa = "io.cilium.k8s.policy.serviceaccount"
+        name = "k8s:app.kubernetes.io/name"
+        part = "k8s:app.kubernetes.io/part-of"
+        tunnel = {"matchLabels": {ns: "public-tunnel", sa: "cloudflared",
+                                  name: "cloudflared", part: "public-tunnel"}}
+        cache = {"matchLabels": {ns: "public-tunnel", sa: "bazel-cache", name: "bazel-cache"}}
+        for component, isolation in (("cloudflared", "cloudflared-egress"), ("bazel-cache", "bazel-cache")):
+            deployment, = [d for d in docs if d["kind"] == "Deployment" and d["metadata"]["name"] == component]
+            template = deployment["spec"]["template"]
+            labels = {"app.kubernetes.io/name": component}
+            if component == "cloudflared":
+                labels["app.kubernetes.io/part-of"] = "public-tunnel"
+            self.assertLessEqual(labels.items(), template["metadata"]["labels"].items())
+            self.assertEqual(template["spec"]["serviceAccountName"], component)
+            self.assertEqual(specs["NetworkPolicy", isolation], {
+                "podSelector": {"matchLabels": labels}, "policyTypes": ["Ingress", "Egress"],
+            })
+
+        def ports(number, protocols=("TCP",)):
+            return [{"ports": [{"port": str(number), "protocol": protocol} for protocol in protocols]}]
+
+        regions = {192: [7, 27, 37, 47, 57, 67, 77, 107, 167, 227],
+                   200: [13, 23, 33, 43, 53, 63, 73, 113, 193, 233]}
+        edges = [f"198.41.{region}.{host}/32" for region, hosts in regions.items() for host in hosts]
+        self.assertEqual(specs["CiliumNetworkPolicy", "cloudflared"], {
+            "endpointSelector": tunnel,
+            "ingress": [{"fromEntities": ["host"], "toPorts": ports(2000)}],
+            "egress": [
+                {"toCIDR": edges, "toPorts": ports(7844, ("UDP", "TCP"))},
+                {"toEndpoints": [{"matchLabels": {ns: "kube-system", sa: "coredns", "k8s:k8s-app": "kube-dns"}}],
+                 "toPorts": ports(53, ("UDP", "TCP"))},
+                {"toEndpoints": [{"matchLabels": {ns: "istio-system", sa: "istio-ingressgateway",
+                                                  "k8s:istio": "ingressgateway"}}], "toPorts": ports(443)},
+                {"toEndpoints": [{"matchLabels": {ns: "openwiki", sa: "openwiki-viewer", name: "openwiki"}}, cache],
+                 "toPorts": ports(8080)},
+            ],
+        })
+        self.assertEqual(specs["CiliumNetworkPolicy", "bazel-cache"], {
+            "endpointSelector": cache,
+            "ingress": [{"fromEndpoints": [tunnel], "toPorts": ports(8080)},
+                        {"fromEntities": ["host"], "toPorts": ports(8080)}],
+        })
 
         config = nested_yaml(documents(APPS / "public-tunnel/configmap.yaml")[0]
                              ["data"]["config.yaml"])
@@ -1647,8 +1685,6 @@ class PeerTests(unittest.TestCase):
             "hostname": "openwiki.stinkyboi.com",
             "service": "http://openwiki.openwiki.svc.cluster.local:8080",
         }])
-        self.assertEqual(len([rule for rule in egress if rule["ports"] == [
-            {"protocol": "TCP", "port": 443}]]), 1)
         self.assertEqual(documents(APPS / "istio/tailnet-gateway.yaml")[0]
                          ["spec"]["selector"], {"istio": "ingressgateway"})
 
@@ -1699,14 +1735,6 @@ class PeerTests(unittest.TestCase):
         self.assertEqual(server["livenessProbe"]["httpGet"]["port"], "http")
         self.assertEqual([p["containerPort"] for p in server["ports"] if p["name"] == "http"], [8080])
         self.assertNotIn("proxy_pass", (app / "nginx.conf").read_text())
-        outgoing = policy("public-tunnel", "cloudflared-egress")["egress"]
-        wiki_namespace = peer("openwiki")["namespaceSelector"]
-        self.assertEqual([rule for rule in outgoing if any(
-            item.get("namespaceSelector") == wiki_namespace for item in rule["to"]
-        )], [{
-            "to": [peer("openwiki", labels={"app.kubernetes.io/name": "openwiki"})],
-            "ports": [{"protocol": "TCP", "port": 8080}],
-        }])
 
     def test_bazel_cache_public_boundary(self):
         config = nested_yaml(documents(APPS / "public-tunnel/configmap.yaml")[0]
@@ -1726,13 +1754,7 @@ class PeerTests(unittest.TestCase):
         net = resources["NetworkPolicy"]
         self.assertEqual(set(net["policyTypes"]), {"Ingress", "Egress"})
         self.assertEqual(net.get("egress", []), [])
-        self.assertEqual(net["ingress"], [{
-            "from": [peer("public-tunnel", labels={
-                "app.kubernetes.io/name": "cloudflared",
-                "app.kubernetes.io/part-of": "public-tunnel",
-            })],
-            "ports": [{"port": 8080, "protocol": "TCP"}],
-        }])
+        self.assertEqual(net.get("ingress", []), [])
         pod = resources["Deployment"]["template"]["spec"]
         self.assertEqual(pod["serviceAccountName"], "bazel-cache")
         self.assertFalse(pod["automountServiceAccountToken"])
