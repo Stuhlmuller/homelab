@@ -46,15 +46,14 @@ jobs:
         uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
         with:
           persist-credentials: false
-      - name: Install Nix
-        uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
-      - name: Restore Nix Store Cache
-        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+      - name: Configure Docker for public images
+        uses: ./.github/actions/public-docker
+      - name: Set Up CI Tools
+        uses: ./.github/actions/setup-ci
         with:
-          primary-key: nix-validate-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock') }}
-          save: 'false'
+          tools: kind kubectl yq
       - name: Exercise native image admission
-        run: nix develop --command python3 -I scripts/ci/image-policy-check.py
+        run: python3 -I scripts/ci/image-policy-check.py
   network-policy:
     needs: runtime-scope
     if: >-
@@ -67,15 +66,14 @@ jobs:
         uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
         with:
           persist-credentials: false
-      - name: Install Nix
-        uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
-      - name: Restore Nix Store Cache
-        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+      - name: Configure Docker for public images
+        uses: ./.github/actions/public-docker
+      - name: Set Up CI Tools
+        uses: ./.github/actions/setup-ci
         with:
-          primary-key: nix-validate-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock') }}
-          save: 'false'
+          tools: kind kubectl yq
       - name: Exercise isolated network policy enforcement
-        run: nix develop --command python3 -I scripts/ci/network-policy-enforcement-check.py
+        run: python3 -I scripts/ci/network-policy-enforcement-check.py
   harbor-core-compatibility:
     needs: runtime-scope
     if: >-
@@ -88,19 +86,18 @@ jobs:
         uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
         with:
           persist-credentials: false
+      - name: Configure Docker for public images
+        uses: ./.github/actions/public-docker
       - name: Check pinned source trust boundary
         run: python3 -I scripts/ci/harbor-core-source-test.py
       - name: Check pinned Chainguard signer compatibility
         run: bash builds/harbor-core/signer-test.sh
       - name: Build source-level duplicate-reference repair
         run: bash builds/harbor-core/build.sh
-      - name: Install pinned runtime audit tools
-        uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
-      - name: Restore Nix Store Cache
-        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+      - name: Set Up CI Tools
+        uses: ./.github/actions/setup-ci
         with:
-          primary-key: nix-validate-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock') }}
-          save: 'false'
+          tools: grype yq
       - name: Check runtime report trust boundaries
         run: |
           python3 -I scripts/ci/harbor-core-scan-check-test.py
@@ -113,7 +110,7 @@ jobs:
           diagnostic_file="$(mktemp)"
           trap 'rm -f "$private_log" "$diagnostic_file"' EXIT
           printf '%s\n' launcher >"$diagnostic_file"
-          if ! nix develop --command bash builds/harbor-core/scan.sh \
+          if ! bash builds/harbor-core/scan.sh \
             --encrypted-report "$RUNNER_TEMP/harbor-core-reports.tar.gz.gpg" \
             --diagnostic-file "$diagnostic_file" >"$private_log" 2>&1; then
             bash scripts/ci/harbor-core-audit-status.sh "$diagnostic_file"
@@ -134,70 +131,55 @@ jobs:
     permissions:
       contents: read
       actions: read
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Configure Docker for public images
+        uses: ./.github/actions/public-docker
 
       - name: Check tracked artifacts
         run: |
           bash scripts/ci/tracked-artifacts-check.sh
           bash scripts/ci/tracked-artifacts-check-test.sh
 
-      - name: Install Nix
-        uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
+      - name: Set Up CI Tools
+        uses: ./.github/actions/setup-ci
+        with:
+          tools: validation
 
       - name: Verify AFFiNE Migration Checkpoint
         if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           GH_TOKEN: ${{ github.token }}
-        run: nix develop --command python3 -I scripts/ci/affine-upgrade-gate.py "$BASE_SHA"
+        run: python3 -I scripts/ci/affine-upgrade-gate.py "$BASE_SHA"
 
-      - name: Verify Offline Nix Checks
-        run: |
-          git fetch --no-tags origin main
-          cache_policy="${RUNNER_TEMP}/nix-cache-policy.json"
-          if git cat-file -e origin/main:scripts/config/nix-cache.json 2>/dev/null; then
-            git show origin/main:scripts/config/nix-cache.json >"$cache_policy"
-          else
-            printf '%s\n' '{"url":"","publicKey":""}' >"$cache_policy"
-          fi
-          nix run .#bazel-offline -- --policy "$cache_policy"
+      - name: Verify Offline Checks
+        run: bash scripts/ci/offline-validation.sh
 
       - name: Run Static Checks
         if: github.event_name == 'pull_request'
-        run: nix develop --command bash scripts/ci/static-checks.sh --offline-verified
-
-      # Verify signed offline outputs before restoring any GitHub Actions store archive.
-      - name: Restore Nix Store Cache
-        if: github.event_name == 'pull_request'
-        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
-        with:
-          primary-key: nix-validate-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock') }}
-          save: 'false'
-
-      - name: Check flake
-        run: nix flake check --no-build --all-systems
+        run: bash scripts/ci/static-checks.sh --offline-verified
 
       - name: Check HCL Formatting
-        run: nix develop --command terragrunt hcl fmt --check
+        run: terragrunt hcl fmt --check
 
       - name: Generate Terragrunt Stack
-        run: nix develop --command bash -c 'cd IaC && terragrunt stack generate'
+        run: bash -c 'cd IaC && terragrunt stack generate'
 
       - name: Validate Terragrunt HCL
-        run: nix develop --command bash -c 'cd IaC/homelab/us-west-2 && terragrunt hcl validate'
+        run: bash -c 'cd IaC/homelab/us-west-2 && terragrunt hcl validate'
 
       - name: Render Kustomize sources
         run: |
           for overlay in clusters/homelab/platform/storage clusters/homelab/platform/image-policy clusters/homelab/argocd/self-management clusters/homelab/apps/*; do
             test -f "$overlay/kustomization.yaml" || continue
             echo "rendering $overlay"
-            nix develop --command kubectl kustomize "$overlay" >/dev/null
+            kubectl kustomize "$overlay" >/dev/null
           done
 
       - name: Check whitespace
@@ -212,10 +194,10 @@ jobs:
           git diff --check "${base_sha}" HEAD
 
       - name: Check ClickHouse diagnostic quarantine
-        run: nix develop --command python3 -I scripts/ci/clickhouse-log-quarantine-test.py --runtime docker
+        run: python3 -I scripts/ci/clickhouse-log-quarantine-test.py --runtime docker
 
       - name: Exercise isolated AdGuard DNS and security profile
-        run: nix develop --command python3 -I scripts/ci/adguard-runtime-test.py
+        run: python3 -I scripts/ci/adguard-runtime-test.py
 
       - name: Install Python for gateway checks
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
@@ -230,33 +212,7 @@ jobs:
           python -m prisma generate --schema "$(python -c 'from pathlib import Path; import litellm; print(Path(litellm.__file__).parent / "proxy/schema.prisma")')"
           python scripts/ci/litellm-attribution-check.py
           python scripts/ci/litellm-native-auth-test.py
-          nix develop --command env -u PYTHONPATH "${VIRTUAL_ENV}/bin/python" scripts/ci/litellm-native-database-test.py
+          env -u PYTHONPATH "${VIRTUAL_ENV}/bin/python" scripts/ci/litellm-native-database-test.py
 
       - name: Secret scan
-        run: nix develop --command bash scripts/ci/secret-scan.sh
-
-  cache-publish:
-    name: Publish Validation Nix Cache
-    if: github.event_name == 'push'
-    needs: repo
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    environment:
-      name: homelab-production
-    steps:
-      - name: Checkout
-        uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
-        with:
-          persist-credentials: false
-      - name: Install Nix
-        uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
-      - name: Publish Nix Store Cache On Miss
-        id: cache
-        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
-        with:
-          primary-key: nix-validate-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock') }}
-          lookup-only: 'true'
-          save: 'true'
-      - name: Realize Pinned Validation Dependencies
-        if: steps.cache.outputs.hit-primary-key != 'true'
-        run: nix develop --command true
+        run: bash scripts/ci/secret-scan.sh

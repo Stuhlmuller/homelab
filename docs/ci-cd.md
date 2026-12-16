@@ -19,7 +19,8 @@ The following checks and GitHub protections govern automated runs and merges.
 | Condition | Executable owner |
 | --- | --- |
 | PR approval | `.policy.yml` and GitHub rulesets |
-| Static, security, and manifest validation | `scripts/ci/offline-checks.sh`, `scripts/ci/static-checks.sh`, `scripts/ci/conftest-policies.sh` |
+| CI toolchain | [Shared setup action](../.github/actions/setup-ci/action.yml) |
+| Static, security, and manifest validation | `scripts/ci/offline-validation.sh`, `scripts/ci/static-checks.sh`, `scripts/ci/conftest-policies.sh` |
 | Current-main and environment restrictions | Production workflows and `scripts/ci/terragrunt-current-main.sh` |
 | Tailnet enrollment and scoped credentials | [Kubernetes CI access](#kubernetes-ci-access) for hosted OIDC; [Harbor Mirror](harbor-tailscale-production.md) for its production read-only verifier identity |
 | Image publication and complete pulls | `scripts/ci/harbor-publish.sh` |
@@ -42,19 +43,19 @@ prose does not change pipeline behavior.
 - `Terragrunt Plan` runs on pull requests targeting `main`. Its unprivileged
   scope job detects whether the protected live plan is needed.
   Only trusted same-repository changes to the plan workflow,
-  `IaC/**`, flake inputs, OpenTofu/Terragrunt policy inputs, or live-plan helper
+  `IaC/**`, CI toolchain inputs, OpenTofu/Terragrunt policy inputs, or live-plan helper
   scripts enter the protected `homelab-plan` environment, connect through
   Tailscale, and stream the live Terragrunt plan to the Actions log. Other
   changes skip the protected live job. The always-present `Terragrunt Gate`
   checks scope detection and the expected live job result. It records why
   the live job was skipped and rejects runtime changes from forks.
-- The required `validate / repo` job verifies signed offline Nix outputs on
-  pull requests and pushes to `main`. On pull requests it also runs static
+- The required `validate / repo` job runs the offline fixture and manifest
+  policy suites on pull requests and pushes to `main`. On pull requests it also runs static
   checks, including Checkov and rendered Conftest policies, in parallel with
   Terragrunt Plan.
 - `validate` compares the PR merge tree with the event's base commit before
   scheduling the isolated image admission, network enforcement, and Harbor
-  Core runtime checks. Each check runs for its own inputs and shared flake
+  Core runtime checks. Each check runs for its own inputs and shared CI toolchain
   or workflow changes. All three run on `main` pushes and when PR scope is
   unavailable.
 - The `Terragrunt Apply` workflow starts only through `workflow_dispatch` with the exact
@@ -71,7 +72,7 @@ prose does not change pipeline behavior.
   dispatch so failed or deferred changes remain in the next affected range;
   scoped dispatches leave that checkpoint in place.
   A standard apply that targets an Argo CD Application can reuse successful
-  offline Nix tests from a trusted push to the same main SHA. Full,
+  offline checks from a trusted push to the same main SHA. Full,
   retirement, existing-Application reconciliation, state repair, and backup
   storage applies run the full static suite. Standard targeted applies also
   run it if evidence is unavailable. The remaining static checks always run.
@@ -109,8 +110,10 @@ takes a non-canceling lock for its ref, then checks out current `main`. Each pub
 last tag, including intervening pushes. Repeated runs with no new releasable
 commits create no tag. The publisher job times out after 15 minutes.
 
-The flake pins Node/npm; `package-lock.json` pins semantic-release and plugins
-with package integrity hashes. `npm ci --ignore-scripts` installs without a
+The release workflow selects Node from the
+[CI tool manifest](../.github/actions/setup-ci/mise.toml) and verifies downloads
+against the [Linux runner lockfile](../.github/actions/setup-ci/mise.lock).
+`package-lock.json` pins semantic-release and its plugins with integrity hashes. `npm ci --ignore-scripts` installs without a
 step token. Only publication receives `GITHUB_TOKEN`. Renovate's npm manager
 and lockfile maintenance propose updates through PRs. No npm package is published.
 
@@ -140,23 +143,21 @@ contract for Grafana.
 
 ## Security Model
 
-The development shell supplies `dig` from the locked `bind.dnsutils` package for
-UDP/TCP DNS acceptance checks. Deliver this toolchain prerequisite before the
-final AdGuard image publication so its receipt and consumer use the same flake.
-
-The pinned development shell includes Ruby for Mastodon launch and owner-bootstrap
-validation. Enroll shared toolchain dependencies before the final Harbor
-publication receipt; receipt reuse requires byte-identical publication inputs,
-including the Nix flake.
+Workflow jobs select tools from the shared setup action. Review tool version
+changes in the [CI tool manifest](../.github/actions/setup-ci/mise.toml) and
+run the affected jobs. Harbor receipt reuse requires byte-identical
+publication inputs, including the CI toolchain.
 
 GitHub Actions static validation allows 60 seconds per OpenTofu registry metadata
 request after repeated provider authentication-checksum download timeouts.
 This transport setting changes no infrastructure inputs, provider pins or
 checksum/signature verification. Existing retry and job limits still apply.
 
-Offline fixtures and manifest policy checks use the [signed Nix cache](nix-cache.md).
-Static jobs verify cache signatures or build on a miss; live plans and cluster
-checks remain fresh.
+GitHub Actions runs the [offline checks](../scripts/ci/offline-validation.sh)
+directly on the runner. Provider initialization, live plans, and cluster
+checks run separately with their existing access controls.
+Public-image validation jobs use an isolated Docker client configuration for
+anonymous pulls of pinned images.
 
 - Pull-request validation runs without commit-status write permission. The
   [native Chainguard receipt verifier](../.github/workflows/harbor-native-chainguard-receipt-provenance.yml)
@@ -201,11 +202,6 @@ checks remain fresh.
   and blocks branch deletion and force pushes. The required checks in ruleset
   `14700233` are `policy-bot: main`, `Lint`, `repo`, `Analyze (python)`,
   `analyze-actions`, and `Terragrunt Gate`. `github-iac` owns this ruleset.
-- The live Terragrunt plan and `validate` jobs reuse Nix dependencies from
-  GitHub Actions caches. Offline validation uses the signed binary cache.
-  The `validate` repository job on `main` populates the Actions cache after
-  offline verification and successful validation.
-  See [cache trust and freshness](nix-cache.md#ci-trust-and-freshness).
 - GitHub token permissions default to none. Jobs opt in to `contents: read`,
   and live Terragrunt jobs request `id-token: write`. No credentialed plan job
   can write to pull requests or another public GitHub surface.
@@ -229,7 +225,7 @@ checks remain fresh.
   homelab MagicDNS suffix to Tailscale's local resolver and keep the system
   resolver for public endpoints.
   Trusted pull requests only open this live access path when the diff includes
-  the plan workflow, IaC, flake, OpenTofu/Terragrunt policy, or live-plan helper
+  the plan workflow, IaC, CI toolchain, OpenTofu/Terragrunt policy, or live-plan helper
   inputs. The protected AFFiNE, Langfuse PostgreSQL, and n8n checkpoint
   workflows also use the apply identity and verify its Kubernetes binding.
   See [Kubernetes CI access](#kubernetes-ci-access) for enrollment and recovery.
@@ -374,7 +370,6 @@ References:
 - [GitHub OIDC with AWS](https://docs.github.com/en/actions/how-tos/security-for-github-actions/security-hardening-your-deployments/configuring-openid-connect-in-amazon-web-services)
 - [GitHub Actions workflow runs REST API](https://docs.github.com/en/rest/actions/workflow-runs)
 - [GitHub issue and pull request search filters](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/filtering-and-searching-issues-and-pull-requests)
-- [nix-community/cache-nix-action](https://github.com/nix-community/cache-nix-action)
 - [Conftest](https://www.conftest.dev/)
 - [Checkov GitHub Actions integration](https://www.checkov.io/4.Integrations/GitHub%20Actions.html)
 
@@ -750,7 +745,7 @@ Exact provider versions live in module/template HCL. OpenTofu initialization
 generates ignored local `.terraform.lock.hcl` files and checksums; CI does not
 require committed provider locks.
 
-Run the same checks locally through the Nix shell:
+Run local validation through the Nix development shell:
 
 ```sh
 nix develop --command pre-commit install

@@ -30,13 +30,15 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Install Nix
-        uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
+      - name: Set Up CI Tools
+        uses: ./.github/actions/setup-ci
+        with:
+          tools: node
 
       - name: Install locked release toolchain
-        run: nix develop --command npm ci --ignore-scripts --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Semantic Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: nix develop --command ./node_modules/.bin/semantic-release
+        run: ./node_modules/.bin/semantic-release

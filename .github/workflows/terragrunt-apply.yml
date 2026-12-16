@@ -119,11 +119,10 @@ jobs:
           echo '::error::No confirmed successful full apply checkpoint was found.' >&2
           exit 1
 
-      - name: Install Nix
-        uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
+      - name: Set Up CI Tools
+        uses: ./.github/actions/setup-ci
         with:
-          enable_kvm: false
-          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+          tools: conftest kubectl opentofu terragrunt yq
 
       - name: Join Tailnet as Terragrunt Apply
         uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4.2.0
@@ -150,9 +149,9 @@ jobs:
       - name: Configure Kubernetes Credentials
         run: |
           umask 077
-          nix develop --command bash scripts/ci/install-kubeconfig.sh --tailscale >/dev/null 2>&1
-          nix develop --command python3 -I scripts/ci/tailscale-access-check.py apply
-          nix develop --command kubectl --request-timeout=15s version >/dev/null 2>&1
+          bash scripts/ci/install-kubeconfig.sh --tailscale >/dev/null 2>&1
+          python3 -I scripts/ci/tailscale-access-check.py apply
+          kubectl --request-timeout=15s version >/dev/null 2>&1
 
       - name: Configure AWS Credentials
         uses: chainguard-actions/aws-actions-configure-aws-credentials@2ea09546a514e2cbdbe87dd880db44555f7d3508 # v6.2.0
@@ -175,8 +174,8 @@ jobs:
           umask 077
           private_log="$(mktemp)"
           trap 'rm -f "$private_log"' EXIT
-          if ! nix develop --command bash scripts/ci/terragrunt-apply.sh >"$private_log" 2>&1; then
-            if [[ "$(sha256sum scripts/ci/terragrunt-plan-stage.sh 2>/dev/null | cut -d' ' -f1)" == 'a6fe47896f25001ebe6029d162e8ff4fae443d88954f061010be2eacb2d7292a' ]]; then
+          if ! bash scripts/ci/terragrunt-apply.sh >"$private_log" 2>&1; then
+            if [[ "$(sha256sum scripts/ci/terragrunt-plan-stage.sh 2>/dev/null | cut -d' ' -f1)" == 'a2abfd10624ee785424ded9478ff6a0340e87f5cc8bb69fc9942108a42d8bce6' ]]; then
               bash scripts/ci/terragrunt-plan-stage.sh apply <"$private_log"
             fi
             echo "::error::Terragrunt apply failed; private diagnostics withheld."

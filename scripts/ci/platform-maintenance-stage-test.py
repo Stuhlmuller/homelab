@@ -34,7 +34,7 @@ class PlatformStageTests(unittest.TestCase):
                "head_repository": {"full_name": repo}, "head_sha": SHA,
                "head_branch": "main", "event": "push", "path": ".github/workflows/validate.yml",
                "status": "completed", "conclusion": "success"}
-        step = {"name": "Verify Offline Nix Checks", "status": "completed", "conclusion": "success"}
+        step = {"name": "Verify Offline Checks", "status": "completed", "conclusion": "success"}
         job = {"name": "repo", "run_id": 123, "head_sha": SHA,
                "status": "completed", "conclusion": "success", "steps": [step]}
         cases = (
@@ -65,10 +65,15 @@ class PlatformStageTests(unittest.TestCase):
                 'esac\n'
             )
             gh.chmod(0o700)
-            nix = path / "nix"
-            nix.write_text('#!/bin/sh\ntest -z "${GH_TOKEN+x}" || exit 99\nprintf "%s\\n" "$@" >"$NIX_ARGS"\n')
-            nix.chmod(0o700)
-            args = path / "nix-args"
+            fixture_scripts = path / "scripts/ci"
+            fixture_scripts.mkdir(parents=True)
+            shutil.copy(verifier, fixture_scripts / verifier.name)
+            static_checks = fixture_scripts / "static-checks.sh"
+            static_checks.write_text(
+                '#!/bin/bash\ntest -z "${GH_TOKEN+x}" || exit 99\n'
+                'printf "%s\\n" "$@" >"$STATIC_ARGS"\n'
+            )
+            args = path / "static-args"
             runs, jobs = path / "runs.json", path / "jobs.json"
             for name, run_override, job_override, api_exit, valid in cases:
                 with self.subTest(case=name):
@@ -85,14 +90,14 @@ class PlatformStageTests(unittest.TestCase):
                     for eligible in ("true", "false"):
                         with self.subTest(reuse=eligible):
                             args.unlink(missing_ok=True)
-                            subprocess.run(["bash", "-euc", dispatch_checks], cwd=ROOT,
+                            subprocess.run(["bash", "-euc", dispatch_checks], cwd=path,
                                            env=dict(env, REUSE_MAIN_OFFLINE=eligible,
-                                                    GH_TOKEN="fixture", NIX_ARGS=str(args)),
+                                                    GH_TOKEN="fixture", STATIC_ARGS=str(args)),
                                            check=True, capture_output=True, timeout=5)
-                            expected = ["develop", "--command", "bash", "scripts/ci/static-checks.sh"]
+                            expected = []
                             if valid and eligible == "true":
                                 expected.append("--offline-verified")
-                            self.assertEqual(args.read_text().splitlines(), expected)
+                            self.assertEqual(args.read_text().split(), expected)
 
     def run_stage(self, stage, canary_node=None):
         with tempfile.TemporaryDirectory() as directory:

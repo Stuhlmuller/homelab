@@ -65,11 +65,7 @@ case "$1" in
   *) exit 1 ;;
 esac
 ''')
-        self.stub("nix", '''
-mkdir -p "$3/bin"
-printf '#!/bin/sh\nprintf "grype %%s\\n" "$*" >>"$AUDIT_LOG"\n' >"$3/bin/grype"
-chmod +x "$3/bin/grype"
-''')
+        self.stub("grype", 'printf "grype %s\n" "$*" >>"$AUDIT_LOG"')
         self.stub("python3", 'printf "checker %s\n" "$*" >>"$AUDIT_LOG"')
 
     def stub(self, name, content):

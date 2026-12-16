@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reuse only the trusted push workflow's successful offline Nix step.
+# Reuse only the trusted push workflow's successful offline step.
 set -euo pipefail
 
 repo=Stuhlmuller/homelab
@@ -27,9 +27,9 @@ gh api "repos/$repo/actions/runs/$run/attempts/$attempt/jobs?per_page=100" |
     ($jobs | length) == 1 and
     all($jobs[]; .run_id == $run and .head_sha == $sha and
       .status == "completed" and .conclusion == "success" and
-      ([.steps[] | select(.name == "Verify Offline Nix Checks")] |
+      ([.steps[] | select(.name == "Verify Offline Checks")] |
         length == 1 and all(.[]; .status == "completed" and .conclusion == "success")))
   ' >/dev/null
 
-printf 'Reused offline Nix validation from %s/actions/runs/%s/attempts/%s for %s.\n' \
+printf 'Reused offline validation from %s/actions/runs/%s/attempts/%s for %s.\n' \
   "https://github.com/$repo" "$run" "$attempt" "$GITHUB_SHA"

@@ -54,7 +54,7 @@ class AgentBoxWorkflow(unittest.TestCase):
         self.assertLess(build, recheck)
         self.assertLess(recheck, tailnet)
         self.assertLess(tailnet, aws)
-        self.assertEqual(steps[build]["run"], "nix develop --command bash builds/agentbox/build.sh")
+        self.assertEqual(steps[build]["run"], "bash builds/agentbox/build.sh")
         self.assertIn('test "${ACTUAL_SHA}" = "${current_main_sha}"', steps[recheck]["run"])
         session = json.loads(steps[aws]["with"]["inline-session-policy"])
         self.assertEqual(session["Statement"], [
@@ -127,11 +127,11 @@ class AgentBoxWorkflow(unittest.TestCase):
                     if step.get("id") == "publication")
         with tempfile.TemporaryDirectory(prefix="agentbox-private-output-") as directory:
             root = Path(directory)
-            binary = root / "nix"
+            binary = root / "bash"
             binary.write_text("#!/bin/sh\ncat >/dev/null\necho private-output-sentinel\n"
                               "echo private-error-sentinel >&2\nexit 17\n")
             binary.chmod(0o700)
-            result = subprocess.run(["bash", "-c", body], check=False, capture_output=True, text=True,
+            result = subprocess.run(["/bin/bash", "-c", body], check=False, capture_output=True, text=True,
                                     env={**os.environ, "PATH": f"{root}:{os.environ['PATH']}",
                                          "TMPDIR": str(root)})
             self.assertNotEqual(result.returncode, 0)

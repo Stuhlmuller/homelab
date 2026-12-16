@@ -463,7 +463,6 @@ fi`)
 	contains(step.run, concat("", [`sha256sum --check --status <<<'5961619fd0e633a144d4230617067e16c8c87a6ea6773e8e4de172317085eced  scripts/ci/openclaw-enterprise-operations.sh'`, "\n", `sha256sum --check --status <<<'ad8cc3e6a959d69adbe3116a2af3e4c226f08221e51d0610e8df5c27dc20cfc6  scripts/openclaw-archive-status.py'`, "\n", `sha256sum --check --status <<<'24e540b78832995a011f37441701dc98167dc905fafb391c098d43e6db41e278  scripts/ci/openclaw-legacy-netns-preflight.py'`, "\n", `sha256sum --check --status <<<'71dffb033928d510d91a252b056ce540c8a377314b44dafb2b732d6fa8822d79  scripts/ci/openclaw-enterprise-upload.py'`, "\n", `sha256sum --check --status <<<'c32a6d36d561e9f3903193aae0bbbea0db66ee4bb19aa146be20ec55605a6708  scripts/ci/openclaw-enterprise-download.py'`, "\n", `sha256sum --check --status <<<'be00c82ecc835d07b2a0da4b002ec075d81e998a6bf98a643269e89d218b3a59  scripts/openclaw-discord-offline-cache.py'`, "\n", `sha256sum --check --status <<<'97c41edc52cc7370f97433824f3d9211e9f1ae8497e52a80c7cf75191c6a5037  scripts/ci/openclaw-discord-cache-publication.py'`, "\n", `bash scripts/ci/openclaw-enterprise-operations.sh "$RUN_STAGE"`, "\n"]))
 }
 
-
 approved_openclaw_enterprise_operation if {
 	dispatch := object.get(workflow_events, "workflow_dispatch", {})
 	count(dispatch.inputs) == 6
@@ -882,7 +881,10 @@ octeliumctl_command_pattern := `(?m)(^|[^A-Za-z0-9_.-])["']?octeliumctl["']?[\t 
 
 dynamic_command_pattern := `(?m)^[\t ]*(if[\t ]+![\t ]+)?(exec[\t ]+)?(nix[\t ]+develop[\t ]+--command[\t ]+)?((/usr/bin/)?env[\t ]+|command[\t ]+)?["']?(\$[A-Za-z_{(]|\x60)`
 
-private_wrapper_start := "if ! nix develop --command bash >\"$private_log\" 2>&1 <<'EOF'\n"
+private_wrapper_starts := {
+	"if ! bash >\"$private_log\" 2>&1 <<'EOF'\n",
+	"if ! nix develop --command bash >\"$private_log\" 2>&1 <<'EOF'\n",
+}
 
 azuread_plan_private_wrapper_start := `private_dir="$(mktemp -d)"
 chmod 700 "$private_dir"
@@ -894,20 +896,21 @@ if ! HOMELAB_AZUREAD_PLAN_REPORT_FILE="$azuread_report" nix develop --command ba
 
 live_script_command_count(run) := count(regex.find_all_string_submatch_n(shell_live_command_pattern, run, -1)) + count(regex.find_all_string_submatch_n(direct_live_command_pattern, run, -1))
 
-live_cluster_command_count(run) := count(regex.find_all_string_submatch_n(kubectl_command_pattern, run, -1)) - count(regex.find_all_string_submatch_n(kubectl_local_render_pattern, run, -1)) + count(regex.find_all_string_submatch_n(talos_command_pattern, run, -1))
+live_cluster_command_count(run) := (count(regex.find_all_string_submatch_n(kubectl_command_pattern, run, -1)) - count(regex.find_all_string_submatch_n(kubectl_local_render_pattern, run, -1))) + count(regex.find_all_string_submatch_n(talos_command_pattern, run, -1))
 
 iac_command_count(run) := count(regex.find_all_string_submatch_n(iac_command_pattern, run, -1)) - count(regex.find_all_string_submatch_n(iac_local_validation_pattern, run, -1))
 
 helm_command_count(run) := count(regex.find_all_string_submatch_n(helm_command_pattern, run, -1)) - count(regex.find_all_string_submatch_n(helm_local_render_pattern, run, -1))
 
-sensitive_command_count(run) := live_script_command_count(run) + live_cluster_command_count(run) + count(regex.find_all_string_submatch_n(aws_command_pattern, run, -1)) + iac_command_count(run) + helm_command_count(run) + count(regex.find_all_string_submatch_n(octeliumctl_command_pattern, run, -1)) + count(regex.find_all_string_submatch_n(dynamic_command_pattern, run, -1))
+sensitive_command_count(run) := (((((live_script_command_count(run) + live_cluster_command_count(run)) + count(regex.find_all_string_submatch_n(aws_command_pattern, run, -1))) + iac_command_count(run)) + helm_command_count(run)) + count(regex.find_all_string_submatch_n(octeliumctl_command_pattern, run, -1))) + count(regex.find_all_string_submatch_n(dynamic_command_pattern, run, -1))
 
 sensitive_command_run(run) if {
 	sensitive_command_count(run) > 0
 }
 
 private_live_output(run) if {
-	wrapped := split(run, private_wrapper_start)
+	some start in private_wrapper_starts
+	wrapped := split(run, start)
 	count(wrapped) == 2
 	closed := split(wrapped[1], "\nEOF\n")
 	count(closed) == 2
@@ -931,9 +934,9 @@ quiet_deploy_runs := {
 nix develop --command bash scripts/ci/install-kubeconfig.sh >/dev/null 2>&1
 nix develop --command kubectl --request-timeout=15s version >/dev/null 2>&1`,
 	`umask 077
-nix develop --command bash scripts/ci/install-kubeconfig.sh --tailscale >/dev/null 2>&1
-nix develop --command python3 -I scripts/ci/tailscale-access-check.py apply
-nix develop --command kubectl --request-timeout=15s version >/dev/null 2>&1`,
+bash scripts/ci/install-kubeconfig.sh --tailscale >/dev/null 2>&1
+python3 -I scripts/ci/tailscale-access-check.py apply
+kubectl --request-timeout=15s version >/dev/null 2>&1`,
 	`umask 077
 nix develop --command bash scripts/ci/octelium-private-kubernetes-apply.sh >/dev/null 2>&1`,
 }
@@ -945,8 +948,8 @@ private_live_output(run) if {
 classified_terragrunt_apply_run := `umask 077
 private_log="$(mktemp)"
 trap 'rm -f "$private_log"' EXIT
-if ! nix develop --command bash scripts/ci/terragrunt-apply.sh >"$private_log" 2>&1; then
-  if [[ "$(sha256sum scripts/ci/terragrunt-plan-stage.sh 2>/dev/null | cut -d' ' -f1)" == 'a6fe47896f25001ebe6029d162e8ff4fae443d88954f061010be2eacb2d7292a' ]]; then
+if ! bash scripts/ci/terragrunt-apply.sh >"$private_log" 2>&1; then
+  if [[ "$(sha256sum scripts/ci/terragrunt-plan-stage.sh 2>/dev/null | cut -d' ' -f1)" == 'a2abfd10624ee785424ded9478ff6a0340e87f5cc8bb69fc9942108a42d8bce6' ]]; then
     bash scripts/ci/terragrunt-plan-stage.sh apply <"$private_log"
   fi
   echo "::error::Terragrunt apply failed; private diagnostics withheld."
@@ -978,7 +981,7 @@ visible_terragrunt_plan_run := `private_dir="$(mktemp -d)"
 chmod 700 "$private_dir"
 azuread_report="$private_dir/azuread-report.json"
 trap 'rm -rf -- "$private_dir"' EXIT
-HOMELAB_AZUREAD_PLAN_REPORT_FILE="$azuread_report" nix develop --command bash <<'EOF'
+HOMELAB_AZUREAD_PLAN_REPORT_FILE="$azuread_report" bash <<'EOF'
 set -euo pipefail
 umask 077
 echo "::group::Kubeconfig setup"
@@ -1016,7 +1019,7 @@ native_receipt_private_run := `set -euo pipefail
 umask 077
 private_log="$(mktemp)"
 trap 'rm -f "$private_log"' EXIT
-if ! nix develop --command bash scripts/ci/harbor-native-chainguard-receipt.sh >"$private_log" 2>&1; then
+if ! bash scripts/ci/harbor-native-chainguard-receipt.sh >"$private_log" 2>&1; then
   echo '::error::Native Harbor receipt verification failed; private transport and registry output withheld.'
   exit 1
 fi
@@ -1054,7 +1057,7 @@ oce_image_private_run := `set -euo pipefail
 umask 077
 private_log="$(mktemp)"
 trap 'rm -f "$private_log"' EXIT
-if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
+if ! bash >"$private_log" 2>&1 <<'EOF'
 set -euo pipefail
 umask 077
 bash scripts/ci/harbor-publish.sh publish-openclaw-enterprise --tailscale-kubernetes
@@ -1084,7 +1087,7 @@ private_log="$(mktemp)"
 public_status="$RUNNER_TEMP/harbor-mirror-status"
 rm -f "$public_status"
 trap 'rm -f "$private_log" "$public_status"' EXIT
-if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
+if ! bash >"$private_log" 2>&1 <<'EOF'
 set -euo pipefail
 umask 077
 : "${HARBOR_MIRROR_BATCH:?Missing reviewed publication batch}"
@@ -1197,7 +1200,7 @@ approved_tailnet_harbor_mirror if {
 	# Normalize YAML 1.1 event-key spelling without accepting mixed aliases.
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "7f5430245bd50e770e011da6d05dc711fbe02178e6c39df5b537b1ad62dc0c92"
+	crypto.sha256(json.marshal(canonical)) == "a714a39c2ba89dbe48d4a18a6b68181ab13ab96b90f0dbedd50620c5beb95ef4"
 }
 
 tailnet_workflow_requested if {
@@ -1234,7 +1237,7 @@ approved_cilium_route_preflight if {
 	input.name == "Cilium migration trial"
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "6307e41e8fdbc52e9b15c0a2ab10c276c005140ab948cc423038eb44f8bcec4f"
+	crypto.sha256(json.marshal(canonical)) == "7cf6ad1c0231d56d63c6822581a06813cec8a668b9c470ae627a3cb8567a804e"
 }
 
 deny contains "Cilium route preflight requires the exact reviewed read-only production merge contract" if {
@@ -1245,11 +1248,11 @@ deny contains "Cilium route preflight requires the exact reviewed read-only prod
 
 approved_tailnet_kubernetes_workflow if {
 	expected := {
-		"Terragrunt Plan": "c5e4517b5d0faf803ea0cdd6f75311c9d8a7dbf7ab97debf4d659c911e7f35b1",
-		"Terragrunt Apply": "cd5bef80f03d56f025a93066a049270645a3c0fbe9300b09679950511e7671f1",
-		"AFFiNE Paired Checkpoint": "7dce0d76b25f69600134b3a5472363641281a0d3ef4eb138cfb58a1c01b9cfaf",
-		"Langfuse PostgreSQL Checkpoint": "3eff3216f4c46383b9d136d3aedb7b23366479ee27d695a45d56bf24feb62ece",
-		"n8n Paired Checkpoint": "435fa20c908fffa0378dcedb0eb32769912b7ade1761653ee803faa9a1955e78",
+		"Terragrunt Plan": "167ad3e74a71addc2d85568278dd4d6a6d0e4837c03876385d0354a7c4027602",
+		"Terragrunt Apply": "3480fe362a872d1c23f70b4b01e7ea81603a33272aa14241b70515040e35e619",
+		"AFFiNE Paired Checkpoint": "514be9d041cd345c851ad23b2ce4996c46ba41fb2f6292f4d20f4836b71cf9ad",
+		"Langfuse PostgreSQL Checkpoint": "3d2660f15ce7aceb6d877ac0716c18d56d3922bf922fcc628e2e25f7d36340ae",
+		"n8n Paired Checkpoint": "5a3956eaf5917f7fbbe257887cca9fae226a30ee8ef433b7b33e22444e9192b4",
 	}
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
@@ -1258,13 +1261,13 @@ approved_tailnet_kubernetes_workflow if {
 
 approved_tailnet_harbor_publishers if {
 	expected := {
-		"AgentBox Runtime Image": "f255bd248c2e467408cc4abbdb4eebaaf7eadd94ca4931d231f33a93e98a79d4",
-		"Deluge VPN Image": "ca3fd419a43c0477705382fc65acd28ae440d5c6ca717b8916ceeec113ae91bc",
-		"Harbor Core Images": "ec047db38a6c5d6cc627a62c6bb5325147885fe98760e7f4e84c8e9b4c2e354a",
-		"NOFX Images": "e5236e94d1e8e682a5b8ed97e1c347db8a293db2d8a7111421dcfb2cf342831b",
-		"OpenClaw Enterprise Images": "d4017cdad55b02383b50fb508b85e6867139f3ca386112151ba0f9dec6b8717a",
-		"Publish Reviewed Helm Charts To Harbor": "bcc5b6e9920c3518cc5ce38d238ab01faac90be5639a2c3f218a89cb07a1f7ae",
-		"Verify Native Chainguard Harbor Imports": "e73ab9aa99d140c34c6248c27fc0f1450efe95d313f884239cb0bc6a133963d7",
+		"AgentBox Runtime Image": "cbd5a77a056d87fbb0ae499b20c1ba95eb0648f7faf1bfea531af92d530e9a03",
+		"Deluge VPN Image": "d47d3984607c5dfa0a7da8b009e0e3fb9f685601cd376576960285cf21dc29bc",
+		"Harbor Core Images": "77842b0dc22d7243da292556ac4c2393cf389ef5fe89f396c96ca6cea889f8d3",
+		"NOFX Images": "5ff1935bd36f87fec21a5def326ad8420bfe273112340ea0d450ef0fb9b4a15b",
+		"OpenClaw Enterprise Images": "0d20f1f102b5bb13a1a91f8882e71b9fee1e5c9738ab2a0f27522dc025b8a3ac",
+		"Publish Reviewed Helm Charts To Harbor": "1f11bbc0da21c4e4f4c3c18f5b733ab92df19062bcc4f84f17107754270c3901",
+		"Verify Native Chainguard Harbor Imports": "08669521615c0bf01367296a1a81f7732309cd9c3837341a2f8a08bf0d46cad5",
 	}
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})

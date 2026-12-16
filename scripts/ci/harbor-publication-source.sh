@@ -52,17 +52,19 @@ fi
 files=(
   .github/workflows/harbor-mirror.yml
   .checkov.yaml
-  flake.nix
-  flake.lock
+  .github/actions/setup-ci/action.yml
+  .github/actions/setup-ci/install.sh
+  .github/actions/setup-ci/mise.toml
+  .github/actions/setup-ci/mise.lock
   scripts/ci/harbor-publication-source.sh
   scripts/ci/harbor-publish.sh
   scripts/ci/harbor-publish-test.py
   scripts/ci/install-kubeconfig.sh
   scripts/ci/harbor-encrypt-diagnostic.py
-  scripts/ci/nix-checks.sh
+  scripts/ci/offline-validation.sh
+  scripts/ci/xerj-mcp-wrapper.sh
   scripts/ci/static-checks.sh
   scripts/ci/offline-checks.sh
-  scripts/config/nix-cache.json
   scripts/config/harbor-images.json
   "$inventory"
 )

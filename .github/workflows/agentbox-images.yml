@@ -39,19 +39,21 @@ jobs:
         uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
         with:
           persist-credentials: false
+      - name: Configure Docker for public images
+        uses: ./.github/actions/public-docker
 
-      - name: Install Nix
-        uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
+      - name: Set Up CI Tools
+        uses: ./.github/actions/setup-ci
         with:
-          enable_kvm: false
+          tools: conftest yq
 
       - name: Validate Source And Workflow Contracts
         run: |
-          nix develop --command python3 -I scripts/ci/agentbox-image-test.py
-          nix develop --command python3 -I scripts/ci/agentbox-workflow-test.py
+          python3 -I scripts/ci/agentbox-image-test.py
+          python3 -I scripts/ci/agentbox-workflow-test.py
 
       - name: Build And Test AgentBox Runtime
-        run: nix develop --command bash builds/agentbox/build.sh
+        run: bash builds/agentbox/build.sh
 
   publish:
     name: Publish Reviewed AgentBox Runtime Image
@@ -87,19 +89,19 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Nix
-        uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
+      - name: Set Up CI Tools
+        uses: ./.github/actions/setup-ci
         with:
-          enable_kvm: false
+          tools: conftest cosign regctl yq
 
       - name: Validate Source And Publication Gates
         run: |
-          nix develop --command python3 -I scripts/ci/agentbox-image-test.py
-          nix develop --command python3 -I scripts/ci/agentbox-workflow-test.py
-          nix develop --command python3 -I scripts/ci/harbor-publish-test.py
+          python3 -I scripts/ci/agentbox-image-test.py
+          python3 -I scripts/ci/agentbox-workflow-test.py
+          python3 -I scripts/ci/harbor-publish-test.py
 
       - name: Build And Test AgentBox Runtime Before Registry Credentials
-        run: nix develop --command bash builds/agentbox/build.sh
+        run: bash builds/agentbox/build.sh
 
       - name: Verify Current Main Commit
         env:
@@ -152,7 +154,7 @@ jobs:
           umask 077
           private_log="$(mktemp)"
           trap 'rm -f "$private_log"' EXIT
-          if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
+          if ! bash >"$private_log" 2>&1 <<'EOF'
           set -euo pipefail
           umask 077
           bash scripts/ci/harbor-publish.sh publish-agentbox --tailscale-kubernetes

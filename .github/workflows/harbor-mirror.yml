@@ -8,16 +8,15 @@ on:
     paths:
       - '.github/workflows/harbor-mirror.yml'
       - '.checkov.yaml'
-      - 'flake.nix'
-      - 'flake.lock'
+      - '.github/actions/setup-ci/**'
       - 'policy/**'
       - 'scripts/ci/harbor-*'
       - 'scripts/ci/install-kubeconfig.sh'
-      - 'scripts/ci/nix-checks.sh'
+      - 'scripts/ci/offline-validation.sh'
+      - 'scripts/ci/xerj-mcp-wrapper.sh'
       - 'scripts/ci/static-checks.sh'
       - 'scripts/ci/offline-checks.sh'
       - 'scripts/config/harbor-*.json'
-      - 'scripts/config/nix-cache.json'
   schedule:
     - cron: '23 7 * * 0'
 permissions: {}
@@ -51,27 +50,16 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
 
-      - name: Install Nix
-        uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
+      - name: Set Up CI Tools
+        uses: ./.github/actions/setup-ci
         with:
-          enable_kvm: false
-          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+          tools: validation
 
       - name: Run Static Checks
-        run: |
-          git fetch --no-tags origin main
-          cache_policy="${RUNNER_TEMP}/nix-cache-policy.json"
-          if git cat-file -e origin/main:scripts/config/nix-cache.json 2>/dev/null; then
-            git show origin/main:scripts/config/nix-cache.json >"$cache_policy"
-          else
-            # Bootstrap before the policy lands on main: build without this cache.
-            printf '%s\n' '{"url":"","publicKey":""}' >"$cache_policy"
-          fi
-          bash scripts/ci/nix-checks.sh --policy "$cache_policy"
-          nix develop --command bash scripts/ci/static-checks.sh --offline-verified
+        run: bash scripts/ci/static-checks.sh
 
       - name: Validate Harbor Publication Gates
-        run: nix develop --command python3 -I scripts/ci/harbor-publish-test.py
+        run: python3 -I scripts/ci/harbor-publish-test.py
 
       - name: Select Reviewed Publication Batches
         id: plan
@@ -102,17 +90,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Nix
-        uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
+      - name: Set Up CI Tools
+        uses: ./.github/actions/setup-ci
         with:
-          enable_kvm: false
-          github_access_token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Restore Nix Store Cache
-        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
-        with:
-          primary-key: nix-develop-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
-          restore-prefixes-first-match: nix-develop-${{ runner.os }}-
+          tools: cosign regctl yq
 
       - name: Verify Publication Source Before Credentials
         run: bash scripts/ci/harbor-publication-source.sh all
@@ -158,7 +139,7 @@ jobs:
           public_status="$RUNNER_TEMP/harbor-mirror-status"
           rm -f "$public_status"
           trap 'rm -f "$private_log" "$public_status"' EXIT
-          if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
+          if ! bash >"$private_log" 2>&1 <<'EOF'
           set -euo pipefail
           umask 077
           : "${HARBOR_MIRROR_BATCH:?Missing reviewed publication batch}"

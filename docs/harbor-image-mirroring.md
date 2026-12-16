@@ -371,10 +371,10 @@ retain registry blobs together with Harbor database/encryption-key backups.
 
    Require a successful run, including complete authenticated Harbor downloads. A completed
    successful `main` push or scheduled run on an ancestor is reusable only when its publication
-   bundle is byte-identical to current reviewed `main`: `scripts/config/harbor-images.json`,
-   `.github/workflows/harbor-mirror.yml`, `scripts/ci/harbor-publish.sh`,
-   `scripts/ci/harbor-publication-source.sh`, `scripts/ci/install-kubeconfig.sh`,
-   `flake.nix`, and `flake.lock`. The Talos helper accepts only the exact
+   bundle is byte-identical to current reviewed `main`. The
+   [publication source check](../scripts/ci/harbor-publication-source.sh) lists
+   the bound workflow, CI toolchain, image catalog, and validation inputs.
+   The Talos helper accepts only the exact
    `Mirror all @ <run head SHA>` title for successful push or scheduled runs.
    The publisher always plans all catalog batches.
    Missing commit history or blobs cannot establish that evidence. Probe or docs

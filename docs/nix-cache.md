@@ -1,5 +1,8 @@
 # Signed offline check cache
 
+This cache serves the local Nix development workflow. GitHub Actions runs
+offline fixtures directly through the [CI pipeline](ci-cd.md).
+
 Offline Python and shell fixtures and manifest policies are Nix derivations in
 [`flake.nix`](../flake.nix). A successful check creates a `result` file. A
 failed check creates no output and cannot populate the cache. Fixture inputs,
@@ -15,9 +18,8 @@ tree.
 [`offline-checks.sh`](../scripts/ci/offline-checks.sh) owns the Python tests,
 shell fixtures, and source contracts. It generates Terragrunt units for the
 fixtures without initializing providers or making authenticated requests.
-The offline result requires all four fixture groups to pass. GitHub Actions
-builds the private DNS, n8n recovery, Harbor publication, and remaining
-groups concurrently on one runner.
+The offline result requires all four fixture groups to pass. The derivations
+cover private DNS, n8n recovery, Harbor publication, and the remaining fixtures.
 [`conftest-policies.sh`](../scripts/ci/conftest-policies.sh) owns the second
 check. Provider initialization/validation, Helm chart downloads, Git-sensitive
 secret scanning, security scanners, live plans, and cluster acceptance still
@@ -47,9 +49,9 @@ The publisher rebuilds or substitutes the expected checks, checks that the
 private key matches the committed public key, signs the outputs, and uploads
 them to the `nix-cache` GitHub prerelease. It uploads NARs before metadata,
 never replaces existing assets, and rejects a differing existing asset.
-GitHub authentication requires repository write access; CI readers need no
-cache credentials. The private signing key remains outside the checkout and
-is never supplied to PR jobs. Each check produces a self-contained output.
+Publication requires GitHub repository write access. Readers can download
+outputs anonymously. Keep the private signing key outside the checkout.
+Each check produces a self-contained output.
 
 The cache is an ordinary Nix binary cache hosted as release assets. NAR URLs
 are flattened because release assets cannot contain directory paths. Nix
@@ -57,17 +59,18 @@ signatures cover store path, NAR hash, size, and references; changing the
 download URL does not change the signed fingerprint.
 
 The [homelab Linux builder](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/nix-builder/README.md)
-primes Ubuntu CI through authenticated Kubernetes exec. Stage the exact files
-first; `publish --linux` rejects unstaged changes and verifies the returned
+builds Linux outputs through authenticated Kubernetes exec. Stage the exact
+files first. `publish --linux` rejects unstaged changes and verifies the returned
 outputs against the local Linux derivation paths. The signing key stays local.
 Native macOS outputs serve macOS validation when its Nix daemon accepts the
 cache and sandbox policy. The client refuses to publish when Nix ignores
-those settings. Alternatively, run on another trusted **x86_64 Linux** Nix machine. The platform must match;
-macOS or ARM Linux results cannot satisfy x86_64 Linux checks. If copying a key to another builder, protect that machine as carefully as CI. A Linux cache miss builds the checks normally.
+those settings. Build x86_64 Linux outputs on a trusted machine of that
+architecture. Protect any copies of the signing key. A Linux cache miss
+builds the checks normally.
 
 While the builder Deployment declares zero replicas for media backup capacity,
 skip `publish --linux`; its preflight requires one Ready builder and refuses
-the attempt. Existing signed cache entries remain available to CI.
+the attempt. Existing signed cache entries remain available to local Nix users.
 
 Stopping the local publisher does not guarantee that Kubernetes exec stops the
 remote build. To cancel an interrupted attempt, run:
@@ -183,34 +186,12 @@ tracked files. Do not stage private key material. Changes to tracked docs or
 unrelated configuration also invalidate these broad checks; narrow input
 sets only after their complete dependency footprint is established.
 
-## CI trust and freshness
+## Cache trust and freshness
 
-Static jobs fetch `main` and read its
-[`nix-cache.json`](../scripts/config/nix-cache.json). PR changes cannot add
-trusted cache keys. Before this policy initially lands on `main`, jobs build
-without the shared cache. Required checks still run and report success only
-after Nix realizes both expected outputs and remaining validation passes.
-`require-sigs` and the build sandbox remain enabled. Missing entries build;
-signature or content corruption fails verification.
-
-The cache signature regression test builds a small input-addressed fixture
-on the current runner. It exercises trusted, unknown-key, and unsigned
-substitution when Platform Maintenance reuses offline validation from
-another runner.
-
-The Terragrunt static job and the `validate / repo` push job first try the
-[Homelab Bazel cache](bazel-cache.md). On a Bazel miss, the test invokes Nix,
-which verifies signatures when it substitutes a released result and builds
-missing outputs in the sandbox.
-After successful repository validation, the publisher job uses the
-`homelab-production` environment to limit publication to `main`. It checks
-the archive key without downloading it and saves the pinned development
-shell dependencies on a miss. The key includes the runner OS, architecture,
-and the hash of `flake.nix` and `flake.lock`.
-Pull request and runtime validation jobs only restore it, and a miss uses
-normal Nix substitution and builds. The live Terragrunt plan job retains its
-development-shell dependency cache. Runtime and live checks execute on each
-scheduled run.
+The local wrapper reads [`nix-cache.json`](../scripts/config/nix-cache.json).
+It verifies signatures when substituting expected outputs and builds missing
+outputs. The cache signature regression builds a fixture that exercises
+trusted, unknown-key, and unsigned substitution.
 
 ## Key lifecycle and rollback
 
@@ -229,8 +210,7 @@ requires rotation. A compromised key can forge successful results: revoke
 it by removing it from the protected policy before trusting more outputs.
 
 To disable the cache, set `url` and `publicKey` to empty strings in the
-protected policy. CI then builds all offline checks. Reverting the workflow,
-flake, and extraction restores the previous uncached gate. Cache release
+cache policy. The Nix wrapper then builds the offline checks. Cache release
 assets are disposable and contain only check outputs; retain a bounded
 history or remove the prerelease through a separately authorized repository
 cleanup when no longer needed.
