@@ -71,6 +71,8 @@ controllers:
       identifier: dispatcharr
     strategy: Recreate
     pod:
+      labels:
+        istio.io/dataplane-mode: ambient
       automountServiceAccountToken: false
       nodeSelector:
         kubernetes.io/hostname: acer

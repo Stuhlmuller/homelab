@@ -712,6 +712,7 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
     [.[] | select(.kind == "CronJob" and .metadata.name == "media-postgres-restore-verification")] as $restores |
     [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "media-postgres-restore-verification")] as $policies |
     [.[] | select(.kind == "ConfigMap" and (.metadata.name | startswith("media-postgres-restore-verification-")))] as $scripts |
+    [.[] | select(.kind == "CiliumNetworkPolicy" and .metadata.name == "media-postgres-backup-egress")] as $transport |
     $backups[0].spec.jobTemplate.spec.template as $backup_template |
     $backup_template.spec as $backup |
     $restores[0].spec.jobTemplate.spec.template as $restore |
@@ -730,6 +731,7 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
     $backups[0].metadata.labels["homelab.stuhlmuller.dev/batch"] == "exclusive" and
     $restores[0].metadata.labels["homelab.stuhlmuller.dev/batch"] == "exclusive" and
     $backup_template.metadata.labels == {
+      "istio.io/dataplane-mode": "ambient",
       "app.kubernetes.io/name": "media-postgres-backup",
       "app.kubernetes.io/part-of": "homelab-media",
       "homelab.stuhlmuller.dev/batch": "exclusive"
@@ -752,11 +754,13 @@ kubectl kustomize clusters/homelab/apps/media-postgres |
     any($backup.volumes[]; .secret.secretName == "media-postgres-auth") and
     any($backup.volumes[]; .name == "work" and .emptyDir.medium == "Memory") and
     ($backup.containers[0].command[2] | contains("host=media-postgres.media.svc.cluster.local")) and
-    ([$backup_policies[0].spec.egress[].ports[] | [.protocol, .port]] ==
-      [["TCP", 5432], ["UDP", 53], ["TCP", 53]]) and
-    $backup_policies[0].spec.egress[0].to[0].podSelector.matchLabels["app.kubernetes.io/name"] == "media-postgres" and
-    $backup_policies[0].spec.egress[1].to[0].namespaceSelector.matchLabels["kubernetes.io/metadata.name"] == "kube-system" and
-    $backup_policies[0].spec.egress[1].to[0].podSelector.matchLabels["k8s-app"] == "kube-dns" and
+    ($backup_policies[0].spec.egress // []) == [] and
+    ($transport | length) == 1 and
+    ([$transport[0].spec.egress[].toPorts[].ports[] | [.protocol, .port]] ==
+      [["UDP", "53"], ["TCP", "53"], ["TCP", "15008"]]) and
+    $transport[0].spec.egress[0].toEndpoints[0].matchLabels["k8s:io.kubernetes.pod.namespace"] == "kube-system" and
+    $transport[0].spec.egress[0].toEndpoints[0].matchLabels["k8s:k8s-app"] == "kube-dns" and
+    $transport[0].spec.egress[1].toEndpoints[0].matchLabels["app.kubernetes.io/name"] == "media-postgres" and
     ($restores | length) == 1 and
     ($policies | length) == 1 and
     ($scripts | length) == 1 and

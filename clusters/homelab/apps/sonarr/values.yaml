@@ -6,6 +6,8 @@ controllers:
     serviceAccount:
       identifier: sonarr
     pod:
+      labels:
+        istio.io/dataplane-mode: ambient
       automountServiceAccountToken: false
       nodeSelector:
         kubernetes.io/hostname: zimaboard-0

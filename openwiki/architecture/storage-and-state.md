@@ -475,6 +475,26 @@ container is privileged because Talos protects host sysctls even from UID 0;
 the steady-state container is unprivileged and exposes readiness from the live
 value.
 
+The [media database](../../clusters/homelab/apps/media-postgres/networkpolicy.yaml)
+accepts only Prowlarr, Radarr, Sonarr and the scheduled logical backup.
+[Dispatcharr PostgreSQL](../../clusters/homelab/apps/dispatcharr/postgres-networkpolicy.yaml)
+accepts only Dispatcharr. Dedicated service accounts identify both writers.
+Cilium admits the named ambient peers on TCP 15008. Istio requires strict
+mTLS and checks the caller principal and inner TCP port 5432. Writers have
+no outbound exceptions. The backup can reach CoreDNS and its database.
+The isolated restore keeps its existing offline policy.
+
+Enroll the individual clients before the servers so unrelated media Pods
+keep their current network path. Hold automated sync for the affected
+Applications before merge, record each prior setting and verify no operation
+is running. Reconcile one client at a time, keeping zero replicas at zero.
+Then sync each server separately outside the backup window. Check the same
+PVC UID, one Ready writer, ambient enrollment, Cilium policy and successful
+application queries before continuing. Verify the next scheduled backup and
+restore. On failure hold remaining syncs, revert the affected server policy
+and identity together through a reviewed PR, verify client access, then
+revert client enrollment if needed. Never start a second writer.
+
 `media-postgres` is an explicit exception. Its active 20 Gi volume is a
 retained static `hostPath` PV at `/var/lib/media-postgres`, pinned to `acer`;
 the former NFS data claim remains retained for verified nightly logical backups

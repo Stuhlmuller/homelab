@@ -39,27 +39,87 @@ def render_app(name):
 
 
 class MediaScheduledJobIdentityTests(unittest.TestCase):
+    def test_database_identity_and_encrypted_transport(self):
+        label = 'app.kubernetes.io/name'
+        mode = 'istio.io/dataplane-mode'
+
+        def endpoint(name):
+            return {'matchLabels': {
+                label: name, 'io.cilium.k8s.policy.serviceaccount': name,
+                'k8s:io.kubernetes.pod.namespace': 'media',
+            }}
+
+        hbone = [{'ports': [{'protocol': 'TCP', 'port': '15008'}]}]
+        for app, db, writer, clients in (
+            ('dispatcharr', 'dispatcharr-postgres', 'dispatcharr-postgres', ['dispatcharr']),
+            ('media-postgres', 'media-postgres', 'media-postgres-local',
+             ['prowlarr', 'radarr', 'sonarr', 'media-postgres-backup']),
+            ('media-postgres-recovery', 'media-postgres', 'media-postgres-local',
+             ['prowlarr', 'radarr', 'sonarr', 'media-postgres-backup']),
+        ):
+            with self.subTest(app=app):
+                items = render_app(app)
+                resources = {(r['kind'], r['metadata']['name']): r for r in items}
+                template = resources['StatefulSet', writer]['spec']['template']
+                self.assertEqual(template['metadata']['labels'][mode], 'ambient')
+                self.assertEqual(template['metadata']['labels'][label], db)
+                self.assertEqual(template['spec']['serviceAccountName'], db)
+                self.assertIs(template['spec']['automountServiceAccountToken'], False)
+                self.assertIs(resources['ServiceAccount', db]['automountServiceAccountToken'], False)
+                self.assertEqual(resources['StatefulSet', writer]['spec']['replicas'],
+                                 0 if app.endswith('-recovery') else 1)
+                selector = {'matchLabels': {label: db}}
+                self.assertEqual(resources['NetworkPolicy', db]['spec'], {
+                    'podSelector': selector, 'policyTypes': ['Ingress', 'Egress'],
+                })
+                self.assertEqual(resources['CiliumNetworkPolicy', db + '-ambient']['spec'], {
+                    'endpointSelector': endpoint(db),
+                    'ingress': [{'fromEndpoints': [endpoint(c) for c in clients], 'toPorts': hbone}],
+                })
+                self.assertEqual(resources['PeerAuthentication', db + '-strict-mtls']['spec'], {
+                    'selector': selector, 'mtls': {'mode': 'STRICT'},
+                })
+                self.assertEqual(resources['AuthorizationPolicy', db + '-clients']['spec'], {
+                    'selector': selector, 'action': 'ALLOW',
+                    'rules': [{'from': [{'source': {'principals': [
+                        'cluster.local/ns/media/sa/' + c for c in clients]}}],
+                        'to': [{'operation': {'ports': ['5432']}}]}],
+                })
+                if db == 'media-postgres':
+                    name = 'media-postgres-backup'
+                    job = resources['CronJob', name]['spec']['jobTemplate']['spec']['template']
+                    self.assertEqual(job['metadata']['labels'][mode], 'ambient')
+                    policy = resources['CiliumNetworkPolicy', name + '-egress']
+                    self.assertEqual(policy['spec'], {
+                        'endpointSelector': endpoint(name),
+                        'egress': [
+                            {'toEndpoints': [{'matchLabels': {
+                                'k8s:io.kubernetes.pod.namespace': 'kube-system',
+                                'k8s:k8s-app': 'kube-dns',
+                                'io.cilium.k8s.policy.serviceaccount': 'coredns',
+                            }}], 'toPorts': [{'ports': [
+                                {'protocol': 'UDP', 'port': '53'}, {'protocol': 'TCP', 'port': '53'},
+                            ]}]},
+                            {'toEndpoints': [endpoint(db)], 'toPorts': hbone},
+                        ],
+                    })
+        for client in ('dispatcharr', 'sonarr', 'radarr', 'prowlarr'):
+            path = ROOT / 'clusters/homelab/apps' / client / 'values.yaml'
+            values = json.loads(subprocess.check_output(['yq', '-o=json', '.', str(path)]))
+            controller = values['controllers'][client]
+            self.assertEqual(controller['serviceAccount']['identifier'], client)
+            self.assertEqual(controller['pod']['labels'][mode], 'ambient')
+            if client != 'prowlarr':
+                self.assertEqual(controller['replicas'], 0)
+
     def test_scheduled_jobs_have_dedicated_tokenless_accounts_and_early_policies(self):
         app_label = 'app.kubernetes.io/name'
         wave = 'argocd.argoproj.io/sync-wave'
-        backup_egress = [
-            {
-                'to': [{'podSelector': {'matchLabels': {app_label: 'media-postgres'}}}],
-                'ports': [{'protocol': 'TCP', 'port': 5432}],
-            },
-            {
-                'to': [{
-                    'namespaceSelector': {'matchLabels': {'kubernetes.io/metadata.name': 'kube-system'}},
-                    'podSelector': {'matchLabels': {'k8s-app': 'kube-dns'}},
-                }],
-                'ports': [{'protocol': 'UDP', 'port': 53}, {'protocol': 'TCP', 'port': 53}],
-            },
-        ]
         for app in ('media-postgres', 'media-postgres-recovery'):
             documents = render_app(app)
             resources = {(item['kind'], item['metadata']['name']): item for item in documents}
             for name, egress in (
-                ('media-postgres-backup', backup_egress),
+                ('media-postgres-backup', []),
                 ('media-postgres-restore-verification', []),
             ):
                 with self.subTest(app=app, cronjob=name):
