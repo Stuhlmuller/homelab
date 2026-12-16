@@ -402,6 +402,67 @@ class PeerTests(unittest.TestCase):
                 expected["ingress"] = [{"fromEntities": ["kube-apiserver"], "toPorts": tcp(10250)}]
             self.assertEqual(policy["spec"], expected)
 
+    def test_cert_manager_isolates_admission_dns01_and_startup_check(self):
+        ns = "cert-manager"
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / ns)], text=True)
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = Path(directory) / "resources.yaml"
+            manifest.write_text(rendered)
+            resources = documents(manifest)
+        policies = [o for o in resources if o["kind"] in {"NetworkPolicy", "CiliumNetworkPolicy"}]
+        self.assertEqual(len(policies), 5)
+        self.assertTrue(all(o["metadata"]["namespace"] == ns for o in policies))
+        baseline, = [o for o in policies if o["kind"] == "NetworkPolicy"]
+        self.assertEqual(baseline["spec"], {"podSelector": {}, "policyTypes": ["Ingress", "Egress"],
+                                            "ingress": [], "egress": []})
+        acme, = [o["spec"]["acme"] for o in resources if o["kind"] == "ClusterIssuer" and "acme" in o["spec"]]
+        self.assertEqual(acme["server"], "https://acme-v02.api.letsencrypt.org/directory")
+        solver, = acme["solvers"]
+        self.assertIn("cloudflare", solver["dns01"])
+        values, = documents(APPS / ns / "values-v1.20.3.yaml")
+        self.assertIn("--dns01-recursive-nameservers-only", values["extraArgs"])
+        self.assertIs(values["startupapicheck"]["enabled"], True)
+        for image in ("acmesolver", "startupapicheck"):
+            self.assertEqual(values[image]["image"]["repository"],
+                             f"harbor.stinkyboi.com/mirror/quay.io/jetstack/cert-manager-{image}")
+
+        def tcp(port):
+            return [{"ports": [{"port": str(port), "protocol": "TCP"}]}]
+
+        for component in ("controller", "cainjector", "webhook", "startupapicheck"):
+            name = f"cert-manager-{component}"
+            policy, = [o for o in policies if o["kind"] == "CiliumNetworkPolicy"
+                       and o["metadata"]["name"] == name]
+            self.assertEqual(policy["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"], "-1")
+            expected = {
+                "endpointSelector": {"matchLabels": {
+                    "k8s:io.kubernetes.pod.namespace": ns,
+                    "app.kubernetes.io/name": ns if component == "controller" else component,
+                    "app.kubernetes.io/instance": ns,
+                    "app.kubernetes.io/component": component,
+                    "io.cilium.k8s.policy.serviceaccount": ns if component == "controller" else name}},
+                "egress": [{"toEntities": ["kube-apiserver"], "toPorts": tcp(6443)}],
+            }
+            if component == "controller":
+                expected["ingress"] = [{"fromEntities": ["host"], "toPorts": tcp(9403)}]
+                expected["egress"].insert(0, {
+                    "toEndpoints": [{"matchLabels": {
+                        "k8s:io.kubernetes.pod.namespace": "kube-system", "k8s:k8s-app": "kube-dns",
+                        "io.cilium.k8s.policy.serviceaccount": "coredns"}}],
+                    "toPorts": [{"ports": [{"port": "53", "protocol": p} for p in ("UDP", "TCP")],
+                                 "rules": {"dns": [{"matchPattern": "*"}]}}]})
+                expected["egress"].append({
+                    "toFQDNs": [{"matchName": urlparse(acme["server"]).hostname}, {"matchName": "api.cloudflare.com"}],
+                    "toPorts": tcp(443)})
+            if component == "webhook":
+                expected["ingress"] = [
+                    {"fromEntities": ["kube-apiserver"], "toPorts": tcp(10250)},
+                    {"fromNodes": [{"matchLabels": {"node-role.kubernetes.io/control-plane": ""}}],
+                     "toPorts": tcp(10250)},
+                    {"fromEntities": ["host"], "toPorts": tcp(6080)},
+                ]
+            self.assertEqual(policy["spec"], expected)
+
     def test_sure_web_and_redis_have_exact_workload_scoped_policies(self):
         rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "sure")], text=True)
         with tempfile.TemporaryDirectory() as directory:
