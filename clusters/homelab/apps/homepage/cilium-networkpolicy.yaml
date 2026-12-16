@@ -6,6 +6,8 @@ metadata:
 spec:
   endpointSelector:
     matchLabels:
+      app.kubernetes.io/name: homepage
+      app.kubernetes.io/instance: compass
       io.cilium.k8s.policy.serviceaccount: homepage
       k8s:io.kubernetes.pod.namespace: monitoring
   ingress:
@@ -13,13 +15,16 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: istio-system
             io.cilium.k8s.policy.serviceaccount: istio-ingressgateway
+            k8s:istio: ingressgateway
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: traefik
             io.cilium.k8s.policy.serviceaccount: traefik
+            app.kubernetes.io/name: traefik
+            app.kubernetes.io/instance: traefik
       toPorts:
         - ports:
             - {port: "15008", protocol: TCP}
-    # Istio ambient source-NATs kubelet health probes to this link-local IP.
+    # Ambient redirects kubelet HTTP probes through this link-local IP.
     - fromCIDR:
         - 169.254.7.127/32
       toPorts:
@@ -35,6 +40,7 @@ spec:
         - ports:
             - {port: "53", protocol: UDP}
             - {port: "53", protocol: TCP}
+    # Service translation sends this flow to the Kubernetes API on TCP/6443.
     - toEntities:
         - kube-apiserver
       toPorts:

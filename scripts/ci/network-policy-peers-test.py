@@ -359,7 +359,7 @@ class PeerTests(unittest.TestCase):
             ({"ipBlock": {"cidr": "169.254.7.127/32"}}, [{"protocol": "TCP", "port": 3001}]),
         ])
 
-    def test_homepage_has_exact_mesh_ingress_dns_and_api_egress(self):
+    def test_homepage_bootstrap_keeps_native_networkpolicy_default_closed(self):
         rendered = subprocess.check_output(
             ["helm", "template", "compass", str(APPS / "homepage"), "--namespace", "monitoring"], text=True)
         with tempfile.TemporaryDirectory() as directory:
@@ -367,7 +367,6 @@ class PeerTests(unittest.TestCase):
             manifest.write_text(rendered)
             resources = [item for item in documents(manifest) if item is not None]
         self.assertNotIn("Deployment", [item["kind"] for item in resources])
-        self.assertNotIn("CiliumNetworkPolicy", [item["kind"] for item in resources])
         network = next(item for item in resources
                        if item["kind"] == "NetworkPolicy"
                        and item["metadata"]["name"] == "homepage-ingress")
@@ -376,22 +375,8 @@ class PeerTests(unittest.TestCase):
             "app.kubernetes.io/instance": "compass",
         })
         self.assertEqual(network["spec"]["policyTypes"], ["Ingress", "Egress"])
-        self.assertEqual(network["spec"]["ingress"], [
-            {"from": [
-                peer("istio-system", {"istio": "ingressgateway"}),
-                peer("traefik", {"app.kubernetes.io/name": "traefik"}),
-            ],
-             "ports": [{"protocol": "TCP", "port": 15008}]},
-            {"from": [{"ipBlock": {"cidr": "169.254.7.127/32"}}],
-             "ports": [{"protocol": "TCP", "port": 3000}]},
-        ])
-        self.assertEqual(network["spec"]["egress"], [
-            {"to": [peer("kube-system", {"k8s-app": "kube-dns"})],
-             "ports": [{"protocol": "UDP", "port": 53},
-                       {"protocol": "TCP", "port": 53}]},
-            {"to": [{"ipBlock": {"cidr": "10.96.0.1/32"}}],
-             "ports": [{"protocol": "TCP", "port": 443}]},
-        ])
+        self.assertEqual(network["spec"]["ingress"], [])
+        self.assertEqual(network["spec"]["egress"], [])
 
         auth = next(item for item in resources
                     if item["kind"] == "AuthorizationPolicy"
@@ -414,46 +399,75 @@ class PeerTests(unittest.TestCase):
                          auth["spec"]["selector"]["matchLabels"])
         self.assertEqual(peer_auth["spec"]["mtls"]["mode"], "STRICT")
 
-    def test_homepage_cilium_policy_is_staged_not_in_active_app(self):
-        cilium = documents(ROOT / "clusters/homelab/platform/cilium/homepage-policy.yaml")[0]
-        self.assertEqual(cilium["kind"], "CiliumNetworkPolicy")
-        self.assertEqual(cilium["metadata"]["namespace"], "monitoring")
-        self.assertEqual(cilium["spec"]["endpointSelector"]["matchLabels"], {
-            "io.cilium.k8s.policy.serviceaccount": "homepage",
-            "k8s:io.kubernetes.pod.namespace": "monitoring",
-        })
-        self.assertEqual(cilium["spec"]["enableDefaultDeny"],
-                         {"ingress": True, "egress": True})
-        self.assertEqual(len(cilium["spec"]["ingress"]), 2)
-        self.assertEqual(cilium["spec"]["ingress"][0]["fromEndpoints"], [
-            {"matchLabels": {
-                "k8s:io.kubernetes.pod.namespace": "istio-system",
-                "io.cilium.k8s.policy.serviceaccount": "istio-ingressgateway",
+    def test_homepage_cilium_policy_is_chart_owned_and_digest_independent(self):
+        policy_file = APPS / "homepage/cilium-networkpolicy.yaml"
+        self.assertTrue(policy_file.is_file())
+        self.assertFalse((ROOT / "clusters/homelab/platform/cilium/homepage-policy.yaml").exists())
+        expected = {
+            "endpointSelector": {"matchLabels": {
+                "app.kubernetes.io/name": "homepage",
+                "app.kubernetes.io/instance": "compass",
+                "io.cilium.k8s.policy.serviceaccount": "homepage",
+                "k8s:io.kubernetes.pod.namespace": "monitoring",
             }},
-            {"matchLabels": {
-                "k8s:io.kubernetes.pod.namespace": "traefik",
-                "io.cilium.k8s.policy.serviceaccount": "traefik",
-            }},
-        ])
-        self.assertEqual(cilium["spec"]["ingress"][1]["fromCIDR"], ["169.254.7.127/32"])
-        self.assertEqual(cilium["spec"]["egress"], [
-            {"toEndpoints": [{"matchLabels": {
-                "k8s:io.kubernetes.pod.namespace": "kube-system",
-                "io.cilium.k8s.policy.serviceaccount": "coredns",
-                "k8s:k8s-app": "kube-dns",
-            }}], "toPorts": [{"ports": [
-                {"port": "53", "protocol": "UDP"},
-                {"port": "53", "protocol": "TCP"},
-            ]}]},
-            {"toEntities": ["kube-apiserver"], "toPorts": [{"ports": [
-                {"port": "6443", "protocol": "TCP"},
-            ]}]},
-        ])
-        rendered = subprocess.check_output(
-            ["helm", "template", "compass", str(APPS / "homepage"), "--namespace", "monitoring",
-             "--set-string", "image.ref=harbor.stinkyboi.com/proxy-ghcr/gethomepage/homepage@sha256:" + "a" * 64],
-            text=True)
-        self.assertNotIn("kind: CiliumNetworkPolicy", rendered)
+            "ingress": [{
+                "fromEndpoints": [
+                    {"matchLabels": {
+                        "k8s:io.kubernetes.pod.namespace": "istio-system",
+                        "io.cilium.k8s.policy.serviceaccount": "istio-ingressgateway",
+                        "k8s:istio": "ingressgateway",
+                    }},
+                    {"matchLabels": {
+                        "k8s:io.kubernetes.pod.namespace": "traefik",
+                        "io.cilium.k8s.policy.serviceaccount": "traefik",
+                        "app.kubernetes.io/name": "traefik",
+                        "app.kubernetes.io/instance": "traefik",
+                    }},
+                ],
+                "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}],
+            }, {
+                "fromCIDR": ["169.254.7.127/32"],
+                "toPorts": [{"ports": [{"port": "3000", "protocol": "TCP"}]}],
+            }],
+            "egress": [{
+                "toEndpoints": [{"matchLabels": {
+                    "k8s:io.kubernetes.pod.namespace": "kube-system",
+                    "io.cilium.k8s.policy.serviceaccount": "coredns",
+                    "k8s:k8s-app": "kube-dns",
+                }}],
+                "toPorts": [{"ports": [
+                    {"port": "53", "protocol": "UDP"},
+                    {"port": "53", "protocol": "TCP"},
+                ]}],
+            }, {
+                "toEntities": ["kube-apiserver"],
+                "toPorts": [{"ports": [{"port": "6443", "protocol": "TCP"}]}],
+            }],
+            "enableDefaultDeny": {"ingress": True, "egress": True},
+        }
+        digest = "harbor.stinkyboi.com/proxy-ghcr/gethomepage/homepage@sha256:" + "a" * 64
+        for image_ref in (None, digest):
+            command = ["helm", "template", "compass", str(APPS / "homepage"),
+                       "--namespace", "monitoring"]
+            if image_ref:
+                command.extend(["--set-string", f"image.ref={image_ref}"])
+            rendered = subprocess.check_output(command, text=True)
+            with tempfile.TemporaryDirectory() as directory:
+                manifest = Path(directory) / "homepage.yaml"
+                manifest.write_text(rendered)
+                resources = [item for item in documents(manifest) if item is not None]
+            cilium, = [item for item in resources
+                       if item.get("kind") == "CiliumNetworkPolicy"
+                       and item.get("metadata", {}).get("name") == "homepage-isolation"]
+            self.assertEqual(cilium["metadata"]["namespace"], "monitoring")
+            self.assertEqual(cilium["spec"], expected)
+            deployments = [item for item in resources if item.get("kind") == "Deployment"]
+            if image_ref:
+                self.assertEqual(len(deployments), 1)
+                self.assertEqual(deployments[0]["spec"]["template"]["spec"][
+                    "containers"][0]["image"], image_ref)
+            else:
+                self.assertEqual(deployments, [])
 
     def test_kagent_ui_requires_traefik_identity_and_hbone(self):
         resources, policies = kagent_resources()
