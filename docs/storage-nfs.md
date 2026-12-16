@@ -785,11 +785,12 @@ coverage and identifies retained recovery data for retired workloads.
 
 ### Prometheus local storage exception
 
-The live TSDB remains on the original NFS claim with 15-day retention and
-no remote write. The [staged target](../clusters/homelab/apps/prometheus/local-tsdb-storage.yaml)
-reserves a separate 50 GiB claim on `acer`. The upstream TSDB excludes NFS,
-including NFSv4.1. Only the live TSDB needs the local exception. Keep its
-backup off the node. Alertmanager has a separate claim.
+The [Prometheus values](../clusters/homelab/apps/prometheus/values.yaml)
+select the retained 50 GiB XFS claim on `acer`. Keep the writer at zero
+during the claim switch. Preserve the original NFS claim, 15-day retention
+and off-node backup. [Prometheus excludes NFS](https://prometheus.io/docs/prometheus/latest/storage/#operational-aspects),
+including NFSv4.1, for its TSDB. This exception pins only the TSDB writer.
+Alertmanager keeps its separate claim.
 
 Before use, check the health, free bytes and inodes of `/var` on `acer`,
 including compaction, other local workloads and recovery scratch. A static
@@ -815,14 +816,19 @@ after remount with the original bytes before accepting the target.
 The replacement claim is
 `tsdb-acer-prometheus-prometheus-kube-prometheus-prometheus-0`.
 Verify its binding and node affinity with the original NFS claim still
-bound. Staging leaves the active values and retention unchanged. During
-approved downtime, stop the writer cleanly, verify the fence, take a
-complete offline backup and test isolated replay before changing the claim
-template. Confirm both claims survive scale-down and controller recreation.
+bound. During approved downtime, stop the writer cleanly, verify the
+fence, take a complete offline backup and test isolated replay before
+changing the claim template. After replay, stop the isolated process,
+release the mount and rename the validated directory to `prometheus-db`
+on the same filesystem. Require the destination to be absent and sync
+both parent directories. Keep the archive outside that data directory.
 
-A separate activation change must set the template name to `tsdb-acer`
-and class to `prometheus-tsdb-local`. Verify the resulting mount, historical
-and recent samples, fresh targets and rule evaluations. If the target
+With replicas at zero, verify the operator has reconciled template
+`tsdb-acer` and class `prometheus-tsdb-local`. Confirm both claims retain
+their original bindings across StatefulSet recreation. Stop on unexpected
+owners, mounts or writers. Resume one replica in a separate change.
+Verify the resulting mount, historical and recent samples, fresh targets
+and rule evaluations. If the target
 fails before accepting writes, stop it and revert to the preserved source.
 After new writes, capture the target and reconcile the divergent history
 before restoring service. Never run both writers against the same data.

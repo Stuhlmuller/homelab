@@ -131,8 +131,10 @@ prometheus:
           values: [monitoring, harbor]
     storageSpec:
       volumeClaimTemplate:
+        metadata:
+          name: tsdb-acer
         spec:
-          storageClassName: nfs-default
+          storageClassName: prometheus-tsdb-local
           accessModes:
             - ReadWriteOnce
           resources:
