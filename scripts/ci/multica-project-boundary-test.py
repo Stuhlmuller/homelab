@@ -26,7 +26,8 @@ if RENDER_CHART:
 OVERLAY_KINDS = {
     "AuthorizationPolicy", "ConfigMap", "Deployment", "ExternalSecret",
     "PeerAuthentication",
-    "NetworkPolicy", "PersistentVolumeClaim", "Service", "ServiceAccount",
+    "CiliumNetworkPolicy", "NetworkPolicy", "PersistentVolumeClaim",
+    "Service", "ServiceAccount",
     "VirtualService",
 }
 CHART_KINDS = {"ConfigMap", "Deployment", "PersistentVolumeClaim", "Service"}
@@ -152,6 +153,50 @@ def postgres_identity_errors(objects):
             or db_peer_auths[0].get("metadata", {}).get("name") != "multica-postgres-strict-mtls"
             or db_peer_auths[0].get("spec") != expected_peer_auth):
         errors.append("PostgreSQL requires one STRICT workload-selected PeerAuthentication")
+
+    baselines = [obj for obj in objects if obj.get("kind") == "NetworkPolicy"
+                 and obj.get("metadata", {}).get("namespace") == "ai"
+                 and obj.get("spec", {}).get("podSelector", {}).get(
+                     "matchLabels", {}).items() <= labels.items()]
+    if (len(baselines) != 1 or baselines[0]["metadata"]["name"] != "multica-postgres"
+            or baselines[0]["spec"] != {"podSelector": selector, "policyTypes": ["Ingress", "Egress"]}):
+        errors.append("PostgreSQL requires a closed baseline without a direct PostgreSQL grant")
+
+    database_endpoint_labels = {
+        **labels,
+        "io.cilium.k8s.policy.serviceaccount": "multica-postgres",
+        "k8s:io.kubernetes.pod.namespace": "ai",
+    }
+
+    def selects_database_endpoint(obj):
+        match = obj.get("spec", {}).get("endpointSelector", {}).get("matchLabels", {})
+        return match.items() <= database_endpoint_labels.items()
+
+    expected_cilium = {
+        "endpointSelector": {"matchLabels": {
+            **selector["matchLabels"],
+            "io.cilium.k8s.policy.serviceaccount": "multica-postgres",
+            "k8s:io.kubernetes.pod.namespace": "ai",
+        }},
+        "ingress": [{
+            "fromEndpoints": [{"matchLabels": {
+                "app.kubernetes.io/name": "multica",
+                "app.kubernetes.io/instance": "multica",
+                "app.kubernetes.io/component": "backend",
+                "io.cilium.k8s.policy.serviceaccount": "default",
+                "k8s:io.kubernetes.pod.namespace": "ai",
+            }}],
+            "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}],
+        }],
+    }
+    db_cilium_policies = [obj for obj in objects
+                          if obj.get("kind") == "CiliumNetworkPolicy"
+                          and obj.get("metadata", {}).get("namespace") == "ai"
+                          and selects_database_endpoint(obj)]
+    if (len(db_cilium_policies) != 1
+            or db_cilium_policies[0].get("metadata", {}).get("name") != "multica-postgres-ambient"
+            or db_cilium_policies[0].get("spec") != expected_cilium):
+        errors.append("PostgreSQL HBONE ingress must allow only the labeled ai/default backend on TCP 15008")
     return errors
 
 
@@ -215,6 +260,36 @@ class MulticaProjectBoundaryTest(unittest.TestCase):
         next(obj for obj in permissive_mtls if obj.get("kind") == "PeerAuthentication")[
             "spec"]["mtls"]["mode"] = "PERMISSIVE"
         mutations.append(permissive_mtls)
+
+        direct = copy.deepcopy(self.objects)
+        next(obj for obj in direct if obj.get("kind") == "NetworkPolicy"
+             and obj["metadata"]["name"] == "multica-postgres")["spec"]["ingress"] = [
+                 {"ports": [{"port": 5432, "protocol": "TCP"}]}]
+        mutations.append(direct)
+
+        broad_cilium_peer = copy.deepcopy(self.objects)
+        cilium = next(obj for obj in broad_cilium_peer
+                      if obj.get("kind") == "CiliumNetworkPolicy")
+        cilium["spec"]["ingress"][0]["fromEndpoints"][0]["matchLabels"].pop(
+            "io.cilium.k8s.policy.serviceaccount")
+        mutations.append(broad_cilium_peer)
+
+        broad_cilium_destination = copy.deepcopy(self.objects)
+        cilium = next(obj for obj in broad_cilium_destination
+                      if obj.get("kind") == "CiliumNetworkPolicy")
+        cilium["spec"]["endpointSelector"]["matchLabels"].pop(
+            "io.cilium.k8s.policy.serviceaccount")
+        mutations.append(broad_cilium_destination)
+
+        overlapping_cilium = copy.deepcopy(self.objects)
+        cilium = next(obj for obj in overlapping_cilium
+                      if obj.get("kind") == "CiliumNetworkPolicy")
+        broad = copy.deepcopy(cilium)
+        broad["metadata"]["name"] = "multica-postgres-broader-ambient"
+        broad["spec"]["endpointSelector"]["matchLabels"].pop(
+            "app.kubernetes.io/component")
+        overlapping_cilium.append(broad)
+        mutations.append(overlapping_cilium)
 
         for changed in mutations:
             with self.subTest(resources=changed):

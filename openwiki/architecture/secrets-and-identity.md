@@ -472,8 +472,12 @@ gate remains disabled; these permissions are source intent, not live access.
   authentication before regular multi-user use.
   The PostgreSQL manifest assigns a tokenless `multica-postgres` ServiceAccount
   and workload-selected STRICT ambient mTLS. Its Istio ALLOW retains the
-  chart-managed backend's `ai/default` principal on TCP 5432 only. Until that
-  backend has a dedicated identity, every `ai` workload still using `default`
+  chart-managed backend's `ai/default` principal on TCP 5432 only. The Cilium
+  grant separately permits that backend's exact labels and `default` service
+  account to reach PostgreSQL over ambient HBONE TCP/15008. The baseline
+  NetworkPolicy closes both directions and grants no direct TCP/5432 path.
+  Until that backend
+  has a dedicated identity, every `ai` workload still using `default`
   shares this temporary database client grant.
   The server runtime uses only the fixed-code key in an init container to
   bootstrap a 90-day Rodman PAT, then retains that PAT privately on its own
