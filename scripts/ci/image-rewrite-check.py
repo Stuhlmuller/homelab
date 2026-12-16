@@ -1,9 +1,11 @@
 """Validate the reviewed image rewrite catalog and admission decisions."""
 import base64
 import importlib.util
+import io
 import json
 from pathlib import Path
 import subprocess
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[2]
 POLICY = ROOT / "clusters/homelab/platform/image-policy"
@@ -59,6 +61,34 @@ litellm = next(item["source"] for item in selected["images"]
 assert check({"containers": "ghcr.io/berriai/litellm-database:main-v1.80.8-stable@"
                              + litellm.split("@", 1)[1]})[0]["value"] == mapping[module.normalize(litellm)]
 check({"containers": "ghcr.io/berriai/litellm-database:main-v1.80.8-stable"}, allowed=False)
+
+def post(path, image):
+    """Exercise the actual HTTP request parser without opening a listener."""
+    body = json.dumps({"request": {"uid": "http", "object": {
+        "spec": {"containers": [{"name": "app", "image": image}]}}}}).encode()
+    request = (f"POST {path} HTTP/1.1\r\nHost: localhost\r\n"
+               f"Content-Length: {len(body)}\r\nConnection: close\r\n\r\n").encode() + body
+    client = Mock()
+    client.makefile.return_value = io.BytesIO(request)
+    response = io.BytesIO()
+    client.sendall.side_effect = response.write
+    with patch.object(module.Handler, "mapping", mapping), patch.object(module.Handler, "log_message"):
+        module.Handler(client, ("127.0.0.1", 1), None)
+    headers, payload = response.getvalue().split(b"\r\n\r\n", 1)
+    return int(headers.split()[1]), payload
+
+
+for route in ("/mutate", "/mutate?timeout=5s"):
+    code, data = post(route, source)
+    assert code == 200
+    reply = json.loads(data)["response"]
+    assert reply["uid"] == "http" and reply["allowed"] is True
+    assert json.loads(base64.b64decode(reply["patch"])) == check({"containers": source})
+    code, data = post(route, "invalid.example/unreviewed:unknown")
+    assert code == 200 and json.loads(data)["response"]["allowed"] is False
+assert post("/mutate/extra?timeout=5s", source)[0] == 404
+assert post("/other?path=/mutate", source)[0] == 404
+
 rendered = subprocess.check_output(["kubectl", "kustomize", str(POLICY)], text=True)
 resources = json.loads(subprocess.check_output(
     ["yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=rendered, text=True))
@@ -67,8 +97,21 @@ assert webhook["failurePolicy"] == "Fail" and webhook["timeoutSeconds"] <= 5
 assert webhook["namespaceSelector"]["matchExpressions"][0]["values"] == ["image-rewrite-canary"]
 assert webhook["rules"][0]["resources"] == ["pods"] and webhook["rules"][0]["operations"] == ["CREATE"]
 assert webhook["rules"][1]["resources"] == ["pods/ephemeralcontainers"] and webhook["rules"][1]["operations"] == ["UPDATE"]
+account = next(doc for doc in resources if doc.get("kind") == "ServiceAccount"
+               and doc["metadata"]["namespace"] == "kube-system"
+               and doc["metadata"]["name"] == "image-rewrite")
+assert account["automountServiceAccountToken"] is False
 deployment = next(doc for doc in resources if doc.get("kind") == "Deployment"
                   and doc["metadata"]["name"] == "image-rewrite")
+pod = deployment["spec"]["template"]["spec"]
+assert pod["serviceAccountName"] == "image-rewrite"
+assert pod["automountServiceAccountToken"] is False
 assert deployment["spec"]["replicas"] >= 2
-assert deployment["spec"]["template"]["spec"]["topologySpreadConstraints"]
+assert pod["topologySpreadConstraints"]
+assert not any(doc.get("kind") in ("Role", "RoleBinding", "ClusterRole", "ClusterRoleBinding")
+               and any(subject.get("kind") == "ServiceAccount"
+                       and subject.get("name") == "image-rewrite"
+                       and subject.get("namespace", "kube-system") == "kube-system"
+                       for subject in doc.get("subjects", []))
+               for doc in resources)
 print(f"Image rewrite checks passed: {len(selected['images'])} reviewed sources")

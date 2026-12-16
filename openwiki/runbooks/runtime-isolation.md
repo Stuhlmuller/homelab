@@ -67,6 +67,17 @@ unsynced Enterprise foundation declares restricted enforcement for both
 `openclaw-system` and `openclaw-agents`; this is source intent, not live
 namespace acceptance.
 
+The repository-owned `kube-system/image-rewrite` admission webhook runs under its
+own `image-rewrite` ServiceAccount with token automount disabled and no RBAC
+bindings. Its handler reads only the reviewed image catalog and mounted TLS
+files, so it needs no Kubernetes API permissions. Keep its fail-closed webhook
+and canary namespace selector intact when changing this workload identity.
+The API server posts to `/mutate?timeout=5s`. Match the exact path separately
+from the query. Test a reviewed regular and init image and an unreviewed
+image with server-side Pod dry runs in `image-rewrite-canary`. Require the
+expected digest substitutions and an explicit policy rejection. A webhook
+connection error or HTTP 404 fails the test even when Pod creation is blocked.
+
 ## Declared peer narrowing
 
 Source policies select routed gateway and monitoring Pods instead of whole
