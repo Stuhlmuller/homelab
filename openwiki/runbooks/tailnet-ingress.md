@@ -253,6 +253,11 @@ Policy Bot resolves through CoreDNS and uses HTTPS to GitHub and its API.
 LiteLLM uses CoreDNS, its own PostgreSQL service, Langfuse web and HTTPS
 to [OpenRouter](../../clusters/homelab/apps/litellm/values.yaml) and the
 [AWS Bedrock runtime in Oregon](https://docs.aws.amazon.com/general/latest/gr/bedrock.html).
+Keep direct OpenRouter HTTPS while the
+[egress waypoint](../../clusters/homelab/platform/istio-egress/waypoint.yaml)
+is staged. LiteLLM may also use HBONE on TCP 15008 to that gateway's
+`istio-egress/waypoint` identity. Once activated, verify OpenRouter calls
+through the waypoint before removing the direct OpenRouter grant.
 Validate model calls and trace delivery before enforcement. The n8n
 workflow destinations still need separate egress qualification.
 

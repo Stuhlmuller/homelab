@@ -339,6 +339,14 @@ class PeerTests(unittest.TestCase):
                         names = ("api.github.com", "github.com")
                     else:
                         names = ("openrouter.ai", "bedrock-runtime.us-west-2.amazonaws.com")
+                        waypoint, = documents(ROOT / "clusters/homelab/platform/istio-egress/waypoint.yaml")
+                        self.assertEqual(waypoint["metadata"]["namespace"], "istio-egress")
+                        self.assertEqual(waypoint["metadata"]["name"], "waypoint")
+                        self.assertNotIn("gateway.istio.io/service-account",
+                                         waypoint["metadata"].get("annotations", {}))
+                        self.assertEqual(waypoint["spec"]["listeners"], [
+                            {"name": "mesh", "port": 15008, "protocol": "HBONE"},
+                        ])
                         self.assertEqual(internal, [{
                             "toEndpoints": [
                                 {"matchLabels": {"app.kubernetes.io/name": "litellm-postgres",
@@ -347,6 +355,9 @@ class PeerTests(unittest.TestCase):
                                                  "app.kubernetes.io/name": "langfuse",
                                                  "app.kubernetes.io/component": "web",
                                                  "io.cilium.k8s.policy.serviceaccount": "langfuse"}},
+                                {"matchLabels": {"k8s:io.kubernetes.pod.namespace": "istio-egress",
+                                                 "gateway.networking.k8s.io/gateway-name": "waypoint",
+                                                 "io.cilium.k8s.policy.serviceaccount": "waypoint"}},
                             ],
                             "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}],
                         }])

@@ -75,6 +75,10 @@ spec:
             app.kubernetes.io/name: langfuse
             app.kubernetes.io/component: web
             io.cilium.k8s.policy.serviceaccount: langfuse
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-egress
+            gateway.networking.k8s.io/gateway-name: waypoint
+            io.cilium.k8s.policy.serviceaccount: waypoint
       toPorts:
         - ports:
             - {port: "15008", protocol: TCP}
