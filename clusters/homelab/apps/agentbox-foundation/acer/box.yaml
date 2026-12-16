@@ -53,7 +53,7 @@ metadata:
     agentbox.dev/display-name: acer
 spec:
   serviceName: abx-acer-653a2b45
-  replicas: 1
+  replicas: 0
   selector:
     matchLabels:
       app.kubernetes.io/managed-by: agentbox-provider-k8s
@@ -64,7 +64,6 @@ spec:
         app.kubernetes.io/managed-by: agentbox-provider-k8s
         agentbox.dev/instance: 653a2b45-8c26-4c73-a1d9-4360afff5b86
       annotations:
-        v1.multus-cni.io/default-network: agentbox-primary
         ambient.istio.io/dns-capture: "true"
     spec:
       automountServiceAccountToken: false

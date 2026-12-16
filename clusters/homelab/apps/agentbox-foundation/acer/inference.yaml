@@ -123,7 +123,7 @@ metadata:
   name: agentbox-inference
   namespace: ai
 spec:
-  replicas: 1
+  replicas: 0
   revisionHistoryLimit: 2
   strategy:
     type: Recreate
@@ -135,7 +135,6 @@ spec:
       labels:
         app.kubernetes.io/name: agentbox-inference
       annotations:
-        v1.multus-cni.io/default-network: agentbox-primary
         ambient.istio.io/dns-capture: "true"
     spec:
       serviceAccountName: agentbox-inference

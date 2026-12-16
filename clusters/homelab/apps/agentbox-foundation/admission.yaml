@@ -44,14 +44,15 @@ spec:
       message: Use the AgentBox runc container runtime on acer.
     - expression: >-
         has(variables.podMeta.annotations) &&
-        variables.podMeta.annotations['v1.multus-cni.io/default-network'] == 'agentbox-primary' &&
+        !('v1.multus-cni.io/default-network' in variables.podMeta.annotations) &&
         !('k8s.v1.cni.cncf.io/networks' in variables.podMeta.annotations) &&
         !('istio.io/dataplane-mode' in variables.podMeta.labels) &&
         !('sidecar.istio.io/status' in variables.podMeta.annotations) &&
+        variables.podMeta.annotations['ambient.istio.io/dns-capture'] == 'true' &&
         (!('ambient.istio.io/redirection' in variables.podMeta.annotations) ||
          (request.operation == 'UPDATE' && object.kind == 'Pod' &&
           variables.podMeta.annotations['ambient.istio.io/redirection'] == 'enabled'))
-      message: Require the pilot primary network and ambient enrollment without secondary interfaces.
+      message: Require the default Cilium primary network and ambient enrollment without Multus overrides.
     - expression: >-
         variables.podSpec.initContainers[0].name == 'initialize-data' &&
         variables.podSpec.initContainers[0].command == [

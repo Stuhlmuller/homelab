@@ -492,7 +492,10 @@ The [AgentBox qualification](../../clusters/homelab/platform/cilium/README.md#ag
 exercises a separate container-only path on a disposable control-plane node.
 It tests a Multus primary delegate with Flannel address allocation, Cilium
 policy and Istio ambient enrollment. The [operator pilot](../../docs/agentbox-pilot.md#container-only-pilot-on-acer)
-uses a dedicated primary network and a gated non-root supervisor on acer.
+remains paused at zero replicas during the Cilium primary-CNI transition. Its
+post-steady pod templates omit Multus network annotations and use the ordinary
+Cilium primary with namespace-default Istio ambient enrollment. The legacy
+dedicated attachment remains only for rollback until retirement.
 [Admission](../../clusters/homelab/apps/agentbox-foundation/admission.yaml)
 caps direct StatefulSet writes and scale requests at one replica.
 [Uptime Kuma](../../clusters/homelab/apps/uptime-kuma/monitors.json) checks
@@ -508,7 +511,8 @@ and path limit the pilot to chat completions. Istio checks the service
 account and port at each hop.
 
 The [acer StatefulSet](../../clusters/homelab/apps/agentbox-foundation/acer/box.yaml)
-enables DNS capture only for its own Pod. In the live pilot, ztunnel sent
+retains DNS capture only for its own Pod and remains at zero replicas. In the
+live pilot, ztunnel sent
 TCP DNS to a CoreDNS Pod while UDP DNS succeeded via the Service. Check
 both transports before releasing the initializer. Keep the [Cilium policy](../../clusters/homelab/platform/cilium/agentbox-isolation.yaml)
 independent of changing CoreDNS Pod addresses. It keeps namespace-wide default

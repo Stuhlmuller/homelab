@@ -1021,6 +1021,34 @@ def continuous_controls(kubectl, local, remote, *, names=("local-control", "remo
         raise AssertionError(f"traffic interrupted during held transition: {failures}")
 
 
+def inference_admission_probe():
+    candidate = pilot_probe("admission-blocked", "ai", "agentbox-inference")
+    candidate["metadata"]["labels"] = {"app.kubernetes.io/name": "agentbox-inference"}
+    candidate["metadata"]["annotations"] = {"ambient.istio.io/dns-capture": "true"}
+    candidate["spec"].pop("nodeName")
+    candidate["spec"]["nodeSelector"] = {"kubernetes.io/hostname": "acer"}
+    return candidate
+
+
+def verify_inference_network(kubectl):
+    candidate = inference_admission_probe()
+    command = (*kubectl, "create", "--dry-run=server", "-f", "-")
+    deadline = time.monotonic() + 45
+    while True:
+        result = subprocess.run(command, input=json.dumps(candidate), capture_output=True, text=True, timeout=30)
+        if not result.returncode:
+            break
+        if time.monotonic() >= deadline:
+            raise AssertionError("default-network inference remains blocked after release")
+        time.sleep(1)
+    for key in ("v1.multus-cni.io/default-network", "k8s.v1.cni.cncf.io/networks"):
+        candidate = inference_admission_probe()
+        candidate["metadata"]["annotations"][key] = "agentbox-primary"
+        result = subprocess.run(command, input=json.dumps(candidate), capture_output=True, text=True, timeout=30)
+        if not result.returncode or "agentbox-network-owner" not in result.stderr:
+            raise AssertionError(f"network owner did not reject inference override {key}")
+
+
 def verify_empty_hold(kubectl, quota_uids, admission_uid):
     verify_maintenance_holds(kubectl, quota_uids, running=False)
     endpoints = json.loads(run(*kubectl, "get", "ciliumendpoints", "-A", "-o", "json"))["items"]
@@ -1032,13 +1060,10 @@ def verify_empty_hold(kubectl, quota_uids, admission_uid):
                 "expression": "false", "message": "AgentBox overlay maintenance hold"}):
         raise AssertionError("AgentBox admission hold changed")
     # Outside the quota namespaces, require the admission hold itself to reject
-    # the pilot network. This catches an inert or missing policy binding.
+    # the default-network inference Pod. This catches an inert or missing policy binding.
     # Use a real ServiceAccount and satisfy the permanent owner rule. An
     # unrelated account or quota rejection cannot prove the temporary hold.
-    candidate = pilot_probe("admission-blocked", "ai", "agentbox-inference")
-    candidate["metadata"]["labels"] = {"app.kubernetes.io/name": "agentbox-inference"}
-    candidate["spec"].pop("nodeName")
-    candidate["spec"]["nodeSelector"] = {"kubernetes.io/hostname": "acer"}
+    candidate = inference_admission_probe()
     deadline = time.monotonic() + 45
     while True:
         result = subprocess.run((*kubectl, "create", "--dry-run=server", "-f", "-"),
@@ -1099,6 +1124,7 @@ def qualify_held_transition(kubectl, chart, quota_uids, local, remote):
     Use the same render/apply path as Argo, including non-pruned resources.
     """
     run(*kubectl, "create", "namespace", "ai")
+    run(*kubectl, "label", "namespace", "ai", "istio.io/dataplane-mode=ambient")
     run(*kubectl, "-n", "ai", "create", "serviceaccount", "agentbox-inference")
     documents = json.loads(run("yq", "eval-all", "-o=json", ". as $doc ireduce ([]; . + [$doc])",
                                str(CILIUM_DIR / "agentbox-network-owner.yaml")))
@@ -1178,6 +1204,7 @@ def qualify_held_transition(kubectl, chart, quota_uids, local, remote):
             {"op": "test", "path": "/spec/validations", "value": policy["spec"]["validations"]},
             {"op": "remove", "path": f"/spec/validations/{len(policy['spec']['validations']) - 1}"},
         ]))
+    verify_inference_network(kubectl)
     release_maintenance_holds(kubectl, quota_uids)
     print("Passed empty held chained-pilot upgrade and rollback with unchanged Flannel, kube-proxy, Multus and controls",
           flush=True)

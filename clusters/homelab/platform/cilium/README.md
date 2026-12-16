@@ -45,6 +45,15 @@ restarts. It requires both blocked HTTP exchanges and Cilium policy drops. [Cili
 uses a separate pool for its host address and leaves Service translation to
 kube-proxy. Only [pilot policy](agentbox-isolation.yaml) controls these endpoints.
 
+The current AgentBox and inference manifests stay at zero replicas through the
+primary-CNI transition. Their pod templates omit both Multus network
+annotations, so a later resume uses the ordinary Cilium primary selected by
+Multus and Istio ambient enrollment. The legacy NAD and scoped Cilium overlay
+remain available for rollback until retirement. Restore their
+matching admission and workload manifests from the prior reviewed revision.
+Do not resume either workload until Cilium primary, ambient identity, DNS and
+the existing isolation policy pass post-steady verification.
+
 Before activation, verify enrollment across both installers' restarts,
 mesh identity from the first connection, and Cilium policy verdicts.
 Check ordinary traffic on both nodes and exercise rollback on an isolated
