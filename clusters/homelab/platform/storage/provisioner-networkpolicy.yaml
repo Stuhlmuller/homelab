@@ -31,12 +31,20 @@ spec:
         - ports:
             - {port: "6443", protocol: TCP}
 ---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  namespace: cordium-storage
+  name: cordium-local-path-helper
+automountServiceAccountToken: false
+---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: cordium-local-path-provisioner
   namespace: cordium-storage
 spec:
+  # Close both controller and helper Pods. Only the controller gets a grant.
   podSelector:
     matchLabels:
       app.kubernetes.io/name: local-path-provisioner

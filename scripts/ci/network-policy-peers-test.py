@@ -386,6 +386,17 @@ class PeerTests(unittest.TestCase):
 
     def assert_local_path_provisioner_policy(self, resources, namespace, owner):
         instance = f"{owner}-local-path-provisioner"
+        helper = f"{owner}-local-path-helper"
+        account, = [obj for obj in resources if obj["kind"] == "ServiceAccount"
+                    and obj["metadata"]["name"] == helper and obj["metadata"]["namespace"] == namespace]
+        self.assertIs(account["automountServiceAccountToken"], False)
+        app, = [obj for obj in resources if obj["kind"] == "Application"
+                and obj["metadata"]["name"] == instance]
+        values = nested_yaml(app["spec"]["source"]["helm"]["values"])
+        self.assertEqual(values["extraArgs"], [f"--service-account-name={helper}"])
+        self.assertFalse(any(subject.get("name") == helper for obj in resources
+                             if obj["kind"] in ("RoleBinding", "ClusterRoleBinding")
+                             for subject in obj.get("subjects", [])))
         labels = {"app.kubernetes.io/name": "local-path-provisioner",
                   "app.kubernetes.io/instance": instance}
         specs = {(obj["kind"], obj["metadata"]["name"]): obj["spec"] for obj in resources
@@ -402,6 +413,12 @@ class PeerTests(unittest.TestCase):
             "egress": [{"toEntities": ["kube-apiserver"],
                         "toPorts": [{"ports": [{"port": "6443", "protocol": "TCP"}]}]}],
         })
+
+        grants = specs["CiliumNetworkPolicy", instance + "-api"]["endpointSelector"]
+        for identity in (instance, helper):
+            target = {**labels, "io.cilium.k8s.policy.serviceaccount": identity}
+            self.assertTrue(inventory.selector_matches(specs["NetworkPolicy", instance]["podSelector"], target))
+            self.assertEqual(inventory.selector_matches(grants, target), identity == instance)
 
     def test_homepage_bootstrap_keeps_native_networkpolicy_default_closed(self):
         rendered = subprocess.check_output(
