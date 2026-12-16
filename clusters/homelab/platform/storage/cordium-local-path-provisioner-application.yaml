@@ -30,6 +30,11 @@ spec:
 
         fullnameOverride: cordium-local-path-provisioner
 
+        # The chart passes the controller account to helper Pods by default.
+        # Its extraArgs come last. This scalar flag sets only the helper identity.
+        extraArgs:
+          - --service-account-name=cordium-local-path-helper
+
         storageClass:
           name: cordium-local
           provisionerName: homelab.stuhlmuller.dev/cordium-local
