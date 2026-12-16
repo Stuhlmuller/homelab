@@ -1847,7 +1847,7 @@ class PeerTests(unittest.TestCase):
         root = APPS / "harbor"
         self.assertIn("cilium-networkpolicy.yaml", documents(root / "kustomization.yaml")[0]["resources"])
         grants = documents(root / "cilium-networkpolicy.yaml")
-        self.assertEqual(len(grants), 6)
+        self.assertEqual(len(grants), 10)
         self.assertTrue(all(g["kind"] == "CiliumNetworkPolicy" and g["metadata"]["namespace"] == "harbor"
                             and g["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "-4"
                             for g in grants))
@@ -1857,12 +1857,10 @@ class PeerTests(unittest.TestCase):
             rule = policy("harbor", name)
             self.assertEqual(rule["policyTypes"], ["Ingress", "Egress"])
             self.assertFalse(rule.get("ingress") or rule.get("egress"))
-        for name, op, roles in (
-            ("harbor-components", "NotIn", ["redis", "portal", "nginx", "exporter"]),
-            ("harbor-backends", "In", ["redis", "portal"]),
-        ):
-            self.assertEqual(policy("harbor", name)["podSelector"]["matchExpressions"], [
-                {"key": "app.kubernetes.io/component", "operator": op, "values": roles}])
+        names = {doc["metadata"]["name"] for doc in documents(root / "networkpolicy.yaml")}
+        self.assertFalse(names & {"harbor-components", "harbor-core-bootstrap"})
+        self.assertEqual(policy("harbor", "harbor-backends")["podSelector"]["matchExpressions"], [
+            {"key": "app.kubernetes.io/component", "operator": "In", "values": ["redis", "portal"]}])
 
         def labels(role):
             sa = "harbor-" + role
@@ -1918,12 +1916,31 @@ class PeerTests(unittest.TestCase):
                        {"toEndpoints": [peer_for("postgres")], "toPorts": ports(5432)},
                        {"toEndpoints": [peer_for("valkey")], "toPorts": ports(6379)}]})
 
+        scan = {**bootstrap, "app.kubernetes.io/component": "scan-backfill",
+                "io.cilium.k8s.policy.serviceaccount": "harbor-scan-backfill"}
+        metrics = {"k8s:io.kubernetes.pod.namespace": "harbor",
+                   "app.kubernetes.io/name": "harbor-vulnerability-exporter",
+                   "io.cilium.k8s.policy.serviceaccount": "harbor-vulnerability-exporter"}
+        for name, callers in (
+            ("core", ["nginx", "exporter", "jobservice", "registry", "trivy"]),
+            ("jobservice", ["core"]), ("trivy", ["core", "jobservice"]), ("registry", ["core", "jobservice"]),
+        ):
+            peers = [peer_for(c) for c in callers]
+            if name == "core":
+                peers.extend({"matchLabels": item} for item in (bootstrap, scan, metrics))
+            allowed = ports(8080)
+            if name == "registry":
+                allowed[0]["ports"].append({"port": "5000", "protocol": "TCP"})
+            ingress = [{"fromEndpoints": peers, "toPorts": allowed}]
+            if name != "trivy":
+                ingress.append({"fromEndpoints": [{"matchLabels": monitor}], "toPorts": ports(8001)})
+            self.assertEqual(specs["harbor-" + name], {
+                "endpointSelector": {"matchLabels": labels(name)}, "ingress": ingress,
+            })
+
     def test_harbor_metrics_accept_only_prometheus(self):
         monitor = peer("monitoring", labels={"app.kubernetes.io/name": "prometheus"})
-        components = policy("harbor", "harbor-components")["ingress"][1]
         exporter = policy("harbor", "harbor-vulnerability-exporter")["ingress"][0]
-        self.assertEqual(components, {"from": [monitor],
-                                      "ports": [{"protocol": "TCP", "port": 8001}]})
         self.assertEqual(exporter, {"from": [monitor],
                                     "ports": [{"protocol": "TCP", "port": 8080}]})
         self.assertTrue(documents(APPS / "harbor/values.yaml")[0]
