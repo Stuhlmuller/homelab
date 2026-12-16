@@ -1,0 +1,102 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: litellm
+  namespace: ai
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: litellm
+  policyTypes: [Ingress, Egress]
+  ingress:
+    # Ambient rewrites the local kubelet health probe.
+    - from:
+        - ipBlock: {cidr: 169.254.7.127/32}
+      ports:
+        - {protocol: TCP, port: 4000}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: litellm
+  namespace: ai
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: litellm
+      io.cilium.k8s.policy.serviceaccount: litellm
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            io.cilium.k8s.policy.serviceaccount: traefik
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-system
+            io.cilium.k8s.policy.serviceaccount: istio-ingressgateway
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            io.cilium.k8s.policy.serviceaccount: agentbox-inference
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            io.cilium.k8s.policy.serviceaccount: openclaw
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: nofx
+            io.cilium.k8s.policy.serviceaccount: nofx
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kagent
+            io.cilium.k8s.policy.serviceaccount: kagent-inference
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: automation
+            io.cilium.k8s.policy.serviceaccount: n8n
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: litellm-postgres
+            io.cilium.k8s.policy.serviceaccount: litellm-postgres
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: langfuse
+            app.kubernetes.io/name: langfuse
+            app.kubernetes.io/component: web
+            io.cilium.k8s.policy.serviceaccount: langfuse
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-egress
+            gateway.networking.k8s.io/gateway-name: waypoint
+            io.cilium.k8s.policy.serviceaccount: waypoint
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+    - toFQDNs:
+        - matchName: openrouter.ai
+        - matchName: bedrock-runtime.us-west-2.amazonaws.com
+      toPorts:
+        - ports:
+            - {port: "443", protocol: TCP}
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: litellm-strict-mtls
+  namespace: ai
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: litellm
+  mtls:
+    mode: STRICT

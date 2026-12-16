@@ -242,6 +242,31 @@ identity. Reverting only the label restores the shared proxy defaults through
 another restart; do not delete generated resources. The operator, other
 proxies, routes and callback access rules remain unchanged.
 
+The [Policy Bot](../../clusters/homelab/apps/policy-bot/networkpolicy.yaml),
+[n8n](../../clusters/homelab/apps/n8n/server-networkpolicy.yaml) and
+[LiteLLM](../../clusters/homelab/apps/litellm/server-networkpolicy.yaml)
+listeners use Cilium to select the source namespace and service account
+on the encrypted tunnel. Istio requires mTLS and authorizes the same
+principals on ports 8080, 5678 and 4000 respectively. The only separate
+ingress grant is the rewritten kubelet probe on each application port.
+Policy Bot resolves through CoreDNS and uses HTTPS to GitHub and its API.
+LiteLLM uses CoreDNS, its own PostgreSQL service, Langfuse web and HTTPS
+to [OpenRouter](../../clusters/homelab/apps/litellm/values.yaml) and the
+[AWS Bedrock runtime in Oregon](https://docs.aws.amazon.com/general/latest/gr/bedrock.html).
+Keep direct OpenRouter HTTPS while the
+[egress waypoint](../../clusters/homelab/platform/istio-egress/waypoint.yaml)
+is staged. LiteLLM may also use HBONE on TCP 15008 to that gateway's
+`istio-egress/waypoint` identity. Once activated, verify OpenRouter calls
+through the waypoint before removing the direct OpenRouter grant.
+Validate model calls and trace delivery before enforcement. The n8n
+workflow destinations still need separate egress qualification.
+
+Hold automatic sync for all affected registrations before merging. Restore
+one at a time and check the private application, the controller generation,
+the mesh identity and Cilium traffic counters before moving on. Check the
+Policy Bot result on the next protected PR. On failure stop and deliver a
+reviewed revert for the affected app, retaining the other holds.
+
 n8n accepts the three declared webhook path families. Its `N8N_WEBHOOK_URL`
 points both production and temporary test callbacks at Funnel;
 `N8N_EDITOR_BASE_URL` keeps the editor
