@@ -9,7 +9,7 @@ fi
 
 manifest="$(dirname "${BASH_SOURCE[0]}")/tools.json"
 versions=()
-for tool in "${tools[@]}"; do
+for tool in ripgrep "${tools[@]}"; do
   version="$(jq -er --arg tool "$tool" '.[$tool]' "$manifest")"
   versions+=("$version")
 done

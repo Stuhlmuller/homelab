@@ -16,9 +16,9 @@ git -c user.name=Fixture -c user.email=fixture@example.invalid \
 
 # Fixtures create their own CI contexts. Avoid passing the real event, Git
 # config or runner credentials into their disposable repository.
-mkdir -p "$work/tmp" "$work/config"
+mkdir -p "$work/tmp" "$work/config" "$work/cache"
 fixture_env=(env -i "PATH=$PATH" "TMPDIR=$work/tmp" "XDG_CONFIG_HOME=$work/config"
-             LANG=C.UTF-8 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null)
+             "XDG_CACHE_HOME=$work/cache" LANG=C.UTF-8 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null)
 "${fixture_env[@]}" bash scripts/ci/offline-checks.sh
 "${fixture_env[@]}" bash scripts/ci/conftest-policies.sh
 

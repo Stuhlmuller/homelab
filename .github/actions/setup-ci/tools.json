@@ -13,6 +13,7 @@
   "opentofu": "aqua:opentofu/opentofu@1.11.8",
   "promtool": "aqua:prometheus/prometheus@3.11.3",
   "regctl": "aqua:regclient/regclient/regctl@0.11.3",
+  "ripgrep": "aqua:BurntSushi/ripgrep@15.1.0",
   "sops": "aqua:getsops/sops@3.13.1",
   "talosctl": "aqua:siderolabs/talos@1.13.2",
   "terragrunt": "aqua:gruntwork-io/terragrunt@1.2.2",
