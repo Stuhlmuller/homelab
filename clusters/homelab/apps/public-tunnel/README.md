@@ -8,6 +8,32 @@ path restrictions remain in their owning Istio routes. The final ingress rule
 rejects unrecognized hostnames. The OpenWiki viewer retains its direct origin
 configuration and its public DNS remains unpublished.
 
+## Connector and cache policy
+
+Keep both Kubernetes NetworkPolicies as ingress and egress isolation.
+The [Cilium rules](cilium-policy.yaml) allow the connector to contact
+CoreDNS, the Istio gateway over TLS and the two configured HTTP origins
+by namespace, ServiceAccount and workload label. Only the connector
+can call the cache from a Pod. Cache egress stays closed. Both workloads
+use local kubelet probes. Neither is enrolled in ambient mTLS.
+
+For the global IPv4 tunnel, allow only TCP and UDP 7844 to the
+[Cloudflare region addresses](https://developers.cloudflare.com/tunnel/configuration/#firewall-rules).
+Software self-update is disabled. No public HTTPS grant is needed.
+Before changing region or IP family, compare both published sets with
+`dig +short A region1.v2.argotunnel.com` and its region2 equivalent.
+Review any change to the /32 list and its regression test together.
+
+Hold automatic sync before merging. Selectively sync the cache Cilium
+policy before narrowing its Kubernetes policy. Check the empty CAS
+object and blocked status path below. Repeat in that order for the
+connector, verifying both replicas, Fleet health, the cache and webhook
+routing before restoring automatic sync. Check policy counters for
+each origin in use and both tunnel replicas. Cilium audit forwards
+unmatched traffic, so check effective grants separately from reachability.
+On failure stop, restore the previous affected policy from the reviewed
+revision and verify the same paths before reconciling a revert.
+
 ## Bazel cache backend
 
 The cache route points to the `bazel-cache` Service in `public-tunnel`.

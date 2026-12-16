@@ -94,6 +94,10 @@ It keeps the existing tunnel identity, Istio origins and route restrictions for
 Mastodon federation, Fleet, and the n8n and Policy Bot public webhooks. The
 shared Bazel cache runs in `public-tunnel`. The connector map retains the
 OpenWiki origin. DNS publication is a separate declaration.
+The [connector and cache policies](../../clusters/homelab/apps/public-tunnel/cilium-policy.yaml)
+select each origin by workload identity. Public egress covers the global
+Cloudflare IPv4 tunnel endpoints on TCP and UDP 7844. Review address
+changes and [verify each workload separately](../../clusters/homelab/apps/public-tunnel/README.md#connector-and-cache-policy).
 
 <!-- uptime-kuma-retired: octelium-public -->
 
