@@ -52,6 +52,96 @@ class CoreDNSPlacement(unittest.TestCase):
         })
         self.assertNotIn("nodeName", pod)
 
+    def test_dns_clients_are_scoped_to_a_namespace_and_workload_identity(self):
+        policy, = [x for x in self.resources if x["kind"] == "CiliumNetworkPolicy"]
+        self.assertEqual(policy["metadata"]["namespace"], "kube-system")
+        self.assertEqual(policy["apiVersion"], "cilium.io/v2")
+        account = "io.cilium.k8s.policy.serviceaccount"
+        namespace = "k8s:io.kubernetes.pod.namespace"
+        dns_ports = [{"ports": [{"port": "53", "protocol": proto} for proto in ("UDP", "TCP")]}]
+        clients, scrape, probes = policy["spec"]["ingress"]
+        self.assertEqual(set(clients), {"fromEndpoints", "toPorts"})
+        self.assertEqual(clients["toPorts"], dns_ports)
+        allowed = set()
+        for peer in clients["fromEndpoints"]:
+            labels = peer["matchLabels"]
+            owner = labels[namespace]
+            if "matchExpressions" in peer:
+                expression, = peer["matchExpressions"]
+                names = expression["values"]
+                self.assertEqual(peer, {
+                    "matchLabels": {namespace: owner},
+                    "matchExpressions": [{"key": account, "operator": "In", "values": names}],
+                })
+            else:
+                names = [labels[account]]
+                self.assertEqual(peer, {"matchLabels": {namespace: owner, account: names[0]}})
+            self.assertTrue(names)
+            for name in names:
+                self.assertNotIn(name, ("", "default", "*"))
+                self.assertNotIn((owner, name), allowed)
+                allowed.add((owner, name))
+        expected = {
+            (line.split()[0], name)
+            for line in """\
+affine affine
+agentbox-pilot-a agentbox-developer agentbox-runtime
+agentbox-pilot-b agentbox-developer agentbox-runtime
+ai agentbox-inference litellm openclaw
+argocd argocd-application-controller argocd-applicationset-controller argocd-dex-server
+argocd argocd-image-updater argocd-notifications-controller argocd-repo-server argocd-server
+automation adguard kagent-pr-publisher n8n policy-bot renovate
+cert-manager cert-manager
+external-secrets external-secrets
+fleet fleet fleet-backup fleet-bootstrap
+harbor harbor harbor-bootstrap harbor-core harbor-core-bootstrap harbor-exporter harbor-jobservice
+harbor harbor-nginx harbor-postgres-backup harbor-registry harbor-scan-backfill harbor-trivy
+harbor harbor-vulnerability-exporter
+immich immich immich-backup
+istio-system istio-cni istio-ingressgateway istiod ztunnel
+kagent kagent-alert-adapter kagent-controller kagent-inference kagent-ui
+kube-system coredns
+langfuse langfuse
+mastodon mastodon mastodon-dump mastodon-restore
+media bazarr cleanuparr deluge dispatcharr maintainerr media-postgres-backup prowlarr radarr sonarr
+monitoring grafana homepage prometheus-kube-prometheus-alertmanager
+monitoring prometheus-kube-prometheus-prometheus uptime-kuma
+nofx nofx nofx-frontend
+public-tunnel cloudflared
+sure sure sure-backup
+tailscale kube-apiserver-auth-proxy operator proxies
+traefik traefik
+""".splitlines() for name in line.split()[1:]
+        }
+        self.assertEqual(allowed, expected)
+
+        def tcp(*ports):
+            return [{"ports": [{"port": str(port), "protocol": "TCP"} for port in ports]}]
+
+        self.assertEqual(scrape, {
+            "fromEndpoints": [{"matchLabels": {
+                namespace: "monitoring", "app.kubernetes.io/name": "prometheus",
+                account: "prometheus-kube-prometheus-prometheus",
+            }}],
+            "toPorts": tcp(9153),
+        })
+        self.assertEqual(probes, {"fromEntities": ["host"], "toPorts": tcp(8080, 8181)})
+        self.assertEqual(policy["spec"], {
+            "endpointSelector": {"matchLabels": {
+                namespace: "kube-system", "k8s:k8s-app": "kube-dns", account: "coredns",
+            }},
+            "ingress": [clients, scrape, probes],
+            "egress": [
+                {"toEntities": ["kube-apiserver"], "toPorts": tcp(6443)},
+                {"toCIDR": ["1.1.1.1/32", "1.0.0.1/32"], "toPorts": dns_ports},
+            ],
+        })
+        config, = [x for x in self.resources if x["kind"] == "ConfigMap"]
+        forwards = [line.split() for line in config["data"]["Corefile"].splitlines()
+                    if line.strip().startswith("forward ")]
+        self.assertEqual(forwards, [["forward", ".", "1.1.1.1", "1.0.0.1", "{"]])
+        self.assertEqual(self.deployment["spec"]["template"]["spec"]["serviceAccountName"], "coredns")
+
     def test_dns_keeps_catalogued_bootstrap_provenance_and_resource_ownership(self):
         pod = self.deployment["spec"]["template"]["spec"]
         image = next(container["image"] for container in pod["containers"] if container["name"] == "coredns")
@@ -64,7 +154,7 @@ class CoreDNSPlacement(unittest.TestCase):
         self.assertEqual({(obj["kind"], obj["metadata"]["name"]) for obj in self.resources}, {
             ("ServiceAccount", "coredns"), ("ClusterRole", "system:coredns"),
             ("ClusterRoleBinding", "system:coredns"), ("ConfigMap", "coredns"),
-            ("Deployment", "coredns"), ("Service", "kube-dns"),
+            ("Deployment", "coredns"), ("Service", "kube-dns"), ("CiliumNetworkPolicy", "coredns"),
         })
         for resource in self.resources:
             self.assertEqual(resource["metadata"]["annotations"]["argocd.argoproj.io/sync-options"],

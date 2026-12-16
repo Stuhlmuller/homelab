@@ -686,6 +686,40 @@ class PeerTests(unittest.TestCase):
                 ]
             self.assertEqual(policy["spec"], expected)
 
+    def test_metrics_server_limits_aggregation_probes_and_kubelet_collection(self):
+        rendered = subprocess.check_output(
+            ["kubectl", "kustomize", str(APPS / "metrics-server")], text=True,
+        )
+        policy = nested_yaml(rendered)
+        self.assertEqual(policy["apiVersion"], "cilium.io/v2")
+        self.assertEqual(policy["kind"], "CiliumNetworkPolicy")
+        self.assertEqual(policy["metadata"], {
+            "name": "metrics-server",
+            "namespace": "kube-system",
+            "annotations": {"argocd.argoproj.io/sync-wave": "-1"},
+        })
+
+        def tcp(port):
+            return [{"ports": [{"port": str(port), "protocol": "TCP"}]}]
+
+        self.assertEqual(policy["spec"], {
+            "endpointSelector": {"matchLabels": {
+                "k8s:io.kubernetes.pod.namespace": "kube-system",
+                "app.kubernetes.io/name": "metrics-server",
+                "app.kubernetes.io/instance": "metrics-server",
+                "io.cilium.k8s.policy.serviceaccount": "metrics-server",
+            }},
+            "ingress": [
+                {"fromEntities": ["host"], "toPorts": tcp(10250)},
+                {"fromNodes": [{"matchLabels": {"node-role.kubernetes.io/control-plane": ""}}],
+                 "toPorts": tcp(10250)},
+            ],
+            "egress": [
+                {"toEntities": ["kube-apiserver"], "toPorts": tcp(6443)},
+                {"toEntities": ["host", "remote-node", "kube-apiserver"], "toPorts": tcp(10250)},
+            ],
+        })
+
     def test_sure_web_and_redis_have_exact_workload_scoped_policies(self):
         rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "sure")], text=True)
         with tempfile.TemporaryDirectory() as directory:
