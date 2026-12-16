@@ -1101,7 +1101,7 @@ class RolloutTest(unittest.TestCase):
                     if command[:2] == ("git", "show"):
                         self.assertTrue(binary)
                         revision, path = command[2].split(":", 1)
-                        if revision == PRIOR_SHA and path == ".github/actions/setup-ci/tools.json":
+                        if revision == PRIOR_SHA and path == ".github/actions/setup-ci/mise.lock":
                             if scenario == "missing-blob":
                                 raise subprocess.CalledProcessError(128, command)
                             if scenario == "bundle-changed":
@@ -1253,7 +1253,7 @@ class RolloutTest(unittest.TestCase):
                                      {"scripts/config/harbor-images.json", ".github/workflows/harbor-mirror.yml",
                                       "scripts/ci/harbor-publish.sh", "scripts/ci/harbor-publication-source.sh",
                                       "scripts/ci/install-kubeconfig.sh", ".github/actions/setup-ci/action.yml",
-                                      ".github/actions/setup-ci/install.sh", ".github/actions/setup-ci/tools.json"})
+                                      ".github/actions/setup-ci/install.sh", ".github/actions/setup-ci/mise.toml", ".github/actions/setup-ci/mise.lock"})
                 if scenario in ("bundle-changed", "non-ancestor", "missing-history", "missing-blob", "wrong-branch",
                                 "wrong-event", "wrong-status", "wrong-conclusion", "short-sha",
                                 "fleet-only", "bazarr-only", "traefik-only", "untitled", "wrong-title-sha"):

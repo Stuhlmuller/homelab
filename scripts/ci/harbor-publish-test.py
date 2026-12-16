@@ -3303,7 +3303,7 @@ class HarborPublicationSource(PublicationSourceFixture):
         super().setUp()
         for entry in (
             ".github/workflows/harbor-mirror.yml", ".checkov.yaml", ".github/actions/setup-ci/action.yml",
-            ".github/actions/setup-ci/install.sh", ".github/actions/setup-ci/tools.json",
+            ".github/actions/setup-ci/install.sh", ".github/actions/setup-ci/mise.toml", ".github/actions/setup-ci/mise.lock",
             "scripts/ci/harbor-publication-source.sh", "scripts/ci/harbor-publish.sh",
             "scripts/ci/harbor-publish-test.py", "scripts/ci/install-kubeconfig.sh",
             "scripts/ci/harbor-encrypt-diagnostic.py", "scripts/ci/offline-validation.sh",
@@ -3335,7 +3335,7 @@ class HarborPublicationSource(PublicationSourceFixture):
 
     def test_changed_publisher_policy_or_catalog_requires_redispatch(self):
         for path in (".github/workflows/harbor-mirror.yml", "scripts/ci/harbor-publication-source.sh",
-                     "scripts/ci/harbor-publish.sh", "scripts/ci/install-kubeconfig.sh", ".github/actions/setup-ci/install.sh", ".github/actions/setup-ci/tools.json",
+                     "scripts/ci/harbor-publish.sh", "scripts/ci/install-kubeconfig.sh", ".github/actions/setup-ci/install.sh", ".github/actions/setup-ci/mise.toml", ".github/actions/setup-ci/mise.lock",
                      ".github/actions/setup-ci/action.yml", ".github/actions/setup-ci/install.sh", "policy/workflows.rego",
                      "scripts/config/harbor-images.json", "scripts/config/harbor-n8n-images.json"):
             with self.subTest(path=path):

@@ -108,7 +108,7 @@ jobs:
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/terragrunt/providers
-          key: terragrunt-providers-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/actions/setup-ci/tools.json', 'IaC/**/*.tf', 'IaC/terragrunt-catalog/**/*.hcl') }}
+          key: terragrunt-providers-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/actions/setup-ci/mise.lock', 'IaC/**/*.tf', 'IaC/terragrunt-catalog/**/*.hcl') }}
           restore-keys: |
             terragrunt-providers-v1-${{ runner.os }}-${{ runner.arch }}-
 

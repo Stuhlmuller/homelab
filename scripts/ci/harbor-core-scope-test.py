@@ -86,7 +86,7 @@ class CorePublicationScopeTest(unittest.TestCase):
         api.assert_called_once()
 
     def test_scoped_inputs_cover_workflow_shared_files_and_top_level_glob(self):
-        for path in (scope.WORKFLOW, ".github/actions/setup-ci/tools.json", "scripts/ci/harbor-core-cache-test.py",
+        for path in (scope.WORKFLOW, ".github/actions/setup-ci/mise.lock", "scripts/ci/harbor-core-cache-test.py",
                      "scripts/ci/tailscale-access-check.py"):
             with self.subTest(path=path):
                 base = self.git("rev-parse", "HEAD")

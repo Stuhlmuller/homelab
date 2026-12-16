@@ -54,7 +54,8 @@ files=(
   .checkov.yaml
   .github/actions/setup-ci/action.yml
   .github/actions/setup-ci/install.sh
-  .github/actions/setup-ci/tools.json
+  .github/actions/setup-ci/mise.toml
+  .github/actions/setup-ci/mise.lock
   scripts/ci/harbor-publication-source.sh
   scripts/ci/harbor-publish.sh
   scripts/ci/harbor-publish-test.py

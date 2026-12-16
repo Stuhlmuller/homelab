@@ -32,7 +32,7 @@ SCOPED_PATHS = (
     "scripts/config/harbor-signing.json",
     ".github/actions/setup-ci/action.yml",
     ".github/actions/setup-ci/install.sh",
-    ".github/actions/setup-ci/tools.json",
+    ".github/actions/setup-ci/mise.toml", ".github/actions/setup-ci/mise.lock",
 )
 
 

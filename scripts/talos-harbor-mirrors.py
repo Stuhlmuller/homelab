@@ -462,7 +462,7 @@ def verify_copies(expected, registry_auth=None):
                                 "scripts/config/harbor-images.json", ".github/workflows/harbor-mirror.yml",
                                 "scripts/ci/harbor-publish.sh", "scripts/ci/harbor-publication-source.sh",
                                 "scripts/ci/install-kubeconfig.sh", ".github/actions/setup-ci/action.yml",
-                                ".github/actions/setup-ci/install.sh", ".github/actions/setup-ci/tools.json"))
+                                ".github/actions/setup-ci/install.sh", ".github/actions/setup-ci/mise.toml", ".github/actions/setup-ci/mise.lock"))
         except subprocess.CalledProcessError:
             continue  # Missing local history or blobs cannot establish publication provenance.
         if published:

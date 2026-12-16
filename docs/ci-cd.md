@@ -111,7 +111,8 @@ last tag, including intervening pushes. Repeated runs with no new releasable
 commits create no tag. The publisher job times out after 15 minutes.
 
 The release workflow selects Node from the
-[CI tool manifest](../.github/actions/setup-ci/tools.json).
+[CI tool manifest](../.github/actions/setup-ci/mise.toml) and verifies downloads
+against the [Linux runner lockfile](../.github/actions/setup-ci/mise.lock).
 `package-lock.json` pins semantic-release and its plugins with integrity hashes. `npm ci --ignore-scripts` installs without a
 step token. Only publication receives `GITHUB_TOKEN`. Renovate's npm manager
 and lockfile maintenance propose updates through PRs. No npm package is published.
@@ -143,7 +144,7 @@ contract for Grafana.
 ## Security Model
 
 Workflow jobs select tools from the shared setup action. Review tool version
-changes in the [CI tool manifest](../.github/actions/setup-ci/tools.json) and
+changes in the [CI tool manifest](../.github/actions/setup-ci/mise.toml) and
 run the affected jobs. Harbor receipt reuse requires byte-identical
 publication inputs, including the CI toolchain.
 

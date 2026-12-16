@@ -97,7 +97,9 @@ verified:
 Canonical runbook: [`docs/ci-cd.md`](../../docs/ci-cd.md)
 
 The [shared setup action](../../.github/actions/setup-ci/action.yml) installs
-CI tools before validation and protected operations. Repository validation
+CI tools before validation and protected operations. The
+[runner lockfile](../../.github/actions/setup-ci/mise.lock) records the URLs and
+checksums verified at install time. Repository validation
 runs the [offline suite](../../scripts/ci/offline-validation.sh) directly on
 GitHub-hosted runners.
 

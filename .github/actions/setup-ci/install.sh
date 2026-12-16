@@ -2,19 +2,14 @@
 set -euo pipefail
 
 if [[ "$CI_TOOLS" == validation ]]; then
-  tools=(argocd cloudflared conftest cosign gitleaks helm kubectl kustomize node opentofu promtool regctl sops talosctl terragrunt yq)
+  tools=(argocd cloudflared conftest cosign gitleaks helm kubectl kustomize node opentofu aqua:prometheus/prometheus regctl sops talosctl terragrunt yq)
 else
   read -r -a tools <<<"$CI_TOOLS"
 fi
 
-manifest="$(dirname "${BASH_SOURCE[0]}")/tools.json"
-versions=()
-for tool in ripgrep "${tools[@]}"; do
-  version="$(jq -er --arg tool "$tool" '.[$tool]' "$manifest")"
-  versions+=("$version")
-done
-mise install "${versions[@]}"
-mise bin-paths "${versions[@]}" >>"$GITHUB_PATH"
+cd "$(dirname "${BASH_SOURCE[0]}")"
+mise install --locked ripgrep "${tools[@]}"
+mise bin-paths ripgrep "${tools[@]}" >>"$GITHUB_PATH"
 
 if [[ "$CI_TOOLS" == validation ]]; then
   # These two PostgreSQL majors exercise distinct backup and restore contracts.
