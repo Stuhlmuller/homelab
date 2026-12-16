@@ -14,6 +14,7 @@ resources:
   - deluge-vpn-servicemonitor.yaml
   - istio-podmonitors.yaml
   - externalsecret.yaml
+  - operator-policy.yaml
   - namespace.yaml
   - authorizationpolicy.yaml
   - kube-state-metrics-policy.yaml
