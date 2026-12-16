@@ -79,11 +79,16 @@ spec:
         - ports:
             - {port: "1053", protocol: UDP}
             - {port: "1053", protocol: TCP}
+    # AdGuard resolves filter URLs through its own upstreams. Observe these
+    # answers so toFQDNs can learn the destination on the first download.
     - toCIDR: [1.1.1.2/32, 1.0.0.2/32]
       toPorts:
         - ports:
             - {port: "53", protocol: UDP}
             - {port: "53", protocol: TCP}
+          rules:
+            dns:
+              - matchPattern: "*"
     - toFQDNs:
         - matchName: adguardteam.github.io
       toPorts:

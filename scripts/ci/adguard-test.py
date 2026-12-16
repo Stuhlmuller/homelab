@@ -166,7 +166,7 @@ class AdGuardManifestTests(unittest.TestCase):
                             {"port": "3000", "protocol": "TCP"}, {"port": "53", "protocol": "TCP"}]}]}],
             "egress": [{"toEndpoints": [endpoint("kube-system", "coredns", {"k8s-app": "kube-dns"})], "toPorts": dns},
                        {"toEndpoints": [gw], "toPorts": ports(1053)},
-                       {"toCIDR": ["1.1.1.2/32", "1.0.0.2/32"], "toPorts": ports(53)},
+                       {"toCIDR": ["1.1.1.2/32", "1.0.0.2/32"], "toPorts": dns},
                        {"toFQDNs": [{"matchName": "adguardteam.github.io"}], "toPorts": ports(443)}],
         })
 
