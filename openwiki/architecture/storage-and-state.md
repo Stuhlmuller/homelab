@@ -393,6 +393,12 @@ archive access with the NAS identity on an isolated claim. Check dropped
 capabilities, disabled privilege escalation and runtime-default seccomp
 without changing ownership on the live export.
 
+The [Cordium controller policy](../../clusters/homelab/platform/storage/provisioner-networkpolicy.yaml)
+closes ingress and limits egress to the Kubernetes API on TCP 6443. It selects
+the Helm release and controller identity. The separate local-path helper Pods
+and retained workspace data stay unchanged. Check the controller identity,
+API traffic and existing claim bindings before enforcing the policy.
+
 The inactive Cordium workspaces retain their local volumes.
 The [Cordium](../../clusters/homelab/platform/storage/cordium-local-path-provisioner-application.yaml)
 and [AgentBox](../../clusters/homelab/apps/agentbox-foundation/local-path-application.yaml)

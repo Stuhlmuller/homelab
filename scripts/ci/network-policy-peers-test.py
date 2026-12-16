@@ -378,6 +378,31 @@ class PeerTests(unittest.TestCase):
                         "toPorts": [{"ports": [{"port": "6443", "protocol": "TCP"}]}]}],
         })
 
+    def test_cordium_local_path_provisioner_uses_only_the_translated_api(self):
+        platform = ROOT / "clusters/homelab/platform/storage"
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(platform)])
+        resources = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        self.assert_local_path_provisioner_policy(resources, "cordium-storage", "cordium")
+
+    def assert_local_path_provisioner_policy(self, resources, namespace, owner):
+        instance = f"{owner}-local-path-provisioner"
+        labels = {"app.kubernetes.io/name": "local-path-provisioner",
+                  "app.kubernetes.io/instance": instance}
+        specs = {(obj["kind"], obj["metadata"]["name"]): obj["spec"] for obj in resources
+                 if obj["metadata"].get("namespace") == namespace and obj["kind"] in
+                 ("NetworkPolicy", "CiliumNetworkPolicy")}
+        self.assertEqual(specs["NetworkPolicy", instance], {
+            "podSelector": {"matchLabels": labels}, "policyTypes": ["Ingress", "Egress"],
+            "ingress": [], "egress": [],
+        })
+        self.assertEqual(specs["CiliumNetworkPolicy", instance + "-api"], {
+            "endpointSelector": {"matchLabels": {
+                **labels, "io.cilium.k8s.policy.serviceaccount": instance,
+            }},
+            "egress": [{"toEntities": ["kube-apiserver"],
+                        "toPorts": [{"ports": [{"port": "6443", "protocol": "TCP"}]}]}],
+        })
+
     def test_homepage_bootstrap_keeps_native_networkpolicy_default_closed(self):
         rendered = subprocess.check_output(
             ["helm", "template", "compass", str(APPS / "homepage"), "--namespace", "monitoring"], text=True)
