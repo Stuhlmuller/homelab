@@ -174,7 +174,13 @@ on TCP 8001 and calls Core, PostgreSQL, Valkey and CoreDNS. Neither needs
 internet access. The separate scan collector retains its own policy.
 
 Core uses Docker Hub, GHCR, and Quay for proxy-cache misses, including their
-token services and blob redirects. Core also discovers the configured
+token services and blob redirects. Docker Hub serves anonymous layers through
+[CloudFront](https://docs.docker.com/desktop/enterprise/allow-list/).
+Docker [removed its former Cloudflare and anonymous R2 origins](https://github.com/docker/docs/pull/25304)
+in June 2026. Verify fresh redirects before changing the list. A cached
+manifest alone cannot prove the current layer delivery path.
+
+Core also discovers the configured
 Chainguard replication source, and Jobservice transfers its images from
 `cgr.dev` and its exact blob redirect host. Registry uses CoreDNS and Valkey.
 The built-in Trivy adapter gets images from Core and uses Google Registry

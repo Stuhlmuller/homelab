@@ -412,6 +412,7 @@ spec:
         - matchName: hub.docker.com
         - matchName: registry-1.docker.io
         - matchName: auth.docker.io
+        # Docker retired the anonymous R2 origin in docker/docs#25304.
         - matchName: production.cloudfront.docker.com
         # GitHub Container Registry endpoint and blob delivery.
         - matchName: ghcr.io
