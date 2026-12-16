@@ -3,7 +3,7 @@
 <!-- markdownlint-configure-file { "MD013": false } -->
 
 Public mirroring uses the [production-only Tailscale HTTPS path](harbor-tailscale-production.md).
-Source publication does not authorize key installation or a live dispatch.
+Source publication does not authorize key installation or cluster changes.
 
 ## Pull-through cache projects
 
@@ -88,11 +88,10 @@ and re-run the protected publication workflow before asking Argo CD to sync.
 ## Chainguard source provenance
 
 `scripts/config/harbor-chainguard-images.json` is the reviewed, digest-pinned
-public Chainguard source catalog. The protected `harbor-mirror.yml`
-`chainguard` scope copies every row in the catalog to
-`mirror/cgr.dev/chainguard/<image>`. It includes the reviewed upstream tags and
-retained digest-only Python and curl versions. Public publication proves source
-provenance and Harbor custody. Consumers still pass their deployment admission
+public Chainguard source catalog. The full-catalog check reads the existing
+artifacts in `mirror/cgr.dev/chainguard/<image>`, including retained digest-only
+Python and curl versions. A successful pull establishes Harbor custody.
+Consumers still pass their deployment admission
 checks. Migration to the private native import requires a separate receipt.
 
 A retained Harbor version uses the digest hex as both tag and pinned digest.
@@ -202,7 +201,7 @@ the reviewed digests, then creates exact
 [tag-immutability rules](https://goharbor.io/docs/2.15.0/working-with-projects/working-with-images/create-tag-immutability-rules/)
 and requires Harbor's immutable-tag readback. Keep mirror publication idle
 during that sync. A wrong existing alias blocks activation and
-must be repaired through the protected mirror workflow while the lock is off.
+requires a reviewed Harbor-side repair before enabling the lock.
 The Kubernetes upgrade stage remains blocked until a protected pre-upgrade
 readback, strict Talos mirror mapping on every node, and a Harbor restore test
 prove these rules remain effective.
@@ -217,36 +216,28 @@ they use generated `/homelab/harbor/mirror-robot-push-password` and
 step gives Talos the pull credential before project privacy changes; workloads
 do not receive it.
 
-The normal project retains copied artifacts independently of upstream tags or
-deletion. It is deliberately not a proxy cache. The protected
-`harbor-mirror.yml` workflow copies all platforms with digest preservation,
-keeps a digest-named tag for each entry, maintains reviewed source-tag aliases,
-and downloads every Harbor image with the dedicated pull robot into a fresh
-temporary directory.
-Retries reuse an existing digest-named tag only after its manifest hash matches
-the catalog; a missing tag is copied from upstream. Missing-content detection
-accepts registry manifest/name-unknown errors and Harbor's exact expected
-artifact or repository `not found` message. Generic 404 responses and messages
-for another repository or digest tag still stop publication. Alias lookups retry
-transient transport errors up to three times; other lookup errors and unexpected
-digest-tag hashes stop publication. Source-tag aliases are copied
-from the verified Harbor digest when missing or stale; exact existing aliases
-are reused. Every entry still receives a complete authenticated Harbor download
-and alias verification on each run.
-The initial digest lookup retries classified transport and HTTP 5xx errors
-after one and two seconds. Only an explicit missing manifest or repository
-allows copying from upstream.
+The normal mirror retains artifacts independently of upstream tags and
+deletion. It is separate from Harbor proxy caches. The protected
+`harbor-mirror.yml` workflow reads the catalog from Git and the image bytes
+from Harbor. Every digest-named tag and reviewed source alias must already
+resolve to the catalog digest. The verifier uses the project reader to pull
+every platform into a fresh temporary directory. Missing artifacts, tag
+mismatches and incomplete reads stop verification. The runner cannot fetch
+missing images from upstream or repair an alias. Supply missing content
+through an approved Harbor project and verify its source and destination
+digests before retrying. Leave the consumer unchanged if no approved
+project supports the source.
 
 Authenticated OCI-index pulls retry classified transport and Harbor HTTP 5xx
 read failures up to five times, with 2/4/8/16-second delays. Other authenticated
 reads have at most three attempts. Before each retry, the
-publisher requires a fresh strict-TLS/401 registry challenge. The protected
+verifier requires a fresh strict-TLS/401 registry challenge. The protected
 public mirror uses direct Tailscale HTTPS and retries a failed connection
 up to twice after one- and two-second delays. TLS errors and unexpected HTTP
 responses still stop immediately. Private image publishers reach Kubernetes through the scoped Tailscale
 apply identity. They keep the Kubernetes port-forward and the existing
 signing Job.
-The publisher retains completed content in one temporary OCI directory and
+The verifier retains completed content in one temporary OCI directory and
 forces a recursive check of nested manifests and blobs on each attempt.
 HTTP 4xx, auth, missing-content, and digest failures still stop immediately;
 exhausted HTTP 5xx reads keep the public `server-error` category. The complete
@@ -273,93 +264,32 @@ retain registry blobs together with Harbor database/encryption-key backups.
    Secrets to reconcile it and Harbor's PostSync bootstrap to finish
    Synced/Healthy before publication. The parameter alone does not create a
    Harbor robot, enable authenticated receipts, or change Talos.
-2. Dispatch the protected copy workflow with the exact reviewed current `main`
-   SHA. The checkout and receipt stay on that SHA throughout the run.
+2. Review the catalog and verifier together. Pushes to protected `main`
+   that change publication inputs and a weekly schedule trigger the same
+   full-catalog check. Wait for a successful `Mirror all @ <SHA>` run.
+   Inspect the workflow and revision with:
 
    ```sh
-   reviewed_sha=$(git rev-parse HEAD)
-   gh workflow run harbor-mirror.yml --ref main -f expected_sha="$reviewed_sha"
+   gh run list --workflow harbor-mirror.yml --branch main \
+     --json headSha,displayTitle,event,conclusion,url
    ```
 
-   Before credentials and again before copying, the
-   [source guard](../scripts/ci/harbor-publication-source.sh) checks current
-   `main`. Regular scopes can continue from a proven ancestor when the workflow,
-   publisher, tools, policies, full inventory and selected scope are identical.
-   Dispatch again after a change to any of those inputs. The mutable image
-   updater canary still requires exact current `main`.
+   The [source guard](../scripts/ci/harbor-publication-source.sh) verifies
+   the event, repository, workflow identity and checkout before credentials
+   and again for each batch. If main advances, the event revision must be an
+   ancestor with unchanged publication inputs. Pull requests, wrong branches,
+   stale inputs and malformed revisions fail closed.
 
-   For the Traefik ingress prerequisite, use the fixed two-image scope already
-   selected from the full reviewed catalog:
+   Require all serial batches to finish in the protected production
+   environment. A prior component receipt cannot establish full coverage.
+   Keep dependent changes on hold until all catalog entries pass. The
+   operator's separate Talos readback and offline recovery checks still apply.
 
-   ```sh
-   gh workflow run harbor-mirror.yml --ref main -f expected_sha="$reviewed_sha" -f image_scope=traefik
-   ```
-
-   For the tailnet DNS resolver prerequisite, use the fixed one-image scope
-   after its catalog and publisher PR merges:
-
-   ```sh
-   gh workflow run harbor-mirror.yml --ref main -f expected_sha="$reviewed_sha" -f image_scope=dns
-   ```
-
-   `scripts/config/harbor-dns-images.json` selects only the pinned Codeberg
-   k8s_gateway image. Require a successful digest-preserving copy and complete
-   authenticated Harbor pull before merging the resolver Application.
-
-   To qualify the exact Prometheus digest after a full-catalog copy failure,
-   use the fixed one-image scope:
-
-   ```sh
-   gh workflow run harbor-mirror.yml --ref main -f expected_sha="$reviewed_sha" -f image_scope=prometheus
-   ```
-
-   `scripts/config/harbor-prometheus-images.json` selects only the reviewed
-   `v3.11.3-distroless` source digest already in the full catalog. A successful
-   scoped run proves that image's preserved digest and complete authenticated
-   pull, not the full catalog or other Prometheus stack images.
-
-   For Immich onboarding, use `image_scope=immich` to publish the server,
-   VectorChord PostgreSQL, and Valkey from the fixed Immich inventory.
-
-   For Uptime Kuma onboarding, use `image_scope=uptime-kuma`. The fixed
-   `scripts/config/harbor-uptime-kuma-images.json` contains only Kuma 2.5.11 at
-   its reviewed multi-platform digest. Require complete authenticated pulls
-   before merging any consuming deployment; this prerequisite adds no workload.
-
-   For AdGuard onboarding, use `image_scope=adguard`. The fixed
-   `scripts/config/harbor-adguard-images.json` selects the reviewed AdGuard
-   v0.107.80 and Python 3.14.7 Alpine init images. Both retain normal digest,
-   platform and complete authenticated pull verification. A successful scoped
-   run proves this bundle only; the earlier full-catalog failure remains separate.
-
-   For kagent onboarding, use `image_scope=kagent`. The fixed
-   `scripts/config/harbor-kagent-images.json` bundle includes the controller,
-   UI, Go and Python agent runtimes, skills initializer, and PostgreSQL.
-   The publisher checks the complete bundle against the reviewed catalog.
-
-   For the Cilium migration, use `image_scope=cilium`. The fixed
-   `scripts/config/harbor-cilium-images.json` bundle selects the agent,
-   Envoy and generic operator rendered by chart 1.20.5. Require successful
-   digest and platform verification and complete authenticated pulls before
-   registering the consuming chart.
-
-   The scoped and full catalogs use chunked uploads for Home Assistant.
-   For Home Assistant onboarding, use `image_scope=home-assistant`. Its fixed
-   inventory selects only the reviewed Home Assistant Container image and
-   uses all-platform copy and authenticated pull verification. The Home Assistant
-   publisher sends blobs larger than 16 MiB using 16 MiB registry upload chunks.
-
-   `image_scope` accepts only `all`, `fleet`, `bazarr`, `mastodon`, `traefik`,
-   `dns`, `litellm`, `prometheus`, `immich`, `uptime-kuma`, `adguard`, `cilium`, `kagent`, `chainguard`, `harbor`, `renovate`,
-   `image-updater-canary`, `bazel-cache`, `home-assistant`, `homepage`, `affine`,
-   `argocd`, `cleanuparr`, or `maintainerr`; no image,
-   digest, inventory path, or destination can be supplied by the caller.
-   `scripts/config/harbor-traefik-images.json` selects the pinned public Traefik
-   image and the pinned `pause:3.10` image used by native Talos pull acceptance.
-   Their publication uses the same all-platform digest copy, reviewed tag
-   alias, and fresh complete authenticated Harbor download checks. A scoped success proves
-   only its selected entries; it cannot establish full-catalog coverage. Require
-   successful Traefik publication before merging the consuming ingress rollout.
+   Compare rendered workloads with their reviewed inventories before
+   enrollment. Include init containers and Jobs. For example, check all
+   three Immich services, both AdGuard images and the Cilium agent, Envoy
+   and operator. Keep the public source catalog separate from the private
+   build and native replication receipts.
 
    Mastodon PostgreSQL candidate uses the separate upstream tag
    postgres:18-bookworm at index
@@ -369,39 +299,12 @@ retain registry blobs together with Harbor database/encryption-key backups.
    remains enrolled for Harbor; this preparation changes no live database.
    Publish and inspect fresh scan results before changing the Mastodon consumer.
 
-   The `chainguard` scope selects the digest-pinned public sources in
-   `scripts/config/harbor-chainguard-images.json`: Python, curl, BusyBox,
-   Redis, Valkey, PostgreSQL, Cosign, nginx, Node (runtime and development), Go,
-   Wolfi base and static runtime. It publishes to the same normal
-   `mirror/cgr.dev/chainguard/<image>` repositories, with all platforms,
-   digest preservation and fresh authenticated Harbor downloads. It does not
-   change consumers, prove native `homelab` imports, or prove runtime
-   compatibility. Run after the prerequisite merges:
-
-   ```sh
-   gh workflow run harbor-mirror.yml --ref main -f expected_sha="$reviewed_sha" -f image_scope=chainguard
-   ```
-
-   The `renovate` scope selects eight pinned source references in
-   `scripts/config/harbor-renovate-images.json`. Five new digests cover
-   #1607, #1606, #1537, #1535, #1533, and #1492; the two PostgreSQL tags
-   share one digest. These candidates use digest-only source references so
-   the existing tag aliases keep their current mapping. It copies and
-   verifies only those eight entries while the unrelated full catalog is held.
-   After this catalog change merges, dispatch
-   it at exact current `main` and require eight complete authenticated
-   pulls before merging any consuming Renovate PR.
-
-   For the n8n upgrade, use `image_scope=n8n` to publish and fully verify the
-   single versioned digest in `scripts/config/harbor-n8n-images.json`.
-   This scope keeps n8n publication independent of the shared Renovate batch.
-
-   The new PostgreSQL source selects the `bbf8359` index by digest. Earlier
-   `afc7e2d` and `7d38526` pins remain for existing consumers.
-
-   ```sh
-   gh workflow run harbor-mirror.yml --ref main -f expected_sha="$reviewed_sha" -f image_scope=renovate
-   ```
+   The Chainguard inventory covers the reviewed public sources in
+   `scripts/config/harbor-chainguard-images.json`. Verify every platform
+   in `mirror/cgr.dev/chainguard/<image>`. Renovate's eight references
+   include digest-only entries so existing tag aliases keep their mapping.
+   Check the n8n PostgreSQL index `bbf8359` and retain `afc7e2d` and
+   `7d38526` for the existing consumers.
 
    See [migration gates and current findings](image-egress-hardening.md).
    Keep the public source copy distinct from the internal runtime reference.
@@ -438,12 +341,12 @@ retain registry blobs together with Harbor database/encryption-key backups.
    it as a required production ruleset check; do not import receipt state or
    migrate a consumer before that enforcement is live.
 
-   Select the successful dispatch whose full `headSha` equals `$reviewed_sha`,
+   Select the successful native Chainguard receipt run for the reviewed SHA,
    then generate and verify a private candidate from its run ID:
 
    ```sh
    gh run list --workflow harbor-native-chainguard-receipt.yml --branch main \
-     --event workflow_dispatch --limit 20 \
+     --limit 20 \
      --json databaseId,headSha,conclusion
    run_id='<matching-successful-databaseId>'
    (
@@ -467,35 +370,22 @@ retain registry blobs together with Harbor database/encryption-key backups.
    on a receipt-state-only branch and submit it through the protected PR path.
 
    Require a successful run, including complete authenticated Harbor downloads. A completed
-   successful `main` dispatch on an ancestor is reusable only when its publication
+   successful `main` push or scheduled run on an ancestor is reusable only when its publication
    bundle is byte-identical to current reviewed `main`: `scripts/config/harbor-images.json`,
    `.github/workflows/harbor-mirror.yml`, `scripts/ci/harbor-publish.sh`,
    `scripts/ci/harbor-publication-source.sh`, `scripts/ci/install-kubeconfig.sh`,
-   `flake.nix`, and `flake.lock`. A scoped
-   receipt additionally requires the same selected scope and byte-identical
-   scope inventory (for Traefik, `scripts/config/harbor-traefik-images.json`).
-   Run titles record the scope and full commit: `Mirror traefik @ <SHA>`, for
-   example. The Talos helper requires the exact `Mirror all @ <run head SHA>`
-   title for full-catalog provenance; scoped or older untitled runs do not
-   qualify. Publish `image_scope=all` if that evidence is absent.
+   `flake.nix`, and `flake.lock`. The Talos helper accepts only the exact
+   `Mirror all @ <run head SHA>` title for successful push or scheduled runs.
+   The publisher always plans all catalog batches.
    Missing commit history or blobs cannot establish that evidence. Probe or docs
    changes alone therefore do not require another full image copy.
    A running Harbor UI or manifest request alone does not prove complete copies.
-   Missing artifacts are staged through an anonymous all-platform source download
-   (`upstream-download`) and exact original-manifest hash check (`upstream-verify`)
-   before authenticated Harbor upload (`destination-copy`). Preserve the original
-   index bytes, including repeated descriptors; do not normalize the index to
-   manufacture a different digest. The temporary source is removed before the
-   independent authenticated Harbor pull, keeping one full image tree on disk at a
-   time. Existing artifacts retain their strict resume/hash/full-pull checks.
-   Failed runs expose only the catalog source, operation phase, exit status and
-   a fixed error category. Raw transport logs and credentials remain private.
-   During `destination-copy`, fixed `blob-upload-failed` and
-   `manifest-upload-failed` categories distinguish Skopeo's write stage when
-   its private diagnostic says so. Unknown copy errors remain
-   `command-failed`; no write is retried or handed to another client on that
-   basis. A scoped receipt never substitutes for a required full-catalog
-   receipt.
+   Missing artifacts, incorrect tag aliases and mismatched bytes fail the
+   batch. The job receives only the mirror reader. A failed check leaves the
+   catalog and running consumers intact. Check the approved Harbor cache or
+   native import for that source before scheduling any consumer change.
+   Keep raw transport logs and credentials private. Only the fixed catalog
+   source, operation phase, exit status and error category may be reported.
    Transient authenticated pull failures, including HTTP/2 peer stream resets,
    recheck the private Harbor TLS registry challenge before retrying Docker
    manifests or OCI indexes. The direct
@@ -796,8 +686,8 @@ the change through GitOps to restore the previous PostSync backfill path.
 ## Updates and coverage
 
 AdGuard Home v0.107.80 is staged in the full catalog by its upstream multi-platform
-index digest. Publish it through `image_scope=all` at exact current `main` and
-retain the complete authenticated pull receipt before merging its workload.
+index digest. Its protected-main push publishes it with the complete catalog;
+retain that successful full-catalog receipt before merging its workload.
 The inventory entry alone does not deploy AdGuard or change tailnet DNS.
 
 Add new image digests to the catalog in a prerequisite PR, publish/verify them,
@@ -881,22 +771,19 @@ inventory of the listed API objects. It does not prove that images can be pulled
 cover chart defaults not materialized in these objects, or guarantee the
 namespace stays unchanged after capture.
 
-Resolve source digests anonymously with `skopeo inspect --raw --no-creds` and
-hash the exact manifest bytes. Pass direct `repo@sha256` addresses to Skopeo;
-it rejects combined tag/digest addresses. Preserve historical pinned digests
+Resolve source digests through the approved Harbor proxy project and hash
+the exact manifest bytes. Pass Harbor `repo@sha256` addresses to Skopeo,
+which rejects combined tag/digest addresses. Preserve historical pinned digests
 when a mutable tag has moved. Each repository/tag has one catalog alias;
 additional old digests use digest-only sources. Never import private artifacts
 into the mirror project.
 
 The Harbor 2.15.4 prerequisite adds all nine coupled component digests while
-retaining the active 2.15.2 entries. Publish the fixed Harbor scope with
-`image_scope=harbor` and require fresh authenticated pulls of the nine new digests
-before merging a Harbor 2.15.4 consumer. This catalog change does not alter
-running Pods. The scoped receipt proves these nine components only; the full
-catalog remains pending until the LiteLLM child-consumer change and a new
-full-catalog receipt. The consuming upgrade must verify that the singleton
-nginx Deployment retains a rolling update that keeps Harbor reachable during
-its replacement image pull.
+retaining the active 2.15.2 entries. The protected full-catalog publisher
+requires fresh authenticated pulls of those digests before merging a Harbor
+2.15.4 consumer. This catalog change does not alter running Pods. The consuming
+upgrade must verify that the singleton nginx Deployment retains a rolling
+update that keeps Harbor reachable during its replacement image pull.
 
 The chart uses `Recreate` for the registry Deployment. Before merging the
 consumer, pre-pull its 2.15.4 registry and registryctl images onto every Talos
@@ -1194,13 +1081,12 @@ Sources: [Talos 1.11 Harbor mirror configuration](https://docs.siderolabs.com/ta
 
 ## Mastodon publication scope
 
-Select `image_scope=mastodon` to publish the four reviewed runtime images in
+The full catalog includes the four reviewed Mastodon runtime images in
 `scripts/config/harbor-mastodon-images.json`: official web/Sidekiq, streaming,
 PostgreSQL 18, and Redis 7.4. This is the entire new workload image set, including
-migration/bootstrap/backup reuse. The fixed scope excludes unrelated Node and
-other catalog aliases while retaining all-platform digest copies, source-tag
-aliases, and complete anonymous destination pulls. No caller-supplied repository,
-digest, manifest, or destination is accepted.
+migration/bootstrap/backup reuse. The full-catalog run checks every platform, source tag and digest
+alias with an authenticated pull from Harbor. No caller-supplied repository, digest,
+manifest, or destination is accepted.
 
 The inventory gate compares the scope with the rendered Mastodon overlay once
 that consumer exists. Before onboarding, it compares all four fixed version tags
@@ -1213,9 +1099,9 @@ Existing shared platform dependencies keep their own publication ownership.
 The full catalog additionally retains official 4.7.4 web and streaming index
 pins before any runtime change. The owner authorized a one-time seven-day
 image-age exception for this security release on October 29, 2026.
-The fixed Mastodon scope remains bound to the running 4.7.3 overlay, so publish
-these staged pins through the existing `image_scope=all` lane at exact reviewed
-`main`. Require complete destination pulls and fresh child scan review before
+The fixed Mastodon scope remains bound to the running 4.7.3 overlay, so verify
+these staged pins through the automatic full-catalog run on protected `main`.
+Require complete destination pulls and fresh child scan review before
 merging the consuming patch. Catalog entries alone do not prove availability
 or authorize deployment; require fresh database backup and recovery evidence.
 Other image-age policy, routes and persistent data remain unchanged.
@@ -1223,22 +1109,19 @@ Other image-age policy, routes and persistent data remain unchanged.
 ## Publication queue boundaries
 
 The public mirror workflow uses `harbor-mirror-production` with cancellation
-disabled, serializing every mirror scope and its shared tag aliases. Private
-custom-image publication retains `harbor-packages-production`. Public mirroring
-writes only to `mirror`; custom publication writes to `homelab`, so a private
-publication approval wait does not reserve the public mirror lane. Neither lane
-bypasses production environment approval, reviewed-main checks, digest checks,
-or complete destination pulls. Registry readiness remains a shared prerequisite.
+disabled so that only one full verification runs at a time. The private
+custom-image publisher retains `harbor-packages-production`. Both require
+production environment approval, reviewed source, digest checks and complete
+destination pulls. The mirror verifier cannot update tags or publish images.
 
-A full dispatch divides the reviewed catalog across up to eight sequential
+A protected-main push or scheduled run divides the reviewed catalog across up to eight sequential
 production jobs. Each job has its own six-hour runner budget and repeats
-the source checks before loading credentials and publishing. Entries are assigned
-by their position modulo eight, preserving each source exactly once. Fixed scopes
-use one job. Every job verifies its ordered source list and finishes its fresh
-authenticated pulls before recording digests. The run earns a full receipt
-when every planned job succeeds. Use **Re-run failed jobs** to retry a failed
-part at the same dispatch revision. If publication inputs changed, dispatch from
-current `main`. A revert restores the single-job publisher.
+the source checks before loading credentials and reading Harbor. Entries are assigned
+by their position modulo eight, preserving each source exactly once. Every job verifies its ordered source list and finishes fresh authenticated
+pulls before recording digests. The run earns a full receipt only when every
+planned job succeeds. Use **Re-run failed jobs** to retry a failed part at the
+same event revision. If publication inputs changed, a new protected-main push
+or the scheduled run checks the new bundle.
 
 ## Publication failure diagnostics
 
@@ -1278,22 +1161,17 @@ The fixed `litellm` mirror scope copied and completely pulled that exact child
 without changing the running LiteLLM workload. It passed on exact `main`
 `0183db1cfb860609e665532aa5642341e890b429` in
 [protected run `39210811031`](https://github.com/Stuhlmuller/homelab/actions/runs/39210811031),
-including the source manifest digest and a fresh authenticated Harbor pull:
-
-```sh
-gh workflow run harbor-mirror.yml --ref main -f expected_sha="<reviewed-current-main-sha>" -f image_scope=litellm
-```
+including the source manifest digest and a fresh authenticated Harbor pull.
 
 The separate consumer/catalog PR pins LiteLLM to the verified child and removes
 the failing index from the full catalog. That pin retains the image these nodes
 select but excludes arm64 and attestation descriptors; re-evaluate it before
-adding arm64 nodes. The scoped receipt does not establish full-catalog coverage
-or authorize strict Talos mirrors. Re-run `image_scope=all` after the
-consumer/catalog PR merges, and keep T004 pending until that run passes.
+adding arm64 nodes. The full-catalog receipt is required for strict Talos
+mirrors. Wait for the protected-main run after the consumer/catalog PR merges,
+and keep T004 pending until it passes.
 
-Do not alter the live database schema to bypass this failure. The fixed Traefik
-scope publishes the native pause probe independently; its success authorizes
-only those artifacts.
+Do not alter the live database schema to bypass this failure. Keep the
+Traefik pause probe in the verified inventory.
 Node hostname migration still requires successful native pulls from every node.
 Cluster-wide `skipFallback` mirrors remain gated on successful full publication.
 
@@ -1310,24 +1188,14 @@ behavior remain separate release gates.
 
 ## Homepage publication scope
 
-Publish the pinned Homepage image using the reviewed current main commit.
-
-```sh
-gh workflow run harbor-mirror.yml --ref main \
-  -f expected_sha="<reviewed-current-main-sha>" -f image_scope=homepage
-```
+Verify the pinned Homepage image in the full catalog on reviewed main.
 
 The scope selects the exact Homepage v2.8.0 image from the full catalog.
 Require the workflow's complete authenticated pull before merging the cutover.
 
 ## AFFiNE publication scope
 
-Publish the reviewed AFFiNE 0.27.4 image using the current main commit.
-
-```sh
-gh workflow run harbor-mirror.yml --ref main \
-  -f expected_sha="<reviewed-current-main-sha>" -f image_scope=affine
-```
+Verify AFFiNE 0.27.4 in the full catalog on reviewed main.
 
 The scope selects the exact digest used by the AFFiNE application and migration
 container. Require the workflow's complete authenticated Harbor pull before
@@ -1335,48 +1203,29 @@ merging the rollout.
 
 ## Argo CD patch publication scope
 
-Use the existing protected mirror to publish and verify the reviewed
-Argo CD v3.4.14 digest independently of the full catalog.
-
-```sh
-gh workflow run harbor-mirror.yml --ref main \
-  -f expected_sha="<reviewed-current-main-sha>" -f image_scope=argocd
-```
+Verify Argo CD v3.4.14 in the full catalog before upgrading the controller.
 
 This artifact-specific check verifies the exact v3.4.14 manifest and
 completes an authenticated Harbor pull. Keep v3.4.2 available for rollback.
 [Issue #1948](https://github.com/Stuhlmuller/homelab/issues/1948) requires a
-successful `image_scope=all` publication before the reviewed bootstrap
-apply. Confirm the patched components are ready after apply.
+successful full-catalog protected-main publication before the reviewed
+bootstrap apply. Confirm the patched components are ready after apply.
 
 ## Cleanuparr publication scope
 
-Publish the reviewed Cleanuparr 2.11.3 multi-platform image before registering
-the consuming workload. The fixed `cleanuparr` scope accepts only its exact
-catalog entry and retains the existing digest and complete authenticated
-Harbor pull verification.
-
-```sh
-gh workflow run harbor-mirror.yml --ref main \
-  -f expected_sha="<reviewed-current-main-sha>" -f image_scope=cleanuparr
-```
+Verify the Cleanuparr 2.11.3 multi-platform image in the full catalog before
+registering the consuming workload. Require an authenticated Harbor pull.
 
 The upstream index includes Linux amd64 and arm64. This prerequisite changes
 no running workload or cleanup policy.
 
 ## Maintainerr publication scope
 
-Publish `image_scope=maintainerr` to mirror the Maintainerr workload image and
+The full catalog includes the Maintainerr workload image and
 its BusyBox init container. The publisher checks both pins against the full
 inventory and verifies each image with an authenticated pull from Harbor.
 
-```sh
-gh workflow run harbor-mirror.yml --ref main \
-  -f expected_sha="<reviewed-current-main-sha>" -f image_scope=maintainerr
-```
-
 ## Sure
 
-Use `image_scope=sure` to publish the pinned Sure, PostgreSQL, and Redis
-images. The publisher compares the three entries against the full catalog
-before copying and verifies fresh authenticated pulls.
+The full catalog includes the pinned Sure, PostgreSQL, and Redis
+images. Require a fresh authenticated Harbor pull for all three entries.

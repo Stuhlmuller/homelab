@@ -225,9 +225,10 @@ device IDs are not owned by this module.
 Hosted Tailscale Action jobs use separate plan and production OIDC audiences,
 tags, and environment values of `TS_OIDC_CLIENT_ID`. The operator module
 declares their trust contract and retains the older plan, apply and Cordium
-auth-key resources. The current consumer of the signed production
-`TAILSCALE_AUTH_KEY` is [Harbor Mirror](../../docs/harbor-tailscale-production.md).
-The old plan and Cordium auth keys have no current hosted workflow consumer.
+auth-key resources. No current hosted workflow consumes the signed production
+`TAILSCALE_AUTH_KEY`. [Harbor Mirror](../../docs/harbor-tailscale-production.md)
+uses the production GitHub OIDC identity and shared apply tag. The old plan and
+Cordium auth keys also have no current hosted workflow consumer.
 Use the [CI access runbook](../../docs/ci-cd.md#kubernetes-ci-access) to verify
 enrollment and authenticated access on the intended job.
 

@@ -310,9 +310,9 @@ identities and verify their Kubernetes access through the Tailscale operator
 API proxy. The [CI enrollment runbook](../../docs/ci-cd.md#kubernetes-ci-access)
 identifies the environment-scoped selectors and their verification. The
 [Tailscale provider foundation](../architecture/secrets-and-identity.md#tailscale-provider-foundation)
-owns the policy and retains the three declared auth keys. Among current hosted
-workflows, only [Harbor Mirror](../../docs/harbor-tailscale-production.md)
-consumes the static production key.
+owns the policy and retains the declared auth keys. No current hosted workflow
+consumes the static production key; [Harbor Mirror](../../docs/harbor-tailscale-production.md)
+uses the production GitHub OIDC identity and shared apply tag.
 
 ## Security and rollout gates
 

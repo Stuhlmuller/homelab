@@ -1,26 +1,30 @@
 name: Mirror Kubernetes Images To Harbor
-run-name: Mirror ${{ inputs.image_scope || 'all' }} @ ${{ github.sha }}
+run-name: Mirror all @ ${{ github.sha }}
 
-# checkov:skip=CKV_GHA_7: expected_sha binds reviewed current main; image_scope selects only fixed all/Fleet/Bazarr/Mastodon/Traefik/Chainguard/Harbor/Renovate/n8n/DNS/LiteLLM/Prometheus/Immich/Kuma/AdGuard/Cilium/kagent/Image Updater canary/Bazel cache/Home Assistant/Homepage/AFFiNE/Argo CD/Cleanuparr/Maintainerr/Sure inventories with exact destinations and verification.
+# description: Verify every reviewed image and alias through read-only Harbor pulls on protected main.
 on:
-  workflow_dispatch:
-    inputs:
-      expected_sha:
-        description: Exact current main commit containing the reviewed Harbor image inventory
-        required: true
-        type: string
-      image_scope:
-        description: Fixed reviewed inventory to publish and verify
-        required: true
-        default: all
-        type: choice
-        options: [all, fleet, bazarr, mastodon, traefik, chainguard, harbor, renovate, n8n, dns, litellm, prometheus, immich, uptime-kuma, adguard, cilium, kagent, image-updater-canary, bazel-cache, home-assistant, homepage, affine, argocd, cleanuparr, maintainerr, sure]
-
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/harbor-mirror.yml'
+      - '.checkov.yaml'
+      - 'flake.nix'
+      - 'flake.lock'
+      - 'policy/**'
+      - 'scripts/ci/harbor-*'
+      - 'scripts/ci/install-kubeconfig.sh'
+      - 'scripts/ci/nix-checks.sh'
+      - 'scripts/ci/static-checks.sh'
+      - 'scripts/ci/offline-checks.sh'
+      - 'scripts/config/harbor-*.json'
+      - 'scripts/config/nix-cache.json'
+  schedule:
+    - cron: '23 7 * * 0'
 permissions: {}
 
-# Hold the writer for the entire run, including transitions between catalog parts.
+# Serialize full checks so only one batch reads the registry at a time.
 concurrency:
-  group: ${{ inputs.image_scope == 'image-updater-canary' && 'harbor-mirror-image-updater-canary-production' || 'harbor-mirror-production' }}
+  group: harbor-mirror-production
   cancel-in-progress: false
 
 jobs:
@@ -33,15 +37,13 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Verify Dispatch Commit
-        env:
-          ACTUAL_REF: ${{ github.ref }}
-          ACTUAL_SHA: ${{ github.sha }}
-          EXPECTED_SHA: ${{ inputs.expected_sha }}
+      - name: Verify Protected Main Trigger
         run: |
           set -euo pipefail
-          test "${ACTUAL_REF}" = refs/heads/main
-          test "${ACTUAL_SHA}" = "${EXPECTED_SHA}"
+          test "$GITHUB_REPOSITORY" = Stuhlmuller/homelab
+          test "$GITHUB_REF" = refs/heads/main
+          [[ "$GITHUB_EVENT_NAME" == push || "$GITHUB_EVENT_NAME" == schedule ]]
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
 
       - name: Check Out Repository
         uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
@@ -73,18 +75,13 @@ jobs:
 
       - name: Select Reviewed Publication Batches
         id: plan
-        env:
-          IMAGE_SCOPE: ${{ inputs.image_scope || 'all' }}
         run: |
           set -euo pipefail
-          batches='["scope"]'
-          if [[ "$IMAGE_SCOPE" == all ]]; then
-            batches="$(jq -ce '(.images | length) as $n | [range(0; ([$n, 8] | min))] | select(length > 0)' scripts/config/harbor-images.json)"
-          fi
+          batches="$(jq -ce '(.images | length) as $n | [range(0; ([$n, 8] | min))] | select(length > 0)' scripts/config/harbor-images.json)"
           printf 'batches=%s\n' "$batches" >>"$GITHUB_OUTPUT"
 
   mirror:
-    name: Copy Reviewed Public Images (${{ matrix.batch }})
+    name: Verify Existing Harbor Images (${{ matrix.batch }})
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -118,47 +115,25 @@ jobs:
           restore-prefixes-first-match: nix-develop-${{ runner.os }}-
 
       - name: Verify Publication Source Before Credentials
-        env:
-          EXPECTED_SHA: ${{ inputs.expected_sha }}
-          IMAGE_SCOPE: ${{ inputs.image_scope || 'all' }}
-        run: bash scripts/ci/harbor-publication-source.sh "$IMAGE_SCOPE"
-
-      - name: Install Verified Tailscale Client
-        run: |
-          set -euo pipefail
-          umask 077
-          mkdir "$RUNNER_TEMP/tailscale-state"
-          cd "$RUNNER_TEMP/tailscale-state"
-          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 3 --max-time 120 \
-            https://pkgs.tailscale.com/stable/tailscale_1.102.3_amd64.tgz -o release.tgz
-          sha256sum --check --status <<<'36ddd9b51be57ffc2990cf76323cfa13643bfbb1b8a969f6183fa164741cdef5  release.tgz'
-          tar xzf release.tgz tailscale_1.102.3_amd64/tailscale tailscale_1.102.3_amd64/tailscaled
+        run: bash scripts/ci/harbor-publication-source.sh all
 
       - name: Join Production Tailnet
         id: join
-        env:
-          TAILSCALE_AUTH_KEY: ${{ secrets.TAILSCALE_AUTH_KEY }}
+        uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4.2.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
+          audience: https://github.com/Stuhlmuller/homelab/tailscale/apply
+          tags: tag:homelab-ci-apply
+          version: 1.102.3
+          sha256sum: 36ddd9b51be57ffc2990cf76323cfa13643bfbb1b8a969f6183fa164741cdef5
+          use-cache: 'false'
+          log-mode: quiet
+          args: --accept-routes=false --accept-dns=true
+
+      - name: Verify Production Tailnet Enrollment
         run: |
-          set +x
           set -euo pipefail
-          exec >/dev/null 2>&1
-          : "${TAILSCALE_AUTH_KEY:?Production enrollment key is missing}"
-          export -n TAILSCALE_AUTH_KEY
-          dir="$RUNNER_TEMP/tailscale-state"
-          bin="$dir/tailscale_1.102.3_amd64"
-          sudo systemd-run --quiet --collect --unit=harbor-mirror-tailscaled --property=Type=exec --property=TimeoutStopSec=20s \
-            --property=StandardOutput=null \
-            --property=StandardError=null "$bin/tailscaled" --statedir="$dir/state" --socket="$dir/tailscaled.sock"
-          for _ in {1..30}; do
-            [[ -S "$dir/tailscaled.sock" ]] && break
-            sleep 0.5
-          done
-          test -S "$dir/tailscaled.sock"
-          builtin printf '%s' "$TAILSCALE_AUTH_KEY" | sudo "$bin/tailscale" --socket="$dir/tailscaled.sock" up \
-            --auth-key=file:/dev/stdin --hostname="harbor-mirror-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
-            --accept-routes=false --accept-dns=true --timeout=2m >/dev/null 2>&1
-          sudo "$bin/tailscale" --socket="$dir/tailscaled.sock" status --json 2>/dev/null | \
-            jq -e '.BackendState == "Running" and .Self.Tags == ["tag:homelab-ci-apply"]' >/dev/null
+          sudo tailscale status --json | jq -e '.BackendState == "Running" and .Self.Tags == ["tag:homelab-ci-apply"]' >/dev/null
 
       - name: Configure AWS Credentials
         uses: chainguard-actions/aws-actions-configure-aws-credentials@2ea09546a514e2cbdbe87dd880db44555f7d3508 # v6.2.0
@@ -169,11 +144,9 @@ jobs:
           role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME_HOMELAB || secrets.AWS_ROLE_TO_ASSUME_HOMELAB }}
           unset-current-credentials: true
 
-      - name: Copy And Verify Fixed Public Digests
+      - name: Verify Existing Fixed Digests In Harbor
         env:
           HARBOR_MIRROR_BATCH: ${{ matrix.batch }}
-          EXPECTED_SHA: ${{ inputs.expected_sha }}
-          IMAGE_SCOPE: ${{ inputs.image_scope || 'all' }}
         run: |
           set -euo pipefail
           umask 077
@@ -185,96 +158,16 @@ jobs:
           set -euo pipefail
           umask 077
           : "${HARBOR_MIRROR_BATCH:?Missing reviewed publication batch}"
-          case "$IMAGE_SCOPE" in
-            all)
-              bash scripts/ci/harbor-publish.sh mirror --tailscale
-              ;;
-            fleet)
-              bash scripts/ci/harbor-publish.sh mirror-fleet --tailscale
-              ;;
-            mastodon)
-              bash scripts/ci/harbor-publish.sh mirror-mastodon --tailscale
-              ;;
-            bazarr)
-              bash scripts/ci/harbor-publish.sh mirror-bazarr --tailscale
-              ;;
-            chainguard)
-              bash scripts/ci/harbor-publish.sh mirror-chainguard --tailscale
-              ;;
-            traefik)
-              bash scripts/ci/harbor-publish.sh mirror-traefik --tailscale
-              ;;
-            harbor)
-              bash scripts/ci/harbor-publish.sh mirror-harbor --tailscale
-              ;;
-            renovate)
-              bash scripts/ci/harbor-publish.sh mirror-renovate --tailscale
-              ;;
-            n8n)
-              bash scripts/ci/harbor-publish.sh mirror-n8n --tailscale
-              ;;
-            dns)
-              bash scripts/ci/harbor-publish.sh mirror-dns --tailscale
-              ;;
-            litellm)
-              bash scripts/ci/harbor-publish.sh mirror-litellm --tailscale
-              ;;
-            prometheus)
-              bash scripts/ci/harbor-publish.sh mirror-prometheus --tailscale
-              ;;
-            immich)
-              bash scripts/ci/harbor-publish.sh mirror-immich --tailscale
-              ;;
-            uptime-kuma)
-              bash scripts/ci/harbor-publish.sh mirror-uptime-kuma --tailscale
-              ;;
-            adguard)
-              bash scripts/ci/harbor-publish.sh mirror-adguard --tailscale
-              ;;
-            cilium)
-              bash scripts/ci/harbor-publish.sh mirror-cilium --tailscale
-              ;;
-            kagent)
-              bash scripts/ci/harbor-publish.sh mirror-kagent --tailscale
-              ;;
-            bazel-cache)
-              bash scripts/ci/harbor-publish.sh mirror-bazel-cache --tailscale
-              ;;
-            home-assistant)
-              bash scripts/ci/harbor-publish.sh mirror-home-assistant --tailscale
-              ;;
-            homepage)
-              bash scripts/ci/harbor-publish.sh mirror-homepage --tailscale
-              ;;
-            affine)
-              bash scripts/ci/harbor-publish.sh mirror-affine --tailscale
-              ;;
-            maintainerr)
-              bash scripts/ci/harbor-publish.sh mirror-maintainerr --tailscale
-              ;;
-            sure)
-              bash scripts/ci/harbor-publish.sh mirror-sure --tailscale
-              ;;
-            cleanuparr)
-              bash scripts/ci/harbor-publish.sh mirror-cleanuparr --tailscale
-              ;;
-            argocd)
-              bash scripts/ci/harbor-publish.sh mirror-argocd --tailscale
-              ;;
-            image-updater-canary)
-              bash scripts/ci/harbor-publish.sh mirror-image-updater-canary --tailscale
-              ;;
-            *) exit 2 ;;
-          esac
+          bash scripts/ci/harbor-publish.sh mirror --tailscale
           EOF
           then
-            if [[ -f "$public_status" ]] && sha256sum --check --status <<<'06541e22f2501724667bc85867a9de1ec14d735b9956d4daa61619417f9261ab  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+            if [[ -f "$public_status" ]] && sha256sum --check --status <<<'0dd9bb7611e9c36e53cd842f51240b3623f67ca3a58c2a87710b053bc6c11483  scripts/ci/harbor-publish.sh' 2>/dev/null; then
               cat "$public_status"
             fi
             echo "::error::Harbor mirror failed; private transport and registry output withheld."
             exit 1
           fi
-          echo "Selected inventory copied with matching digests and complete authenticated Harbor pulls; upstream sources retained; private output withheld."
+          echo "Full catalog batch verified from Harbor with matching digests and complete authenticated Harbor pulls; private output withheld."
 
       - name: Retain Only Encrypted Failure Diagnostic
         if: failure()
@@ -290,15 +183,7 @@ jobs:
         if: always() && steps.join.outcome != 'skipped'
         run: |
           set -euo pipefail
-          dir="$RUNNER_TEMP/tailscale-state"
-          result=0
-          if [[ -S "$dir/tailscaled.sock" ]]; then
-            sudo timeout 20 "$dir/tailscale_1.102.3_amd64/tailscale" --socket="$dir/tailscaled.sock" logout >/dev/null 2>&1 || result=1
-          fi
-          sudo systemctl stop harbor-mirror-tailscaled || result=1
-          sudo "$dir/tailscale_1.102.3_amd64/tailscaled" --cleanup >/dev/null 2>&1 || result=1
-          sudo rm -rf -- "$dir"
-          exit "$result"
+          sudo tailscale logout >/dev/null 2>&1
 
   receipt:
     name: Verify All Publication Batches Completed

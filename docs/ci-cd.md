@@ -21,7 +21,7 @@ The following checks and GitHub protections govern automated runs and merges.
 | PR approval | `.policy.yml` and GitHub rulesets |
 | Static, security, and manifest validation | `scripts/ci/offline-checks.sh`, `scripts/ci/static-checks.sh`, `scripts/ci/conftest-policies.sh` |
 | Current-main and environment restrictions | Production workflows and `scripts/ci/terragrunt-current-main.sh` |
-| Tailnet enrollment and scoped credentials | [Kubernetes CI access](#kubernetes-ci-access) for hosted OIDC; [Harbor Mirror](harbor-tailscale-production.md) for the production static key |
+| Tailnet enrollment and scoped credentials | [Kubernetes CI access](#kubernetes-ci-access) for hosted OIDC; [Harbor Mirror](harbor-tailscale-production.md) for its production read-only verifier identity |
 | Image publication and complete pulls | `scripts/ci/harbor-publish.sh` |
 | Mastodon database release readiness | `scripts/ci/mastodon-release-check.py` in the protected live-plan job |
 

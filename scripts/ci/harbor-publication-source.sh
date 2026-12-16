@@ -17,15 +17,14 @@ esac
    "${GITHUB_REPOSITORY:-}" == Stuhlmuller/homelab &&
    "${GITHUB_REF:-}" == refs/heads/main &&
    "${GITHUB_WORKFLOW_REF:-}" == Stuhlmuller/homelab/.github/workflows/harbor-mirror.yml@refs/heads/main &&
-   "${GITHUB_EVENT_NAME:-}" == workflow_dispatch &&
-   "${GITHUB_SHA:-}" =~ ^[0-9a-f]{40}$ &&
-   "${EXPECTED_SHA:-}" == "$GITHUB_SHA" ]] || {
-  echo 'Invalid Harbor mirror dispatch context.' >&2
+   ( "${GITHUB_EVENT_NAME:-}" == push || "${GITHUB_EVENT_NAME:-}" == schedule ) &&
+   "${GITHUB_SHA:-}" =~ ^[0-9a-f]{40}$ ]] || {
+  echo 'Invalid Harbor mirror protected-main context.' >&2
   exit 1
 }
 
 [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]] || {
-  echo 'Harbor mirror checkout differs from the dispatch commit.' >&2
+  echo 'Harbor mirror checkout differs from the protected-main event commit.' >&2
   exit 1
 }
 
@@ -46,7 +45,7 @@ fi
 git fetch "${fetch_options[@]}" "$repository" refs/heads/main
 current_main="$(git rev-parse --verify 'FETCH_HEAD^{commit}')"
 if ! git merge-base --is-ancestor "$GITHUB_SHA" "$current_main"; then
-  echo 'The Harbor mirror dispatch commit is no longer a proven ancestor of main.' >&2
+  echo 'The Harbor mirror event commit is no longer a proven ancestor of main.' >&2
   exit 1
 fi
 
@@ -81,7 +80,7 @@ if [[ "$(git cat-file -t "$GITHUB_SHA:policy" 2>/dev/null)" != tree ||
 fi
 if ! git diff --quiet --no-ext-diff --no-textconv --no-renames \
   "$GITHUB_SHA" "$current_main" -- "${files[@]}" policy; then
-  echo 'Harbor mirror publication inputs changed after dispatch. Dispatch again from current main.' >&2
+  echo 'Harbor mirror publication inputs changed after the event. Run again from current main.' >&2
   exit 1
 fi
 printf 'Harbor mirror publication inputs match current main %s. Publishing from %s.\n' "$current_main" "$GITHUB_SHA"
