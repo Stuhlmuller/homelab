@@ -10,11 +10,19 @@ import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 SHA = "f76c27834ff987aa1dfad81d0c9ff273be7dd3cd"
 # checkov:skip=CKV_SECRET_6: Inert test sentinel for credential leak detection.
 SECRET_SENTINEL = "private-test-credential-must-never-appear"
+
+
+def harbor_source(reference):
+    """Match the registry authority and mirror project of a Skopeo read."""
+    ref = urlsplit(reference)
+    return (ref.scheme == "docker" and ref.netloc == "harbor.stinkyboi.com"
+            and ref.path.startswith("/mirror/") and not ref.query and not ref.fragment)
 
 
 class HarborPublicationGates(unittest.TestCase):
@@ -774,7 +782,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
             self.assertIn("--preserve-digests", args)
             source = args[-2]
             source_auth = Path(args[args.index("--src-authfile") + 1]).name
-            self.assertTrue(source.startswith("docker://harbor.stinkyboi.com/mirror/"))
+            self.assertTrue(harbor_source(source))
             self.assertNotIn("--src-no-creds", args)
             self.assertEqual(source_auth, "mirror-pull-auth.json")
             self.assertTrue(args[-1].startswith("dir:"))
@@ -783,16 +791,24 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
     def assert_harbor_only_read_access(self):
         for args in self.calls_for("skopeo"):
             references = [value for value in args if value.startswith("docker://")]
-            self.assertTrue(all(value.startswith("docker://harbor.stinkyboi.com/")
+            self.assertTrue(all(harbor_source(value)
                                 for value in references), references)
             if args[0] == "copy":
                 self.assertTrue(args[-1].startswith("dir:"), args)
         for args in self.calls_for("regctl"):
             if args[:2] == ["image", "copy"]:
-                self.assertTrue(args[-2].startswith("harbor.stinkyboi.com/mirror/"), args)
+                self.assertTrue(harbor_source("docker://" + args[-2]), args)
                 self.assertTrue(args[-1].startswith("ocidir:"), args)
-            references = [value for value in args if value.startswith(("docker://", "harbor.stinkyboi.com/"))]
-            self.assertTrue(all("harbor.stinkyboi.com" in value for value in references), references)
+            elif args[:2] == ["registry", "login"]:
+                self.assertEqual(args[2], "harbor.stinkyboi.com")
+            else:
+                self.assertEqual(args[:2], ["image", "digest"])
+                self.assertTrue(args[-1].startswith("ocidir:"), args)
+
+    def test_mirror_source_matches_the_exact_registry_and_project(self):
+        self.assertTrue(harbor_source("docker://harbor.stinkyboi.com/mirror/example/image:tag"))
+        self.assertFalse(harbor_source("docker://other.example.org/mirror/example/image:tag"))
+        self.assertFalse(harbor_source("docker://harbor.stinkyboi.com/other/example/image:tag"))
 
     def test_cert_manager_pkcs8_key_import_and_public_key_handoff(self):
         # Exercise the real pinned CLI's file/password contract without services.
@@ -1136,7 +1152,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
                 copies = [args for args in self.calls_for("skopeo") if args[0] == "copy"]
                 if failure is None:
                     self.assertEqual(len(copies), 2)
-                    self.assertTrue(all(args[-2].startswith("docker://harbor.stinkyboi.com/")
+                    self.assertTrue(all(harbor_source(args[-2])
                                         and args[-1].startswith("dir:") for args in copies))
                     self.assert_mirror_copy_credentials(copies)
                     self.assert_harbor_only_read_access()
@@ -1196,7 +1212,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
                 copies = [args for args in self.calls_for("skopeo") if args[0] == "copy"]
                 if failure is None:
                     self.assertEqual(len(copies), 1)
-                    self.assertTrue(copies[0][-2].startswith("docker://harbor.stinkyboi.com/")
+                    self.assertTrue(harbor_source(copies[0][-2])
                                     and copies[0][-1].startswith("dir:"))
                     self.assert_mirror_copy_credentials(copies)
                     self.assert_harbor_only_read_access()
@@ -1386,10 +1402,10 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
         result = self.run_helper(mode="mirror")
         self.assertEqual(result.returncode, 0, result.stderr)
         sources = [image["source"] for image in self.mirror_manifest["images"]]
-        self.assertTrue(any(image.startswith("codeberg.org/") for image in sources))
+        self.assertTrue(any(image.partition("/")[0] == "codeberg.org" for image in sources))
         copies = [args for args in self.calls_for("skopeo") if args[0] == "copy"]
         self.assertEqual(len(copies), 2)
-        self.assertTrue(all(args[-2].startswith("docker://harbor.stinkyboi.com/")
+        self.assertTrue(all(harbor_source(args[-2])
                             and args[-1].startswith("dir:") for args in copies))
         self.assert_mirror_copy_credentials(copies)
         self.assert_harbor_only_read_access()
@@ -1593,7 +1609,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
         self.assertEqual(result.returncode, 0, result.stderr)
         copies = [args for args in self.calls_for("skopeo") if args[0] == "copy"]
         self.assertEqual(len(copies), 1)
-        self.assertTrue(copies[0][-2].startswith("docker://harbor.stinkyboi.com/")
+        self.assertTrue(harbor_source(copies[0][-2])
                         and copies[0][-1].startswith("dir:"))
         self.assert_harbor_only_read_access()
         self.assert_cleaned()
@@ -1639,7 +1655,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
         self.assertEqual(result.returncode, 0, result.stderr)
         copies = [args for args in self.calls_for("skopeo") if args[0] == "copy"]
         self.assertEqual(len(copies), 1)
-        self.assertTrue(copies[0][-2].startswith("docker://harbor.stinkyboi.com/")
+        self.assertTrue(harbor_source(copies[0][-2])
                         and copies[0][-1].startswith("dir:"))
         self.assert_harbor_only_read_access()
         self.assert_cleaned()
@@ -1832,7 +1848,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
                 copies = [args for args in self.calls_for("skopeo") if args[0] == "copy"]
                 if failure is None:
                     self.assertEqual(len(copies), 1)
-                    self.assertTrue(copies[0][-2].startswith("docker://harbor.stinkyboi.com/")
+                    self.assertTrue(harbor_source(copies[0][-2])
                                     and copies[0][-1].startswith("dir:"))
                     self.assert_mirror_copy_credentials(copies)
                     self.assert_harbor_only_read_access()
@@ -1844,7 +1860,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
         self.assertEqual(result.returncode, 0, result.stderr)
         copies = [args for args in self.calls_for("skopeo") if args[0] == "copy"]
         self.assertEqual(len(copies), 2)
-        self.assertTrue(all(args[-2].startswith("docker://harbor.stinkyboi.com/mirror/")
+        self.assertTrue(all(harbor_source(args[-2])
                             and args[-1].startswith("dir:") for args in copies))
         pulls = copies
         for args in pulls:
@@ -1857,7 +1873,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
         self.assertEqual(parameters, ["/homelab/harbor/mirror-robot-pull-password"])
 
         destination_inspections = [args for args in self.calls_for("skopeo")
-                                   if args[0] == "inspect" and args[-1].startswith("docker://harbor.stinkyboi.com/")]
+                                   if args[0] == "inspect" and harbor_source(args[-1])]
         self.assertTrue(destination_inspections)
         for args in destination_inspections:
             self.assertNotIn("--no-creds", args)
@@ -1889,7 +1905,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
                 self.transport_mocks(failure=failure, mirror=True, resume=True, registries=("docker.io",))
                 result = self.run_helper(mode="mirror")
                 reads = [args for args in self.calls_for("skopeo") if args[0] == "inspect"
-                         and args[-1].startswith("docker://harbor.stinkyboi.com/")]
+                         and harbor_source(args[-1])]
                 self.assertEqual(reads.count(reads[0]), attempts + int(success))
                 if success:
                     self.assertEqual(result.returncode, 0, result.stderr)
@@ -1940,15 +1956,17 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
         self.assert_cleaned()
 
     def test_mirror_setup_failure_keeps_only_encrypted_diagnostic(self):
+        marker = "synthetic setup failure 17"
         helper = self.root / "scripts/ci/harbor-encrypt-diagnostic.py"
         helper.write_text("from pathlib import Path\nimport sys\n"
-                          f"assert {SECRET_SENTINEL!r}.encode() in Path(sys.argv[1]).read_bytes()\n"
+                          f"assert {marker!r}.encode() in Path(sys.argv[1]).read_bytes()\n"
                           "Path(sys.argv[2]).write_bytes(b'ciphertext fixture')\n")
         self.transport_mocks(mirror=True)
-        self.executable("aws", f"printf '%s\\n' '{SECRET_SENTINEL}' >&2\nexit 17\n")
+        self.executable("aws", f"printf '%s\\n' '{marker}' >&2\nexit 17\n")
         result = self.run_helper(mode="mirror")
         self.assertEqual(result.returncode, 17)
         self.assertIn("phase=setup\n", self.public_status)
+        self.assertNotIn(marker, self.public_status + result.stdout + result.stderr)
         artifact = self.root / "runner/harbor-publication-error.gpg"
         self.assertEqual(artifact.read_bytes(), b"ciphertext fixture")
         artifact.unlink()
@@ -1995,7 +2013,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
                     self.assertEqual(len(reads), 3)  # One failed alias read, its retry, then the second image alias.
                 elif phase == "skopeo":
                     reads = [args[-1] for args in self.calls_for("skopeo")
-                             if args[0] == "copy" and args[-2].startswith("docker://harbor.stinkyboi.com/")
+                             if args[0] == "copy" and harbor_source(args[-2])
                              and args[-1].startswith("dir:")]
                     self.assertEqual(len(reads), 3)
                     self.assertEqual(len(set(reads)), 3)
@@ -2140,7 +2158,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
                              if args[:2] == ["image", "copy"] and args[-1].startswith("ocidir://")]
                 else:
                     reads = [args for args in self.calls_for("skopeo")
-                             if args[0] == "copy" and args[-2].startswith("docker://harbor.stinkyboi.com/")
+                             if args[0] == "copy" and harbor_source(args[-2])
                              and args[-1].startswith("dir:")]
                 self.assertEqual(len(reads), count)
                 if failure in ("mirror-pull-always", "mirror-pull-server-always"):
@@ -2216,7 +2234,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
         self.assertEqual(result.returncode, 0, result.stderr)
         copies = [args for args in self.calls_for("skopeo") if args[0] == "copy"]
         self.assertEqual(len(copies), 2)
-        self.assertTrue(all(args[-2].startswith("docker://harbor.stinkyboi.com/mirror/") for args in copies))
+        self.assertTrue(all(harbor_source(args[-2]) for args in copies))
         self.assertEqual(sum(args[-1].startswith("dir:") for args in copies), 2)
         self.assertEqual(sum(args[-1].endswith(":stable") for args in copies), 0)
         self.assert_mirror_copy_credentials(copies)
@@ -2233,7 +2251,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
         self.assertNotEqual(result.returncode, 0)
         copies = [args for args in self.calls_for("skopeo") if args[0] == "copy"]
         self.assertFalse(any("frontend" in args[-2] for args in copies))
-        self.assertFalse(any(not args[-2].startswith("docker://harbor.stinkyboi.com/") for args in copies))
+        self.assertFalse(any(not harbor_source(args[-2]) for args in copies))
         self.assertIn("phase=digest-verify\n", self.public_status)
         self.assertIn("category=digest-mismatch\n", self.public_status)
         self.assertFalse((self.root / "summary").exists())
@@ -2258,7 +2276,7 @@ printf '{{"command": "sleep", "args": ["%s"]}}\\n' "$1" >>'{self.calls}'
         copies = [args for args in self.calls_for("skopeo")
                   if args[0] == "copy" and args[-1].startswith("dir:")]
         self.assertEqual(len(copies), 2)
-        self.assertTrue(all(args[-2].startswith("docker://harbor.stinkyboi.com/mirror/") for args in copies))
+        self.assertTrue(all(harbor_source(args[-2]) for args in copies))
         self.assert_harbor_only_read_access()
         self.assert_cleaned()
 
@@ -2553,15 +2571,16 @@ fi
             "            exit 1\n", 1)[0]
         phase_script = "phase=unclassified\n" + textwrap.dedent(phase_block)
         summary = self.root / "summary"
+        marker = "untrusted-test-phase"
         for contents, expected in (
             ("Enterprise image publication failed at phase: push-controller\n",
              "push-controller"),
             ("verified digest receipt\nEnterprise image publication failed at phase: cleanup\n",
              "cleanup"),
-            (f"Enterprise image publication failed at phase: {SECRET_SENTINEL}\n",
+            (f"Enterprise image publication failed at phase: {marker}\n",
              "unclassified"),
             (f"Enterprise image publication failed at phase: push-controller\n"
-             f"::error::{SECRET_SENTINEL}\n", "unclassified"),
+             f"::error::{marker}\n", "unclassified"),
         ):
             with self.subTest(expected=expected):
                 summary.write_text(contents)
@@ -2573,7 +2592,7 @@ fi
                 self.assertEqual(result.stdout.strip(),
                                  "::error::Enterprise image publication failed at phase: "
                                  f"{expected}; private transport and registry output withheld.")
-                self.assertNotIn(SECRET_SENTINEL, result.stdout + result.stderr)
+                self.assertNotIn(marker, result.stdout + result.stderr)
         summary.unlink()
         result = subprocess.run(
             ["bash", "-euo", "pipefail", "-c", phase_script],
