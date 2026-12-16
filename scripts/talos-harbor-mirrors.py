@@ -64,7 +64,8 @@ IMAGE_LAYER_TYPES = (
 MAX_MANIFEST_BYTES = 4 * 1024 * 1024
 PRIVATE_REGISTRY_HOST = {"ip": "10.96.0.50", "aliases": [REGISTRY_HOST]}
 BOOTSTRAP_WORKLOADS = {
-    "kube-system": ("daemonset/kube-flannel", "daemonset/kube-multus-ds", "daemonset/kube-proxy", "deployment/coredns"),
+    "kube-system": ("daemonset/cilium", "daemonset/cilium-envoy", "deployment/cilium-operator",
+                    "daemonset/kube-multus-ds", "deployment/coredns"),
     "argocd": ("statefulset/argocd-application-controller", "deployment/argocd-repo-server", "deployment/argocd-redis"),
     "cert-manager": ("deployment/cert-manager", "deployment/cert-manager-cainjector", "deployment/cert-manager-webhook"),
     "external-secrets": ("deployment/external-secrets", "deployment/external-secrets-cert-controller",
@@ -74,6 +75,10 @@ BOOTSTRAP_WORKLOADS = {
     "traefik": ("deployment/traefik",),
     "harbor": ("deployment/harbor-core", "deployment/harbor-nginx", "deployment/harbor-jobservice",
                "deployment/harbor-registry", "statefulset/harbor-postgres", "statefulset/harbor-redis"),
+}
+RETIRED_BOOTSTRAP_WORKLOADS = ("daemonset/kube-flannel", "daemonset/kube-proxy")
+BOOTSTRAP_DAEMONSET_INVENTORIES = {
+    "kube-system": tuple(name for name in BOOTSTRAP_WORKLOADS["kube-system"] if name.startswith("daemonset/")),
 }
 BOOTSTRAP_HOOKS = {
     "bootstrap-job.yaml": "job/harbor-bootstrap",
@@ -571,6 +576,21 @@ def bootstrap_pod_images(resources, namespace, selectors):
         raise RuntimeError(incomplete)
 
 
+def bootstrap_daemonset_images(result, namespace, selectors):
+    """Validate the complete namespace DaemonSet inventory and collect declared image slots."""
+    incomplete = f"Incomplete Harbor bootstrap workload inventory in {namespace}"
+    if (not isinstance(result, dict) or result.get("apiVersion") != "v1" or result.get("kind") != "List"
+            or not isinstance(result.get("items"), list) or not result["items"]):
+        raise RuntimeError(incomplete)
+    retired_names = {selector.split("/", 1)[1] for selector in RETIRED_BOOTSTRAP_WORKLOADS}
+    for resource in result["items"]:
+        metadata = resource.get("metadata") if isinstance(resource, dict) else None
+        name = metadata.get("name") if isinstance(metadata, dict) else None
+        if isinstance(name, str) and name in retired_names:
+            raise RuntimeError("Retired Harbor bootstrap workloads are still present in kube-system")
+    return list(bootstrap_pod_images(result["items"], namespace, selectors))
+
+
 def bootstrap_images(config):
     """Collect the Talos roots, live workload templates and committed Harbor hooks."""
     machine = config["machine"]
@@ -599,6 +619,11 @@ def bootstrap_images(config):
         if role == "controlplane" or image != "":
             images.append(talos_image(component, repository, image))
     for namespace, names in BOOTSTRAP_WORKLOADS.items():
+        daemonsets = BOOTSTRAP_DAEMONSET_INVENTORIES.get(namespace, ())
+        if daemonsets:
+            result = json.loads(run("kubectl", "get", "daemonsets.apps", "--namespace", namespace, "-o", "json"))
+            images.extend(bootstrap_daemonset_images(result, namespace, daemonsets))
+            names = tuple(name for name in names if name not in daemonsets)
         result = json.loads(run("kubectl", "get", "--namespace", namespace, *names, "-o", "json"))
         if not isinstance(result, dict):
             raise RuntimeError(f"Incomplete Harbor bootstrap workload inventory in {namespace}")

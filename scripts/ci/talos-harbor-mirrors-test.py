@@ -365,9 +365,14 @@ class RolloutTest(unittest.TestCase):
             ("talos", "Talos pod sandbox"),
             ("wildcard", "traefik/deployment/traefik"),
             ("missing", "Incomplete Harbor bootstrap workload inventory in argocd"),
+            ("missing cilium", "Incomplete Harbor bootstrap workload inventory in kube-system"),
+            ("retired", "Retired Harbor bootstrap workloads are still present in kube-system"),
         ):
             with self.subTest(scenario=scenario):
                 mirrors = copy.deepcopy(MIRRORS)
+                config = copy.deepcopy(ORIGINAL[0])
+                if scenario == "init":
+                    config["machine"]["kubelet"] = {"image": INDEPENDENT_IMAGE}
                 if scenario in ("init", "talos", "wildcard"):
                     registry = {"init": "ghcr.io", "talos": "registry.k8s.io", "wildcard": "*"}[scenario]
                     mirrors[registry] = {"endpoints": [f"https://{rollout.REGISTRY_HOST}/v2"]}
@@ -375,10 +380,23 @@ class RolloutTest(unittest.TestCase):
                 def run(*command):
                     if command == ("talosctl", "images", "default"):
                         return "\n".join(TALOS_BOOT_IMAGES.values())
+                    if command == ("kubectl", "get", "daemonsets.apps", "--namespace", "kube-system", "-o", "json"):
+                        names = list(rollout.BOOTSTRAP_DAEMONSET_INVENTORIES["kube-system"])
+                        items = [bootstrap_workload(
+                            "kube-system", name,
+                            init_image=("ghcr.io/k8snetworkplumbingwg/multus-cni:tag"
+                                        if name == "daemonset/kube-multus-ds" and scenario == "init" else None))
+                                 for name in names
+                                 if not (scenario == "missing cilium" and name == "daemonset/cilium")]
+                        if scenario == "retired":
+                            items.append(bootstrap_workload("kube-system", "daemonset/kube-proxy"))
+                        return bootstrap_list(items)
                     self.assertEqual(command[:3], ("kubectl", "get", "--namespace"))
                     self.assertEqual(command[-2:], ("-o", "json"))
                     namespace, names = command[3], command[4:-2]
-                    self.assertEqual(names, rollout.BOOTSTRAP_WORKLOADS[namespace])
+                    expected_names = tuple(name for name in rollout.BOOTSTRAP_WORKLOADS[namespace]
+                                            if name not in rollout.BOOTSTRAP_DAEMONSET_INVENTORIES.get(namespace, ()))
+                    self.assertEqual(names, expected_names)
                     items = []
                     for name in names:
                         if scenario == "missing" and namespace == "argocd":
@@ -398,9 +416,36 @@ class RolloutTest(unittest.TestCase):
                 with patch.object(rollout, "run", run), patch.object(rollout, "documents", documents):
                     if expected:
                         with self.assertRaisesRegex(RuntimeError, expected):
-                            rollout.require_independent_bootstrap(mirrors, ORIGINAL[0])
+                            rollout.require_independent_bootstrap(mirrors, config)
                     else:
-                        rollout.require_independent_bootstrap(mirrors, ORIGINAL[0])
+                        rollout.require_independent_bootstrap(mirrors, config)
+
+    def test_bootstrap_workload_inventory_tracks_steady_cilium(self):
+        self.assertEqual(rollout.BOOTSTRAP_WORKLOADS["kube-system"], (
+            "daemonset/cilium", "daemonset/cilium-envoy", "deployment/cilium-operator",
+            "daemonset/kube-multus-ds", "deployment/coredns"))
+        self.assertEqual(rollout.RETIRED_BOOTSTRAP_WORKLOADS,
+                         ("daemonset/kube-flannel", "daemonset/kube-proxy"))
+        self.assertEqual(rollout.BOOTSTRAP_DAEMONSET_INVENTORIES["kube-system"], (
+            "daemonset/cilium", "daemonset/cilium-envoy", "daemonset/kube-multus-ds"))
+
+    def test_bootstrap_daemonset_inventory_rejects_absent_malformed_retired_and_duplicate_lists(self):
+        selectors = rollout.BOOTSTRAP_DAEMONSET_INVENTORIES["kube-system"]
+        complete = bootstrap_list([bootstrap_workload("kube-system", name) for name in selectors])
+        self.assertEqual(len(rollout.bootstrap_daemonset_images(json.loads(complete), "kube-system", selectors)), 3)
+        for result, error in (
+            ({"apiVersion": "v1", "kind": "List", "items": []}, "Incomplete Harbor bootstrap workload"),
+            ({"apiVersion": "v1", "kind": "List", "items": json.loads(complete)["items"] +
+             [bootstrap_workload("kube-system", "daemonset/cilium")]}, "Incomplete Harbor bootstrap workload"),
+            ({"apiVersion": "v1", "kind": "List", "items": json.loads(complete)["items"] +
+             [bootstrap_workload("kube-system", "daemonset/kube-flannel")]}, "Retired Harbor bootstrap workloads"),
+            ({"apiVersion": "v1", "kind": "List", "items": "malformed"}, "Incomplete Harbor bootstrap workload"),
+            ({"apiVersion": "apps/v1", "kind": "List", "items": json.loads(complete)["items"]},
+             "Incomplete Harbor bootstrap workload"),
+        ):
+            with self.subTest(result=result):
+                with self.assertRaisesRegex(RuntimeError, error):
+                    rollout.bootstrap_daemonset_images(result, "kube-system", selectors)
 
     def test_bootstrap_inventory_rejects_missing_wrong_or_duplicate_workload_identities(self):
         selectors = ("daemonset/flannel", "deployment/coredns")
@@ -463,12 +508,17 @@ class RolloutTest(unittest.TestCase):
                 return ""
             if command == ("talosctl", "images", "default"):
                 return "\n".join(TALOS_BOOT_IMAGES.values())
+            if command == ("kubectl", "get", "daemonsets.apps", "--namespace", "kube-system", "-o", "json"):
+                return bootstrap_list([bootstrap_workload("kube-system", name)
+                                       for name in rollout.BOOTSTRAP_DAEMONSET_INVENTORIES["kube-system"]])
             if command[0] == "yq":
                 return subprocess.check_output(command, text=True)
             self.assertEqual(command[:3], ("kubectl", "get", "--namespace"))
             namespace = command[3]
-            self.assertEqual(command[4:-2], rollout.BOOTSTRAP_WORKLOADS[namespace])
-            return bootstrap_list([bootstrap_workload(namespace, name) for name in command[4:-2]])
+            names = tuple(name for name in rollout.BOOTSTRAP_WORKLOADS[namespace]
+                          if name not in rollout.BOOTSTRAP_DAEMONSET_INVENTORIES.get(namespace, ()))
+            self.assertEqual(command[4:-2], names)
+            return bootstrap_list([bootstrap_workload(namespace, name) for name in names])
 
         sentinel = ORIGINAL[0]["cluster"]["secret"]
         for role in ("worker", "controlplane"):
