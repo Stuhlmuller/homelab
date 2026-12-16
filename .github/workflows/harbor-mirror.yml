@@ -13,6 +13,7 @@ on:
       - 'scripts/ci/harbor-*'
       - 'scripts/ci/install-kubeconfig.sh'
       - 'scripts/ci/offline-validation.sh'
+      - 'scripts/ci/xerj-mcp-wrapper.sh'
       - 'scripts/ci/static-checks.sh'
       - 'scripts/ci/offline-checks.sh'
       - 'scripts/config/harbor-*.json'
