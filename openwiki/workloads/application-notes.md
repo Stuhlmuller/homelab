@@ -363,6 +363,30 @@ minutes, bounded at ten minutes. Verify the replacement, retained source and
 Plex catalog before resuming serialized repairs. Stop on another OOM, restart
 or node memory-pressure event; keep source downloads for recovery.
 
+## Prowlarr network policy
+
+The [Prowlarr policies](../../clusters/homelab/apps/prowlarr/networkpolicy.yaml)
+select the ambient Deployment. Traefik, the retained Istio gateway, Uptime
+Kuma, Radarr and Sonarr reach TCP 9696 over HBONE using their own service
+accounts. Health probes use loopback. Prowlarr uses CoreDNS on TCP and UDP
+53 and reaches media PostgreSQL and the two Arr APIs over HBONE. Keep Radarr
+and Sonarr paused until their separate reactivation.
+
+The configured indexer uses HTTPS. Direct downloads and an internal proxy
+are disabled. Public TCP 443 would also grant access to upstream registries.
+Keep this policy in Cilium audit until a separate exact destination rule
+covers the indexer and verified redirects. Keep private URLs and account
+details outside Git. Before enforcing, check indexer health, DNS and TLS
+destination matches, registry denial and the database connection.
+
+Hold automatic sync on the affected Applications before merging. Enroll
+one media client at a time before enabling strict database identity.
+Reconcile Prowlarr's policies after its Deployment. Verify the private UI,
+Kuma `/ping`, PostgreSQL-backed readiness and authenticated traffic from
+the retained gateway. Verify Arr peers when they resume. Stop on unexpected
+denials and revert the affected policies through GitOps before reverting
+ambient enrollment.
+
 ## QNAP media playback policy
 
 The existing QNAP TS-451+ uses a Celeron J1900. October 28 Plex logs showed
