@@ -896,6 +896,12 @@ dumps use a separate 30 GiB NAS claim with 14-day retention. NAS media and
 backups share a failure domain; they are not independent disaster recovery.
 Preserve the database, media and stable encryption/signing keys during rollback.
 
+The [Redis claims](../../clusters/homelab/apps/mastodon/storage.yaml)
+reserve separate retained NFSv4.1 targets for data and isolated restore.
+Only `mastodon-redis-local` is mounted by the writer. Keep the three application
+clients stopped and both new claims unused until the corresponding checks in
+[the recovery runbook](../../docs/storage-nfs.md#mastodon-redis-recovery) pass.
+
 The [isolated verifier](../../clusters/homelab/apps/mastodon/restore-verification-cronjob.yaml)
 is declared at 03:35 America/Los_Angeles after the nightly backup window.
 The dump and restore use separate tokenless accounts, `mastodon-dump` and
