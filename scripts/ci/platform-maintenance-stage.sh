@@ -371,14 +371,16 @@ case "$stage" in
       ($message | ascii_downcase | contains("[steady-cni]")) as $steady |
       ($message | ascii_downcase | contains("[service-replacement]")) as $replacement |
       ($message | ascii_downcase | contains("[policy-audit]")) as $audit |
-      ([$pilot, $staged, $steady, $replacement, $audit] | map(select(.)) | length) as $markers |
+      ($message | ascii_downcase | contains("[node-identities]")) as $nodes |
+      ([$pilot, $staged, $steady, $replacement, $audit, $nodes] | map(select(.)) | length) as $markers |
       if $markers > 1 then "invalid"
-      elif $pilot or $staged or $steady or $replacement or $audit then
+      elif $pilot or $staged or $steady or $replacement or $audit or $nodes then
         if ($subject | contains("[cilium-preflight]") and contains("[acer-pilot]")) then "pilot"
         elif ($subject | contains("[cilium-preflight]") and contains("[staged-coexistence]")) then "staged"
         elif ($subject | contains("[cilium-preflight]") and contains("[steady-cni]")) then "steady"
         elif ($subject | contains("[cilium-preflight]") and contains("[service-replacement]")) then "replacement"
         elif ($subject | contains("[cilium-preflight]") and contains("[policy-audit]")) then "audit"
+        elif ($subject | contains("[cilium-preflight]") and contains("[node-identities]")) then "nodes"
         else "invalid" end
       else "initial" end
     ' "$GITHUB_EVENT_PATH")"
@@ -388,6 +390,7 @@ case "$stage" in
       steady) mode=--inspect-staged-steady; marker=verified-staged-steady-cni ;;
       replacement) mode=--inspect-staged-replacement; marker=verified-staged-service-replacement ;;
       audit) mode=--inspect-staged-audit; marker=verified-staged-policy-audit ;;
+      nodes) mode=--inspect-staged-nodes; marker=verified-staged-node-identities ;;
       initial) ;;
       *) exit 1 ;;
     esac

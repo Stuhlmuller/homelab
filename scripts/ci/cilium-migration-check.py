@@ -142,7 +142,8 @@ def verify_steady_render(chart, *, replacement=False, audit=False):
                          "bpf-lb-sock-hostns-only": "true", "devices": "enp2s0+"})
         verify_service_api(docs)
     if audit:
-        expected.update({"enable-policy": "default", "policy-audit-mode": "true"})
+        expected.update({"enable-policy": "default", "policy-audit-mode": "true",
+                     "enable-node-selector-labels": "true", "node-labels": "k8s:node-role.kubernetes.io/control-plane"})
     if len(configs) != 1 or not expected.items() <= configs[0].items():
         raise ValueError("Steady Cilium render changed Multus delegation, MTU, routing or policy mode")
     agents = [doc for doc in docs if doc["kind"] == "DaemonSet"]
@@ -165,9 +166,10 @@ def verify_policy_audit(chart):
                and obj["metadata"]["name"] == "cilium-config"]
     if "policy-audit-mode" in config:
         raise ValueError("The replacement baseline must precede audit")
-    config.update({"enable-policy": "default", "policy-audit-mode": "true"})
+    config.update({"enable-policy": "default", "policy-audit-mode": "true",
+                     "enable-node-selector-labels": "true", "node-labels": "k8s:node-role.kubernetes.io/control-plane"})
     if verify_steady_render(chart, replacement=True, audit=True) != expected:
-        raise ValueError("Policy audit may change only the two policy settings in cilium-config")
+        raise ValueError("Policy audit may change only policy mode and control-plane identity settings in cilium-config")
 
 
 def install_cilium(kubectl, chart, *settings, pilot=False, homelab=False):

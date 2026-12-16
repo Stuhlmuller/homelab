@@ -934,8 +934,11 @@ connection. Refresh the snapshots if an endpoint changed during capture.
 
 Keep Cilium as the sole Service translator. Register
 [policy audit](values-policy-audit.yaml) last, after the four replacement
-files. Keep sync manual. The chart should change only `enable-policy` to
-`default` and `policy-audit-mode` to `true` in `cilium-config`.
+files. Keep sync manual. The original audit transition set `enable-policy`
+to `default` and `policy-audit-mode` to `true` in `cilium-config`. The
+current overlay also enables control-plane labels. For a new installation
+verify all four settings before sync. For an existing audit deployment use
+the [node identity check](#identify-control-plane-webhook-traffic).
 [Audit mode](https://docs.cilium.io/en/stable/security/policy-creation/)
 logs L3/L4 policy decisions while forwarding traffic. Existing Istio
 authorization remains independent.
@@ -973,6 +976,43 @@ four-file replacement configuration and restart affected agents one at
 a time, verifying `enable-policy=never`, the prior Service checks and
 storage on each. Reconcile the registration through a reviewed revert.
 Do not reintroduce kube-proxy or Flannel for an audit rollback.
+
+### Identify control-plane webhook traffic
+
+On this VXLAN cluster the API server can reach a remote admission webhook
+from the control plane's Cilium router address. The receiving agent saw
+`remote-node` on TCP 10250. An API server entity rule alone missed that
+connection. A blanket remote-node grant would include every worker.
+
+Use [Cilium node selectors](https://docs.cilium.io/en/stable/security/policy/layer3/#node-based)
+for this host-network boundary. Keep the filter limited to the control-plane
+role. A role identifies a node, not a process. Keep webhook grants limited
+to their own service account, port and control-plane caller. Keep ordinary
+workload traffic on service account identities.
+
+1. Confirm only `acer` has the empty-valued control-plane role label.
+   Require healthy agents, current backups, direct authenticated LAN
+   access and the successful five-file audit sync. Save the current
+   ConfigMap and agent identities privately. The reviewed diff changes
+   only `enable-node-selector-labels` to `true` and `node-labels` to
+   `k8s:node-role.kubernetes.io/control-plane`. Stop for any other delta.
+2. Require the [protected route check](../../../../docs/repo-rules.md#cilium-route-preflight)
+   for the exact revision and verify temporary reader removal. Sync only
+   the compared manual Cilium application. Leave audit enabled.
+3. Restart one agent at a time in the audit order above. Leave Envoy
+   running. Repeat the connectivity and storage checks after each restart.
+   Check the control plane's Cilium address on each worker with
+   `cilium-dbg bpf ipcache list`. Inspect its identity labels and ensure
+   no worker matches the control-plane selector.
+4. Before enforcement verify the webhook policy map, then run a server-side
+   dry run against the store and observe fresh admission traffic to TCP
+   10250. Require a matched allow rule, a Ready store and a scheduled
+   refresh. A successful request under audit alone is insufficient.
+
+On failure stop the rollout. Restore the previous audited ConfigMap via
+the authenticated LAN, restart only affected agents one at a time, and
+repeat the checks. Reconcile a reviewed revert. Preserve the primary CNI,
+Service translation and data volumes.
 
 ### Verify the effective agent policy mode
 

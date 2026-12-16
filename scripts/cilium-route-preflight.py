@@ -158,6 +158,7 @@ def check_steady_transition(app, config, revision, declared, *, stage="steady"):
         "steady": (paths("coexistence"), steady),
         "replacement": (steady, replacement),
         "audit": (replacement, audit),
+        "nodes": (audit, audit),
     }[stage]
     status = app["status"]
     operation = status["operationState"]
@@ -195,21 +196,28 @@ def check_steady_transition(app, config, revision, declared, *, stage="steady"):
             or metadata.get("labels", {}) or metadata.get("annotations", {}) != {
                 "argocd.argoproj.io/tracking-id": "platform-cilium:/ConfigMap:kube-system/cilium-config"}):
         raise ValueError("Unexpected live Cilium ConfigMap metadata")
-    if stage in {"replacement", "audit"}:
+    if stage in {"replacement", "audit", "nodes"}:
         expected_config = {
             "routing-mode": "tunnel", "tunnel-protocol": "vxlan", "tunnel-port": "8473",
             "kube-proxy-replacement": "false", "custom-cni-conf": "false", "enable-policy": "never",
             "mtu": "1500", "bpf-lb-sock": "false", "cni-exclusive": "false",
             "write-cni-conf-when-ready": "/host/etc/cni/net.d/05-cilium.conflist",
         }
-        if stage == "audit":
-            # The Application has changed but has not synced. Require the
-            # previous replacement config with enforcement still disabled.
+        if stage in {"audit", "nodes"}:
+            # Require the prior service replacement. The nodes stage also
+            # requires active audit and no earlier label filter.
             expected_config.update({
                 "kube-proxy-replacement": "true", "bpf-lb-sock": "true",
                 "bpf-lb-sock-hostns-only": "true", "devices": "enp2s0+",
                 "enable-k8s-networkpolicy": "true", "bpf-events-policy-verdict-enabled": "true",
             })
+        if stage == "nodes":
+            # The same five files now declare node identity. The running
+            # agents must still use the original audit configuration.
+            expected_config.update({"enable-policy": "default", "policy-audit-mode": "true",
+                                    "enable-node-selector-labels": "false"})
+            if "node-labels" in config["data"]:
+                raise ValueError("Unexpected node label filter before node identity")
         config_keys = set(expected_config) | {"cni-chaining-mode", "bpf-lb-sock-hostns-only", "policy-audit-mode"}
         actual_config = {key: value for key, value in config["data"].items() if key in config_keys}
         if actual_config != expected_config:
@@ -301,10 +309,16 @@ def steady_routes(pool, nodes, cilium_nodes, snapshots):
 
 def check_steady_node_state(nodes, node_configs, daemonsets, operators, *, stage="steady"):
     """Verify network ownership and readiness before changing the registered stage."""
-    replacement = stage in {"replacement", "audit"}
+    replacement = stage in {"replacement", "audit", "nodes"}
     expected = {"acer", "zimaboard-0", "zimaboard-1", "zimaboard-2"}
     if len(nodes) != 4 or {n["metadata"]["name"] for n in nodes} != expected:
         raise ValueError("Expected all four reviewed nodes")
+    if stage == "nodes":
+        role = "node-role.kubernetes.io/control-plane"
+        roles = {n["metadata"]["name"]: n["metadata"]["labels"][role] for n in nodes
+                 if role in n["metadata"].get("labels", {})}
+        if roles != {"acer": ""}:
+            raise ValueError("Expected only acer to have the control-plane label")
     for node in nodes:
         labels = node["metadata"].get("labels", {})
         conditions = {condition["type"]: condition["status"] for condition in node["status"]["conditions"]}
@@ -354,7 +368,7 @@ def check_steady_node_state(nodes, node_configs, daemonsets, operators, *, stage
             raise ValueError("Flannel must be retired before kube-proxy replacement")
     else:
         expected_ds[("kube-system", "kube-flannel")] = ({"k8s-app": "flannel", "tier": "node"}, {}, 1)
-    if stage == "audit":
+    if stage in {"audit", "nodes"}:
         if ("kube-system", "kube-proxy") in by_name:
             raise ValueError("kube-proxy must remain retired during policy audit")
         del expected_ds[("kube-system", "kube-proxy")]
@@ -496,7 +510,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--inspect-acer-pilot", action="store_true")
     mode.add_argument("--inspect-staged-coexistence", action="store_true")
-    for stage in ("steady", "replacement", "audit"):
+    for stage in ("steady", "replacement", "audit", "nodes"):
         mode.add_argument(f"--inspect-staged-{stage}", dest="stage", action="store_const", const=stage)
     parser.add_argument("--protected-reader", type=Path, help="verified temporary Talos reader for the pilot job")
     parser.add_argument("--nodes", type=Path)
