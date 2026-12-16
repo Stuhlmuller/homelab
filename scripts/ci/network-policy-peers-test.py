@@ -471,6 +471,7 @@ class PeerTests(unittest.TestCase):
         self.assertEqual(inventory.canonical({item["metadata"]["name"]: item["spec"] for item in policies}),
                          inventory.canonical({f"tailscale-{name}-internal": {
                              "endpointSelector": endpoint, "enableDefaultDeny": {"ingress": True, "egress": True},
+                             "ingress": [{"fromEntities": ["none"]}],
                              "egress": common + destinations,
                          } for name, (endpoint, destinations) in names.items()}))
 
