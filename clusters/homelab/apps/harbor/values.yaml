@@ -103,8 +103,8 @@ core:
   configureUserSettings: >-
     {"auth_mode":"db_auth","self_registration":false,"project_creation_restriction":"adminonly"}
   resources:
-    requests: {cpu: 100m, memory: 256Mi}
-    limits: {cpu: "1", memory: 768Mi}
+    requests: {cpu: 750m, memory: 256Mi}
+    limits: {cpu: 1500m, memory: 768Mi}
   startupProbe:
     timeoutSeconds: 5
     failureThreshold: 180
