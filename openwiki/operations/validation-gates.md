@@ -1735,6 +1735,13 @@ Do not mutate live cluster, Talos, cloud, Argo CD, or secret-manager state until
 the relevant validation has passed or the unavailable validation is recorded
 with the risk. Desired state must be represented in the repo before applying it.
 
+For [Prometheus TSDB backups](../../docs/application-recovery.md#prometheus-tsdb-chunks),
+match the source Pod mount to the bound PVC before shutdown. Both capture
+commands require the exact claim name and UID. Verify that the retrieved
+receipt identifies the same claim. The source allowlist covers the original
+NFS and retained XFS claims. A valid receipt alone cannot prove writer
+shutdown or successful replay.
+
 For suspected QNAP stalls, run the
 [read-only NFS latency triage](../../docs/storage-nfs.md#read-only-nfs-latency-triage)
 on each affected Talos node and correlate its version-separated RPC RTT,

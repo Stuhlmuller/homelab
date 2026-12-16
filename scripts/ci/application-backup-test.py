@@ -651,7 +651,7 @@ class PublicationTests(unittest.TestCase):
             stamp = (datetime.now(timezone.utc) + timedelta(seconds=2)).strftime('%Y%m%dT%H%M%SZ')
         return APP.capture_prometheus(source_file, self.workspace, stamp,
                                       '123e4567-e89b-12d3-a456-426614174000',
-                                      'reviewed synthetic writer fence')
+                                      'reviewed synthetic writer fence', APP.PROMETHEUS_CLAIM[1])
 
     def test_prometheus_four_piece_capture_publishes_and_retrieves_exact_versions(self):
         source = self.prometheus_capture()
@@ -672,12 +672,13 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual(capture['pvc'], APP.PROMETHEUS_CLAIM[1])
         self.assertFalse(json.loads((recovered / 'retrieval.json').read_text())['application_restore_tested'])
 
-    def test_prometheus_stream_capture_matches_legacy_id_and_full_publication(self):
+    def test_prometheus_stream_capture_binds_selected_claim_and_full_publication(self):
         payload = b'ordered-prometheus-stream-fixture'
         stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
         expected_digest = hashlib.sha256(payload).hexdigest()
         argv = ['application-backup.py', 'capture-prometheus-stream', '--app', 'prometheus-tsdb',
                 '--workspace', str(self.workspace), '--source-id', stamp,
+                '--source-pvc', APP.PROMETHEUS_LOCAL_CLAIM[1],
                 '--pvc-uid', '123e4567-e89b-12d3-a456-426614174000',
                 '--fence-reference', 'reviewed synthetic writer fence',
                 '--archive-bytes', str(len(payload)), '--archive-sha256', expected_digest]
@@ -696,6 +697,7 @@ class PublicationTests(unittest.TestCase):
         parts = APP.CONTRACTS['prometheus-tsdb'][:4]
         self.assertEqual(b''.join((prepared / name).read_bytes() for name in parts), payload)
         capture = json.loads((prepared / 'capture.json').read_text())
+        self.assertEqual((capture['namespace'], capture['pvc']), APP.PROMETHEUS_LOCAL_CLAIM)
         self.assertEqual(capture['archive_bytes'], len(payload))
         self.assertEqual(capture['archive_sha256'], expected_digest)
 
@@ -704,11 +706,24 @@ class PublicationTests(unittest.TestCase):
         archive = self.root / 'legacy-prometheus.tar'
         archive.write_bytes(payload)
         archive.chmod(0o600)
-        legacy_capture = APP.capture_prometheus(
-            archive, legacy_workspace, stamp, capture['pvc_uid'], capture['approved_fence_reference'])
-        legacy_prepared = APP.prepare(legacy_capture, legacy_workspace, 'prometheus-tsdb')
-        self.assertEqual(legacy_prepared.name, identifier)
-        self.assertEqual(APP.load(legacy_prepared), record)
+        same = APP.capture_prometheus(
+            archive, legacy_workspace, stamp, capture['pvc_uid'], capture['approved_fence_reference'],
+            APP.PROMETHEUS_LOCAL_CLAIM[1])
+        file_prepared = APP.prepare(same, legacy_workspace, 'prometheus-tsdb')
+        self.assertEqual(file_prepared.name, identifier)
+        self.assertEqual(APP.load(file_prepared), record)
+
+        nfs_workspace = self.root / 'nfs-private'
+        nfs_workspace.mkdir(mode=0o700)
+        original = APP.capture_prometheus(
+            archive, nfs_workspace, stamp, capture['pvc_uid'], capture['approved_fence_reference'],
+            APP.PROMETHEUS_CLAIM[1])
+        nfs_prepared = APP.prepare(original, nfs_workspace, 'prometheus-tsdb')
+        self.assertNotEqual(nfs_prepared.name, identifier)
+        self.assertEqual(APP.load(nfs_prepared)['app'], 'prometheus-tsdb')
+        old_capture = json.loads((nfs_prepared / 'capture.json').read_text())
+        self.assertEqual((old_capture['namespace'], old_capture['pvc']), APP.PROMETHEUS_CLAIM)
+        self.assertEqual(b''.join((nfs_prepared / name).read_bytes() for name in parts), payload)
 
         self.aws = ConditionalAWS()
         APP.publish(prepared, self.workspace, self.aws, create_only=True, expected_app='prometheus-tsdb')
@@ -737,10 +752,10 @@ class PublicationTests(unittest.TestCase):
         for stream_data, size, expected, message in invalid:
             with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
                 APP.capture_prometheus_stream(io.BytesIO(stream_data), self.workspace, stamp, uid,
-                                              'reviewed synthetic writer fence', size, expected)
+                                              'reviewed synthetic writer fence', size, expected, APP.PROMETHEUS_CLAIM[1])
         with self.assertRaisesRegex(ValueError, 'invalid Prometheus snapshot timestamp'):
             APP.capture_prometheus_stream(io.BytesIO(payload), self.workspace, 'not-a-time', uid,
-                                          'reviewed synthetic writer fence', len(payload), digest)
+                                          'reviewed synthetic writer fence', len(payload), digest, APP.PROMETHEUS_CLAIM[1])
         self.assertFalse(any(APP.ID.fullmatch(path.name) for path in self.workspace.iterdir()))
 
         class InterruptedStream:
@@ -755,17 +770,24 @@ class PublicationTests(unittest.TestCase):
 
         with self.assertRaisesRegex(OSError, 'interrupted input stream'):
             APP.capture_prometheus_stream(InterruptedStream(), self.workspace, stamp, uid,
-                                          'reviewed synthetic writer fence', len(payload), digest)
+                                          'reviewed synthetic writer fence', len(payload), digest, APP.PROMETHEUS_CLAIM[1])
         self.assertFalse(any(APP.ID.fullmatch(path.name) for path in self.workspace.iterdir()))
 
     def test_prometheus_stream_cli_forbids_source_path(self):
         stamp = self.source.name
         argv = ['application-backup.py', 'capture-prometheus-stream', '--app', 'prometheus-tsdb',
                 '--workspace', str(self.workspace), '--source-id', stamp, '--source', '/private/archive.tar',
-                '--pvc-uid', '123e4567-e89b-12d3-a456-426614174000',
+                '--source-pvc', APP.PROMETHEUS_CLAIM[1], '--pvc-uid', '123e4567-e89b-12d3-a456-426614174000',
                 '--fence-reference', 'reviewed synthetic writer fence',
                 '--archive-bytes', '16', '--archive-sha256', hashlib.sha256(b'0123456789abcdef').hexdigest()]
         with patch.object(sys, 'argv', argv), patch.object(sys, 'stdin', SimpleNamespace(buffer=io.BytesIO(b'0123456789abcdef'))), \
+                redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
+            APP.main()
+        self.assertEqual(error.exception.code, 2)
+        self.assertFalse(list(self.workspace.glob('.partial-prometheus-stream-*')))
+
+        missing_claim = [item for item in argv if item not in ('--source-pvc', APP.PROMETHEUS_CLAIM[1])]
+        with patch.object(sys, 'argv', missing_claim), patch.object(sys, 'stdin', SimpleNamespace(buffer=io.BytesIO(b'0123456789abcdef'))), \
                 redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
             APP.main()
         self.assertEqual(error.exception.code, 2)
@@ -786,7 +808,7 @@ class PublicationTests(unittest.TestCase):
             return result, stdout.getvalue().strip()
 
         self.assertEqual(cli('capture-prometheus', '--source', str(source), '--source-id', stamp,
-                             '--pvc-uid', '123e4567-e89b-12d3-a456-426614174000',
+                             '--source-pvc', APP.PROMETHEUS_CLAIM[1], '--pvc-uid', '123e4567-e89b-12d3-a456-426614174000',
                              '--fence-reference', 'synthetic reviewed hold')[0], 0)
         status, identifier = cli('prepare', '--source', str(self.workspace / stamp))
         self.assertEqual(status, 0)
@@ -838,6 +860,30 @@ class PublicationTests(unittest.TestCase):
             APP.publish(prepared, self.workspace, self.aws, create_only=True, expected_app='prometheus-tsdb')
         self.assertFalse(any(key.endswith('/complete.json') for key in self.aws.objects))
 
+    def test_prometheus_capture_claims_are_explicit_allowlisted_and_receipt_bound(self):
+        source_file = self.root / 'prometheus-explicit.snapshot'
+        source_file.write_bytes(b'abcd')
+        source_file.chmod(0o600)
+        stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+        uid = '123e4567-e89b-12d3-a456-426614174000'
+        new_claim = APP.PROMETHEUS_LOCAL_CLAIM[1]
+        argv = ['application-backup.py', 'capture-prometheus', '--app', 'prometheus-tsdb',
+                '--workspace', str(self.workspace), '--source', str(source_file), '--source-id', stamp,
+                '--source-pvc', new_claim, '--pvc-uid', uid, '--fence-reference', 'reviewed fence']
+        with patch.object(sys, 'argv', argv), redirect_stdout(io.StringIO()):
+            self.assertEqual(APP.main(), 0)
+        capture = json.loads((self.workspace / stamp / 'capture.json').read_text())
+        self.assertEqual((capture['namespace'], capture['pvc']), APP.PROMETHEUS_LOCAL_CLAIM)
+        with self.assertRaisesRegex(ValueError, 'not allowlisted'):
+            APP.capture_prometheus(source_file, self.workspace, stamp, uid, 'reviewed fence', 'other-claim')
+
+        missing = ['application-backup.py', 'capture-prometheus', '--app', 'prometheus-tsdb',
+                   '--workspace', str(self.workspace), '--source', str(source_file), '--source-id', stamp,
+                   '--pvc-uid', uid, '--fence-reference', 'reviewed fence']
+        with patch.object(sys, 'argv', missing), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
+            APP.main()
+        self.assertEqual(error.exception.code, 2)
+
     def test_prometheus_capture_requires_fixed_claim_fence_and_supported_size(self):
         source_file = self.root / 'prometheus.snapshot'
         source_file.touch(mode=0o600)
@@ -845,10 +891,10 @@ class PublicationTests(unittest.TestCase):
         stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
         with self.assertRaisesRegex(ValueError, '4 bytes through 16 GiB'):
             APP.capture_prometheus(source_file, self.workspace, stamp,
-                                   '123e4567-e89b-12d3-a456-426614174000', 'reviewed fence')
+                                   '123e4567-e89b-12d3-a456-426614174000', 'reviewed fence', APP.PROMETHEUS_CLAIM[1])
         source_file.write_bytes(b'abcd')
         source = APP.capture_prometheus(source_file, self.workspace, stamp,
-                                        '123e4567-e89b-12d3-a456-426614174000', 'reviewed fence')
+                                        '123e4567-e89b-12d3-a456-426614174000', 'reviewed fence', APP.PROMETHEUS_CLAIM[1])
         capture_path = source / 'capture.json'
         capture = json.loads(capture_path.read_text())
         capture['pvc'] = 'other-claim'
