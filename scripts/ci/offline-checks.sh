@@ -1321,7 +1321,7 @@ done <<'EOF'
 .github/workflows/terragrunt-plan.yml a9cd39958e10bc13d08dc145f2540e42c3d330b3d5bcd2f56d707001ee104b2e
 .github/workflows/openclaw-config.yml 3016fdfe8f25f8eb0163edbc01cc7cfc6e9946e73cc6f93f926cb0055bb3e381
 .github/workflows/openclaw-enterprise-operator-smoke.yml df985e38e4f9db59df7c6f415ed2720eaa9425e13ff85f66b9d030ad7ad164b9
-.github/workflows/validate.yml f6b50d21c22e7266983505c9f4f24d652ef95f9eeba023a6f4d80c420c99dacf
+.github/workflows/validate.yml efcc165baa566c2f5fa8ee9d186da819f73e677bfd7dacc5d38261a622d47069
 EOF
 echo "::endgroup::"
 
