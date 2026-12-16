@@ -317,6 +317,10 @@ After a successful refresh the client reads back the permissions.
 
 In-cluster DNS rewrites the canonical hostname to `traefik-private`. Talos
 node pulls use the separate registry-only Service and host DNS mapping below.
+The [operator mirror preflight](../../scripts/talos-harbor-mirrors.py) and
+full catalog readback use the workstation resolver for the private TLS host.
+Verify the registry challenge before rollout. Keep the node mapping independent
+of the workstation DNS path.
 [Public mirror jobs](../../docs/harbor-tailscale-production.md) join Tailscale
 with the production GitHub OIDC identity and reach Harbor directly over HTTPS.
 The verifier uses the existing broad apply tag and does not call the Kubernetes
