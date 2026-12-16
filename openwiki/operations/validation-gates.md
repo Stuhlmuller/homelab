@@ -348,6 +348,9 @@ secret and saved-state scans remain checked.
 GitHub Actions installs runner tools through the
 [shared setup action](../../.github/actions/setup-ci/action.yml) and runs
 [offline validation](../../scripts/ci/offline-validation.sh) directly.
+Keep the leading `v` in the mise release tag. Renovate looks up the exact
+GitHub tag to match the binary checksum. The setup action strips the prefix
+before installation.
 The offline fixtures and manifest policies must pass before their result can
 satisfy an eligible exact-main deployment check. Provider, network, security,
 live-plan, and runtime checks run separately as required by each workflow.
