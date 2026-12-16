@@ -43,7 +43,7 @@ jobs:
       - name: Set Up CI Tools
         uses: ./.github/actions/setup-ci
         with:
-          tools: yq
+          tools: conftest yq
 
       - name: Validate Source And Workflow Contracts
         run: |
@@ -90,7 +90,7 @@ jobs:
       - name: Set Up CI Tools
         uses: ./.github/actions/setup-ci
         with:
-          tools: cosign regctl yq
+          tools: conftest cosign regctl yq
 
       - name: Validate Source And Publication Gates
         run: |
