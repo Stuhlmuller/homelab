@@ -100,6 +100,22 @@ Once Harbor is healthy, verify the mirror digest and pulls. Remove the
 temporary override and reconcile the reviewed release. Check Redis readiness,
 Argo CD health, sign-in and a fresh comparison against main.
 
+### Argo CD notifications recovery
+
+The notifications controller uses the same Harbor mirror as the Dex
+init container. Change only `notifications.image.repository` for this
+handoff. Check the resolved digest against the running controller, the
+eligible node caches and a Harbor pull before upgrading the release.
+Keep the shared release version unchanged. Verify the new controller
+is Ready, its image ID matches and its reconciliation loop resumes.
+Keep every other Argo CD controller on its previous Pod identity.
+
+Notifications can wait for Harbor during manual recovery. Restore the
+registry and confirm the mirror digest before restarting the controller.
+Do not restore direct upstream access or enable a node fallback. If the
+controller fails, preserve diagnostics and roll back the repository
+selection through review after checking the previous image is cached.
+
 ### QNAP provisioner bootstrap and disaster recovery
 
 The [child Application](../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)

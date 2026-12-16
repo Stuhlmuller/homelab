@@ -202,6 +202,12 @@ digests, successful Job completion, Redis readiness and a fresh Argo CD
 comparison after rollout.
 See [Redis recovery](../../docs/repo-rules.md#argo-cd-redis-recovery).
 
+The [Argo CD bootstrap unit](../../IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl)
+selects the Argo CD mirror for the notifications controller alone in this
+step. Its tag still comes from the shared release. Verify the same digest
+after rescheduling and keep [recovery](../../docs/repo-rules.md#argo-cd-notifications-recovery)
+independent of notification delivery.
+
 ## Historical pod image entries
 
 Argo CD can list images from retained terminal pods. A one-time GitOps Job
