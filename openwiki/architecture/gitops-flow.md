@@ -224,8 +224,9 @@ client has separate runtime scopes.
 
 Trusted Terragrunt plans and production jobs that use the Tailscale Action
 enroll with their own environment's `TS_OIDC_CLIENT_ID`, audience and CI tag.
-[Harbor Mirror](../../docs/harbor-tailscale-production.md) uses the signed
-production `TAILSCALE_AUTH_KEY`. Terraform still declares plan, apply and
+[Harbor Mirror](../../docs/harbor-tailscale-production.md) uses the production
+GitHub OIDC identity and shared apply tag. Its verifier does not configure a
+kubeconfig or call the Kubernetes API. Terraform still declares plan, apply and
 Cordium auth-key resources with a reviewed generation and 90-day expiry. The
 plan and Cordium static keys have no current hosted workflow consumer. Follow the
 [CI credential contract](../../docs/secrets-aws-ssm.md#tailscale-ci-credentials)

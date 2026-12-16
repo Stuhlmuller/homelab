@@ -1,46 +1,52 @@
 # Harbor access through Tailscale
 
-The public mirror workflow joins the tailnet and uses Harbor's private HTTPS
-hostname directly. `harbor-publish.sh <mirror-scope> --tailscale` does not require
-a kubeconfig, Kubernetes calls, host-file changes or port forwarding. TLS
-verification, the registry 401 challenge, separate publisher/pull robots, digest
-verification and complete pulls remain required.
+The protected `harbor-mirror.yml` job verifies the complete fixed image catalog
+through Harbor's private HTTPS hostname. It runs on matching protected-main
+pushes and weekly. `harbor-publish.sh mirror --tailscale` reads only from
+Harbor and never contacts upstream registries or changes tags. A missing
+artifact blocks the receipt until a separately approved Harbor import supplies
+it. Verification requires the reviewed catalog digests and tags, TLS and the
+registry challenge, and complete authenticated pulls from Harbor.
 
-The workflow is dispatch-only, restricted to exact reviewed `main` and the
-`homelab-production` environment. Its credential check fails when the
-environment's `TAILSCALE_AUTH_KEY` is absent. The administrator-owned
-[Tailscale access module](../IaC/terragrunt-catalog/modules/tailscale-access/main.tf)
-owns the provider key and its lifetime. See the [CI enrollment runbook](ci-cd.md#kubernetes-ci-access)
-for the separate plan and apply OIDC identities. Keep raw credentials in protected
-credential storage and out of command arguments, logs and git.
+## Identity and access
 
-## Identity and lifetime
+The workflow is restricted to `Stuhlmuller/homelab` on `main` and the
+`homelab-production` environment. It verifies the event and publication inputs
+before joining Tailscale or loading AWS credentials. The pinned Tailscale GitHub
+Action uses the environment secret `TS_OIDC_CLIENT_ID`, GitHub's OIDC apply
+audience, and `tag:homelab-ci-apply`. It accepts tailnet DNS and declines subnet
+routes. The workflow then assumes the existing AWS role and reads only the
+Harbor mirror pull credential from SSM. It does not receive the mirror publisher
+credential.
 
-The `apply` identity carries `tag:homelab-ci-apply`. Its policy grants TCP 443 to
-`tag:homelab-ingress` and `tag:k8s-operator`, plus UDP/TCP 53 to the ingress-tagged
-DNS resolver. Its Kubernetes binding is cluster-admin, so this credential carries
-more access than Harbor alone even though the mirror does not call Kubernetes.
+The `apply` tag retains the existing broad ACL grants and Kubernetes
+cluster-admin binding. This job has no kubeconfig and makes no Kubernetes API
+calls, but the network identity can reach the same tagged destinations as other
+apply jobs. Do not treat the Harbor command's read-only behavior as a narrower
+Tailnet grant. The Tailscale provider module remains the owner of policy and CI
+identity configuration.
 
-The provider auth key is reusable, ephemeral and preauthorized, with a 90-day
-maximum lifetime. Each job uses its own private daemon state directory, accepts
-tailnet DNS and declines subnet routes. The mirror verifies the official Linux
-amd64 1.102.3 archive against its reviewed checksum and passes the auth key to
-the native client over stdin. It verifies the authenticated production tag
-before AWS access. Cleanup logs out, stops the daemon, runs native network
-cleanup and deletes private job state. The job uses the existing AWS role and
-Harbor robot.
+The workflow no longer consumes `TAILSCALE_AUTH_KEY`. The provider-owned
+production auth-key resource is retained in state; retire it only through its
+own reviewed state and credential change. The OIDC client ID is shared by
+production Tailscale Action jobs, so do not remove the environment secret to
+stop Harbor alone.
 
-## Acceptance and recovery
+## Verification and recovery
 
-Protected mirror steps check actual enrollment and cleanup, strict TLS, complete
-destination pulls, and platform/digest equality. Executable release checks own
-readiness. A source change alone does not prove live enrollment or publication.
+The job confirms the authenticated Tailnet tag, then verifies the Harbor
+registry challenge and fixed digest aliases before completing each catalog
+batch. The read-only Harbor robot pulls every image and platform. The receipt
+job succeeds only if the plan and every sequential batch succeed. The runner
+logs out of Tailscale in an `always()` cleanup step. The hosted runner is
+otherwise ephemeral.
 
-Revert through protected PRs to stop future workflow use. Deleting the GitHub
-secret prevents future jobs from using it; auth-key revocation and removal of
-already enrolled devices remain separate credential-management operations.
-Preserve encrypted provider state. Restore connectivity through the declared
-network path without broadening access as an automatic fallback.
+A protected-main revert stops future verification runs. Repair missing Harbor
+artifacts through the separately approved import path, then allow the next
+protected-main run or weekly check to establish a new full-catalog receipt.
+Do not restore the retired static-key workflow or broaden Tailnet access as a
+fallback. A source merge or successful subset check does not establish full
+catalog coverage.
 
 ## Existing verification/access limits
 

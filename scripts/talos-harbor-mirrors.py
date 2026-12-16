@@ -444,11 +444,11 @@ def verify_catalog(expected, registry_auth_file):
 def verify_copies(expected, registry_auth=None):
     pages = json.loads(run("gh", "api", "--paginate", "--slurp",
                            f"repos/{REPOSITORY}/actions/workflows/harbor-mirror.yml/runs"
-                           "?branch=main&event=workflow_dispatch&status=success&per_page=100"))
+                           "?branch=main&status=success&per_page=100"))
     published = False
     for item in (item for page in pages for item in page["workflow_runs"]):
         if (not isinstance(item, dict) or item.get("head_branch") != "main" or
-                item.get("event") != "workflow_dispatch" or item.get("status") != "completed" or
+                item.get("event") not in {"push", "schedule"} or item.get("status") != "completed" or
                 item.get("conclusion") != "success" or not isinstance(item.get("head_sha"), str) or
                 not re.fullmatch(r"[0-9a-f]{40}", item["head_sha"])):
             continue

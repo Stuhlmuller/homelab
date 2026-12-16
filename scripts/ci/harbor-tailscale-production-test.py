@@ -293,9 +293,9 @@ class WorkflowPolicy(unittest.TestCase):
                 if change == 'environment':
                     job['environment']['name'] = 'homelab-plan'
                 if change == 'tag':
-                    join['run'] = join['run'].replace('tag:homelab-ci-apply', 'tag:homelab-ci-cordium')
+                    join['with']['tags'] = 'tag:homelab-ci-cordium'
                 if change == 'secret':
-                    join['env']['TAILSCALE_AUTH_KEY'] = '${{ secrets.TAILSCALE_CORDIUM_AUTH_KEY }}'
+                    join['with']['oauth-client-id'] = '${{ secrets.TS_OIDC_CORDIUM_CLIENT_ID }}'
                 if change == 'action':
                     join['uses'] = 'tailscale/github-action@v4'
                 if change == 'event':
@@ -303,13 +303,13 @@ class WorkflowPolicy(unittest.TestCase):
                 if change == 'event_alias':
                     bad['true'] = {'push': {}}
                 if change == 'output':
-                    job['steps'].append({'run': 'echo "$TAILSCALE_AUTH_KEY"'})
+                    job['steps'].append({'run': 'echo "$TS_OIDC_CLIENT_ID"'})
                 if change == 'permissions':
                     job['permissions']['contents'] = 'write'
                 if change == 'name':
                     bad['name'] = 'Unreviewed workflow'
                 if change == 'concurrency':
-                    bad['concurrency']['group'] = 'harbor-mirror-production'
+                    bad['concurrency']['group'] = 'harbor-mirror-unserialized'
                 with self.subTest(change=change):
                     result = verdict(bad)
                     self.assertNotEqual(result.returncode, 0)

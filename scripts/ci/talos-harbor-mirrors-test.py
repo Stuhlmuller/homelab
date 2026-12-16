@@ -1004,7 +1004,7 @@ class RolloutTest(unittest.TestCase):
                 self.assertNotIn("Authorization: Basic", " ".join(command))
                 if command[0] == "gh":
                     return json.dumps([{"workflow_runs": [{"head_sha": SHA, "head_branch": "main",
-                        "event": "workflow_dispatch", "status": "completed", "conclusion": "success",
+                        "event": "schedule", "status": "completed", "conclusion": "success",
                         "display_title": f"Mirror all @ {SHA}"}]}])
                 if command[:2] == ("git", "merge-base"):
                     return ""
@@ -1110,10 +1110,10 @@ class RolloutTest(unittest.TestCase):
                     if command[0] == "gh":
                         self.assertEqual(command[:4], ("gh", "api", "--paginate", "--slurp"))
                         self.assertEqual(command[-1], "repos/Stuhlmuller/homelab/actions/workflows/harbor-mirror.yml/runs"
-                                         "?branch=main&event=workflow_dispatch&status=success&per_page=100")
+                                         "?branch=main&status=success&per_page=100")
                         item = {"head_sha": PRIOR_SHA if scenario in ("prior-success", "later-page-success", "bundle-changed", "non-ancestor", "missing-history", "missing-blob") else SHA,
                                 "head_branch": "feature" if scenario == "wrong-branch" else "main",
-                                "event": "push" if scenario == "wrong-event" else "workflow_dispatch",
+                                "event": "workflow_dispatch" if scenario == "wrong-event" else "push",
                                 "status": "in_progress" if scenario == "wrong-status" else "completed",
                                 "conclusion": "failure" if scenario == "wrong-conclusion" else "success"}
                         if scenario == "short-sha":

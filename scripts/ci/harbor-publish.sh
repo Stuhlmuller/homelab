@@ -2,8 +2,8 @@
 set -euo pipefail
 
 # Fixed production destinations; only ephemeral GitHub runner state is changed.
-[[ ( $# -eq 1 || ( $# -eq 2 && ( "$2" == --tailscale || "$2" == --tailscale-kubernetes ) ) ) && ("$1" == publish-agentbox || "$1" == publish-deluge-vpn || "$1" == publish || "$1" == publish-harbor-core || "$1" == publish-openclaw-enterprise || "$1" == mirror || "$1" == mirror-fleet || "$1" == mirror-bazarr || "$1" == mirror-traefik || "$1" == mirror-chainguard || "$1" == mirror-mastodon || "$1" == mirror-harbor || "$1" == mirror-renovate || "$1" == mirror-n8n || "$1" == mirror-dns || "$1" == mirror-litellm || "$1" == mirror-prometheus || "$1" == mirror-immich || "$1" == mirror-uptime-kuma || "$1" == mirror-adguard || "$1" == mirror-cilium || "$1" == mirror-kagent || "$1" == mirror-image-updater-canary || "$1" == mirror-bazel-cache || "$1" == mirror-home-assistant || "$1" == mirror-homepage || "$1" == mirror-affine || "$1" == mirror-argocd || "$1" == mirror-cleanuparr || "$1" == mirror-maintainerr || "$1" == mirror-sure) ]] || {
-  echo 'Usage: harbor-publish.sh publish|publish-agentbox|publish-deluge-vpn|publish-harbor-core|publish-openclaw-enterprise|mirror|mirror-fleet|mirror-bazarr|mirror-traefik|mirror-chainguard|mirror-mastodon|mirror-harbor|mirror-renovate|mirror-n8n|mirror-dns|mirror-litellm|mirror-prometheus|mirror-immich|mirror-uptime-kuma|mirror-adguard|mirror-cilium|mirror-kagent|mirror-image-updater-canary|mirror-bazel-cache|mirror-home-assistant|mirror-homepage|mirror-affine|mirror-argocd|mirror-cleanuparr|mirror-maintainerr|mirror-sure [--tailscale for public mirrors, --tailscale-kubernetes for private builds]' >&2
+[[ ( $# -eq 1 || ( $# -eq 2 && ( "$2" == --tailscale || "$2" == --tailscale-kubernetes ) ) ) && ("$1" == publish-agentbox || "$1" == publish-deluge-vpn || "$1" == publish || "$1" == publish-harbor-core || "$1" == publish-openclaw-enterprise || "$1" == mirror || "$1" == mirror-fleet || "$1" == mirror-bazarr || "$1" == mirror-traefik || "$1" == mirror-chainguard || "$1" == mirror-mastodon || "$1" == mirror-harbor || "$1" == mirror-renovate || "$1" == mirror-n8n || "$1" == mirror-dns || "$1" == mirror-litellm || "$1" == mirror-prometheus || "$1" == mirror-immich || "$1" == mirror-uptime-kuma || "$1" == mirror-adguard || "$1" == mirror-cilium || "$1" == mirror-kagent || "$1" == mirror-bazel-cache || "$1" == mirror-home-assistant || "$1" == mirror-homepage || "$1" == mirror-affine || "$1" == mirror-argocd || "$1" == mirror-cleanuparr || "$1" == mirror-maintainerr || "$1" == mirror-sure) ]] || {
+  echo 'Usage: harbor-publish.sh publish|publish-agentbox|publish-deluge-vpn|publish-harbor-core|publish-openclaw-enterprise|mirror|mirror-fleet|mirror-bazarr|mirror-traefik|mirror-chainguard|mirror-mastodon|mirror-harbor|mirror-renovate|mirror-n8n|mirror-dns|mirror-litellm|mirror-prometheus|mirror-immich|mirror-uptime-kuma|mirror-adguard|mirror-cilium|mirror-kagent|mirror-bazel-cache|mirror-home-assistant|mirror-homepage|mirror-affine|mirror-argocd|mirror-cleanuparr|mirror-maintainerr|mirror-sure [--tailscale for public mirrors, --tailscale-kubernetes for private builds]' >&2
   exit 2
 }
 tailnet_https=false
@@ -69,9 +69,6 @@ if [[ "$mode" == publish-agentbox ]]; then
   signing_password_key=agentbox-robot-push-password
 fi
 mirror_manifest=scripts/config/harbor-images.json
-canary_publication=false
-canary_digest_a=sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e
-canary_digest_b=sha256:fd8d9aa63ba2f0982b5304e1ee8d3b90a210bc1ffb5314d980eb6962f1a9715d
 if [[ "$mode" == mirror-fleet ]]; then
   mode=mirror
   mirror_manifest=scripts/config/harbor-fleet-images.json
@@ -144,17 +141,15 @@ elif [[ "$mode" == mirror-cleanuparr ]]; then
 elif [[ "$mode" == mirror-argocd ]]; then
   mode=mirror
   mirror_manifest=scripts/config/harbor-argocd-images.json
-elif [[ "$mode" == mirror-image-updater-canary ]]; then
-  mode=mirror
-  canary_publication=true
-  mirror_manifest=scripts/config/harbor-image-updater-canary.json
-  [[ "$tailnet_https" == true ]] || exit 2
 fi
 [[ "${GITHUB_ACTIONS:-}" == true && "$(uname -s)" == Linux ]]
 [[ "${GITHUB_REPOSITORY:-}" == Stuhlmuller/homelab ]]
 [[ "${GITHUB_REF:-}" == refs/heads/main ]]
 [[ "${GITHUB_SHA:-}" =~ ^[0-9a-f]{40}$ ]]
-if [[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]]; then
+if [[ "$mode" == mirror ]]; then
+  [[ ( "${GITHUB_EVENT_NAME:-}" == push || "${GITHUB_EVENT_NAME:-}" == schedule ) &&
+     "${GITHUB_WORKFLOW_REF:-}" == Stuhlmuller/homelab/.github/workflows/harbor-mirror.yml@refs/heads/main ]]
+elif [[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]]; then
   [[ "${EXPECTED_SHA:-}" == "$GITHUB_SHA" ]]
 else
   [[ "$mode" == publish && "${GITHUB_EVENT_NAME:-}" == push ]]
@@ -268,16 +263,7 @@ if [[ "$mode" == mirror ]]; then
         test("^ghcr[.]io/kagent-dev/kagent/(app|controller|golang-adk|skills-init|ui):0[.]10[.]6@|^docker[.]io/library/postgres:18[.]6-bookworm@"))) | sort_by(.source)))
     ' "$manifest" >/dev/null
   fi
-  if "$canary_publication"; then
-    jq --exit-status --slurpfile inventory scripts/config/harbor-images.json \
-      --arg a "docker.io/library/busybox@$canary_digest_a" --arg b "docker.io/library/busybox@$canary_digest_b" '
-      .images as $selected |
-      ($selected | length == 1) and
-      ($selected[0].source == $a or $selected[0].source == $b) and
-      any($inventory[0].images[];
-        (.source | sub(":[^:@]+@"; "@")) == $selected[0].source)
-    ' "$manifest" >/dev/null
-  elif [[ "$manifest" != scripts/config/harbor-images.json ]]; then
+  if [[ "$manifest" != scripts/config/harbor-images.json ]]; then
     # The fixed rollout scope may only select exact reviewed catalog entries.
     # No caller-supplied repository, digest, manifest path, or destination exists.
     jq --exit-status --slurpfile inventory scripts/config/harbor-images.json '
@@ -303,7 +289,7 @@ if "$tailnet_kubernetes"; then
   [[ "${GITHUB_WORKFLOW_REF:-}" == "Stuhlmuller/homelab/.github/workflows/$publisher_workflow.yml@refs/heads/main" ]]
   [[ ! -e "$HOME/.kube/config" ]]
 elif "$tailnet_https"; then
-  [[ "$mode" == mirror && "${GITHUB_EVENT_NAME:-}" == workflow_dispatch &&
+  [[ "$mode" == mirror && ( "${GITHUB_EVENT_NAME:-}" == push || "${GITHUB_EVENT_NAME:-}" == schedule ) &&
      "${GITHUB_WORKFLOW_REF:-}" == Stuhlmuller/homelab/.github/workflows/harbor-mirror.yml@refs/heads/main ]] || exit 2
 else
   : "${OCTELIUM_AUTH_TOKEN:?The production Octelium CI credential is required}"
@@ -503,22 +489,8 @@ start_private_forward
 # Credentials stay in restrictive temporary files; transfer output is withheld
 # by the workflow. Harbor validates its normal public hostname and certificate.
 if [[ "$mode" == mirror ]]; then
-  aws ssm get-parameter --region us-west-2 \
-    --name /homelab/harbor/mirror-robot-push-password --with-decryption \
-    --query Parameter.Value --output text >"$scratch/mirror-publisher-password"
-  [[ -s "$scratch/mirror-publisher-password" ]]
-  skopeo login --authfile "$scratch/mirror-publisher-auth.json" \
-    --username "robot\$mirror+publisher" --password-stdin harbor.stinkyboi.com \
-    <"$scratch/mirror-publisher-password" >/dev/null
-  mkdir "$scratch/regctl-empty-docker"
-  printf '%s\n' '{"auths":{}}' >"$scratch/regctl-empty-docker/config.json"
-  REGCTL_CONFIG="$scratch/regctl-publisher.json" DOCKER_CONFIG="$scratch/regctl-empty-docker" \
-    regctl registry login harbor.stinkyboi.com --user "robot\$mirror+publisher" \
-    --pass-stdin --skip-check <"$scratch/mirror-publisher-password" >/dev/null
-  rm -f -- "$scratch/mirror-publisher-password"
-
-  # Keep the publisher credential on destination writes only. This distinct
-  # pull identity is the receipt for the private Harbor consumer path.
+  # This job only verifies artifacts already present in Harbor. It has no
+  # destination write identity and never fetches a source registry.
   aws ssm get-parameter --region us-west-2 \
     --name /homelab/harbor/mirror-robot-pull-password --with-decryption \
     --query Parameter.Value --output text >"$scratch/mirror-pull-password"
@@ -526,6 +498,8 @@ if [[ "$mode" == mirror ]]; then
   skopeo login --authfile "$scratch/mirror-pull-auth.json" \
     --username "robot\$mirror+pull" --password-stdin harbor.stinkyboi.com \
     <"$scratch/mirror-pull-password" >/dev/null
+  mkdir "$scratch/regctl-empty-docker"
+  printf '%s\n' '{"auths":{}}' >"$scratch/regctl-empty-docker/config.json"
   REGCTL_CONFIG="$scratch/regctl-pull.json" DOCKER_CONFIG="$scratch/regctl-empty-docker" \
     regctl registry login harbor.stinkyboi.com --user "robot\$mirror+pull" \
     --pass-stdin --skip-check <"$scratch/mirror-pull-password" >/dev/null
@@ -562,9 +536,7 @@ else
 fi
 
 if [[ "$mode" == mirror ]]; then
-  # Only anonymous upstream reads may populate this public project. Publish real
-  # artifacts, not proxy-cache entries that remain dependent on upstream state.
-  printf '%s\n' '{"auths":{}}' >"$scratch/anonymous-auth.json"
+  # Keep each verification fully local to the reviewed Harbor artifact.
   mirror_retryable_server_error() {
     grep -Eiq 'HTTP status(:| code:?)?[[:space:]]*5[0-9]{2}|status code:?[[:space:]]*5[0-9]{2}|50[234] (Bad Gateway|Service Unavailable|Gateway Timeout)' "$scratch/mirror-error"
   }
@@ -589,98 +561,30 @@ if [[ "$mode" == mirror ]]; then
       sleep "$attempt"
     done
   }
-  mirror_copy_from_upstream() {
-    local publisher_config="$scratch/regctl-publisher.json"
-    if [[ "$source_repository" == ghcr.io/home-assistant/home-assistant ]]; then
-      # Bound requests for this image in both scoped and full publication.
-      publisher_config="$scratch/regctl-chunked-publisher.json"
-      cp -- "$scratch/regctl-publisher.json" "$publisher_config"
-      REGCTL_CONFIG="$publisher_config" DOCKER_CONFIG="$scratch/regctl-empty-docker" \
-        regctl registry set harbor.stinkyboi.com --blob-chunk 16777216 --blob-max 16777216 \
-        2>"$scratch/mirror-error"
-    fi
-    REGCTL_CONFIG="$publisher_config" DOCKER_CONFIG="$scratch/regctl-empty-docker" \
-      regctl image copy "${source_repository}@${source_digest}" "${destination}:${tag}" \
-      2>"$scratch/mirror-error"
-    oci_index_copy=true
-  }
   mirror_alias() {
-    local source_tag="$1" alias_needs_copy=true attempt lookup_status copy_status read_status observed_digest
+    local source_tag="$1" attempt read_status observed_digest
     mirror_phase="alias-lookup"
     for attempt in 1 2 3; do
       if skopeo inspect --raw --authfile "$scratch/mirror-pull-auth.json" \
         "docker://${destination}:${source_tag}" >"$scratch/tag-manifest.json" 2>"$scratch/mirror-error"; then
         observed_digest="sha256:$(sha256sum "$scratch/tag-manifest.json" | cut -d ' ' -f 1)"
-        if "$canary_publication"; then
-          mirror_category="digest-mismatch"
-          [[ "$observed_digest" == "$source_digest" ||
-             ( "$source_digest" == "$canary_digest_b" && "$observed_digest" == "$canary_digest_a" ) ]]
-          mirror_category="command-failed"
-        fi
-        if [[ "$observed_digest" == "$source_digest" ]]; then
-          alias_needs_copy=false
-        fi
-        break
-      else
-        lookup_status=$?
-      fi
-      if grep -Eiq 'manifest unknown|name unknown' "$scratch/mirror-error" ||
-          grep -Fq "artifact mirror/${source_repository}:${source_tag} not found" "$scratch/mirror-error" ||
-          grep -Fq "repository mirror/${source_repository} not found" "$scratch/mirror-error"; then
-        if "$canary_publication" && [[ "$source_digest" == "$canary_digest_b" ]]; then
-          # B may advance an established canary but must not skip the A baseline.
-          exit "$lookup_status"
-        fi
-        break
-      fi
-      if [[ "$attempt" == 3 ]] || ! mirror_retryable_read_error; then
-        exit "$lookup_status"
-      fi
-      sleep "$attempt"
-    done
-    if [[ "$alias_needs_copy" == true ]]; then
-      mirror_phase="alias-copy"
-      if "$canary_publication"; then
-        [[ "$(git ls-remote https://github.com/Stuhlmuller/homelab.git refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
-      fi
-      if "$canary_publication" || "$oci_index_copy"; then
-        REGCTL_CONFIG="$scratch/regctl-publisher.json" DOCKER_CONFIG="$scratch/regctl-empty-docker" \
-          regctl image copy "${destination}@${source_digest}" "${destination}:${source_tag}" \
-          2>"$scratch/mirror-error"
-      else
-        if skopeo copy --all --preserve-digests \
-            --src-authfile "$scratch/mirror-pull-auth.json" --dest-authfile "$scratch/mirror-publisher-auth.json" \
-            "docker://${destination}@${source_digest}" "docker://${destination}:${source_tag}" 2>"$scratch/mirror-error"; then
-          :
-        else
-          copy_status=$?
-          if ! grep -Fq 'Manifest list must be converted to type' "$scratch/mirror-error" ||
-              ! grep -Fq 'Instructed to preserve digests' "$scratch/mirror-error"; then
-            exit "$copy_status"
-          fi
-          REGCTL_CONFIG="$scratch/regctl-publisher.json" DOCKER_CONFIG="$scratch/regctl-empty-docker" \
-            regctl image copy "${destination}@${source_digest}" "${destination}:${source_tag}" \
-            2>"$scratch/mirror-error"
-          oci_index_copy=true
-        fi
-      fi
-    fi
-    mirror_phase="alias-verify"
-    for attempt in 1 2 3; do
-      if skopeo inspect --raw --authfile "$scratch/mirror-pull-auth.json" \
-        "docker://${destination}:${source_tag}" >"$scratch/tag-manifest.json" 2>"$scratch/mirror-error"; then
-        break
+        mirror_category="digest-mismatch"
+        [[ "$observed_digest" == "$source_digest" ]]
+        mirror_category="command-failed"
+        return 0
       else
         read_status=$?
       fi
       if [[ "$attempt" == 3 ]] || ! mirror_retryable_read_error; then
-        exit "$read_status"
+        if grep -Eiq 'manifest unknown|name unknown' "$scratch/mirror-error" ||
+            grep -Fq "artifact mirror/${source_repository}:${source_tag} not found" "$scratch/mirror-error"; then
+          mirror_category="manifest-missing"
+        fi
+        return "$read_status"
       fi
       sleep "$attempt"
     done
-    mirror_category="digest-mismatch"
-    [[ "sha256:$(sha256sum "$scratch/tag-manifest.json" | cut -d ' ' -f 1)" == "$source_digest" ]]
-    mirror_category="command-failed"
+    return 1
   }
   while IFS= read -r source; do
     oci_index_copy=false
@@ -692,63 +596,21 @@ if [[ "$mode" == mirror ]]; then
     mirror_source="$source"
     mirror_phase="digest-lookup"
     artifact_ref="${destination}:${tag}"
-    if "$canary_publication"; then
-      # This scope retags only an existing, completely readable Harbor artifact.
-      artifact_ref="${destination}@${source_digest}"
-    fi
     if mirror_lookup_digest; then
-      : # Resume only after checking the exact bytes below.
+      : # Verify the exact root digest and every descendant from Harbor below.
     else
       lookup_status=$?
-      if "$canary_publication"; then exit "$lookup_status"; fi
-      if ! grep -Eiq 'manifest unknown|name unknown' "$scratch/mirror-error" &&
-          ! grep -Fq "artifact mirror/${source_repository}:${tag} not found" "$scratch/mirror-error" &&
-          ! grep -Fq "repository mirror/${source_repository} not found" "$scratch/mirror-error"; then
-        exit "$lookup_status"
+      if grep -Eiq 'manifest unknown|name unknown' "$scratch/mirror-error" ||
+          grep -Fq "artifact mirror/${source_repository}:${tag} not found" "$scratch/mirror-error" ||
+          grep -Fq "repository mirror/${source_repository} not found" "$scratch/mirror-error"; then
+        mirror_category="manifest-missing"
       fi
-      mirror_phase="upstream-download"
-      upstream_directory="$(mktemp -d "$scratch/upstream.XXXXXX")"
-      if skopeo copy --all --preserve-digests --src-no-creds \
-          --src-authfile "$scratch/anonymous-auth.json" \
-          "docker://${source_repository}@${source_digest}" "dir:${upstream_directory}" 2>"$scratch/mirror-error"; then
-        mirror_phase="upstream-verify"
-        skopeo inspect --raw "dir:${upstream_directory}" >"$scratch/upstream-manifest.json" 2>"$scratch/mirror-error"
-        mirror_category="digest-mismatch"
-        [[ "sha256:$(sha256sum "$scratch/upstream-manifest.json" | cut -d ' ' -f 1)" == "$source_digest" ]]
-        mirror_category="command-failed"
-        mirror_phase="destination-copy"
-        if [[ "$source_repository" == ghcr.io/home-assistant/home-assistant ]]; then
-          mirror_copy_from_upstream
-        elif skopeo copy --all --preserve-digests --src-no-creds \
-            --src-authfile "$scratch/anonymous-auth.json" --dest-authfile "$scratch/mirror-publisher-auth.json" \
-            "dir:${upstream_directory}" "docker://${destination}:${tag}" 2>"$scratch/mirror-error"; then
-          :
-        else
-          copy_status=$?
-          if grep -Fq 'Manifest list must be converted to type' "$scratch/mirror-error" &&
-              grep -Fq 'Instructed to preserve digests' "$scratch/mirror-error"; then
-            :
-          elif jq -e '.mediaType == "application/vnd.oci.image.index.v1+json"' \
-              "$scratch/upstream-manifest.json" >/dev/null &&
-              grep -Fq "artifact mirror/${source_repository}@${source_digest} not found" \
-                "$scratch/mirror-error"; then
-            : # Harbor may fail to resolve a child while registering an OCI index.
-          else
-            exit "$copy_status"
-          fi
-          mirror_copy_from_upstream
-        fi
-      else
-        grep -Fq 'Manifest list must be converted to type' "$scratch/mirror-error" || exit 1
-        grep -Fq 'Instructed to preserve digests' "$scratch/mirror-error" || exit 1
-        mirror_phase="destination-copy"
-        mirror_copy_from_upstream
-      fi
-      rm -rf -- "$upstream_directory"
-      mirror_phase="digest-verify"
-      skopeo inspect --raw --authfile "$scratch/mirror-pull-auth.json" \
-        "docker://${destination}:${tag}" >"$scratch/manifest.json" 2>"$scratch/mirror-error"
+      # Missing catalog entries must be populated through separately approved
+      # Harbor proxy operations. This job never contacts an upstream registry.
+      exit "$lookup_status"
     fi
+    skopeo inspect --raw --authfile "$scratch/mirror-pull-auth.json" \
+      "docker://${destination}:${tag}" >"$scratch/manifest.json" 2>"$scratch/mirror-error"
     mirror_phase="digest-verify"
     mirror_category="digest-mismatch"
     [[ "sha256:$(sha256sum "$scratch/manifest.json" | cut -d ' ' -f 1)" == "$source_digest" ]]
@@ -830,10 +692,6 @@ if [[ "$mode" == mirror ]]; then
     fi
     mirror_category="command-failed"
     rm -rf -- "$pull_directory"
-    if "$canary_publication"; then
-      tag=issue-1846-canary
-      mirror_alias "$tag"
-    fi
     printf '%s:%s@%s\n' "$destination" "$tag" "$source_digest" >>"$scratch/verified-digests"
     printf '%s\n' "$source" >>"$scratch/verified-sources"
   done <"$scratch/expected-sources"

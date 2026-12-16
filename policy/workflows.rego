@@ -1088,96 +1088,16 @@ if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
 set -euo pipefail
 umask 077
 : "${HARBOR_MIRROR_BATCH:?Missing reviewed publication batch}"
-case "$IMAGE_SCOPE" in
-  all)
-    bash scripts/ci/harbor-publish.sh mirror --tailscale
-    ;;
-  fleet)
-    bash scripts/ci/harbor-publish.sh mirror-fleet --tailscale
-    ;;
-  mastodon)
-    bash scripts/ci/harbor-publish.sh mirror-mastodon --tailscale
-    ;;
-  bazarr)
-    bash scripts/ci/harbor-publish.sh mirror-bazarr --tailscale
-    ;;
-  chainguard)
-    bash scripts/ci/harbor-publish.sh mirror-chainguard --tailscale
-    ;;
-  traefik)
-    bash scripts/ci/harbor-publish.sh mirror-traefik --tailscale
-    ;;
-  harbor)
-    bash scripts/ci/harbor-publish.sh mirror-harbor --tailscale
-    ;;
-  renovate)
-    bash scripts/ci/harbor-publish.sh mirror-renovate --tailscale
-    ;;
-  n8n)
-    bash scripts/ci/harbor-publish.sh mirror-n8n --tailscale
-    ;;
-  dns)
-    bash scripts/ci/harbor-publish.sh mirror-dns --tailscale
-    ;;
-  litellm)
-    bash scripts/ci/harbor-publish.sh mirror-litellm --tailscale
-    ;;
-  prometheus)
-    bash scripts/ci/harbor-publish.sh mirror-prometheus --tailscale
-    ;;
-  immich)
-    bash scripts/ci/harbor-publish.sh mirror-immich --tailscale
-    ;;
-  uptime-kuma)
-    bash scripts/ci/harbor-publish.sh mirror-uptime-kuma --tailscale
-    ;;
-  adguard)
-    bash scripts/ci/harbor-publish.sh mirror-adguard --tailscale
-    ;;
-  cilium)
-    bash scripts/ci/harbor-publish.sh mirror-cilium --tailscale
-    ;;
-  kagent)
-    bash scripts/ci/harbor-publish.sh mirror-kagent --tailscale
-    ;;
-  bazel-cache)
-    bash scripts/ci/harbor-publish.sh mirror-bazel-cache --tailscale
-    ;;
-  home-assistant)
-    bash scripts/ci/harbor-publish.sh mirror-home-assistant --tailscale
-    ;;
-  homepage)
-    bash scripts/ci/harbor-publish.sh mirror-homepage --tailscale
-    ;;
-  affine)
-    bash scripts/ci/harbor-publish.sh mirror-affine --tailscale
-    ;;
-  maintainerr)
-    bash scripts/ci/harbor-publish.sh mirror-maintainerr --tailscale
-    ;;
-  sure)
-    bash scripts/ci/harbor-publish.sh mirror-sure --tailscale
-    ;;
-  cleanuparr)
-    bash scripts/ci/harbor-publish.sh mirror-cleanuparr --tailscale
-    ;;
-  argocd)
-    bash scripts/ci/harbor-publish.sh mirror-argocd --tailscale
-    ;;
-  image-updater-canary)
-    bash scripts/ci/harbor-publish.sh mirror-image-updater-canary --tailscale
-    ;;
-  *) exit 2 ;;
-esac
+bash scripts/ci/harbor-publish.sh mirror --tailscale
 EOF
 then
-  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'06541e22f2501724667bc85867a9de1ec14d735b9956d4daa61619417f9261ab  scripts/ci/harbor-publish.sh' 2>/dev/null; then
+  if [[ -f "$public_status" ]] && sha256sum --check --status <<<'0dd9bb7611e9c36e53cd842f51240b3623f67ca3a58c2a87710b053bc6c11483  scripts/ci/harbor-publish.sh' 2>/dev/null; then
     cat "$public_status"
   fi
   echo "::error::Harbor mirror failed; private transport and registry output withheld."
   exit 1
 fi
-echo "Selected inventory copied with matching digests and complete authenticated Harbor pulls; upstream sources retained; private output withheld."`
+echo "Full catalog batch verified from Harbor with matching digests and complete authenticated Harbor pulls; private output withheld."`
 
 private_live_tail(tail) if {
 	lines := [trim(line, " \t\r") | line := split(tail, "\n")[_]; trim(line, " \t\r") != ""]
@@ -1267,17 +1187,17 @@ workflow_env_value(key) := value if {
 	value := sprintf("%v", [object.get(env, key, "")])
 }
 
-# This exception admits only the exact dispatch-only, production-only mirror.
+# Allow only the reviewed full-catalog verification on main pushes and schedules.
 # Any changed workflow must be reviewed with its policy contract again.
 # Match the workflow's safe-failure diagnostic to this reviewed publisher source.
-# harbor-publish.sh SHA-256: 06541e22f2501724667bc85867a9de1ec14d735b9956d4daa61619417f9261ab
+# harbor-publish.sh SHA-256: 0dd9bb7611e9c36e53cd842f51240b3623f67ca3a58c2a87710b053bc6c11483
 approved_tailnet_harbor_mirror if {
 	input.name == "Mirror Kubernetes Images To Harbor"
 
 	# Normalize YAML 1.1 event-key spelling without accepting mixed aliases.
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "639bb95d206a29c634b910448b603acd97376ca7803639e58909266e6c4c02cc"
+	crypto.sha256(json.marshal(canonical)) == "710bc2008973206ba4cfd200b5ef121b8c1e88b5334eb27e5ef67b69c491f932"
 }
 
 tailnet_workflow_requested if {
