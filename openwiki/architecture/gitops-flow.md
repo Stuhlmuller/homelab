@@ -424,3 +424,10 @@ checks; runtime digest changes remain reviewed GitOps changes. Upstream image re
 The [Talos mirror rollout](../../docs/harbor-image-mirroring.md) redirects node pulls
 after publication; its recovery patch restores upstream transport. Publish new
 catalog digests before merging their consuming image or chart changes.
+
+Before redirecting node pulls, collect a private bootstrap image report
+from each active Talos configuration. The [offline cache verifier](../../scripts/talos-harbor-mirrors.py)
+checks the cluster API endpoint and requires one report per node with the
+expected role. Only the sole control plane can omit its hostname. Verify
+the image bytes against independent digests and rehearse recovery with
+Harbor unavailable before changing node registry routes.
