@@ -2121,3 +2121,21 @@ On an empty installation the normal hook depends on the project it creates.
 Use the [manual first-project procedure](../../docs/repo-rules.md#harbor-first-project-and-reader)
 to run the same reconciler once from a verified node-local Python digest
 before enabling routine sync.
+
+## Network policy ownership
+
+The [Harbor ingress policies](../../clusters/homelab/apps/harbor/cilium-networkpolicy.yaml)
+select namespace, workload and service account. Core and Jobservice use
+Registry and its controller on TCP 5000 and 8080. They reach Trivy on
+8080. Core also accepts callbacks, exporters and the two maintenance
+identities. Prometheus scrapes Core, Registry and Jobservice on 8001.
+Local kubelet probes rely on the existing Cilium host policy.
+
+Hold Harbor auto-sync before merge. Sync only the new identity policies,
+one component at a time. While held, exclude each verified component from
+the old shared ingress selector separately. Check readiness, Core health,
+authenticated pulls, scan completion and metrics between components.
+Retire the overlapping bootstrap grant only after checking both hooks.
+If a check fails, restore the prior selector, retain the sync hold and
+revert through review. Confirm the remaining diff before resuming sync.
+Audit observations alone do not prove isolation.
