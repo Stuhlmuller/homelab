@@ -162,6 +162,16 @@ memory, so only measured physical usage can be recovered on
 `zimaboard-2`, not scheduler reservations. Verify the replacement's actual node
 before counting any gain.
 
+The [External Secrets traffic rules](../../clusters/homelab/apps/external-secrets/networkpolicy.yaml)
+close both directions for the namespace. All three identities can reach the
+Kubernetes API. Only the reconciler gets CoreDNS and HTTPS to the regional
+[Parameter Store endpoint](../../clusters/homelab/apps/external-secrets/cluster-secret-store.yaml).
+Only the webhook receives API server calls on TCP 10250. Keep the chart
+accounts distinct. Before enforcement, verify an admission dry run, fresh
+ExternalSecret refresh times, a Ready shared store and Cilium DNS learning.
+If a required path fails, revert the policy change through Git and confirm
+that reconciliation resumes. Leave existing targets and credentials intact.
+
 Cold bootstrap and registry outages use the [manual ESO recovery path](../../docs/repo-rules.md#external-secrets-bootstrap-and-disaster-recovery):
 render the same verified chart and current tag/digest with all three repositories
 overridden upstream, using independent trusted transport or verified offline

@@ -311,6 +311,48 @@ def policy_bot_identity_errors(resources):
 
 
 class PeerTests(unittest.TestCase):
+    def test_external_secrets_separates_store_access_from_admission(self):
+        ns = "external-secrets"
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / ns)], text=True)
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = Path(directory) / "resources.yaml"
+            manifest.write_text(rendered)
+            resources = documents(manifest)
+        store, = [o["spec"]["provider"]["aws"] for o in resources if o["kind"] == "ClusterSecretStore"]
+        self.assertEqual((store["service"], store["region"]), ("ParameterStore", "us-west-2"))
+        policies = [o for o in resources if o["kind"] in {"NetworkPolicy", "CiliumNetworkPolicy"}]
+        self.assertEqual(len(policies), 4)
+        self.assertTrue(all(o["metadata"]["namespace"] == ns for o in policies))
+        baseline, = [o for o in policies if o["kind"] == "NetworkPolicy"]
+        self.assertEqual(baseline["spec"], {"podSelector": {}, "policyTypes": ["Ingress", "Egress"],
+                                            "ingress": [], "egress": []})
+
+        def tcp(port):
+            return [{"ports": [{"port": str(port), "protocol": "TCP"}]}]
+
+        for name in (ns, "external-secrets-cert-controller", "external-secrets-webhook"):
+            policy, = [o for o in policies if o["kind"] == "CiliumNetworkPolicy"
+                       and o["metadata"]["name"] == name]
+            expected = {
+                "endpointSelector": {"matchLabels": {
+                    "app.kubernetes.io/instance": ns, "app.kubernetes.io/name": name,
+                    "io.cilium.k8s.policy.serviceaccount": name}},
+                "egress": [{"toEntities": ["kube-apiserver"], "toPorts": tcp(6443)}],
+            }
+            if name == ns:
+                expected["egress"].extend([
+                    {"toEndpoints": [{"matchLabels": {
+                        "k8s:io.kubernetes.pod.namespace": "kube-system", "k8s:k8s-app": "kube-dns",
+                        "io.cilium.k8s.policy.serviceaccount": "coredns"}}],
+                     "toPorts": [{"ports": [{"port": "53", "protocol": p} for p in ("UDP", "TCP")],
+                                  "rules": {"dns": [{"matchPattern": "*"}]}}]},
+                    {"toFQDNs": [{"matchName": f"ssm.{store['region']}.amazonaws.com"}],
+                     "toPorts": tcp(443)},
+                ])
+            if name == "external-secrets-webhook":
+                expected["ingress"] = [{"fromEntities": ["kube-apiserver"], "toPorts": tcp(10250)}]
+            self.assertEqual(policy["spec"], expected)
+
     def test_sure_web_and_redis_have_exact_workload_scoped_policies(self):
         rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "sure")], text=True)
         with tempfile.TemporaryDirectory() as directory:
