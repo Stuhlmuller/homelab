@@ -999,14 +999,43 @@ def verify_talos_client():
         raise RuntimeError("This rollout requires talosctl 1.11.3")
 
 
+def expected_control_plane_endpoint():
+    address, = [address for address, node in NODES.items() if node == "acer"]
+    return f"https://{address}:6443"
+
+
+def valid_bootstrap_node(node, role):
+    return (isinstance(node, str) and node in NODES.values()
+            and role == ("controlplane" if node == "acer" else "worker"))
+
+
 def report_bootstrap_inventory(path):
     verify_talos_client()
     run("talosctl", "validate", "--config", str(path), "--mode", "metal", "--strict")
     configs = [document for document in documents(path) if document.get("version") == "v1alpha1"]
     if len(configs) != 1:
         raise RuntimeError("Expected exactly one v1alpha1 document")
-    images = bootstrap_images(configs[0])
-    print(json.dumps({"machine_type": configs[0]["machine"]["type"],
+    config = configs[0]
+    machine = config.get("machine")
+    if not isinstance(machine, dict) or machine.get("type") not in ("worker", "controlplane"):
+        raise RuntimeError("Talos machine configuration has an invalid role")
+    network = machine.get("network")
+    if network is not None and not isinstance(network, dict):
+        raise RuntimeError("Talos machine configuration has an invalid network identity")
+    hostname = network.get("hostname") if isinstance(network, dict) else None
+    cluster = config.get("cluster")
+    control_plane = cluster.get("controlPlane") if isinstance(cluster, dict) else None
+    endpoint = control_plane.get("endpoint") if isinstance(control_plane, dict) else None
+    expected_endpoint = expected_control_plane_endpoint()
+    if not isinstance(endpoint, str) or endpoint != expected_endpoint:
+        raise RuntimeError("Talos machine configuration has an unexpected control-plane endpoint")
+    # The sole control plane gets its hostname at runtime.
+    node = "acer" if hostname is None and machine["type"] == "controlplane" else hostname
+    if not valid_bootstrap_node(node, machine["type"]):
+        raise RuntimeError("Talos node identity does not match the machine configuration role")
+    images = bootstrap_images(config)
+    print(json.dumps({"node": node, "machine_type": machine["type"],
+                      "control_plane_endpoint": endpoint,
                       "images": [{"owner": owner, "slot": slot, "reference": image}
                                  for owner, slot, image in images]}, indent=2))
 
@@ -1052,16 +1081,22 @@ def valid_cache_reference(reference):
 
 
 def cache_requirements(reports, maps):
-    if not reports:
-        raise CacheVerificationError("At least one Talos bootstrap inventory is required")
+    expected_nodes = set(NODES.values())
+    if len(reports) != len(expected_nodes):
+        raise CacheVerificationError("Exactly one Talos bootstrap inventory per node is required")
     workloads = {f"{namespace}/{selector}" for namespace, selectors in BOOTSTRAP_WORKLOADS.items()
                  for selector in selectors}
     workloads.update(f"harbor/{selector}" for selector in BOOTSTRAP_HOOKS.values())
     references = set()
+    nodes = set()
+    expected_endpoint = expected_control_plane_endpoint()
     for report in reports:
-        role, entries = report.get("machine_type"), report.get("images")
-        if role not in ("worker", "controlplane") or not isinstance(entries, list):
+        node, role = report.get("node"), report.get("machine_type")
+        endpoint, entries = report.get("control_plane_endpoint"), report.get("images")
+        if (not valid_bootstrap_node(node, role) or node in nodes or endpoint != expected_endpoint
+                or not isinstance(entries, list)):
             raise CacheVerificationError("Invalid Talos bootstrap inventory report")
+        nodes.add(node)
         roots = {("Talos pod sandbox", "image"), ("Talos kubelet", "image")}
         if role == "controlplane":
             roots.update((f"Talos {component}", "image") for component in TALOS_CONTROL_PLANE_IMAGES)
@@ -1087,6 +1122,8 @@ def cache_requirements(reports, maps):
         if not roots <= slots or not workloads <= owners:
             raise CacheVerificationError("Talos bootstrap inventory is missing required image slots")
 
+    if nodes != expected_nodes:
+        raise CacheVerificationError("Talos bootstrap inventories do not cover every node")
     installer, mapping = maps.get("installer"), maps.get("images")
     if (set(maps) != {"installer", "images"} or not valid_cache_reference(installer)
             or not isinstance(mapping, dict) or installer not in mapping or installer in references):
@@ -1280,7 +1317,7 @@ def main():
     signal.signal(signal.SIGTERM, lambda signum, _: sys.exit(128 + signum))
     if args.verify_bootstrap_cache:
         if not args.inventory or not args.digest_map:
-            parser.error("--verify-bootstrap-cache requires --inventory and --digest-map")
+            parser.error("--verify-bootstrap-cache requires four --inventory reports and --digest-map")
         if any((args.execute, args.audit, args.expected_sha, args.rollback, args.registry_host_only,
                 args.registry_auth_file, args.prepull_registry_runtime, args.prepull_active_harbor_runtime,
                 args.prepull_maintenance_runtime)):

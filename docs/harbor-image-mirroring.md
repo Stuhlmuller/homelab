@@ -982,6 +982,12 @@ the parent or partition mapping is ambiguous.
    ```
 
    The report uses the same bootstrap inventory as the strict mirror guard.
+   It derives worker identity from each active config's hostname. `acer` is
+   accepted without a hostname only for the controlplane config whose
+   `cluster.controlPlane.endpoint` exactly matches the canonical API endpoint
+   from the [Talos node inventory](../scripts/talos-harbor-mirrors.py).
+   Wrong roles, endpoints, missing worker
+   hostnames, and unknown names fail closed.
    In `kube-system`, require the full DaemonSet list to match Cilium,
    Envoy and Multus. Include the Cilium operator and CoreDNS Deployments.
    Stop on a missing or unexpected DaemonSet, including a restored Flannel
@@ -1038,7 +1044,9 @@ the parent or partition mapping is ambiguous.
      --digest-map /absolute/private/reviewed-digests.json
    ```
 
-   The command works offline. It hashes the top-level manifest and any tag
+   The verifier requires exactly one report for `acer` and each of the three
+   `zimaboard` workers, with node identity and machine role matching. The
+   command works offline. It hashes the top-level manifest and any tag
    alias, verifies the selected `linux/amd64` manifest, and checks the size
    and SHA-256 of the config and every layer. An image index must identify one
    compatible manifest. Each checked path must contain regular files under

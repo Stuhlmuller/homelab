@@ -65,6 +65,9 @@ class OfflineCacheTest(unittest.TestCase):
         self.digest_map = self.directory / "digests.json"
         self.report = self.directory / "acer.json"
         self.worker = self.directory / "worker.json"
+        self.worker2 = self.directory / "worker2.json"
+        self.worker3 = self.directory / "worker3.json"
+        self.reports = [self.report, self.worker, self.worker2, self.worker3]
         self.manifest_type = "application/vnd.oci.image.manifest.v1+json"
         self.index_type = "application/vnd.oci.image.index.v1+json"
 
@@ -107,7 +110,7 @@ class OfflineCacheTest(unittest.TestCase):
             self.write(base / "reference" / tag, manifest)
         return descriptor["digest"], digest_file, self.cache / "blob" / layer["digest"].replace(":", "-")
 
-    def report_for_role(self, role, reference):
+    def report_for_role(self, role, reference, node):
         owners = [f"{namespace}/{selector}" for namespace, selectors in rollout.BOOTSTRAP_WORKLOADS.items()
                   for selector in selectors]
         owners.extend(f"harbor/{selector}" for selector in rollout.BOOTSTRAP_HOOKS.values())
@@ -116,7 +119,8 @@ class OfflineCacheTest(unittest.TestCase):
         if role == "controlplane":
             roots.extend(("apiServer", "controllerManager", "scheduler", "etcd"))
         images.extend({"owner": f"Talos {root}", "slot": "image", "reference": reference} for root in roots)
-        return {"machine_type": role, "images": images}
+        return {"node": node, "machine_type": role,
+                "control_plane_endpoint": rollout.expected_control_plane_endpoint(), "images": images}
 
     def fixture(self, *, architecture="amd64", ambiguous=False):
         digest, selected, layer = self.image("docker.io/library/bootstrap", "latest", indexed=True,
@@ -130,19 +134,82 @@ class OfflineCacheTest(unittest.TestCase):
                    "images": {"bootstrap": digest, installer_ref: installer, worker_ref: worker,
                               f"harbor.stinkyboi.com/bootstrap/core:Recovery@{hook}": hook}}
         self.write(self.digest_map, mapping)
-        self.write(self.report, self.report_for_role("controlplane", "bootstrap"))
-        self.write(self.worker, self.report_for_role("worker", worker_ref))
+        self.write(self.report, self.report_for_role("controlplane", "bootstrap", "acer"))
+        self.write(self.worker, self.report_for_role("worker", worker_ref, "zimaboard-0"))
+        self.write(self.worker2, self.report_for_role("worker", worker_ref, "zimaboard-1"))
+        self.write(self.worker3, self.report_for_role("worker", worker_ref, "zimaboard-2"))
         return mapping, selected, layer
 
     def verify(self):
         with contextlib.redirect_stdout(io.StringIO()) as output:
-            rollout.verify_bootstrap_cache(self.cache, [self.report, self.worker], self.digest_map)
+            rollout.verify_bootstrap_cache(self.cache, self.reports, self.digest_map)
         return output.getvalue()
+
+    def test_inventory_report_derives_and_checks_node_identity_from_config(self):
+        config = {"version": "v1alpha1", "machine": {
+            "type": "worker", "network": {"hostname": "zimaboard-1"}},
+            "cluster": {"controlPlane": {"endpoint": rollout.expected_control_plane_endpoint()}}}
+        with patch.object(rollout, "verify_talos_client"), \
+                patch.object(rollout, "run"), patch.object(rollout, "documents", return_value=[config]), \
+                patch.object(rollout, "bootstrap_images", return_value=[]), \
+                contextlib.redirect_stdout(io.StringIO()) as output:
+            rollout.report_bootstrap_inventory(Path("/unused"))
+        endpoint = rollout.expected_control_plane_endpoint()
+        self.assertEqual(json.loads(output.getvalue()), {
+            "node": "zimaboard-1", "machine_type": "worker", "control_plane_endpoint": endpoint, "images": []})
+        with patch.object(rollout, "verify_talos_client"), patch.object(rollout, "run"), \
+                patch.object(rollout, "documents", return_value=[config]), \
+                self.assertRaisesRegex(RuntimeError, "node identity does not match"):
+            config["machine"]["network"]["hostname"] = "unrecognized-node"
+            rollout.report_bootstrap_inventory(Path("/unused"))
+        config["machine"]["network"]["hostname"] = "acer"
+        with patch.object(rollout, "verify_talos_client"), patch.object(rollout, "run"), \
+                patch.object(rollout, "documents", return_value=[config]), \
+                self.assertRaisesRegex(RuntimeError, "node identity does not match"):
+            rollout.report_bootstrap_inventory(Path("/unused"))
+        config["machine"]["network"]["hostname"] = "zimaboard-1"
+        config["cluster"]["controlPlane"]["endpoint"] = "https://192.0.2.1:6443"
+        with patch.object(rollout, "verify_talos_client"), patch.object(rollout, "run"), \
+                patch.object(rollout, "documents", return_value=[config]), \
+                self.assertRaisesRegex(RuntimeError, "unexpected control-plane endpoint"):
+            rollout.report_bootstrap_inventory(Path("/unused"))
+
+    def test_controlplane_without_hostname_uses_only_the_source_endpoint_fallback(self):
+        endpoint = rollout.expected_control_plane_endpoint()
+        config = {"version": "v1alpha1", "machine": {"type": "controlplane"},
+                  "cluster": {"controlPlane": {"endpoint": endpoint}}}
+        with patch.object(rollout, "verify_talos_client"), patch.object(rollout, "run"), \
+                patch.object(rollout, "documents", return_value=[config]), \
+                patch.object(rollout, "bootstrap_images", return_value=[]), \
+                contextlib.redirect_stdout(io.StringIO()) as output:
+            rollout.report_bootstrap_inventory(Path("/unused"))
+        self.assertEqual(json.loads(output.getvalue()), {
+            "node": "acer", "machine_type": "controlplane", "control_plane_endpoint": endpoint, "images": []})
+
+        cases = (
+            ({"type": "worker"}, {"controlPlane": {"endpoint": endpoint}}, "node identity"),
+            ({"type": "controlplane", "network": {"hostname": "zimaboard-0"}},
+             {"controlPlane": {"endpoint": endpoint}}, "node identity"),
+            ({"type": "controlplane"}, {"controlPlane": {"endpoint": "https://192.0.2.1:6443"}},
+             "unexpected control-plane endpoint"),
+            ({"type": "controlplane", "network": {"hostname": []}},
+             {"controlPlane": {"endpoint": endpoint}}, "node identity"),
+            ({"type": "controlplane", "network": "malformed"},
+             {"controlPlane": {"endpoint": endpoint}}, "invalid network identity"),
+        )
+        for machine, cluster, error in cases:
+            with self.subTest(machine=machine, cluster=cluster), \
+                    patch.object(rollout, "verify_talos_client"), patch.object(rollout, "run"), \
+                    patch.object(rollout, "documents", return_value=[{
+                        "version": "v1alpha1", "machine": machine, "cluster": cluster}]), \
+                    self.assertRaisesRegex(RuntimeError, error):
+                rollout.report_bootstrap_inventory(Path("/unused"))
 
     def test_offline_cli_checks_multiple_inventories_installer_and_extra_aliases(self):
         self.fixture()
         argv = ["talos-harbor-mirrors.py", "--verify-bootstrap-cache", str(self.cache),
-                "--inventory", str(self.report), "--inventory", str(self.worker), "--digest-map", str(self.digest_map)]
+                *sum((["--inventory", str(report)] for report in self.reports), []),
+                "--digest-map", str(self.digest_map)]
         with patch.object(sys, "argv", argv), patch.object(rollout, "run") as run, \
                 patch.object(rollout.socket, "socket") as network, contextlib.redirect_stdout(io.StringIO()) as output:
             rollout.main()
@@ -158,7 +225,7 @@ class OfflineCacheTest(unittest.TestCase):
         reference = "index.docker.io/library/bootstrap:latest"
         mapping["images"][reference] = mapping["images"].pop("bootstrap")
         self.write(self.digest_map, mapping)
-        self.write(self.report, self.report_for_role("controlplane", reference))
+        self.write(self.report, self.report_for_role("controlplane", reference, "acer"))
         with self.assertRaisesRegex(rollout.CacheVerificationError, "Required cache directory is missing"):
             self.verify()
         manifests = self.cache / "manifests"
@@ -222,10 +289,35 @@ class OfflineCacheTest(unittest.TestCase):
                 elif case == "traversal":
                     mapping["images"]["example.invalid/../core"] = "sha256:" + "0" * 64
                 elif case == "report":
-                    self.write(self.worker, {"machine_type": "worker", "images": []})
+                    self.write(self.worker, {"node": "zimaboard-0", "machine_type": "worker",
+                                             "control_plane_endpoint": rollout.expected_control_plane_endpoint(),
+                                             "images": []})
                 self.write(self.digest_map, b'{"installer":"a","installer":"b"}' if case == "duplicate key" else mapping)
                 with self.assertRaisesRegex(rollout.CacheVerificationError, error):
                     self.verify()
+
+    def test_verifier_requires_exactly_one_identity_and_role_per_cluster_node(self):
+        mapping, _, _ = self.fixture()
+        for reports, error in (
+            (self.reports[:3], "Exactly one Talos bootstrap inventory per node"),
+            ([self.report, self.worker, self.worker2, self.worker2], "Invalid Talos bootstrap inventory report"),
+        ):
+            with self.subTest(reports=reports), self.assertRaisesRegex(rollout.CacheVerificationError, error):
+                rollout.cache_requirements([rollout.cache_input(path) for path in reports], mapping)
+
+        invalid = json.loads(self.worker3.read_bytes())
+        for bad_node in ("acer", "unknown", [], None):
+            invalid["node"] = bad_node
+            self.write(self.worker3, invalid)
+            with self.subTest(node=bad_node), self.assertRaisesRegex(
+                    rollout.CacheVerificationError, "Invalid Talos bootstrap inventory report"):
+                self.verify()
+
+        invalid["node"] = "zimaboard-2"
+        invalid["control_plane_endpoint"] = "https://192.0.2.1:6443"
+        self.write(self.worker3, invalid)
+        with self.assertRaisesRegex(rollout.CacheVerificationError, "Invalid Talos bootstrap inventory report"):
+            self.verify()
 
     def test_verifier_rejects_missing_unhashed_or_unsafe_files(self):
         for case, error in (("tag case", "Required cache file is missing"),
@@ -524,19 +616,24 @@ class RolloutTest(unittest.TestCase):
         for role in ("worker", "controlplane"):
             with self.subTest(role=role):
                 config = {"version": "v1alpha1", "machine": {"type": role, "kubelet": {"image": configured_kubelet}},
-                          "cluster": {"secret": sentinel}}
+                          "cluster": {"secret": sentinel,
+                                      "controlPlane": {"endpoint": rollout.expected_control_plane_endpoint()}}}
                 if role == "controlplane":
                     config["cluster"]["apiServer"] = {"image": configured_api}
 
                 def documents(filename):
                     return [config] if filename == path else read_documents(filename)
 
+                node = "acer" if role == "controlplane" else "zimaboard-0"
+                config["machine"]["network"] = {"hostname": node}
                 with patch.object(rollout, "run", run), patch.object(rollout, "documents", documents), \
                         patch.object(sys, "argv", ["talos-harbor-mirrors.py", "--bootstrap-inventory", str(path)]), \
                         contextlib.redirect_stdout(io.StringIO()) as output:
                     rollout.main()
                 self.assertNotIn(sentinel, output.getvalue())
                 report = json.loads(output.getvalue())
+                self.assertEqual(report["node"], node)
+                self.assertEqual(report["control_plane_endpoint"], rollout.expected_control_plane_endpoint())
                 self.assertEqual(report["machine_type"], role)
                 images = {row["owner"]: row["reference"] for row in report["images"]}
                 expected = {"Talos kubelet": configured_kubelet, "Talos pod sandbox": TALOS_BOOT_IMAGES["pod sandbox"]}
