@@ -168,6 +168,103 @@ def sure_postgres_network_errors(resources):
     return errors
 
 
+def sure_web_redis_network_errors(resources):
+    """Require the paused Rails app and Redis to have distinct exact policies."""
+    namespace = "sure"
+    component = "app.kubernetes.io/name"
+    account = "io.cilium.k8s.policy.serviceaccount"
+    namespace_label = "k8s:io.kubernetes.pod.namespace"
+    web = {component: "sure", account: "sure", namespace_label: namespace}
+    redis = {component: "sure-redis", account: "sure-redis", namespace_label: namespace}
+    dns = {namespace_label: "kube-system", "k8s:k8s-app": "kube-dns",
+           account: "coredns"}
+    postgres = {namespace_label: namespace, component: "sure-postgres",
+                account: "sure-postgres"}
+
+    networks = [item for item in resources if item.get("kind") == "NetworkPolicy"
+                and item.get("metadata", {}).get("namespace") == namespace]
+    cilium = [item for item in resources if item.get("kind") == "CiliumNetworkPolicy"
+              and item.get("metadata", {}).get("namespace") == namespace]
+    errors = []
+    for endpoint, name in ((web, "sure-web"), (redis, "sure-redis")):
+        selected_networks = [item for item in networks if inventory.selector_matches(
+            item["spec"].get("podSelector", {}), endpoint)]
+        selected = [item for item in cilium if inventory.selector_matches(
+            item["spec"].get("endpointSelector", {}), endpoint)]
+        if len(selected_networks) != 1 or selected_networks[0]["metadata"]["name"] != "sure-runtime":
+            errors.append(f"Expected only the deny baseline for Sure {name}")
+        if len(selected) != 1 or selected[0]["metadata"]["name"] != name:
+            errors.append(f"Expected one workload-scoped Cilium policy for Sure {name}")
+
+    web_ingress = [
+        {"fromEndpoints": [{"matchLabels": {
+            namespace_label: "traefik", "app.kubernetes.io/name": "traefik", account: "traefik",
+        }}], "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}]},
+        {"fromCIDR": ["169.254.7.127/32"],
+         "toPorts": [{"ports": [{"port": "3000", "protocol": "TCP"}]}]},
+    ]
+    contracts = {
+        "NetworkPolicy": {
+            "sure-runtime": {
+                "podSelector": {"matchExpressions": [
+                    {"key": component, "operator": "In", "values": ["sure", "sure-redis"]}]},
+                "policyTypes": ["Ingress", "Egress"], "ingress": [], "egress": [],
+            },
+        },
+        "AuthorizationPolicy": {
+            name: {
+                "selector": {"matchLabels": {component: label}},
+                "action": "ALLOW",
+                "rules": [{"from": [{"source": {"principals": [principal]}}],
+                           "to": [{"operation": {"ports": [port]}}]}],
+            }
+            for name, label, principal, port in (
+                ("sure-ingress", "sure", "cluster.local/ns/traefik/sa/traefik", "3000"),
+                ("sure-redis", "sure-redis", "cluster.local/ns/sure/sa/sure", "6379"),
+            )
+        },
+        "CiliumNetworkPolicy": {
+            "sure-web": {
+                "endpointSelector": {"matchLabels": web},
+                "enableDefaultDeny": {"ingress": True, "egress": True},
+                "ingress": web_ingress,
+                "egress": [
+                    {"toEndpoints": [{"matchLabels": dns}], "toPorts": [{"ports": [
+                        {"port": "53", "protocol": "UDP"},
+                        {"port": "53", "protocol": "TCP"},
+                    ]}]},
+                    {"toEndpoints": [{"matchLabels": postgres}], "toPorts": [{"ports": [
+                        {"port": "15008", "protocol": "TCP"},
+                    ]}]},
+                    {"toEndpoints": [{"matchLabels": {namespace_label: namespace,
+                        component: "sure-redis", account: "sure-redis"}}],
+                     "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}]},
+                ],
+            },
+            "sure-redis": {
+                "endpointSelector": {"matchLabels": redis},
+                "enableDefaultDeny": {"ingress": True, "egress": True},
+                "ingress": [{"fromEndpoints": [{"matchLabels": web}],
+                             "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}]}],
+            },
+        },
+        "PeerAuthentication": {
+            "sure-web-strict-mtls": {"selector": {"matchLabels": {component: "sure"}},
+                                      "mtls": {"mode": "STRICT"}},
+            "sure-redis-strict-mtls": {"selector": {"matchLabels": {component: "sure-redis"}},
+                                        "mtls": {"mode": "STRICT"}},
+        },
+    }
+    for kind, expected in contracts.items():
+        for name, spec in expected.items():
+            matches = [item for item in resources if item.get("kind") == kind
+                       and item.get("metadata", {}).get("namespace") == namespace
+                       and item.get("metadata", {}).get("name") == name]
+            if len(matches) != 1 or matches[0].get("spec") != spec:
+                errors.append(f"Expected exact Sure {kind} {name}")
+    return errors
+
+
 def policy_bot_identity_errors(resources):
     """Require the Policy Bot identity and its exact ambient ingress grants."""
     errors = []
@@ -214,6 +311,37 @@ def policy_bot_identity_errors(resources):
 
 
 class PeerTests(unittest.TestCase):
+    def test_sure_web_and_redis_have_exact_workload_scoped_policies(self):
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "sure")], text=True)
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = Path(directory) / "sure.yaml"
+            manifest.write_text(rendered)
+            resources = documents(manifest)
+        workloads = {item["metadata"]["name"]: item for item in resources
+                     if item.get("kind") == "Deployment"
+                     and item.get("metadata", {}).get("name") in {"sure", "sure-redis"}}
+        self.assertEqual(workloads["sure"]["spec"]["replicas"], 0)
+        self.assertEqual(workloads["sure-redis"]["spec"]["replicas"], 1)
+        self.assertEqual(workloads["sure-redis"]["spec"]["strategy"]["type"], "Recreate")
+        self.assertEqual(sure_web_redis_network_errors(resources), [])
+
+        for name, workload in workloads.items():
+            pod = workload["spec"]["template"]["spec"]
+            self.assertEqual(pod["serviceAccountName"], name)
+        for kind, name, field in (("NetworkPolicy", "sure-runtime", "egress"),
+                                  ("CiliumNetworkPolicy", "sure-web", "egress"),
+                                  ("CiliumNetworkPolicy", "sure-redis", "ingress"),
+                                  ("AuthorizationPolicy", "sure-redis", "rules")):
+            changed = copy.deepcopy(resources)
+            obj, = [o for o in changed if o["kind"] == kind and o["metadata"]["name"] == name]
+            obj["spec"][field] = [{}]
+            self.assertTrue(sure_web_redis_network_errors(changed), name)
+
+        broad = {"apiVersion": "networking.k8s.io/v1", "kind": "NetworkPolicy",
+                 "metadata": {"name": "test-broad-sure-ingress", "namespace": "sure"},
+                 "spec": {"podSelector": {}, "policyTypes": ["Ingress"], "ingress": [{}]}}
+        self.assertTrue(sure_web_redis_network_errors([*resources, broad]))
+
     def test_sure_postgres_and_backup_use_exact_ambient_hbone(self):
         rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "sure")], text=True)
         with tempfile.TemporaryDirectory() as directory:
@@ -494,6 +622,48 @@ class PeerTests(unittest.TestCase):
             "egress": [{"toEntities": ["kube-apiserver"],
                         "toPorts": [{"ports": [{"port": "6443", "protocol": "TCP"}]}]}],
         })
+
+    def test_cordium_local_path_provisioner_uses_only_the_translated_api(self):
+        platform = ROOT / "clusters/homelab/platform/storage"
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(platform)])
+        resources = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        self.assert_local_path_provisioner_policy(resources, "cordium-storage", "cordium")
+
+    def assert_local_path_provisioner_policy(self, resources, namespace, owner):
+        instance = f"{owner}-local-path-provisioner"
+        helper = f"{owner}-local-path-helper"
+        account, = [obj for obj in resources if obj["kind"] == "ServiceAccount"
+                    and obj["metadata"]["name"] == helper and obj["metadata"]["namespace"] == namespace]
+        self.assertIs(account["automountServiceAccountToken"], False)
+        app, = [obj for obj in resources if obj["kind"] == "Application"
+                and obj["metadata"]["name"] == instance]
+        values = nested_yaml(app["spec"]["source"]["helm"]["values"])
+        self.assertEqual(values["extraArgs"], [f"--service-account-name={helper}"])
+        self.assertFalse(any(subject.get("name") == helper for obj in resources
+                             if obj["kind"] in ("RoleBinding", "ClusterRoleBinding")
+                             for subject in obj.get("subjects", [])))
+        labels = {"app.kubernetes.io/name": "local-path-provisioner",
+                  "app.kubernetes.io/instance": instance}
+        specs = {(obj["kind"], obj["metadata"]["name"]): obj["spec"] for obj in resources
+                 if obj["metadata"].get("namespace") == namespace and obj["kind"] in
+                 ("NetworkPolicy", "CiliumNetworkPolicy")}
+        self.assertEqual(specs["NetworkPolicy", instance], {
+            "podSelector": {"matchLabels": labels}, "policyTypes": ["Ingress", "Egress"],
+            "ingress": [], "egress": [],
+        })
+        self.assertEqual(specs["CiliumNetworkPolicy", instance + "-api"], {
+            "endpointSelector": {"matchLabels": {
+                **labels, "io.cilium.k8s.policy.serviceaccount": instance,
+            }},
+            "egress": [{"toEntities": ["kube-apiserver"],
+                        "toPorts": [{"ports": [{"port": "6443", "protocol": "TCP"}]}]}],
+        })
+
+        grants = specs["CiliumNetworkPolicy", instance + "-api"]["endpointSelector"]
+        for identity in (instance, helper):
+            target = {**labels, "io.cilium.k8s.policy.serviceaccount": identity}
+            self.assertTrue(inventory.selector_matches(specs["NetworkPolicy", instance]["podSelector"], target))
+            self.assertEqual(inventory.selector_matches(grants, target), identity == instance)
 
     def test_agentbox_storage_policy_isolated_to_its_controller_namespace(self):
         foundation = APPS / "agentbox-foundation"
@@ -918,7 +1088,7 @@ class PeerTests(unittest.TestCase):
                          {"podSelector": {"matchExpressions": stores}, "policyTypes": ["Egress"]})
         self.assertEqual(specs["PeerAuthentication", "langfuse-strict-mtls"], {"mtls": {"mode": "STRICT"}})
         self.assertEqual(specs["AuthorizationPolicy", "langfuse-default-deny"], {})
-        self.assertEqual(len(specs), 15)
+        self.assertEqual(len(specs), 16)
         for name, allowed in ports.items():
             self.assertEqual(specs["AuthorizationPolicy", f"langfuse-{name}-allow"], {
                 "selector": {"matchLabels": {**app, component: name}}, "action": "ALLOW",
@@ -940,6 +1110,28 @@ class PeerTests(unittest.TestCase):
             "ingress": [{"fromEndpoints": [{"matchLabels": {
                 namespace: ns, account: name, "app.kubernetes.io/name": name, "app.kubernetes.io/instance": name,
             }} for ns, name in clients], "toPorts": hbone}],
+        })
+        self.assertEqual(specs["CiliumNetworkPolicy", "langfuse-runtime-egress"], {
+            "endpointSelector": {
+                "matchLabels": {**app, account: "langfuse"},
+                "matchExpressions": [{"key": component, "operator": "In", "values": ["web", "worker"]}],
+            },
+            "enableDefaultDeny": {"ingress": False, "egress": True},
+            "egress": [
+                {"toEndpoints": [{"matchLabels": {
+                    namespace: "kube-system", account: "coredns", "k8s:k8s-app": "kube-dns",
+                }}], "toPorts": [{"ports": [
+                    {"port": "53", "protocol": "UDP"}, {"port": "53", "protocol": "TCP"},
+                ], "rules": {"dns": [{"matchPattern": "*"}]}}]},
+                {"toEndpoints": [{
+                    "matchLabels": {namespace: "langfuse", **app, account: "default"},
+                    "matchExpressions": [{"key": component, "operator": "In",
+                                         "values": ["postgresql", "valkey", "clickhouse"]}],
+                }], "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}]},
+                {"toFQDNs": [{
+                    "matchName": "homelab-langfuse-716182248480-us-west-2.s3.us-west-2.amazonaws.com",
+                }], "toPorts": [{"ports": [{"port": "443", "protocol": "TCP"}]}]},
+            ],
         })
         for policy_name, expected in [("langfuse-allow-ui-and-ingestion", [clients[i] for i in (3, 2, 0)]),
                                       ("uptime-kuma-3000", [clients[1]])]:

@@ -369,6 +369,32 @@ and no RBAC bindings. Each has a Kubernetes NetworkPolicy with no Pod ingress
 or egress allowances. NFS mounts use the node network. Restore verification
 still uses loopback inside its Pod.
 
+### Mastodon Redis recovery
+
+Keep the three Mastodon clients paused. The scheduled PostgreSQL backup
+does not cover Redis queues. Keep `mastodon-redis-local` authoritative until
+the separate Redis restore, locking and recovery checks pass.
+
+1. Compare the [storage declarations](../clusters/homelab/apps/mastodon/storage.yaml)
+   with `kubectl -n mastodon get pvc` and `kubectl get pv`. Require independent
+   retained backing paths for `mastodon-redis-restore-nfs41` and
+   `mastodon-redis-data-nfs41`. Provisioning must leave both unmounted and
+   the [Redis writer](../clusters/homelab/apps/mastodon/redis.yaml) unchanged.
+2. Before copying data, stop Redis cleanly and fence the original writer.
+   Keep an independent verified backup of the entire Redis data directory,
+   including the multipart append-only file manifest, base and incremental
+   files and any snapshots. Preserve the original local volume.
+3. Use only the restore claim for isolated replay. Verify the hard NFSv4.1
+   mount and remote locking, then use the same Redis image and UID 65534
+   with TCP disabled and a private Unix socket. Check the manifest and
+   snapshots without repair. Compare key counts, expirations and queue
+   contents against the stopped source. Verify AOF rewrite, crash recovery
+   and exclusive writer handoff after node loss before using the data claim.
+4. On rehearsal failure, keep both targets isolated and restart only the
+   original Redis writer. After any target writes, fence it and reconcile
+   newer data before rollback. Never run both writers or resume application
+   clients as part of a storage check.
+
 ### Deluge isolated recovery on NFSv4.1
 
 Use a fresh `deluge-restore-scratch-nfs41` claim and a successful archive

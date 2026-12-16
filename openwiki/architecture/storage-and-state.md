@@ -393,6 +393,17 @@ archive access with the NAS identity on an isolated claim. Check dropped
 capabilities, disabled privilege escalation and runtime-default seccomp
 without changing ownership on the live export.
 
+The [Cordium policy](../../clusters/homelab/platform/storage/provisioner-networkpolicy.yaml)
+closes both directions for the shared controller and helper labels. Only
+the controller account may reach the Kubernetes API on TCP 6443.
+The [chart](https://github.com/rancher/local-path-provisioner/blob/5d4bfc84b32cd9c5f56ed3aba921b1a3924ea2f0/deploy/chart/local-path-provisioner/templates/deployment.yaml)
+appends `extraArgs` after its default helper account flag. The final
+`--service-account-name` sets the [helper Pod account](https://github.com/rancher/local-path-provisioner/blob/5d4bfc84b32cd9c5f56ed3aba921b1a3924ea2f0/provisioner.go#L718).
+Helpers perform only local filesystem operations. The separate helper account
+has no role bindings and disables token mounting. On upgrade verify the
+rendered controller account, argument order, effective helper identity and
+API connectivity. Preserve all retained claims on rollback.
+
 The inactive Cordium workspaces retain their local volumes.
 The [Cordium](../../clusters/homelab/platform/storage/cordium-local-path-provisioner-application.yaml)
 and [AgentBox](../../clusters/homelab/apps/agentbox-foundation/local-path-application.yaml)

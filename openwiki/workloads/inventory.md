@@ -403,7 +403,7 @@ checks those source declarations; it does not prove rollout.
 | `affine`               | `affine`           | `clusters/homelab/apps/affine`                  | `IaC/homelab/us-west-2/apps/affine/argocd`               | One replica each for AFFiNE, PostgreSQL, and Redis; PVCs retained; AFFiNE `0.27.0` with the canary namespace for new read/write workspace MCP credentials; PostgreSQL 16 with pgvector, an explicit 20 Gi retained claim, NFS-aware checkpoint/WAL tuning, a 30-minute probe recovery window, and 120-second shutdown grace; the 2026-07-20 fenced stale-lock recovery is complete and its one-shot hook has been removed; ephemeral Redis, with persistence disabled; former AOF claim retained, now unmounted; migration init container with `Recreate` ordering; 50 Gi blob storage; retained config; generated ECDSA signing key; disabled public signup; disabled Copilot/BYOK; and `https://affine.stinkyboi.com` through private Tailscale and Traefik with AFFiNE-owned authentication for web and native clients                                                       | external-secrets, cert-manager, istio, platform-storage, `octelium-public` (retained Terragrunt dependency) |
 | `home-assistant` | `home-assistant` | `clusters/homelab/apps/home-assistant` | `IaC/homelab/us-west-2/apps/home-assistant/argocd` | Home Assistant Container with operator port-forward access and retained local SQLite on zimaboard-0; native backup remains protected; source-only stopped `config.tar`/PVC-identity contract is available through `application-backup.py`, with isolated restore and rollback acceptance still required and no scheduled wiring | Harbor image publication |
 | `immich` | `immich` | [Immich overlay and runbook](../../clusters/homelab/apps/immich/README.md) | `IaC/homelab/us-west-2/apps/immich/argocd` | Server paused for [migration capacity](https://github.com/Stuhlmuller/homelab/issues/2467). Preserve the volatile Valkey queue through verified private capture, isolated restore and tested transfer. A retained 1Gi `qnap-nfs41-retain` Valkey claim remains unmounted; its Perl writer guard is offline-only and not in active Kustomize. Daily NFS RDB capture and isolated smoke-load are separately staged, disconnected and suspended; no offsite producer or recurring RPO is established. Keep the library and database claims. [Resume the server and its monitor together](../../clusters/homelab/apps/immich/README.md#capacity-pause). | external-secrets, istio, platform-storage, traefik, tailnet-dns |
-| `sure` | `sure` | [Sure overlay and runbook](../../clusters/homelab/apps/sure/README.md) | `IaC/homelab/us-west-2/apps/sure/argocd` | Rails and Sidekiq paused for worker maintenance. PostgreSQL, Redis and nightly backups remain active. PostgreSQL accepts only Sure and backup ServiceAccounts over Cilium HBONE, with STRICT mTLS and inner-port authorization. Backup egress is limited to CoreDNS and PostgreSQL HBONE. Local database probes remain available. | external-secrets, istio, platform-storage, traefik, tailnet-dns |
+| `sure` | `sure` | [Sure overlay and runbook](../../clusters/homelab/apps/sure/README.md) | `IaC/homelab/us-west-2/apps/sure/argocd` | Rails and Sidekiq paused for worker maintenance. PostgreSQL, Redis and nightly backups remain active. PostgreSQL accepts only Sure and backup ServiceAccounts over Cilium HBONE, with STRICT mTLS and inner-port authorization. Backup egress is limited to CoreDNS and PostgreSQL HBONE. [Sure policies](../../clusters/homelab/apps/sure/access.yaml) isolate Redis and the paused application. Redis has no outbound grants. Only the Sure identity can connect to it over strict mTLS. Local database probes remain available. | external-secrets, istio, platform-storage, traefik, tailnet-dns |
 | `uptime-kuma` | `monitoring` | `clusters/homelab/apps/uptime-kuma` | `IaC/homelab/us-west-2/apps/uptime-kuma/argocd` | Declared private native-authenticated availability UI; retained local SQLite on acer and NFS archives; [coverage and acceptance](#uptime-kuma-availability-monitoring) remain distinct from rollout proof | external-secrets, cert-manager, istio, platform-storage, prometheus, traefik; generated SSM |
 | `bazel-cache` | `public-tunnel` | `clusters/homelab/apps/public-tunnel/bazel-cache/resources.yaml` | `IaC/homelab/us-west-2/apps/public-tunnel/argocd` | [Bazel HTTP cache](../../docs/bazel-cache.md) with public reads, authenticated writes, 2 GiB of disposable storage, a dedicated tokenless ServiceAccount and ingress limited to public-tunnel Cloudflared on TCP 8080 | Harbor image publication, External Secrets, Cloudflare Tunnel |
 | `openwiki` | `openwiki` | `clusters/homelab/apps/openwiki` | `IaC/homelab/us-west-2/apps/openwiki/argocd` | Read-only [wiki viewer](../operations/wiki-maintenance.md#public-viewer) with a declared `public-tunnel` origin and unpublished public DNS; generated content, no persistent state | `octelium-public` (retained Terragrunt dependency) |
@@ -614,6 +614,13 @@ Web, worker and Valkey return to one replica after the October 10 offline AOF
 repair. A credential-free inspector was used for capture and approved promotion;
 Argo pruned it in a separate revision before this writer restart. The separate 1Gi
 `langfuse-migration-recovery` NFS claim preserves private recovery artifacts.
+Web and worker egress selects CoreDNS, the three datastores over HBONE
+and the regional S3 bucket endpoint over HTTPS. The [DNS proxy rule](https://docs.cilium.io/en/stable/security/policy/layer3/)
+lets CoreDNS answer service lookups and search suffixes. Only the configured
+bucket name grants TCP 443 to its resolved IPs. Those IPs can be shared.
+The AWS permission boundary still determines which objects can be read
+or written. Check DNS proxy counters, FQDN cache entries and end-to-end
+ingestion before enforcement.
 Pod readiness does not establish UI or telemetry acceptance; see
 [AI observability](../architecture/ai-observability.md).
 
@@ -895,6 +902,12 @@ are not quotas. Media uses a retained 50 GiB NAS claim, while checked nightly da
 dumps use a separate 30 GiB NAS claim with 14-day retention. NAS media and
 backups share a failure domain; they are not independent disaster recovery.
 Preserve the database, media and stable encryption/signing keys during rollback.
+
+The [Redis claims](../../clusters/homelab/apps/mastodon/storage.yaml)
+reserve separate retained NFSv4.1 targets for data and isolated restore.
+Only `mastodon-redis-local` is mounted by the writer. Keep the three application
+clients stopped and both new claims unused until the corresponding checks in
+[the recovery runbook](../../docs/storage-nfs.md#mastodon-redis-recovery) pass.
 
 The [isolated verifier](../../clusters/homelab/apps/mastodon/restore-verification-cronjob.yaml)
 is declared at 03:35 America/Los_Angeles after the nightly backup window.

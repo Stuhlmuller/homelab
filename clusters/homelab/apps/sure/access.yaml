@@ -107,26 +107,6 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   namespace: sure
-  name: sure-ingress
-  annotations:
-    argocd.argoproj.io/sync-wave: '-4'
-spec:
-  # Keep the ambient transport allowance for other Sure workloads, but let the
-  # database and backup policies below own their narrower endpoint access.
-  podSelector:
-    matchExpressions:
-      - key: app.kubernetes.io/name
-        operator: NotIn
-        values: [sure-postgres, sure-backup]
-  policyTypes: [Ingress]
-  ingress:
-    - ports:
-        - {protocol: TCP, port: 15008}
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  namespace: sure
   name: sure-postgres
   annotations:
     argocd.argoproj.io/sync-wave: '-4'
@@ -225,3 +205,132 @@ spec:
   policyTypes: [Ingress, Egress]
   ingress: []
   egress: []
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  namespace: sure
+  name: sure-runtime
+  annotations:
+    argocd.argoproj.io/sync-wave: '-4'
+spec:
+  # Keep Redis egress closed even though it has no outbound allow rules.
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: [sure, sure-redis]
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress: []
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  namespace: sure
+  name: sure-web
+  annotations:
+    argocd.argoproj.io/sync-wave: '-4'
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: sure
+      app.kubernetes.io/name: sure
+      io.cilium.k8s.policy.serviceaccount: sure
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            app.kubernetes.io/name: traefik
+            io.cilium.k8s.policy.serviceaccount: traefik
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+    - fromCIDR:
+        - 169.254.7.127/32
+      toPorts:
+        - ports:
+            - {port: "3000", protocol: TCP}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: sure
+            app.kubernetes.io/name: sure-postgres
+            io.cilium.k8s.policy.serviceaccount: sure-postgres
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: sure
+            app.kubernetes.io/name: sure-redis
+            io.cilium.k8s.policy.serviceaccount: sure-redis
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  namespace: sure
+  name: sure-redis
+  annotations:
+    argocd.argoproj.io/sync-wave: '-4'
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: sure
+      app.kubernetes.io/name: sure-redis
+      io.cilium.k8s.policy.serviceaccount: sure-redis
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: sure
+            app.kubernetes.io/name: sure
+            io.cilium.k8s.policy.serviceaccount: sure
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  namespace: sure
+  name: sure-web-strict-mtls
+  annotations:
+    argocd.argoproj.io/sync-wave: '-4'
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sure
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  namespace: sure
+  name: sure-redis-strict-mtls
+  annotations:
+    argocd.argoproj.io/sync-wave: '-4'
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sure-redis
+  mtls:
+    mode: STRICT
