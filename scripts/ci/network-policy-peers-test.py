@@ -912,6 +912,46 @@ class PeerTests(unittest.TestCase):
             ({"ipBlock": {"cidr": "169.254.7.127/32"}}, [{"protocol": "TCP", "port": 3001}]),
         ])
 
+    def test_monitoring_listeners_match_tunnel_identities_and_application_ports(self):
+        traefik = ("traefik", "traefik")
+        for name, port, clients in [
+            ("grafana", 3000, [("ai", "openclaw"), ("istio-system", "istio-ingressgateway"),
+                               traefik, ("monitoring", "prometheus-kube-prometheus-prometheus")]),
+            ("uptime-kuma", 3001, [traefik]),
+        ]:
+            with self.subTest(app=name):
+                raw = subprocess.check_output(["kubectl", "kustomize", str(APPS / name)])
+                docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
+                specs = {o["kind"]: o["spec"] for o in docs if o["metadata"].get("namespace") == "monitoring"
+                         and o["kind"] in ("CiliumNetworkPolicy", "PeerAuthentication", "AuthorizationPolicy",
+                                           "NetworkPolicy") and o["metadata"]["name"] in
+                         (name, name + "-strict-mtls", "grafana-allow-required-clients")}
+                labels = {"app.kubernetes.io/name": name}
+                selector = {"matchLabels": labels}
+                probe = specs["NetworkPolicy"]
+                self.assertEqual(probe["podSelector"], selector)
+                self.assertIn("Ingress", probe["policyTypes"])
+                self.assertEqual(probe["ingress"], [{
+                    "from": [{"ipBlock": {"cidr": "169.254.7.127/32"}}],
+                    "ports": [{"protocol": "TCP", "port": port}],
+                }])
+                self.assertEqual(specs["PeerAuthentication"], {"selector": selector, "mtls": {"mode": "STRICT"}})
+                self.assertEqual(specs["AuthorizationPolicy"], {
+                    "selector": selector, "action": "ALLOW", "rules": [{
+                        "from": [{"source": {"principals": [f"cluster.local/ns/{ns}/sa/{sa}" for ns, sa in clients]}}],
+                        "to": [{"operation": {"ports": [str(port)]}}],
+                    }],
+                })
+                account = "io.cilium.k8s.policy.serviceaccount"
+                cilium = specs["CiliumNetworkPolicy"]
+                self.assertEqual(cilium["endpointSelector"], {"matchLabels": {**labels, account: name}})
+                ingress, = cilium["ingress"]
+                self.assertEqual(set(ingress), {"fromEndpoints", "toPorts"})
+                self.assertCountEqual(ingress["fromEndpoints"], [
+                    {"matchLabels": {"k8s:io.kubernetes.pod.namespace": ns, account: sa}} for ns, sa in clients
+                ])
+                self.assertEqual(ingress["toPorts"], [{"ports": [{"port": "15008", "protocol": "TCP"}]}])
+
     def test_nfs_provisioner_uses_only_the_translated_api(self):
         platform = ROOT / "clusters/homelab/platform/storage"
         rendered = subprocess.check_output(["kubectl", "kustomize", str(platform)])
