@@ -94,6 +94,80 @@ def multica_postgres_network_errors(resources):
     return errors
 
 
+def sure_postgres_network_errors(resources):
+    """Require Sure PostgreSQL and its scheduled backup to use scoped HBONE."""
+    namespace = "sure"
+    db_labels = {"app.kubernetes.io/name": "sure-postgres"}
+    backup_labels = {"app.kubernetes.io/name": "sure-backup"}
+    db_cilium_labels = {**db_labels, "io.cilium.k8s.policy.serviceaccount": "sure-postgres"}
+    backup_cilium_labels = {**backup_labels, "io.cilium.k8s.policy.serviceaccount": "sure-backup"}
+    db_endpoint = {**db_cilium_labels, "k8s:io.kubernetes.pod.namespace": namespace}
+    backup_endpoint = {**backup_cilium_labels, "k8s:io.kubernetes.pod.namespace": namespace}
+    app_endpoint = {"app.kubernetes.io/name": "sure",
+                    "io.cilium.k8s.policy.serviceaccount": "sure",
+                    "k8s:io.kubernetes.pod.namespace": namespace}
+    dns_endpoint = {"k8s:io.kubernetes.pod.namespace": "kube-system",
+                    "k8s:k8s-app": "kube-dns", "io.cilium.k8s.policy.serviceaccount": "coredns"}
+
+    networks = [item for item in resources if item.get("kind") == "NetworkPolicy"
+                and item.get("metadata", {}).get("namespace") == namespace]
+    cilium = [item for item in resources if item.get("kind") == "CiliumNetworkPolicy"
+              and item.get("metadata", {}).get("namespace") == namespace]
+    errors = []
+    for target, expected_names in ((db_labels, {"sure-postgres"}),
+                                   (backup_labels, {"sure-backup"})):
+        actual = {item["metadata"]["name"] for item in networks
+                  if inventory.selector_matches(item["spec"].get("podSelector", {}), target)}
+        if actual != expected_names:
+            errors.append("Overlapping NetworkPolicy broadens Sure PostgreSQL or backup access")
+    for target, expected_names in ((db_endpoint, {"sure-postgres-ambient"}),
+                                   (backup_endpoint, {"sure-backup-egress"})):
+        actual = {item["metadata"]["name"] for item in cilium
+                  if inventory.selector_matches(item["spec"].get("endpointSelector", {}), target)}
+        if actual != expected_names:
+            errors.append("Overlapping Cilium policy broadens Sure PostgreSQL or backup access")
+
+    contracts = {
+        "NetworkPolicy": {
+            name: {"podSelector": {"matchLabels": {"app.kubernetes.io/name": name}},
+                   "policyTypes": ["Ingress", "Egress"], "ingress": [], "egress": []}
+            for name in ("sure-postgres", "sure-backup")
+        },
+        "CiliumNetworkPolicy": {
+            "sure-postgres-ambient": {"endpointSelector": {"matchLabels": db_endpoint},
+                "ingress": [{"fromEndpoints": [{"matchLabels": app_endpoint},
+                                                  {"matchLabels": backup_endpoint}],
+                             "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}]}]},
+            "sure-backup-egress": {"endpointSelector": {"matchLabels": backup_endpoint},
+                "egress": [
+                    {"toEndpoints": [{"matchLabels": dns_endpoint}],
+                     "toPorts": [{"ports": [{"port": "53", "protocol": "UDP"},
+                                              {"port": "53", "protocol": "TCP"}]}]},
+                    {"toEndpoints": [{"matchLabels": db_endpoint}],
+                     "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}]},
+                ]},
+        },
+        "PeerAuthentication": {
+            "sure-postgres-strict-mtls": {"selector": {"matchLabels": db_labels},
+                                            "mtls": {"mode": "STRICT"}},
+        },
+        "AuthorizationPolicy": {
+            "sure-postgres": {"selector": {"matchLabels": db_labels}, "action": "ALLOW",
+                "rules": [{"from": [{"source": {"principals": [
+                    "cluster.local/ns/sure/sa/sure", "cluster.local/ns/sure/sa/sure-backup"]}}],
+                    "to": [{"operation": {"ports": ["5432"]}}]}]},
+        },
+    }
+    for kind, expected in contracts.items():
+        for name, spec in expected.items():
+            matches = [item for item in resources if item.get("kind") == kind
+                       and item.get("metadata", {}).get("namespace") == namespace
+                       and item.get("metadata", {}).get("name") == name]
+            if len(matches) != 1 or matches[0].get("spec") != spec:
+                errors.append(f"Expected exact Sure {kind} {name}")
+    return errors
+
+
 def policy_bot_identity_errors(resources):
     """Require the Policy Bot identity and its exact ambient ingress grants."""
     errors = []
@@ -140,6 +214,49 @@ def policy_bot_identity_errors(resources):
 
 
 class PeerTests(unittest.TestCase):
+    def test_sure_postgres_and_backup_use_exact_ambient_hbone(self):
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "sure")], text=True)
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = Path(directory) / "sure.yaml"
+            manifest.write_text(rendered)
+            resources = documents(manifest)
+        self.assertEqual(sure_postgres_network_errors(resources), [])
+
+        def mutate(kind, name, change):
+            changed = copy.deepcopy(resources)
+            target, = [item for item in changed if item.get("kind") == kind
+                       and item.get("metadata", {}).get("name") == name]
+            change(target["spec"])
+            self.assertTrue(sure_postgres_network_errors(changed), f"{kind} {name}")
+
+        mutate("CiliumNetworkPolicy", "sure-postgres-ambient",
+               lambda spec: spec["ingress"][0]["fromEndpoints"][1]["matchLabels"].pop(
+                   "io.cilium.k8s.policy.serviceaccount"))
+        mutate("CiliumNetworkPolicy", "sure-postgres-ambient",
+               lambda spec: spec["ingress"][0]["toPorts"][0]["ports"].append(
+                   {"port": "5432", "protocol": "TCP"}))
+        mutate("CiliumNetworkPolicy", "sure-postgres-ambient",
+               lambda spec: spec.update(egress=[{}]))
+        mutate("CiliumNetworkPolicy", "sure-backup-egress",
+               lambda spec: spec["egress"][1]["toPorts"][0]["ports"].append(
+                   {"port": "5432", "protocol": "TCP"}))
+        mutate("CiliumNetworkPolicy", "sure-backup-egress",
+               lambda spec: spec["egress"].pop(1))
+        mutate("NetworkPolicy", "sure-backup", lambda spec: spec.update(egress=[{}]))
+        mutate("CiliumNetworkPolicy", "sure-backup-egress",
+               lambda spec: spec["egress"][0]["toEndpoints"][0]["matchLabels"].pop(
+                   "io.cilium.k8s.policy.serviceaccount"))
+        mutate("PeerAuthentication", "sure-postgres-strict-mtls",
+               lambda spec: spec["mtls"].update(mode="PERMISSIVE"))
+        mutate("AuthorizationPolicy", "sure-postgres",
+               lambda spec: spec["rules"][0]["from"][0]["source"]["principals"].pop())
+
+        broad = {"apiVersion": "networking.k8s.io/v1", "kind": "NetworkPolicy",
+                 "metadata": {"name": "overlap", "namespace": "sure"},
+                 "spec": {"podSelector": {"matchLabels": {"app.kubernetes.io/name": "sure-postgres"}},
+                          "policyTypes": ["Ingress"], "ingress": [{}]}}
+        self.assertTrue(sure_postgres_network_errors([*resources, broad]))
+
     def test_multica_postgres_allows_only_ambient_backend_transport(self):
         rendered = subprocess.check_output(
             ["kubectl", "kustomize", str(APPS / "multica")], text=True)
