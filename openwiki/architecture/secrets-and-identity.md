@@ -741,7 +741,14 @@ gate remains disabled; these permissions are source intent, not live access.
   Its dedicated `/homelab/n8n/litellm-token` is rendered only as an OpenAI
   credential overwrite for the internal LiteLLM endpoint; it is never stored
   in workflow JSON or the n8n credential database.
-  `n8n-postgres` uses generated `/homelab/n8n/postgres-admin-password` and
+  The n8n database uses a dedicated tokenless
+  [ServiceAccount](../../clusters/homelab/apps/n8n-postgres/serviceaccount.yaml)
+  without application RBAC grants. Its
+  [policies](../../clusters/homelab/apps/n8n-postgres/networkpolicy.yaml)
+  admit the n8n identity on the ambient transport port and deny egress.
+  [Istio](../../clusters/homelab/apps/n8n-postgres/authorizationpolicy.yaml)
+  requires strict mTLS and the n8n principal on TCP 5432.
+  It uses generated `/homelab/n8n/postgres-admin-password` and
   `/homelab/n8n/postgres-app-password` values; n8n receives only the app
   password through `n8n-postgres-client` and
   `DB_POSTGRESDB_PASSWORD_FILE`.

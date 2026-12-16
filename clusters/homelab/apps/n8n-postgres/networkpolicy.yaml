@@ -7,13 +7,29 @@ spec:
   podSelector:
     matchLabels:
       app.kubernetes.io/name: n8n-postgres
+  # Keep the baseline closed even when a Pod loses its expected identity.
   policyTypes:
     - Ingress
+    - Egress
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: n8n-postgres-ambient
+  namespace: automation
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: n8n-postgres
+      io.cilium.k8s.policy.serviceaccount: n8n-postgres
   ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: n8n
-      ports:
-        - protocol: TCP
-          port: 5432
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: n8n
+            io.cilium.k8s.policy.serviceaccount: n8n
+            k8s:io.kubernetes.pod.namespace: automation
+      # Istio checks the inner PostgreSQL port and authenticated principal.
+      toPorts:
+        - ports:
+            - port: "15008"
+              protocol: TCP
