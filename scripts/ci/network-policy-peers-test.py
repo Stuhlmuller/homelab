@@ -357,9 +357,11 @@ class PeerTests(unittest.TestCase):
         policies = {d["metadata"]["name"]: d for d in docs
                     if d["kind"] in ("CiliumNetworkPolicy", "NetworkPolicy")}
         controller, redis, updater = "argocd-application-controller", "argocd-redis", "argocd-image-updater"
+        appset = "argocd-applicationset-controller"
+        notifications = "argocd-notifications-controller"
         baseline = policies["argocd-runtime"]["spec"]
         self.assertEqual(baseline, {"podSelector": {"matchExpressions": [{
-            "key": "app.kubernetes.io/name", "operator": "In", "values": [controller, redis, updater]}]},
+            "key": "app.kubernetes.io/name", "operator": "In", "values": [controller, redis, updater, appset, notifications]}]},
             "policyTypes": ["Ingress", "Egress"], "ingress": [], "egress": []})
 
         def peer(name, ns="argocd", sa=None):
@@ -380,6 +382,8 @@ class PeerTests(unittest.TestCase):
                                 "io.cilium.k8s.policy.serviceaccount": "prometheus-kube-prometheus-prometheus"}}
         repo = peer("argocd-repo-server")
         expected = {
+            appset: {"egress": [api]},
+            notifications: {"egress": [api]},
             controller: {"ingress": [{"fromEntities": ["host"], "toPorts": ports(8082)},
                                      {"fromEndpoints": [prom], "toPorts": ports(8082)}],
                          "egress": [dns, api, {"toEndpoints": [repo], "toPorts": ports(8081)},
@@ -390,6 +394,10 @@ class PeerTests(unittest.TestCase):
                       "egress": [dns, api, {"toEndpoints": [peer("traefik", "traefik")],
                                            "toPorts": ports(8443)}]},
         }
+        enrollment = documents(APPS / "argocd-image-updater/canary-enrollment.yaml")
+        canary, = [o for o in enrollment if o["kind"] == "ApplicationSet"]
+        self.assertEqual([set(item) for item in canary["spec"]["generators"]], [{"list"}])
+        self.assertEqual(set(policies), set(expected) | {"argocd-runtime"})
         for name, spec in expected.items():
             d = policies[name]
             self.assertEqual(d["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"], "-1")

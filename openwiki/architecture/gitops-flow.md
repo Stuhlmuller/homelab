@@ -279,7 +279,8 @@ See [Argo CD Bootstrap](../runbooks/argocd-bootstrap.md), [Argo CD App Onboardin
 ## Controller, cache and updater traffic
 
 [Self-management policies](../../clusters/homelab/argocd/self-management/cilium-core-policy.yaml)
-select both application controller replicas, Redis and Image Updater. Install
+select the application, ApplicationSet and notifications controllers, Redis
+and Image Updater. Install
 Cilium and its CRDs before reconciling these rules. The identity grants
 precede the deny baseline. The controller calls the Kubernetes API, Repo
 Server and Redis. Prometheus reads its metrics. Redis accepts only the two
@@ -287,6 +288,14 @@ Argo servers and the application controller. Image Updater reads Harbor via
 [private Traefik](../../clusters/homelab/apps/traefik/image-updater-ingress.yaml)
 and writes runtime parameters through the Kubernetes API. It needs no
 direct upstream registry or Git write access for these applications.
+
+The [canary ApplicationSet](../../clusters/homelab/apps/argocd-image-updater/canary-enrollment.yaml)
+uses a static list. Notifications has no delivery service or subscription.
+Both controllers need only the Kubernetes API on TCP 6443. Allow the
+specific new peers before adding a Git or SCM generator, a webhook,
+a notification template that reads Repo Server, or a delivery service.
+Verify the list still generates the canary and check both controllers for
+failed watches after each change.
 
 Check both controller replicas, cache connections, metrics scrapes, a fresh
 comparison and a complete updater poll before enforcement. Keep LAN API

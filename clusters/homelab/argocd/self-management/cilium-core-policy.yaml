@@ -133,6 +133,44 @@ spec:
         - ports:
             - {port: "8443", protocol: TCP}
 ---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: argocd-applicationset-controller
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-applicationset-controller
+      app.kubernetes.io/instance: argocd
+      io.cilium.k8s.policy.serviceaccount: argocd-applicationset-controller
+  egress:
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports:
+            - {port: "6443", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: argocd-notifications-controller
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-notifications-controller
+      app.kubernetes.io/instance: argocd
+      io.cilium.k8s.policy.serviceaccount: argocd-notifications-controller
+  egress:
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports:
+            - {port: "6443", protocol: TCP}
+---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -143,7 +181,12 @@ spec:
     matchExpressions:
       - key: app.kubernetes.io/name
         operator: In
-        values: [argocd-application-controller, argocd-redis, argocd-image-updater]
+        values:
+          - argocd-application-controller
+          - argocd-redis
+          - argocd-image-updater
+          - argocd-applicationset-controller
+          - argocd-notifications-controller
   policyTypes: [Ingress, Egress]
   ingress: []
   egress: []
