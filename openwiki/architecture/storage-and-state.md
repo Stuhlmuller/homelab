@@ -716,8 +716,7 @@ for capacity and resume checks.
 
 The current stateful set includes AFFiNE with PostgreSQL/pgvector, ephemeral
 Redis, blob storage, and config state; Prometheus, Grafana, Deluge, Dispatcharr
-with dedicated PostgreSQL, media-postgres, Multica with pgvector PostgreSQL and
-backend upload PVCs, n8n-postgres, Prowlarr, Radarr, Sonarr, LiteLLM, n8n,
+with dedicated PostgreSQL, media-postgres, n8n-postgres, Prowlarr, Radarr, Sonarr, LiteLLM, n8n,
 and NOFX SQLite state. The stopped legacy OpenClaw keeps configuration and
 workspace on its retained NAS claim. Its reader mounts `openclaw-runtime-local`,
 `openclaw-runtime-state-local` and `openclaw-runtime-agent-local` read-only. The
@@ -901,28 +900,9 @@ list retained that container; a replacement dry run omitted it while preserving
 override also creates a desired-state difference when the old live resource
 already has `Replace=true`; an empty init list alone was reported Synced and
 did not trigger replacement.
-Multica PostgreSQL now follows the recovered NFS database probe pattern:
-30-minute startup and liveness windows, SQL-query readiness, and 120-second
-shutdown grace. Its image, credentials, scheduling, and PVC are unchanged.
-This prevents short liveness windows from interrupting recovery; it does not
-resolve the underlying NFS reliability or backup risks.
 
-The Multica runtime declares an independent 10 Gi retained static volume at
-`/var/lib/multica-runtime` on `acer` for CLI identity, agent state, and workspaces.
-`clusters/homelab/platform/storage/multica-runtime.yaml` owns its StorageClass
-and PV; `clusters/homelab/apps/multica/runtime-storage.yaml` owns the
-`ai/multica-runtime-local` claim. Local storage preserves private file ownership
-and locking without sharing OpenClaw state. `Retain` and Argo CD
-`Prune=false,Delete=false` preserve the claim and data through application
-removal, but provide neither off-node backup nor automatic failover. The 10 Gi
-capacity is a scheduling declaration, not a filesystem quota. Back up the
-runtime independently before relying on recovery from node or disk failure.
-
-The [retained workspace claim](../../clusters/homelab/apps/multica/runtime-storage.yaml)
-stages a QNAP target for workspace files. Before migration, stop workspace
-writers and verify the copy, Git ownership checks, and file permissions under
-the export identity. The OpenCode session database uses SQLite WAL and needs
-its own storage migration.
+The [Multica retirement](../../docs/storage-nfs.md#multica-retirement) keeps
+archives and snapshots outside the scope of live data removal.
 
 The latest rscstore recovery preserves the unreplayable 2026-08-26 DuckDB WAL
 by renaming it on the retained PVC before starting from the last valid
@@ -1050,14 +1030,6 @@ records the probe settings, backup schedule and isolated restore candidate.
 The current procedure for approved historical data is
 [Retained Octelium archives](../../docs/application-recovery.md#retained-octelium-archives).
 
-Multica uses the standard `nfs-default` class for its dedicated pgvector
-PostgreSQL data and backend uploads. Treat those claims as a matched recovery
-set: restore the database and upload PVCs from the same backup point before
-resuming app sync, and preserve both PVCs during rollback unless intentionally
-rebuilding the Multica instance. The first rollout is registered as stateful but
-should stay in the stateful workload gate until backup and restore validation is
-completed in `docs/storage-nfs.md`.
-
 NOFX uses a single retained `nfs-default` claim for backend SQLite data and log
 state at `/app/data`. Its backend working directory is also `/app/data`, so
 upstream's relative backtest writes persist at `/app/data/backtests` and new
@@ -1164,7 +1136,6 @@ failures so stale catalog state cannot trigger a silent redownload.
 - `docs/storage-nfs.md`
 - `clusters/homelab/platform/storage`
 - `clusters/homelab/apps/cordium-bootstrap/cluster-config.yaml`
-- `clusters/homelab/apps/multica`
 - `clusters/homelab/talos/patches/worker-zimaboard-1.yaml`
 - `clusters/homelab/talos/patches/worker-cordium-user-namespaces.yaml`
 - `clusters/homelab/talos/patches/worker-cordium-user-namespaces-rollback.yaml`

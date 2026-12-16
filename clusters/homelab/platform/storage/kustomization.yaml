@@ -12,6 +12,5 @@ resources:
   - kagent-postgres-nfs41
   - qnap-pvc-canary.yaml
   - openclaw-runtime.yaml
-  - multica-runtime.yaml
   - renovate-cache-local.yaml
   - codex-cloud-signer.yaml
