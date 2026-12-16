@@ -24,6 +24,7 @@ spec:
         app.kubernetes.io/name: litellm-postgres
         app.kubernetes.io/part-of: homelab-ai
     spec:
+      serviceAccountName: litellm-postgres
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 120
       securityContext:

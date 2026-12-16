@@ -185,7 +185,11 @@ Secret/state recovery copies and encryption ownership are recorded in
 [State Encryption](../operations/state-encryption.md).
 
 LiteLLM uses the dedicated `litellm-postgres` StatefulSet in namespace `ai`,
-with a 20 GiB NFS claim and separate admin/app SSM credentials. The native
+with a 20 GiB NFS claim and separate admin/app SSM credentials. Its database
+uses a dedicated tokenless identity. The [database policies](../../clusters/homelab/apps/litellm/postgres-networkpolicy.yaml)
+select the LiteLLM client identity for HBONE, require strict mTLS and authorize
+only PostgreSQL on TCP 5432. They grant no egress. Exec probes run locally.
+Verify Cilium enforcement separately while the cluster is in audit mode. The native
 key cutover completed for the four original service identities. The declared
 Kagent import and each caller's inference and trace acceptance have separate
 rollout checks. See [AI observability](../architecture/ai-observability.md).
