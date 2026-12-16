@@ -143,7 +143,7 @@ def verify_steady_render(chart, *, replacement=False, audit=False):
         verify_service_api(docs)
     if audit:
         expected.update({"enable-policy": "default", "policy-audit-mode": "true",
-                     "enable-node-selector-labels": "true", "node-labels": "k8s:node-role.kubernetes.io/control-plane"})
+                     "enable-node-selector-labels": "true", "node-labels": "node:^node-role[.]kubernetes[.]io/control-plane$"})
     if len(configs) != 1 or not expected.items() <= configs[0].items():
         raise ValueError("Steady Cilium render changed Multus delegation, MTU, routing or policy mode")
     agents = [doc for doc in docs if doc["kind"] == "DaemonSet"]
@@ -167,7 +167,7 @@ def verify_policy_audit(chart):
     if "policy-audit-mode" in config:
         raise ValueError("The replacement baseline must precede audit")
     config.update({"enable-policy": "default", "policy-audit-mode": "true",
-                     "enable-node-selector-labels": "true", "node-labels": "k8s:node-role.kubernetes.io/control-plane"})
+                     "enable-node-selector-labels": "true", "node-labels": "node:^node-role[.]kubernetes[.]io/control-plane$"})
     if verify_steady_render(chart, replacement=True, audit=True) != expected:
         raise ValueError("Policy audit may change only policy mode and control-plane identity settings in cilium-config")
 
@@ -663,11 +663,38 @@ def qualify(kubectl, chart, flannel):
     print("Passed rollback to Flannel with Multus and restored connectivity", flush=True)
 
 
+def verify_remote_node_roles(kubectl):
+    """Check the identity of each tunnel peer, not just its Kubernetes labels."""
+    for local, remote in ((WORKER, CONTROL), (CONTROL, WORKER)):
+        pods = json.loads(run(*kubectl, "-n", "kube-system", "get", "pods", "-l", "k8s-app=cilium",
+                              "--field-selector", f"spec.nodeName={local}", "-o", "json"))
+        pod, = pods["items"]
+        agent = (*kubectl, "-n", "kube-system", "exec", pod["metadata"]["name"], "-c", "cilium-agent",
+                 "--", "cilium-dbg")
+        node = json.loads(run(*kubectl, "get", "ciliumnode", remote, "-o", "json"))
+        address, = [a["ip"] for a in node["spec"]["addresses"] if a["type"] == "CiliumInternalIP"]
+        end = time.monotonic() + 90
+        while time.monotonic() < end:
+            entries = run(*agent, "bpf", "ipcache", "list").splitlines()
+            rows = [row for row in entries if row.startswith(f"{address}/32 ")]
+            if len(rows) == 1 and (match := re.search(r"\bidentity=(\d+)\b", rows[0])):
+                labels = run(*agent, "identity", "get", match[1]).split()
+                has_role = any(label.rstrip("=") == "node:node-role.kubernetes.io/control-plane" for label in labels)
+                if "reserved:remote-node" in labels and has_role == (remote == CONTROL):
+                    break
+            time.sleep(2)
+        else:
+            raise AssertionError(f"Incorrect Cilium tunnel identity for {remote} on {local}")
+
+
 def qualify_egress(kubectl, chart):
     run(*kubectl, "label", "nodes", CONTROL, WORKER, COEXISTENCE_SELECTOR + "=enabled")
-    install_cilium(kubectl, chart, "--set", "cni.customConf=false",
+    # Exercise the reviewed role filter with real enforcement on the disposable cluster.
+    install_cilium(kubectl, chart, "-f", str(CILIUM_DIR / "values-policy-audit.yaml"),
+                   "--set", "cni.customConf=false", "--set", "policyAuditMode=false",
                    "--set", "policyEnforcementMode=default")
     run(*kubectl, "wait", "--for=condition=Ready", "nodes", "--all", "--timeout=180s")
+    verify_remote_node_roles(kubectl)
     endpoint(kubectl, "source", WORKER)
     allowed = endpoint(kubectl, "allowed", CONTROL, ports=(8080, 8081))
     blocked = endpoint(kubectl, "blocked", CONTROL)

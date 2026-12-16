@@ -582,6 +582,10 @@ separates observed verdicts from enforcement evidence.
 Cross-node webhook calls can carry the control plane's Cilium router
 address. The [node identity transition](../../clusters/homelab/platform/cilium/README.md#identify-control-plane-webhook-traffic)
 uses the control-plane role to distinguish that host from workers.
+Filter that label under the `node:` source. The first pilot accepted the
+`k8s:` filter but assigned the same tunnel identity to the control plane and
+workers. The operator restored the audit ConfigMap and restarted the affected
+agent. Verify identity labels on the remote Cilium address before continuing.
 Keep audit enabled until a server-side admission dry run also matches
 the intended policy in the receiving agent.
 
