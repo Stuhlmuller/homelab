@@ -623,6 +623,58 @@ class PeerTests(unittest.TestCase):
             with self.subTest(resources=changed):
                 self.assertTrue(policy_bot_identity_errors(changed))
 
+    def test_immich_ambient_data_and_backup_peers(self):
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "immich")])
+        objects = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+
+        def specs(kind):
+            return {o["metadata"]["name"]: o["spec"] for o in objects if o["kind"] == kind}
+
+        def peer(name):
+            return {"matchLabels": {
+                "k8s:io.kubernetes.pod.namespace": "traefik" if name == "traefik" else "immich",
+                "app.kubernetes.io/name": name,
+                "io.cilium.k8s.policy.serviceaccount": name,
+            }}
+
+        def ports(number):
+            return [{"ports": [{"port": str(number), "protocol": "TCP"}]}]
+
+        def tunnel(direction, *names):
+            return {direction + "Endpoints": [peer(name) for name in names], "toPorts": ports(15008)}
+
+        dns = {"toEndpoints": [{"matchLabels": {
+            "k8s:io.kubernetes.pod.namespace": "kube-system", "k8s:k8s-app": "kube-dns",
+            "io.cilium.k8s.policy.serviceaccount": "coredns",
+        }}], "toPorts": [{"ports": [{"port": "53", "protocol": p} for p in ("UDP", "TCP")]}]}
+        web, pg, valkey, backup = "immich", "immich-postgres", "immich-valkey", "immich-backup"
+        self.assertEqual(specs("NetworkPolicy"), {"immich-ingress": {
+            "podSelector": {}, "policyTypes": ["Ingress", "Egress"], "ingress": [], "egress": []}})
+        self.assertEqual(specs("PeerAuthentication"), {"immich-strict": {"mtls": {"mode": "STRICT"}}})
+        self.assertEqual(specs("CiliumNetworkPolicy"), {
+            web: {"endpointSelector": peer(web),
+                  "ingress": [tunnel("from", "traefik"),
+                              {"fromCIDR": ["169.254.7.127/32"], "toPorts": ports(2283)}],
+                  "egress": [dns, tunnel("to", pg, valkey)]},
+            pg: {"endpointSelector": peer(pg), "ingress": [tunnel("from", web, backup)]},
+            valkey: {"endpointSelector": peer(valkey), "ingress": [tunnel("from", web)]},
+            backup: {"endpointSelector": peer(backup), "egress": [dns, tunnel("to", pg)]},
+        })
+        templates = [v["template"] for k in ("Deployment", "StatefulSet") for v in specs(k).values()]
+        templates.append(specs("CronJob")["immich-postgres-backup"]["jobTemplate"]["spec"]["template"])
+        self.assertEqual({t["metadata"]["labels"]["app.kubernetes.io/name"]: t["spec"]["serviceAccountName"]
+                          for t in templates}, {name: name for name in (web, pg, valkey, backup)})
+        auth = specs("AuthorizationPolicy")
+        self.assertEqual(auth.pop("immich-default-deny"), {})
+        for target, port, callers in ((web, 2283, ["traefik"]), (pg, 5432, [web, backup]), (valkey, 6379, [web])):
+            principals = [f"cluster.local/ns/{'traefik' if c == 'traefik' else 'immich'}/sa/{c}" for c in callers]
+            self.assertEqual(auth.pop("immich-ingress" if target == web else target), {
+                "selector": {"matchLabels": {"app.kubernetes.io/name": target}}, "action": "ALLOW",
+                "rules": [{"from": [{"source": {"principals": principals}}],
+                           "to": [{"operation": {"ports": [str(port)]}}]}],
+            })
+        self.assertEqual(auth, {})
+
     def test_affine_ambient_probe_is_limited_to_the_health_port(self):
         spec = policy("affine", "affine-server")
         self.assertEqual(spec["podSelector"], {"matchLabels": {
