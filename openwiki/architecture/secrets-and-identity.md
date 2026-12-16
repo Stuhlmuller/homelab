@@ -568,6 +568,14 @@ gate remains disabled; these permissions are source intent, not live access.
   This remains a trusted operator runtime because tasks can read that profile.
   Its dedicated ServiceAccount has no Kubernetes token and receives explicit
   Istio access only to the Multica backend.
+  The [PostgreSQL policies](../../clusters/homelab/apps/multica/postgres.yaml)
+  close ingress and egress by default. Cilium selects the backend and database
+  by namespace, component, instance, application and service account for
+  HBONE on TCP 15008. [Istio](../../clusters/homelab/apps/multica/authorizationpolicy.yaml)
+  requires strict mTLS and limits database access to TCP 5432. Both workloads
+  still use `ai/default`, so Istio alone cannot distinguish the backend from
+  other users of that account. Keep the component selectors when migrating to
+  dedicated accounts. Update the matching Cilium selectors in the same release.
 - NOFX uses generated `/homelab/nofx/jwt-secret`,
   `/homelab/nofx/data-encryption-key`, and
   `/homelab/nofx/rsa-private-key` values. The RSA key is a 2048-bit PEM key
