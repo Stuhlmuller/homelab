@@ -973,3 +973,38 @@ four-file replacement configuration and restart affected agents one at
 a time, verifying `enable-policy=never`, the prior Service checks and
 storage on each. Reconcile the registration through a reviewed revert.
 Do not reintroduce kube-proxy or Flannel for an audit rollback.
+
+### Verify the effective agent policy mode
+
+Check the agent on each node. A successful ConfigMap sync alone says
+nothing about a running process. Set `node` to the node under test.
+
+```sh
+set -eu
+agent=$(kubectl -n kube-system get pods -l k8s-app=cilium \
+  --field-selector "spec.nodeName=$node" -o json |
+  jq -er '[.items[] | select(.metadata.deletionTimestamp == null)] |
+    select(length == 1) | .[0].metadata.name')
+kubectl -n kube-system exec "$agent" -c cilium-agent -- \
+  cilium-dbg config --all |
+  grep -E '^(EnablePolicy|PolicyEnforcement|PolicyAuditMode)[[:space:]]*:'
+kubectl -n kube-system exec "$agent" -c cilium-agent -- \
+  cilium-dbg endpoint list -o json |
+  jq -e '[.[] | select(.status["external-identifiers"]["cni-attachment-id"])] |
+    length > 0 and all(.[]; .status.state == "ready")'
+```
+
+On Cilium 1.20.5 require both enforcement fields to read `never` before
+restart and `default` after. The two audit entries must agree, changing
+from `false` and `Disabled` to `true` and `Enabled`. Verify the pre-restart
+values on every remaining node. Check each workload Pod UID and address
+against its Ready CiliumEndpoint. Match the observed agent and endpoint
+IDs again after any Pod replacement. Stop on partial adoption or missing
+endpoints. During rollback require the original values on every node.
+
+Use the isolated workload's current node and endpoint ID to filter
+`cilium-dbg monitor --type policy-verdict --related-to "$endpoint"`.
+Keep this stream private. Require an audit verdict for the test flow
+with the expected direction and destination port, then repeat the
+same test during enforcement and require a policy denial. An HTTP error,
+DNS failure or unreachable server alone cannot prove a policy decision.

@@ -782,6 +782,9 @@ uses `--inspect-staged-audit`. It requires a successful replacement sync,
 the five-file candidate, both legacy DaemonSets absent, the five remaining
 network DaemonSets ready and the original route checks. A new protected
 receipt is required. Audit verdicts cannot prove effective denial.
+Check [each running agent](../../clusters/homelab/platform/cilium/README.md#verify-the-effective-agent-policy-mode)
+against its rollout position. Compare endpoint readiness and filtered
+verdicts with fresh traffic from the same workload identity.
 Use the [per-node Service comparison](../../clusters/homelab/platform/cilium/README.md#verify-the-service-backends-on-each-node)
 to check Cilium frontends and active backends against Kubernetes. Verify
 the private ingress NodePort independently of DNS and keep the normal
