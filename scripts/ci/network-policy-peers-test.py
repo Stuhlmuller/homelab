@@ -1411,18 +1411,22 @@ class PeerTests(unittest.TestCase):
         root = APPS / "harbor"
         self.assertIn("cilium-networkpolicy.yaml", documents(root / "kustomization.yaml")[0]["resources"])
         grants = documents(root / "cilium-networkpolicy.yaml")
-        self.assertEqual(len(grants), 4)
+        self.assertEqual(len(grants), 6)
         self.assertTrue(all(g["kind"] == "CiliumNetworkPolicy" and g["metadata"]["namespace"] == "harbor"
                             and g["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "-4"
                             for g in grants))
         specs = {g["metadata"]["name"]: g["spec"] for g in grants}
-        for name in ("harbor-postgres", "harbor-postgres-backup", "harbor-backends"):
+        for name in ("harbor-postgres", "harbor-postgres-backup", "harbor-backends",
+                     "harbor-nginx", "harbor-exporter"):
             rule = policy("harbor", name)
             self.assertEqual(rule["policyTypes"], ["Ingress", "Egress"])
             self.assertFalse(rule.get("ingress") or rule.get("egress"))
-        for name, op in (("harbor-components", "NotIn"), ("harbor-backends", "In")):
+        for name, op, roles in (
+            ("harbor-components", "NotIn", ["redis", "portal", "nginx", "exporter"]),
+            ("harbor-backends", "In", ["redis", "portal"]),
+        ):
             self.assertEqual(policy("harbor", name)["podSelector"]["matchExpressions"], [
-                {"key": "app.kubernetes.io/component", "operator": op, "values": ["redis", "portal"]}])
+                {"key": "app.kubernetes.io/component", "operator": op, "values": roles}])
 
         def labels(role):
             sa = "harbor-" + role
@@ -1455,6 +1459,29 @@ class PeerTests(unittest.TestCase):
                                         "k8s:k8s-app": "kube-dns", "io.cilium.k8s.policy.serviceaccount": "coredns"}}],
                         "toPorts": [{"ports": [{"port": "53", "protocol": proto} for proto in ("UDP", "TCP")]}]}]})
 
+        dns = specs["harbor-postgres-backup-egress"]["egress"][1]
+        traefik = {"k8s:io.kubernetes.pod.namespace": "traefik", "app.kubernetes.io/name": "traefik",
+                   "io.cilium.k8s.policy.serviceaccount": "traefik"}
+        gateway = {"k8s:io.kubernetes.pod.namespace": "istio-system", "istio": "ingressgateway",
+                   "app.kubernetes.io/name": "istio-ingressgateway",
+                   "io.cilium.k8s.policy.serviceaccount": "istio-ingressgateway"}
+        bootstrap = {"k8s:io.kubernetes.pod.namespace": "harbor", "app.kubernetes.io/name": "harbor",
+                     "app.kubernetes.io/component": "bootstrap",
+                     "io.cilium.k8s.policy.serviceaccount": "harbor-bootstrap"}
+        monitor = {"k8s:io.kubernetes.pod.namespace": "monitoring", "app.kubernetes.io/name": "prometheus",
+                   "io.cilium.k8s.policy.serviceaccount": "prometheus-kube-prometheus-prometheus"}
+        self.assertEqual(specs["harbor-nginx"], {
+            "endpointSelector": {"matchLabels": labels("nginx")},
+            "ingress": [{"fromEndpoints": [{"matchLabels": source} for source in (traefik, gateway, bootstrap)],
+                         "toPorts": ports(8080)}],
+            "egress": [dns, {"toEndpoints": [peer_for("core"), peer_for("portal")], "toPorts": ports(8080)}]})
+        self.assertEqual(specs["harbor-exporter"], {
+            "endpointSelector": {"matchLabels": labels("exporter")},
+            "ingress": [{"fromEndpoints": [{"matchLabels": monitor}], "toPorts": ports(8001)}],
+            "egress": [dns, {"toEndpoints": [peer_for("core")], "toPorts": ports(8080)},
+                       {"toEndpoints": [peer_for("postgres")], "toPorts": ports(5432)},
+                       {"toEndpoints": [peer_for("valkey")], "toPorts": ports(6379)}]})
+
     def test_harbor_metrics_accept_only_prometheus(self):
         monitor = peer("monitoring", labels={"app.kubernetes.io/name": "prometheus"})
         components = policy("harbor", "harbor-components")["ingress"][1]
@@ -1475,12 +1502,13 @@ class PeerTests(unittest.TestCase):
 
     def test_harbor_and_mastodon_ingress_match_gateway_routes(self):
         gateway = peer("istio-system", labels={"istio": "ingressgateway"})
-        harbor = policy("harbor", "harbor-nginx")["ingress"][0]
-        self.assertIn(gateway, harbor["from"])
-        self.assertEqual([source for source in harbor["from"] if
-                          source.get("namespaceSelector", {}).get("matchLabels", {}).get(
-                              "kubernetes.io/metadata.name") == "istio-system"], [gateway])
-        self.assertEqual(harbor["ports"], [{"protocol": "TCP", "port": 8080}])
+        nginx, = [rule["spec"] for rule in documents(APPS / "harbor/cilium-networkpolicy.yaml")
+                  if rule["metadata"]["name"] == "harbor-nginx"]
+        ingress, = nginx["ingress"]
+        source, = [peer["matchLabels"] for peer in ingress["fromEndpoints"]
+                   if peer["matchLabels"]["k8s:io.kubernetes.pod.namespace"] == "istio-system"]
+        self.assertEqual(source["istio"], gateway["podSelector"]["matchLabels"]["istio"])
+        self.assertEqual(ingress["toPorts"], [{"ports": [{"protocol": "TCP", "port": "8080"}]}])
         mastodon = policy("mastodon", "mastodon-gateway-ingress")["ingress"][0]
         self.assertEqual(mastodon["from"], [gateway])
         self.assertEqual(mastodon["ports"], [
