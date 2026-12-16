@@ -853,6 +853,16 @@ bootstrap claim. The [staged operator bundle](https://github.com/Stuhlmuller/hom
 declares a retained 1Gi journal PVC and local StorageClass, but no static PV,
 node placement or active GitOps registration; the claim is not live or admitted.
 The standalone operations workflow has been retired.
+The [Langfuse registration](../../IaC/homelab/us-west-2/apps/langfuse/stack.hcl)
+uses the [Harbor Helm repository](../../clusters/homelab/argocd/self-management/harbor-helm-repository.yaml).
+The upstream location in the [chart catalog](../../scripts/config/harbor-helm-charts.json)
+is for publication only. Verify the package hash, repository reader readiness
+and project allowlist before applying a registration change. Refresh Argo
+and check the chart version, unchanged workload generations, four bound
+claims and private health endpoint. If rendering fails, leave workloads
+running, repair chart access and reconcile the same version. Never enable
+automatic upstream fallback.
+
 Langfuse runs chart `2.1.1` in its own `langfuse` namespace for traces, token
 usage, and prompt logs. The overlay directly runs single-replica PostgreSQL
 (`20Gi`), Valkey (`8Gi`), and ClickHouse (`100Gi`) on retained `nfs-default`

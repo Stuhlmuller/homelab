@@ -211,7 +211,7 @@
   },
   {
     "chart": "langfuse",
-    "repoURL": "ghcr.io/langfuse/langfuse-k8s/charts",
+    "repoURL": "harbor.stinkyboi.com/mirror/helm",
     "source": "IaC/homelab/us-west-2/apps/langfuse/stack.hcl",
     "targetRevision": "2.1.1"
   },
