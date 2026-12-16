@@ -641,6 +641,10 @@ Pod readiness does not establish UI or telemetry acceptance; see
 [Multica](../../docs/storage-nfs.md#multica-retirement) is retired. Keep its
 historical monitoring disabled. Preserve archives and snapshots independently
 from the former database, upload, workspace and runtime volumes.
+The [recovery adapter](../../docs/application-recovery.md) remains for
+archive verification. The [pgvector update procedure](../../docs/pgvector-pg17-update.md)
+covers the remaining Langfuse consumer. Do not recreate retired workloads
+to validate an upgrade.
 
 Before shutdown, legacy OpenClaw's managed `gh` and Git HTTPS helper renewed homelab-scoped GitHub App
 tokens from the existing mounted key, using temporary private CLI config files.
