@@ -38,6 +38,46 @@ QNAP NFS volume, supports ReadWriteMany and has no node affinity. The label
 is the runtime filter. The release check validates live bindings at activation,
 so suspend before changing enrollment or storage and repeat the checks.
 
+## Temporary enrollment hold
+
+Use a trusted LAN operator session. Start between scheduled runs, outside
+the two-minute missed-start window. Check the Application revision against
+reviewed `main`, its Helm overrides, rendered policy, Pod disruption budgets
+and current capacity. Keep private copies of the Application and CronJob
+UIDs and specs. Stop if a Job is active or another operator owns the hold.
+
+For an active installation with `suspend=false`, pause automated sync on
+the Descheduler Application only. Set the CronJob's `spec.suspend` to
+`true` and verify it. Use server dry runs and JSON Patch tests for the UID,
+resource version and old field value before each change. Keep the Helm
+parameters intact. Expect a temporary freshness alert.
+
+After the enrollment sync, verify replacement readiness, image digest and
+service health. Run the activation preflight below while the CronJob is
+still suspended. Require the live one-eviction capacity result. Wait for
+in-flight batch work to finish if there is insufficient headroom. Repeat
+the check with fresh measurements. Leave balancing suspended on failure.
+
+Restore the prior automated sync setting and check the live CronJob.
+
+```sh
+kubectl -n kube-system get cronjob descheduler --show-managed-fields -o json |
+  jq '{suspend: .spec.suspend, active: .status.active,
+       owners: [.metadata.managedFields[] |
+         select(.fieldsV1."f:spec"."f:suspend" != null) | .manager]}'
+```
+
+The active chart can omit `spec.suspend`. Argo CD may report Synced while
+the maintenance patch still owns a live `true`. If that happens, verify the
+same object UIDs, the active override and the omitted field in the render.
+Require the original patch manager to be the sole owner of that field.
+Repeat the live capacity check. Use a conditional JSON Patch to remove
+only `/spec/suspend` after testing the CronJob UID, current resource version
+and `true` value. The server dry run must return the exact pre-hold spec,
+including `suspend: false`. Stop on any mismatch or concurrent edit.
+Apply that same patch and compare both live specs with the originals.
+Check the freshness monitor and the next two scheduled runs.
+
 ## Validation and rollback
 
 Run from the repository root in the development shell.
