@@ -395,6 +395,52 @@ the separate Redis restore, locking and recovery checks pass.
    newer data before rollback. Never run both writers or resume application
    clients as part of a storage check.
 
+#### Redis verification and local storage exception
+
+Keep only the active Redis data directory on the retained 1 GiB local claim.
+The single StatefulSet replica does not hold a remote writer lease.
+[Kubernetes access modes](https://kubernetes.io/docs/concepts/storage/persistent-volumes/#access-modes)
+do not fence an old NFS client after a partition. The advisory lock test
+covers cooperating clients. Redis does not participate in that test lock.
+Before moving the writer, demonstrate that a disconnected node cannot
+resume writes after its replacement starts. Never force-delete a Pod to
+simulate fencing. Keep the data target unused until that test passes.
+
+Use a new private directory outside the database backup rotation on the
+retained Mastodon backup claim for every offline Redis archive. Check for
+a clean exit, AOF fsync and successful snapshot before mounting the source
+read-only. Hash every file and the complete archive. Verify both from a
+different node before replaying into an empty directory on the restore claim.
+The two QNAP claims share a failure domain. Keep the source and independent
+backups. The database schedule does not refresh this Redis archive.
+
+Run the checks below only from the isolated restore directory. Use the
+writer's image and UID, no credentials, no Service and a private socket.
+
+```sh
+redis-check-aof appendonlydir/appendonly.aof.manifest
+redis-check-rdb dump.rdb
+redis-server --dir "$PWD" --port 0 --unixsocket /tmp/redis.sock \
+  --unixsocketperm 700 --appendonly yes --aof-load-truncated no \
+  --appendfsync everysec --daemonize yes --logfile /tmp/redis-check.log
+redis-cli -s /tmp/redis.sock PING
+redis-cli -s /tmp/redis.sock INFO persistence
+```
+
+Expect PONG and successful persistence status. Compare all keys, types,
+values and absolute expirations with the independent shutdown snapshot.
+Stop the private server with `SHUTDOWN NOSAVE` between replays. For the
+snapshot pass, disable append-only loading and automatic saves and select
+`dump.rdb` explicitly. Sort hash fields and set members before comparing.
+Preserve list order and sorted-set scores. Binary `DUMP` output varied across
+identical logical replays. Keep hashes and key material private.
+
+The [cutover record](https://github.com/Stuhlmuller/homelab/issues/2467)
+tracks the isolated rewrite, fsynced marker, process crash recovery and
+sequential four-node replay. Verify the original Service and logical contents
+after restart. Remove only temporary verifier Pods and leave the three
+application clients paused.
+
 ### Deluge isolated recovery on NFSv4.1
 
 Use a fresh `deluge-restore-scratch-nfs41` claim and a successful archive
