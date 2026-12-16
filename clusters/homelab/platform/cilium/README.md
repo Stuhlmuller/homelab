@@ -986,7 +986,12 @@ connection. A blanket remote-node grant would include every worker.
 
 Use [Cilium node selectors](https://docs.cilium.io/en/stable/security/policy/layer3/#node-based)
 for this host-network boundary. Keep the filter limited to the control-plane
-role. A role identifies a node, not a process. Keep webhook grants limited
+role. Cilium 1.20.5 [maps remote labels](https://github.com/cilium/cilium/blob/150121410c147fad575ac5dcbce6de923be69042/pkg/node/manager/manager.go#L642-L648)
+to the [node source](https://github.com/cilium/cilium/blob/150121410c147fad575ac5dcbce6de923be69042/pkg/labels/labels.go#L172-L176).
+A `k8s:` filter dropped the role during the first pilot. The anchored
+expression selects the exact key. Check the tunnel identity in both
+directions in the Kind trial and on each live agent. A role identifies a node,
+not a process. Keep webhook grants limited
 to their own service account, port and control-plane caller. Keep ordinary
 workload traffic on service account identities.
 
@@ -995,7 +1000,7 @@ workload traffic on service account identities.
    access and the successful five-file audit sync. Save the current
    ConfigMap and agent identities privately. The reviewed diff changes
    only `enable-node-selector-labels` to `true` and `node-labels` to
-   `k8s:node-role.kubernetes.io/control-plane`. Stop for any other delta.
+   `node:^node-role[.]kubernetes[.]io/control-plane$`. Stop for any other delta.
 2. Require the [protected route check](../../../../docs/repo-rules.md#cilium-route-preflight)
    for the exact revision and verify temporary reader removal. Sync only
    the compared manual Cilium application. Leave audit enabled.
