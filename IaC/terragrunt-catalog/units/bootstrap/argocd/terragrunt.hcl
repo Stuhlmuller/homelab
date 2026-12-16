@@ -226,6 +226,9 @@ inputs = {
       }
 
       server = {
+        image = {
+          repository = "harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd"
+        }
         service = {
           type = "ClusterIP"
         }

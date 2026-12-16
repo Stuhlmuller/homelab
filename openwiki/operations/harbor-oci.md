@@ -215,6 +215,11 @@ uses the same mirror for initialization and serving. Check both image IDs
 and a fresh Git comparison. Its bootstrap Helm release remains independent
 of Argo CD manifest generation.
 
+The [API and UI server](../../docs/repo-rules.md#argo-cd-api-server-recovery)
+also uses the release tag from the Harbor mirror. Verify the Ready endpoint,
+TLS and Dex redirect separately from the repository comparison. Direct
+Kubernetes and Helm access remain the recovery path during server downtime.
+
 ## Historical pod image entries
 
 Argo CD can list images from retained terminal pods. A one-time GitOps Job

@@ -144,6 +144,20 @@ independently and check the cached images before retrying. The bootstrap
 Helm release can be reconciled by the operator without the repository server.
 Revert only the reviewed repository override if rollback is necessary.
 
+### Argo CD API server recovery
+
+`server.image.repository` changes the API and UI server independently of
+the application controllers. Before a rollout, compare the current image ID
+against a verified Harbor pull on each eligible node. Keep direct Kubernetes
+and Helm access. Record the Service endpoints, Deployment identity, release
+revision and peer Pod identities. Check that no sync is running.
+
+After the rollout check the new Pod digest and Ready endpoint. Verify private
+HTTPS, `/healthz`, Dex discovery and the sign-in redirect to the advertised
+authorization endpoint. Verify the peer Pods and release values. If the
+server cannot start, restore Harbor first. Reconcile the reviewed bootstrap
+release locally. Revert only the server override through review if needed.
+
 ### QNAP provisioner bootstrap and disaster recovery
 
 The [child Application](../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)
