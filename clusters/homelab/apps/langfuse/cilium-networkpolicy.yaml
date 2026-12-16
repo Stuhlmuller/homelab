@@ -1,18 +1,69 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: langfuse-datastores
+  name: langfuse-postgres
   namespace: langfuse
 spec:
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: langfuse
       app.kubernetes.io/instance: langfuse
-      io.cilium.k8s.policy.serviceaccount: default
-    matchExpressions:
-      - key: app.kubernetes.io/component
-        operator: In
-        values: [postgresql, valkey, clickhouse]
+      app.kubernetes.io/component: postgresql
+      io.cilium.k8s.policy.serviceaccount: langfuse-postgres
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: langfuse
+            app.kubernetes.io/name: langfuse
+            app.kubernetes.io/instance: langfuse
+            io.cilium.k8s.policy.serviceaccount: langfuse
+          matchExpressions:
+            - key: app.kubernetes.io/component
+              operator: In
+              values: [web, worker]
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: langfuse-valkey
+  namespace: langfuse
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: langfuse
+      app.kubernetes.io/instance: langfuse
+      app.kubernetes.io/component: valkey
+      io.cilium.k8s.policy.serviceaccount: langfuse-valkey
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: langfuse
+            app.kubernetes.io/name: langfuse
+            app.kubernetes.io/instance: langfuse
+            io.cilium.k8s.policy.serviceaccount: langfuse
+          matchExpressions:
+            - key: app.kubernetes.io/component
+              operator: In
+              values: [web, worker]
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: langfuse-clickhouse
+  namespace: langfuse
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: langfuse
+      app.kubernetes.io/instance: langfuse
+      app.kubernetes.io/component: clickhouse
+      io.cilium.k8s.policy.serviceaccount: langfuse-clickhouse
   ingress:
     - fromEndpoints:
         - matchLabels:
@@ -66,11 +117,20 @@ spec:
             k8s:io.kubernetes.pod.namespace: langfuse
             app.kubernetes.io/name: langfuse
             app.kubernetes.io/instance: langfuse
-            io.cilium.k8s.policy.serviceaccount: default
-          matchExpressions:
-            - key: app.kubernetes.io/component
-              operator: In
-              values: [postgresql, valkey, clickhouse]
+            app.kubernetes.io/component: postgresql
+            io.cilium.k8s.policy.serviceaccount: langfuse-postgres
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: langfuse
+            app.kubernetes.io/name: langfuse
+            app.kubernetes.io/instance: langfuse
+            app.kubernetes.io/component: valkey
+            io.cilium.k8s.policy.serviceaccount: langfuse-valkey
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: langfuse
+            app.kubernetes.io/name: langfuse
+            app.kubernetes.io/instance: langfuse
+            app.kubernetes.io/component: clickhouse
+            io.cilium.k8s.policy.serviceaccount: langfuse-clickhouse
       toPorts:
         - ports:
             - {port: "15008", protocol: TCP}
