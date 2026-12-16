@@ -20,6 +20,10 @@ spec:
   podSelector:
     matchLabels:
       app: harbor
+    matchExpressions:
+      - key: app.kubernetes.io/component
+        operator: NotIn
+        values: [redis, portal]
   policyTypes: [Ingress]
   ingress:
     - from:
@@ -29,7 +33,6 @@ spec:
       ports:
         - {protocol: TCP, port: 8080}
         - {protocol: TCP, port: 5000}
-        - {protocol: TCP, port: 6379}
     - from:
         - namespaceSelector:
             matchLabels:
@@ -114,22 +117,25 @@ spec:
   podSelector:
     matchLabels:
       app.kubernetes.io/name: harbor-postgres
-  policyTypes: [Ingress]
-  ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              app: harbor
-              component: core
-        - podSelector:
-            matchLabels:
-              app: harbor
-              component: exporter
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: harbor-postgres-backup
-      ports:
-        - {protocol: TCP, port: 5432}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: harbor-backends
+  namespace: harbor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: harbor
+      app.kubernetes.io/instance: harbor
+    matchExpressions:
+      - key: app.kubernetes.io/component
+        operator: In
+        values: [redis, portal]
+  policyTypes: [Ingress, Egress]
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -143,23 +149,6 @@ spec:
     matchLabels:
       app.kubernetes.io/name: harbor-postgres-backup
   policyTypes: [Ingress, Egress]
-  egress:
-    - to:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: harbor-postgres
-      ports:
-        - {protocol: TCP, port: 5432}
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: kube-system
-          podSelector:
-            matchLabels:
-              k8s-app: kube-dns
-      ports:
-        - {protocol: UDP, port: 53}
-        - {protocol: TCP, port: 53}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
