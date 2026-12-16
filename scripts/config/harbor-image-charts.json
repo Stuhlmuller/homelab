@@ -1,79 +1,79 @@
 [
   {
     "chart": "app-template",
-    "repoURL": "https://bjw-s-labs.github.io/helm-charts",
+    "repoURL": "harbor.stinkyboi.com/mirror/helm",
     "source": "IaC/homelab/us-west-2/apps/bazarr/stack.hcl",
     "targetRevision": "4.4.0"
   },
   {
     "chart": "app-template",
-    "repoURL": "https://bjw-s-labs.github.io/helm-charts",
+    "repoURL": "harbor.stinkyboi.com/mirror/helm",
     "source": "IaC/homelab/us-west-2/apps/cleanuparr/stack.hcl",
     "targetRevision": "4.4.0"
   },
   {
     "chart": "app-template",
-    "repoURL": "https://bjw-s-labs.github.io/helm-charts",
+    "repoURL": "harbor.stinkyboi.com/mirror/helm",
     "source": "IaC/homelab/us-west-2/apps/deluge/stack.hcl",
     "targetRevision": "4.4.0"
   },
   {
     "chart": "app-template",
-    "repoURL": "https://bjw-s-labs.github.io/helm-charts",
+    "repoURL": "harbor.stinkyboi.com/mirror/helm",
     "source": "IaC/homelab/us-west-2/apps/dispatcharr/stack.hcl",
     "targetRevision": "4.4.0"
   },
   {
     "chart": "app-template",
-    "repoURL": "https://bjw-s-labs.github.io/helm-charts",
+    "repoURL": "harbor.stinkyboi.com/mirror/helm",
     "source": "IaC/homelab/us-west-2/apps/home-assistant/stack.hcl",
     "targetRevision": "4.4.0"
   },
   {
     "chart": "app-template",
-    "repoURL": "https://bjw-s-labs.github.io/helm-charts",
+    "repoURL": "harbor.stinkyboi.com/mirror/helm",
     "source": "IaC/homelab/us-west-2/apps/maintainerr/stack.hcl",
     "targetRevision": "4.4.0"
   },
   {
     "chart": "app-template",
-    "repoURL": "https://bjw-s-labs.github.io/helm-charts",
+    "repoURL": "harbor.stinkyboi.com/mirror/helm",
     "source": "IaC/homelab/us-west-2/apps/n8n/stack.hcl",
     "targetRevision": "4.4.0"
   },
   {
     "chart": "app-template",
-    "repoURL": "https://bjw-s-labs.github.io/helm-charts",
+    "repoURL": "harbor.stinkyboi.com/mirror/helm",
     "source": "IaC/homelab/us-west-2/apps/openclaw/stack.hcl",
     "targetRevision": "4.4.0"
   },
   {
     "chart": "app-template",
-    "repoURL": "https://bjw-s-labs.github.io/helm-charts",
+    "repoURL": "harbor.stinkyboi.com/mirror/helm",
     "source": "IaC/homelab/us-west-2/apps/prowlarr/stack.hcl",
     "targetRevision": "4.4.0"
   },
   {
     "chart": "app-template",
-    "repoURL": "https://bjw-s-labs.github.io/helm-charts",
+    "repoURL": "harbor.stinkyboi.com/mirror/helm",
     "source": "IaC/homelab/us-west-2/apps/radarr/stack.hcl",
     "targetRevision": "4.4.0"
   },
   {
     "chart": "app-template",
-    "repoURL": "https://bjw-s-labs.github.io/helm-charts",
+    "repoURL": "harbor.stinkyboi.com/mirror/helm",
     "source": "IaC/homelab/us-west-2/apps/sonarr/stack.hcl",
     "targetRevision": "4.4.0"
   },
   {
     "chart": "app-template",
-    "repoURL": "https://bjw-s-labs.github.io/helm-charts",
+    "repoURL": "harbor.stinkyboi.com/mirror/helm",
     "source": "IaC/homelab/us-west-2/apps/traefik/stack.hcl",
     "targetRevision": "4.4.0"
   },
   {
     "chart": "app-template",
-    "repoURL": "https://bjw-s-labs.github.io/helm-charts",
+    "repoURL": "harbor.stinkyboi.com/mirror/helm",
     "source": "IaC/homelab/us-west-2/apps/uptime-kuma/stack.hcl",
     "targetRevision": "4.4.0"
   },

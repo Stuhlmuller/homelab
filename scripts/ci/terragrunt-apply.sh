@@ -412,8 +412,8 @@ if [[ "${TERRAGRUNT_ARGOCD_APP:-}" == "langfuse" || "${TERRAGRUNT_ARGOCD_APP:-}"
     --arg app "$TERRAGRUNT_ARGOCD_APP" --arg namespace "$target_namespace" '
     .spec |
     (.sourceRepos | index("https://github.com/Stuhlmuller/homelab.git") != null) and
-    ($app != "langfuse" or (.sourceRepos | index("harbor.stinkyboi.com/mirror/helm") != null)) and
-    (($app != "traefik" and $app != "uptime-kuma") or (.sourceRepos | index("https://bjw-s-labs.github.io/helm-charts") != null)) and
+    ((["langfuse", "traefik", "uptime-kuma"] | index($app)) == null or
+      (.sourceRepos | index("harbor.stinkyboi.com/mirror/helm") != null)) and
     any(.destinations[]; .namespace == $namespace and .server == "https://kubernetes.default.svc") and
     ($app == "codex-cloud-signer" or $app == "adguard" or any(.clusterResourceWhitelist[]; .group == "" and .kind == "Namespace")) and
     (($app != "mastodon" and $app != "uptime-kuma" and $app != "immich") or (
