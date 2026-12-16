@@ -223,6 +223,18 @@ class PeerTests(unittest.TestCase):
             with self.subTest(resources=changed):
                 self.assertTrue(policy_bot_identity_errors(changed))
 
+    def test_affine_ambient_probe_is_limited_to_the_health_port(self):
+        spec = policy("affine", "affine-server")
+        self.assertEqual(spec["podSelector"], {"matchLabels": {
+            "app.kubernetes.io/name": "affine",
+            "app.kubernetes.io/component": "server",
+        }})
+        grants = [(source, rule["ports"]) for rule in spec["ingress"]
+                  for source in rule.get("from", []) if "ipBlock" in source]
+        self.assertEqual(grants, [
+            ({"ipBlock": {"cidr": "169.254.7.127/32"}}, [{"protocol": "TCP", "port": 3010}]),
+        ])
+
     def test_media_storage_jobs_have_dedicated_tokenless_identities_and_policies(self):
         jobs_by_app = {
             "radarr": (("CronJob", "radarr-config-backup"), ("Job", "media-movies-directories")),
