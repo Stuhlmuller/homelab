@@ -69,6 +69,11 @@ class FoundationContract(unittest.TestCase):
         account = "io.cilium.k8s.policy.serviceaccount"
         self.assertEqual(grant["endpointSelector"]["matchLabels"][account], "agentbox-runtime")
         peer = "agentbox-inference"
+        proxy_workload = next(m for m in manifests if m["kind"] == "Deployment")
+        self.assertEqual(proxy_workload["spec"]["replicas"], 0)
+        self.assertEqual(proxy_workload["spec"]["template"]["metadata"]["annotations"], {
+            "ambient.istio.io/dns-capture": "true",
+        })
         tunnel = [{"ports": [{"port": "15008", "protocol": "TCP"}]}]
         self.assertEqual(grant["egress"], [{
             "toEndpoints": [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": "ai",
@@ -112,10 +117,9 @@ class FoundationContract(unittest.TestCase):
         self.assertTrue(all(o["metadata"]["namespace"] == PILOTS[0] for o in objects))
         self.assertEqual(claim["spec"]["storageClassName"], "agentbox-local")
         self.assertEqual(service["spec"]["clusterIP"], "None")
-        self.assertEqual(box["spec"]["replicas"], 1)
+        self.assertEqual(box["spec"]["replicas"], 0)
         template = box["spec"]["template"]
         self.assertEqual(template["metadata"]["annotations"], {
-            "v1.multus-cni.io/default-network": "agentbox-primary",
             "ambient.istio.io/dns-capture": "true",
         })
         spec = template["spec"]
@@ -131,6 +135,15 @@ class FoundationContract(unittest.TestCase):
         rules = self.resource("ValidatingAdmissionPolicy", "agentbox-pilot-workloads")["spec"]
         expressions = " ".join(rule["expression"] for rule in rules["validations"])
         self.assertIn(f"claimName == '{claim['metadata']['name']}'", expressions)
+        self.assertIn("!('v1.multus-cni.io/default-network' in variables.podMeta.annotations)", expressions)
+        self.assertIn("!('k8s.v1.cni.cncf.io/networks' in variables.podMeta.annotations)", expressions)
+        network_owner, binding = documents(
+            (ROOT / "clusters/homelab/platform/cilium/agentbox-network-owner.yaml").read_text())
+        self.assertEqual(binding["spec"]["policyName"], network_owner["metadata"]["name"])
+        self.assertEqual(binding["spec"]["validationActions"], ["Deny"])
+        network_owner = network_owner["spec"]
+        owner_expression = " ".join(rule["expression"] for rule in network_owner["validations"])
+        self.assertIn("!('v1.multus-cni.io/default-network' in object.metadata.annotations)", owner_expression)
         self.assertEqual(claim["metadata"]["name"], "abx-acer-653a2b45-workspace")
         for key in (pin, box["metadata"]["name"], json.dumps(spec["initContainers"][0]["command"][2])):
             self.assertIn(key, expressions)

@@ -223,12 +223,13 @@ and all-repository merge behavior.
 
 ## Platform And Support Applications
 
-The [AgentBox Kubernetes pilot](../../docs/agentbox-pilot.md) runs one
-operator-managed container on acer in `agentbox-pilot-a`; `agentbox-pilot-b`
-remains closed. Its dedicated AppProject, manually synced foundation and
-local-path provisioner retain automation, pruning and self-healing disabled.
-The pilot uses Flannel, Multus, Cilium and Istio ambient on its own primary
-attachment. The operator-applied Cilium policy denies ingress and egress across
+The [AgentBox Kubernetes pilot](../../docs/agentbox-pilot.md) and its
+inference proxy stay at zero replicas during migration. Keep both local
+claims. The foundation and provisioner require manual sync. Keep
+`agentbox-pilot-b` closed. Both Pod templates use the normal Multus primary
+with Cilium and namespace-level Istio ambient enrollment. The dedicated
+Flannel attachment is reserved for rollback of the original pilot.
+The Cilium policy requires enforcement before restart. It denies traffic across
 the namespace, then grants DNS and dynamic public IPv4 TCP 443 only to
 `agentbox-runtime`. The [inference proxy](../../docs/agentbox-pilot.md#opencode-through-litellm)
 adds one peer for that identity and accepts only LiteLLM chat completions.

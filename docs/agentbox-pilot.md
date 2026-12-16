@@ -2,8 +2,10 @@
 
 ## Container-only pilot on acer
 
-The current pilot is one operator-managed AgentBox in `agentbox-pilot-a`.
-Keep `agentbox-pilot-b` closed and leave the Kata Application disabled.
+The operator pilot is paused during the Cilium primary-CNI transition.
+The AgentBox StatefulSet and inference Deployment both specify zero replicas.
+Both PVCs remain retained. Keep `agentbox-pilot-b` closed and leave the Kata
+Application disabled.
 The earlier worker qualification and developer onboarding plan below is
 historical. It does not authorize another box or a VM.
 
@@ -34,6 +36,43 @@ two-claim, 10 GiB request allowance. These are planning allocations on
 node-local storage. Watch node disk usage.
 
 ### Bring up the operator pilot
+
+Use the ordinary Multus primary after the four-node Cilium handoff.
+The two namespaces enroll in Istio ambient. Neither Pod template selects
+an attachment. Keep both replicas at zero, both namespace holds and
+the temporary admission denial while changing the network owner.
+
+1. Require manual sync for the foundation, both quotas enforced and both
+   PVCs retained. Check the live admission binding and compare the
+   permanent owner rule with the prior reviewed revision. Preserve the
+   final maintenance denial. Stop if the live validations differ otherwise.
+2. Sync the foundation admission rules manually. Update only the permanent
+   rule in the operator-owned [network owner](../clusters/homelab/platform/cilium/agentbox-network-owner.yaml)
+   with a JSON Patch. Test UID, resource version and the entire prior
+   validations list before replacing index zero. Preview with
+   `--dry-run=server`. Never apply the baseline over the temporary denial.
+3. Verify the denial remains effective and the policies have no type-check
+   warnings. Require zero pilot Pods, zero inference Pods and zero Pod
+   quota usage in both pilot namespaces. Run the
+   [endpoint comparison](../clusters/homelab/platform/cilium/README.md#final-comparison-and-rollback)
+   for active workloads. The earlier pre-install hold check requires an
+   empty endpoint inventory and only applies before coexistence.
+   Reconcile each stopped template independently. Confirm unchanged
+   claim names and UIDs.
+4. Before releasing any hold, verify policy enforcement on the actual
+   primary network, DNS over both transports, strict mTLS, the inference
+   identity and denial of unapproved traffic. Keep the operator pilot
+   stopped until a reviewed restart. Use one writer for the retained
+   workspace. Check the restored workspace and the proxy after restart.
+
+For rollback, preserve the hold and revert the templates and owner rule
+together through review. The old attachment requires the original pilot
+overlay with Flannel. Do not select it on the steady network.
+
+#### Historical chained pilot
+
+The following procedure describes the original pilot revision only.
+Do not use it with the current templates or to release the migration hold.
 
 1. Verify the [scoped chain](../clusters/homelab/platform/cilium/README.md#agentbox-network-qualification),
    route receipt, agent images, node headroom, existing Multus delegation,
@@ -283,9 +322,8 @@ There is no Ingress, external Service or dashboard. Native interaction uses
 the user's authenticated Kubernetes exec/port-forward path.
 
 **The wider developer network is not accepted for fleet access.** The
-operator-only AgentBox pilot has a separate acer Cilium overlay, but the
-coexistence migration values keep enforcement disabled and do not protect the
-other nodes. Before expanding beyond the pilot, complete the existing
+original operator pilot used a separate acer overlay. Both the coexistence
+and steady transition values keep Cilium policy enforcement disabled. Before expanding beyond the pilot, complete the existing
 [network-policy qualification](runtime-isolation.md#staged-networkpolicy-enforcement)
 for the actual data plane and test denial of other developer Pods,
 cluster/private addresses and metadata addresses while DNS, required public
