@@ -280,7 +280,7 @@ See [Argo CD Bootstrap](../runbooks/argocd-bootstrap.md), [Argo CD App Onboardin
 
 [Self-management policies](../../clusters/homelab/argocd/self-management/cilium-core-policy.yaml)
 select the application, ApplicationSet and notifications controllers, Redis
-and Image Updater. Install
+and Image Updater, plus the API server, Dex and Repo Server. Install
 Cilium and its CRDs before reconciling these rules. The identity grants
 precede the deny baseline. The controller calls the Kubernetes API, Repo
 Server and Redis. Prometheus reads its metrics. Redis accepts only the two
@@ -288,6 +288,22 @@ Argo servers and the application controller. Image Updater reads Harbor via
 [private Traefik](../../clusters/homelab/apps/traefik/image-updater-ingress.yaml)
 and writes runtime parameters through the Kubernetes API. It needs no
 direct upstream registry or Git write access for these applications.
+
+The API server accepts the two ingress gateways and local health checks on
+8080, and Prometheus on 8083. It uses DNS, the Kubernetes API, Redis, Repo
+Server and the Dex HTTP endpoint. Dex can resolve names through CoreDNS
+and reach only the Kubernetes API and the configured Entra issuer over HTTPS.
+The DNS wildcard lets the Cilium proxy learn answers. It grants no separate
+HTTPS access. Repo Server accepts rendering calls from the API server and
+application controllers. Prometheus and local health checks use 8084.
+Repo Server egress remains pending migration of upstream chart references
+to [Harbor](../../docs/harbor-image-mirroring.md#helm-charts).
+
+Hold self-management sync before merging a grouped release. Sync one grant
+at a time and check the private API version, Dex discovery, a fresh application
+render and both metrics targets. Confirm the residual diff before resuming
+automatic sync. If a check fails, keep the remaining resources held and
+restore the previous grant through a reviewed revert using LAN access.
 
 The [canary ApplicationSet](../../clusters/homelab/apps/argocd-image-updater/canary-enrollment.yaml)
 uses a static list. Notifications has no delivery service or subscription.
