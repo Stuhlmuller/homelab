@@ -1253,7 +1253,23 @@ Record the sampling gap in [the migration issue](https://github.com/Stuhlmuller/
 ## Harbor registry state
 
 The [registration inventory](../../scripts/config/harbor-image-charts.json)
-routes app-template releases through the [Harbor repository](../../clusters/homelab/argocd/self-management/harbor-helm-repository.yaml).
+routes app-template, Argo CD Image Updater, Descheduler, External Secrets,
+Grafana, LiteLLM, Metrics Server, Prometheus and Tailscale charts through
+the [Harbor repository](../../clusters/homelab/argocd/self-management/harbor-helm-repository.yaml).
+The [LiteLLM render check](../../scripts/ci/litellm-runtime-hardening-check.py)
+and [Descheduler cadence check](../../scripts/ci/descheduler-release-check.py)
+verify public CI fixtures against the reviewed package hashes before rendering. Argo CD uses the Harbor reader for the running release.
+Verify the Descheduler schedule and suspension state, monitoring targets,
+operator health and private routing between registrations. Keep the live
+release parameters and secret references intact.
+
+Keep [Metrics Server](../../IaC/homelab/us-west-2/apps/metrics-server/stack.hcl)
+portable. The earlier Acer-only placement and 96 MiB request never reached
+the live registration. Retain the running chart defaults of 100 millicores
+and 200 MiB, with no hostname selector. Confirm the Metrics API still
+reports all four nodes and the Deployment generation stays unchanged when
+switching repositories.
+
 The [workloads project](../../clusters/homelab/argocd/self-management/workloads-appproject.yaml)
 also needs that source for Dispatcharr, OpenClaw and Prowlarr. Retain the
 previous project permission until all live registrations leave the old

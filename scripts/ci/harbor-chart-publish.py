@@ -135,6 +135,7 @@ def upstream_package(row, directory, anonymous_config):
     elif row["repository"].startswith("https://"):
         run("helm", "pull", row["chart"], "--repo", row["repository"],
             "--version", row["version"], "--destination", str(source),
+            "--repository-config", str(directory / "repositories.yaml"),
             "--repository-cache", str(directory / "cache"))
     else:
         reference = f"oci://{row['repository']}/{row['chart']}"

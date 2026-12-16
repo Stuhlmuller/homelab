@@ -446,7 +446,7 @@ class TerragruntApplyTest(unittest.TestCase):
             for name in ("terragrunt-apply.sh", "terragrunt-filter-base.sh",
                          "terragrunt-current-main.sh", "argocd-registration-plan-check.py",
                          "terragrunt-affected-units.py", "octelium-dataplane-plan-check.py",
-                         "descheduler-release-check.py", "descheduler-policy-check.py"):
+                         "descheduler-release-check.py", "descheduler-policy-check.py", "harbor-chart-publish.py"):
                 shutil.copyfile(SOURCE / name, scripts / name)
             for name in ("network-policy-candidate-report.py", "network-policy-cleanup.py", "platform-maintenance.py"):
                 shutil.copyfile(SOURCE.parent / name, scripts.parent / name)
