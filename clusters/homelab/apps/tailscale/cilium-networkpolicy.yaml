@@ -14,6 +14,8 @@ spec:
       io.cilium.k8s.policy.serviceaccount: operator
       k8s:app: operator
   enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEntities: [none]
   egress:
     - toCIDR: [192.200.0.0/24]
       toPorts:
@@ -50,6 +52,8 @@ spec:
       k8s:tailscale.com/parent-resource-type: proxygroup
       k8s:tailscale.com/parent-resource: homelab-ci-api
   enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEntities: [none]
   egress:
     - toCIDR: [192.200.0.0/24]
       toPorts:
@@ -87,6 +91,8 @@ spec:
       k8s:tailscale.com/parent-resource-ns: traefik
       k8s:tailscale.com/parent-resource: traefik-private
   enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEntities: [none]
   egress:
     - toCIDR: [192.200.0.0/24]
       toPorts:
@@ -133,6 +139,8 @@ spec:
       k8s:tailscale.com/parent-resource-ns: traefik
       k8s:tailscale.com/parent-resource: n8n-webhook
   enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEntities: [none]
   egress:
     - toCIDR: [192.200.0.0/24]
       toPorts:
@@ -178,6 +186,8 @@ spec:
       k8s:tailscale.com/parent-resource-ns: traefik
       k8s:tailscale.com/parent-resource: policy-bot-hook
   enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEntities: [none]
   egress:
     - toCIDR: [192.200.0.0/24]
       toPorts:
@@ -223,6 +233,8 @@ spec:
       k8s:tailscale.com/parent-resource-ns: traefik
       k8s:tailscale.com/parent-resource: bulldozer-hook
   enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEntities: [none]
   egress:
     - toCIDR: [192.200.0.0/24]
       toPorts:
@@ -268,6 +280,8 @@ spec:
       k8s:tailscale.com/parent-resource-ns: traefik
       k8s:tailscale.com/parent-resource: codex-signer
   enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEntities: [none]
   egress:
     - toCIDR: [192.200.0.0/24]
       toPorts:
@@ -313,6 +327,8 @@ spec:
       k8s:tailscale.com/parent-resource-ns: automation
       k8s:tailscale.com/parent-resource: adguard-dns
   enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEntities: [none]
   egress:
     - toCIDR: [192.200.0.0/24]
       toPorts:
@@ -359,6 +375,8 @@ spec:
       k8s:tailscale.com/parent-resource-ns: automation
       k8s:tailscale.com/parent-resource: adguard-dns-secondary
   enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEntities: [none]
   egress:
     - toCIDR: [192.200.0.0/24]
       toPorts:
@@ -405,6 +423,8 @@ spec:
       k8s:tailscale.com/parent-resource-ns: tailnet-dns
       k8s:tailscale.com/parent-resource: tailnet-dns
   enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEntities: [none]
   egress:
     - toCIDR: [192.200.0.0/24]
       toPorts:
@@ -452,6 +472,8 @@ spec:
       k8s:tailscale.com/parent-resource-ns: tailnet-dns
       k8s:tailscale.com/parent-resource: tailnet-dns-secondary
   enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEntities: [none]
   egress:
     - toCIDR: [192.200.0.0/24]
       toPorts:

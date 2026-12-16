@@ -417,6 +417,13 @@ endpoint selector and translated traffic, then proceed. Revert the affected
 policy through GitOps if its route fails. Preserve the approved Connector
 routes and their separate transit policy boundary.
 
+The operator and proxy policies select ingress explicitly with
+`fromEntities: [none]`. The default-deny flag alone leaves these endpoints
+in egress-only audit. Check for `audit-both` on each selected endpoint before
+moving to the next proxy. This rule adds no inbound peers. The
+[Cilium policy modes](https://docs.cilium.io/en/stable/security/policy/intro/)
+describe how each direction is selected.
+
 The policies include the [published coordination and logging ranges](https://tailscale.com/docs/reference/faq/firewall-ports)
 for IPv4. DNS uses TCP and UDP on port 53. **Keep enforcement pending.**
 The Kubernetes operator also needs the provider API. DERP, STUN and direct
