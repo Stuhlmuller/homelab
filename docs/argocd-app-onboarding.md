@@ -160,7 +160,9 @@ have reconciled successfully. Verify the app's own authentication at that route.
 ### Cilium manual coexistence registration
 
 The [platform-cilium stack](../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)
-stages four-node coexistence through `values-migration.yaml`,
+now stages [service replacement](../clusters/homelab/platform/cilium/README.md#stage-service-replacement)
+over steady Cilium. Keep it manual through the protected preflight. The
+earlier four-node coexistence stage used `values-migration.yaml`,
 `values-homelab.yaml`, then `values-coexistence.yaml`. Registration does not
 sync the chart: automation, pruning, self-heal and retries are disabled.
 The [accepted pilot overlay](../clusters/homelab/platform/cilium/values-agentbox.yaml)
@@ -168,7 +170,7 @@ remains unchanged for its qualification and rollback. Do not sync coexistence
 over an active pilot: the overlay changes policy enforcement from `always` to
 `never` and replaces the pilot's native chained network with a second tunnel.
 
-The chart retains Flannel, Multus and kube-proxy. Cilium installs its binary
+The coexistence chart retains Flannel, Multus and kube-proxy. Cilium installs its binary
 but writes no primary CNI configuration (`customConf: true`, `exclusive: false`,
 `uninstall: false`); no node migration labels or CiliumNodeConfig are included.
 The unmanaged-Pod restarter, node taint changes and node network-status updates

@@ -769,6 +769,14 @@ Verify the chart settings and all network controllers. Remove the exact
 NodeConfig before removing labels on one node at a time. Keep Multus,
 Flannel and kube-proxy in place.
 
+After retiring Flannel, the
+[service replacement gate](../../clusters/homelab/platform/cilium/README.md#stage-service-replacement)
+requires the manual four-file registration over the successful steady sync,
+no temporary labels or NodeConfigs and both Cilium DaemonSets on manual
+restart. The existing protected route job checks the new baseline with
+`--inspect-staged-replacement`. Keep kube-proxy, Multus and Istio running
+during qualification and verify the private receipt before activation.
+
 The operator-local [first-worker check](../../scripts/cilium-evacuate-worker.py)
 uses `--check --expected-sha <current-main-sha>` to inspect `zimaboard-0` after
 the reviewed manual coexistence sync. It requires no NodeConfig or migration

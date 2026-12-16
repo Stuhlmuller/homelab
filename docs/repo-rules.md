@@ -705,6 +705,17 @@ after chart-owned MTU and CNI configuration are effective on every node. Flannel
 policy enforcement, and kube-proxy replacement remain separate stages.
 Expect detail `verified-staged-steady-cni` in the private receipt.
 
+After Flannel retirement, register the manual service replacement overlay
+on top of steady Cilium. Use a separate reviewed main change with subject
+markers `[cilium-preflight] [service-replacement]` once Argo has compared
+the new registration. Require phase `replacement-route-check`, exit zero,
+`verified: true` and detail `verified-staged-service-replacement` for that
+exact revision and run attempt. Check private receipt integrity and remove
+the temporary reader. Verify the steady sync, no migration labels or overrides,
+six ready network DaemonSets and the four route inventories. Then follow
+[service replacement](../clusters/homelab/platform/cilium/README.md#stage-service-replacement)
+locally. Keep kube-proxy running until separate retirement checks pass.
+
 The local result cannot replace the protected receipt. No route check alone
 qualifies the overlay. Verify LAN and tailnet routing, UDP 8473, workspace
 recovery, policy holds and a reversible node change before proceeding.

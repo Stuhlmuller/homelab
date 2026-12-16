@@ -396,14 +396,14 @@ class CiliumCoexistenceRegistration(unittest.TestCase):
         cls.app = json.loads(output)["inputs"]["manifest"]
         cls.values = documents((ROOT / "clusters/homelab/platform/cilium/values-coexistence.yaml").read_text())[0]
 
-    def test_registration_is_manual_and_has_no_cutover_source(self):
+    def test_registration_is_manual_and_stages_only_service_replacement(self):
         self.assertEqual(self.app["metadata"]["name"], "platform-cilium")
         self.assertEqual(self.app["spec"]["destination"]["namespace"], "kube-system")
         chart, values = self.app["spec"]["sources"]
         self.assertEqual(chart["chart"], "cilium")
         self.assertEqual(chart["helm"]["valueFiles"], [
             f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
-            for name in ("migration", "homelab", "steady")])
+            for name in ("migration", "homelab", "steady", "kube-proxy-replacement")])
         self.assertEqual(values, {"repoURL": "https://github.com/Stuhlmuller/homelab.git",
                                   "targetRevision": "main", "ref": "values"})
         policy = self.app["spec"]["syncPolicy"]
@@ -445,6 +445,17 @@ class CiliumCoexistenceRegistration(unittest.TestCase):
         self.assertEqual(steady["envoy"]["updateStrategy"], {"type": "OnDelete", "rollingUpdate": None})
         self.assertIs(steady["envoy"]["rollOutPods"], False)
         self.assertEqual(steady["policyEnforcementMode"], "never")
+
+    def test_replacement_uses_direct_api_and_preserves_multus_and_istio(self):
+        path = ROOT / "clusters/homelab/platform/cilium/values-kube-proxy-replacement.yaml"
+        candidate, = documents(path.read_text())
+        self.assertEqual(set(candidate), {"kubeProxyReplacement", "k8sServiceHost", "k8sServicePort",
+                                          "socketLB", "cni", "devices"})
+        self.assertEqual(candidate["devices"], "enp2s0+")
+        self.assertIs(candidate["kubeProxyReplacement"], True)
+        self.assertEqual((candidate["k8sServiceHost"], candidate["k8sServicePort"]), ("10.1.0.199", 6443))
+        self.assertEqual(candidate["socketLB"], {"enabled": True, "hostNamespaceOnly": True})
+        self.assertEqual(candidate["cni"], {"exclusive": False})
 
     def test_steady_images_match_the_daemonset_and_entire_harbor_reference(self):
         valid = runpy.run_path(str(ROOT / "scripts/ci/cilium-migration-check.py"))["steady_image"]

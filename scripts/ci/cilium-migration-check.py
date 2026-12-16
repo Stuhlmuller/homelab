@@ -94,12 +94,36 @@ def steady_image(image, daemonset):
     return re.fullmatch(re.escape(path) + r":[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}@sha256:[0-9a-f]{64}", image) is not None
 
 
-def verify_steady_render(chart):
+def verify_service_api(docs):
+    """Cilium must be able to reach Kubernetes before Service translation works."""
+    expected = {"cilium": {"cilium-agent", "config", "clean-cilium-state"},
+                "cilium-envoy": {"cilium-envoy"}, "cilium-operator": {"cilium-operator"}}
+    endpoint = {"KUBERNETES_SERVICE_HOST": "10.1.0.199", "KUBERNETES_SERVICE_PORT": "6443"}
+    for doc in docs:
+        if doc["kind"] not in ("DaemonSet", "Deployment"):
+            continue
+        name = doc["metadata"]["name"]
+        required = expected.pop(name)
+        spec = doc["spec"]["template"]["spec"]
+        for container in spec.get("initContainers", []) + spec["containers"]:
+            if container["name"] in required:
+                actual = [v for v in container.get("env", []) if v["name"] in endpoint]
+                if len(actual) != 2 or {v["name"]: v.get("value") for v in actual} != endpoint:
+                    raise ValueError(f"{name} must use the direct Kubernetes endpoint")
+                required.remove(container["name"])
+        if required:
+            raise ValueError(f"Missing API clients in {name}")
+    if expected:
+        raise ValueError("Missing Cilium workload")
+
+
+def verify_steady_render(chart, *, replacement=False):
     """Check the real Talos overlay before applying any Kind-only overrides."""
     base = ROOT / "clusters/homelab/platform/cilium"
+    overlay = ["-f", str(base / "values-kube-proxy-replacement.yaml")] if replacement else []
     rendered = run("helm", "template", "cilium", str(chart), "-n", "kube-system",
                    "--kube-version", "1.34.0", "-f", str(base / "values-migration.yaml"),
-                   "-f", str(base / "values-homelab.yaml"), "-f", str(base / "values-steady.yaml"))
+                   "-f", str(base / "values-homelab.yaml"), "-f", str(base / "values-steady.yaml"), *overlay)
     docs = json.loads(run("yq", "ea", "-o=json", "-I=0", "[.]", "-", input=rendered))
     configs = [doc["data"] for doc in docs if doc["kind"] == "ConfigMap"
                and doc["metadata"]["name"] == "cilium-config"]
@@ -109,6 +133,10 @@ def verify_steady_render(chart):
         "mtu": "1500", "enable-policy": "never", "kube-proxy-replacement": "false",
         "tunnel-protocol": "vxlan", "tunnel-port": "8473", "cluster-pool-ipv4-cidr": "10.245.0.0/16",
     }
+    if replacement:
+        expected.update({"kube-proxy-replacement": "true", "bpf-lb-sock": "true",
+                         "bpf-lb-sock-hostns-only": "true", "devices": "enp2s0+"})
+        verify_service_api(docs)
     if len(configs) != 1 or not expected.items() <= configs[0].items():
         raise ValueError("Steady Cilium render changed Multus delegation, MTU, routing or policy mode")
     agents = [doc for doc in docs if doc["kind"] == "DaemonSet"]
@@ -1357,6 +1385,7 @@ def run_trial(trial):
             download(FLANNEL, flannel, "2242ee218f3c3e724e4efe5f31826a3e38cfdabf334de41aee2b12b48fd4818d")
         download(CHART, chart, "0c7592eb75179ecf46dd3ec22145916f0164c4401214ea15afb5b230b1d11a21")
         verify_steady_render(chart)
+        verify_steady_render(chart, replacement=True)
         config.write_text(json.dumps({
             "kind": "Cluster",
             "apiVersion": "kind.x-k8s.io/v1alpha4",

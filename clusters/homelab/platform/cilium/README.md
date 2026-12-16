@@ -821,3 +821,59 @@ it still exists. Restore its original strategy only after all four agents
 are healthy with the intended template. Confirm Flannel routing and
 lease state before any separate rollback of Multus delegation. Recheck
 the saved connectivity matrix and record the outcome in #2467.
+
+## Stage service replacement
+
+Use the [replacement overlay](values-kube-proxy-replacement.yaml) after
+retiring Flannel. It points Cilium at the authenticated LAN API to avoid
+depending on Service translation at startup. Keep the
+[Istio settings](https://docs.cilium.io/en/stable/network/servicemesh/istio/)
+for host-only socket load balancing and non-exclusive CNI. Policy enforcement
+has a separate activation gate. Keep the AgentBox holds in place.
+
+1. Render both chart states. Verify that the diff changes only service
+   translation settings, LAN device selection and the API address on
+   Cilium components. Apply
+   only the reviewed manual Application registration. Require an idle,
+   healthy, OutOfSync Application over the successful steady sync. Run the
+   [protected preflight](../../../../docs/repo-rules.md#cilium-route-preflight)
+   on that registration before syncing. Preserve the exact previous values,
+   rollback images and an off-node control-plane snapshot.
+2. Check direct authenticated Kubernetes and Talos access over LAN,
+   route ownership, API readiness, DNS, ingress, mesh and a cross-node
+   Service. Record any dormant host artifacts and verify no active network
+   uses them. On each host, check `talosctl get links` and `talosctl get routes`.
+   Require exactly one `enp2s0+` match, up, carrying the node's InternalIP
+   and the default LAN route. Auto-detection also picked retired tunnel
+   interfaces here. Stop if the prefix matches multiple devices or none.
+   Do not clear CNI or IPAM directories. Recheck the same
+   controllers, Pod identities and coverage immediately before manual sync.
+3. Expect [existing connections to break](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/)
+   when the service translator changes. Coordinate writes and preserve QNAP
+   mounts and backups. Sync the reviewed revision only. Verify two operator
+   replicas recover and both DaemonSets retain their original Pods and
+   `OnDelete` strategies. Keep kube-proxy running on all nodes. A spontaneous
+   agent restart can load the new ConfigMap. Stop on unexpected Pod changes.
+4. Work on one node at a time, workers 0, 1, 2 then acer. Cordon the node,
+   replace its agent, verify readiness and then replace its Envoy Pod.
+   Check the agent by Pod name on that node. Inspect the following output
+   privately.
+
+   ```sh
+   kubectl -n kube-system exec "$agent" -c cilium-agent -- cilium-dbg status --verbose
+   kubectl -n kube-system exec "$agent" -c cilium-agent -- cilium-dbg service list
+   ```
+
+   Require full replacement, the expected LAN device, host-only socket
+   translation and matching frontend and backend addresses. Compare the
+   Kubernetes Service, DNS and a test NodePort with their ready endpoints.
+   Verify the Multus delegate, ambient redirection, strict identity allow
+   and deny, fresh TCP and UDP, API, DNS, private ingress and bidirectional
+   cross-node traffic. Check new Pod enrollment after uncordoning. Repeat
+   the controls before moving on. Keep QNAP writers exclusive.
+5. On failure, stop. Keep kube-proxy and LAN access. Restore the reviewed
+   steady registration without the replacement overlay, sync the previous
+   values and restart only changed agents and Envoy Pods, one at a time in
+   reverse order. Prove the prior routes and Service paths before reopening.
+   After success, qualify kube-proxy retirement separately. A working
+   Service during coexistence cannot by itself prove exclusive ownership.
