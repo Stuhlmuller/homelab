@@ -4,7 +4,6 @@
 import copy
 import json
 import os
-import runpy
 import shutil
 import subprocess
 import sys
@@ -120,8 +119,6 @@ def main():
     if not shutil.which("docker"):
         raise AssertionError("Docker is required for the disposable Kind test.")
     run("docker", "info")
-    pull = runpy.run_path(str(Path(__file__).with_name("docker-fixture-pull.py")))["pull"]
-    pull(NODE_IMAGE, cached=True)
     with tempfile.TemporaryDirectory(prefix="image-policy-check-") as directory:
         kubeconfig = str(Path(directory) / "kubeconfig")
         kubectl = ("kubectl", "--kubeconfig", kubeconfig)

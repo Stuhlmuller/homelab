@@ -71,15 +71,9 @@ class RuntimeScopeTest(unittest.TestCase):
                 "image-policy": "false", "network-policy": "false", "harbor-core": "true",
             })
 
-            write("scripts/ci/docker-fixture-pull.py")
-            fixture = commit()
-            self.assertEqual(scope(harbor), {
-                "image-policy": "true", "network-policy": "true", "harbor-core": "false",
-            })
-
             write("flake.lock")
             commit()
-            self.assertEqual(scope(fixture), {
+            self.assertEqual(scope(harbor), {
                 "image-policy": "true", "network-policy": "true", "harbor-core": "true",
             })
             self.assertIsNone(scope("1" * 40))
