@@ -17,5 +17,6 @@ resources:
   - operator-policy.yaml
   - namespace.yaml
   - authorizationpolicy.yaml
+  - server-policy.yaml
   - kube-state-metrics-policy.yaml
   - alertmanager-policy.yaml

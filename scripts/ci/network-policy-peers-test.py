@@ -276,7 +276,204 @@ def policy_bot_identity_errors(resources):
     return errors
 
 
+class IstioSystemPeerTests(unittest.TestCase):
+    targets = {
+        "istiod": ("k8s:app", "istiod"),
+        "istio-ingressgateway": ("k8s:istio", "ingressgateway"),
+        "istio-cni": ("k8s:k8s-app", "istio-cni-node"),
+        "ztunnel": ("k8s:app", "ztunnel"),
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "istio")])
+        resources = json.loads(subprocess.check_output(
+            ["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        cls.policies = [item for item in resources if item["kind"] == "CiliumNetworkPolicy"]
+
+    def test_istio_policies_select_both_directions_per_workload(self):
+        self.assertCountEqual([item["metadata"]["name"] for item in self.policies], self.targets)
+        for item in self.policies:
+            name = item["metadata"]["name"]
+            label, value = self.targets[name]
+            with self.subTest(policy=name):
+                self.assertEqual(item["metadata"]["namespace"], "istio-system")
+                self.assertEqual(item["spec"]["endpointSelector"], {"matchLabels": {
+                    "k8s:io.kubernetes.pod.namespace": "istio-system",
+                    label: value, "io.cilium.k8s.policy.serviceaccount": name,
+                }})
+                self.assertEqual(set(item["spec"]), {
+                    "endpointSelector", "ingress", "egress",
+                })
+
+    def test_istio_policies_allow_only_declared_peers_and_ports(self):
+        def endpoint(namespace, account, labels=None):
+            return {"matchLabels": {
+                "k8s:io.kubernetes.pod.namespace": namespace,
+                "io.cilium.k8s.policy.serviceaccount": account,
+                **(labels or {}),
+            }}
+
+        def allow(peer_key, peers, *ports):
+            return {peer_key: peers, "toPorts": [{"ports": [
+                {"port": str(port), "protocol": protocol} for port, protocol in ports
+            ]}]}
+
+        gateway = endpoint("istio-system", "istio-ingressgateway", {"k8s:istio": "ingressgateway"})
+        ztunnel = endpoint("istio-system", "ztunnel", {"k8s:app": "ztunnel"})
+        istiod = endpoint("istio-system", "istiod", {"k8s:app": "istiod"})
+        prometheus = endpoint("monitoring", "prometheus-kube-prometheus-prometheus")
+        dns = allow("toEndpoints", [endpoint("kube-system", "coredns", {"k8s:k8s-app": "kube-dns"})],
+                    (53, "UDP"), (53, "TCP"))
+        api = allow("toEntities", ["kube-apiserver"], (6443, "TCP"))
+        xds = allow("toEndpoints", [istiod], (15012, "TCP"))
+        mastodon = endpoint("mastodon", "mastodon")
+        mastodon["matchExpressions"] = [{"key": "k8s:app.kubernetes.io/name", "operator": "In",
+                                        "values": ["mastodon-web", "mastodon-streaming"]}]
+        contracts = {
+            "istiod": {
+                "ingress": [
+                    allow("fromEndpoints", [gateway, ztunnel], (15012, "TCP")),
+                    allow("fromEntities", ["kube-apiserver", "host"], (15017, "TCP")),
+                    allow("fromNodes", [{"matchLabels": {"node-role.kubernetes.io/control-plane": ""}}],
+                          (15017, "TCP")),
+                    allow("fromEntities", ["host"], (8080, "TCP")),
+                    allow("fromEndpoints", [prometheus], (15014, "TCP")),
+                ],
+                "egress": [api, dns],
+            },
+            "istio-ingressgateway": {
+                "ingress": [
+                    allow("fromEndpoints", [
+                        endpoint("public-tunnel", "cloudflared", {"k8s:app.kubernetes.io/name": "cloudflared"}),
+                        endpoint("traefik", "traefik", {"k8s:app.kubernetes.io/name": "traefik"}),
+                    ], (443, "TCP")),
+                    allow("fromEntities", ["host"], (15021, "TCP")),
+                    allow("fromEndpoints", [prometheus], (15090, "TCP")),
+                ],
+                "egress": [
+                    xds, dns,
+                    allow("toEndpoints", [
+                        endpoint("automation", "n8n", {"k8s:app.kubernetes.io/name": "n8n"}),
+                        endpoint("automation", "policy-bot", {"k8s:app.kubernetes.io/name": "policy-bot"}),
+                        endpoint("fleet", "fleet", {"k8s:app.kubernetes.io/name": "fleet",
+                                                    "k8s:app.kubernetes.io/component": "server"}),
+                        mastodon,
+                    ], (15008, "TCP")),
+                ],
+            },
+            "istio-cni": {
+                "ingress": [allow("fromEntities", ["host"], (8000, "TCP"))],
+                "egress": [api],
+            },
+            "ztunnel": {
+                "ingress": [
+                    allow("fromEntities", ["host"], (15021, "TCP")),
+                    allow("fromEndpoints", [prometheus], (15020, "TCP")),
+                ],
+                "egress": [xds, dns],
+            },
+        }
+        for item in self.policies:
+            name = item["metadata"]["name"]
+            for direction, expected in contracts[name].items():
+                with self.subTest(policy=name, direction=direction):
+                    self.assertEqual(inventory.canonical(item["spec"][direction]),
+                                     inventory.canonical(expected))
+
+
 class PeerTests(unittest.TestCase):
+    def test_tailscale_internal_grants_follow_exact_proxy_parents(self):
+        directory = APPS / "tailscale"
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(directory)])
+        resources = json.loads(subprocess.check_output(
+            ["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        policies = [item for item in resources if item.get("kind") == "CiliumNetworkPolicy"]
+        namespace = "k8s:io.kubernetes.pod.namespace"
+        account = "io.cilium.k8s.policy.serviceaccount"
+        parent = "k8s:tailscale.com/parent-resource"
+
+        def ports(*pairs):
+            return [{"ports": [{"port": str(port), "protocol": proto}
+                               for port, proto in pairs]}]
+
+        def backend(owner, service_account, labels, port_rules):
+            return {"toEndpoints": [{"matchLabels": {
+                namespace: owner, account: service_account, **labels,
+            }}], "toPorts": port_rules}
+
+        common = [
+            {"toCIDR": ["192.200.0.0/24"], "toPorts": ports((80, "TCP"), (443, "TCP"))},
+            {"toCIDR": ["199.165.136.0/24"], "toPorts": ports((443, "TCP"))},
+            {"toEntities": ["kube-apiserver"], "toPorts": ports((6443, "TCP"))},
+            backend("kube-system", "coredns", {"k8s:k8s-app": "kube-dns"},
+                    ports((53, "UDP"), (53, "TCP"))),
+        ]
+
+        def selector(service_account, labels):
+            return {"matchLabels": {namespace: "tailscale", account: service_account, **labels}}
+
+        def proxy(kind, parent_namespace=None, name=None):
+            labels = {"k8s:tailscale.com/managed": "true", f"{parent}-type": kind}
+            if parent_namespace:
+                labels[f"{parent}-ns"] = parent_namespace
+            if name:
+                labels[parent] = name
+            return labels
+
+        traefik = documents(APPS / "traefik/values.yaml")[0]
+        private = traefik["service"]["private"]
+        self.assertEqual(private["loadBalancerClass"], "tailscale")
+        self.assertEqual(private["controller"], "traefik")
+        private_ports = ports(*[(private["ports"][name]["targetPort"], "TCP")
+                                for name in ("http", "https")])
+        funnels = documents(APPS / "traefik/funnel.yaml")
+        funnel_port = traefik["service"]["funnel"]["ports"]["http"]
+        for ingress in funnels:
+            self.assertEqual(ingress["spec"]["ingressClassName"], "tailscale")
+            self.assertEqual(ingress["spec"]["defaultBackend"]["service"],
+                             {"name": "traefik-funnel", "port": {"number": funnel_port["port"]}})
+        adguard = [item for file in ("service.yaml", "secondary.yaml")
+                   for item in documents(APPS / "adguard" / file)
+                   if item["spec"].get("loadBalancerClass") == "tailscale"]
+        tailnet_dns = ROOT / "clusters/homelab/platform/tailnet-dns"
+        gateway = documents(tailnet_dns / "values.yaml")[0]
+        gateway_ports = [(item["targetPort"], item["protocol"])
+                         for item in documents(tailnet_dns / "secondary.yaml")[0]["spec"]["ports"]]
+        self.assertEqual(gateway["servers"][0]["port"], gateway_ports[0][0])
+        self.assertEqual({item["targetPort"] for service in adguard
+                          for item in service["spec"]["ports"]}, {"dns-udp", "dns-tcp"})
+
+        names = {
+            "operator": (selector("operator", {"k8s:app": "operator"}), []),
+            "ci-api": (selector("kube-apiserver-auth-proxy", proxy("proxygroup", name="homelab-ci-api")), []),
+            "private-ingress": (selector("proxies", proxy("svc", "traefik", "traefik-private")),
+                                [backend("traefik", "traefik", {"k8s:app.kubernetes.io/name": "traefik"},
+                                         private_ports)]),
+        }
+        for ingress in funnels:
+            name = ingress["metadata"]["name"]
+            names[name] = (selector("proxies", proxy("ingress", "traefik", name)), [
+                backend("traefik", "traefik", {"k8s:app.kubernetes.io/name": "traefik"},
+                        ports((funnel_port["targetPort"], "TCP")))])
+        for service in adguard:
+            name = service["metadata"]["name"]
+            names[name] = (selector("proxies", proxy("svc", "automation", name)), [
+                backend("automation", "adguard", {"k8s:app.kubernetes.io/name": "adguard"},
+                        ports((53, "UDP"), (53, "TCP")))])
+        for name in (gateway["service"]["name"], documents(tailnet_dns / "secondary.yaml")[0]["metadata"]["name"]):
+            names[name] = (selector("proxies", proxy("svc", "tailnet-dns", name)), [
+                backend("tailnet-dns", "tailnet-dns-k8s-gateway", {
+                    "k8s:app.kubernetes.io/instance": "tailnet-dns", "k8s:app.kubernetes.io/name": "k8s-gateway",
+                }, ports(*gateway_ports))])
+        self.assertEqual(len(policies), len(names))
+        self.assertEqual({item["metadata"]["namespace"] for item in policies}, {"tailscale"})
+        self.assertEqual(inventory.canonical({item["metadata"]["name"]: item["spec"] for item in policies}),
+                         inventory.canonical({f"tailscale-{name}-internal": {
+                             "endpointSelector": endpoint, "enableDefaultDeny": {"ingress": True, "egress": True},
+                             "egress": common + destinations,
+                         } for name, (endpoint, destinations) in names.items()}))
+
     def test_automation_and_model_gateway_transport_matches_istio(self):
         gateways = {"istio-system/istio-ingressgateway", "traefik/traefik"}
         workloads = {
@@ -365,6 +562,91 @@ class PeerTests(unittest.TestCase):
                         "toFQDNs": [{"matchName": host} for host in names],
                         "toPorts": [{"ports": [{"port": "443", "protocol": "TCP"}]}],
                     })
+
+    def test_prometheus_server_identity_and_scrape_transports(self):
+        raw = subprocess.check_output(["kubectl", "kustomize", str(APPS / "prometheus")])
+        docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
+        namespace = "monitoring"
+        pod_namespace = "k8s:io.kubernetes.pod.namespace"
+        account = "io.cilium.k8s.policy.serviceaccount"
+        app = "app.kubernetes.io/name"
+        instance = "app.kubernetes.io/instance"
+        controller = "app.kubernetes.io/controller"
+        component = "app.kubernetes.io/component"
+        prom = "prometheus-kube-prometheus-prometheus"
+        server = {app: "prometheus", "operator.prometheus.io/name": prom}
+
+        def endpoint(ns, sa, labels):
+            return {"matchLabels": {pod_namespace: ns, account: sa, **labels}}
+
+        def ports(*numbers):
+            return [{"ports": [{"port": str(port), "protocol": "TCP"} for port in numbers]}]
+
+        def direct(port, *peers):
+            return {"toEndpoints": list(peers), "toPorts": ports(port)}
+
+        prometheus = endpoint(namespace, prom, server)
+        grafana = endpoint(namespace, "grafana", {app: "grafana", instance: "grafana"})
+        kuma = endpoint(namespace, "uptime-kuma", {app: "uptime-kuma", controller: "uptime-kuma"})
+        alertmanager = "prometheus-kube-prometheus-alertmanager"
+        selected, = [o for o in docs if o["kind"] == "CiliumNetworkPolicy"
+                     and o["metadata"].get("namespace") == namespace
+                     and inventory.selector_matches(o["spec"]["endpointSelector"], prometheus["matchLabels"])]
+        self.assertEqual(selected["metadata"]["name"], "prometheus-server")
+        self.assertEqual(selected["spec"], {
+            "endpointSelector": {"matchLabels": {**server, account: prom}},
+            "ingress": [
+                {"fromEndpoints": [grafana, kuma, prometheus], "toPorts": ports(15008)},
+                {"fromCIDR": ["169.254.7.127/32"], "toPorts": ports(9090)},
+            ],
+            "egress": [
+                {"toEndpoints": [endpoint("kube-system", "coredns", {"k8s:k8s-app": "kube-dns"})],
+                 "toPorts": [{"ports": [{"port": "53", "protocol": "UDP"},
+                                        {"port": "53", "protocol": "TCP"},
+                                        {"port": "9153", "protocol": "TCP"}]}]},
+                {"toEntities": ["kube-apiserver"], "toPorts": ports(6443)},
+                {"toEntities": ["host", "remote-node", "kube-apiserver"], "toPorts": ports(10250)},
+                direct(15008, grafana,
+                       endpoint(namespace, alertmanager, {app: "alertmanager", "alertmanager": alertmanager}),
+                       endpoint(namespace, "prometheus-kube-prometheus-operator", {
+                           app: "kube-prometheus-stack-prometheus-operator", instance: "prometheus",
+                           component: "prometheus-operator",
+                       }),
+                       endpoint(namespace, "prometheus-kube-state-metrics", {
+                           app: "kube-state-metrics", instance: "prometheus",
+                       }),
+                       prometheus),
+                *[direct(port, endpoint("argocd", name, {app: name, instance: "argocd"}))
+                  for name, port in (("argocd-application-controller", 8082),
+                                     ("argocd-repo-server", 8084), ("argocd-server", 8083))],
+                direct(8001, *[endpoint("harbor", f"harbor-{name}", {
+                    app: "harbor", instance: "harbor", component: name,
+                }) for name in ("core", "exporter", "jobservice", "registry")]),
+                direct(8080, endpoint("harbor", "harbor-vulnerability-exporter", {
+                    app: "harbor-vulnerability-exporter",
+                })),
+                direct(15090, endpoint("istio-system", "istio-ingressgateway", {
+                    "app": "istio-ingressgateway", "istio": "ingressgateway",
+                })),
+                direct(15014, endpoint("istio-system", "istiod", {"app": "istiod", "istio": "pilot"})),
+                direct(15020, endpoint("istio-system", "ztunnel", {"app": "ztunnel"})),
+                direct(9797, endpoint("media", "deluge", {app: "deluge", controller: "deluge"})),
+            ],
+        })
+
+        # HBONE carries multiple application ports. Verify their exact bound at Istio.
+        policies = [o["spec"] for o in docs if o["kind"] == "AuthorizationPolicy"
+                    and o["metadata"].get("namespace") == namespace
+                    and inventory.selector_matches(o["spec"]["selector"], server)]
+        self.assertEqual(len(policies), 2)
+        self.assertTrue(all(spec["action"] == "ALLOW" for spec in policies))
+        self.assertCountEqual(
+            [rule for spec in policies for rule in spec["rules"]],
+            [{"from": [{"source": {"principals": [f"cluster.local/ns/{namespace}/sa/{sa}"]}}],
+              "to": [{"operation": {"ports": numbers}}]}
+             for sa, numbers in (("grafana", ["9090"]), (prom, ["8080", "9090"]),
+                                 ("uptime-kuma", ["9090"]))],
+        )
 
     def test_alertmanager_singleton_scrapes_and_delivery(self):
         raw = subprocess.check_output(["kubectl", "kustomize", str(APPS / "prometheus")])

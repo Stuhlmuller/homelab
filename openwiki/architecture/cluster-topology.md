@@ -555,6 +555,27 @@ scoped production Tailscale CI identity for Kubernetes and authenticates
 directly to the Talos control plane over the verified Tailscale subnet route.
 It keeps revision-bound route evidence in a private receipt.
 
+The [Istio system overlay](../../clusters/homelab/apps/istio/kustomization.yaml)
+selects istiod, the gateway, the CNI agent and ztunnel by service account
+and workload. Each policy selects both directions. Keep Cilium in audit
+until the control plane, monitoring and transport checks below pass.
+The gateway needs the [tunnel origins](../../clusters/homelab/apps/public-tunnel/configmap.yaml)
+and Traefik's [Mastodon route](../../clusters/homelab/apps/traefik/route-config/routes.yaml).
+An old VirtualService alone does not authorize a new backend. Check current
+clients and authorize the destination before reactivating a dormant route.
+
+Hold automatic sync on the affected Applications before merging a batch.
+Reconcile each policy individually from the signed revision with pruning
+disabled. Verify endpoint identity, DNS, discovery, admission webhooks from
+the control plane, probes, certificate renewal, Prometheus scrape health
+and gateway responses. Check new ambient pod enrollment and cross-node
+HBONE separately. The enrolled Pod owns its application traffic, so avoid
+granting ztunnel unrestricted access to application backends. Check future
+waypoints and sidecars before enrollment. If a path fails, stop, roll the
+affected policy back through GitOps and retest before restoring automatic
+sync. Record traffic evidence in
+[#2467](https://github.com/Stuhlmuller/homelab/issues/2467).
+
 After every node is on steady Cilium, retire Talos-managed Flannel as a
 separate, one-node-at-a-time stage. Talos owns the primary CNI selection and
 generated Flannel resources. Multus remains separately managed. Steady

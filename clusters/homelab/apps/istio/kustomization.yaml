@@ -4,3 +4,7 @@ resources:
   - namespace.yaml
   - certificate.yaml
   - tailnet-gateway.yaml
+  - cilium-istiod.yaml
+  - cilium-ingressgateway.yaml
+  - cilium-istio-cni.yaml
+  - cilium-ztunnel.yaml
