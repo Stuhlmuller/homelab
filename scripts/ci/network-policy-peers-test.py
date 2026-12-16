@@ -665,6 +665,103 @@ class PeerTests(unittest.TestCase):
             self.assertTrue(inventory.selector_matches(specs["NetworkPolicy", instance]["podSelector"], target))
             self.assertEqual(inventory.selector_matches(grants, target), identity == instance)
 
+    def test_agentbox_storage_policy_isolated_to_its_controller_namespace(self):
+        foundation = APPS / "agentbox-foundation"
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(foundation)])
+        foundation_resources = json.loads(subprocess.check_output(
+            ["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        applications = {item["metadata"]["name"]: item for item in foundation_resources
+                        if item["kind"] == "Application"}
+
+        cilium_app = applications["agentbox-storage-api-policy"]
+        self.assertEqual(cilium_app["spec"]["destination"], {
+            "server": "https://kubernetes.default.svc", "namespace": "agentbox-storage",
+        })
+        self.assertEqual(cilium_app["spec"]["source"]["repoURL"],
+                         "https://github.com/Stuhlmuller/homelab.git")
+        self.assertEqual(cilium_app["spec"]["source"]["targetRevision"], "main")
+        self.assertEqual(cilium_app["spec"]["syncPolicy"]["automated"], {
+            "enabled": False, "prune": False, "selfHeal": False,
+        })
+        self.assertEqual(cilium_app["spec"]["project"], "agentbox-storage-policy")
+        self.assertEqual(cilium_app["spec"]["source"]["path"],
+                         "clusters/homelab/apps/agentbox-storage-cilium")
+
+        project = documents(ROOT / "clusters/homelab/argocd/self-management/"
+                            "agentbox-storage-policy-appproject.yaml")[0]
+        self_management = (ROOT / "clusters/homelab/argocd/self-management/kustomization.yaml").read_text()
+        self.assertIn("agentbox-storage-policy-appproject.yaml", self_management)
+        self.assertEqual(project["spec"]["sourceRepos"],
+                         ["https://github.com/Stuhlmuller/homelab.git"])
+        self.assertEqual(project["spec"]["destinations"], [{
+            "server": "https://kubernetes.default.svc", "namespace": "agentbox-storage",
+        }])
+        self.assertEqual(project["spec"]["clusterResourceWhitelist"], [])
+        self.assertEqual(project["spec"]["namespaceResourceWhitelist"], [
+            {"group": "cilium.io", "kind": "CiliumNetworkPolicy"},
+        ])
+
+        pilot = documents(ROOT / "clusters/homelab/argocd/self-management/"
+                          "agentbox-pilot-appproject.yaml")[0]
+        self.assertEqual([item["namespace"] for item in pilot["spec"]["destinations"]], [
+            "agentbox-pilot-a", "agentbox-pilot-b", "agentbox-storage", "argocd",
+        ])
+        self.assertNotIn({"group": "cilium.io", "kind": "CiliumNetworkPolicy"},
+                         pilot["spec"]["namespaceResourceWhitelist"])
+
+        baseline = [item for item in foundation_resources
+                    if item["metadata"].get("namespace") == "agentbox-storage"]
+        helper, = [item for item in baseline if item["kind"] == "ServiceAccount"]
+        self.assertEqual(helper["metadata"], {
+            "name": "agentbox-local-path-helper", "namespace": "agentbox-storage",
+        })
+        self.assertIs(helper["automountServiceAccountToken"], False)
+        self.assertFalse(any(subject.get("name") == helper["metadata"]["name"]
+                             for item in foundation_resources
+                             if item["kind"] in ("RoleBinding", "ClusterRoleBinding")
+                             for subject in item.get("subjects", [])))
+        network, = [item for item in baseline if item["kind"] == "NetworkPolicy"]
+        labels = {"app.kubernetes.io/name": "local-path-provisioner",
+                  "app.kubernetes.io/instance": "agentbox-local-path-provisioner"}
+        self.assertEqual(network["spec"], {
+            "podSelector": {"matchLabels": labels}, "policyTypes": ["Ingress", "Egress"],
+            "ingress": [], "egress": [],
+        })
+
+        cilium_path = ROOT / "clusters/homelab/apps/agentbox-storage-cilium"
+        cilium_render = subprocess.check_output(["kubectl", "kustomize", str(cilium_path)])
+        cilium, = json.loads(subprocess.check_output(
+            ["yq", "ea", "-o=json", "[.]", "-"], input=cilium_render))
+        self.assertEqual(cilium["kind"], "CiliumNetworkPolicy")
+        self.assertEqual(cilium["metadata"]["namespace"], "agentbox-storage")
+        self.assertEqual(cilium["spec"], {
+            "endpointSelector": {"matchLabels": {
+                **labels, "io.cilium.k8s.policy.serviceaccount": "agentbox-local-path-provisioner",
+            }},
+            "enableDefaultDeny": {"ingress": True, "egress": True},
+            "egress": [{"toEntities": ["kube-apiserver"],
+                        "toPorts": [{"ports": [{"port": "6443", "protocol": "TCP"}]}]}],
+        })
+
+        controller = {**labels,
+                      "io.cilium.k8s.policy.serviceaccount": "agentbox-local-path-provisioner"}
+        helper_labels = {**labels,
+                         "io.cilium.k8s.policy.serviceaccount": "agentbox-local-path-helper"}
+        self.assertTrue(inventory.selector_matches(network["spec"]["podSelector"], controller))
+        self.assertTrue(inventory.selector_matches(network["spec"]["podSelector"], helper_labels))
+        self.assertTrue(inventory.selector_matches(cilium["spec"]["endpointSelector"], controller))
+        self.assertFalse(inventory.selector_matches(cilium["spec"]["endpointSelector"], helper_labels))
+
+        provisioner = applications["agentbox-local-path-provisioner"]
+        values = provisioner["spec"]["source"]["helm"]["valuesObject"]
+        self.assertEqual(values["extraArgs"], [
+            "--service-account-name=agentbox-local-path-helper",
+        ])
+        cordium = documents(ROOT / "clusters/homelab/platform/storage/"
+                            "cordium-local-path-provisioner-application.yaml")[0]
+        self.assertEqual(provisioner["spec"]["source"]["targetRevision"],
+                         cordium["spec"]["source"]["targetRevision"])
+
     def test_homepage_bootstrap_keeps_native_networkpolicy_default_closed(self):
         rendered = subprocess.check_output(
             ["helm", "template", "compass", str(APPS / "homepage"), "--namespace", "monitoring"], text=True)

@@ -20,6 +20,10 @@ spec:
         helperImage:
           repository: harbor.stinkyboi.com/mirror/cgr.dev/chainguard/wolfi-base
           tag: latest@sha256:88a20e2d017bd20cdc0cb3910de603e7bea9512a6c351a8dd3c9df212ab03d73
+        # Match the dedicated tokenless helper account managed by the foundation.
+        # The pinned chart appends extraArgs after its default helper account option.
+        extraArgs:
+          - --service-account-name=agentbox-local-path-helper
         storageClass:
           name: agentbox-local
           provisionerName: homelab.stuhlmuller.dev/agentbox-local
