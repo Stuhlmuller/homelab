@@ -158,6 +158,20 @@ verified:
 
 # Harbor Private OCI Registry
 
+## Internal backend traffic
+
+The [backend rules](../../clusters/homelab/apps/harbor/cilium-networkpolicy.yaml)
+check workload labels and service accounts. Core, exporter and the backup
+job call PostgreSQL. Core, exporter, jobservice, registry and Trivy call
+Valkey. Core and nginx call the portal. None of these three backends opens
+outbound connections. The backup job needs PostgreSQL and CoreDNS only.
+Its archive uses the mounted backup volume.
+
+Apply the grants before the [deny baselines](../../clusters/homelab/apps/harbor/networkpolicy.yaml).
+Check all three receiving policy maps, Harbor health, authenticated pulls
+and a fresh successful backup. Restore the previous policies through Git
+on regression. Preserve both storage and the runtime Core override.
+
 ## Image enrollment preparation
 
 The [native updater runbook](../../docs/argocd-image-updater.md#enroll-a-workload)

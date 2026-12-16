@@ -1407,6 +1407,54 @@ class PeerTests(unittest.TestCase):
             ({"ipBlock": {"cidr": "169.254.7.127/32"}}, [{"protocol": "TCP", "port": 8080}]),
         ])
 
+    def test_harbor_backends_require_exact_callers_and_closed_egress(self):
+        root = APPS / "harbor"
+        self.assertIn("cilium-networkpolicy.yaml", documents(root / "kustomization.yaml")[0]["resources"])
+        grants = documents(root / "cilium-networkpolicy.yaml")
+        self.assertEqual(len(grants), 4)
+        self.assertTrue(all(g["kind"] == "CiliumNetworkPolicy" and g["metadata"]["namespace"] == "harbor"
+                            and g["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "-4"
+                            for g in grants))
+        specs = {g["metadata"]["name"]: g["spec"] for g in grants}
+        for name in ("harbor-postgres", "harbor-postgres-backup", "harbor-backends"):
+            rule = policy("harbor", name)
+            self.assertEqual(rule["policyTypes"], ["Ingress", "Egress"])
+            self.assertFalse(rule.get("ingress") or rule.get("egress"))
+        for name, op in (("harbor-components", "NotIn"), ("harbor-backends", "In")):
+            self.assertEqual(policy("harbor", name)["podSelector"]["matchExpressions"], [
+                {"key": "app.kubernetes.io/component", "operator": op, "values": ["redis", "portal"]}])
+
+        def labels(role):
+            sa = "harbor-" + role
+            result = {"io.cilium.k8s.policy.serviceaccount": sa}
+            if role in ("postgres", "postgres-backup"):
+                result["app.kubernetes.io/name"] = sa
+            else:
+                result.update({"app.kubernetes.io/name": "harbor", "app.kubernetes.io/instance": "harbor",
+                               "app.kubernetes.io/component": "redis" if role == "valkey" else role})
+            return result
+
+        def peer_for(role):
+            return {"matchLabels": {"k8s:io.kubernetes.pod.namespace": "harbor", **labels(role)}}
+
+        def ports(port):
+            return [{"ports": [{"port": str(port), "protocol": "TCP"}]}]
+
+        for target, port, callers in (
+            ("postgres", 5432, ["core", "exporter", "postgres-backup"]),
+            ("valkey", 6379, ["core", "exporter", "jobservice", "registry", "trivy"]),
+            ("portal", 8080, ["core", "nginx"]),
+        ):
+            self.assertEqual(specs["harbor-" + target], {
+                "endpointSelector": {"matchLabels": labels(target)},
+                "ingress": [{"fromEndpoints": [peer_for(c) for c in callers], "toPorts": ports(port)}]})
+        self.assertEqual(specs["harbor-postgres-backup-egress"], {
+            "endpointSelector": {"matchLabels": labels("postgres-backup")},
+            "egress": [{"toEndpoints": [peer_for("postgres")], "toPorts": ports(5432)},
+                       {"toEndpoints": [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": "kube-system",
+                                        "k8s:k8s-app": "kube-dns", "io.cilium.k8s.policy.serviceaccount": "coredns"}}],
+                        "toPorts": [{"ports": [{"port": "53", "protocol": proto} for proto in ("UDP", "TCP")]}]}]})
+
     def test_harbor_metrics_accept_only_prometheus(self):
         monitor = peer("monitoring", labels={"app.kubernetes.io/name": "prometheus"})
         components = policy("harbor", "harbor-components")["ingress"][1]
