@@ -51,6 +51,9 @@ spec:
         - source:
             principals:
               - cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-prometheus
+      to:
+        - operation:
+            ports: ["8080"]
 ---
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy

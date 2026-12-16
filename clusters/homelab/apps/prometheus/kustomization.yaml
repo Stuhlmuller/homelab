@@ -16,3 +16,4 @@ resources:
   - externalsecret.yaml
   - namespace.yaml
   - authorizationpolicy.yaml
+  - kube-state-metrics-policy.yaml
