@@ -718,7 +718,13 @@ namespaces. The source of truth is `docs/runtime-isolation.md` plus the
   HBONE and kubelet probe ingress, and egress to the Kagent controller over
   HBONE and to CoreDNS. See the [alert triage runbook](../../docs/kagent.md#argo-cd-health-alert-triage).
 - `monitoring` restricts Grafana, Prometheus, Alertmanager, and
-  kube-state-metrics by service account. Homepage uses strict workload mTLS,
+  kube-state-metrics by service account.
+  [kube-state-metrics](../../clusters/homelab/apps/prometheus/kube-state-metrics-policy.yaml)
+  requires strict ambient mTLS. Cilium permits the Prometheus identity on
+  TCP 15008 and Istio limits the inner scrape to TCP 8080. The link-local
+  probe source reaches TCP 8080 and 8081. Only the Kubernetes API needs
+  outbound access. Verify the scrape and fresh node readiness metrics
+  after a change. Homepage uses strict workload mTLS,
   permits the Istio gateway and Traefik principals on its application port,
   and restricts native network paths to the two gateway workloads on ambient
   HBONE, probes, CoreDNS, and the Kubernetes API. Homepage reads opted-in Kubernetes

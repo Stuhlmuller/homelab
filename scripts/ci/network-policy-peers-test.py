@@ -311,6 +311,45 @@ def policy_bot_identity_errors(resources):
 
 
 class PeerTests(unittest.TestCase):
+    def test_kube_state_metrics_only_allows_the_prometheus_scrape(self):
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "prometheus")], text=True)
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = Path(directory) / "resources.yaml"
+            manifest.write_text(rendered)
+            resources = documents(manifest)
+        name = "kube-state-metrics"
+        labels = {"app.kubernetes.io/name": name, "app.kubernetes.io/instance": "prometheus"}
+        prom = "prometheus-kube-prometheus-prometheus"
+        selected = [o for o in resources if o["metadata"]["name"] in (name, name + "-allow-prometheus")]
+        self.assertEqual(len(selected), 4)
+        self.assertTrue(all(o["metadata"]["namespace"] == "monitoring" for o in selected))
+        policies = {o["kind"]: o["spec"] for o in selected}
+        self.assertEqual(policies["NetworkPolicy"], {
+            "podSelector": {"matchLabels": labels}, "policyTypes": ["Ingress", "Egress"],
+            "ingress": [], "egress": []})
+        self.assertEqual(policies["PeerAuthentication"], {
+            "selector": {"matchLabels": labels}, "mtls": {"mode": "STRICT"}})
+        self.assertEqual(policies["AuthorizationPolicy"], {
+            "selector": {"matchLabels": labels}, "action": "ALLOW",
+            "rules": [{"from": [{"source": {"principals": [f"cluster.local/ns/monitoring/sa/{prom}"]}}],
+                       "to": [{"operation": {"ports": ["8080"]}}]}]})
+
+        def tcp(*ports):
+            return [{"ports": [{"port": str(port), "protocol": "TCP"} for port in ports]}]
+
+        self.assertEqual(policies["CiliumNetworkPolicy"], {
+            "endpointSelector": {"matchLabels": {
+                **labels, "io.cilium.k8s.policy.serviceaccount": "prometheus-kube-state-metrics"}},
+            "ingress": [
+                {"fromEndpoints": [{"matchLabels": {
+                    "k8s:io.kubernetes.pod.namespace": "monitoring",
+                    "app.kubernetes.io/name": "prometheus", "operator.prometheus.io/name": prom,
+                    "io.cilium.k8s.policy.serviceaccount": prom}}], "toPorts": tcp(15008)},
+                {"fromCIDR": ["169.254.7.127/32"], "toPorts": tcp(8080, 8081)},
+            ],
+            "egress": [{"toEntities": ["kube-apiserver"], "toPorts": tcp(6443)}],
+        })
+
     def test_argocd_controller_cache_and_updater_boundaries(self):
         root = ROOT / "clusters/homelab/argocd/self-management"
         raw = subprocess.check_output(["kubectl", "kustomize", str(root)])
