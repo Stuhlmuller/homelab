@@ -890,6 +890,9 @@ path-filtered push to protected `main` and weekly. Each serial batch uses the
 mirror reader for digest aliases, source tags and complete authenticated
 pulls. The workflow cannot fill gaps from an upstream registry. A missing
 artifact blocks the receipt until an approved Harbor import supplies it.
+The [enrollment check](../../docs/harbor-tailscale-production.md#identity-and-access)
+disables the action's initial subnet routes and verifies tailnet DNS before
+AWS access. Supplying a second route flag at join fails before any pull.
 Smaller workload inventories describe subsets of the full catalog.
 
 Fleet uses the fixed `scripts/config/harbor-fleet-images.json` subset, covering

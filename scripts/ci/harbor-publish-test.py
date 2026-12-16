@@ -3211,10 +3211,26 @@ class TailnetMirrorWorkflow(unittest.TestCase):
             "sha256sum": "36ddd9b51be57ffc2990cf76323cfa13643bfbb1b8a969f6183fa164741cdef5",
             "use-cache": "false",
             "log-mode": "quiet",
-            "args": "--accept-routes=false --accept-dns=true",
+            "args": "--accept-dns=false",
         })
         self.assertNotIn("TAILSCALE_AUTH_KEY", path.read_text())
-        self.assertIn("--accept-routes=false --accept-dns=true", join["with"]["args"])
+        # github-action v4.2.0 supplies --accept-routes. A second value breaks enrollment.
+        self.assertNotIn("--accept-routes", join["with"]["args"])
+        verify = steps["Verify Production Tailnet Enrollment"]["run"]
+        commands = [line.strip() for line in verify.splitlines()
+                    if line.strip() and not line.strip().startswith("#")]
+        self.assertEqual(commands[:2], [
+            "set -euo pipefail", "sudo tailscale set --accept-routes=false --accept-dns=true"])
+        self.assertEqual(commands[2], (
+            "sudo tailscale debug prefs | jq -e '.RouteAll == false and .CorpDNS == true "
+            'and (.ExitNodeID // "") == "" and (.ExitNodeIP // "") == ""'
+            "' >/dev/null"))
+        self.assertIn(".Enabled == false or .NodeKeySigned == true", commands[3])
+        names = list(steps)
+        self.assertEqual(names.index("Verify Production Tailnet Enrollment"),
+                         names.index("Join Production Tailnet") + 1)
+        self.assertLess(names.index("Verify Production Tailnet Enrollment"),
+                        names.index("Configure AWS Credentials"))
         self.assertIn('.Self.Tags == ["tag:homelab-ci-apply"]', steps["Verify Production Tailnet Enrollment"]["run"])
         leave = steps["Leave Production Tailnet"]
         self.assertEqual(leave["if"], "always() && steps.join.outcome != 'skipped'")

@@ -128,11 +128,15 @@ jobs:
           sha256sum: 36ddd9b51be57ffc2990cf76323cfa13643bfbb1b8a969f6183fa164741cdef5
           use-cache: 'false'
           log-mode: quiet
-          args: --accept-routes=false --accept-dns=true
+          args: --accept-dns=false
 
       - name: Verify Production Tailnet Enrollment
         run: |
           set -euo pipefail
+          # The pinned action passes --accept-routes itself during tailscale up.
+          sudo tailscale set --accept-routes=false --accept-dns=true
+          sudo tailscale debug prefs | jq -e '.RouteAll == false and .CorpDNS == true and (.ExitNodeID // "") == "" and (.ExitNodeIP // "") == ""' >/dev/null
+          sudo tailscale lock status --json | jq -e '.Enabled == false or .NodeKeySigned == true' >/dev/null
           sudo tailscale status --json | jq -e '.BackendState == "Running" and .Self.Tags == ["tag:homelab-ci-apply"]' >/dev/null
 
       - name: Configure AWS Credentials
