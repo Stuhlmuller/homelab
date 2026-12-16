@@ -31,7 +31,7 @@ CRDS = ["externalsecrets.external-secrets.io", "clustersecretstores.external-sec
         "authorizationpolicies.security.istio.io", "virtualservices.networking.istio.io"]
 PROJECT = {"spec": {
     "sourceRepos": ["https://github.com/Stuhlmuller/homelab.git",
-                    "ghcr.io/langfuse/langfuse-k8s/charts"],
+                    "harbor.stinkyboi.com/mirror/helm"],
     "destinations": [{"namespace": "langfuse", "server": "https://kubernetes.default.svc"}],
     "clusterResourceWhitelist": [{"group": "", "kind": "Namespace"}],
 }}
@@ -492,6 +492,13 @@ class TerragruntApplyTest(unittest.TestCase):
             self.assertFalse(list(root.glob("homelab-openclaw-archive-plan.*")))
             self.assertFalse(list(root.glob("terragrunt-argocd-apps.*")))
             return result, [call["event"] for call in calls]
+
+    def test_langfuse_requires_the_harbor_chart_repository_before_any_write(self):
+        project = copy.deepcopy(PROJECT)
+        project["spec"]["sourceRepos"][1] = "ghcr.io/langfuse/langfuse-k8s/charts"
+        result, events = self.run_apply(project=project)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(events, ["generate", "preflight.project"])
 
     def test_targeted_order_and_checked_saved_plans(self):
         result, events = self.run_apply()
