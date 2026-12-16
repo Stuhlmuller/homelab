@@ -418,9 +418,13 @@ class PeerTests(unittest.TestCase):
         controller, redis, updater = "argocd-application-controller", "argocd-redis", "argocd-image-updater"
         appset = "argocd-applicationset-controller"
         notifications = "argocd-notifications-controller"
+        server, dex, renderer = "argocd-server", "argocd-dex-server", "argocd-repo-server"
+        self.assertEqual(policies["argocd-renderer-ingress"]["spec"], {
+            "podSelector": {"matchLabels": {"app.kubernetes.io/name": renderer}},
+            "policyTypes": ["Ingress"], "ingress": []})
         baseline = policies["argocd-runtime"]["spec"]
         self.assertEqual(baseline, {"podSelector": {"matchExpressions": [{
-            "key": "app.kubernetes.io/name", "operator": "In", "values": [controller, redis, updater, appset, notifications]}]},
+            "key": "app.kubernetes.io/name", "operator": "In", "values": [controller, redis, updater, appset, notifications, server, dex]}]},
             "policyTypes": ["Ingress", "Egress"], "ingress": [], "egress": []})
 
         def peer(name, ns="argocd", sa=None):
@@ -439,8 +443,28 @@ class PeerTests(unittest.TestCase):
         prom = {"matchLabels": {"k8s:io.kubernetes.pod.namespace": "monitoring",
                                 "app.kubernetes.io/name": "prometheus",
                                 "io.cilium.k8s.policy.serviceaccount": "prometheus-kube-prometheus-prometheus"}}
-        repo = peer("argocd-repo-server")
+        repo = peer(renderer)
+        gateway = peer("istio-ingressgateway", "istio-system")
+        gateway["matchLabels"]["app.kubernetes.io/instance"] = "istio-ingressgateway"
+        dex_dns = copy.deepcopy(dns)
+        dex_dns["toPorts"][0]["rules"] = {"dns": [{"matchPattern": "*"}]}
         expected = {
+            renderer: {"ingress": [
+                {"fromEntities": ["host"], "toPorts": ports(8084)},
+                {"fromEndpoints": [prom], "toPorts": ports(8084)},
+                {"fromEndpoints": [peer(controller), peer(server)], "toPorts": ports(8081)},
+            ]},
+            server: {
+                "ingress": [{"fromEntities": ["host"], "toPorts": ports(8080)},
+                            {"fromEndpoints": [prom], "toPorts": ports(8083)},
+                            {"fromEndpoints": [peer("traefik", "traefik"), gateway], "toPorts": ports(8080)}],
+                "egress": [dns, api, {"toEndpoints": [repo], "toPorts": ports(8081)},
+                           {"toEndpoints": [peer(redis)], "toPorts": ports(6379)},
+                           {"toEndpoints": [peer(dex)], "toPorts": ports(5556)}],
+            },
+            dex: {"ingress": [{"fromEndpoints": [peer(server)], "toPorts": ports(5556)}],
+                  "egress": [dex_dns, api, {"toFQDNs": [{"matchName": "login.microsoftonline.com"}],
+                                            "toPorts": ports(443)}]},
             appset: {"egress": [api]},
             notifications: {"egress": [api]},
             controller: {"ingress": [{"fromEntities": ["host"], "toPorts": ports(8082)},
@@ -456,7 +480,7 @@ class PeerTests(unittest.TestCase):
         enrollment = documents(APPS / "argocd-image-updater/canary-enrollment.yaml")
         canary, = [o for o in enrollment if o["kind"] == "ApplicationSet"]
         self.assertEqual([set(item) for item in canary["spec"]["generators"]], [{"list"}])
-        self.assertEqual(set(policies), set(expected) | {"argocd-runtime"})
+        self.assertEqual(set(policies), set(expected) | {"argocd-runtime", "argocd-renderer-ingress"})
         for name, spec in expected.items():
             d = policies[name]
             self.assertEqual(d["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"], "-1")
