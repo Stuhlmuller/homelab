@@ -1247,6 +1247,11 @@ zero, with no migration Job in either render. Its
 [workload runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/n8n/README.md#inactive-paired-backup-maintenance-fence)
 requires exact Argo revision, zero-writer, and PostgreSQL readiness checks
 before a paired capture; source rendering alone is not a live backup.
+The [AFFiNE policy](../../clusters/homelab/apps/affine/networkpolicy.yaml)
+admits ambient kubelet checks from `169.254.7.127/32` on TCP 3010.
+Verify both HTTP probes and the Cilium ingress verdict after changes to the
+AFFiNE Pod or the mesh. Keep the existing client identities unchanged.
+
 The [AFFiNE checkpoint](../../docs/affine-checkpoint.md) checks the stopped writer,
 three PVC/PV bindings and restored workspace blobs. CI exercises negative cases
 for a live writer, jobs, writable reader mounts, unsafe archives and missing blobs.
