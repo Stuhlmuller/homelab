@@ -310,6 +310,7 @@
             gnupg
             gitleaks
             gnugrep
+            grype
             gnused
             gnutar
             go_1_25

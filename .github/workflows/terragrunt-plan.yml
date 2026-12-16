@@ -56,7 +56,7 @@ jobs:
                 requires_live_plan=true
                 requires_runtime_check=true
                 ;;
-              IaC/*|flake.nix|flake.lock|policy/kubernetes.rego|policy/terraform.rego)
+              IaC/*|.github/actions/setup-ci/*|policy/kubernetes.rego|policy/terraform.rego)
                 requires_live_plan=true
                 ;;
               scripts/ci/install-kubeconfig.sh|scripts/ci/tailscale-access-check.py|scripts/ci/terragrunt-*)
@@ -99,24 +99,16 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Install Nix
-        uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
+      - name: Set Up CI Tools
+        uses: ./.github/actions/setup-ci
         with:
-          enable_kvm: false
-          github_access_token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Restore Nix Store Cache
-        # nix-community/cache-nix-action@v7
-        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
-        with:
-          primary-key: nix-develop-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
-          restore-prefixes-first-match: nix-develop-${{ runner.os }}-
+          tools: conftest kubectl opentofu terragrunt yq
 
       - name: Cache Terragrunt Providers
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/terragrunt/providers
-          key: terragrunt-providers-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.lock', 'IaC/**/*.tf', 'IaC/terragrunt-catalog/**/*.hcl') }}
+          key: terragrunt-providers-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/actions/setup-ci/tools.json', 'IaC/**/*.tf', 'IaC/terragrunt-catalog/**/*.hcl') }}
           restore-keys: |
             terragrunt-providers-v1-${{ runner.os }}-${{ runner.arch }}-
 
@@ -170,7 +162,7 @@ jobs:
           chmod 700 "$private_dir"
           azuread_report="$private_dir/azuread-report.json"
           trap 'rm -rf -- "$private_dir"' EXIT
-          HOMELAB_AZUREAD_PLAN_REPORT_FILE="$azuread_report" nix develop --command bash <<'EOF'
+          HOMELAB_AZUREAD_PLAN_REPORT_FILE="$azuread_report" bash <<'EOF'
           set -euo pipefail
           umask 077
           echo "::group::Kubeconfig setup"

@@ -432,5 +432,5 @@ elif [[ "${CI:-}" == "true" ]]; then
   echo "gitleaks is required in CI but was not found in PATH" >&2
   exit 1
 else
-  echo "::warning::gitleaks is not available in this local shell; GitHub Actions runs it from the Nix dev shell."
+  echo "::warning::gitleaks is not available in this local shell; GitHub Actions installs it through the shared CI tool setup."
 fi

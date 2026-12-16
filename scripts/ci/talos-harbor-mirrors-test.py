@@ -1101,11 +1101,11 @@ class RolloutTest(unittest.TestCase):
                     if command[:2] == ("git", "show"):
                         self.assertTrue(binary)
                         revision, path = command[2].split(":", 1)
-                        if revision == PRIOR_SHA and path == "flake.lock":
+                        if revision == PRIOR_SHA and path == ".github/actions/setup-ci/tools.json":
                             if scenario == "missing-blob":
                                 raise subprocess.CalledProcessError(128, command)
                             if scenario == "bundle-changed":
-                                return b"changed lockfile"
+                                return b"changed tool manifest"
                         return path.encode()
                     if command[0] == "gh":
                         self.assertEqual(command[:4], ("gh", "api", "--paginate", "--slurp"))
@@ -1248,7 +1248,8 @@ class RolloutTest(unittest.TestCase):
                     self.assertEqual({call[2].split(":", 1)[1] for call in calls if call[:2] == ("git", "show")},
                                      {"scripts/config/harbor-images.json", ".github/workflows/harbor-mirror.yml",
                                       "scripts/ci/harbor-publish.sh", "scripts/ci/harbor-publication-source.sh",
-                                      "scripts/ci/install-kubeconfig.sh", "flake.nix", "flake.lock"})
+                                      "scripts/ci/install-kubeconfig.sh", ".github/actions/setup-ci/action.yml",
+                                      ".github/actions/setup-ci/install.sh", ".github/actions/setup-ci/tools.json"})
                 if scenario in ("bundle-changed", "non-ancestor", "missing-history", "missing-blob", "wrong-branch",
                                 "wrong-event", "wrong-status", "wrong-conclusion", "short-sha",
                                 "fleet-only", "bazarr-only", "traefik-only", "untitled", "wrong-title-sha"):

@@ -3114,12 +3114,9 @@ class MirrorProjectQueue(unittest.TestCase):
             (work / "scripts/ci").mkdir(parents=True)
             output, summary = work / "output", work / "summary"
             reference = f"harbor.stinkyboi.com/homelab/homelab-harbor-core:homelab-{SHA}@sha256:{'a' * 64}"
-            env = dict(os.environ, PATH=f"{work}:{os.environ['PATH']}", GITHUB_SHA=SHA,
-                       GITHUB_OUTPUT=str(output), GITHUB_STEP_SUMMARY=str(summary), RUNNER_TEMP=directory)
+            env = dict(os.environ, GITHUB_SHA=SHA, GITHUB_OUTPUT=str(output),
+                       GITHUB_STEP_SUMMARY=str(summary), RUNNER_TEMP=directory)
             # Simulate both plaintext outputs of the shared publisher and the encryption boundary.
-            wrapper = work / "nix"
-            wrapper.write_text("#!/bin/sh\nexec bash\n")
-            wrapper.chmod(0o700)
             fake = work / "scripts/ci/harbor-publish.sh"
             fake.write_text('#!/bin/sh\necho "$REF" >>"$GITHUB_STEP_SUMMARY"\necho "core=$REF" >>"$GITHUB_OUTPUT"\n')
             fake.chmod(0o700)
@@ -3305,12 +3302,13 @@ class HarborPublicationSource(PublicationSourceFixture):
     def setUp(self):
         super().setUp()
         for entry in (
-            ".github/workflows/harbor-mirror.yml", ".checkov.yaml", "flake.nix", "flake.lock",
+            ".github/workflows/harbor-mirror.yml", ".checkov.yaml", ".github/actions/setup-ci/action.yml",
+            ".github/actions/setup-ci/install.sh", ".github/actions/setup-ci/tools.json",
             "scripts/ci/harbor-publication-source.sh", "scripts/ci/harbor-publish.sh",
             "scripts/ci/harbor-publish-test.py", "scripts/ci/install-kubeconfig.sh",
-            "scripts/ci/harbor-encrypt-diagnostic.py", "scripts/ci/nix-checks.sh",
+            "scripts/ci/harbor-encrypt-diagnostic.py", "scripts/ci/offline-validation.sh",
             "scripts/ci/static-checks.sh", "scripts/ci/offline-checks.sh",
-            "scripts/config/nix-cache.json", "scripts/config/harbor-images.json",
+            "scripts/config/harbor-images.json",
             "scripts/config/harbor-n8n-images.json", "scripts/config/harbor-image-updater-canary.json",
             "policy/workflows.rego",
         ):
@@ -3337,8 +3335,8 @@ class HarborPublicationSource(PublicationSourceFixture):
 
     def test_changed_publisher_policy_or_catalog_requires_redispatch(self):
         for path in (".github/workflows/harbor-mirror.yml", "scripts/ci/harbor-publication-source.sh",
-                     "scripts/ci/harbor-publish.sh", "scripts/ci/install-kubeconfig.sh", "flake.lock",
-                     "scripts/config/nix-cache.json", "policy/workflows.rego",
+                     "scripts/ci/harbor-publish.sh", "scripts/ci/install-kubeconfig.sh", ".github/actions/setup-ci/install.sh", ".github/actions/setup-ci/tools.json",
+                     ".github/actions/setup-ci/action.yml", ".github/actions/setup-ci/install.sh", "policy/workflows.rego",
                      "scripts/config/harbor-images.json", "scripts/config/harbor-n8n-images.json"):
             with self.subTest(path=path):
                 self.commit(path, "updated publication input")

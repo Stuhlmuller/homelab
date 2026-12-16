@@ -60,11 +60,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Nix
-        uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
+      - name: Set Up CI Tools
+        uses: ./.github/actions/setup-ci
         with:
-          enable_kvm: false
-          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+          tools: cosign kubectl regctl yq
 
       - name: Verify Current Main Commit Before Credentials
         env:
@@ -119,7 +118,7 @@ jobs:
           umask 077
           private_log="$(mktemp)"
           trap 'rm -f "$private_log"' EXIT
-          if ! nix develop --command bash scripts/ci/harbor-native-chainguard-receipt.sh >"$private_log" 2>&1; then
+          if ! bash scripts/ci/harbor-native-chainguard-receipt.sh >"$private_log" 2>&1; then
             echo '::error::Native Harbor receipt verification failed; private transport and registry output withheld.'
             exit 1
           fi

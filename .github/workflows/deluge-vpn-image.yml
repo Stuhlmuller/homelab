@@ -41,13 +41,8 @@ jobs:
       - name: Run VPN Health Tests
         run: python3 -B -m unittest discover -s projects/deluge-vpn -p 'test_*.py'
 
-      - name: Install Nix
-        uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
-        with:
-          enable_kvm: false
-
       - name: Validate Staged Deluge Manifests
-        run: nix develop --command python3 -I builds/deluge-vpn/check-manifests.py
+        run: python3 -I builds/deluge-vpn/check-manifests.py
 
       - name: Build And Test Deluge VPN Routing
         run: |
@@ -98,13 +93,13 @@ jobs:
           sudo modprobe wireguard
           bash projects/deluge-vpn/test-network.sh
 
-      - name: Install Nix
-        uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
+      - name: Set Up CI Tools
+        uses: ./.github/actions/setup-ci
         with:
-          enable_kvm: false
+          tools: cosign regctl yq
 
       - name: Validate Harbor Publication Gates
-        run: nix develop --command python3 -I scripts/ci/harbor-publish-test.py
+        run: python3 -I scripts/ci/harbor-publish-test.py
 
       - name: Verify Current Main Commit
         env:
@@ -155,7 +150,7 @@ jobs:
           umask 077
           private_log="$(mktemp)"
           trap 'rm -f "$private_log"' EXIT
-          if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
+          if ! bash >"$private_log" 2>&1 <<'EOF'
           set -euo pipefail
           umask 077
           bash scripts/ci/harbor-publish.sh publish-deluge-vpn --tailscale-kubernetes

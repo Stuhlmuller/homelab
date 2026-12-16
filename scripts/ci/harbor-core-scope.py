@@ -30,8 +30,9 @@ SCOPED_PATHS = (
     "scripts/ci/install-kubeconfig.sh",
     "scripts/ci/tailscale-access-check.py",
     "scripts/config/harbor-signing.json",
-    "flake.nix",
-    "flake.lock",
+    ".github/actions/setup-ci/action.yml",
+    ".github/actions/setup-ci/install.sh",
+    ".github/actions/setup-ci/tools.json",
 )
 
 

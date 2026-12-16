@@ -461,7 +461,8 @@ def verify_copies(expected, registry_auth=None):
                             run("git", "show", f"{expected}:{path}", binary=True) for path in (
                                 "scripts/config/harbor-images.json", ".github/workflows/harbor-mirror.yml",
                                 "scripts/ci/harbor-publish.sh", "scripts/ci/harbor-publication-source.sh",
-                                "scripts/ci/install-kubeconfig.sh", "flake.nix", "flake.lock"))
+                                "scripts/ci/install-kubeconfig.sh", ".github/actions/setup-ci/action.yml",
+                                ".github/actions/setup-ci/install.sh", ".github/actions/setup-ci/tools.json"))
         except subprocess.CalledProcessError:
             continue  # Missing local history or blobs cannot establish publication provenance.
         if published:

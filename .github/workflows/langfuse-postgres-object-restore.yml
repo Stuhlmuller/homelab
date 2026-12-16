@@ -60,20 +60,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Nix
-        uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
+      - name: Set Up CI Tools
+        uses: ./.github/actions/setup-ci
         with:
-          enable_kvm: false
-          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+          tools: validation
 
       - name: Run Static Checks
-        run: |
-          set -euo pipefail
-          git fetch --no-tags origin main
-          cache_policy="${RUNNER_TEMP}/nix-cache-policy.json"
-          git show origin/main:scripts/config/nix-cache.json >"$cache_policy"
-          bash scripts/ci/nix-checks.sh --policy "$cache_policy"
-          nix develop --command bash scripts/ci/static-checks.sh --offline-verified
+        run: bash scripts/ci/static-checks.sh
 
   restore:
     name: Protected Exact Object Restore
@@ -103,11 +96,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Nix
-        uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
+      - name: Set Up CI Tools
+        uses: ./.github/actions/setup-ci
         with:
-          enable_kvm: false
-          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+          tools: kubectl yq
 
       - name: Verify Protected AWS Role
         env:
@@ -137,7 +129,7 @@ jobs:
         run: |
           private_log="$(mktemp)"
           trap 'rm -f "$private_log"' EXIT
-          if ! nix develop --command bash scripts/ci/langfuse-postgres-object-restore.sh >"$private_log" 2>&1; then
+          if ! bash scripts/ci/langfuse-postgres-object-restore.sh >"$private_log" 2>&1; then
             echo "::error::Langfuse PostgreSQL object restore failed; private diagnostics withheld."
             exit 1
           fi

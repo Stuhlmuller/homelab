@@ -96,6 +96,11 @@ verified:
 
 Canonical runbook: [`docs/ci-cd.md`](../../docs/ci-cd.md)
 
+The [shared setup action](../../.github/actions/setup-ci/action.yml) installs
+CI tools before validation and protected operations. Repository validation
+runs the [offline suite](../../scripts/ci/offline-validation.sh) directly on
+GitHub-hosted runners.
+
 Pull requests always emit the aggregate `Terragrunt Gate`; only trusted changes
 to live inputs enter the protected plan environment. An operator dispatches the
 protected apply for the exact current `main` SHA. AWS,

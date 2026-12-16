@@ -7,7 +7,7 @@ on:
         required: true
         type: string
       reuse_main_offline:
-        description: Check for an exact-main push receipt for the offline Nix tests
+        description: Check for an exact-main push receipt for the offline checks
         type: boolean
         default: false
 
@@ -31,10 +31,10 @@ jobs:
           test "$GITHUB_SHA" = "$EXPECTED_SHA"
           bash scripts/ci/terragrunt-current-main.sh
 
-      - name: Install Nix
-        uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
+      - name: Set Up CI Tools
+        uses: ./.github/actions/setup-ci
         with:
-          enable_kvm: false
+          tools: validation
 
       - name: Run Static Checks
         env:
@@ -46,4 +46,4 @@ jobs:
             flags=(--offline-verified)
           fi
           unset GH_TOKEN
-          nix develop --command bash scripts/ci/static-checks.sh "${flags[@]}"
+          bash scripts/ci/static-checks.sh "${flags[@]}"

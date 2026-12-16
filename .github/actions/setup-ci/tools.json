@@ -1,0 +1,19 @@
+{
+  "argocd": "aqua:argoproj/argo-cd@3.4.3",
+  "conftest": "aqua:open-policy-agent/conftest@0.71.1",
+  "cosign": "aqua:sigstore/cosign@3.1.6",
+  "gitleaks": "aqua:gitleaks/gitleaks@8.30.1",
+  "grype": "aqua:anchore/grype@0.112.0",
+  "helm": "aqua:helm/helm@3.22.1",
+  "kind": "aqua:kubernetes-sigs/kind@0.33.0",
+  "kubectl": "aqua:kubernetes/kubernetes/kubectl@1.34.13",
+  "kustomize": "aqua:kubernetes-sigs/kustomize@5.8.3",
+  "node": "node@24.16.0",
+  "opentofu": "aqua:opentofu/opentofu@1.13.11",
+  "promtool": "aqua:prometheus/prometheus@3.17.0",
+  "regctl": "aqua:regclient/regclient/regctl@0.12.0",
+  "sops": "aqua:getsops/sops@3.13.3",
+  "talosctl": "aqua:siderolabs/talos@1.11.6",
+  "terragrunt": "aqua:gruntwork-io/terragrunt@1.2.2",
+  "yq": "aqua:mikefarah/yq@4.53.2"
+}

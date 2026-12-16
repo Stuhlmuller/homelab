@@ -57,11 +57,14 @@ record_stage image-inspect
 docker image inspect --format '{{.Id}}' homelab-harbor-core:build >"$scratch/image-id"
 record_stage image-export
 docker save --output "$scratch/image.tar" "$(cat "$scratch/image-id")"
-record_stage scanner-build
-nix build --out-link "$scratch/grype" --impure --expr '(builtins.getFlake (toString ./.)).inputs.nixpkgs.legacyPackages.x86_64-linux.grype'
+record_stage scanner-setup
+if ! scanner="$(command -v grype)"; then
+  echo 'Grype is required for the Harbor Core runtime audit.' >&2
+  exit 1
+fi
 printf 'check-for-app-update: false\nmatch-upstream-kernel-headers: true\ndb:\n  cache-dir: %s/db\n  auto-update: true\n' "$scratch" >"$scratch/grype.yaml"
 record_stage scanner-run
-"$scratch/grype/bin/grype" --config "$scratch/grype.yaml" --by-cve \
+"$scanner" --config "$scratch/grype.yaml" --by-cve \
   --platform linux/amd64 -o "json=$scratch/reports/report.json" \
   -o "cyclonedx-json=$scratch/reports/packages.json" "docker-archive:$scratch/image.tar"
 record_stage report-validation

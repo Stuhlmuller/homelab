@@ -54,10 +54,10 @@ jobs:
           bash scripts/ci/terragrunt-current-main.sh
           python3 -I scripts/ci/affine-checkpoint-test.py
 
-      - name: Install Nix
-        uses: chainguard-actions/cachix-install-nix-action@043d5ae37e81d3c6b1604becbdc6aefbdc9fa909 # v31.11.1
+      - name: Set Up CI Tools
+        uses: ./.github/actions/setup-ci
         with:
-          enable_kvm: false
+          tools: kubectl yq
 
       - name: Join Tailnet for Protected Checkpoint
         uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4.2.0
@@ -85,7 +85,7 @@ jobs:
         run: |
           private_log="$(mktemp)"
           trap 'rm -f "$private_log"' EXIT
-          if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
+          if ! bash >"$private_log" 2>&1 <<'EOF'
           set -euo pipefail
           umask 077
           bash scripts/ci/install-kubeconfig.sh --tailscale
@@ -122,7 +122,7 @@ jobs:
         run: |
           private_log="$(mktemp)"
           trap 'rm -f "$private_log"' EXIT
-          if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
+          if ! bash >"$private_log" 2>&1 <<'EOF'
           set -euo pipefail
           umask 077
           profile_home="$RUNNER_TEMP/affine-checkpoint/aws-home"
@@ -140,7 +140,7 @@ jobs:
         run: |
           private_log="$(mktemp)"
           trap 'rm -f "$private_log"' EXIT
-          if ! nix develop --command bash >"$private_log" 2>&1 <<'EOF'
+          if ! bash >"$private_log" 2>&1 <<'EOF'
           set -euo pipefail
           umask 077
           bash scripts/ci/install-kubeconfig.sh --tailscale

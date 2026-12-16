@@ -19,7 +19,7 @@ network_policy=false
 harbor_core=false
 while IFS= read -r -d '' path; do
   case "$path" in
-    .github/workflows/validate.yml|flake.nix|flake.lock|scripts/ci/validate-runtime-scope.sh)
+    .github/workflows/validate.yml|.github/actions/setup-ci/*|scripts/ci/validate-runtime-scope.sh)
       image_policy=true
       network_policy=true
       harbor_core=true

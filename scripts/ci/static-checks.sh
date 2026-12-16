@@ -17,14 +17,20 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 export TG_DOWNLOAD_DIR="$static_download_dir"
 
-# Kuma offline contracts are included by nix-checks.sh via offline-checks.sh.
-# Pinned Docker behavior fixtures are documented in the workload runbook.
 case "${1:-}" in
-  "") bash scripts/ci/nix-checks.sh ;;
+  "")
+    if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+      bash scripts/ci/offline-validation.sh
+    else
+      bash scripts/ci/nix-checks.sh
+    fi
+    ;;
   --offline-verified) [[ $# == 1 ]] ;;
   *) echo 'Usage: static-checks.sh [--offline-verified]' >&2; exit 2 ;;
 esac
-python3 -I scripts/ci/nix-cache-signature-test.py
+if [[ "${GITHUB_ACTIONS:-}" != true ]]; then
+  python3 -I scripts/ci/nix-cache-signature-test.py
+fi
 python3 -I scripts/ci/openclaw-retirement-test.py
 python3 -I scripts/ci/openclaw-retirement-status-test.py
 python3 -I scripts/ci/openclaw-enterprise-operations-test.py
@@ -340,7 +346,7 @@ echo "::endgroup::"
 echo "::group::n8n inactive maintenance fence"
 python3 -I scripts/ci/n8n-maintenance-fence-negative-test.py
 bash scripts/ci/n8n-maintenance-fence-check.sh
-# Paired checkpoint and PVC restore unit tests run in the verified Nix offline suite.
+# Paired checkpoint and PVC restore unit tests run in the offline fixture suite.
 echo "::endgroup::"
 
 echo "::group::Secret scan"

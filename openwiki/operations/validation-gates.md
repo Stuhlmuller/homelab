@@ -345,24 +345,14 @@ unrestricted external source following is not enabled. Codespell ignores only
 complete JSON `integrity` lines containing SRI hashes. Other JSON text and all
 secret and saved-state scans remain checked.
 
-The static wrapper verifies source-bound offline fixture and manifest-policy
-Nix outputs, then runs remaining provider, network and security checks fresh.
-Fixture calls and source contracts live in `scripts/ci/offline-checks.sh`.
-One hosted runner builds the private DNS, n8n recovery, Harbor publication,
-and remaining groups concurrently. The offline result requires every group
-to pass. The n8n fixtures use the inputs listed in `flake.nix` and publish a
-separate signed result for reuse across unrelated changes. CI verifies signed
-results from the protected main cache and uses sandboxed builds. Live plans
-and runtime acceptance run separately.
-See [signed offline validation](../../docs/nix-cache.md).
-
-The offline Nix gate runs the pinned XERJ release against a Kubernetes YAML
-fixture on an authenticated loopback node. It requires a committed catalog and a
-searchable result sorted by the dotted Argo CD sync-wave annotation.
-It also checks that MCP can query the running node and leaves it stopped
-after the operator shuts it down.
-See [XERJ reference coding](../../docs/xerj-reference-coding.md) for the
-workstation index migration.
+GitHub Actions installs runner tools through the
+[shared setup action](../../.github/actions/setup-ci/action.yml) and runs
+[offline validation](../../scripts/ci/offline-validation.sh) directly.
+The offline fixtures and manifest policies must pass before their result can
+satisfy an eligible exact-main deployment check. Provider, network, security,
+live-plan, and runtime checks run separately as required by each workflow.
+The local flake provides the sandboxed checks and
+[signed offline cache](../../docs/nix-cache.md).
 
 The required Codex review status is published on a lightweight GitHub runner.
 A new publisher run for the same PR replaces the prior run and reads the
@@ -419,8 +409,8 @@ sandbox/signature checks, Pod RuntimeDefault and the dedicated container
 Localhost profile, the 1 GiB reservation/limit,
 serial substitutions and original-Pod/attempt-ID cancellation. Fresh node
 health, leases, metrics and at least 1.5 GiB measured headroom gate each attempt.
-A render or healthy rollout proves neither full-check memory sufficiency nor
-signed cache publication; verify actual substitution in fresh CI separately.
+Verify signed cache publication by substituting the output into an independent
+Nix store. Measure memory over a complete build.
 
 The bounded attempt on `af18e0e6` passed private loopback setup but failed at
 Nix sandbox `pivot_root` before either offline check ran. No signed outputs
@@ -532,7 +522,7 @@ For a stack refactor, also compare every affected generated unit's inputs,
 dependencies, backend configuration, provider generation, and module source
 against the pre-change revision. HCL validity alone does not prove equivalence.
 
-The static gate runs `scripts/ci/job-alert-recovery-check.py` with the Nix-pinned
+The static gate runs `scripts/ci/job-alert-recovery-check.py` with the pinned
 promtool against the actual Job recovery rules. Its synthetic histories cover
 failure/success ordering, false/unknown condition gauges and transitions to true,
 overlap, later failed runs, namespace isolation,
@@ -1009,13 +999,10 @@ child fixtures; it does not change infrastructure inputs. The artifact scanner
 still rejects saved plan/state files in ignored checkout paths. See the
 [validation runbook](../../docs/validation-runbook.md).
 
-The required `validate / repo` job verifies signed offline Nix outputs on
-every PR and push. The credentialed Terragrunt plan runs only on same-repository
-PRs targeting `main`. The repository job also runs static
-policy and security checks on PRs, including forks and changes that do not
-need a live plan. Bazel can reuse offline check results from the trusted
-writer to the [Homelab Bazel cache](../../docs/bazel-cache.md). On a miss, Nix
-uses the signed release cache or builds the check locally.
+The required `validate / repo` job runs offline validation on every PR and push
+to `main`. The repository job also runs static policy and security checks on
+PRs, including forks and changes outside the live plan scope. The credentialed
+Terragrunt plan runs only on eligible same-repository PRs targeting `main`.
 
 A September 26 protected squash was blocked by an unsigned ancestor despite a
 verified tip. Check GitHub's verification for every PR-introduced commit.
@@ -1043,35 +1030,25 @@ for rechecks and ruleset ownership.
 ### Chainguard Actions
 
 GitHub workflows pin their Chainguard Actions references by full commit SHA.
-Checkout, artifact publication, Nix installation, AWS credential setup, CodeQL,
-and linting retain explicit reviewed versions. Semantic-release uses the
-flake-pinned Node/npm runtime and integrity-locked root `package-lock.json`.
+Checkout, artifact publication, AWS credential setup, CodeQL, and linting
+retain explicit reviewed versions. Semantic-release uses the Node runtime
+selected in its workflow and the integrity-locked root `package-lock.json`.
 The serialized publisher runs on pushes to `main` and receives the release
 token. The [release contract](../../docs/ci-cd.md#release-publication)
 includes a disposable Git-remote test for preview, intervening commits, and idempotence.
 
-This uses hardened **actions**, not replacement runner images. Super-Linter's
+GitHub hosts the Ubuntu runners. Super-Linter's
 [hardened manifest](https://github.com/chainguard-actions/super-linter-super-linter/blob/bf49e660c836f9c76777ae48293f937565e314d7/action.yml)
-still runs the upstream GHCR container, pinned by digest. Other
-actions use JavaScript or composite steps. Ubuntu hosted runners and Nix-managed
-tools remain; application images built or inspected by CI are separate workload
-contracts.
-
-`nix-community/cache-nix-action` remains pinned upstream: no corresponding
-Chainguard repository was available at the recorded review. Recheck the catalog
-before replacing it; do not remove caching or substitute a different cache
-implementation merely to change the publisher.
+runs the upstream GHCR container pinned by digest. Other actions use
+JavaScript or composite steps.
 
 Before enabling CI, confirm the repository owner's Chainguard Actions entitlement;
 its status has not been verified locally. GitHub's repository policy was checked:
 Actions are enabled, all publishers are allowed, and SHA pinning is required.
 See the
 [vendor prerequisites](https://edu.chainguard.dev/chainguard/actions/overview/).
-The selected Nix action includes vendor usage telemetry;
-the Nix action sends repository/action identity and uses an audience-specific
-OIDC token when the job already permits it. No new credentials or permissions
-are added. Review each pinned `source.json`, `action.yml`, and `HARDENING.md`
-when updating these dependencies.
+Review each pinned `source.json`, `action.yml`, and `HARDENING.md` when updating
+Chainguard Actions.
 
 Keep the artifact-upload prohibition effective for both upstream and Chainguard
 names in `policy/workflows.rego`. Refresh the exact workflow security hashes only
@@ -1106,15 +1083,6 @@ Harbor Core run on pushes. In PRs,
 the exact event diff, including removed paths, for each check's inputs. If the
 shallow checkout lacks the event base commit, the script fetches that commit.
 An unavailable diff runs the full runtime suite.
-
-The `validate` repository and runtime jobs share a GitHub Actions Nix store
-cache keyed by runner OS, architecture, and the two flake files. The cache
-publisher runs after successful repository validation in the main-only
-`homelab-production` environment. Check the `Publish Nix Store Cache On Miss`
-or `Restore Nix Store Cache` step on a later run with the same key to verify
-reuse. Revert the cache steps and their matching workflow
-hash to roll back.
-See [cache trust and freshness](../../docs/nix-cache.md#ci-trust-and-freshness).
 
 Standard targeted Argo CD Application applies can reuse offline validation from a trusted
 main push for the same SHA. Other apply modes run the full static suite. All modes
@@ -2683,7 +2651,7 @@ links its retained shared connector.
 
 ## Reviewed secret-scan findings
 
-The separately pinned Checkov hooks (3.2.495) and Nix static gate (3.2.529) share
+The separately pinned Checkov hooks (3.2.495) and CI static gate share
 [`checkov-reviewed-findings.py`](../../scripts/ci/checkov-reviewed-findings.py).
 Reviewed public identifiers and synthetic fixtures are bound to exact repository
 paths, check IDs, value fingerprints and occurrence limits in
