@@ -21,24 +21,18 @@ config checksum. Without a digest the chart renders only supporting resources.
 Follow the [updater runbook](../../../../docs/argocd-image-updater.md#compass-runtime-updates)
 for initial deployment and rollback. Revert the reviewed Git change to restore the previous catalog.
 
-The `homepage` service account is the workload identity. Its selected Istio
-policies require strict mTLS and allow only the Traefik and Istio ingress
-gateway principals on application port 3000. The native `NetworkPolicy`
-allows only the Traefik and Istio ingress gateway pods on ambient HBONE TCP
-15008, the ambient kubelet probe source on TCP 3000, CoreDNS on TCP/UDP 53,
-and the Kubernetes Service on TCP 443. Flannel does not enforce this
-NetworkPolicy; it becomes an L3/L4 control
-only after a policy-enforcing CNI is installed and qualified.
+Compass runs as `homepage`. The chart renders a closed Kubernetes
+NetworkPolicy and the [Cilium policy](cilium-networkpolicy.yaml) even before
+Image Updater supplies the first digest. The Deployment starts only after
+that handoff. Verify Cilium policy reconciliation before syncing the chart.
 
-`clusters/homelab/platform/cilium/homepage-policy.yaml` is the matching
-Cilium-specific policy, kept outside active Kustomize and Helm sources because
-the cluster still uses Flannel outside the Cilium pilot. It selects the Homepage
-service account, permits only the Traefik and ingressgateway service accounts
-on TCP 15008 and the probe source, and allows CoreDNS by namespace, service
-account, and pod label plus `kube-apiserver` TCP 6443 after Service translation. Do
-not apply it until Cilium CRDs are installed and the reviewed Cilium policy
-source is reconciled. Cilium cannot see the original caller inside encrypted
-HBONE; the Istio AuthorizationPolicy remains the workload-identity gate.
+Cilium selects the app, instance, namespace and service account. Ingress
+allows Traefik and the Istio ingress gateway on HBONE TCP 15008, plus
+ambient kubelet probes on TCP 3000. Istio requires strict mTLS and permits
+only the two gateway principals on the inner TCP port 3000. Egress allows
+CoreDNS on UDP and TCP 53 and the Kubernetes API on TCP 6443 after Service
+translation. Check the API identity on the control plane and workers.
+During Cilium audit, check the verdicts separately from Istio denials.
 
 After sync, verify that the Ready Homepage Pod mounts the new ConfigMap and the
 Service has a ready endpoint. Open the dashboard through the existing hostname

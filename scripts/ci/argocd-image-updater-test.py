@@ -531,9 +531,19 @@ def compass_cases():
             ["yq", "ea", "-o=json", "[select(.kind != null)]", "-"], input=output, timeout=15))
 
     base = render()
-    assert len(base) == 10 and not any(obj["kind"] == "Deployment" for obj in base)
-    assert any(obj["kind"] == "ExternalSecret" and obj["metadata"]["name"] == "homepage-harbor-pull"
-               for obj in base)
+    assert sorted((obj["kind"], obj["metadata"]["name"]) for obj in base) == [
+        ("AuthorizationPolicy", "homepage-allow-required-clients"),
+        ("CiliumNetworkPolicy", "homepage-isolation"),
+        ("ClusterRole", "homepage-discovery"),
+        ("ClusterRoleBinding", "homepage-discovery"),
+        ("ConfigMap", "homepage-config"),
+        ("ExternalSecret", "homepage-harbor-pull"),
+        ("NetworkPolicy", "homepage-ingress"),
+        ("PeerAuthentication", "homepage-strict-mtls"),
+        ("Service", "compass"),
+        ("ServiceAccount", "homepage"),
+        ("VirtualService", "compass-octelium"),
+    ]
     for ref in (repo + digest, repo + ":latest" + digest):
         resources = render("--set-string", "image.ref=" + ref)
         assert [obj for obj in resources if obj["kind"] != "Deployment"] == base
