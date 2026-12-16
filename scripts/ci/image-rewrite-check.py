@@ -114,4 +114,24 @@ assert not any(doc.get("kind") in ("Role", "RoleBinding", "ClusterRole", "Cluste
                        and subject.get("namespace", "kube-system") == "kube-system"
                        for subject in doc.get("subjects", []))
                for doc in resources)
+policies = [obj for obj in resources if obj["kind"] in ("NetworkPolicy", "CiliumNetworkPolicy")
+            and obj["metadata"]["name"] == "image-rewrite"]
+assert len(policies) == 2 and all(obj["metadata"]["namespace"] == "kube-system" for obj in policies)
+network = {obj["kind"]: obj["spec"] for obj in policies}
+labels = deployment["spec"]["selector"]["matchLabels"]
+assert labels == {"app": "image-rewrite"}
+assert network["NetworkPolicy"] == {
+    "podSelector": {"matchLabels": labels}, "policyTypes": ["Ingress", "Egress"],
+    "ingress": [], "egress": [],
+}
+listener = [{"ports": [{"port": "9443", "protocol": "TCP"}]}]
+assert network["CiliumNetworkPolicy"] == {
+    "endpointSelector": {"matchLabels": {
+        **labels, "io.cilium.k8s.policy.serviceaccount": pod["serviceAccountName"]}},
+    "ingress": [
+        {"fromEntities": ["kube-apiserver", "host"], "toPorts": listener},
+        {"fromNodes": [{"matchLabels": {"node-role.kubernetes.io/control-plane": ""}}],
+         "toPorts": listener},
+    ],
+}
 print(f"Image rewrite checks passed: {len(selected['images'])} reviewed sources")

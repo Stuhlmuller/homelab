@@ -59,9 +59,9 @@ verified:
 Canonical runbook: [`docs/runtime-isolation.md`](../../docs/runtime-isolation.md)
 
 Pod Security, service accounts, Istio authorization, and workload security
-contexts are enforced desired state. Existing `NetworkPolicy` objects remain
-intent-only while Flannel is the sole active CNI and the staged firewall-only
-kube-router Application selects no node.
+contexts are enforced desired state. Cilium replaced Flannel and kube-proxy.
+Check the effective policy mode on every node. Audit verdicts alone do
+not establish isolation.
 Most existing non-privileged namespaces declare baseline Pod Security. The
 unsynced Enterprise foundation declares restricted enforcement for both
 `openclaw-system` and `openclaw-agents`; this is source intent, not live
@@ -70,7 +70,11 @@ namespace acceptance.
 The repository-owned `kube-system/image-rewrite` admission webhook runs under its
 own `image-rewrite` ServiceAccount with token automount disabled and no RBAC
 bindings. Its handler reads only the reviewed image catalog and mounted TLS
-files, so it needs no Kubernetes API permissions. Keep its fail-closed webhook
+files, so it needs no Kubernetes API permissions or outbound connectivity.
+The [webhook policies](../../clusters/homelab/platform/image-policy/image-rewrite.yaml)
+select both replicas. Verify TCP 9443 from the API server or control-plane
+tunnel and local kubelet probes. Check that neither endpoint has egress
+allows. Keep its fail-closed webhook
 and canary namespace selector intact when changing this workload identity.
 The API server posts to `/mutate?timeout=5s`. Match the exact path separately
 from the query. Test a reviewed regular and init image and an unreviewed
