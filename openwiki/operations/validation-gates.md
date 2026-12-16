@@ -878,6 +878,15 @@ generator renders, then qualify required destinations and private-range denial
 on an isolated canary before enforcement. See the
 [policy review](../../docs/evidence/openclaw-enterprise-policy-review.json).
 
+The two Kind checks and ClickHouse runtime test use a shared
+[fixture pull](../../scripts/ci/docker-fixture-pull.py). Hosted runners
+can receive [Docker Hub throttling](https://docs.docker.com/docker-hub/troubleshoot/)
+before the disposable cluster exists. A token endpoint HTTP 429 retries
+the same digest after 30, 60 and 120 seconds within a ten-minute pull
+budget. Other failures and exhausted retries fail the job. Keep the
+original runtime assertions and investigate any persistent quota issue.
+These checks use isolated hosted Docker, without cluster credentials.
+
 The `network-policy` job in [validate](../../.github/workflows/validate.yml)
 runs a 30-minute disposable dual-stack Kind
 [enforcement check](../../scripts/ci/network-policy-enforcement-check.py) on

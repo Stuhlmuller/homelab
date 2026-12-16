@@ -5,6 +5,7 @@ import argparse
 import json
 from pathlib import Path
 import re
+import runpy
 import shutil
 import subprocess
 import tempfile
@@ -110,7 +111,8 @@ def runtime_check(image):
         raise SystemExit("Runtime fixture requires a local Docker Unix socket")
     docker = ["docker", "--host", endpoint]
     assert command(*docker, "info", "--format", "{{.OSType}}") == "linux"
-    command(*docker, "pull", image, timeout=600)
+    pull = runpy.run_path(str(Path(__file__).with_name("docker-fixture-pull.py")))["pull"]
+    pull(image, docker=docker)
     prefix = "clickhouse-quarantine-test-" + uuid.uuid4().hex[:12]
     containers, volumes = [], []
 

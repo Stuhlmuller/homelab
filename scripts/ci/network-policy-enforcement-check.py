@@ -2,6 +2,7 @@
 """Prove policy enforcement in disposable Kind; never load homelab credentials."""
 
 import json
+import runpy
 import select
 import subprocess
 import tempfile
@@ -84,6 +85,8 @@ def dual_stack(addresses, subject):
 def main():
     run("docker", "info")
     assert CLUSTER not in run("kind", "get", "clusters").splitlines(), "Refusing to reuse an existing cluster"
+    pull = runpy.run_path(str(Path(__file__).with_name("docker-fixture-pull.py")))["pull"]
+    pull(NODE, cached=True)
     with tempfile.TemporaryDirectory(prefix="network-policy-check-") as directory:
         root = Path(directory)
         config, kubeconfig = root / "kind.json", root / "kubeconfig"

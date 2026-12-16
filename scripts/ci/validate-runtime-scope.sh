@@ -24,6 +24,10 @@ while IFS= read -r -d '' path; do
       network_policy=true
       harbor_core=true
       ;;
+    scripts/ci/docker-fixture-pull.py)
+      image_policy=true
+      network_policy=true
+      ;;
     clusters/homelab/platform/image-policy/*|projects/image-rewrite/*|scripts/ci/image-policy-check.py)
       image_policy=true
       ;;
