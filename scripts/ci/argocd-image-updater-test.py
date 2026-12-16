@@ -540,6 +540,11 @@ def compass_cases():
         deployment, = [obj for obj in resources if obj["kind"] == "Deployment"]
         pod = deployment["spec"]["template"]
         assert pod["spec"]["containers"][0]["image"] == repo + digest
+        assert pod["metadata"]["labels"]["homelab.stuhlmuller.dev/descheduler"] == "portable"
+        assert "descheduler.alpha.kubernetes.io/evict" not in pod["metadata"].get("annotations", {})
+        assert not pod["spec"].get("nodeSelector") and not pod["spec"].get("nodeName")
+        assert all(set(volume) <= {"name", "configMap", "projected"}
+                   for volume in pod["spec"]["volumes"])
         assert pod["spec"]["imagePullSecrets"] == [{"name": "homepage-harbor-pull"}]
         assert re.fullmatch("[a-f0-9]{64}", pod["metadata"]["annotations"]["checksum/config"])
     for ref in (repo + ":latest", repo + digest[:-1], repo + ":dev" + digest,

@@ -379,6 +379,13 @@ labeled `homelab.stuhlmuller.dev/descheduler: portable` opts in. Use the
 [enrollment checks](../../clusters/homelab/apps/descheduler/README.md)
 before adding the label. Recheck the live policy and capacity before activation.
 
+The [Compass template](../../clusters/homelab/apps/homepage/templates/deployment.yaml)
+opts the existing dashboard into balancing. Check the effective Image Updater
+override and compare the running image digest before and after rescheduling.
+Require a Ready `compass` Service endpoint and HTTP 200 on the private
+`/api/healthcheck` route. Suspend balancing and remove the template label
+through a reviewed change if recovery fails. Keep the runtime override intact.
+
 Before enabling the CronJob, the protected Terragrunt Apply runs the
 live-capacity check against fresh node, Pod, lease, Job and kubelet evidence. The check includes the rendered job
 that activation will schedule. Its 256 MiB Pod requires an eligible

@@ -25,8 +25,10 @@ If no eligible host remains, keep the CronJob suspended and restore capacity.
 ## Enrollment
 
 Set `homelab.stuhlmuller.dev/descheduler: portable` on the Pod template
-only after a controlled restart proves recovery. The curl canary is the
-first stateless candidate. A singleton can be unavailable during replacement.
+only after a controlled restart proves recovery. The curl canary and
+[Compass](../homepage/README.md) are stateless candidates. Compass mounts only
+configuration and a projected service account volume. Verify the runtime image
+override, Ready Service endpoint and private health route after a move. A singleton can be unavailable during replacement.
 Exclude database writers, system services, host devices and pinned workloads.
 Do not add the forced eviction annotation, which bypasses native filters.
 
