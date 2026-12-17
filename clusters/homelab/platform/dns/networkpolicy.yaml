@@ -143,9 +143,11 @@ spec:
             - key: io.cilium.k8s.policy.serviceaccount
               operator: In
               values:
-                - mastodon
-                - mastodon-dump
-                - mastodon-restore
+                - mastodon-migrate
+                - mastodon-owner-bootstrap
+                - mastodon-sidekiq
+                - mastodon-streaming
+                - mastodon-web
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: media
           matchExpressions:

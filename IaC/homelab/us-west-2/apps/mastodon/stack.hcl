@@ -13,6 +13,14 @@ inputs = {
     "../../platform-storage/argocd"
   ]
   spec = {
+    syncPolicy = {
+      automated = {
+        enabled  = false
+        prune    = false
+        selfHeal = false
+      }
+      retry = { limit = 0 }
+    }
     info = [
       {
         name  = "url"

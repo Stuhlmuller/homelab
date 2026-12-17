@@ -832,13 +832,24 @@ yq -e '.metadata.namespace == "kube-system" and
                     .metadata.name == "cloudflared")] as $tunnel |
       [$tunnel[].spec.egress[]? | select(any(.toPorts[]?.ports[]?; .port == "53"))] as $tunnel_dns |
       ["harbor/harbor-vulnerability-exporter",
-       "harbor/harbor-image-signing", "mastodon/mastodon-datastores",
+       "harbor/harbor-image-signing",
        "nix-builder/nix-builder", "nofx/nofx-frontend"] as $ids |
       [.[] | select(.kind == "NetworkPolicy") |
         (.metadata.namespace + "/" + .metadata.name) as $id |
         select($ids | index($id)) |
         {id: $id, dns: [.spec.egress[]? | select(any(.ports[]?; .port == 53))]}
       ] as $reviewed |
+      [.[] | select(.kind == "CiliumNetworkPolicy" and .metadata.namespace == "mastodon") |
+        .spec.endpointSelector.matchLabels["io.cilium.k8s.policy.serviceaccount"] as $sa |
+        .spec.egress[]? | select(any(.toPorts[]?.ports[]?; .port == "53")) |
+        {sa: $sa, peers: .toEndpoints, ports: .toPorts[0].ports}
+      ] as $mastodon_dns |
+      ([$mastodon_dns[].sa] | sort) == [
+        "mastodon-migrate", "mastodon-owner-bootstrap", "mastodon-sidekiq",
+        "mastodon-streaming", "mastodon-web"
+      ] and
+      all($mastodon_dns[];
+        .peers == $backup_dns[0].toEndpoints and .ports == $backup_dns[0].toPorts[0].ports) and
       ($backup | length) == 1 and
       $backup[0].spec.endpointSelector.matchLabels == {
         "app.kubernetes.io/name": "harbor-postgres-backup",

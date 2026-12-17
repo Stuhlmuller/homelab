@@ -965,11 +965,33 @@ paused. See the [recovery checks](../../docs/storage-nfs.md#mastodon-redis-recov
 The [isolated verifier](../../clusters/homelab/apps/mastodon/restore-verification-cronjob.yaml)
 is declared at 03:35 America/Los_Angeles after the nightly backup window.
 The dump and restore use separate tokenless accounts, `mastodon-dump` and
-`mastodon-restore`. Both use Unix sockets. Their Pod labels select a deny-all
-policy and exclude them from the namespace-wide datastore policy. Check
-enforcement separately on a policy-capable CNI.
+`mastodon-restore`. The dump, restore verification and database-role Job
+use local Unix sockets. Keep their Pod networks closed.
 Web, streaming and Sidekiq are scaled to zero during recovery. Resume them
 through a reviewed replica change after recovery.
+
+The [native policies](../../clusters/homelab/apps/mastodon/cilium-networkpolicy.yaml)
+pair each workload label and tokenless ServiceAccount with its peer. The
+shared Istio gateway reaches web and streaming over HBONE. Postgres and Redis
+accept only the reviewed client and hook identities. Web and Sidekiq keep
+public IPv4 TCP 80 and 443 for federation to independently hosted instances.
+Only those two identities can use the configured SMTP hostname and port.
+
+Verify the live manual sync hold before merging an identity change. The
+Application registration enforces that hold after it reconciles. Preserve
+the three zero-replica clients and confirm the retained claims and most
+recent verified backup. Use selective sync without prune for the scopes
+under review. Install the new ServiceAccounts and reconcile the CoreDNS
+and gateway peer changes before admitting replacements. Confirm that the
+old policy names now contain their empty rules. Wait for the active backup
+and restore Jobs to finish, then reconcile Postgres and Redis one at a
+time. Check Pod identity, local health, claim UIDs and the next scheduled
+maintenance receipts. A full Application sync runs schema and owner hooks.
+Use a separate reviewed maintenance window and verify Cilium verdicts and
+Istio principals before resuming paused clients. On failure keep all clients
+paused and restore the matching policy and account revision for the affected
+workload. Do not reset the retained database or rerun a bootstrap hook to
+repair a network failure.
 Kustomize copies its template into `mastodon-restore-verification-v4` for
 immediate first verification. Both verifiers select `batch-memory=6gi-plus`
 and share the exclusive batch slot on each eligible node. They use the backup

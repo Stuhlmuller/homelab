@@ -18,7 +18,7 @@ spec:
       labels:
         app.kubernetes.io/name: mastodon-database-role
     spec:
-      serviceAccountName: mastodon
+      serviceAccountName: mastodon-database-role
       automountServiceAccountToken: false
       nodeSelector:
         kubernetes.io/hostname: zimaboard-1

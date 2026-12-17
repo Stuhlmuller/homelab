@@ -130,12 +130,12 @@ class Routes(unittest.TestCase):
         self.assertNotIn("egress", offline)
         labels = [job["spec"]["template"]["metadata"]["labels"]["app.kubernetes.io/name"]
                   for job in (backup, verify)]
-        for policy, operator in (("mastodon-offline-backups", "In"), ("mastodon-datastores", "NotIn")):
-            spec = next(r["spec"] for r in resources if r["kind"] == "NetworkPolicy"
-                        and r["metadata"]["name"] == policy)
-            self.assertEqual(spec["podSelector"], {"matchExpressions": [
-                {"key": "app.kubernetes.io/name", "operator": operator, "values": labels}
-            ]})
+        self.assertEqual(offline["podSelector"], {"matchExpressions": [
+            {"key": "app.kubernetes.io/name", "operator": "In", "values": labels},
+        ]})
+        self.assertEqual(by_name["mastodon-datastores"]["spec"], {
+            "podSelector": {}, "policyTypes": ["Ingress", "Egress"], "ingress": [], "egress": [],
+        })
         for source, rendered_job in (("initial-backup-job.yaml", backup), ("restore-verification-job.yaml", verify)):
             source_pod = documents(source)[0]["spec"]["template"]["spec"]
             for key, value in source_pod.items():
@@ -176,18 +176,84 @@ class Routes(unittest.TestCase):
         self.assertFalse(any("secret" in v for v in pod["volumes"]))
         self.assertEqual(job["spec"]["backoffLimit"], 0)
         self.assertEqual(int(cron["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"]), 4)
-    def test_public_egress_matches_configured_smtp_port(self):
+    def test_native_egress_is_bound_to_rendered_workload_identities(self):
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(APP)])
+        resources = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        specs = {(o["kind"], o["metadata"]["name"]): o["spec"] for o in resources if "spec" in o}
+        name = "app.kubernetes.io/name"
+        account = "io.cilium.k8s.policy.serviceaccount"
+        namespace = "k8s:io.kubernetes.pod.namespace"
+        cilium = "CiliumNetworkPolicy"
+        web, sidekiq, streaming = ("mastodon-web", "mastodon-sidekiq", "mastodon-streaming")
+        postgres, redis = ("mastodon-postgres", "mastodon-redis")
+        migrate, bootstrap, database_role = ("mastodon-migrate", "mastodon-owner-bootstrap", "mastodon-database-role")
+        clients = (web, sidekiq, streaming, migrate, bootstrap)
+        identities = {(o["metadata"]["name"], o.get("automountServiceAccountToken"))
+                      for o in resources if o["kind"] == "ServiceAccount"}
+        self.assertEqual({n for (kind, n) in specs if kind == cilium}, {*clients, postgres, redis})
+
+        def selector(subject):
+            return {"matchLabels": {name: subject, account: subject}}
+
+        for kind, subjects in (("Deployment", (web, sidekiq, streaming)), ("StatefulSet", (postgres, redis)),
+                               ("Job", (migrate, bootstrap, database_role))):
+            for subject in subjects:
+                workload = specs[kind, subject]
+                template = workload["template"]
+                self.assertEqual(template["spec"]["serviceAccountName"], subject)
+                self.assertIs(template["spec"]["automountServiceAccountToken"], False)
+                self.assertIn((subject, False), identities)
+                if kind != "Job":
+                    self.assertEqual(workload["replicas"], 0 if kind == "Deployment" else 1)
+                if subject != database_role:
+                    self.assertEqual(template["metadata"]["labels"][name], subject)
+                    self.assertEqual(specs[cilium, subject]["endpointSelector"], selector(subject))
+
+        def peer(subject):
+            return {"matchLabels": {namespace: "mastodon", **selector(subject)["matchLabels"]}}
+
+        def ports(*pairs):
+            return [{"ports": [{"port": str(port), "protocol": proto} for port, proto in pairs]}]
+
+        core = {"toEndpoints": [{"matchLabels": {
+            namespace: "kube-system", "k8s:k8s-app": "kube-dns", account: "coredns",
+        }}], "toPorts": ports((53, "UDP"), (53, "TCP"))}
+        dns_source = ROOT / "clusters/homelab/platform/dns/networkpolicy.yaml"
+        dns_policies = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", str(dns_source)]))
+        dns, = [x["spec"] for x in dns_policies
+                if x["kind"] == cilium and x["metadata"]["name"] == "coredns"]
+        dns_peers = [x for x in dns["ingress"][0]["fromEndpoints"]
+                     if x["matchLabels"][namespace] == "mastodon"]
+        self.assertEqual(dns_peers, [{"matchLabels": {namespace: "mastodon"}, "matchExpressions": [{
+            "key": account, "operator": "In", "values": sorted(clients),
+        }]}])
+        store = {"toEndpoints": [peer(postgres), peer(redis)], "toPorts": ports((15008, "TCP"))}
+        for destination in (postgres, redis):
+            self.assertNotIn("egress", specs[cilium, destination])
+            self.assertEqual(specs[cilium, destination]["ingress"], [{
+                "fromEndpoints": [peer(client) for client in clients], "toPorts": ports((15008, "TCP")),
+            }])
+        for subject in (streaming, migrate, bootstrap):
+            self.assertEqual(specs[cilium, subject]["egress"], [core, store])
         config = documents("configmap.yaml")[0]["data"][".env.production"]
         entries = dict(line.split("=", 1) for line in config.splitlines() if "=" in line)
-        federation = next(resource["spec"] for resource in documents("networkpolicy.yaml")
-                          if resource["metadata"]["name"] == "mastodon-federation-egress")
-        self.assertEqual(federation["podSelector"]["matchExpressions"][0]["values"],
-                         ["mastodon-web", "mastodon-sidekiq"])
-        self.assertEqual(len(federation["egress"]), 1)
-        allowed = {(port["protocol"], port["port"])
-                   for port in federation["egress"][0]["ports"]}
-        self.assertEqual(allowed, {("TCP", 80), ("TCP", 443),
-                                   ("TCP", int(entries["SMTP_PORT"]))})
+        smtp = {"toFQDNs": [{"matchName": entries["SMTP_SERVER"]}],
+                "toPorts": ports((int(entries["SMTP_PORT"]), "TCP"))}
+        observed_dns = {**core, "toPorts": [{**core["toPorts"][0], "rules": {"dns": [{"matchPattern": "*"}]}}]}
+        for subject in (web, sidekiq):
+            dns_rule, store_rule, federation, smtp_rule = specs[cilium, subject]["egress"]
+            self.assertEqual([dns_rule, store_rule, smtp_rule], [observed_dns, store, smtp])
+            self.assertEqual(set(federation), {"toCIDRSet", "toPorts"})
+            self.assertEqual(federation["toPorts"], ports((80, "TCP"), (443, "TCP")))
+            self.assertEqual(federation["toCIDRSet"], [{
+                "cidr": "0.0.0.0/0", "except": [
+                    "0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12",
+                    "192.0.0.0/24", "192.0.2.0/24", "192.168.0.0/16", "198.18.0.0/15",
+                    "198.51.100.0/24", "203.0.113.0/24", "224.0.0.0/4", "240.0.0.0/4",
+                ],
+            }])
+        self.assertEqual(specs["NetworkPolicy", "mastodon-federation-egress"]["egress"], [])
+        self.assertEqual(specs["NetworkPolicy", "mastodon-gateway-ingress"]["ingress"], [])
 
     def test_public_route_only_reaches_mastodon(self):
         spec = documents("virtualservice.yaml")[0]["spec"]
@@ -253,17 +319,22 @@ class Routes(unittest.TestCase):
         self.assertEqual(auth["items"], [{"key": "REDIS_PASSWORD", "path": "REDIS_PASSWORD"}])
 
     def test_gateway_cannot_reach_datastore_ports(self):
-        peer, default, allowed = documents("authorizationpolicy.yaml")
-        self.assertEqual(peer["spec"]["mtls"]["mode"], "STRICT")
-        self.assertEqual(default["spec"], {})
-        gateway, workload = allowed["spec"]["rules"]
-        self.assertEqual(gateway["from"], [{"source": {"principals": [
-            "cluster.local/ns/istio-system/sa/istio-ingressgateway",
-        ]}}])
-        self.assertEqual(gateway["to"], [{"operation": {"ports": ["3000", "4000"]}}])
-        self.assertEqual(workload["from"], [{"source": {"principals": [
-            "cluster.local/ns/mastodon/sa/mastodon",
-        ]}}])
+        rules = {o["metadata"]["name"]: o["spec"] for o in documents("authorizationpolicy.yaml")}
+        self.assertEqual(rules["mastodon-strict"]["mtls"]["mode"], "STRICT")
+        self.assertEqual(rules["mastodon-default-deny"], {})
+        self.assertEqual(rules["mastodon-services"], {"action": "ALLOW", "rules": []})
+        clients = ["cluster.local/ns/mastodon/sa/mastodon-" + role for role in (
+            "web", "sidekiq", "streaming", "migrate", "owner-bootstrap",
+        )]
+        gateway = ["cluster.local/ns/istio-system/sa/istio-ingressgateway"]
+        for role, callers, port in (("web", gateway, 3000), ("streaming", gateway, 4000),
+                                    ("postgres", clients, 5432), ("redis", clients, 6379)):
+            self.assertEqual(rules[f"mastodon-{role}"], {
+                "selector": {"matchLabels": {"app.kubernetes.io/name": f"mastodon-{role}"}},
+                "action": "ALLOW",
+                "rules": [{"from": [{"source": {"principals": callers}}],
+                           "to": [{"operation": {"ports": [str(port)]}}]}],
+            })
 
 
 if __name__ == "__main__":
