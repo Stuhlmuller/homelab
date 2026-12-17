@@ -1151,6 +1151,8 @@ binds the NFSv4.1 rehearsal to a named, checksummed backup and requires
 confirmed fencing before an alternate writer starts.
 
 The Deluge metrics and port sidecars cancel active subprocesses on SIGTERM.
+Run their signal tests in the Deluge image before rollout. Its Python 3.6
+runtime lacks several standard library APIs present in CI.
 The [offline cutover procedure](../../docs/storage-nfs.md#deluge-offline-checkpoint-and-single-writer-cutover)
 requires observed sidecar termination before using the source checkpoint.
 

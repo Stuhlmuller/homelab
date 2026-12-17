@@ -2,8 +2,9 @@ import sys
 import textwrap
 import threading
 import urllib.request
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from socketserver import ThreadingMixIn
 
 from sidecar import handle_stop_signals, run_child, STOP
 
@@ -59,6 +60,11 @@ def refresh_metrics():
         STOP.wait(REFRESH_SECONDS)
 
 
+class MetricsServer(ThreadingMixIn, HTTPServer):
+    # The Deluge image has Python 3.6, before ThreadingHTTPServer.
+    daemon_threads = True
+
+
 class MetricsHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path != "/metrics":
@@ -92,7 +98,7 @@ class MetricsHandler(BaseHTTPRequestHandler):
 
 def main():
     handle_stop_signals()
-    with ThreadingHTTPServer(("0.0.0.0", 9797), MetricsHandler) as server:
+    with MetricsServer(("0.0.0.0", 9797), MetricsHandler) as server:
         server.timeout = 0.2
         refresh = threading.Thread(target=refresh_metrics, daemon=True)
         refresh.start()
