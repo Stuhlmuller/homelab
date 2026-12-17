@@ -89,6 +89,14 @@ helm template public-tunnel "$public_tunnel" --namespace public-tunnel \
 checkov --config-file .checkov.yaml --framework kubernetes --file "$rendered_dir/public-tunnel-deployment.yaml"
 rendered_files+=("$rendered_dir/public-tunnel-bootstrap.yaml" "$rendered_dir/public-tunnel-deployment.yaml")
 
+policy_bot=clusters/homelab/apps/policy-bot
+helm template policy-bot "$policy_bot" --namespace automation >"$rendered_dir/policy-bot-bootstrap.yaml"
+helm template policy-bot "$policy_bot" --namespace automation \
+  --set-string "image.ref=harbor.stinkyboi.com/proxy-dockerhub/palantirtechnologies/policy-bot:latest@sha256:$(printf '%064d' 0)" \
+  >"$rendered_dir/policy-bot-deployment.yaml"
+checkov --config-file .checkov.yaml --framework kubernetes --file "$rendered_dir/policy-bot-deployment.yaml"
+rendered_files+=("$rendered_dir/policy-bot-bootstrap.yaml" "$rendered_dir/policy-bot-deployment.yaml")
+
 helm template tailscale-proxyclasses clusters/homelab/apps/tailscale/proxyclasses \
   --namespace tailscale --values clusters/homelab/apps/tailscale/values.yaml \
   >"$rendered_dir/tailscale-proxyclasses.yaml"

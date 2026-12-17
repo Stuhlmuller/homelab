@@ -524,8 +524,11 @@ class PeerTests(unittest.TestCase):
         }
         for app, (namespace, port, allowed) in workloads.items():
             with self.subTest(app=app):
-                rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / app)])
-                docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+                if app == "policy-bot":
+                    docs = self.policy_bot_resources()
+                else:
+                    rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / app)])
+                    docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
                 label = {"app.kubernetes.io/name": app}
                 selector = {"matchLabels": label}
                 policies = [d for d in docs if d["metadata"].get("namespace") == namespace]
@@ -1242,13 +1245,55 @@ class PeerTests(unittest.TestCase):
         self.assertEqual(service["spec"]["selector"], {
             "app.kubernetes.io/name": "n8n-postgres"})
 
-    def test_policy_bot_identity_has_exact_clients_port_and_strict_mtls(self):
-        rendered = subprocess.check_output(
-            ["kubectl", "kustomize", str(APPS / "policy-bot")], text=True)
+    def test_policy_bot_runtime_digest_gate_and_proxy_reader(self):
+        app = APPS / "policy-bot"
+        command = ["helm", "template", "policy-bot", str(app), "--namespace", "automation"]
+        mirror = "harbor.stinkyboi.com/mirror/docker.io/palantirtechnologies/policy-bot"
+        proxy = "harbor.stinkyboi.com/proxy-dockerhub/palantirtechnologies/policy-bot"
+        digest = "@sha256:" + "1" * 64
         with tempfile.TemporaryDirectory() as directory:
             manifest = Path(directory) / "policy-bot.yaml"
-            manifest.write_text(rendered)
-            resources = documents(manifest)
+            manifest.write_text(subprocess.check_output(command, text=True))
+            unseeded = [item for item in documents(manifest) if item]
+            self.assertFalse(any(item["kind"] == "Deployment" for item in unseeded))
+            self.assertTrue(any(item["kind"] == "Service" for item in unseeded))
+
+            pod_specs = []
+            for image, reader in ((mirror + ":1.0.0" + digest, None),
+                                  (proxy + ":latest" + digest, "harbor-proxy-dockerhub-pull")):
+                manifest.write_text(subprocess.check_output(
+                    [*command, "--set-string", f"image.ref={image}"], text=True))
+                seeded = [item for item in documents(manifest) if item]
+                self.assertEqual(unseeded, [item for item in seeded if item["kind"] != "Deployment"])
+                deployment, = [item for item in seeded if item["kind"] == "Deployment"]
+                self.assertEqual(deployment["metadata"]["annotations"]["argocd.argoproj.io/sync-options"],
+                                 "Prune=false")
+                pod = deployment["spec"]["template"]["spec"]
+                self.assertEqual(pod["containers"][0].pop("image"), image)
+                self.assertEqual(pod.pop("imagePullSecrets", None),
+                                 [{"name": reader}] if reader else None)
+                pod_specs.append(pod)
+            self.assertEqual(*pod_specs)
+
+        for image in (proxy + ":latest", proxy + ":snapshot" + digest, mirror + ":latest" + digest,
+                      "docker.io/palantirtechnologies/policy-bot" + digest):
+            denied = subprocess.run([*command, "--set-string", f"image.ref={image}"],
+                                    text=True, capture_output=True, check=False)
+            self.assertNotEqual(denied.returncode, 0, image)
+            self.assertIn("image.ref must be an immutable Policy Bot image", denied.stderr)
+
+    @staticmethod
+    def policy_bot_resources():
+        image = "harbor.stinkyboi.com/proxy-dockerhub/palantirtechnologies/policy-bot:latest@sha256:" + "0" * 64
+        rendered = subprocess.check_output([
+            "helm", "template", "policy-bot", str(APPS / "policy-bot"), "--namespace", "automation",
+            "--set-string", f"image.ref={image}",
+        ])
+        return json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[select(. != null)]", "-"],
+                                                  input=rendered))
+
+    def test_policy_bot_identity_has_exact_clients_port_and_strict_mtls(self):
+        resources = self.policy_bot_resources()
         policy, = [item for item in resources if item["kind"] == "NetworkPolicy"]
         self.assertEqual(policy["spec"]["podSelector"], {
             "matchLabels": {"app.kubernetes.io/name": "policy-bot"},
