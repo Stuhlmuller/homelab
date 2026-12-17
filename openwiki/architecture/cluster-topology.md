@@ -625,6 +625,10 @@ approved namespace. Parent reconciliation registers the child without
 activating the policy. For grouped reviews, [expand the list serially](../../clusters/homelab/platform/cilium/README.md#expand-the-namespace-list-serially).
 The live selector must remain an ordered prefix of the reviewed list
 during maintenance. Argo applies the last namespace and verifies convergence.
+For [admission and backup traffic](../../clusters/homelab/platform/cilium/README.md#verify-applications-with-scheduled-and-admission-traffic)
+include Helm hooks in the workload inventory. Some Jobs exist only at
+install time. Verify their service accounts and policy selectors from
+the chart even when the live namespace has no Job.
 
 Cross-node webhook calls can carry the control plane's Cilium router
 address. The [node identity transition](../../clusters/homelab/platform/cilium/README.md#identify-control-plane-webhook-traffic)
