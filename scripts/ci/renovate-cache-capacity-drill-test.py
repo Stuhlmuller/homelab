@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""The capacity drill must recognize only its dedicated NFS mount."""
+"""Check cache staging and the dedicated NFS capacity-drill boundary."""
 
 from pathlib import Path
+import json
 import re
 import subprocess
 
@@ -77,3 +78,56 @@ kustomization = (app / "kustomization.yaml").read_text()
 for name in ("base", "fill", "restore"):
     assert f"cache-capacity-drill-{name}.yaml" not in kustomization
 print("Dedicated NFS mount identity guard passed")
+
+
+def render(directory):
+    manifests = subprocess.check_output(["kubectl", "kustomize", str(directory)])
+    return json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=manifests))
+
+
+def check_portable_claim_is_unmounted():
+    resources = render(app)
+    claims = {item["metadata"]["name"]: item for item in resources
+              if item["kind"] == "PersistentVolumeClaim"}
+    assert set(claims) == {"renovate-cache", "renovate-cache-local", "renovate-cache-nfs41"}
+    assert claims["renovate-cache"]["spec"]["storageClassName"] == "nfs-default"
+    assert claims["renovate-cache-local"]["spec"]["volumeName"] == "renovate-cache-local"
+
+    staged = claims["renovate-cache-nfs41"]
+    assert staged["metadata"]["namespace"] == "automation"
+    assert staged["metadata"]["annotations"]["argocd.argoproj.io/sync-options"] == "Prune=false,Delete=false"
+    assert staged["spec"] == {
+        "accessModes": ["ReadWriteOnce"],
+        "resources": {"requests": {"storage": "20Gi"}},
+        "storageClassName": "qnap-nfs41-retain",
+    }
+
+    cron, = [item for item in resources if item["kind"] == "CronJob"
+             and item["metadata"]["name"] == "renovate"]
+    assert cron["spec"]["concurrencyPolicy"] == "Forbid"
+    pod = cron["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    assert pod["nodeSelector"]["kubernetes.io/hostname"] == "acer"
+    assert any(container["name"] == "prepare-local-cache" for container in pod["initContainers"])
+    cache, = [volume for volume in pod["volumes"] if volume["name"] == "cache"]
+    assert cache["persistentVolumeClaim"] == {"claimName": "renovate-cache-local"}
+
+    def mounts_portable_claim(value):
+        if isinstance(value, dict):
+            claim = value.get("persistentVolumeClaim", {})
+            return claim.get("claimName") == "renovate-cache-nfs41" or any(
+                mounts_portable_claim(item) for item in value.values())
+        return isinstance(value, list) and any(mounts_portable_claim(item) for item in value)
+
+    storage = render(platform)
+    assert not mounts_portable_claim(resources + storage)
+    classes = {item["metadata"]["name"]: item for item in storage if item["kind"] == "StorageClass"}
+    nfs41 = classes["qnap-nfs41-retain"]
+    assert nfs41["provisioner"] == "k8s-sigs.io/qnap-nfs"
+    assert nfs41["reclaimPolicy"] == "Retain" and nfs41["volumeBindingMode"] == "Immediate"
+    assert nfs41["mountOptions"] == ["nfsvers=4.1", "hard", "local_lock=none"]
+    assert not any(item["kind"] == "PersistentVolume" and item["spec"].get("claimRef", {}).get("name")
+                   in {"renovate-cache-dedicated", "renovate-cache-nfs41"} for item in storage)
+
+
+check_portable_claim_is_unmounted()
+print("Portable NFSv4.1 claim staging passed")
