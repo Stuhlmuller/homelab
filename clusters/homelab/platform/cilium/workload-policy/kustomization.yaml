@@ -22,3 +22,8 @@ patches:
               - public-tunnel
               - tailnet-dns
               - traefik
+              - openwiki
+              - immich
+              - fleet
+              - cert-manager
+              - external-secrets

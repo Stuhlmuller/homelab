@@ -1342,3 +1342,22 @@ Keep the current selector and the policy UID outside Git for rollback.
    Sync the named resource through Argo at that main SHA, without pruning.
    Check the final scope and require Synced and Healthy. Operator changes
    during this sequence must never include a namespace outside the render.
+
+### Verify applications with scheduled and admission traffic
+
+Use the same serial procedure for the next five namespaces. Compare the
+rendered chart, including hooks, with the live controllers and policies.
+For each scheduled backup check the latest Job, its service account and
+the next scheduled result. Leave the existing schedules in place.
+
+- Check the OpenWiki Service over a loopback port-forward and verify its
+  public tunnel origin separately. Record any pre-existing DNS gap.
+- Request Immich's `/api/server/ping` and Fleet's `/healthz`. Verify both
+  readers and database Pods retain their identities. Include Fleet's
+  initial backup hook in the comparison. Do not replay that hook.
+- Render cert-manager's post-install startup API check with its dedicated
+  service account. Verify its policy selects the Job and allows the
+  Kubernetes API. Use server-side dry runs for certificate admission.
+- Verify ExternalSecret admission with a server-side dry run. Check Ready
+  conditions for all managed certificates and ExternalSecrets before and
+  after each webhook change. Never include secret material in receipts.
