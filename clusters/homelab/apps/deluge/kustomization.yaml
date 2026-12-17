@@ -12,6 +12,7 @@ resources:
   - local-storage.yaml
   - media-storage.yaml
   - networkpolicy.yaml
+  - wireguard-egress.yaml
   - serviceaccounts.yaml
   - virtualservice.yaml
 configMapGenerator:

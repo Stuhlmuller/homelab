@@ -442,11 +442,26 @@ describe how each direction is selected.
 
 The policies include the [published coordination and logging ranges](https://tailscale.com/docs/reference/faq/firewall-ports)
 for IPv4. DNS uses TCP and UDP on port 53. **Keep enforcement pending.**
-The Kubernetes operator also needs the provider API. DERP, STUN and direct
-peer destinations can change as peers roam and relays change. Static
-coordination IPs do not cover those paths. Verify startup and reconnection,
-restrict these exceptions to the identities that require them and check
-registry denial before switching out of audit. The [exit-node Connector](../../clusters/homelab/apps/tailscale/exit-node-connector.yaml)
+The [relay patch](../../clusters/homelab/apps/tailscale/relay-egress.patch.yaml)
+adds DERP over TCP 443 and STUN over UDP 3478 to the 11 managed proxy
+parents. It excludes the operator. Before rollout and when the provider
+map changes, compare the 93 IPv4 hosts against the
+[published relay map](https://controlplane.tailscale.com/derpmap/default).
+Review changes to ports and addresses. The digest in the
+[peer tests](../../scripts/ci/network-policy-peers-test.py) covers the
+sorted unique addresses, one per line.
+
+```sh
+curl -fsS https://controlplane.tailscale.com/derpmap/default |
+  jq -r '.Regions[].Nodes[].IPv4' | LC_ALL=C sort -u | shasum -a 256
+```
+
+Hold auto-sync before merging. Sync one rendered policy per operation with
+pruning disabled. Check the parent identity, route and DNS before advancing.
+Roll back only affected policies from a reviewed revert in reverse order.
+The operator API, direct roaming peers, relay rotation and exit transit
+need separate verification. Check registry denial before enforcement.
+The [exit-node Connector](../../clusters/homelab/apps/tailscale/exit-node-connector.yaml)
 has its own selector. Only that parent gets the Talos management port
 on local and remote cluster nodes, including the API host. Check the
 four-node inventory against the approved route before deployment and whenever

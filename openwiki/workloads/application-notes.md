@@ -317,12 +317,28 @@ Leave Cilium in audit until configured integrations have been tested.
 
 [Deluge's Gluetun startup](../../clusters/homelab/apps/deluge/values.yaml)
 loads WireGuard keys and the IPv4 tunnel address from the private profile.
-Gluetun selects the AirVPN server. The observed UDP 1637 traffic identifies
-the transport port. A narrow grant still requires an approved stable peer or
-bounded failover set and a way to deliver the matching policy privately.
-Confirm candidate peers through the provider configuration and active
-WireGuard endpoint in the private operator session, including after reconnect.
-Publish only the reviewed policy contract and sanitized acceptance results.
+The [egress policy](../../clusters/homelab/apps/deluge/wireguard-egress.yaml)
+permits UDP 1637 to the complete public set of 255 IPv4 AirVPN WireGuard
+peers. The [Gluetun provider](https://github.com/qdm12/gluetun/blob/v3.41.3/internal/provider/airvpn/connection.go)
+chooses a peer at runtime. Keep the chosen address and private profile out of
+Git. This limits the outer tunnel. Applications using the tunnel retain
+dynamic internet access for torrent peers. The VPN firewall is still required.
+
+Before changing the server set or upgrading Gluetun, compare the image's
+public server catalog with the reviewed upstream Git blob. From the catalog
+root, extract only IPv4 WireGuard addresses and compare the sorted unique
+list with the policy. Verify the new list independently before updating the
+digest and count in the [peer tests](../../scripts/ci/network-policy-peers-test.py).
+
+```sh
+jq -r '.airvpn.servers[] | select(.vpn == "wireguard") | .ips[] | select(contains(":") | not)' servers.json |
+  LC_ALL=C sort -u | shasum -a 256
+```
+
+Stage additions before a reconnect and remove obsolete destinations after
+verification. Hold automatic sync and reconcile only the policy. Check that
+the current peer is covered in a private operator session, including after
+reconnect. If coverage fails, stay in audit and revert the policy separately.
 Keep the Gluetun firewall active and verify WireGuard handshake, VPN egress,
 RPC, Prometheus metrics and the normal UI route before enforcement. Use the
 [Deluge health checks](../operations/validation-gates.md#deluge-daemon-health).
