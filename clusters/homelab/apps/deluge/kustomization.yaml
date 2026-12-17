@@ -20,6 +20,7 @@ configMapGenerator:
     files:
       - recover-torrent-catalog.py
       - reconcile-completed.py
+      - port-config.py
   - name: deluge-restore-verification
     files:
       - prepare-restore-rehearsal.py

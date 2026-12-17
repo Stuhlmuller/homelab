@@ -4,6 +4,11 @@
 import contextlib
 import importlib.util
 import io
+import os
+import signal
+import subprocess
+import tempfile
+import time
 from pathlib import Path
 import sys
 from types import SimpleNamespace
@@ -127,6 +132,134 @@ class StatusTests(unittest.TestCase):
         self.assertEqual(raised.exception.code, 1)
         self.assertEqual(self.stdout.getvalue(), "")
         self.assertEqual(self.stderr.getvalue(), "Deluge daemon RPC health check failed\n")
+
+
+class SidecarSignalTests(unittest.TestCase):
+    def setUp(self):
+        root = tempfile.TemporaryDirectory()
+        self.addCleanup(root.cleanup)
+        self.root = Path(root.name)
+        self.project = SCRIPT.parent
+        self.app = self.project.parents[1] / "clusters/homelab/apps/deluge"
+        self.marker = self.root / "configured"
+        self.child = self.root / "child"
+        self.child_stopped = self.root / "child-stopped"
+        self.env = {
+            **os.environ,
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "DELUGE_INCOMING_PORT": "5983",
+            "CHILD_STARTED": str(self.child),
+            "CHILD_STOPPED": str(self.child_stopped),
+            "PATH": str(self.root) + os.pathsep + os.environ["PATH"],
+        }
+        for path in (self.project / "sidecar.py", self.project / "daemon-metrics.py", self.app / "port-config.py"):
+            (self.root / path.name).write_bytes(path.read_bytes())
+
+    def start(self, snippet):
+        process = subprocess.Popen([sys.executable, "-c", snippet], cwd=self.root, env=self.env,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.addCleanup(self.cleanup_process, process)
+        return process
+
+    def cleanup_process(self, process):
+        if process.poll() is None:
+            process.kill()
+            process.wait(timeout=5)
+        if self.child.exists() and not self.child_stopped.exists():
+            try:
+                os.killpg(int(self.child.read_text()), signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+
+    def wait_for(self, marker, process):
+        deadline = time.monotonic() + 5
+        while not marker.exists() and process.poll() is None and time.monotonic() < deadline:
+            time.sleep(0.02)
+        self.assertTrue(marker.exists(), f"{marker.name} readiness missing, process status {process.poll()}")
+
+    def stop(self, process):
+        process.send_signal(signal.SIGTERM)
+        self.assertEqual(process.wait(timeout=4), 0)
+
+    def install_waiting_child(self, filename):
+        path = self.root / filename
+        path.write_text(f"#!{sys.executable}\n" + """
+import os
+from pathlib import Path
+import signal
+
+def stop(*args):
+    Path(os.environ["CHILD_STOPPED"]).touch()
+    raise SystemExit(0)
+
+signal.signal(signal.SIGTERM, stop)
+Path(os.environ["CHILD_STARTED"]).write_text(str(os.getpid()))
+while True:
+    signal.pause()
+""", encoding="utf-8")
+        path.chmod(0o700)
+
+    def install_config(self, ready):
+        package = self.root / "deluge"
+        package.mkdir()
+        (package / "__init__.py").touch()
+        (package / "config.py").write_text(
+            "class Config:\n"
+            "    def __init__(self, *args, **kwargs): pass\n"
+            "    def get(self, key, default=None):\n"
+            f"        return {{'listen_ports': [5983, 5983], 'random_port': False, "
+            f"'random_outgoing_ports': {ready!r}}}.get(key, default)\n",
+            encoding="utf-8",
+        )
+
+    def start_port_config(self):
+        return self.start("""
+import importlib.util
+from pathlib import Path
+spec = importlib.util.spec_from_file_location("port_config", "port-config.py")
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+module.MARKER = Path("configured")
+raise SystemExit(module.main())
+""")
+
+    def test_port_sidecar_exits_from_reconciliation_wait_and_clears_marker(self):
+        self.install_config(ready=True)
+        process = self.start_port_config()
+        self.wait_for(self.marker, process)
+        self.stop(process)
+        self.assertFalse(self.marker.exists())
+
+    def test_port_sidecar_terminates_active_console(self):
+        self.install_config(ready=False)
+        self.install_waiting_child("deluge-console")
+        process = self.start_port_config()
+        self.wait_for(self.child, process)
+        self.stop(process)
+        self.assertTrue(self.child_stopped.exists())
+        self.assertFalse(self.marker.exists())
+
+    def test_metrics_sidecar_terminates_active_rpc_probe(self):
+        self.install_waiting_child("daemon-status.py")
+        process = self.start("""
+import http.server
+import runpy
+import time
+class FixtureServer:
+    def __init__(self, *args):
+        pass
+    def __enter__(self):
+        return self
+    def __exit__(self, *args):
+        pass
+    def handle_request(self):
+        time.sleep(0.02)
+http.server.ThreadingHTTPServer = FixtureServer
+runpy.run_path("daemon-metrics.py", run_name="__main__")
+""")
+        self.wait_for(self.child, process)
+        self.stop(process)
+        self.assertTrue(self.child_stopped.exists())
 
 
 if __name__ == "__main__":

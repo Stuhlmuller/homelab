@@ -10,7 +10,8 @@ controllers:
       nodeSelector:
         kubernetes.io/hostname: zimaboard-0
       annotations:
-        homelab.rst.io/deluge-daemon-metrics-sha256: "88ec491d6fca23c1111df70d7a2fe8deacfb1dc6a569ff6de9e5e50b004a6717"
+        homelab.rst.io/deluge-daemon-metrics-sha256: "b39b19db1a80d7f79e8f3865cb68960a5b6c6dfbde363868cec94d68a4de377a"
+        homelab.rst.io/deluge-sidecar-control-sha256: "0c21fd87e4d835a9ad4bb5b46c9f28433d406efc7646544d369f5494e1506dd0"
         homelab.rst.io/rollout-strategy: "recreate-singleton"
         homelab.rst.io/wireguard-address-mode: "ipv4-only"
         homelab.rst.io/wireguard-profile-renderer-revision: "strip-ipv6-routes-v1"
@@ -275,59 +276,8 @@ controllers:
         env:
           DELUGE_INCOMING_PORT: "5983"
         command:
-          - /bin/sh
-          - -ec
-          - |
-            marker=/tmp/deluge-port-configured
-            rm -f "$marker"
-            port_command="config --set random_port false"
-            port_command="${port_command}; config --set listen_ports (${DELUGE_INCOMING_PORT}, ${DELUGE_INCOMING_PORT})"
-            port_command="${port_command}; config --set random_outgoing_ports true"
-
-            verify_port_config() {
-              python3 - <<'PY'
-            import os
-            from deluge.config import Config
-
-            port = int(os.environ["DELUGE_INCOMING_PORT"])
-            config = Config("core.conf", config_dir="/config")
-            actual = {
-                "listen_ports": tuple(config.get("listen_ports", ())),
-                "random_outgoing_ports": config.get("random_outgoing_ports"),
-                "random_port": config.get("random_port"),
-            }
-            expected = {
-                "listen_ports": (port, port),
-                "random_outgoing_ports": True,
-                "random_port": False,
-            }
-            if actual != expected:
-                raise SystemExit(f"Deluge port configuration has not converged: {actual!r}")
-            PY
-            }
-
-            reconcile_port_config() {
-              verify_port_config && return 0
-              timeout 30s deluge-console -c /config "$port_command" || return 1
-              sleep 2
-              verify_port_config
-            }
-
-            until reconcile_port_config; do
-              echo "Deluge is not ready for port reconciliation; retrying in 60 seconds" >&2
-              sleep 60
-            done
-            touch "$marker"
-
-            while true; do
-              sleep 300
-              if reconcile_port_config; then
-                touch "$marker"
-              else
-                rm -f "$marker"
-                echo "Deluge port reconciliation failed; retrying after the normal interval" >&2
-              fi
-            done
+          - python3
+          - /scripts/port-config.py
         resources:
           requests:
             cpu: 25m
@@ -397,6 +347,9 @@ persistence:
     advancedMounts:
       deluge:
         app:
+          - path: /scripts
+            readOnly: true
+        port-config:
           - path: /scripts
             readOnly: true
         daemon-metrics:

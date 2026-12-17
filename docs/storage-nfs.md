@@ -553,7 +553,15 @@ uses `deluge-config-qnap`. The retained NFSv4.1 destination is
    300-second grace period. A measured clean daemon exit took 138 seconds.
    Check both S6 exit codes and the saved records before scaling down for
    migration. A failed hook reports an event but cannot prevent termination.
-   Treat a timeout or a forced stop as an unclean checkpoint.
+   Treat a timeout or a forced stop as an unclean checkpoint. The two
+   Deluge sidecars run Python as PID 1 with an explicit SIGTERM handler.
+   Verify that both sidecars and their RPC children exit promptly and the
+   Pod is gone well before the grace period expires. Deluge's pinned
+   image leaves its stop signal unset, so the runtime sends SIGTERM.
+   If changing the image, check its stop signal before relying on this
+   shutdown behavior. To refresh the sidecar annotations, hash
+   `daemon-metrics.py` separately and concatenate `sidecar.py` then
+   `port-config.py` before hashing the sidecar control scripts.
    If its node is unreachable, keep the destination
    unused until storage-side or power fencing of that node is confirmed.
    A replica count of one, Recreate and ReadWriteOnce are scheduling
