@@ -292,6 +292,23 @@ Harbor. The repository credential is owned by Argo CD self-management and
 reads only the mirror pull robot password. Terraform's Argo CD bootstrap chart
 remains upstream for a cold-cluster restore.
 
+The [Istio sources](../../IaC/homelab/us-west-2/apps/istio/stack.hcl),
+[cert-manager](../../IaC/homelab/us-west-2/apps/cert-manager/stack.hcl) and
+[NFS provisioner](../../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)
+use the same Harbor chart mirror. Keep upstream addresses in the publication
+catalog. Check all five Istio packages as one release. The separate upgrade
+proposal stays inactive.
+
+Hold platform-storage sync before the Git change. Reconcile only the child
+Application, with no prune. Verify its source, chart version, healthy
+provisioner and unchanged storage classes and bindings before releasing
+the hold. Replan cert-manager and Istio separately. Each plan should change
+only chart repository addresses. Require identical rendered objects, an Argo
+comparison at the merged revision, unchanged Pod identities and healthy
+webhook, discovery and mesh checks. Stop on any unexpected rollout.
+Use a reviewed source revert and repeat these checks on the affected
+registration. Never roll back a chart source by replacing storage.
+
 The [Kagent](../../IaC/homelab/us-west-2/apps/kagent/stack.hcl) and
 [Crossplane](../../IaC/homelab/us-west-2/apps/platform-crossplane/stack.hcl)
 standby registrations stage the Harbor repository in Git. Keep their

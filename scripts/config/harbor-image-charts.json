@@ -91,13 +91,13 @@
   },
   {
     "chart": "base",
-    "repoURL": "https://blob.istio.io/istio-release/charts",
+    "repoURL": "harbor.stinkyboi.com/mirror/helm",
     "source": "IaC/homelab/us-west-2/apps/istio/stack.hcl",
     "targetRevision": "1.27.3"
   },
   {
     "chart": "cert-manager",
-    "repoURL": "https://charts.jetstack.io",
+    "repoURL": "harbor.stinkyboi.com/mirror/helm",
     "source": "IaC/homelab/us-west-2/apps/cert-manager/stack.hcl",
     "targetRevision": "v1.20.3"
   },
@@ -109,7 +109,7 @@
   },
   {
     "chart": "cni",
-    "repoURL": "https://blob.istio.io/istio-release/charts",
+    "repoURL": "harbor.stinkyboi.com/mirror/helm",
     "source": "IaC/homelab/us-west-2/apps/istio/stack.hcl",
     "targetRevision": "1.27.3"
   },
@@ -133,7 +133,7 @@
   },
   {
     "chart": "gateway",
-    "repoURL": "https://blob.istio.io/istio-release/charts",
+    "repoURL": "harbor.stinkyboi.com/mirror/helm",
     "source": "IaC/homelab/us-west-2/apps/istio/stack.hcl",
     "targetRevision": "1.27.3"
   },
@@ -181,7 +181,7 @@
   },
   {
     "chart": "istiod",
-    "repoURL": "https://blob.istio.io/istio-release/charts",
+    "repoURL": "harbor.stinkyboi.com/mirror/helm",
     "source": "IaC/homelab/us-west-2/apps/istio/stack.hcl",
     "targetRevision": "1.27.3"
   },
@@ -229,7 +229,7 @@
   },
   {
     "chart": "nfs-subdir-external-provisioner",
-    "repoURL": "https://kubernetes-sigs.github.io/nfs-subdir-external-provisioner/",
+    "repoURL": "harbor.stinkyboi.com/mirror/helm",
     "source": "clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml",
     "targetRevision": "4.0.18"
   },
@@ -241,7 +241,7 @@
   },
   {
     "chart": "ztunnel",
-    "repoURL": "https://blob.istio.io/istio-release/charts",
+    "repoURL": "harbor.stinkyboi.com/mirror/helm",
     "source": "IaC/homelab/us-west-2/apps/istio/stack.hcl",
     "targetRevision": "1.27.3"
   }
