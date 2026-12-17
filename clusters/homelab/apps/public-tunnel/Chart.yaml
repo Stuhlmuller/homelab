@@ -1,0 +1,5 @@
+apiVersion: v2
+name: public-tunnel
+description: Shared Cloudflare tunnel with digest-gated Cloudflared
+type: application
+version: 0.1.0

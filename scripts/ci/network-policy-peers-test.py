@@ -2085,8 +2085,16 @@ class PeerTests(unittest.TestCase):
 
     def test_cloudflared_targets_only_declared_cluster_services(self):
         app = APPS / "public-tunnel"
-        rendered = subprocess.check_output(["kubectl", "kustomize", str(app)])
-        docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        digest = "harbor.stinkyboi.com/proxy-dockerhub/cloudflare/cloudflared@sha256:" + "a" * 64
+        rendered = subprocess.check_output([
+            "helm", "template", "public-tunnel", str(app), "--namespace", "public-tunnel",
+            "--set-string", f"image.ref={digest}",
+        ])
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = Path(directory) / "public-tunnel.yaml"
+            manifest.write_bytes(rendered)
+            docs = [item for item in documents(manifest) if item is not None]
+        self.assertEqual(len(docs), 14)
         policies = [doc for doc in docs if doc["kind"] in ("NetworkPolicy", "CiliumNetworkPolicy")]
         self.assertEqual(len(policies), 4)
         self.assertTrue(all(doc["metadata"]["namespace"] == "public-tunnel" for doc in policies))

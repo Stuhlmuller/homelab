@@ -5,6 +5,7 @@ metadata:
   name: cloudflared
   namespace: public-tunnel
   annotations:
+    argocd.argoproj.io/sync-options: Prune=false
     checkov.io/skip1: CKV_K8S_35=The tunnel UUID is non-secret routing metadata; the Cloudflare credentials JSON remains file-mounted.
     checkov.io/skip2: CKV2_K8S_6=cloudflared-egress NetworkPolicy exists in this Kustomize app; the diff-only hook scans this Deployment without the unchanged policy.
   labels:
@@ -43,7 +44,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: cloudflared
-          image: harbor.stinkyboi.com/proxy-dockerhub/cloudflare/cloudflared:2026.9.3@sha256:072c067d25ccbe61d46e18f0d0723255f2bb5304f7317caa95b27031520ff92c
+          image: '{{ .Values.image.ref }}'
           imagePullPolicy: IfNotPresent
           args:
             - tunnel

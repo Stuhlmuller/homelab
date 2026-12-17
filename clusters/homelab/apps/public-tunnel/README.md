@@ -61,6 +61,17 @@ serves the empty CAS object and returns 404 for `/status`. If the new
 Pods cannot pull, keep the old connectors serving and repair the reader.
 For a bad release, restore the previous verified image through Harbor.
 
+## Cloudflared image updates
+
+Native Image Updater follows the Docker Hub proxy's `latest` channel. Helm
+renders the connector only after the Application supplies an immutable
+`image.ref` from that repository. The original ConfigMap, credentials,
+network policies and Bazel cache resources retain their identities.
+
+Follow the [held renderer handoff](../../../../docs/argocd-image-updater.md#cloudflared-runtime-updates)
+to protect the running connector and ConfigMap, seed the first digest,
+verify both replacements and public routes, and restore normal reconciliation.
+
 ## Provision tunnel credentials
 
 The [credential handoff](https://github.com/Stuhlmuller/homelab/pull/2330)
@@ -75,8 +86,11 @@ Provision `cloudflare-tunnel-credentials-json` and `cloudflare-tunnel-id`
 under `/homelab/public-tunnel/` with a credential and matching tunnel UUID
 from the same Cloudflare tunnel. Then register `public-tunnel` through
 the protected `Terragrunt Apply` workflow. External Secrets refreshes the
-pair every five minutes. Verify its Ready condition without displaying
-credential values.
+pair every five minutes. With the updater and automatic sync held, manually
+sync the unseeded chart to install the namespace and supporting resources.
+Check that the connector credentials and pull reader are Ready without
+displaying their contents. Then follow the digest seed and selective
+Deployment sync in the [Cloudflared handoff](../../../../docs/argocd-image-updater.md#cloudflared-runtime-updates).
 
 After reconciliation, require both replicas Ready. Check
 `cloudflared_tunnel_ha_connections` at `/metrics` on each replica and run
