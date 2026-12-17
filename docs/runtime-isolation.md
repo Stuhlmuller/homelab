@@ -183,6 +183,29 @@ Ambient is intentionally not enabled for:
   are privileged networking infrastructure rather than ordinary application
   namespaces.
 
+### Prometheus and Bulldozer strict mTLS
+
+The [Prometheus server policy](../clusters/homelab/apps/prometheus/authorizationpolicy.yaml)
+requires STRICT for Grafana, Uptime Kuma and its own scrape and reloader
+traffic. The operator keeps its separate native TLS exception on TCP 10250
+for the control plane. The [Bulldozer policy](../clusters/homelab/apps/bulldozer/authorizationpolicy.yaml)
+permits only the Traefik mesh principal on TCP 8080. Its Deployment stays at
+zero replicas.
+
+Hold automatic sync for Prometheus before merge. Verify that the only
+difference is the server PeerAuthentication. Sync that object alone without
+pruning. Verify readiness, fresh Grafana and Kuma checks, self and reloader
+scrapes, and rejection of plaintext and an unrelated mesh principal.
+Confirm that the operator webhook continues to work. Release the hold after
+verification. If a required client fails, restore the prior policy set
+under the hold and revert the change in Git.
+
+Bulldozer's proposed policy stays outside its Kustomization. Keep its
+Deployment paused. Before a separately approved activation, verify its
+secret registration and workload identity, include the policy in the
+reviewed overlay and verify the Traefik principal and a signed GitHub
+delivery through Funnel.
+
 ### Qualify ambient CNI enrollment
 
 On December 5, Fleet and Immich backup Pods on Acer logged database

@@ -705,6 +705,61 @@ class PeerTests(unittest.TestCase):
                                  ("uptime-kuma", ["9090"]))],
         )
 
+    def test_paused_bulldozer_requires_the_traefik_principal_on_8080(self):
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "bulldozer")], text=True)
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = Path(directory) / "bulldozer.yaml"
+            manifest.write_text(rendered)
+            resources = documents(manifest)
+
+        deployment, = [item for item in resources if item["kind"] == "Deployment"]
+        self.assertEqual(deployment["spec"]["replicas"], 0)
+        pod = deployment["spec"]["template"]
+        self.assertFalse(pod["spec"]["automountServiceAccountToken"])
+        selector = {"matchLabels": {
+            "app.kubernetes.io/name": "bulldozer",
+            "app.kubernetes.io/part-of": "homelab-automation",
+        }}
+        self.assertEqual({key: pod["metadata"]["labels"][key] for key in selector["matchLabels"]},
+                         selector["matchLabels"])
+        self.assertFalse(any(item["kind"] in {"AuthorizationPolicy", "PeerAuthentication"} for item in resources))
+        resources = documents(APPS / "bulldozer" / "authorizationpolicy.yaml")
+        self.assertEqual(len(resources), 2)
+        strict, = [item for item in resources if item["kind"] == "PeerAuthentication"]
+        self.assertEqual(strict["metadata"]["namespace"], "automation")
+        self.assertEqual(strict["spec"], {"selector": selector, "mtls": {"mode": "STRICT"}})
+        allowed, = [item for item in resources if item["kind"] == "AuthorizationPolicy"]
+        self.assertEqual(allowed["metadata"]["namespace"], "automation")
+        self.assertEqual(allowed["spec"], {
+            "selector": selector,
+            "action": "ALLOW",
+            "rules": [{
+                "from": [{"source": {"principals": ["cluster.local/ns/traefik/sa/traefik"]}}],
+                "to": [{"operation": {"ports": ["8080"]}}],
+            }],
+        })
+
+    def test_prometheus_server_strict_mtls_matches_only_its_existing_authorizations(self):
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "prometheus")], text=True)
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = Path(directory) / "prometheus.yaml"
+            manifest.write_text(rendered)
+            resources = documents(manifest)
+
+        strict, = [item for item in resources if item["kind"] == "PeerAuthentication"
+                   and item["metadata"]["name"] == "prometheus-server"]
+        self.assertEqual(strict["metadata"]["namespace"], "monitoring")
+        selector = {"matchLabels": {
+            "app.kubernetes.io/name": "prometheus",
+            "operator.prometheus.io/name": "prometheus-kube-prometheus-prometheus",
+        }}
+        self.assertEqual(strict["spec"], {"selector": selector, "mtls": {"mode": "STRICT"}})
+        policies = [item for item in resources if item["kind"] == "AuthorizationPolicy"
+                    and item["spec"].get("selector") == selector]
+        self.assertEqual({item["metadata"]["name"] for item in policies},
+                         {"prometheus-allow-grafana", "uptime-kuma-9090"})
+        self.assertTrue(all(item["spec"]["action"] == "ALLOW" for item in policies))
+
     def test_alertmanager_singleton_scrapes_and_delivery(self):
         raw = subprocess.check_output(["kubectl", "kustomize", str(APPS / "prometheus")])
         docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
