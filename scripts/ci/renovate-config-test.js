@@ -153,6 +153,10 @@ test('limits both Harbor readers to their Docker API origins and keeps them out 
     matchHost: 'https://harbor.stinkyboi.com:5443/v2/',
     username: 'robot$proxy-ghcr+pull',
     password: ghcrPassword,
+  }, {
+    hostType: 'docker',
+    matchHost: 'https://harbor.stinkyboi.com:5443/v2/proxy-ghcr/sigstore/cosign/cosign/tags/list',
+    timeout: 210000,
   }]);
   assert.deepEqual(reads, [
     '/var/run/secrets/renovate-harbor/config.json',
