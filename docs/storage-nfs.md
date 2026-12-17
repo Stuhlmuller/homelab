@@ -548,8 +548,13 @@ uses `deluge-config-qnap`. The retained NFSv4.1 destination is
 2. Hold Argo reconciliation for Deluge and suspend its backup and restore
    CronJobs for the cutover window. Wait for any active jobs to finish.
    Stop Deluge cleanly and verify it flushed session and fast-resume state
-   and the original Pod is gone. The existing preStop can time out without
-   reporting failure. If its node is unreachable, keep the destination
+   and the original Pod is gone. The [shutdown hook](../clusters/homelab/apps/deluge/values.yaml)
+   allows 15 seconds for the web service and 240 for the daemon inside a
+   300-second grace period. A measured clean daemon exit took 138 seconds.
+   Check both S6 exit codes and the saved records before scaling down for
+   migration. A failed hook reports an event but cannot prevent termination.
+   Treat a timeout or a forced stop as an unclean checkpoint.
+   If its node is unreachable, keep the destination
    unused until storage-side or power fencing of that node is confirmed.
    A replica count of one, Recreate and ReadWriteOnce are scheduling
    settings. Verify an old client cannot write after a replacement starts.

@@ -1181,7 +1181,10 @@ Coordinate any required app and log database recovery through the separate
 media PostgreSQL service.
 
 Deluge keeps 30-minute startup and runtime liveness windows so guarded
-libtorrent recovery is not interrupted. The metrics sidecar refreshes cached
+libtorrent recovery is not interrupted. The [shutdown hook](../../clusters/homelab/apps/deluge/values.yaml)
+checks both S6 exit codes within a five-minute Pod grace period. A failed
+hook cannot fence a writer. Follow the [offline checkpoint procedure](../../docs/storage-nfs.md#deluge-offline-checkpoint-and-single-writer-cutover)
+before moving storage. The metrics sidecar refreshes cached
 health every 60 seconds with a 20-second RPC cap; Prometheus scrapes that cache
 every 45 seconds with a 30-second deadline. When stale resume data points
 complete downloads at the incomplete root, the documented operator script

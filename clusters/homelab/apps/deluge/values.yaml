@@ -5,6 +5,7 @@ controllers:
     serviceAccount:
       identifier: deluge
     pod:
+      terminationGracePeriodSeconds: 300
       automountServiceAccountToken: false
       nodeSelector:
         kubernetes.io/hostname: zimaboard-0
@@ -217,8 +218,18 @@ controllers:
             exec:
               command:
                 - /bin/sh
-                - -c
-                - s6-svc -d /var/run/s6/services/deluged && timeout 20s s6-svwait -d /var/run/s6/services/deluged || true
+                - -ec
+                - |
+                  stop_service() {
+                    service=/var/run/s6/services/$1
+                    s6-svc -d "$service" || return 1
+                    timeout "$2" s6-svwait -d "$service" || return 1
+                    s6-svstat "$service" | grep -q '^down (exitcode 0)'
+                  }
+                  failed=0
+                  stop_service deluge-web 15s || failed=1
+                  stop_service deluged 240s || failed=1
+                  exit "$failed"
         probes:
           startup:
             enabled: true

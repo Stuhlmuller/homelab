@@ -3,8 +3,10 @@
 
 from hashlib import sha256
 import io
+import json
 from pathlib import Path
 import runpy
+import subprocess
 import tarfile
 from tempfile import TemporaryDirectory
 import unittest
@@ -14,6 +16,39 @@ from unittest.mock import Mock, patch
 APP = Path(__file__).resolve().parents[2] / "clusters/homelab/apps/deluge"
 RESTORE = runpy.run_path(str(APP / "prepare-restore-rehearsal.py"))
 REQUIRED = ("core.conf", "auth", "state/torrents.state", "state/torrents.fastresume")
+
+
+class OfflineShutdown(unittest.TestCase):
+    def test_reports_failed_stops_and_always_attempts_daemon(self):
+        controller = json.loads(subprocess.check_output([
+            "yq", "-o=json", ".controllers.deluge", APP / "values.yaml"
+        ]))
+        self.assertGreater(controller["pod"]["terminationGracePeriodSeconds"], 15 + 240)
+        shell, flags, script = controller["containers"]["app"]["lifecycle"]["preStop"]["exec"]["command"]
+        # Simulate the S6 supervisor, including a successful wait after a nonzero exit.
+        with TemporaryDirectory() as tmp:
+            for name, body in {
+                "s6-svc": 'echo "$@"\ntest "$FAIL" != "signal-${2##*/}"',
+                "timeout": 'echo "$@"\ntest "$FAIL" != "wait-${4##*/}"',
+                "s6-svstat": 'if [ "$FAIL" = "exit-${1##*/}" ]; then echo "down (exitcode 1)"; '
+                             'else echo "down (exitcode 0) 1 seconds"; fi',
+            }.items():
+                stub = Path(tmp, name)
+                stub.write_text("#!/bin/sh\n" + body + "\n")
+                stub.chmod(0o700)
+            prefix = "/var/run/s6/services/"
+            for failure in [""] + [f"{stage}-{name}" for stage in ("signal", "wait", "exit")
+                                    for name in ("deluge-web", "deluged")]:
+                with self.subTest(failure=failure):
+                    run = subprocess.run([shell, flags, script], capture_output=True, text=True,
+                                         env={"PATH": f"{tmp}:/usr/bin:/bin", "FAIL": failure}, timeout=5)
+                    self.assertEqual(run.returncode, int(bool(failure)), run.stderr)
+                    self.assertIn(f"-d {prefix}deluged", run.stdout.splitlines())
+                    if not failure:
+                        self.assertEqual(run.stdout.splitlines(), [
+                            f"-d {prefix}deluge-web", f"15s s6-svwait -d {prefix}deluge-web",
+                            f"-d {prefix}deluged", f"240s s6-svwait -d {prefix}deluged",
+                        ])
 
 
 class RehearsalExtraction(unittest.TestCase):
