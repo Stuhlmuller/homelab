@@ -780,7 +780,7 @@ reviewed reintroduction of the same limited role, a later ExternalSecret
 refresh, and a Job using the same App identity before retiring the grant again.
 See the [Renovate runbook](renovate.md).
 
-### Renovate Harbor reader
+### Renovate Harbor readers
 
 The [hourly runner](../clusters/homelab/apps/renovate/cronjob.yaml) also
 consumes the existing [canary reader](../clusters/homelab/apps/argocd-image-updater/proxy-readers-externalsecrets.yaml)
@@ -791,7 +791,17 @@ robot can pull from the entire Docker Hub proxy project. The cache
 initializer and acceptance observer do not receive this mount. The
 [runner configuration](../clusters/homelab/apps/renovate/config.js)
 checks the project path and robot identity before requesting a GitHub
-App token. No additional SSM read or Kubernetes Secret API grant is needed.
+App token.
+
+The hourly runner mounts the GHCR proxy reader separately from the
+[typed Docker config projection](../clusters/homelab/apps/renovate/harbor-ghcr-reader.yaml)
+in `automation`. Only the main container mounts the `.dockerconfigjson` key at
+`/var/run/secrets/renovate-harbor-ghcr/config.json`. The existing robot can pull
+from the GHCR proxy project. The SSM policy binds the reader parameter to
+this exact ExternalSecret and target.
+Renovate selects this reader on port 5443. During rotation advance the
+ExternalSecret revision after rotating the existing GHCR reader parameter,
+then verify the next hourly dry run.
 
 The shared ExternalSecret refreshes on change. During rotation advance its
 revision alongside the other Docker Hub readers and verify the next hourly

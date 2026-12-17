@@ -81,16 +81,15 @@ failed. Check the next hourly slot after fixing the owning declaration.
 ## Verify Harbor lookups
 
 The hourly runner reads the existing Docker Hub proxy robot from a
-[read-only mount](secrets-aws-ssm.md#renovate-harbor-reader). The
+[read-only mount](secrets-aws-ssm.md#renovate-harbor-readers). The
 [Docker client](https://github.com/renovatebot/renovate/blob/44.167.4/lib/modules/datasource/docker/common.ts)
 uses a repository path for tag challenges and the base `/v2/` for manifest
 challenges. The Docker host rule therefore matches the HTTPS registry API
 prefix. Harbor limits this robot to pull access in `proxy-dockerhub`.
-Keep the token realm on the canonical Harbor host. No public listener or
-hosted runner change is required for the cluster job.
+The route uses the existing registry-only listener.
 
 ```sh
-kubectl -n automation get externalsecret harbor-proxy-dockerhub-pull
+kubectl -n automation get externalsecret harbor-proxy-dockerhub-pull harbor-proxy-ghcr-pull
 kubectl -n automation get cronjob renovate
 ```
 
@@ -102,9 +101,33 @@ manifests and continued mirror discovery. Check a known upstream stable tag
 and digest, since a cached-only tag list can also return 200. A successful
 Job alone does not prove discovery. Keep logs and package names private.
 
-On failure keep the writer disabled. Revert the mount and host rule together
-by reviewed PR and verify the next scheduled dry run. Preserve the shared
-reader and all cache claims. Reverting restores the prior anonymous lookup
+For the two NOFX build bases, the Harbor signing Job's Cosign image and
+Multus, disambiguate an OCI registry warning by extracting the dependency
+with the runner's pinned Renovate version. The repository package rules
+scope the lookup override to those exact files and packages. They keep
+the authored reference, version and digest update owner intact.
+
+The hourly runner selects the project reader from the HTTPS origin.
+Docker Hub uses `harbor.stinkyboi.com:443` and GHCR uses
+`harbor.stinkyboi.com:5443`. Both ports on the registry ClusterIP reach the
+same registry-only Traefik listener on 9443 with the same TLS host.
+Harbor uses the request host and port in its [token challenge](https://github.com/goharbor/harbor/blob/0a6bf30d54e779962ad5b862fc67e3e9f6b010d8/src/server/middleware/v2auth/auth.go#L118-L138).
+The GHCR challenge stays on port 5443 for `/service/token`.
+Renovate sends the reader selected by the originating `/v2/` URL.
+The second service port has no public or tailnet ingress route.
+
+Before resuming the schedule, sync the Traefik Service and wait for the
+GHCR reader ExternalSecret to report Ready. Verify each project's tag and
+manifest challenge in the next full dry run. Harbor can return cached tags
+when its upstream lookup fails. Verify a known GHCR release absent from the
+cache and confirm its digest. Confirm the existing Docker Hub lookups still
+work, and verify that direct upstream requests are denied. See the
+[pinned Harbor tag handler](https://github.com/goharbor/harbor/blob/0a6bf30d54e779962ad5b862fc67e3e9f6b010d8/src/server/middleware/repoproxy/tag.go#L33-L86).
+
+On failure keep the writer disabled. Revert the GHCR lookup overrides,
+reader mount and host rule together by reviewed PR. After the next scheduled
+dry run confirms the Docker Hub path, remove the unused service port.
+Preserve the shared reader and all cache claims. Reverting restores the prior anonymous lookup
 gap for private images.
 
 ## Check memory during a run

@@ -29,7 +29,8 @@ test('keeps Nix updates reviewed and preserves image ownership', () => {
   assert.equal(config.nix.enabled, true);
   assert.equal(config.lockFileMaintenance.enabled, true);
   assert.deepEqual(
-    config.packageRules.map(({ description: _description, ...rule }) => rule),
+    config.packageRules.filter((rule) => !rule.overridePackageName)
+      .map(({ description: _description, ...rule }) => rule),
     [
       {
         matchDatasources: ['docker'],
@@ -81,6 +82,24 @@ test('keeps Nix updates reviewed and preserves image ownership', () => {
     ],
     'preserve automerge outside the exact Image Updater and Nix rules',
   );
+});
+
+test('uses explicit Harbor-only package lookup overrides for the four GHCR inputs', () => {
+  const inputs = [
+    ['dockerfile', 'builds/nofx/Dockerfile.backend', 'nofxaios/nofx/nofx-backend'],
+    ['dockerfile', 'builds/nofx/Dockerfile.frontend', 'nofxaios/nofx/nofx-frontend'],
+    ['kubernetes', 'clusters/homelab/apps/harbor/signing-job.yaml', 'sigstore/cosign/cosign'],
+    ['kubernetes', 'clusters/homelab/platform/multus/multus.yaml', 'k8snetworkplumbingwg/multus-cni'],
+  ];
+  assert.deepEqual(config.packageRules.filter((rule) => rule.overridePackageName)
+    .map(({ description: _description, ...rule }) => rule),
+  inputs.map(([manager, file, repository]) => ({
+    matchManagers: [manager],
+    matchDatasources: ['docker'],
+    matchFileNames: [file],
+    matchPackageNames: [`ghcr.io/${repository}`],
+    overridePackageName: `harbor.stinkyboi.com:5443/proxy-ghcr/${repository}`,
+  })));
 });
 
 test('every SHA-pinned action includes same-line version metadata', () => {

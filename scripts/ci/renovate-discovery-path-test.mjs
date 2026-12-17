@@ -46,6 +46,7 @@ const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 }
 const key = privateKey.export({ type: 'pkcs8', format: 'pem' });
 
 const reader = { username: 'robot$proxy-dockerhub+pull', password: crypto.randomUUID() };
+const ghcrReader = { username: 'robot$proxy-ghcr+pull', password: crypto.randomUUID() };
 
 async function configuredRunner() {
   const requests = [];
@@ -62,6 +63,9 @@ async function configuredRunner() {
       if (name === 'node:crypto') return crypto;
       if (name === 'node:fs') return {
         readFileSync(file) {
+          if (file === '/var/run/secrets/renovate-harbor-ghcr/config.json') {
+            return JSON.stringify({ auths: { 'harbor.stinkyboi.com/proxy-ghcr': ghcrReader } });
+          }
           if (file === '/var/run/secrets/renovate/issuer-id') return 'Iv1.fixture';
           if (file === '/var/run/secrets/renovate/private-key') return key;
           if (file === '/var/run/secrets/renovate-harbor/config.json') {
@@ -170,7 +174,7 @@ test('pinned Renovate discovers and resolves A, then config-free B, then only A'
   }
 });
 
-test('pinned Docker client uses the Harbor reader for tag and manifest challenges', async () => {
+test('pinned Docker client isolates the Harbor readers for tag and manifest challenges', async () => {
   const rules = await renovateModule('util/host-rules.js');
   const { getAuthHeaders } = await renovateModule('modules/datasource/docker/common.js');
   const config = await configuredRunner();
@@ -179,10 +183,15 @@ test('pinned Docker client uses the Harbor reader for tag and manifest challenge
   const tagUrl = `${registry}/v2/${repository}/tags/list?n=10000`;
   const realm = `${registry}/service/token`;
   const requests = [];
-  const challenge = async () => ({
-    statusCode: 401,
-    headers: { 'www-authenticate': `Bearer realm="${realm}",service="harbor-registry"` },
-  });
+  const probes = [];
+  const challenge = async (url) => {
+    probes.push(url);
+    const tokenRealm = new URL('/service/token', url).href;
+    return {
+      statusCode: 401,
+      headers: { 'www-authenticate': `Bearer realm="${tokenRealm}",service="harbor-registry"` },
+    };
+  };
   const challengeToken = crypto.randomUUID();
   const transport = {
     get: challenge,
@@ -201,14 +210,27 @@ test('pinned Docker client uses the Harbor reader for tag and manifest challenge
       const headers = await getAuthHeaders(transport, registry, repository, path);
       assert.equal(headers?.authorization, 'Bearer ' + challengeToken);
     }
+    const ghcrRegistry = `${registry}:5443`;
+    const ghcrRepository = 'proxy-ghcr/sigstore/cosign/cosign';
+    const ghcrTagUrl = `${ghcrRegistry}/v2/${ghcrRepository}/tags/list?n=10000`;
+    for (const path of [ghcrTagUrl, undefined]) {
+      const headers = await getAuthHeaders(transport, ghcrRegistry, ghcrRepository, path);
+      assert.equal(headers?.authorization, 'Bearer ' + challengeToken);
+    }
     const expected = [realm, `repository:${repository}:pull`,
       'Basic ' + Buffer.from(`${reader.username}:${reader.password}`).toString('base64')];
-    assert.deepEqual(requests, [expected, expected]);
+    const expectedGhcr = [`${ghcrRegistry}/service/token`, `repository:${ghcrRepository}:pull`,
+      'Basic ' + Buffer.from(`${ghcrReader.username}:${ghcrReader.password}`).toString('base64')];
+    assert.deepEqual(requests, [expected, expected, expectedGhcr, expectedGhcr]);
+    assert.deepEqual(probes, [tagUrl, `${registry}/v2/`, ghcrTagUrl, `${ghcrRegistry}/v2/`]);
     for (const [hostType, url] of [
       ['docker', 'http://harbor.stinkyboi.com/v2/'],
       ['docker', 'https://other.harbor.stinkyboi.com/v2/'],
       ['docker', 'https://harbor.stinkyboi.com.example.org/v2/'],
       ['docker', `${registry}/api/v2.0/`],
+      ['docker', `${registry}:5444/v2/`],
+      ['docker', `${ghcrRegistry}/service/token`],
+      ['docker', realm],
       ['npm', tagUrl],
     ]) {
       assert.equal(rules.find({ hostType, url }).password, undefined);

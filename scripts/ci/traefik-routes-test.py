@@ -596,7 +596,14 @@ class RouteTests(unittest.TestCase):
     def test_renovate_uses_only_the_registry_listener_and_its_own_identity(self):
         registry = read_yaml("clusters/homelab/apps/traefik/values.yaml")["service"]["registry"]
         self.assertEqual(registry["clusterIP"], "10.96.0.50")
-        self.assertEqual(registry["ports"]["https"], {"port": 443, "targetPort": 9443})
+        self.assertEqual(registry["type"], "ClusterIP")
+        self.assertEqual(registry["ports"], {
+            "https": {"port": 443, "targetPort": 9443},
+            "ghcr-https": {"port": 5443, "targetPort": 9443},
+        })
+        service = read_yaml("clusters/homelab/apps/traefik/values.yaml")["service"]
+        self.assertFalse(any(port["port"] == 5443 for name, exposed in service.items()
+                             if name != "registry" for port in exposed["ports"].values()))
         account = read_yaml("clusters/homelab/apps/renovate/serviceaccount.yaml")
         self.assertEqual(account["metadata"]["name"], "renovate")
         self.assertEqual(account["metadata"]["namespace"], "automation")
