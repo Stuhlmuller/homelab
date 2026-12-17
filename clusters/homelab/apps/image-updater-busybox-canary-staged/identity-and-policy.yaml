@@ -5,16 +5,23 @@ metadata:
   namespace: automation
 automountServiceAccountToken: false
 ---
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
   name: image-updater-busybox-canary
   namespace: automation
 spec:
-  podSelector:
+  endpointSelector:
     matchLabels:
       app.kubernetes.io/name: image-updater-busybox-canary
-  policyTypes: [Ingress, Egress]
+      io.cilium.k8s.policy.serviceaccount: image-updater-busybox-canary
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  ingress:
+    - fromEntities: [none]
+  egress:
+    - toEntities: [none]
 ---
 apiVersion: security.istio.io/v1
 kind: PeerAuthentication

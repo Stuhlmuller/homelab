@@ -63,6 +63,7 @@ spec:
               operator: In
               values:
                 - adguard
+                - bulldozer
                 - kagent-pr-publisher
                 - n8n
                 - policy-bot
@@ -129,7 +130,9 @@ spec:
               values:
                 - kagent-alert-adapter
                 - kagent-controller
-                - kagent-inference
+                - kagent-homelab-assistant
+                - kagent-postgres-backup
+                - kagent-pr-conflict-resolver
                 - kagent-ui
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: kube-system

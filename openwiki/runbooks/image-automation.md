@@ -34,9 +34,10 @@ The [BusyBox canary](../../docs/argocd-image-updater.md#disposable-busybox-canar
 uses a dedicated public mirror alias and two reviewed image digests. Its
 separate Application starts at zero replicas with enrollment paused. Its
 [staged overlay](../../clusters/homelab/apps/image-updater-busybox-canary-staged/kustomization.yaml)
-renders a tokenless service account, default-deny ingress and egress, strict
-ambient mTLS and an empty ALLOW policy. Argo CD continues to reconcile the
-base at zero replicas.
+renders a tokenless service account, Cilium default-deny ingress and egress
+with no traffic grants, strict ambient mTLS and an empty ALLOW policy. The
+kubelet pulls the canary image. Argo CD continues to reconcile the base at
+zero replicas with image-updater enrollment paused.
 
 After separate authorization, move the overlay's policy resources and
 Deployment patch into the base, keep enrollment paused and verify that Argo

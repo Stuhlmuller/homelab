@@ -318,7 +318,7 @@ kubectl kustomize "${busybox_canary}-staged" |
   jq -e '
     [.[] | select(.kind == "Deployment" and .metadata.name == "image-updater-busybox-canary")] as $deployments |
     [.[] | select(.kind == "ServiceAccount" and .metadata.name == "image-updater-busybox-canary")] as $accounts |
-    [.[] | select(.kind == "NetworkPolicy" and .metadata.name == "image-updater-busybox-canary")] as $policies |
+    [.[] | select(.kind == "CiliumNetworkPolicy" and .metadata.name == "image-updater-busybox-canary")] as $policies |
     [.[] | select(.kind == "PeerAuthentication" and .metadata.name == "image-updater-busybox-canary")] as $peers |
     [.[] | select(.kind == "AuthorizationPolicy" and .metadata.name == "image-updater-busybox-canary")] as $authorizations |
     length == 5 and
@@ -337,8 +337,13 @@ kubectl kustomize "${busybox_canary}-staged" |
     $deployments[0].spec.template.metadata.labels["istio.io/dataplane-mode"] == "ambient" and
     $accounts[0].automountServiceAccountToken == false and
     $policies[0].spec == {
-      "podSelector": {"matchLabels": {"app.kubernetes.io/name": "image-updater-busybox-canary"}},
-      "policyTypes": ["Ingress", "Egress"]
+      "endpointSelector": {"matchLabels": {
+        "app.kubernetes.io/name": "image-updater-busybox-canary",
+        "io.cilium.k8s.policy.serviceaccount": "image-updater-busybox-canary"
+      }},
+      "enableDefaultDeny": {"ingress": true, "egress": true},
+      "ingress": [{"fromEntities": ["none"]}],
+      "egress": [{"toEntities": ["none"]}]
     } and
     $peers[0].spec == {
       "selector": {"matchLabels": {"app.kubernetes.io/name": "image-updater-busybox-canary"}},
@@ -460,6 +465,19 @@ if rg -q '^[[:space:]]+kustomize[[:space:]]*=[[:space:]]*\{\}[[:space:]]*$' IaC/
   echo "Terragrunt-owned Argo CD Applications must omit empty Kustomize options because Argo CD normalizes them away." >&2
   exit 1
 fi
+terragrunt --log-disable --working-dir IaC/homelab/us-west-2/apps/kagent/argocd \
+  render --json --write=false --no-color \
+  | jq -e '
+      .inputs.manifest.spec as $spec |
+      ($spec.syncPolicy.automated == {allowEmpty: false, enabled: false, prune: false, selfHeal: false}) and
+      ($spec.syncPolicy.retry.limit | tonumber == 0) and
+      ([$spec.sources[] | select(.chart) | [.repoURL, .chart]] == [
+        ["harbor.stinkyboi.com/mirror/helm", "kagent-crds"],
+        ["harbor.stinkyboi.com/mirror/helm", "kagent"]
+      ]) and
+      ([$spec.sources[] | select(.ref == "values") | [.targetRevision, .path]] ==
+        [["main", "clusters/homelab/apps/kagent"]])
+    ' >/dev/null
 terragrunt --log-disable --working-dir IaC/homelab/us-west-2/apps/istio/argocd \
   render --json --write=false --no-color \
   | jq -e '

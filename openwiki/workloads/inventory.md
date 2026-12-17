@@ -226,7 +226,10 @@ and [Kubernetes CI access](../../docs/ci-cd.md#kubernetes-ci-access).
 Bulldozer is registered from `IaC/homelab/us-west-2/apps/bulldozer/stack.hcl`
 into `automation` using `clusters/homelab/apps/bulldozer`. Its Deployment starts
 at zero replicas while the dedicated GitHub App credentials and generated
-webhook secret are delivered. It has no persistent volume. See the
+webhook secret are delivered. It has no persistent volume. The
+[staged security overlay](../../clusters/homelab/apps/bulldozer-staged/kustomization.yaml)
+adds its dedicated service account and Cilium and Istio policies.
+See the
 [workload runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/bulldozer/README.md) for activation
 and all-repository merge behavior.
 
@@ -425,7 +428,7 @@ checks those source declarations; it does not prove rollout.
 | `bazel-cache` | `public-tunnel` | `clusters/homelab/apps/public-tunnel/bazel-cache/resources.yaml` | `IaC/homelab/us-west-2/apps/public-tunnel/argocd` | [Bazel HTTP cache](../../docs/bazel-cache.md) with public reads, authenticated writes, 2 GiB of disposable storage, a dedicated tokenless ServiceAccount and ingress limited to public-tunnel Cloudflared on TCP 8080 | Harbor image publication, External Secrets, Cloudflare Tunnel |
 | `openwiki` | `openwiki` | `clusters/homelab/apps/openwiki` | `IaC/homelab/us-west-2/apps/openwiki/argocd` | Read-only [wiki viewer](../operations/wiki-maintenance.md#public-viewer) with a declared `public-tunnel` origin and unpublished public DNS; generated content, no persistent state | `octelium-public` (retained Terragrunt dependency) |
 | `argocd-image-updater` | `argocd` | `clusters/homelab/apps/argocd-image-updater` | `IaC/homelab/us-west-2/apps/argocd-image-updater/stack.hcl` | The upstream Helm chart runs one controller replica. The curl canary has its own kubelet reader. The controller has separate readers for three proxy projects and signed homelab releases. See [verification prerequisites](../../docs/argocd-image-updater.md). | external-secrets |
-| `image-updater-busybox-canary` | `automation` | `clusters/homelab/apps/image-updater-busybox-canary` | `IaC/homelab/us-west-2/apps/image-updater-busybox-canary/stack.hcl` | zero replicas and paused enrollment until Harbor publishes artifact A | argocd-image-updater |
+| `image-updater-busybox-canary` | `automation` | `clusters/homelab/apps/image-updater-busybox-canary` | `IaC/homelab/us-west-2/apps/image-updater-busybox-canary/stack.hcl` | zero replicas and paused enrollment until Harbor publishes artifact A. [Staged security overlay](../runbooks/image-automation.md) | argocd-image-updater |
 | `external-secrets`     | `external-secrets` | `clusters/homelab/apps/external-secrets`        | `IaC/homelab/us-west-2/apps/external-secrets/argocd`     | controller state only                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | platform-dns                                                                                                        |
 | `cert-manager`         | `cert-manager`     | `clusters/homelab/apps/cert-manager`            | `IaC/homelab/us-west-2/apps/cert-manager/argocd`         | cert-manager `v1.20.3`; controller, webhook, and CA injector use Harbor mirrors at their existing digests; ACME solver and startup API check remain upstream digest-pinned; controller-managed certificates                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | external-secrets                                                                                                    |
 | `istio` | `istio-system` | `clusters/homelab/apps/istio` | `IaC/homelab/us-west-2/apps/istio/argocd` | Shared ingress gateway, IPv4-only ambient CNI and ztunnel, explicit CNI config rollout annotation, and homelab requests of `512Mi` for Istiod and `256Mi` per ztunnel Pod. Istiod alone softly prefers Acer, with [surge and rollback checks](../../docs/runtime-isolation.md#istiod-placement-and-rollback) | cert-manager |
@@ -782,8 +785,15 @@ namespaces. The source of truth is `docs/runtime-isolation.md` plus the
   only the controller service account to reach PostgreSQL on TCP 5432. The
   [workload NetworkPolicies](../../clusters/homelab/apps/kagent/network-policy.yaml)
   declare Traefik and controller HBONE paths, plus CoreDNS and kubelet probes
-  for the UI. PostgreSQL has no workload-initiated egress. Flannel does not
-  enforce these NetworkPolicies.
+  for the UI. PostgreSQL has no workload-initiated egress. The
+  [paused network policy staging](../../docs/kagent.md#paused-network-policy-staging)
+  keeps the [Argo registration](../../IaC/homelab/us-west-2/apps/kagent/stack.hcl)
+  on manual sync while defining Cilium peers for the controller, both
+  agents and the automation publisher. The assistant, resolver and original database use distinct
+  ServiceAccounts with API token automount disabled. Kagent still projects
+  a session token into generated agent Pods. CoreDNS includes the staged
+  backup ServiceAccount. Keep capture suspended and the QNAP writer outside
+  the active base.
 - `media` stays out of ambient while Deluge Gluetun/WireGuard and the media app
   ingress model need a repo-owned waypoint or equivalent policy design.
 

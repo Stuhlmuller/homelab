@@ -188,7 +188,7 @@ Ambient is intentionally not enabled for:
 The [Prometheus server policy](../clusters/homelab/apps/prometheus/authorizationpolicy.yaml)
 requires STRICT for Grafana, Uptime Kuma and its own scrape and reloader
 traffic. The operator keeps its separate native TLS exception on TCP 10250
-for the control plane. The [Bulldozer policy](../clusters/homelab/apps/bulldozer/authorizationpolicy.yaml)
+for the control plane. The [Bulldozer overlay](../clusters/homelab/apps/bulldozer-staged/kustomization.yaml)
 permits only the Traefik mesh principal on TCP 8080. Its Deployment stays at
 zero replicas.
 
@@ -200,11 +200,14 @@ Confirm that the operator webhook continues to work. Release the hold after
 verification. If a required client fails, restore the prior policy set
 under the hold and revert the change in Git.
 
-Bulldozer's proposed policy stays outside its Kustomization. Keep its
-Deployment paused. Before a separately approved activation, verify its
-secret registration and workload identity, include the policy in the
-reviewed overlay and verify the Traefik principal and a signed GitHub
-delivery through Funnel.
+The Bulldozer overlay stays outside its Argo CD source. It stages a
+tokenless service account, ambient enrollment and Cilium default deny in
+both directions. Cilium admits Traefik's HBONE traffic and local health
+probes. Egress is limited to CoreDNS and HTTPS to the configured GitHub hosts.
+CoreDNS admits those lookups from the `automation/bulldozer` service account.
+Keep Bulldozer at zero replicas and the Traefik origin held until separately
+approved activation. Verify secret registration, the node's health probes,
+Traefik's scoped egress, and a signed GitHub delivery through Funnel.
 
 ### Qualify ambient CNI enrollment
 
