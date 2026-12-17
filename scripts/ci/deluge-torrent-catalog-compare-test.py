@@ -180,13 +180,40 @@ class V1Payload(unittest.TestCase):
 
     def test_directory_closed_when_child_lookup_fails(self):
         root = os.open(self.payload, os.O_RDONLY | os.O_DIRECTORY)
-        self.addCleanup(os.close, root)
-        with self.assertRaises(FileNotFoundError):
-            with COMPARE.payload_directory(root, "bundle") as directory:
-                os.stat("missing", dir_fd=directory)
-        with self.assertRaises(OSError):
-            os.fstat(directory)
-        os.fstat(root)
+        try:
+            with self.assertRaises(FileNotFoundError):
+                with COMPARE.payload_directory(root, "bundle") as directory:
+                    os.stat("missing", dir_fd=directory)
+            with self.assertRaises(OSError):
+                os.fstat(directory)
+            os.fstat(root)
+        finally:
+            os.close(root)
+
+    def test_nested_walk_closes_descriptors_when_reader_stops(self):
+        nested = self.bundle / "nested"
+        nested.mkdir()
+        (nested / "file").write_bytes(b"ok")
+        original = os.open
+        opened = []
+
+        def track(*args, **kwargs):
+            fd = original(*args, **kwargs)
+            opened.append(fd)
+            return fd
+
+        with COMPARE.payload_directory(None, self.payload) as root:
+            with patch.object(os, "open", side_effect=track):
+                chunks = COMPARE.payload_chunks(root, ("bundle", "nested", "file"), 2)
+                try:
+                    self.assertEqual(next(chunks), b"ok")
+                finally:
+                    chunks.close()
+            self.assertEqual(len(opened), 3)
+            for fd in opened:
+                with self.assertRaises(OSError):
+                    os.fstat(fd)
+            os.fstat(root)
 
     def test_single_file_layout(self):
         self.info.pop(b"files")

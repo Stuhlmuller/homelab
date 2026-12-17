@@ -2,7 +2,7 @@
 """Compare Deluge torrent metadata or verify completed v1 payload pieces."""
 
 import argparse
-from contextlib import closing, contextmanager, ExitStack
+from contextlib import closing, contextmanager
 import gzip
 import hashlib
 import os
@@ -267,29 +267,30 @@ def payload_directory(parent, part):
         os.close(fd)
 
 
-def payload_chunks(root_fd, path, size):
-    with ExitStack() as directories:
-        directory = root_fd
-        for part in path[:-1]:
-            directory = directories.enter_context(payload_directory(directory, part))
-        before = os.stat(path[-1], dir_fd=directory, follow_symlinks=False)
-        if not stat.S_ISREG(before.st_mode) or before.st_size != size:
-            raise ValueError("unexpected payload type or size")
-        fd = os.open(path[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
-        with os.fdopen(fd, "rb") as source:
-            require_read_only(source.fileno())
-            if file_version(os.fstat(source.fileno())) != file_version(before):
-                raise ValueError("payload changed before verification")
-            remaining = size
-            while remaining:
-                chunk = source.read(min(remaining, 1024 * 1024))
-                if not chunk:
-                    raise ValueError("incomplete payload")
-                remaining -= len(chunk)
-                yield chunk
-            after = os.stat(path[-1], dir_fd=directory, follow_symlinks=False)
-            if file_version(after) != file_version(before):
-                raise ValueError("payload changed during verification")
+def payload_chunks(directory, path, size):
+    # v1_layout bounds recursion to 64 nested directories.
+    if len(path) > 1:
+        with payload_directory(directory, path[0]) as child:
+            yield from payload_chunks(child, path[1:], size)
+        return
+    before = os.stat(path[-1], dir_fd=directory, follow_symlinks=False)
+    if not stat.S_ISREG(before.st_mode) or before.st_size != size:
+        raise ValueError("unexpected payload type or size")
+    fd = os.open(path[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+    with os.fdopen(fd, "rb") as source:
+        require_read_only(source.fileno())
+        if file_version(os.fstat(source.fileno())) != file_version(before):
+            raise ValueError("payload changed before verification")
+        remaining = size
+        while remaining:
+            chunk = source.read(min(remaining, 1024 * 1024))
+            if not chunk:
+                raise ValueError("incomplete payload")
+            remaining -= len(chunk)
+            yield chunk
+        after = os.stat(path[-1], dir_fd=directory, follow_symlinks=False)
+        if file_version(after) != file_version(before):
+            raise ValueError("payload changed during verification")
 
 
 def check_pieces(root_fd, layout, piece_length, pieces):
