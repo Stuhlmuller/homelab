@@ -2191,11 +2191,11 @@ live account/Kata acceptance is implied by these source declarations.
 
 The [Cloudflared deployment template](../../clusters/homelab/apps/public-tunnel/deployment.yaml)
 pulls through `proxy-dockerhub` with the project reader in `public-tunnel`.
-The held Helm registration stages the native updater for the stable
-`latest` channel. Helm emits the connector Deployment only with a verified
-digest override. Establish the first seed and both healthy connectors
-through the [Cloudflared handoff](../../docs/argocd-image-updater.md#cloudflared-runtime-updates)
-before resuming automatic updates.
+The native updater follows the vendor's `latest` channel through the proxy
+and writes a pinned reference to the live Application. Helm emits the
+Deployment only after the digest is present. Verify both connector sessions,
+the public routes and the [rollback path](../../docs/argocd-image-updater.md#cloudflared-runtime-updates)
+after a release. Keep the cache outside this update mapping.
 
 ## Harbor job pulls
 

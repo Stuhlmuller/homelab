@@ -68,9 +68,9 @@ renders the connector only after the Application supplies an immutable
 `image.ref` from that repository. The original ConfigMap, credentials,
 network policies and Bazel cache resources retain their identities.
 
-Follow the [held renderer handoff](../../../../docs/argocd-image-updater.md#cloudflared-runtime-updates)
-to protect the running connector and ConfigMap, seed the first digest,
-verify both replacements and public routes, and restore normal reconciliation.
+Verify the [runtime digest and rollback path](../../../../docs/argocd-image-updater.md#cloudflared-runtime-updates)
+after a new release. Keep the previous immutable reference privately for
+rollback. Leave the shared cache and ConfigMap in place.
 
 ## Provision tunnel credentials
 
@@ -86,11 +86,11 @@ Provision `cloudflare-tunnel-credentials-json` and `cloudflare-tunnel-id`
 under `/homelab/public-tunnel/` with a credential and matching tunnel UUID
 from the same Cloudflare tunnel. Then register `public-tunnel` through
 the protected `Terragrunt Apply` workflow. External Secrets refreshes the
-pair every five minutes. With the updater and automatic sync held, manually
-sync the unseeded chart to install the namespace and supporting resources.
-Check that the connector credentials and pull reader are Ready without
-displaying their contents. Then follow the digest seed and selective
-Deployment sync in the [Cloudflared handoff](../../../../docs/argocd-image-updater.md#cloudflared-runtime-updates).
+pair every five minutes. Automatic sync installs the namespace, credentials
+and pull reader. Check their Ready conditions without printing secret data.
+The native updater supplies the first digest. If this stalls, use the
+[manual recovery procedure](../../../../docs/argocd-image-updater.md#cloudflared-runtime-updates)
+with automatic sync and the updater paused.
 
 After reconciliation, require both replicas Ready. Check
 `cloudflared_tunnel_ha_connections` at `/metrics` on each replica and run

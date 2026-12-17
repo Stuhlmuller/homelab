@@ -62,8 +62,7 @@ class ConnectorTest(unittest.TestCase):
         companion = subprocess.check_output(["kubectl", "kustomize", str(APP)])
         self.assertEqual(resources, self.manifests(companion))
         pod_spec = deployment["spec"]["template"]["spec"]
-        self.assertEqual(deployment["metadata"]["annotations"]["argocd.argoproj.io/sync-options"],
-                         "Prune=false")
+        self.assertNotIn("argocd.argoproj.io/sync-options", deployment["metadata"]["annotations"])
         self.assertEqual(deployment["spec"]["replicas"], 2)
         self.assertEqual(pod_spec["containers"][0]["image"], SEED)
         self.assertEqual(pod_spec["imagePullSecrets"], [{"name": "harbor-proxy-dockerhub-pull"}])

@@ -7,7 +7,7 @@ inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../external-secrets/argocd", "../../istio/argocd", "../../argocd-image-updater/argocd"]
   image_update = {
-    paused = true
+    paused = false
     images = [{
       alias            = "cloudflared"
       image_name       = "${local.image}:latest"
@@ -26,13 +26,5 @@ inputs = {
         helm           = { releaseName = "public-tunnel" }
       }
     ]
-    syncPolicy = {
-      automated = {
-        enabled  = false
-        prune    = false
-        selfHeal = false
-      }
-      retry = { limit = 0 }
-    }
   }
 }

@@ -157,37 +157,27 @@ ConfigMap, credential, network and Bazel cache resources retain their names
 and contents. The connector keeps two replicas and a zero-unavailability
 rolling strategy.
 
-1. Verify both connectors, routes and the running digest. Hold automated sync
-   before merging the chart, since source discovery can see it on main.
-   Protect the existing Deployment and ConfigMap with `Prune=false`. Test
-   each object's UID, resource version and prior annotations in the patch.
-   Run a server dry run and verify the hold. Save the verified prior digest
-   and live object identities privately.
-2. Review the scoped registration plan and render before applying. Confirm
-   the same Application UID, a Helm-only source and ImageUpdater paused.
-   Unseeded Helm must omit only the Cloudflared Deployment. Leave the
-   serving connector and ConfigMap in place.
-3. Verify `latest` matches the vendor's current stable release through both
-   Harbor readers and verify its platform digest. Test the image as described
-   in the [connector runbook](../clusters/homelab/apps/public-tunnel/README.md#harbor-docker-hub-reader).
-   With sync and updater held, seed only the private runtime parameter
-   `spec.sources[0].helm.parameters[image.ref]`. Bind the patch to the UID,
-   resource version and complete reviewed source list and dry-run it first.
-   Require a diff limited to the expected connector image. Sync just the
-   verified Deployment with pruning disabled.
-4. Require two Ready Pods with the verified runtime digest, working Cloudflare
-   sessions, and the original retained public routes. Check the Bazel CAS and
-   blocked status endpoint. Keep the previous digest available through Harbor.
-   Only then remove the Deployment prune annotation from the chart in a
-   reviewed follow-up, clear the temporary ConfigMap annotation, and
-   reconcile the approved updater and automatic-sync resume. Confirm the
-   override survives a hard refresh and an unrelated registration plan.
+At installation Argo CD creates the supporting resources. The updater
+uses the scoped proxy reader and writes the digest to the live Helm
+parameter `image.ref`. Automatic sync then rolls out the connector. Verify
+the running image IDs, two Ready replicas and active sessions on each Pod
+as described in the [connector runbook](../clusters/homelab/apps/public-tunnel/README.md#harbor-docker-hub-reader).
+Exercise the public routes, including the empty Bazel CAS object and blocked
+status endpoint. Check that a hard refresh and registration plan preserve
+the override. The cache has a separate owner.
 
-If the first rollout fails, keep reconciliation held and restore the last
-verified immutable reference in the same Helm parameter using the guarded
-patch. If Helm cannot render the original service, use a reviewed registration
-and manifest revert with prune protection retained. Repeat connector and route
-checks before removing either hold.
+For recovery, hold automated sync and pause the updater. Record the existing
+Application UID, resource version, complete sources and verified prior digest
+privately. Protect the Deployment and ConfigMap with temporary `Prune=false`
+annotations. Test their UIDs, resource versions and current annotations in a
+server dry run before patching. Restore only the verified prior digest from
+the same proxy repository in `spec.sources[0].helm.parameters` using a JSON
+Patch that tests the UID, resource version and complete sources. A digest
+without the tag is valid. Dry-run the exact patch, compare the render and
+require only the expected connector change. Sync just that Deployment with
+pruning disabled. If the chart cannot render, keep both protections and
+revert the renderer through review. Confirm both connectors and all routes
+before clearing holds. Resume the updater only after the channel is healthy.
 
 ## Enroll a workload
 
@@ -461,6 +451,33 @@ and the reenrollment plan; it does not prove live controller reconciliation.
 
 The two inputs are mutually exclusive. The handoff is only supported after the
 runtime collections were absent throughout enrolled desired configuration.
+
+### Reconcile a reviewed chart repository change
+
+Kubernetes may report a field conflict on `spec.sources` when Image
+Updater wrote the current digest. First verify a checked, encrypted plan
+that retains the same Application and updater. Use this procedure only
+when the sole desired change is the repository URL for a byte-identical
+chart. Confirm the saved package hash, chart version, sources, values,
+override parameters and running digest. Keep the full handoff above for
+selector or mapping changes.
+
+1. Record the Application and updater UIDs, resource versions, specs and
+   latest successful operation privately. Temporarily pause that updater
+   with its native `ignoreTags: ["*"]` setting. Verify a later successful
+   controller check. Disable automatic sync for that Application. Confirm
+   there is no operation and no changed or prunable resource.
+2. Use a JSON Patch with tests for the Application UID, resource version
+   and complete spec. Replace only the reviewed source's `repoURL`. Use
+   server dry run first and verify that all parameters survive. Stop on
+   drift. Keep force disabled. Hard refresh and require an identical live
+   resource comparison. If comparison fails, restore only the prior URL
+   under the same guards while the holds remain in place.
+3. Restore the original sync and updater settings. Confirm a new successful
+   update check and matching running digest. Replan from reviewed main,
+   validate the encrypted plan and reconcile the registration. A second
+   plan must show no changes or drift. Verify the current source with a
+   non-pruning, resource-scoped sync and repeat service checks.
 
 ## Remove ownership or recover
 
