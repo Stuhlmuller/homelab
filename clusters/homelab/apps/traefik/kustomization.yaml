@@ -7,6 +7,7 @@ resources:
   - networkpolicy.yaml
   - image-updater-ingress.yaml
   - repo-server-ingress.yaml
+  - registry-node-ingress.yaml
   - cilium-egress.yaml
   - authorizationpolicy.yaml
   - funnel.yaml

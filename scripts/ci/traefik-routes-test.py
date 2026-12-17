@@ -518,6 +518,23 @@ class RouteTests(unittest.TestCase):
                     "podSelector": {"matchLabels": {"app.kubernetes.io/name": "traefik"}},
                 }, cleartext["from"])
 
+    def test_node_identities_reach_only_the_registry_listener(self):
+        raw = subprocess.check_output(["kubectl", "kustomize", str(ROOT / "clusters/homelab/apps/traefik")])
+        docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
+        grant, = [doc for doc in docs if doc["kind"] == "CiliumNetworkPolicy"
+                  and doc["metadata"]["name"] == "traefik-registry-node"]
+        self.assertEqual(grant["metadata"]["namespace"], "traefik")
+        self.assertEqual(grant["spec"], {
+            "endpointSelector": {"matchLabels": {
+                "app.kubernetes.io/name": "traefik",
+                "app.kubernetes.io/instance": "traefik",
+                "app.kubernetes.io/controller": "traefik",
+                "io.cilium.k8s.policy.serviceaccount": "traefik",
+            }},
+            "ingress": [{"fromEntities": ["host", "remote-node"],
+                         "toPorts": [{"ports": [{"port": "9443", "protocol": "TCP"}]}]}],
+        })
+
     def test_node_registry_sources_are_exact_hosts_bridges_and_overlays(self):
         policy = read_yaml("clusters/homelab/apps/traefik/networkpolicy.yaml")["spec"]
         registry, = [rule for rule in policy["ingress"]

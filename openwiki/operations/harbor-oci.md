@@ -2228,6 +2228,22 @@ Registry and its controller on TCP 5000 and 8080. They reach Trivy on
 identities. Prometheus scrapes Core, Registry and Jobservice on 8001.
 Local kubelet probes rely on the existing Cilium host policy.
 
+The normal Harbor source renders backfill and backup schedules and the
+`harbor-bootstrap` PostSync configuration Job. Argo removes the Job after
+success, and the maintenance fence sets the hook to `Skip`. The manual
+first-project procedure preserves its tokenless Pod identity and uses the
+same `harbor-bootstrap-egress` policy. The Job resolves names through
+CoreDNS and reaches the Core Service on TCP 80, translated to Core's TCP
+8080. The registry catalog URLs in the script populate Core's configuration.
+Core and Jobservice own the registry connections.
+
+Before qualifying workload default-deny for Harbor, check the rendered
+policy-only diff and reconcile it without running hooks. Use a bounded
+tokenless probe with the bootstrap identity to check CoreDNS and the
+read-only Core ping. Correlate the allows with the Core peer and verify
+an unrelated destination is denied. Use the normal PostSync receipt or
+the authorized manual recovery procedure to verify a real Job run.
+
 Hold Harbor auto-sync before merge. Sync only the new identity policies,
 one component at a time. While held, exclude each verified component from
 the old shared ingress selector separately. Check readiness, Core health,
