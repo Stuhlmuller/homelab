@@ -63,6 +63,7 @@ spec:
               operator: In
               values:
                 - adguard
+                - bulldozer
                 - kagent-pr-publisher
                 - n8n
                 - policy-bot

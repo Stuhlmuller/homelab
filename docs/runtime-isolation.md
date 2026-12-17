@@ -204,6 +204,7 @@ The Bulldozer overlay stays outside its Argo CD source. It stages a
 tokenless service account, ambient enrollment and Cilium default deny in
 both directions. Cilium admits Traefik's HBONE traffic and local health
 probes. Egress is limited to CoreDNS and HTTPS to the configured GitHub hosts.
+CoreDNS admits those lookups from the `automation/bulldozer` service account.
 Keep Bulldozer at zero replicas and the Traefik origin held until separately
 approved activation. Verify secret registration, the node's health probes,
 Traefik's scoped egress, and a signed GitHub delivery through Funnel.

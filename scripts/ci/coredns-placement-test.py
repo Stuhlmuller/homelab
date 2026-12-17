@@ -90,7 +90,7 @@ agentbox-pilot-b agentbox-developer agentbox-runtime
 ai agentbox-inference litellm openclaw
 argocd argocd-application-controller argocd-applicationset-controller argocd-dex-server
 argocd argocd-image-updater argocd-notifications-controller argocd-repo-server argocd-server
-automation adguard kagent-pr-publisher n8n policy-bot renovate
+automation adguard bulldozer kagent-pr-publisher n8n policy-bot renovate
 cert-manager cert-manager
 external-secrets external-secrets
 fleet fleet fleet-backup fleet-bootstrap
