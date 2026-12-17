@@ -1357,8 +1357,7 @@ class PeerTests(unittest.TestCase):
                 seeded = [item for item in documents(manifest) if item]
                 self.assertEqual(unseeded, [item for item in seeded if item["kind"] != "Deployment"])
                 deployment, = [item for item in seeded if item["kind"] == "Deployment"]
-                self.assertEqual(deployment["metadata"]["annotations"]["argocd.argoproj.io/sync-options"],
-                                 "Prune=false")
+                self.assertNotIn("argocd.argoproj.io/sync-options", deployment["metadata"]["annotations"])
                 pod = deployment["spec"]["template"]["spec"]
                 self.assertEqual(pod["containers"][0].pop("image"), image)
                 self.assertEqual(pod.pop("imagePullSecrets", None),

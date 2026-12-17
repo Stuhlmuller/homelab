@@ -1,25 +1,28 @@
 # Policy Bot runtime updates
 
-Policy Bot uses its own paused digest
-updater. Docker Hub `latest` is the release channel. Snapshot builds use a
-separate tag. Helm requires a digest from the exact Harbor Docker Hub proxy or
-mirror repository. Only proxy pulls use the existing workload reader in
-`automation`. The updater uses the separate reader in `argocd`.
+The [Application registration](../../../../IaC/homelab/us-west-2/apps/policy-bot/stack.hcl)
+assigns the Docker Hub proxy's `latest` release channel to Argo CD Image
+Updater. Snapshot builds use a separate tag. The updater uses the project
+reader in `argocd` and writes an immutable reference to the live Helm
+parameter `image.ref`. Renovate excludes this dependency. The Pod uses
+the reader in `automation` for proxy pulls.
 
-Before merging the held Helm source, suspend automatic sync on the existing Argo
-Application and protect its live Deployment from pruning using the guarded
-[Kustomize-to-Helm handoff](../../../../docs/argocd-image-updater.md#kustomize-to-helm-handoff). Record the Application
-and Deployment UIDs and previous revision. After registration, seed `image.ref`
-with the exact live mirror reference. Verify that the Application UID and
-Deployment Pod template match the pre-handoff state. Sync the Deployment with
-pruning disabled and confirm that the running Pod was retained.
+Helm omits the Deployment until the first digest arrives. Before a source
+change, follow the [guarded handoff](../../../../docs/argocd-image-updater.md#kustomize-to-helm-handoff).
+Losing the live parameter while pruning is enabled can delete the Deployment.
 
-Before selecting the first proxy digest, confirm that both readers can resolve
-the same digest, the proxy index and node platform match the upstream stable
-release, and the workload reader can pull it on a node without a cached image.
-Keep both holds during the first proxy rollout. Verify Deployment readiness,
-the private UI and a genuine GitHub App webhook with its resulting policy
-check before enabling automated sync and then releasing the updater hold.
-Keep the captured mirror reference available for rollback. If the proxy rollout
-fails, retain the holds and restore that ref through the same guarded Helm
-parameter. Verify the webhook and policy check again before resuming.
+## Verify and recover
+
+1. Check the updater status, the live Application's `image.ref` and the
+   Deployment image. Compare the running Pod image ID with the node platform
+   manifest selected from that Harbor index. Recheck after an Argo refresh.
+2. Run `kubectl -n automation rollout status deployment/policy-bot` and
+   open the private UI. Match a real GitHub App delivery to the commit and
+   its [resulting policy check](../../../../docs/networking-tailnet-ingress.md#policy-bot-webhook-callback).
+3. If verification fails, pause the updater and automated sync. Record the
+   current source, UIDs and digest privately. Protect the Deployment from
+   pruning and restore the previous verified proxy or retained Harbor mirror
+   reference through the same guarded Helm parameter. Sync only the Deployment
+   with pruning disabled. Verify the UI, webhook and resulting check again.
+   Remove the temporary protection after checking the rendered diff, resume
+   automatic sync and release the updater once the release channel is safe.
