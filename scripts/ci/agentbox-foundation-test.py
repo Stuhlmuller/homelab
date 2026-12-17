@@ -10,6 +10,7 @@ import json
 import runpy
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -67,7 +68,11 @@ class FoundationContract(unittest.TestCase):
         cnp = "CiliumNetworkPolicy"
         grant = specs[PILOTS[0], cnp]
         account = "io.cilium.k8s.policy.serviceaccount"
-        self.assertEqual(grant["endpointSelector"]["matchLabels"][account], "agentbox-runtime")
+        box, = [m for m in documents((FOUNDATION / "acer/box.yaml").read_text()) if m["kind"] == "StatefulSet"]
+        template = box["spec"]["template"]
+        source = {**template["metadata"]["labels"], account: template["spec"]["serviceAccountName"]}
+        self.assertEqual(source[account], "agentbox-runtime")
+        self.assertEqual(grant["endpointSelector"], {"matchLabels": source})
         peer = "agentbox-inference"
         proxy_workload = next(m for m in manifests if m["kind"] == "Deployment")
         self.assertEqual(proxy_workload["spec"]["replicas"], 0)
@@ -83,11 +88,22 @@ class FoundationContract(unittest.TestCase):
         self.assertNotIn("ingress", grant)
         proxy = specs["ai", cnp]
         self.assertEqual(proxy["ingress"], [{
-            "fromEndpoints": [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": PILOTS[0],
-                                                account: "agentbox-runtime"}}],
+            "fromEndpoints": [{"matchLabels": {"k8s:io.kubernetes.pod.namespace": PILOTS[0], **source}}],
             "toPorts": tunnel,
         }])
-        self.assertEqual(proxy["egress"][1:], [{"toEntities": ["unmanaged"], "toPorts": tunnel}])
+        upstream, = [m["spec"] for m in documents(
+            (FOUNDATION.parent / "litellm/server-networkpolicy.yaml").read_text()) if m["kind"] == cnp]
+        self.assertEqual(upstream["endpointSelector"], {"matchLabels": {
+            "app.kubernetes.io/name": "litellm", account: "litellm",
+        }})
+        self.assertIn({"matchLabels": {"k8s:io.kubernetes.pod.namespace": "ai", account: peer}},
+                      upstream["ingress"][0]["fromEndpoints"])
+        self.assertEqual(proxy["egress"], [self.coredns_egress(), {
+            "toEndpoints": [{"matchLabels": {
+                "k8s:io.kubernetes.pod.namespace": "ai", **upstream["endpointSelector"]["matchLabels"],
+            }}],
+            "toPorts": tunnel,
+        }])
         self.assertEqual(specs["ai", "PeerAuthentication"]["mtls"]["mode"], "STRICT")
         self.assertEqual(specs["ai", "AuthorizationPolicy"]["rules"], [{
             "from": [{"source": {"principals": ["cluster.local/ns/agentbox-pilot-a/sa/agentbox-runtime"]}}],
@@ -289,31 +305,57 @@ class FoundationContract(unittest.TestCase):
             self.assertEqual(by_type["Container"]["default"], {"cpu": "250m", "memory": "256Mi"})
             self.assertEqual(by_type["PersistentVolumeClaim"]["max"], {"storage": "5Gi"})
 
-    def test_egress_has_no_private_or_cross_developer_allow_rule(self):
+    def test_foundation_closes_existing_egress_objects_without_prune(self):
+        self.assertFalse(any(item["kind"] == "CiliumNetworkPolicy" for item in self.objects))
         for namespace in PILOTS:
-            policies = [item["spec"] for item in self.objects
-                        if item["kind"] == "NetworkPolicy" and item["metadata"]["namespace"] == namespace]
-            self.assertEqual(len(policies), 3)
-            self.assertEqual(self.resource("NetworkPolicy", "agentbox-default-deny", namespace)["spec"], {
-                "podSelector": {}, "policyTypes": ["Ingress", "Egress"], "ingress": [], "egress": [],
-            })
-            dns = self.resource("NetworkPolicy", "agentbox-dns", namespace)["spec"]["egress"]
-            self.assertEqual(dns, [{
-                "to": [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "kube-system"}},
-                        "podSelector": {"matchLabels": {"k8s-app": "kube-dns"}}}],
-                "ports": [{"protocol": "UDP", "port": 53}, {"protocol": "TCP", "port": 53}],
-            }])
-            outgoing = self.resource("NetworkPolicy", "agentbox-public-https", namespace)["spec"]["egress"]
-            self.assertEqual(len(outgoing), 1)
-            self.assertEqual(outgoing[0]["ports"], [{"protocol": "TCP", "port": 443}])
-            self.assertEqual(len(outgoing[0]["to"]), 1)
-            block = outgoing[0]["to"][0]["ipBlock"]
-            self.assertEqual(block["cidr"], "0.0.0.0/0")
-            excluded = [ipaddress.ip_network(cidr) for cidr in block["except"]]
-            for address in ("10.244.1.2", "10.96.0.1", "192.168.1.1", "172.16.0.1",
-                            "100.100.100.100", "169.254.169.254", "127.0.0.1", "198.18.0.1"):
-                self.assertTrue(any(ipaddress.ip_address(address) in network for network in excluded), address)
-            self.assertFalse(any(ipaddress.ip_address("1.1.1.1") in network for network in excluded))
+            with self.subTest(namespace=namespace):
+                policies = {item["metadata"]["name"]: item["spec"] for item in self.objects
+                            if item["kind"] == "NetworkPolicy" and item["metadata"]["namespace"] == namespace}
+                empty_egress = {"podSelector": {}, "policyTypes": ["Egress"], "egress": []}
+                self.assertEqual(policies, {
+                    "agentbox-default-deny": {
+                        "podSelector": {}, "policyTypes": ["Ingress", "Egress"], "ingress": [], "egress": [],
+                    },
+                    "agentbox-dns": empty_egress,
+                    "agentbox-public-https": empty_egress,
+                })
+
+    def coredns_egress(self):
+        path = ROOT / "clusters/homelab/platform/dns/networkpolicy.yaml"
+        dns, = [m["spec"] for m in documents(path.read_text())
+                if m["kind"] == "CiliumNetworkPolicy" and m["metadata"]["name"] == "coredns"]
+        self.assertEqual(dns["endpointSelector"], {"matchLabels": {
+            "k8s:io.kubernetes.pod.namespace": "kube-system", "k8s:k8s-app": "kube-dns",
+            "io.cilium.k8s.policy.serviceaccount": "coredns",
+        }})
+        return {
+            "toEndpoints": [dns["endpointSelector"]],
+            "toPorts": [{"ports": [{"port": "53", "protocol": protocol} for protocol in ("UDP", "TCP")]}],
+        }
+
+    def test_post_steady_replaces_legacy_runtime_egress_in_place(self):
+        box, = [m for m in documents((FOUNDATION / "acer/box.yaml").read_text()) if m["kind"] == "StatefulSet"]
+        self.assertEqual(box["spec"]["replicas"], 0)
+        template = box["spec"]["template"]
+        owner = ROOT / "clusters/homelab/platform/cilium/agentbox-isolation.yaml"
+        current_policies = {m["metadata"]["name"]: m for m in documents(owner.read_text())}
+        legacy = ROOT / "clusters/homelab/platform/cilium/fixtures/agentbox/agentbox-isolation.yaml"
+        legacy_policies = {m["metadata"]["name"]: m for m in documents(legacy.read_text())}
+        self.assertEqual(current_policies.keys(), legacy_policies.keys())
+        current = current_policies["agentbox-runtime-egress"]
+        self.assertEqual(current["metadata"], legacy_policies[current["metadata"]["name"]]["metadata"])
+        for name in ("agentbox-isolation", "agentbox-strict", "agentbox-deny-inbound"):
+            self.assertEqual(current_policies[name], legacy_policies[name])
+        self.assertEqual(current["metadata"]["namespace"], PILOTS[0])
+        self.assertEqual(current["kind"], "CiliumNetworkPolicy")
+        self.assertEqual(current["spec"], {
+            "endpointSelector": {"matchLabels": {
+                **template["metadata"]["labels"],
+                "io.cilium.k8s.policy.serviceaccount": template["spec"]["serviceAccountName"],
+            }},
+            "enableDefaultDeny": {"egress": True},
+            "egress": [self.coredns_egress()],
+        })
 
     def test_storage_cannot_fall_back_to_an_unqualified_node(self):
         app = self.resource("Application", "agentbox-local-path-provisioner", "argocd")["spec"]
@@ -484,6 +526,62 @@ class CiliumCoexistenceRegistration(unittest.TestCase):
             command = commands[0]
             self.assertEqual([Path(command[i + 1]).name for i, value in enumerate(command)
                               if value == "-f"], [f"values-{name}.yaml" for name in expected])
+
+
+class HistoricalAgentBoxTrial(unittest.TestCase):
+    def test_default_entry_validates_and_applies_ci_only_policies(self):
+        fixtures = ROOT / "clusters/homelab/platform/cilium/fixtures/agentbox"
+        policy_paths = [fixtures / name for name in ("agentbox-isolation.yaml", "agentbox-policy-trial.yaml")]
+        migration = runpy.run_path(str(ROOT / "scripts/ci/cilium-migration-check.py"))
+        entry = migration["main"]
+        commands = entry.__globals__
+        real_run = commands["run"]
+        reads = []
+
+        def read_then_stop(*args):
+            if args == ("kind", "get", "clusters"):
+                return migration["CLUSTER"] + "\n"
+            self.assertEqual(args[0], "yq")
+            reads.append(Path(args[-1]))
+            return real_run(*args)
+
+        with mock.patch.dict(commands, run=read_then_stop), mock.patch.object(sys, "argv", ["trial"]):
+            with self.assertRaisesRegex(RuntimeError, "Refusing to reuse an existing Kind cluster"):
+                entry()
+        self.assertEqual(reads, policy_paths)
+
+        applied = []
+
+        def apply_then_stop(*args):
+            if args[1:3] == ("apply", "-f"):
+                file = Path(args[3])
+                applied.append(file)
+                if file == policy_paths[-1]:
+                    raise StopIteration
+            return ""
+
+        mocked = {name: mock.Mock() for name in (
+            "install_multus", "wait_for_multus_default", "endpoint", "probe",
+            "install_ambient", "check_primary_chain", "install_cilium",
+        )}
+        with mock.patch.dict(commands, {**mocked, "run": apply_then_stop}):
+            with self.assertRaises(StopIteration):
+                migration["qualify_agentbox"](["kubectl"], Path("cilium.tgz"), Path("flannel.yaml"))
+        self.assertEqual(applied, [
+            Path("flannel.yaml"), migration["CILIUM_DIR"] / "agentbox-primary.yaml", *policy_paths,
+        ])
+        workflow, = documents((ROOT / ".github/workflows/cilium-migration-check.yml").read_text())
+        for event in ("pull_request", "push"):
+            paths = workflow["on"][event]["paths"]
+            self.assertIn("clusters/homelab/platform/cilium/**", paths)
+            self.assertIn("scripts/ci/cilium-migration-check.py", paths)
+            for path in policy_paths:
+                self.assertTrue(path.is_relative_to(migration["CILIUM_DIR"] / "fixtures"))
+
+        schedule = mock.Mock()
+        with mock.patch.dict(commands, run_trial=schedule), mock.patch.object(sys, "argv", ["trial"]):
+            entry()
+        self.assertEqual(schedule.call_args_list, [mock.call("agentbox"), mock.call("coexistence")])
 
 
 class CiliumOverlayHold(unittest.TestCase):
