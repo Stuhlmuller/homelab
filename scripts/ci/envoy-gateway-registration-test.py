@@ -20,7 +20,7 @@ class EnvoyGatewayRegistrationTests(unittest.TestCase):
             capture_output=True, text=True, check=True, timeout=15,
         )
         project, = [json.loads(line) for line in result.stdout.splitlines()]
-        self.assertIn("docker.io/envoyproxy", project["spec"]["sourceRepos"])
+        self.assertIn("harbor.stinkyboi.com/mirror/helm", project["spec"]["sourceRepos"])
         self.assertIn({"server": "https://kubernetes.default.svc",
                        "namespace": "envoy-gateway-system"}, project["spec"]["destinations"])
         for resource in ({"group": "apiextensions.k8s.io", "kind": "CustomResourceDefinition"},
@@ -46,7 +46,7 @@ class EnvoyGatewayRegistrationTests(unittest.TestCase):
         self.assertEqual(len(crd_sources), 2)
         self.assertEqual((crd_sources[0]["repoURL"], crd_sources[0]["chart"],
                           crd_sources[0]["targetRevision"]),
-                         ("docker.io/envoyproxy", "gateway-crds-helm", "v1.9.2"))
+                         ("harbor.stinkyboi.com/mirror/helm", "gateway-crds-helm", "v1.9.2"))
         self.assertEqual(crd_sources[0]["helm"]["valueFiles"],
                          ["$values/clusters/homelab/platform/envoy-gateway/crds-values.yaml"])
         self.assertEqual(crd_sources[1]["ref"], "values")
@@ -68,7 +68,7 @@ class EnvoyGatewayRegistrationTests(unittest.TestCase):
         self.assertEqual(len(sources), 3)
         self.assertEqual([(source["repoURL"], source["chart"], source["targetRevision"])
                           for source in sources if "chart" in source], [
-            ("docker.io/envoyproxy", "gateway-helm", "v1.9.2"),
+            ("harbor.stinkyboi.com/mirror/helm", "gateway-helm", "v1.9.2"),
         ])
         self.assertEqual([(source["path"], source["targetRevision"])
                           for source in sources if "chart" not in source], [

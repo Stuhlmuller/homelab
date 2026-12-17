@@ -309,6 +309,35 @@ webhook, discovery and mesh checks. Stop on any unexpected rollout.
 Use a reviewed source revert and repeat these checks on the affected
 registration. Never roll back a chart source by replacing storage.
 
+The manual [Cilium registration](../../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)
+uses Harbor for chart `1.20.5`. Keep the reviewed upstream package and
+its [SHA-256](../../scripts/config/harbor-helm-charts.json) available off
+cluster for manual bootstrap or recovery. Do not add a runtime fallback.
+The original pilot and transition receipts describe the upstream source.
+They cannot authorize another network migration.
+
+For a repository-only change, verify authenticated LAN recovery and compare
+both packages and their rendered resources using all five values files in
+order. Require a plan with only the repository URL changed. Leave automatic
+sync, pruning and retries disabled. Compare the new source at the merged
+revision, then request a manual non-pruning sync with
+`ApplyOutOfSyncOnly=true` only when every resource is already in sync.
+Verify the operation recorded Harbor, unchanged agent and Envoy Pod UIDs,
+unchanged Cilium configuration, endpoints, service routing and DNS. Stop
+on drift. Revert the registration through review before retrying. For a
+registry outage, use the saved package from the LAN operator host following
+the [Cilium runbook](../../clusters/homelab/platform/cilium/README.md).
+
+The staged [Gateway API CRD](../../IaC/homelab/us-west-2/apps/platform-gateway-api-crds/stack.hcl)
+and [Envoy Gateway](../../IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl)
+registrations use the verified Harbor packages for `gateway-crds-helm` and
+`gateway-helm` at `v1.9.2`. Verify both authenticated pulls against their
+reviewed hashes before applying the source registration. Compare both renders
+with the direct sources. Older clusters can have one combined Application.
+Check the live ownership of each resource before splitting registrations.
+Keep automatic sync and pruning disabled. Do not activate either component
+as part of chart preparation.
+
 The [Kagent](../../IaC/homelab/us-west-2/apps/kagent/stack.hcl) and
 [Crossplane](../../IaC/homelab/us-west-2/apps/platform-crossplane/stack.hcl)
 standby registrations stage the Harbor repository in Git. Keep their
