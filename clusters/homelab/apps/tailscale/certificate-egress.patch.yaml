@@ -1,0 +1,26 @@
+# Observe the same trusted CoreDNS traffic so Cilium can learn the ACME IPs.
+# Preserve the existing lookup scope for coordination, logging, and relay DNS.
+- op: test
+  path: /spec/egress/3
+  value:
+    toEndpoints:
+      - matchLabels:
+          k8s:io.kubernetes.pod.namespace: kube-system
+          io.cilium.k8s.policy.serviceaccount: coredns
+          k8s:k8s-app: kube-dns
+    toPorts:
+      - ports:
+          - {port: "53", protocol: UDP}
+          - {port: "53", protocol: TCP}
+- op: add
+  path: /spec/egress/3/toPorts/0/rules
+  value:
+    dns:
+      - matchPattern: "*"
+- op: add
+  path: /spec/egress/-
+  value:
+    toFQDNs:
+      - matchName: acme-v02.api.letsencrypt.org
+    toPorts:
+      - ports: [{port: "443", protocol: TCP}]

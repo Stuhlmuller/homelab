@@ -459,6 +459,8 @@ class PeerTests(unittest.TestCase):
         funnel_port = traefik["service"]["funnel"]["ports"]["http"]
         for ingress in funnels:
             self.assertEqual(ingress["spec"]["ingressClassName"], "tailscale")
+            self.assertTrue(ingress["spec"]["tls"])
+            self.assertEqual(ingress["metadata"]["annotations"]["tailscale.com/funnel"], "true")
             self.assertEqual(ingress["spec"]["defaultBackend"]["service"],
                              {"name": "traefik-funnel", "port": {"number": funnel_port["port"]}})
         adguard = [item for file in ("service.yaml", "secondary.yaml")
@@ -506,13 +508,37 @@ class PeerTests(unittest.TestCase):
                                   "b1a9272802e91453ad0120167e597d41bc70b553b3e719a8095ba837eb5b3b69")
         relay = {"toCIDR": hosts, "toPorts": ports((443, "TCP"), (3478, "UDP"))}
         operator_relay = {"toCIDR": hosts, "toPorts": ports((443, "TCP"))}
+        operator_values = documents(directory / "values.yaml")[0]
+        self.assertEqual(operator_values["apiServerProxyConfig"]["mode"], "true")
+        api_chart = directory / "ci-api-proxy"
+        self.assertIs(documents(api_chart / "values.yaml")[0]["enabled"], False)
+        api_render = subprocess.check_output([
+            "helm", "template", "tailscale-ci-api-proxy", str(api_chart), "-n", "tailscale",
+            "--set", "enabled=true", "--set-string", f"image.digest=sha256:{'a' * 64}",
+        ])
+        api_resources = json.loads(subprocess.check_output(
+            ["yq", "ea", "-o=json", "[.]", "-"], input=api_render))
+        api_group, = [item for item in api_resources if item["kind"] == "ProxyGroup"]
+        self.assertEqual((api_group["spec"]["type"], api_group["spec"]["kubeAPIServer"]["mode"]),
+                         ("kube-apiserver", "auth"))
+        renewers = {"operator", "ci-api", *(ingress["metadata"]["name"] for ingress in funnels)}
+        acme = {"toFQDNs": [{"matchName": "acme-v02.api.letsencrypt.org"}], "toPorts": ports((443, "TCP"))}
+
+        def expected_egress(name, destinations):
+            rules = common + destinations + [operator_relay if name == "operator" else relay]
+            if name in renewers:
+                rules = copy.deepcopy(rules)
+                rules[3]["toPorts"][0]["rules"] = {"dns": [{"matchPattern": "*"}]}
+                rules.append(acme)
+            return rules
+
         self.assertEqual(len(policies), len(names))
         self.assertEqual({item["metadata"]["namespace"] for item in policies}, {"tailscale"})
         self.assertEqual(inventory.canonical({item["metadata"]["name"]: item["spec"] for item in policies}),
                          inventory.canonical({f"tailscale-{name}-internal": {
                              "endpointSelector": endpoint, "enableDefaultDeny": {"ingress": True, "egress": True},
                              "ingress": [{"fromEntities": ["none"]}],
-                             "egress": common + destinations + [operator_relay if name == "operator" else relay],
+                             "egress": expected_egress(name, destinations),
                          } for name, (endpoint, destinations) in names.items()}))
 
     def test_automation_and_model_gateway_transport_matches_istio(self):
