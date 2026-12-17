@@ -1313,3 +1313,32 @@ new policy after checking its Argo tracking annotation, UID and resource
 version. Verify the prior namespace policies and repeat the service checks.
 For subsequent steps, restore the last accepted selector. Expand one
 qualified scope at a time and record results in the migration issue.
+
+### Expand the namespace list serially
+
+A single review can cover multiple namespaces. The child stays manual.
+A full sync at the start would activate every remaining namespace at once.
+Use the rendered order. Check each namespace's complete controller set,
+chart hooks, policy directions and current service behavior before its step.
+Keep the current selector and the policy UID outside Git for rollback.
+
+1. At the reviewed main revision, compare the live policy with the overlay.
+   The only allowed change is a suffix of additional namespace names in
+   `spec.endpointSelector.matchExpressions[0].values`. Verify the Argo
+   tracking ID, `In` operator, namespace key, both deny directions and
+   absence of grants. Stop on drift or another pending operation.
+2. For each intermediate step, preview an operator JSON patch with
+   `kubectl patch ccnp workload-default-deny --type=json --patch-file "$private_patch" --dry-run=server`.
+   Test the UID, resource version and exact old selector. Append only the
+   next reviewed namespace. Apply that same patch and require both rules
+   at all four agents. The manual Application should remain OutOfSync.
+3. Check fresh connections before and after each step. Verify AFFiNE's
+   frontend and API, Langfuse health, the public connector's cache and
+   webhook restrictions, both private DNS paths and Traefik ingress.
+   Check existing Pod identities, DNS, storage health and a denied flow.
+   On failure stop, test the same preconditions against the new version,
+   restore the previous selector and repeat the checks.
+4. When one namespace remains, confirm an exact single-namespace diff.
+   Sync the named resource through Argo at that main SHA, without pruning.
+   Check the final scope and require Synced and Healthy. Operator changes
+   during this sequence must never include a namespace outside the render.

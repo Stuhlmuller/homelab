@@ -622,7 +622,9 @@ universal workload selector is reconciled. The [manual Argo rollout](../../clust
 starts with Home Assistant. Its dedicated project restricts cluster access
 to one policy name. Only the Kustomize overlay scopes that policy to the
 approved namespace. Parent reconciliation registers the child without
-activating the policy.
+activating the policy. For grouped reviews, [expand the list serially](../../clusters/homelab/platform/cilium/README.md#expand-the-namespace-list-serially).
+The live selector must remain an ordered prefix of the reviewed list
+during maintenance. Argo applies the last namespace and verifies convergence.
 
 Cross-node webhook calls can carry the control plane's Cilium router
 address. The [node identity transition](../../clusters/homelab/platform/cilium/README.md#identify-control-plane-webhook-traffic)

@@ -959,7 +959,8 @@ class PeerTests(unittest.TestCase):
             "metadata": {"name": restriction["name"]},
             "spec": {
                 "endpointSelector": {"matchExpressions": [{
-                    "key": "k8s:io.kubernetes.pod.namespace", "operator": "In", "values": ["home-assistant"],
+                    "key": "k8s:io.kubernetes.pod.namespace", "operator": "In",
+                    "values": ["home-assistant", "affine", "langfuse", "public-tunnel", "tailnet-dns", "traefik"],
                 }]},
                 "enableDefaultDeny": {"ingress": True, "egress": True},
                 "ingress": [{"fromEntities": ["none"]}], "egress": [{"toEntities": ["none"]}],

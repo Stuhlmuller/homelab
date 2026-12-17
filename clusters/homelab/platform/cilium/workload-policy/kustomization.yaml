@@ -17,3 +17,8 @@ patches:
             operator: In
             values:
               - home-assistant
+              - affine
+              - langfuse
+              - public-tunnel
+              - tailnet-dns
+              - traefik
