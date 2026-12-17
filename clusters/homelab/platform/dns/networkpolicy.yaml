@@ -101,6 +101,9 @@ spec:
                 - harbor-trivy
                 - harbor-vulnerability-exporter
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: home-assistant
+            io.cilium.k8s.policy.serviceaccount: home-assistant
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: immich
           matchExpressions:
             - key: io.cilium.k8s.policy.serviceaccount

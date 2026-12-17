@@ -112,6 +112,11 @@ pairs each client namespace with named service accounts. DNS uses UDP and TCP
 [configured resolvers](../../clusters/homelab/platform/dns/coredns-configmap.yaml)
 on UDP and TCP 53. DNS stays outside the mesh to support bootstrap and UDP.
 
+Home Assistant uses the dedicated account in its own namespace. Its
+[DNS-only egress](../../clusters/homelab/apps/home-assistant/egress-policy.yaml)
+requires the reciprocal query grant here. An HTTP 200 through the API
+port-forward can coexist with DNS drops at both CoreDNS replicas.
+
 When adding a DNS client, update both its egress policy and this list.
 Check the [rendered contract](../../scripts/ci/coredns-placement-test.py).
 A paused client's entry never starts a workload. Migrate clients that use

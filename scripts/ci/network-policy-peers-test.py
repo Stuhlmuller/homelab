@@ -2619,6 +2619,13 @@ class PeerTests(unittest.TestCase):
             "policyTypes": ["Ingress"], "ingress": [],
         })
 
+        dns, = [item for item in documents(ROOT / "clusters/homelab/platform/dns/networkpolicy.yaml")
+                if item["kind"] == "CiliumNetworkPolicy" and item["metadata"]["name"] == "coredns"]
+        query, = [grant for grant in dns["spec"]["ingress"]
+                  if grant.get("toPorts") == cilium["spec"]["egress"][0]["toPorts"]]
+        self.assertIn({"matchLabels": {"k8s:io.kubernetes.pod.namespace": name, service_account: name}},
+                      query["fromEndpoints"])
+
     def test_scheduled_renovate_uses_scoped_core_dns_git_and_harbor(self):
         root = APPS / "renovate"
         raw = subprocess.check_output(["kubectl", "kustomize", str(root)])
