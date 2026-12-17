@@ -18,6 +18,12 @@ ROOT = Path(__file__).resolve().parents[2]
 DESTINATION = "harbor.stinkyboi.com/mirror/helm"
 MANIFEST = ROOT / "scripts/config/harbor-helm-charts.json"
 SOURCES = ROOT / "scripts/config/harbor-image-charts.json"
+TAILNET_DNS_CHART = ("k8s-gateway", "4.0.0")
+TAILNET_DNS_PROVENANCE = (
+    "codeberg.org/k8s-gateway/charts",
+    "sha256:b02209df03b08706179875b6e1887cb6064a589b591a0ce1e809a354811e37a7",
+    "dbffe7bbd71919d4a204be6821fa9266483824335dc593b319a4b9a156f9ebca",
+)
 MAX_OCI_TAG_LENGTH = 128
 PRERELEASE_IDENTIFIER = r"(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][A-Za-z0-9-]*)"
 CHART_VERSION = re.compile(
@@ -50,6 +56,11 @@ def validate(manifest, sources):
         if not re.fullmatch(r"[0-9a-f]{64}", row["sha256"]) or (chart, version) in seen:
             raise ValueError("Harbor chart hash or uniqueness is invalid")
         seen.add((chart, version))
+        tailnet_dns = (chart, version) == TAILNET_DNS_CHART
+        if tailnet_dns and (
+            row["repository"], row.get("oci_digest"), row["sha256"]
+        ) != TAILNET_DNS_PROVENANCE:
+            raise ValueError("Tailnet DNS chart provenance changed")
         source_revision = row.get("oci_digest", version)
         if "oci_digest" in row and (
             row["repository"].startswith("https://")
@@ -68,8 +79,9 @@ def validate(manifest, sources):
         else:
             upstream = (chart, source_revision, row["repository"])
         sources_for_package = {upstream}
-        # Digest-pinned OCI dependencies require their exact upstream source.
-        if "oci_digest" not in row:
+        # Tailnet DNS can use the verified immutable Harbor tag while the
+        # publisher continues to fetch the exact upstream OCI manifest.
+        if "oci_digest" not in row or tailnet_dns:
             sources_for_package.add((chart, version, DESTINATION))
         if sources_for_package.isdisjoint(declared):
             source_type = "Git" if "revision" in row else "Helm"

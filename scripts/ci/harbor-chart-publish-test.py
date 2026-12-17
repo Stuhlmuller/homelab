@@ -30,16 +30,22 @@ else:
     raise AssertionError("missing chart package was accepted")
 
 oci_pin = next(row for row in manifest["charts"] if "oci_digest" in row)
-stale_pin = {**manifest, "charts": [
-    {**row, "oci_digest": "sha256:" + "0" * 64} if row is oci_pin else row
-    for row in manifest["charts"]
-]}
-try:
-    publisher.validate(stale_pin, sources)
-except ValueError as error:
-    assert "Helm chart is not in the Argo CD inventory" in str(error)
-else:
-    raise AssertionError("OCI pin absent from Argo CD inventory was accepted")
+for changes in (
+    {"oci_digest": "sha256:" + "0" * 64},
+    {"oci_digest": None},
+    {"repository": "other.example/charts"},
+    {"sha256": "0" * 64},
+):
+    changed = {**oci_pin, **changes}
+    if changed["oci_digest"] is None:
+        del changed["oci_digest"]
+    invalid_pin = {**manifest, "charts": [changed if row is oci_pin else row for row in manifest["charts"]]}
+    try:
+        publisher.validate(invalid_pin, sources)
+    except ValueError as error:
+        assert str(error) == "Tailnet DNS chart provenance changed"
+    else:
+        raise AssertionError("changed Tailnet DNS chart provenance was accepted")
 
 
 def chart_declaration(row):
@@ -65,11 +71,37 @@ for row in (http_chart, git_chart, oci_pin):
     else:
         raise AssertionError("another upstream repository received coverage from the same package")
 
-for row in (http_chart, git_chart):
+for row in (http_chart, git_chart, oci_pin):
     alias = {"chart": row["chart"], "targetRevision": row["version"], "repoURL": publisher.DESTINATION}
     package = {**manifest, "charts": [row]}
     assert publisher.validate(package, [alias]) == [row]
     assert publisher.validate(package, [chart_declaration(row), alias]) == [row]
+
+other_oci_pin = {**oci_pin, "chart": "other-pinned-chart"}
+wrong_mirror = {"chart": other_oci_pin["chart"], "targetRevision": other_oci_pin["version"],
+                "repoURL": publisher.DESTINATION}
+try:
+    publisher.validate({**manifest, "charts": [other_oci_pin]}, [wrong_mirror])
+except ValueError as error:
+    assert "Helm chart is not in the Argo CD inventory" in str(error)
+else:
+    raise AssertionError("an unreviewed digest-pinned OCI chart received a Harbor alias")
+
+
+def pull_tailnet_dns_by_digest(*args):
+    assert args[:3] == (
+        "helm", "pull",
+        f"oci://{oci_pin['repository']}/{oci_pin['chart']}@{oci_pin['oci_digest']}",
+    )
+    assert "--version" not in args
+    fixture = Path(__file__).parent / "fixtures/k8s-gateway-4.0.0.tgz"
+    (Path(args[args.index("--destination") + 1]) / fixture.name).write_bytes(fixture.read_bytes())
+
+
+with tempfile.TemporaryDirectory() as temporary, patch.object(publisher, "run", pull_tailnet_dns_by_digest):
+    directory = Path(temporary)
+    package = publisher.upstream_package(oci_pin, directory, directory / "anonymous.json")
+    assert hashlib.sha256(package.read_bytes()).hexdigest() == oci_pin["sha256"]
 
 
 def changed_public_chart(*args):

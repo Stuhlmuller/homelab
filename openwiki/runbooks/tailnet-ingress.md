@@ -487,13 +487,24 @@ over UDP/TCP 53. It watches only the labeled `traefik-private` Service;
 that Service's hostname annotation and explicit HTTPS routes must match.
 Unmatched address queries and non-address records go to public resolvers;
 Traefik still owns HTTPS and application routing.
-Before switching the Application to the Harbor chart source, run the
-[protected Helm chart publisher](../../docs/harbor-image-mirroring.md#helm-charts)
-and verify its authenticated pull of the reviewed package. The repository gate
-renders that package by SHA-256. Wait for Argo CD self-management to apply the
-Helm repository allowlist, then reconcile `tailnet-dns` through targeted
-Terragrunt Apply. Verify the `homelab-dns` proxy and check its **observed**
-tailnet IP from an authorized tailnet client:
+
+The `tailnet-dns` Application uses the Harbor Helm package
+`k8s-gateway:4.0.0`. The [chart publisher](../../docs/harbor-image-mirroring.md#helm-charts)
+fetches the upstream chart by its reviewed OCI manifest digest. Before a
+source change, check tag immutability, pull the package with the Harbor
+reader and match the reviewed SHA-256 and rendered manifests. Verify the
+Argo CD repository credential and both running resolvers.
+
+Argo CD can reconcile immediately after the registration changes. Require
+a clean comparison with no prune candidates and an encrypted plan that
+changes only the first chart source. Apply only this registration. Stop if
+the fresh comparison differs from the expected inventory. Once Synced,
+record a non-pruning sync with `ApplyOutOfSyncOnly=true`. Expect zero
+resource changes. Confirm the chart version, Git revision, original Pod and
+Service UIDs and both private and forwarded DNS answers. To roll back,
+revert the source through review and repeat the same checks.
+
+Check each proxy's **observed** tailnet IP from an authorized tailnet client:
 
 ```sh
 dig @"<DNS_TAILNET_IP>" harbor.stinkyboi.com A +notcp +ignore +time=3 +tries=1
