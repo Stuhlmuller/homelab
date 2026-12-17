@@ -103,7 +103,7 @@ istio-system istio-cni istio-ingressgateway istiod ztunnel
 kagent kagent-alert-adapter kagent-controller kagent-inference kagent-ui
 kube-system coredns
 langfuse langfuse
-mastodon mastodon mastodon-dump mastodon-restore
+mastodon mastodon-migrate mastodon-owner-bootstrap mastodon-sidekiq mastodon-streaming mastodon-web
 media bazarr cleanuparr deluge dispatcharr maintainerr media-postgres-backup prowlarr radarr sonarr
 monitoring grafana homepage prometheus-kube-prometheus-alertmanager
 monitoring prometheus-kube-prometheus-prometheus uptime-kuma

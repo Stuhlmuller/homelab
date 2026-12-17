@@ -329,9 +329,8 @@ class IstioSystemPeerTests(unittest.TestCase):
                     (53, "UDP"), (53, "TCP"))
         api = allow("toEntities", ["kube-apiserver"], (6443, "TCP"))
         xds = allow("toEndpoints", [istiod], (15012, "TCP"))
-        mastodon = endpoint("mastodon", "mastodon")
-        mastodon["matchExpressions"] = [{"key": "k8s:app.kubernetes.io/name", "operator": "In",
-                                        "values": ["mastodon-web", "mastodon-streaming"]}]
+        mastodon = [endpoint("mastodon", name, {"k8s:app.kubernetes.io/name": name})
+                    for name in ("mastodon-web", "mastodon-streaming")]
         contracts = {
             "istiod": {
                 "ingress": [
@@ -360,7 +359,7 @@ class IstioSystemPeerTests(unittest.TestCase):
                         endpoint("automation", "policy-bot", {"k8s:app.kubernetes.io/name": "policy-bot"}),
                         endpoint("fleet", "fleet", {"k8s:app.kubernetes.io/name": "fleet",
                                                     "k8s:app.kubernetes.io/component": "server"}),
-                        mastodon,
+                        *mastodon,
                     ], (15008, "TCP")),
                 ],
             },
@@ -2987,11 +2986,18 @@ class PeerTests(unittest.TestCase):
                    if peer["matchLabels"]["k8s:io.kubernetes.pod.namespace"] == "istio-system"]
         self.assertEqual(source["istio"], gateway["podSelector"]["matchLabels"]["istio"])
         self.assertEqual(ingress["toPorts"], [{"ports": [{"protocol": "TCP", "port": "8080"}]}])
-        mastodon = policy("mastodon", "mastodon-gateway-ingress")["ingress"][0]
-        self.assertEqual(mastodon["from"], [gateway])
-        self.assertEqual(mastodon["ports"], [
-            {"protocol": "TCP", "port": 3000}, {"protocol": "TCP", "port": 4000},
-            {"protocol": "TCP", "port": 15008}])
+        self.assertEqual(policy("mastodon", "mastodon-gateway-ingress")["ingress"], [])
+        mastodon = {rule["metadata"]["name"]: rule["spec"]
+                    for rule in documents(APPS / "mastodon/cilium-networkpolicy.yaml")}
+        for name in ("mastodon-web", "mastodon-streaming"):
+            self.assertEqual(mastodon[name]["ingress"][0], {
+                "fromEndpoints": [{"matchLabels": {
+                    "k8s:io.kubernetes.pod.namespace": "istio-system",
+                    "io.cilium.k8s.policy.serviceaccount": "istio-ingressgateway",
+                    "k8s:istio": gateway["podSelector"]["matchLabels"]["istio"],
+                }}],
+                "toPorts": [{"ports": [{"protocol": "TCP", "port": "15008"}]}],
+            })
         namespace = documents(APPS / "mastodon/namespace.yaml")[0]["metadata"]["labels"]
         self.assertEqual(namespace["istio.io/dataplane-mode"], "ambient")
         for app in ("harbor", "mastodon"):

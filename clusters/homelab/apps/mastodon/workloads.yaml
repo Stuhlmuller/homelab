@@ -40,7 +40,7 @@ spec:
       annotations:
         homelab.stuhlmuller.dev/runtime-revision: v2
     spec:
-      serviceAccountName: mastodon
+      serviceAccountName: mastodon-web
       nodeSelector:
         kubernetes.io/hostname: acer
       automountServiceAccountToken: false
@@ -163,7 +163,7 @@ spec:
       annotations:
         homelab.stuhlmuller.dev/runtime-revision: v2
     spec:
-      serviceAccountName: mastodon
+      serviceAccountName: mastodon-sidekiq
       nodeSelector:
         kubernetes.io/hostname: acer
       automountServiceAccountToken: false
@@ -303,7 +303,7 @@ spec:
       annotations:
         homelab.stuhlmuller.dev/runtime-revision: v2
     spec:
-      serviceAccountName: mastodon
+      serviceAccountName: mastodon-streaming
       nodeSelector:
         kubernetes.io/hostname: acer
       automountServiceAccountToken: false

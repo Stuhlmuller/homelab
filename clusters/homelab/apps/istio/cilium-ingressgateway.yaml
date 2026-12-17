@@ -64,10 +64,11 @@ spec:
             io.cilium.k8s.policy.serviceaccount: fleet
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: mastodon
-            io.cilium.k8s.policy.serviceaccount: mastodon
-          matchExpressions:
-            - key: k8s:app.kubernetes.io/name
-              operator: In
-              values: [mastodon-web, mastodon-streaming]
+            k8s:app.kubernetes.io/name: mastodon-web
+            io.cilium.k8s.policy.serviceaccount: mastodon-web
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mastodon
+            k8s:app.kubernetes.io/name: mastodon-streaming
+            io.cilium.k8s.policy.serviceaccount: mastodon-streaming
       toPorts:
         - ports: [{port: "15008", protocol: TCP}]

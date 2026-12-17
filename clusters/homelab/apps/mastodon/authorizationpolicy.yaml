@@ -26,6 +26,21 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-2"
 spec:
+  # Keep this name so selective sync replaces the previous blanket grant.
+  action: ALLOW
+  rules: []
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: mastodon-web
+  namespace: mastodon
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mastodon-web
   action: ALLOW
   rules:
     - from:
@@ -34,11 +49,75 @@ spec:
               - cluster.local/ns/istio-system/sa/istio-ingressgateway
       to:
         - operation:
-            ports: ["3000", "4000"]
+            ports: ["3000"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: mastodon-streaming
+  namespace: mastodon
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mastodon-streaming
+  action: ALLOW
+  rules:
     - from:
         - source:
             principals:
-              - cluster.local/ns/mastodon/sa/mastodon
+              - cluster.local/ns/istio-system/sa/istio-ingressgateway
       to:
         - operation:
-            ports: ["3000", "4000", "5432", "6379"]
+            ports: ["4000"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: mastodon-postgres
+  namespace: mastodon
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mastodon-postgres
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/mastodon/sa/mastodon-web
+              - cluster.local/ns/mastodon/sa/mastodon-sidekiq
+              - cluster.local/ns/mastodon/sa/mastodon-streaming
+              - cluster.local/ns/mastodon/sa/mastodon-migrate
+              - cluster.local/ns/mastodon/sa/mastodon-owner-bootstrap
+      to:
+        - operation:
+            ports: ["5432"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: mastodon-redis
+  namespace: mastodon
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mastodon-redis
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/mastodon/sa/mastodon-web
+              - cluster.local/ns/mastodon/sa/mastodon-sidekiq
+              - cluster.local/ns/mastodon/sa/mastodon-streaming
+              - cluster.local/ns/mastodon/sa/mastodon-migrate
+              - cluster.local/ns/mastodon/sa/mastodon-owner-bootstrap
+      to:
+        - operation:
+            ports: ["6379"]
