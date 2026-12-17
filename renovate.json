@@ -42,6 +42,33 @@
       "overridePackageName": "harbor.stinkyboi.com:5443/proxy-ghcr/k8snetworkplumbingwg/multus-cni"
     },
     {
+      "description": "Helm supplies image.ref at runtime. The template prefix has no literal version.",
+      "matchManagers": ["kubernetes"],
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/proxy-ghcr/gethomepage/homepage"],
+      "matchFileNames": ["clusters/homelab/apps/homepage/templates/deployment.yaml"],
+      "enabled": false
+    },
+    {
+      "description": "Helm supplies image.ref at runtime. The template prefix has no literal version.",
+      "matchManagers": ["kubernetes"],
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/mirror/docker.io/library/postgres"],
+      "matchFileNames": [
+        "clusters/homelab/apps/kagent/database-chart/templates/backup.yaml",
+        "clusters/homelab/apps/kagent/database-chart/templates/writer.yaml"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Helm supplies image.ref at runtime. The template prefix has no literal version.",
+      "matchManagers": ["kubernetes"],
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["harbor.stinkyboi.com/mirror/docker.io/valkey/valkey"],
+      "matchFileNames": ["clusters/homelab/apps/immich/valkey-chart/templates/backup.yaml"],
+      "enabled": false
+    },
+    {
       "description": "Image Updater exclusively owns enrolled Chainguard Harbor targets.",
       "matchDatasources": ["docker"],
       "matchPackageNames": [

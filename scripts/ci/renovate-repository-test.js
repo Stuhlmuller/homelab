@@ -33,6 +33,30 @@ test('keeps Nix updates reviewed and preserves image ownership', () => {
       .map(({ description: _description, ...rule }) => rule),
     [
       {
+        matchManagers: ['kubernetes'],
+        matchDatasources: ['docker'],
+        matchPackageNames: ['harbor.stinkyboi.com/proxy-ghcr/gethomepage/homepage'],
+        matchFileNames: ['clusters/homelab/apps/homepage/templates/deployment.yaml'],
+        enabled: false,
+      },
+      {
+        matchManagers: ['kubernetes'],
+        matchDatasources: ['docker'],
+        matchPackageNames: ['harbor.stinkyboi.com/mirror/docker.io/library/postgres'],
+        matchFileNames: [
+          'clusters/homelab/apps/kagent/database-chart/templates/backup.yaml',
+          'clusters/homelab/apps/kagent/database-chart/templates/writer.yaml',
+        ],
+        enabled: false,
+      },
+      {
+        matchManagers: ['kubernetes'],
+        matchDatasources: ['docker'],
+        matchPackageNames: ['harbor.stinkyboi.com/mirror/docker.io/valkey/valkey'],
+        matchFileNames: ['clusters/homelab/apps/immich/valkey-chart/templates/backup.yaml'],
+        enabled: false,
+      },
+      {
         matchDatasources: ['docker'],
         matchPackageNames: ['harbor.stinkyboi.com/homelab/chainguard/python', 'harbor.stinkyboi.com/homelab/chainguard/curl'],
         enabled: false,

@@ -107,6 +107,14 @@ with the runner's pinned Renovate version. The repository package rules
 scope the lookup override to those exact files and packages. They keep
 the authored reference, version and digest update owner intact.
 
+The Kubernetes manager reads part of a Helm expression as an untagged
+image in four templates. That triggers a lookup for `latest`. The exact
+file and package rules skip only those prefixes in Homepage, Kagent
+PostgreSQL and Immich Valkey. Check the actual `image.ref` owner before
+changing a template. If it gains a literal image, remove its exclusion and
+run the native repository round trip. Verify the next scheduled Job no
+longer requests those synthetic tags and still resolves real dependencies.
+
 The hourly runner selects the project reader from the HTTPS origin.
 Docker Hub uses `harbor.stinkyboi.com:443` and GHCR uses
 `harbor.stinkyboi.com:5443`. Both ports on the registry ClusterIP reach the
