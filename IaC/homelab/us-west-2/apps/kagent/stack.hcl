@@ -8,7 +8,8 @@ inputs = {
   spec = {
     sources = [
       {
-        repoURL        = "oci://ghcr.io/kagent-dev/kagent/helm/kagent-crds"
+        repoURL        = "harbor.stinkyboi.com/mirror/helm"
+        chart          = "kagent-crds"
         path           = "."
         targetRevision = "0.10.6"
         helm = {
@@ -17,7 +18,8 @@ inputs = {
         }
       },
       {
-        repoURL        = "oci://ghcr.io/kagent-dev/kagent/helm/kagent"
+        repoURL        = "harbor.stinkyboi.com/mirror/helm"
+        chart          = "kagent"
         path           = "."
         targetRevision = "0.10.6"
         helm = {

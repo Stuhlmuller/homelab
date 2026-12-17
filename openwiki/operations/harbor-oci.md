@@ -292,6 +292,23 @@ Harbor. The repository credential is owned by Argo CD self-management and
 reads only the mirror pull robot password. Terraform's Argo CD bootstrap chart
 remains upstream for a cold-cluster restore.
 
+The [Kagent](../../IaC/homelab/us-west-2/apps/kagent/stack.hcl) and
+[Crossplane](../../IaC/homelab/us-west-2/apps/platform-crossplane/stack.hcl)
+standby registrations stage the Harbor repository in Git. Keep their
+controllers at zero and leave the live registrations untouched during
+maintenance. Kagent's CRDs and runtime must use the same version. Verify
+both packages, release names and values together. Crossplane has one chart.
+Its [retirement preflight](../../scripts/crossplane-retirement-check.py)
+checks the original live registration. If the standby source changes in
+the cluster, update that exact check and its fixture in the same release.
+
+Before an authorized registration change, check the immutable tags and
+compare downloaded packages with the catalog. Review one encrypted plan per
+application. Reject extra resource or replica changes. After each change,
+require a fresh Argo render, identical resource inventory and unchanged
+replica counts. To roll back, revert the registration through reviewed Git
+and recheck the same inventory. Keep workload activation separate.
+
 The main-only pilot workflow issues evidence for an authorized cache miss,
 an authenticated pull and a completed scan for the running platform. The
 required Lint check verifies the promotion against protected Actions
