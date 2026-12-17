@@ -154,6 +154,7 @@ class AdGuardManifestTests(unittest.TestCase):
                         {"fromEndpoints": [ad], "toPorts": ports(1053)},
                         {"fromEntities": ["host"], "toPorts": ports(8080, 8181)}],
             "egress": [{"toEntities": ["kube-apiserver"], "toPorts": ports(6443)},
+                       {"toEntities": ["host"], "toPorts": ports(53)},
                        {"toCIDR": ["1.1.1.1/32", "1.0.0.1/32"], "toPorts": ports(53)}],
         })
         dns = ports(53)
