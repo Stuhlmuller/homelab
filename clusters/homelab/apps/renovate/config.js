@@ -148,6 +148,12 @@ async function config() {
   const hostRules = [
     harborHostRule(harborConfigPath, 'proxy-dockerhub', `https://${harborHost}`, 'Docker Hub'),
     harborHostRule(ghcrReaderPath, 'proxy-ghcr', `https://${harborHost}:5443`, 'GHCR'),
+    // Harbor enumerates the upstream Cosign tags again for each page.
+    {
+      hostType: 'docker',
+      matchHost: `https://${harborHost}:5443/v2/proxy-ghcr/sigstore/cosign/cosign/tags/list`,
+      timeout: 210000,
+    },
   ];
   return {
     ...renovatePolicy(await installationToken()),

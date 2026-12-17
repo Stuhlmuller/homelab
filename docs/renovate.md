@@ -116,6 +116,15 @@ The GHCR challenge stays on port 5443 for `/service/token`.
 Renovate sends the reader selected by the originating `/v2/` URL.
 The second service port has no public or tailnet ingress route.
 
+Harbor lists upstream tags before returning each requested page. Cosign's
+large tag set exceeded the default 60 seconds per request. The runner allows
+210 seconds per page only on that repository's GHCR proxy tag-list path.
+Check each page for HTTP 200 after authentication and verify that a known
+stable release resolves to the expected digest. Repeated 499 responses can
+indicate the client disconnected early. Check the total run against the
+40-minute Job deadline. Revert the timeout rule alone if it exhausts the
+schedule budget. Manifest requests and other repositories keep their defaults.
+
 Before resuming the schedule, sync the Traefik Service and wait for the
 GHCR reader ExternalSecret to report Ready. Verify each project's tag and
 manifest challenge in the next full dry run. Harbor can return cached tags

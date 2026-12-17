@@ -674,7 +674,9 @@ The Docker Hub and GHCR readers use separate HTTPS origins on the same
 registry-only ClusterIP, with ports 443 and 5443 feeding the same Traefik
 listener. Each token challenge preserves its incoming origin. Verify fresh
 GHCR tag and digest responses and continued Docker Hub lookups in the
-scheduled dry run.
+scheduled dry run. The [runner](../../clusters/homelab/apps/renovate/config.js)
+allows 210 seconds for each Cosign tag page. Check the last page and the
+release digest before accepting the lookup.
 See [Verify Harbor lookups](../../docs/renovate.md#verify-harbor-lookups).
 
 ### Renovate Docker lookup gap (2026-10-19 UTC)
