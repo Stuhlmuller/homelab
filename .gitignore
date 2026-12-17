@@ -208,3 +208,6 @@ IaC/homelab/**/terragrunt.values *.hcl
 /clusters/homelab/platform/storage/multica-runtime.yaml
 /scripts/ci/multica-project-boundary-test.py
 /scripts/ci/multica-runtime-check.py
+
+# Superseded by the two-direction Cilium workload policy
+/clusters/homelab/platform/cilium/egress-default-deny.yaml
