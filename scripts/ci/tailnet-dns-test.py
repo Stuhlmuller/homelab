@@ -279,6 +279,8 @@ def rendered_contract():
     deployment = resources["Deployment", "tailnet-dns-k8s-gateway"]
     pod = deployment["spec"]["template"]["spec"]
     container = pod["containers"][0]
+    require(pod.get("dnsPolicy") == "Default" and not pod.get("dnsConfig"),
+            "gateway hostname resolution must use the local Talos resolver")
     require(deployment["spec"]["replicas"] == 2 and container["image"] == IMAGE,
             "resolver replicas or pinned Harbor image changed")
     require(pod["securityContext"]["runAsNonRoot"] is True

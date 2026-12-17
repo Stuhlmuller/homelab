@@ -56,6 +56,12 @@ spec:
     - toEntities: [kube-apiserver]
       toPorts:
         - ports: [{port: "6443", protocol: TCP}]
+    # k8s_gateway resolves hostname-only LoadBalancer entries through Talos.
+    - toEntities: [host]
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
     - toCIDR: [1.1.1.1/32, 1.0.0.1/32]
       toPorts:
         - ports:

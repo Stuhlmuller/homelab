@@ -691,6 +691,22 @@ Cilium learns addresses from DNS and cannot distinguish sites sharing
 those addresses at L3/L4.
 Keep the DNS backends outside ambient for the non-mesh proxy clients.
 
+The gateway also needs the local Talos resolver. Tailscale publishes the
+hostname and IP in separate Service status entries. [k8s_gateway 1.9.0](https://codeberg.org/k8s-gateway/k8s_gateway/src/commit/be4c9948353d8b20816d7391dbafddb7b4ceda46/kubernetes.go#L904-L940)
+prefers the IP **per entry** and still looks up a hostname-only entry.
+With `dnsPolicy: Default`, this reaches [Talos host DNS](https://github.com/siderolabs/talos/blob/d21101a9970b41f3beeffe5a7f6957351192f233/pkg/machinery/constants/constants.go#L1441).
+Only the selected gateway gets local host UDP and TCP 53 for this lookup.
+The public forwarders stay separate. Cilium identifies the local host as
+a whole, so the rule covers DNS listeners on that node.
+
+During enforcement, check each gateway replica separately. Require an
+allowed host DNS verdict during fresh private queries, correct private A
+and empty AAAA answers over both transports through all four DNS proxies,
+and successful public forwarding. A blocked host query can stall a private
+answer even when the gateway health probe passes. Restore audit mode on
+the affected endpoint before rolling back the single policy. Keep direct
+LAN access and verify all four paths again.
+
 Hold all affected DNS Applications before merging. Apply AdGuard's account and
 Cilium rule first, then replace its singleton using Recreate and the
 same retained claim. Narrow its Kubernetes policy after the new identity
