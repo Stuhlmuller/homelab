@@ -533,6 +533,46 @@ rejects links, traversal, oversized archives and invalid identities. Keep the
 receipt private. Independently verify downloaded payloads, fast-resume state,
 crash recovery, locking and exclusive writer fencing.
 
+### Deluge offline checkpoint and single-writer cutover
+
+Keep the app and backup on `deluge-config-local` during qualification. The
+conflicting [NFSv3 proposal](https://github.com/Stuhlmuller/homelab/pull/2287)
+uses `deluge-config-qnap`. The retained NFSv4.1 destination is
+`deluge-config-nfs41`. The isolated verifier mounts only its separate
+`deluge-restore-scratch-nfs41` claim.
+
+1. Capture the current source, destination and archive PVC/PV UIDs. Confirm
+   each NFS backing path is distinct and does not contain another. Verify
+   `Retain` and the effective hard NFSv4.1 mount with remote locking for
+   both new targets. Preserve all claims and the last independent backup.
+2. Hold Argo reconciliation for Deluge and suspend its backup and restore
+   CronJobs for the cutover window. Wait for any active jobs to finish.
+   Stop Deluge cleanly and verify it flushed session and fast-resume state
+   and the original Pod is gone. The existing preStop can time out without
+   reporting failure. If its node is unreachable, keep the destination
+   unused until storage-side or power fencing of that node is confirmed.
+   A replica count of one, Recreate and ReadWriteOnce are scheduling
+   settings. Verify an old client cannot write after a replacement starts.
+3. Clone the reviewed backup CronJob once after shutdown, keeping the
+   local config mount read-only. Exclude both retention deletions in the
+   temporary Job to preserve every existing archive during the cutover.
+   Compare its mount and UID with the stopped source before running it.
+   Keep the new archive and private checksum independently of QNAP. Use
+   `--require-nfs41 --archive-name <UTC archive filename> --archive-sha256
+   <reviewed SHA-256>` on the isolated restore clone so it rehearses the
+   exact offline backup. Keep the scratch evidence. Verify the catalog,
+   fast-resume and known downloaded files with Deluge's loopback checks,
+   then separately qualify locking, interrupted writes and recovery.
+4. Stage and verify the target from that same offline backup. Reconcile
+   the Deployment and backup reader to the validated target together.
+   Verify the QNAP guest UID can read private configuration and that the
+   backup writer still uses the existing archive claim. Resume the app
+   first and verify VPN, UI, RPC, catalog and payload integrity. Confirm
+   one writer and a fresh backup before restoring both schedules.
+   For a failed cutover, fence the destination first. If it accepted
+   writes, take and verify its final archive and reconcile newer data
+   before restarting the original. Keep both targets and all backups.
+
 ### Radarr and Sonarr configuration recovery
 
 Both applications mount the `active` directory of a QNAP PVC at `/config`.
