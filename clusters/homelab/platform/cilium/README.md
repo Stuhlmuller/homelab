@@ -1118,7 +1118,7 @@ Check UIDs before cleanup and confirm its endpoint disappeared.
    directions and the audit evidence for fresh DNS, API, webhook, ingress,
    mesh, registry and QNAP traffic involving that node. Resolve unexpected
    verdicts for required flows before activation. Leave
-   [cluster-wide egress default-deny](egress-default-deny.yaml) out of this step.
+   [staged workload default-deny](workload-default-deny.yaml) out of this step.
 3. Save the following temporary object outside Git. First confirm that
    `kubectl get nodes -l kubernetes.io/hostname=zimaboard-0` returns only the
    current `zimaboard-0` Node. Use `kubectl create --dry-run=server -f` on the
@@ -1228,3 +1228,54 @@ five-file audit registration and manually sync the audit ConfigMap. Remove
 only the affected node's override if present and restart only that node's
 agent. Verify audit verdicts and required traffic there and continued
 enforcement elsewhere before resuming.
+
+## Qualify workload default-deny
+
+[The staged workload policy](workload-default-deny.yaml) enables default-deny
+in both directions when a Cilium endpoint has its Kubernetes Pod namespace
+identity. It contains no grants and combines with existing allow policies.
+This applies to conventional Pods in every namespace, including new Jobs and
+CronJobs. Host-networked Pods, reserved Cilium identities such as host and
+health, and Multus secondary networks are outside this boundary. The policy
+takes effect when a Pod identity is assigned. Cilium's temporary
+`reserved:init` identity lacks the namespace label.
+[Cilium endpoint lifecycle](https://docs.cilium.io/en/stable/security/policy/lifecycle/)
+
+Keep the manifest out of reconciliation until shared enforcement and override
+cleanup pass. Run the existing Cilium egress qualification in the disposable
+Kind environment. It applies the complete manifest and proves directed
+allowlists, both denied directions, a new Job endpoint, and rollback.
+
+Use these checks before live activation.
+
+1. Confirm direct LAN API and Talos recovery, the final permanent enforcement
+   inspection, and required service checks. Check the rendered policy with
+   `kubectl create --dry-run=server -f` against the approved LAN context.
+2. Inventory the rendered Pod templates from workload controllers, hooks,
+   one-off Jobs, and CronJobs. Include inactive schedules and future install
+   and upgrade hooks. Check their namespace, ServiceAccount, and effective
+   ingress and egress grants against their dependencies. Exercise bounded
+   representatives of backup and restore, Harbor maintenance, and Renovate
+   jobs as applicable. An inventory of running Pods cannot qualify templates
+   that have no active endpoints.
+3. Qualify a copy scoped to one dedicated test namespace by changing just the
+   namespace expression to `In` with that exact name. Use fresh connections
+   to prove a newly created unselected Pod and Job are blocked in both
+   directions and that a fixture's reviewed explicit grant still works.
+   Check the peer, port, and Cilium verdict for each probe. Delete the test
+   policy and probe resources after verifying their names and ownership.
+4. Use a separate reviewed activation. Verify the live diff adds only the
+   approved CCNP and scope the first live step to one qualified workload or
+   namespace. Add only qualified scopes and require fresh service and job
+   checks after each step. Use the final `Exists` selector only after the
+   current scopes and intermittent jobs qualify. There is no agent restart.
+   Recheck the direct API, node connectivity, ingress, ambient traffic,
+   Harbor pulls, and storage and backup paths.
+
+If a required flow fails, stop scope expansion. Remove only the approved
+`workload-default-deny` object for a manual trial, or restore its last
+qualified scope through the owning reconciliation path. Verify the exact
+object name, UID and ownership before removal. Wait for policy regeneration
+and verify the affected flows and job behavior. Existing workload policies
+continue to enforce during rollback. Record activation and rollback evidence
+in [#2467](https://github.com/Stuhlmuller/homelab/issues/2467).

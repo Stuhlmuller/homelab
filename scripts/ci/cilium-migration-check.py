@@ -146,6 +146,8 @@ def verify_steady_render(chart, *, replacement=False, audit=False, enforcement=F
     if audit or enforcement:
         expected.update({"enable-policy": "default", "policy-audit-mode": "false" if enforcement else "true",
                      "enable-node-selector-labels": "true", "node-labels": "node:^node-role[.]kubernetes[.]io/control-plane$"})
+    if enforcement:
+        expected["enable-host-firewall"] = "false"
     if len(configs) != 1 or not expected.items() <= configs[0].items():
         raise ValueError("Steady Cilium render changed Multus delegation, MTU, routing or policy mode")
     agents = [doc for doc in docs if doc["kind"] == "DaemonSet"]
@@ -698,12 +700,58 @@ def verify_remote_node_roles(kubectl):
             raise AssertionError(f"Incorrect Cilium tunnel identity for {remote} on {local}")
 
 
+def workload_default_deny_policy():
+    policy = json.loads(run("yq", "-o=json", ".", str(CILIUM_DIR / "workload-default-deny.yaml")))
+    if policy != {
+        "apiVersion": "cilium.io/v2", "kind": "CiliumClusterwideNetworkPolicy",
+        "metadata": {"name": "workload-default-deny"},
+        "spec": {
+            "endpointSelector": {"matchExpressions": [
+                {"key": "k8s:io.kubernetes.pod.namespace", "operator": "Exists"},
+            ]},
+            "enableDefaultDeny": {"ingress": True, "egress": True},
+            "ingress": [{"fromEntities": ["none"]}],
+            "egress": [{"toEntities": ["none"]}],
+        },
+    }:
+        raise ValueError("Expected an additive default-deny boundary only for Kubernetes Pod identities")
+    return policy
+
+
+def wait_for_fixture_denial(kubectl, source, address, port):
+    deadline = time.monotonic() + 60
+    while True:
+        result = subprocess.run((*kubectl, "exec", source, "--", "/usr/bin/python3", "-c",
+                                 "import socket,sys\n"
+                                 "try: socket.create_connection((sys.argv[1],int(sys.argv[2])),timeout=2).close()\n"
+                                 "except TimeoutError: sys.exit(7)",
+                                 str(address), str(port)), capture_output=True, text=True, timeout=15)
+        if result.returncode == 7:
+            return
+        if result.returncode or time.monotonic() >= deadline:
+            raise RuntimeError(f"Policy denial not observed for {source} -> {address}:{port}: {result.stderr}")
+        time.sleep(1)
+
+
+def wait_for_fixture_response(kubectl, source, address, port):
+    deadline = time.monotonic() + 60
+    while True:
+        try:
+            probe(kubectl, source, address, port)
+            return
+        except RuntimeError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(1)
+
+
 def qualify_egress(kubectl, chart):
+    baseline = workload_default_deny_policy()
     run(*kubectl, "label", "nodes", CONTROL, WORKER, COEXISTENCE_SELECTOR + "=enabled")
     # Exercise the reviewed role filter with real enforcement on the disposable cluster.
     install_cilium(kubectl, chart, "-f", str(CILIUM_DIR / "values-policy-audit.yaml"),
-                   "--set", "cni.customConf=false", "--set", "policyAuditMode=false",
-                   "--set", "policyEnforcementMode=default")
+                   "-f", str(CILIUM_DIR / "values-policy-enforcement.yaml"),
+                   "--set", "cni.customConf=false")
     run(*kubectl, "wait", "--for=condition=Ready", "nodes", "--all", "--timeout=180s")
     verify_remote_node_roles(kubectl)
     endpoint(kubectl, "source", WORKER)
@@ -713,52 +761,73 @@ def qualify_egress(kubectl, chart):
         probe(kubectl, "source", target, 8080)
     probe(kubectl, "source", allowed, 8081)
 
-    policy_path = ROOT / "clusters/homelab/platform/cilium/egress-default-deny.yaml"
-    baseline = json.loads(run("yq", "-o=json", ".", str(policy_path)))
-    if baseline["spec"]["endpointSelector"] != {}:
-        raise AssertionError("Expected a cluster-wide workload selector")
-    # Limit the test to the fixture client so DNS and system pods keep working.
-    baseline["spec"]["endpointSelector"] = {"matchLabels": {"fixture": "source"}}
+    # Apply the complete staged manifest, with its production selector unchanged.
     apply(kubectl, baseline)
-
-    def wait_for_denial(address, port=8080):
-        deadline = time.monotonic() + 60
-        while True:
-            result = subprocess.run((*kubectl, "exec", "source", "--", "/usr/bin/python3", "-c",
-                                     "import socket,sys\n"
-                                     "try: socket.create_connection((sys.argv[1],int(sys.argv[2])),timeout=2).close()\n"
-                                     "except TimeoutError: sys.exit(7)",
-                                     str(address), str(port)), capture_output=True, text=True, timeout=15)
-            if result.returncode == 7:
-                return
-            if result.returncode or time.monotonic() >= deadline:
-                raise RuntimeError(f"Egress denial not observed for {address}:{port}: {result.stderr}")
-            time.sleep(1)
-
     for target in (allowed, blocked):
-        wait_for_denial(target)
+        wait_for_fixture_denial(kubectl, "source", target, 8080)
+
+    def tcp(port):
+        return {"ports": [{"port": str(port), "protocol": "TCP"}]}
+
     apply(kubectl, {
-        "apiVersion": "cilium.io/v2",
-        "kind": "CiliumNetworkPolicy",
-        "metadata": {"name": "fixture-allowed"},
+        "apiVersion": "cilium.io/v2", "kind": "CiliumNetworkPolicy",
+        "metadata": {"name": "fixture-egress"},
         "spec": {
             "endpointSelector": {"matchLabels": {"fixture": "source"}},
-            "egress": [{"toEndpoints": [{"matchLabels": {"fixture": "allowed"}}],
-                        "toPorts": [{"ports": [{"port": "8080", "protocol": "TCP"}]}]}],
+            "egress": [
+                {"toEndpoints": [{"matchLabels": {"fixture": "allowed"}}], "toPorts": [tcp(8080), tcp(8081)]},
+                {"toEndpoints": [{"matchLabels": {"fixture": "late-job"}}], "toPorts": [tcp(8080)]},
+            ],
         },
     })
-    deadline = time.monotonic() + 60
-    while True:
-        try:
-            probe(kubectl, "source", allowed, 8080)
-            break
-        except RuntimeError:
-            if time.monotonic() >= deadline:
-                raise
-            time.sleep(1)
-    wait_for_denial(blocked)
-    wait_for_denial(allowed, 8081)
-    print("Passed Cilium default deny, destination and port allowlisting", flush=True)
+    for target in ("allowed", "blocked"):
+        apply(kubectl, {
+            "apiVersion": "cilium.io/v2", "kind": "CiliumNetworkPolicy",
+            "metadata": {"name": f"fixture-ingress-{target}"},
+            "spec": {
+                "endpointSelector": {"matchLabels": {"fixture": target}},
+                "ingress": [{"fromEndpoints": [{"matchLabels": {"fixture": peer}}
+                                               for peer in (("source", "late-job") if target == "allowed"
+                                                            else ("source",))],
+                             "toPorts": [tcp(8080)]}],
+            },
+        })
+    wait_for_fixture_response(kubectl, "source", allowed, 8080)
+    # The source has egress permission to 8081. The destination lacks ingress permission.
+    wait_for_fixture_denial(kubectl, "source", allowed, 8081)
+    # The blocked peer has ingress permission. The source lacks egress permission to that peer.
+    wait_for_fixture_denial(kubectl, "source", blocked, 8080)
+
+    apply(kubectl, {
+        "apiVersion": "batch/v1", "kind": "Job",
+        "metadata": {"name": "late-job"},
+        "spec": {"activeDeadlineSeconds": 240, "backoffLimit": 0, "template": {
+            "metadata": {"labels": {"fixture": "late-job"}},
+            "spec": {
+                "nodeName": CONTROL, "restartPolicy": "Never", "automountServiceAccountToken": False,
+                "containers": [{
+                    "name": "http", "image": PYTHON, "command": ["/usr/bin/python3", "-m", "http.server", "8080"],
+                    "readinessProbe": {"httpGet": {"port": 8080, "path": "/"}},
+                }],
+            },
+        }},
+    })
+    run(*kubectl, "wait", "job/late-job", "--for=jsonpath={.status.active}=1", "--timeout=180s")
+    pods = json.loads(run(*kubectl, "get", "pods", "-l", "batch.kubernetes.io/job-name=late-job", "-o", "json"))
+    job_pod, = pods["items"]
+    job_name = job_pod["metadata"]["name"]
+    run(*kubectl, "wait", f"pod/{job_name}", "--for=condition=Ready", "--timeout=180s")
+    job_ip = run(*kubectl, "get", f"pod/{job_name}", "-o", "jsonpath={.status.podIP}").strip()
+    wait_for_fixture_denial(kubectl, "source", job_ip, 8080)
+    wait_for_fixture_denial(kubectl, job_name, allowed, 8080)
+    run(*kubectl, "get", "--raw=/readyz", timeout=15)
+    verify_remote_node_roles(kubectl)
+
+    # Remove only the cluster-wide policy. The Job still has no workload-specific allowlist.
+    run(*kubectl, "delete", "ciliumclusterwidenetworkpolicy/workload-default-deny", "--timeout=60s")
+    wait_for_fixture_response(kubectl, "source", job_ip, 8080)
+    wait_for_fixture_response(kubectl, job_name, allowed, 8080)
+    print("Passed Cilium workload default deny, additive ingress and egress grants, and Job rollback", flush=True)
 
 
 def report_cilium_working_set():
