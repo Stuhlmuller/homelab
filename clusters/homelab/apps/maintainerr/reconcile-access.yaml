@@ -1,0 +1,76 @@
+# Staged with the PostSync Job. Keep out of the active kustomization.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: maintainerr-reconcile
+  namespace: media
+automountServiceAccountToken: false
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: maintainerr-reconcile
+  namespace: media
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: media
+      app.kubernetes.io/name: maintainerr-reconcile
+      io.cilium.k8s.policy.serviceaccount: maintainerr-reconcile
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
+            app.kubernetes.io/name: maintainerr
+            io.cilium.k8s.policy.serviceaccount: maintainerr
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: maintainerr-reconcile-to-maintainerr
+  namespace: media
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: media
+      app.kubernetes.io/name: maintainerr
+      io.cilium.k8s.policy.serviceaccount: maintainerr
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
+            app.kubernetes.io/name: maintainerr-reconcile
+            io.cilium.k8s.policy.serviceaccount: maintainerr-reconcile
+      toPorts:
+        - ports:
+            - {port: "15008", protocol: TCP}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: maintainerr-reconcile-to-maintainerr
+  namespace: media
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: maintainerr
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/media/sa/maintainerr-reconcile"]
+      to:
+        - operation:
+            ports: ["6246"]

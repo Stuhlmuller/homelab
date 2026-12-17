@@ -1486,6 +1486,65 @@ class PeerTests(unittest.TestCase):
             ({"ipBlock": {"cidr": "169.254.7.127/32"}}, [{"protocol": "TCP", "port": 3010}]),
         ])
 
+    def test_paused_media_reconcile_hooks_stage_only_named_ambient_peers(self):
+        def endpoint(name):
+            return {"matchLabels": {
+                "k8s:io.kubernetes.pod.namespace": "media",
+                "app.kubernetes.io/name": name,
+                "io.cilium.k8s.policy.serviceaccount": name,
+            }}
+
+        def tunnel(direction, targets):
+            return {direction + "Endpoints": [endpoint(t) for t in targets],
+                    "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}]}
+
+        dns = {"toEndpoints": [{"matchLabels": {
+            "k8s:io.kubernetes.pod.namespace": "kube-system", "k8s:k8s-app": "kube-dns",
+            "io.cilium.k8s.policy.serviceaccount": "coredns",
+        }}], "toPorts": [{"ports": [{"port": "53", "protocol": p} for p in ("UDP", "TCP")]}]}
+        for app, targets in {
+            "bazarr": {"bazarr": 6767, "sonarr": 8989, "radarr": 7878},
+            "cleanuparr": {"cleanuparr": 11011, "media-postgres": 5432},
+            "maintainerr": {"maintainerr": 6246},
+        }.items():
+            with self.subTest(app=app):
+                name = app + "-reconcile"
+                job, = documents(APPS / app / "reconcile-job.yaml")
+                self.assertEqual((job["kind"], job["metadata"]["name"], job["metadata"]["namespace"]),
+                                 ("Job", name, "media"))
+                self.assertEqual(job["metadata"]["annotations"]["argocd.argoproj.io/hook"], "PostSync")
+                template = job["spec"]["template"]
+                self.assertEqual(template["metadata"]["labels"]["app.kubernetes.io/name"], name)
+                self.assertEqual(template["metadata"]["labels"]["istio.io/dataplane-mode"], "ambient")
+                self.assertEqual(template["spec"]["serviceAccountName"], name)
+                self.assertIs(template["spec"]["automountServiceAccountToken"], False)
+                sa, *policies = documents(APPS / app / "reconcile-access.yaml")
+                self.assertEqual(sa, {"apiVersion": "v1", "kind": "ServiceAccount",
+                                      "metadata": {"name": name, "namespace": "media"},
+                                      "automountServiceAccountToken": False})
+                expected = {("CiliumNetworkPolicy", name): {
+                    "endpointSelector": endpoint(name), "egress": [dns, tunnel("to", targets)]}}
+                for target, port in targets.items():
+                    grant = name + "-to-" + target
+                    expected["CiliumNetworkPolicy", grant] = {
+                        "endpointSelector": endpoint(target), "ingress": [tunnel("from", [name])]}
+                    expected["AuthorizationPolicy", grant] = {
+                        "selector": {"matchLabels": {"app.kubernetes.io/name": target}}, "action": "ALLOW",
+                        "rules": [{"from": [{"source": {"principals": ["cluster.local/ns/media/sa/" + name]}}],
+                                   "to": [{"operation": {"ports": [str(port)]}}]}]}
+                for obj in policies:
+                    self.assertEqual(obj["metadata"]["namespace"], "media")
+                    self.assertEqual(set(obj), {"apiVersion", "kind", "metadata", "spec"})
+                    self.assertEqual(obj["spec"], expected.pop((obj["kind"], obj["metadata"]["name"])))
+                self.assertFalse(expected)
+                self.assertEqual(policy(app, name), {"podSelector": {"matchLabels": {
+                    "app.kubernetes.io/name": name}}, "policyTypes": ["Ingress"]})
+                rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / app)])
+                active = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+                self.assertEqual([(o["kind"], o["metadata"]["name"]) for o in active
+                                  if o["metadata"]["name"].startswith(name)], [("NetworkPolicy", name)])
+                self.assertEqual(documents(APPS / app / "values.yaml")[0]["controllers"][app]["replicas"], 0)
+
     def test_media_storage_jobs_have_dedicated_tokenless_identities_and_policies(self):
         jobs_by_app = {
             "radarr": (("CronJob", "radarr-config-backup"), ("Job", "media-movies-directories")),

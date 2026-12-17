@@ -665,6 +665,24 @@ missing persistent after a later active change, duplicate resources, read failur
 and missing active config. Those checks repeat before and after apply while
 preserving the node identity, configuration-scope and no-reboot gates.
 
+**Paused media reconciliation**
+
+Keep the Bazarr, Cleanuparr and Maintainerr PostSync Jobs and their
+`reconcile-access.yaml` files outside the active kustomizations. Run
+`python3 -I scripts/ci/network-policy-peers-test.py` to check the tokenless
+accounts, DNS and exact HBONE peers against the staged Jobs. The existing
+ingress deny remains active for the three Job selectors.
+
+Before an authorized restart, qualify one backend at a time. Verify ambient
+enrollment, strict mTLS, the existing clients' ALLOW rules, and remove legacy
+plaintext reconciliation grants. A first ALLOW policy can block other clients.
+Apply destination grants before the Job and test both the permitted port and
+a denied identity. Bazarr validates keys against Sonarr and Radarr. Cleanuparr
+also needs a read-only PostgreSQL query from an init container. Verify tunnel
+readiness during init before enabling that hook. Maintainerr only contacts
+its own API. On failure, stop the hook, wait for its Pod to exit, then revert
+its grants and account without changing shared policies or storage.
+
 The private DNS readiness checker accepts AFFiNE HTTP 500, 502, or 503 and
 legacy OpenClaw HTTP 500 or 502 only when each reviewed declaration and live
 Deployment specify zero replicas and no live replicas remain. The [routine

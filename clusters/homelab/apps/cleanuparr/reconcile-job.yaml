@@ -17,8 +17,10 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: cleanuparr-reconcile
+        istio.io/dataplane-mode: ambient
         app.kubernetes.io/part-of: homelab-media
     spec:
+      serviceAccountName: cleanuparr-reconcile
       automountServiceAccountToken: false
       nodeSelector:
         kubernetes.io/hostname: zimaboard-0
