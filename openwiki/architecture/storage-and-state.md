@@ -1519,11 +1519,13 @@ stay intact through restore, rollback and acceptance.
 
 [Immich](../../clusters/homelab/apps/immich/README.md) stores media on the retained
 QNAP claim and keeps PostgreSQL on a separate retained local volume on `acer`.
-The [retained `immich-postgres-qnap` claim](../../clusters/homelab/apps/immich/storage.yaml)
-provides a separate recovery target. Before cutover, restore a verified dump
-with the deployed PostgreSQL and VectorChord versions, check the media catalog,
-and fence database writers. After the QNAP database accepts writes, preserve
-those writes before rolling back to the original claim.
+The [retained QNAP claims](../../clusters/homelab/apps/immich/storage.yaml)
+include the original NFSv3 rehearsal target and the unused NFSv4.1 writer
+target. Before cutover, verify the actual guest-mapped permissions, restore a
+verified dump with the deployed PostgreSQL and VectorChord versions, check
+the media catalog, and fence the database writer. After the QNAP database
+accepts writes, preserve them before rolling back.
+[PostgreSQL NFSv4.1 qualification](../../clusters/homelab/apps/immich/README.md#stage-and-qualify-the-nfsv41-postgresql-target).
 Immich backups use [exclusive batch placement](cluster-topology.md#workload-scheduling)
 on the three nodes with at least 6 GiB allocatable memory. The database
 stays on its existing volume. Each backup Pod makes up to five authenticated

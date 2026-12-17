@@ -128,9 +128,9 @@ guard inactive until exact-image, NFS, restore and protected rollout checks pass
 Scaling the server to zero frees 768 MiB of requested memory. During a pause,
 uploads, browsing and background processing are unavailable.
 Keep Valkey running to preserve the queue. PostgreSQL and its scheduled
-backup continue independently. Keep all four claims bound, including the
-unused QNAP database target and the staged NFSv4.1 queue target. Check the last
-backup and both running services.
+backup continue independently. Keep all claims bound, including the two
+unused QNAP database claims and the NFSv4.1 queue claim. Check the last backup
+and both running services.
 
 ```sh
 kubectl -n immich get deployment,statefulset,pvc,cronjob
@@ -200,6 +200,28 @@ mount the matching copy of the media volume. Start Immich only after the
 restore completes. Check the restored account, albums, and original files
 before switching traffic. Do not overwrite the only retained copy.
 
+### Stage and qualify the NFSv4.1 PostgreSQL target
+
+The retained `immich-postgres-data-nfs41` claim reserves a separate QNAP
+subdirectory. It stays unmounted while PostgreSQL writes to
+`immich-postgres-local`. Keep the unused NFSv3 `immich-postgres-qnap` claim
+and the library claim. The new 20 GiB request is advisory.
+
+Before switching the writer, verify the target binding, physical capacity and
+effective hard NFSv4.1 mount with `local_lock=none`. Restore an independently
+retained current backup into a separate recovery namespace on distinct
+storage using the deployed PostgreSQL 18 and VectorChord image. Use the QNAP
+guest mapping for the rehearsal and verify the exact directory ownership and
+mode with the intended database process identity. The current UID/GID 999 and
+root ownership initializer are for the local volume. Verify catalog counts,
+extension versions and representative assets against the recovered database.
+
+Prove remote writer exclusion, WAL recovery after an interrupted write, and
+handoff after independently confirming the prior writer stopped. Fence Immich
+and its database before seeding the final target, preserve the original, and
+verify rollback. After accepting writes on QNAP, preserve those writes before
+returning to the old claim.
+
 ## Delivery and verification
 
 The [Terragrunt unit](../../../../IaC/homelab/us-west-2/apps/immich/stack.hcl)
@@ -208,7 +230,7 @@ before registration. The targeted apply requires the AppProject destination,
 External Secrets store namespace access, ingress, DNS, and storage to be ready.
 
 After apply, verify Argo CD using the observed exact main commit and check
-both claims, the PostgreSQL rollout, and HTTPS from the tailnet.
+claim bindings, the PostgreSQL rollout, and HTTPS from the tailnet.
 
 ```sh
 python3 scripts/verify-gitops.py --application immich --expected-sha <commit> \

@@ -83,6 +83,24 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
+  name: immich-postgres-data-nfs41
+  namespace: immich
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    argocd.argoproj.io/sync-wave: '-2'
+  labels:
+    app.kubernetes.io/name: immich-postgres
+    app.kubernetes.io/part-of: immich
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: qnap-nfs41-retain
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
   name: immich-valkey-data-nfs41
   namespace: immich
   annotations:

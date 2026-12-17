@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test Immich and Sure CronJob publication checks on synthetic PostgreSQL listings."""
+"""Check PostgreSQL backup publication and the unused Immich NFSv4.1 target."""
 
 import json
 import os
@@ -172,6 +172,49 @@ class SureBackupTests(ImmichBackupTests):
         result = self.run_job(listing(self.entries))
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(list(self.backups.iterdir()), [self.expired])
+
+
+class ImmichPostgresTargetTests(unittest.TestCase):
+    def test_retained_nfs41_claim_has_no_consumer(self):
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "immich")], timeout=10)
+        resources = json.loads(subprocess.check_output(
+            ["yq", "ea", "-o=json", "[.]", "-"], input=rendered, timeout=10))
+        claims = {item["metadata"]["name"]: item for item in resources
+                  if item["kind"] == "PersistentVolumeClaim"}
+        self.assertEqual(set(claims), {
+            "immich-library", "immich-postgres-local", "immich-postgres-qnap",
+            "immich-postgres-data-nfs41", "immich-valkey-data-nfs41",
+        })
+        self.assertEqual(claims["immich-postgres-qnap"]["spec"]["storageClassName"], "nfs-default")
+        self.assertEqual(claims["immich-postgres-local"]["spec"]["volumeName"], "immich-postgres-local")
+
+        name = "immich-postgres-data-nfs41"
+        target = claims[name]
+        self.assertEqual(target["metadata"]["namespace"], "immich")
+        self.assertEqual(target["metadata"]["annotations"], {
+            "argocd.argoproj.io/sync-options": "Prune=false,Delete=false",
+            "argocd.argoproj.io/sync-wave": "-2",
+        })
+        self.assertEqual(target["spec"], {
+            "accessModes": ["ReadWriteOnce"],
+            "storageClassName": "qnap-nfs41-retain",
+            "resources": {"requests": {"storage": "20Gi"}},
+        })
+
+        def mounted_claims(pod_spec):
+            return {volume["persistentVolumeClaim"]["claimName"]
+                    for volume in pod_spec.get("volumes", []) if "persistentVolumeClaim" in volume}
+
+        writer, = [resource for resource in resources if resource["kind"] == "StatefulSet"
+                   and resource["metadata"]["name"] == "immich-postgres"]
+        self.assertEqual(mounted_claims(writer["spec"]["template"]["spec"]), {"immich-postgres-local"})
+
+        for resource in resources:
+            spec = resource.get("spec", {})
+            if resource["kind"] == "CronJob":
+                spec = spec["jobTemplate"]["spec"]
+            pod = spec.get("template", {}).get("spec", spec)
+            self.assertNotIn(name, mounted_claims(pod))
 
 
 if __name__ == "__main__":
