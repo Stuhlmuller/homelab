@@ -508,11 +508,11 @@ class PlatformStageTests(unittest.TestCase):
     def test_local_policy_rollout_requires_exact_harbor_sources_and_shared_state(self):
         check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check_policy_rollout_baseline"]
         root, _, render = self.cilium_source_fixture()
-        permanent = render(root)
-        declared = json.loads(json.dumps(permanent))
-        self.assertTrue(declared[0]["helm"]["valueFiles"].pop().endswith("/values-policy-enforcement.yaml"))
-        version = declared[0]["targetRevision"]
-        sources = json.loads(json.dumps(declared))
+        declared = render(root)
+        audit = json.loads(json.dumps(declared))
+        self.assertTrue(audit[0]["helm"]["valueFiles"].pop().endswith("/values-policy-enforcement.yaml"))
+        version = audit[0]["targetRevision"]
+        sources = json.loads(json.dumps(audit))
         destination = {"namespace": "kube-system", "server": "https://kubernetes.default.svc"}
         spec = {"project": "homelab", "sources": sources, "destination": destination, "syncPolicy": {
             "automated": {"allowEmpty": False, "enabled": False, "prune": False, "selfHeal": False},
@@ -535,7 +535,11 @@ class PlatformStageTests(unittest.TestCase):
             "cni-exclusive": "false", "write-cni-conf-when-ready": "/host/etc/cni/net.d/05-cilium.conflist",
         }}
         check(app, config, SHA, declared)
+        with self.assertRaises(ValueError):
+            check(app, config, SHA, audit)
         for target, key, value in (
+            (spec, "sources", declared),
+            (declared[0]["helm"], "valueFiles", list(reversed(declared[0]["helm"]["valueFiles"]))),
             (declared[0], "targetRevision", version + ".stale"),
             (spec["sources"][0], "repoURL", "https://helm.cilium.io"),
             (operation["syncResult"]["sources"][0], "repoURL", "https://helm.cilium.io"),
@@ -551,30 +555,30 @@ class PlatformStageTests(unittest.TestCase):
 
         sync = app["status"]["sync"]
         result = operation["syncResult"]
-        spec["sources"] = comparison["sources"] = json.loads(json.dumps(permanent))
+        spec["sources"] = comparison["sources"] = json.loads(json.dumps(declared))
         sync["status"] = "OutOfSync"
-        check(app, config, SHA, permanent, phase="staged")
+        check(app, config, SHA, declared, phase="staged")
         for target, key, value in (
-            (result, "sources", permanent),
+            (result, "sources", declared),
             (sync, "status", "Synced"),
             (config["data"], "policy-audit-mode", "false"),
         ):
             with self.subTest(phase="staged", key=key), mock.patch.dict(
                     target, {key: value}), self.assertRaises(ValueError):
-                check(app, config, SHA, permanent, phase="staged")
+                check(app, config, SHA, declared, phase="staged")
 
         sync["status"] = "Synced"
-        result["sources"] = json.loads(json.dumps(permanent))
+        result["sources"] = json.loads(json.dumps(declared))
         config["data"]["policy-audit-mode"] = "false"
-        check(app, config, SHA, permanent, phase="active")
+        check(app, config, SHA, declared, phase="active")
         for target, key, value in (
-            (result, "sources", declared),
-            (comparison, "sources", declared),
+            (result, "sources", audit),
+            (comparison, "sources", audit),
             (config["data"], "policy-audit-mode", "true"),
         ):
             with self.subTest(phase="active", key=key), mock.patch.dict(
                     target, {key: value}), self.assertRaises(ValueError):
-                check(app, config, SHA, permanent, phase="active")
+                check(app, config, SHA, declared, phase="active")
 
     def test_local_policy_rollout_fails_for_unexpected_overrides(self):
         check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check_policy_rollout_overrides"]

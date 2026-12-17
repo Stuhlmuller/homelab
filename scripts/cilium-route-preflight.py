@@ -535,7 +535,7 @@ def check_policy_rollout_baseline(app, config, revision, declared, *, phase="aud
     if (metadata["name"] != "platform-cilium" or metadata["namespace"] != "argocd"
             or metadata.get("deletionTimestamp") or app.get("operation")
             or spec["project"] != "homelab" or spec["destination"] != destination
-            or declared != sources or spec["sources"] != sources
+            or declared != permanent_sources or spec["sources"] != sources
             or spec["syncPolicy"] != {
                 "automated": {"allowEmpty": False, "enabled": False, "prune": False, "selfHeal": False},
                 "retry": {"backoff": {"duration": "30s", "factor": 2, "maxDuration": "2m"}, "limit": 0},
