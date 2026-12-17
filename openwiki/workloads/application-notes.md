@@ -294,6 +294,39 @@ copying only the profile runtime closure while copying the full database leaves
 missing `.drv` entries, and fresh agent shells fail when `nix develop` evaluates
 the homelab flake.
 
+## Home Assistant egress
+
+The [tokenless service account and egress policy](../../clusters/homelab/apps/home-assistant/kustomization.yaml)
+allow CoreDNS as the verified Home Assistant dependency during policy audit. Its integrations are
+configured on the retained private claim. Before enforcement, reconcile each
+required MQTT or HTTPS destination and port with its integration owner and
+verify the request under Cilium audit. UDP 1900 alone does not establish a
+working SSDP route from a pod to the LAN. Verify that route and its required
+scope before granting multicast.
+
+Check the [frontend over a port-forward](../../clusters/homelab/apps/home-assistant/README.md)
+before and after an identity change. For configured instances, keep a fresh
+native backup and its emergency kit off-node and verify recorder history.
+Before onboarding, confirm the setup screen and incomplete steps remain intact
+without creating an account. Use a [stopped full-claim copy](../../docs/application-recovery.md#stopped-configuration-captures)
+when native backups are unavailable. Keep the original claim and check the
+new pod identity, readiness and the same bound claim after sync.
+Leave Cilium in audit until configured integrations have been tested.
+
+## Deluge VPN egress
+
+[Deluge's Gluetun startup](../../clusters/homelab/apps/deluge/values.yaml)
+loads WireGuard keys and the IPv4 tunnel address from the private profile.
+Gluetun selects the AirVPN server. The observed UDP 1637 traffic identifies
+the transport port. A narrow grant still requires an approved stable peer or
+bounded failover set and a way to deliver the matching policy privately.
+Confirm candidate peers through the provider configuration and active
+WireGuard endpoint in the private operator session, including after reconnect.
+Publish only the reviewed policy contract and sanitized acceptance results.
+Keep the Gluetun firewall active and verify WireGuard handshake, VPN egress,
+RPC, Prometheus metrics and the normal UI route before enforcement. Use the
+[Deluge health checks](../operations/validation-gates.md#deluge-daemon-health).
+
 ## Zimaboard-0 Resource Envelope
 
 A seven-day Prometheus review on 2026-08-26 found that scheduling requests did

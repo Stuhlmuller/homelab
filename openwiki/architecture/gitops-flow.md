@@ -296,8 +296,20 @@ and reach only the Kubernetes API and the configured Entra issuer over HTTPS.
 The DNS wildcard lets the Cilium proxy learn answers. It grants no separate
 HTTPS access. Repo Server accepts rendering calls from the API server and
 application controllers. Prometheus and local health checks use 8084.
-Repo Server egress remains pending migration of upstream chart references
-to [Harbor](../../docs/harbor-image-mirroring.md#helm-charts).
+
+Repo Server's egress rules cover CoreDNS, Argo CD Redis, HTTPS to the
+declared Git host, and the private Traefik HTTPS endpoint used by Harbor.
+Keep Cilium in audit mode while sources still use direct upstream chart
+repositories. Before enforcement, migrate those sources to verified
+[Harbor packages](../../docs/harbor-image-mirroring.md#helm-charts) and
+check the matching [Traefik ingress grant](../../clusters/homelab/apps/traefik/repo-server-ingress.yaml).
+The grant matches the Repo Server service account and pod labels on TCP 8443.
+It does not restrict HTTP paths or TLS hostnames on that shared listener.
+Sync this grant before the Repo Server policy. Verify Harbor resolves to the
+private Service, TLS validates, and the registry challenges anonymous requests. Confirm repository access and fresh
+Git and chart renders over the new paths, including self-management and an
+authenticated Harbor chart fetch. Confirm chart downloads stay on the private
+registry route and check for residual audit verdicts.
 
 Hold self-management sync before merging a grouped release. Sync one grant
 at a time and check the private API version, Dex discovery, a fresh application
