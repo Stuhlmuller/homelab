@@ -679,6 +679,12 @@ allows 210 seconds for each Cosign tag page. Check the last page and the
 release digest before accepting the lookup.
 See [Verify Harbor lookups](../../docs/renovate.md#verify-harbor-lookups).
 
+The [native extraction test](../../scripts/ci/renovate-repository-roundtrip-test.mjs)
+checks four incomplete Helm image expressions that the Kubernetes manager
+would query as `latest`. Exact file and package exclusions leave the Helm
+inputs and other workload references unchanged. These exclusions do not
+establish runtime update coverage.
+
 ### Renovate Docker lookup gap (2026-10-19 UTC)
 
 Read-only inspection of a successful

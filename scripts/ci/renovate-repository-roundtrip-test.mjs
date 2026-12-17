@@ -104,6 +104,31 @@ test('each OCI Helm reference updates and re-extracts with the native manager', 
   assert.ok(charts > 0);
 }));
 
+test('skip only incomplete Kubernetes image prefixes in runtime Helm templates', async () => {
+  const cases = [
+    ['homepage/templates/deployment.yaml', 'proxy-ghcr/gethomepage/homepage'],
+    ['immich/valkey-chart/templates/backup.yaml', 'mirror/docker.io/valkey/valkey'],
+    ['kagent/database-chart/templates/backup.yaml', 'mirror/docker.io/library/postgres'],
+    ['kagent/database-chart/templates/writer.yaml', 'mirror/docker.io/library/postgres'],
+  ];
+  for (const [file, repository] of cases) {
+    const packageFile = `clusters/homelab/apps/${file}`;
+    const content = await fs.readFile(packageFile, 'utf8');
+    const { deps } = await extractPackageFile('kubernetes', content, packageFile, config.kubernetes);
+    const matches = deps.filter((dep) => dep.depName === `harbor.stinkyboi.com/${repository}`);
+    assert.equal(matches.length, 1, file);
+    const [dep] = matches;
+    assert.equal(dep.currentValue, undefined, file);
+    assert.equal(dep.currentDigest, undefined, file);
+    assert.ok(content.split('\n').some((line) => line.includes(dep.depName) && line.includes('image:') && line.includes('{{')));
+    const candidate = { ...dep, manager: 'kubernetes', packageFile };
+    assert.equal((await policy(candidate)).enabled, false, file);
+    assert.equal((await policy({ ...candidate, packageFile: 'clusters/homelab/apps/example/deployment.yaml' })).enabled, true);
+    assert.equal((await policy({ ...candidate, manager: 'helm-values' })).enabled, true);
+    assert.equal((await policy({ ...candidate, depName: 'example.org/new', packageName: 'example.org/new' })).enabled, true);
+  }
+});
+
 test('digest pinning remains enabled for workload images and unrelated managers', async () => {
   for (const dependency of [
     { manager: 'kubernetes', datasource: 'docker', packageFile: 'clusters/homelab/apps/example/deployment.yaml' },
