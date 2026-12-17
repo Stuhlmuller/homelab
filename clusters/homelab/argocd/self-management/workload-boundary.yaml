@@ -1,0 +1,43 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: workload-boundary
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+spec:
+  description: Manage only the named cluster-wide workload default-deny policy.
+  sourceRepos:
+    - https://github.com/Stuhlmuller/homelab.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: kube-system
+  clusterResourceWhitelist:
+    - group: cilium.io
+      kind: CiliumClusterwideNetworkPolicy
+      name: workload-default-deny
+  namespaceResourceBlacklist:
+    - {group: "*", kind: "*"}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: workload-boundary
+  namespace: argocd
+spec:
+  project: workload-boundary
+  source:
+    repoURL: https://github.com/Stuhlmuller/homelab.git
+    path: clusters/homelab/platform/cilium/workload-policy
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      enabled: false
+      prune: false
+      selfHeal: false
+    syncOptions: [CreateNamespace=false, ServerSideApply=true]
+    retry:
+      limit: 0

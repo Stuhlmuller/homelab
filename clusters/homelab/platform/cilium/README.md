@@ -1118,7 +1118,7 @@ Check UIDs before cleanup and confirm its endpoint disappeared.
    directions and the audit evidence for fresh DNS, API, webhook, ingress,
    mesh, registry and QNAP traffic involving that node. Resolve unexpected
    verdicts for required flows before activation. Leave
-   [staged workload default-deny](workload-default-deny.yaml) out of this step.
+   [staged workload default-deny](workload-policy/workload-default-deny.yaml) out of this step.
 3. Save the following temporary object outside Git. First confirm that
    `kubectl get nodes -l kubernetes.io/hostname=zimaboard-0` returns only the
    current `zimaboard-0` Node. Use `kubectl create --dry-run=server -f` on the
@@ -1231,7 +1231,7 @@ enforcement elsewhere before resuming.
 
 ## Qualify workload default-deny
 
-[The staged workload policy](workload-default-deny.yaml) enables default-deny
+[The staged workload policy](workload-policy/workload-default-deny.yaml) enables default-deny
 in both directions when a Cilium endpoint has its Kubernetes Pod namespace
 identity. It contains no grants and combines with existing allow policies.
 This applies to conventional Pods in every namespace, including new Jobs and
@@ -1279,3 +1279,37 @@ object name, UID and ownership before removal. Wait for policy regeneration
 and verify the affected flows and job behavior. Existing workload policies
 continue to enforce during rollback. Record activation and rollback evidence
 in [#2467](https://github.com/Stuhlmuller/homelab/issues/2467).
+
+### Manual Argo rollout
+
+The [dedicated project and Application](../../argocd/self-management/workload-boundary.yaml)
+let the parent register a manual child. The project admits only the named
+cluster policy and excludes all namespaced resources. The destination
+namespace does not restrict a cluster policy. The rendered selector does.
+Keep sync, pruning, self-healing and retries disabled for this rollout.
+Do not apply the raw qualification fixture. It targets every namespace.
+
+The [overlay](workload-policy/kustomization.yaml) starts with Home Assistant.
+It has a single controller, deny-all ingress and only CoreDNS egress.
+Check the current main revision, the single rendered resource and the
+Application diff before syncing. Expect the exact namespace list and no
+extra grants or pending deletions.
+
+```sh
+kubectl kustomize clusters/homelab/platform/cilium/workload-policy
+kubectl -n argocd get application workload-boundary -o yaml
+argocd app diff workload-boundary
+```
+
+After the preflight above, sync only the named policy from the reviewed
+main revision. Wait for policy regeneration on all four nodes. Verify the
+[Home Assistant frontend](../../apps/home-assistant/README.md), DNS from the
+Pod, a denied direct registry connection with a Cilium verdict and the
+unchanged Pod and PVC identities. Confirm fresh responses after closing
+and reopening the port-forward. Do not roll the workload or its volume.
+
+On first activation failure, leave automation disabled and remove only the
+new policy after checking its Argo tracking annotation, UID and resource
+version. Verify the prior namespace policies and repeat the service checks.
+For subsequent steps, restore the last accepted selector. Expand one
+qualified scope at a time and record results in the migration issue.
