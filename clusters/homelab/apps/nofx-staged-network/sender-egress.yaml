@@ -1,0 +1,45 @@
+# Additive sender grants. The owning sender policies continue to establish isolation.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: nofx-frontend-egress
+  namespace: traefik
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/name: traefik
+      k8s:app.kubernetes.io/instance: traefik
+      io.cilium.k8s.policy.serviceaccount: traefik
+  enableDefaultDeny:
+    egress: false
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: nofx
+            k8s:app.kubernetes.io/name: nofx
+            k8s:app.kubernetes.io/component: frontend
+            io.cilium.k8s.policy.serviceaccount: nofx-frontend
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: nofx-frontend-egress
+  namespace: istio-system
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:istio: ingressgateway
+      io.cilium.k8s.policy.serviceaccount: istio-ingressgateway
+  enableDefaultDeny:
+    egress: false
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: nofx
+            k8s:app.kubernetes.io/name: nofx
+            k8s:app.kubernetes.io/component: frontend
+            io.cilium.k8s.policy.serviceaccount: nofx-frontend
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]

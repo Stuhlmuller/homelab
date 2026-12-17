@@ -40,7 +40,32 @@ Retain the source PVC and all S3 versions through an isolated restore and
 integrity check. The [NOFX maintenance procedure](../../docs/nofx-private-images.md#temporary-maintenance-suspension-for-2467)
 records stop, capture, acceptance and resume gates.
 
-NOFX is deployed as a homelab trading app at `https://nofx.stinkyboi.com`.
+### Staged Cilium and Istio access
+
+The [staged overlay](../../clusters/homelab/apps/nofx-staged-network/kustomization.yaml)
+replaces the legacy Kubernetes NetworkPolicies in its render and keeps strict
+ambient mTLS, the zero replicas and the Pod quota. The registered Argo source
+remains the base. The overlay grants Traefik and the Istio gateway frontend
+access and preserves Uptime Kuma checks on both components. The frontend
+reaches only CoreDNS and the backend. The backend reaches only CoreDNS,
+LiteLLM and the pinned US OKX REST and historical-data host on TLS port 443.
+The backend uses `ndots: 1` so dotted names reach the exact DNS rules before
+search-domain expansion. Node kubelets handle Harbor image pulls.
+
+Keep the sender grants under their respective Traefik and Istio owners.
+Reconcile one sender at a time before changing the receiver. Verify the
+old additive policies are absent before any client starts. To roll back,
+keep the quota and both replica holds and revert the affected owner in Git.
+
+Qualify both ingress paths, frontend API proxying, Kuma checks, LiteLLM and
+read-only US OKX access before resuming. Check that a different identity and
+an unrelated external host are denied. Other exchange, optional market-data
+and WebSocket endpoints are unqualified. Keep them out of the allowlist until
+the supported paths are confirmed.
+
+### Registered sources and maintenance hold
+
+The private NOFX trading endpoint is `https://nofx.stinkyboi.com`.
 Tailnet DNS answers this name privately, and Traefik routes its HTTPS
 requests. The guarded
 [26-name retirement](../../specs/005-retire-public-app-dns/quickstart.md)
@@ -62,11 +87,9 @@ Traefik and the ingress gateway to reach frontend port 80, the frontend
 identity to reach backend port 8080, and Uptime Kuma to check both ports. One
 selector-scoped strict PeerAuthentication covers both NOFX workloads. The
 [runtime check](../../scripts/ci/nofx-runtime-check.py) rejects default
-identity, broad ports, lost monitors, and missing strict mTLS. These are
-declared rules; [NetworkPolicy enforcement](../../docs/image-egress-hardening.md)
-remains held until the staged firewall-only kube-router canary validates allow
-and deny paths on an isolated live node. No node currently meets that admission
-gate.
+identity, broad ports, lost monitors, and missing strict mTLS. Cilium enforces selected endpoints under its
+[workload policies](../../clusters/homelab/platform/cilium/README.md).
+The Pod quota precludes a live NOFX traffic test during maintenance.
 
 The deployment declares maintained Harbor backend and frontend images derived from
 `github.com/NoFxAiOS/nofx`. The backend stores SQLite data under `/app/data` on
