@@ -60,6 +60,10 @@ Istio checks the n8n identity on ports 5432, 5678 and 4000 respectively.
 While Cilium audits traffic, verify active workflow destinations before
 enforcement. An incoming webhook does not grant outbound Internet access.
 
+The [Prometheus and Bulldozer rollout notes](../../docs/runtime-isolation.md#prometheus-and-bulldozer-strict-mtls)
+cover the server's strict mTLS check. Bulldozer stays at zero replicas and
+its proposed Traefik-only policy remains outside the active Kustomization.
+
 The Traefik Funnel listener carries the dedicated n8n, Policy Bot, Bulldozer,
 and Codex Signer callback names with path restrictions. The shared Cloudflare `public-tunnel`
 Application carries the retained Cloudflare callback hostnames and Mastodon

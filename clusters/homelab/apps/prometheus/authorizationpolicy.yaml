@@ -92,3 +92,16 @@ spec:
     - operation:
         ports:
         - '9090'
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: prometheus-server
+  namespace: monitoring
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus
+      operator.prometheus.io/name: prometheus-kube-prometheus-prometheus
+  mtls:
+    mode: STRICT

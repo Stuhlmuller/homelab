@@ -1,0 +1,31 @@
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: bulldozer-allow-traefik
+  namespace: automation
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: bulldozer
+      app.kubernetes.io/part-of: homelab-automation
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/traefik/sa/traefik]
+      to:
+        - operation:
+            ports: ["8080"]
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: bulldozer-strict-mtls
+  namespace: automation
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: bulldozer
+      app.kubernetes.io/part-of: homelab-automation
+  mtls:
+    mode: STRICT
