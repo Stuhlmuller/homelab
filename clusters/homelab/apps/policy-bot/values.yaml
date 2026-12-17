@@ -1,0 +1,4 @@
+image:
+  repository: harbor.stinkyboi.com/proxy-dockerhub/palantirtechnologies/policy-bot
+  tag: latest
+  ref: ""
