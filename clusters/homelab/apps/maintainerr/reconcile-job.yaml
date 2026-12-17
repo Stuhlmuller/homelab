@@ -18,8 +18,10 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: maintainerr-reconcile
+        istio.io/dataplane-mode: ambient
         app.kubernetes.io/part-of: homelab-media
     spec:
+      serviceAccountName: maintainerr-reconcile
       automountServiceAccountToken: false
       nodeSelector:
         kubernetes.io/hostname: zimaboard-0
