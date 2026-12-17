@@ -2,17 +2,20 @@
 """Restore today's Deluge backup into private NAS scratch space."""
 
 import argparse
+import hashlib
 from datetime import datetime, timezone
 import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import tarfile
 import tempfile
 
 
 MAX_BYTES = 512 * 1024 * 1024
 MAX_MEMBERS = 10_000
+ARCHIVE_NAME = re.compile(r"[0-9]{8}T[0-9]{6}Z\.tar\.gz")
 
 
 def require_nfs41_mount(mountinfo, mountpoint="/scratch"):
@@ -57,13 +60,26 @@ def require_nfs41_mount(mountinfo, mountpoint="/scratch"):
 
 def latest_archive(archive_dir, today):
     archives = sorted(path for path in archive_dir.glob(f"{today}T*.tar.gz")
-                      if re.fullmatch(r"[0-9]{8}T[0-9]{6}Z\.tar\.gz", path.name))
+                      if ARCHIVE_NAME.fullmatch(path.name))
     if not archives or archives[-1].is_symlink() or not archives[-1].is_file():
         raise ValueError("today's completed backup is unavailable")
     return archives[-1]
 
 
-def prepare(archive_path, scratch, *, fresh=False):
+def prepare(archive_path, scratch, *, fresh=False, expected_digest=None):
+    # Open once so a renamed archive cannot replace the verified input.
+    fd = os.open(archive_path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as source:
+        if not stat.S_ISREG(os.fstat(source.fileno()).st_mode):
+            raise ValueError("backup is not a regular file")
+        if expected_digest is not None:
+            if hashlib.file_digest(source, "sha256").hexdigest() != expected_digest:
+                raise ValueError("backup checksum does not match the reviewed archive")
+            source.seek(0)
+        restore(source, scratch, fresh=fresh)
+
+
+def restore(source, scratch, *, fresh):
     destination = scratch / "config"
     if destination.is_symlink():
         raise ValueError("unexpected rehearsal path")
@@ -78,7 +94,7 @@ def prepare(archive_path, scratch, *, fresh=False):
         target.mkdir(mode=0o700)
         remaining = MAX_BYTES
         seen = set()
-        with tarfile.open(archive_path, "r:gz") as archive:
+        with tarfile.open(fileobj=source, mode="r:gz") as archive:
             for entry in archive:
                 path = Path(entry.name)
                 if (path.is_absolute() or ".." in path.parts
@@ -111,7 +127,14 @@ def parse_args(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--require-nfs41", action="store_true",
                         help="refuse to restore unless /scratch is hard NFSv4.1 with remote locks")
-    return parser.parse_args(argv)
+    parser.add_argument("--archive-name", help="exact completed backup filename")
+    parser.add_argument("--archive-sha256", help="SHA-256 of the selected offline backup")
+    args = parser.parse_args(argv)
+    if args.archive_name is not None or args.archive_sha256 is not None:
+        if (not args.require_nfs41 or not ARCHIVE_NAME.fullmatch(args.archive_name or "")
+                or not re.fullmatch(r"[0-9a-f]{64}", args.archive_sha256 or "")):
+            parser.error("an exact archive name and SHA-256 must both accompany --require-nfs41")
+    return args
 
 
 def main(argv=None):
@@ -125,8 +148,10 @@ def main(argv=None):
             raise SystemExit(f"NFSv4.1 Deluge restore rehearsal refused: {error}") from None
     today = datetime.now(timezone.utc).strftime("%Y%m%d")
     try:
-        prepare(latest_archive(Path("/backup/local-backups"), today), Path("/scratch"),
-                fresh=args.require_nfs41)
+        archive_dir = Path("/backup/local-backups")
+        archive_path = archive_dir / args.archive_name if args.archive_name else latest_archive(archive_dir, today)
+        prepare(archive_path, Path("/scratch"), fresh=args.require_nfs41,
+                expected_digest=args.archive_sha256)
     except (OSError, ValueError, EOFError, tarfile.TarError):
         raise SystemExit("Deluge restore rehearsal could not prepare the verified backup") from None
 

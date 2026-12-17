@@ -1145,7 +1145,10 @@ count via authenticated RPC, then checks HTTP readiness and reports elapsed
 startup time. The first init container confines IPv4 and IPv6 to loopback
 before the backup is opened. The rehearsal uses its own downloads scratch space.
 Kubernetes stops the Deluge sidecar when verification finishes. Keep the
-original config and archive claims for recovery.
+original config and archive claims for recovery. The
+[offline cutover procedure](../../docs/storage-nfs.md#deluge-offline-checkpoint-and-single-writer-cutover)
+binds the NFSv4.1 rehearsal to a named, checksummed backup and requires
+confirmed fencing before an alternate writer starts.
 
 The bounded offline [catalog comparison helper](../../clusters/homelab/apps/deluge/compare-torrent-catalog.py)
 compares the archive and restored scratch set by torrent identity filename and

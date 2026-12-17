@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Exercise bounded extraction of the Deluge restore rehearsal input."""
 
+from hashlib import sha256
 import io
 from pathlib import Path
 import runpy
 import tarfile
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 
 APP = Path(__file__).resolve().parents[2] / "clusters/homelab/apps/deluge"
@@ -92,6 +93,24 @@ class RehearsalExtraction(unittest.TestCase):
                     self.assertEqual(list(scratch.iterdir()), [])
             self.assertFalse((root / "escaped").exists())
 
+    def test_reviewed_archive_digest_must_match_before_writing_scratch(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            scratch = root / "scratch"
+            scratch.mkdir()
+            archive = self.archive(root, "20261202T113000Z.tar.gz", REQUIRED)
+            newer = self.archive(root, "20261202T113101Z.tar.gz", (*REQUIRED, "state/newer.torrent"))
+            digest = sha256(archive.read_bytes()).hexdigest()
+            with self.assertRaisesRegex(ValueError, "checksum does not match"):
+                RESTORE["prepare"](newer, scratch, fresh=True, expected_digest=digest)
+            self.assertEqual(list(scratch.iterdir()), [])
+            alias = root / "linked.tar.gz"
+            alias.symlink_to(archive)
+            with self.assertRaises(OSError):
+                RESTORE["prepare"](alias, scratch, fresh=True, expected_digest=digest)
+            RESTORE["prepare"](archive, scratch, fresh=True, expected_digest=digest)
+            self.assertEqual((scratch / "config/.rehearsal-torrent-count").read_text(), "0\n")
+
     def test_source_archives_from_other_days_or_symlinks_are_rejected(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -139,6 +158,33 @@ class Nfs41MountContract(unittest.TestCase):
     def test_nfs41_mode_is_explicitly_opt_in(self):
         self.assertFalse(RESTORE["parse_args"]([]).require_nfs41)
         self.assertTrue(RESTORE["parse_args"](["--require-nfs41"]).require_nfs41)
+
+    def test_pinned_archive_requires_both_arguments_and_nfs41_mode(self):
+        name = ["--archive-name", "20261202T113000Z.tar.gz"]
+        digest = ["--archive-sha256", "1" * 64]
+        args = RESTORE["parse_args"](["--require-nfs41", *name, *digest])
+        self.assertEqual((args.archive_name, args.archive_sha256), (name[1], digest[1]))
+        for options in (name + digest, ["--require-nfs41", *name],
+                        ["--require-nfs41", "--archive-name", "../" + name[1], *digest],
+                        ["--require-nfs41", *name, "--archive-sha256", "bad"]):
+            with self.subTest(options=options), patch("sys.stderr", new_callable=io.StringIO):
+                with self.assertRaises(SystemExit):
+                    RESTORE["parse_args"](options)
+
+    def test_operator_mode_passes_the_exact_archive_to_the_restore(self):
+        name = "20261202T113000Z.tar.gz"
+        digest = "1" * 64
+        prepare = Mock()
+        latest = Mock(side_effect=AssertionError("unexpected latest-archive lookup"))
+        with patch("pathlib.Path.read_text", return_value=self.mount("/scratch")):
+            with patch.dict(RESTORE["main"].__globals__, {
+                "require_empty_scratch": Mock(),
+                "prepare": prepare,
+                "latest_archive": latest,
+            }):
+                RESTORE["main"](["--require-nfs41", "--archive-name", name, "--archive-sha256", digest])
+        prepare.assert_called_once_with(Path("/backup/local-backups") / name, Path("/scratch"),
+                                        fresh=True, expected_digest=digest)
 
     def test_bad_nfs41_mount_fails_before_archive_access(self):
         with patch("pathlib.Path.read_text", return_value=""):
