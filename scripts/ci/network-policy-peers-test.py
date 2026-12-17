@@ -444,8 +444,15 @@ class PeerTests(unittest.TestCase):
         self.assertEqual({item["targetPort"] for service in adguard
                           for item in service["spec"]["ports"]}, {"dns-udp", "dns-tcp"})
 
+        connector, = [o for o in resources if o["kind"] == "Connector"]
+        self.assertEqual(connector["metadata"]["name"], "homelab-exit-node")
+        self.assertIs(connector["spec"]["exitNode"], True)
+        self.assertEqual(connector["spec"]["subnetRouter"]["advertiseRoutes"], ["10.1.0.0/24"])
         names = {
             "operator": (selector("operator", {"k8s:app": "operator"}), []),
+            "exit-node": (selector("proxies", proxy("connector", name="homelab-exit-node")),
+                          [{"toEntities": ["host", "remote-node", "kube-apiserver"],
+                            "toPorts": ports((50000, "TCP"))}]),
             "ci-api": (selector("kube-apiserver-auth-proxy", proxy("proxygroup", name="homelab-ci-api")), []),
             "private-ingress": (selector("proxies", proxy("svc", "traefik", "traefik-private")),
                                 [backend("traefik", "traefik", {"k8s:app.kubernetes.io/name": "traefik"},
@@ -2372,13 +2379,96 @@ class PeerTests(unittest.TestCase):
             "policyTypes": ["Ingress"], "ingress": [],
         })
 
+    def test_scheduled_renovate_uses_scoped_core_dns_git_and_harbor(self):
+        root = APPS / "renovate"
+        raw = subprocess.check_output(["kubectl", "kustomize", str(root)])
+        docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
+        account = "io.cilium.k8s.policy.serviceaccount"
+        namespace = "k8s:io.kubernetes.pod.namespace"
+        ingress, = [item["spec"] for item in docs if item["kind"] == "NetworkPolicy"
+                    and item["metadata"]["name"] == "renovate"]
+        self.assertEqual(ingress["policyTypes"], ["Ingress"])
+        self.assertEqual(ingress["ingress"], [])
+        cnp, = [item for item in docs if item["kind"] == "CiliumNetworkPolicy"]
+        self.assertEqual(cnp["metadata"]["namespace"], "automation")
+        spec = cnp["spec"]
+        self.assertEqual(spec["endpointSelector"], {"matchLabels": {
+            "app.kubernetes.io/name": "renovate", "app.kubernetes.io/part-of": "homelab-automation",
+            "app.kubernetes.io/component": "primary", account: "renovate",
+        }})
+        selected = set()
+        for item in docs:
+            if item["kind"] == "CronJob":
+                template = item["spec"]["jobTemplate"]["spec"]["template"]
+                labels = {**template["metadata"]["labels"], account: template["spec"]["serviceAccountName"]}
+                if inventory.selector_matches(spec["endpointSelector"], labels):
+                    selected.add(item["metadata"]["name"])
+                    self.assertIs(template["spec"]["automountServiceAccountToken"], False)
+                    self.assertFalse(item["spec"].get("suspend", False))
+                    self.assertEqual(item["spec"]["schedule"], "0 * * * *")
+        self.assertEqual(selected, {"renovate"})
+        traefik, = documents(APPS / "traefik/values.yaml")
+        harbor = traefik["service"]["registry"]["ports"]["https"]
+        self.assertEqual(harbor, {"port": 443, "targetPort": 9443})
+        auth, = documents(APPS / "traefik/authorizationpolicy.yaml")
+        self.assertIn({
+            "from": [{"source": {"principals": ["cluster.local/ns/automation/sa/renovate"]}}],
+            "to": [{"operation": {"ports": [str(harbor["targetPort"])]}}],
+        }, auth["spec"]["rules"])
+        self.assertEqual(spec["enableDefaultDeny"], {"egress": True})
+        self.assertEqual(spec["egress"], [
+            {"toEndpoints": [{"matchLabels": {
+                namespace: "kube-system", "k8s:k8s-app": "kube-dns", account: "coredns",
+            }}], "toPorts": [{"ports": [{"port": "53", "protocol": p} for p in ("UDP", "TCP")],
+                             "rules": {"dns": [{"matchPattern": "*"}]}}]},
+            {"toEndpoints": [{"matchLabels": {
+                namespace: "traefik", "app.kubernetes.io/name": "traefik",
+                "app.kubernetes.io/instance": "traefik", "app.kubernetes.io/controller": "traefik",
+                account: "traefik",
+            }}], "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}]},
+            {"toFQDNs": [{"matchName": host} for host in ("api.github.com", "github.com")],
+             "toPorts": [{"ports": [{"port": "443", "protocol": "TCP"}]}]},
+        ])
+
+    def test_scheduled_harbor_backfill_egress_matches_core_receiver(self):
+        raw = subprocess.check_output(["kubectl", "kustomize", str(APPS / "harbor")])
+        docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
+        name = "harbor-scan-backfill"
+        account = "io.cilium.k8s.policy.serviceaccount"
+        namespace = "k8s:io.kubernetes.pod.namespace"
+        cron, = [item for item in docs if item["kind"] == "CronJob" and item["metadata"]["name"] == name]
+        template = cron["spec"]["jobTemplate"]["spec"]["template"]
+        self.assertFalse(cron["spec"].get("suspend", False))
+        self.assertEqual(template["spec"]["serviceAccountName"], name)
+        self.assertIs(template["spec"]["automountServiceAccountToken"], False)
+        cnp = {item["metadata"]["name"]: item["spec"] for item in docs
+               if item["kind"] == "CiliumNetworkPolicy" and item["metadata"]["namespace"] == "harbor"}
+        source = {"app.kubernetes.io/name": "harbor", "app.kubernetes.io/component": "scan-backfill",
+                  account: name}
+        receiver = {"app.kubernetes.io/name": "harbor", "app.kubernetes.io/instance": "harbor",
+                    "app.kubernetes.io/component": "core", account: "harbor-core"}
+        core_port = [{"ports": [{"port": "8080", "protocol": "TCP"}]}]
+        self.assertEqual(cnp["harbor-core"]["endpointSelector"], {"matchLabels": receiver})
+        self.assertTrue(any(rule["toPorts"] == core_port
+                            and {"matchLabels": {namespace: "harbor", **source}} in rule["fromEndpoints"]
+                            for rule in cnp["harbor-core"]["ingress"]))
+        self.assertEqual(cnp[f"{name}-egress"], {
+            "endpointSelector": {"matchLabels": source}, "enableDefaultDeny": {"egress": True},
+            "egress": [
+                {"toEndpoints": [{"matchLabels": {
+                    namespace: "kube-system", "k8s:k8s-app": "kube-dns", account: "coredns",
+                }}], "toPorts": [{"ports": [{"port": "53", "protocol": p} for p in ("UDP", "TCP")]}]},
+                {"toEndpoints": [{"matchLabels": {namespace: "harbor", **receiver}}], "toPorts": core_port},
+            ],
+        })
+
     def test_harbor_backends_require_exact_callers_and_closed_egress(self):
         root = APPS / "harbor"
         self.assertIn("cilium-networkpolicy.yaml", documents(root / "kustomization.yaml")[0]["resources"])
         raw = subprocess.check_output(["kubectl", "kustomize", str(root)])
         rendered = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
         grants = [item for item in rendered if item["kind"] == "CiliumNetworkPolicy"]
-        self.assertEqual(len(grants), 10)
+        self.assertEqual(len(grants), 11)
         self.assertTrue(all(g["kind"] == "CiliumNetworkPolicy" and g["metadata"]["namespace"] == "harbor"
                             and g["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "-4"
                             for g in grants))

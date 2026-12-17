@@ -446,9 +446,17 @@ The Kubernetes operator also needs the provider API. DERP, STUN and direct
 peer destinations can change as peers roam and relays change. Static
 coordination IPs do not cover those paths. Verify startup and reconnection,
 restrict these exceptions to the identities that require them and check
-registry denial before switching out of audit. The exit-node Connector
-needs a separate review of LAN and internet transit. It is outside these
-selectors.
+registry denial before switching out of audit. The [exit-node Connector](../../clusters/homelab/apps/tailscale/exit-node-connector.yaml)
+has its own selector. Only that parent gets the Talos management port
+on local and remote cluster nodes, including the API host. Check the
+four-node inventory against the approved route before deployment and whenever
+membership changes. Tailscale grants still govern who can use that route.
+
+The management policy does not authorize general LAN or internet transit.
+Keep it in audit until both transit paths and dynamic peer connectivity work
+with the intended restrictions. A broad HTTPS grant for every proxy would
+also permit upstream registries. Verify the Connector separately from
+ingress and DNS proxies and preserve the existing advertised routes.
 
 Confirm direct LAN Talos and Kubernetes access before changing enforcement.
 Exercise the protected CI API proxy, split DNS and both AdGuard devices,
