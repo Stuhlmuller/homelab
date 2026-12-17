@@ -1,5 +1,6 @@
 """Reconcile Deluge's listen and outgoing-port preferences through local RPC."""
 
+from contextlib import suppress
 import os
 from pathlib import Path
 import sys
@@ -8,6 +9,11 @@ from sidecar import handle_stop_signals, run_child, STOP
 
 
 MARKER = Path("/tmp/deluge-port-configured")
+
+
+def clear_marker():
+    with suppress(FileNotFoundError):
+        MARKER.unlink()
 
 
 def check_configuration(port):
@@ -44,7 +50,7 @@ def main():
         return 0 if check_configuration(port) else 1
 
     handle_stop_signals()
-    MARKER.unlink(missing_ok=True)
+    clear_marker()
     try:
         while not STOP.is_set():
             if reconcile(port):
@@ -57,11 +63,11 @@ def main():
             if reconcile(port):
                 MARKER.touch()
             else:
-                MARKER.unlink(missing_ok=True)
+                clear_marker()
                 if not STOP.is_set():
                     print("Deluge port reconciliation failed; retrying after the normal interval", file=sys.stderr)
     finally:
-        MARKER.unlink(missing_ok=True)
+        clear_marker()
     return 0
 
 

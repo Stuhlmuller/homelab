@@ -579,6 +579,11 @@ uses `deluge-config-qnap`. The retained NFSv4.1 destination is
    migration. A failed hook reports an event but cannot prevent termination.
    Treat a timeout or a forced stop as an unclean checkpoint. The two
    Deluge sidecars run Python as PID 1 with an explicit SIGTERM handler.
+   The current image provides Python 3.6.9. Before a helper rollout, run
+   `python3 -IB projects/deluge-metrics/deluge-daemon-status-test.py SidecarSignalTests`
+   from a scratch copy of the source tree in that image. The tests use
+   synthetic configuration, child processes and a stub HTTP listener.
+   Require a clean exit, then verify the live port marker and RPC metrics.
    Verify that both sidecars and their RPC children exit promptly and the
    Pod is gone well before the grace period expires. Deluge's pinned
    image leaves its stop signal unset, so the runtime sends SIGTERM.

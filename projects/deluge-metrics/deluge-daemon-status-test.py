@@ -156,6 +156,23 @@ class SidecarSignalTests(unittest.TestCase):
             (self.root / path.name).write_bytes(path.read_bytes())
 
     def start(self, snippet):
+        # Exercise the API surface of the Deluge image even on a newer CI Python.
+        snippet = """
+import http.server
+from pathlib import Path
+import subprocess
+
+if hasattr(http.server, "ThreadingHTTPServer"):
+    del http.server.ThreadingHTTPServer
+original_unlink = Path.unlink
+Path.unlink = lambda self: original_unlink(self)
+original_popen = subprocess.Popen
+def compatible_popen(*args, **kwargs):
+    if "text" in kwargs:
+        raise TypeError("Python 3.6 needs universal_newlines")
+    return original_popen(*args, **kwargs)
+subprocess.Popen = compatible_popen
+""" + snippet
         process = subprocess.Popen([sys.executable, "-c", snippet], cwd=self.root, env=self.env,
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.addCleanup(self.cleanup_process, process)
@@ -237,6 +254,15 @@ raise SystemExit(module.main())
         self.assertTrue(self.child_stopped.exists())
         self.assertFalse(self.marker.exists())
 
+    def test_captured_rpc_output_is_decoded(self):
+        process = self.start("""
+import sys
+from sidecar import run_child
+result = run_child([sys.executable, "-c", "print('Total torrents: 7')"], timeout=3, capture=True)
+assert result.returncode == 0 and result.stdout.strip() == "Total torrents: 7"
+""")
+        self.assertEqual(process.wait(timeout=5), 0)
+
     def test_metrics_sidecar_terminates_active_rpc_probe(self):
         self.install_waiting_child("daemon-status.py")
         process = self.start("""
@@ -252,7 +278,7 @@ class FixtureServer:
         pass
     def handle_request(self):
         time.sleep(0.02)
-http.server.ThreadingHTTPServer = FixtureServer
+http.server.HTTPServer = FixtureServer
 runpy.run_path("daemon-metrics.py", run_name="__main__")
 """)
         self.wait_for(self.child, process)
