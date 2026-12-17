@@ -39,6 +39,11 @@ inputs = {
         directory = {
           include = ".argocd-values-ref-placeholder.yaml"
         }
+      },
+      {
+        repoURL        = local.shared.repo_url
+        path           = "clusters/homelab/apps/descheduler"
+        targetRevision = local.shared.target_revision
       }
     ]
     syncPolicy = {

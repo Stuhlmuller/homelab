@@ -45,7 +45,7 @@ def application():
     ], capture_output=True, text=True, timeout=60, check=True)
     rendered = json.loads(config.stdout)
     manifest = rendered["inputs"]["manifest"]
-    _, values_ref = manifest["spec"]["sources"]
+    _, values_ref, _ = manifest["spec"]["sources"]
     require(values_ref["repoURL"] == rendered["locals"]["defaults"]["repo_url"],
             "values_must_track_homelab")
     return manifest
@@ -53,7 +53,9 @@ def application():
 
 def chart_inputs(manifest):
     spec = manifest["spec"]
-    chart, values_ref = spec["sources"]
+    chart, values_ref, companion = spec["sources"]
+    require(companion == {"repoURL": values_ref["repoURL"], "targetRevision": "main", "path": str(APP_VALUES)},
+            "unexpected_descheduler_policy_source")
     require(not spec.get("source") and spec["destination"]["namespace"] == "kube-system",
             "unexpected_application_destination_or_sources")
     helm = chart["helm"]
@@ -389,6 +391,10 @@ def check_cron(objects, suspended, *, check_schedule=True):
         require(exclusive_batch(template) and runner.get("affinity") == BATCH_AFFINITY,
                 "unexpected_descheduler_batch_slot")
         require(not runner.get("priorityClassName"), "unexpected_descheduler_priority")
+        labels = template["metadata"]["labels"]
+        require(runner.get("serviceAccountName") == "descheduler" and not runner.get("hostNetwork")
+                and all(labels.get(f"app.kubernetes.io/{key}") == "descheduler" for key in ("name", "instance")),
+                "unexpected_descheduler_identity")
     return cron
 
 

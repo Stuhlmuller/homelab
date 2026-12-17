@@ -372,6 +372,11 @@ labeled `homelab.stuhlmuller.dev/descheduler: portable` opts in. Use the
 [enrollment checks](../../clusters/homelab/apps/descheduler/README.md)
 before adding the label. Recheck the live policy and capacity before activation.
 
+The [Descheduler companion](../../clusters/homelab/apps/descheduler/networkpolicy.yaml)
+selects the chart's account and Pod labels. Check the rendered identity and
+the exact health and API ports. A successful cadence test still requires
+live verification of the next scheduled Job and its policy verdicts.
+
 After a [maintenance hold](../../clusters/homelab/apps/descheduler/README.md#temporary-enrollment-hold),
 compare the live CronJob with its pre-hold spec. The chart can omit the
 false suspension flag, leaving a temporary field owned by the operator.
@@ -2731,6 +2736,13 @@ The [Uptime Kuma policy](../../clusters/homelab/apps/uptime-kuma/networkpolicy.y
 admits ambient kubelet checks from `169.254.7.127/32` on TCP 3001.
 Verify both HTTP probes and the Cilium ingress verdict after changes to the
 Uptime Kuma Pod or the mesh. Keep the existing client identities unchanged.
+
+The [scheduled backup](../../clusters/homelab/apps/uptime-kuma/backup-cronjob.yaml)
+uses its own tokenless account. Keep the existing deny-all backup policy.
+Sync the account before the schedule and verify the next Job retains the
+read-only source and backup destination. Leave the completed, immutable
+first-backup Job unchanged. To roll back, restore the previous CronJob
+template before retiring the unused account. Keep all backup files.
 
 Run from repository root in the pinned Nix environment (it supplies `promtool`):
 
