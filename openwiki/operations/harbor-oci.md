@@ -666,6 +666,17 @@ keeps this as an unresolved observation, not durable recovery proof.
 See the [host-only runbook](../../docs/harbor-image-mirroring.md) and
 [ingress contract](../runbooks/tailnet-ingress.md).
 
+### Renovate GHCR lookups
+
+The hourly runner's [native Docker lookup rules](../../renovate.json) use
+Harbor for the two NOFX build bases, Harbor's signing Cosign image and Multus.
+The Docker Hub and GHCR readers use separate HTTPS origins on the same
+registry-only ClusterIP, with ports 443 and 5443 feeding the same Traefik
+listener. Each token challenge preserves its incoming origin. Verify fresh
+GHCR tag and digest responses and continued Docker Hub lookups in the
+scheduled dry run.
+See [Verify Harbor lookups](../../docs/renovate.md#verify-harbor-lookups).
+
 ### Renovate Docker lookup gap (2026-10-19 UTC)
 
 Read-only inspection of a successful

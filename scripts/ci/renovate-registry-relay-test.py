@@ -52,7 +52,10 @@ class RegistryRelay(unittest.TestCase):
                 "servers": [{"address": "traefik-registry.traefik.svc.cluster.local:443"}]}}},
         })
         values = yaml_json(TRAEFIK / "values.yaml")
-        self.assertEqual(values["service"]["registry"]["ports"], {"https": {"port": 443, "targetPort": 9443}})
+        self.assertEqual(values["service"]["registry"]["ports"], {
+            "https": {"port": 443, "targetPort": 9443},
+            "ghcr-https": {"port": 5443, "targetPort": 9443},
+        })
 
     def test_only_exact_service_account_and_state_secret_are_admitted(self):
         rendered = subprocess.check_output(["kustomize", "build", str(CANDIDATE)], text=True)

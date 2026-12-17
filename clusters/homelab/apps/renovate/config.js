@@ -3,33 +3,33 @@ const crypto = require('node:crypto');
 
 const issuerPath = '/var/run/secrets/renovate/issuer-id';
 const privateKeyPath = '/var/run/secrets/renovate/private-key';
+const ghcrReaderPath = '/var/run/secrets/renovate-harbor-ghcr/config.json';
 const harborConfigPath = '/var/run/secrets/renovate-harbor/config.json';
 const harborHost = 'harbor.stinkyboi.com';
-const harborProject = `${harborHost}/proxy-dockerhub`;
-const harborUsername = 'robot$proxy-dockerhub+pull';
 const api = 'https://api.github.com';
 const owner = 'Stuhlmuller';
 
-function harborHostRule() {
+function harborHostRule(path, project, origin, label) {
   let config;
   try {
-    config = JSON.parse(fs.readFileSync(harborConfigPath, 'utf8'));
+    config = JSON.parse(fs.readFileSync(path, 'utf8'));
   } catch {
-    throw new Error('Renovate Harbor reader file is unreadable or contains invalid JSON');
+    throw new Error(`Renovate Harbor reader file is unreadable or contains invalid JSON (${label})`);
   }
 
+  const username = `robot$${project}+pull`;
   const auths = config?.auths;
-  const reader = auths?.[harborProject];
-  if (Object.keys(auths ?? {}).length !== 1 || reader?.username !== harborUsername ||
+  const reader = auths?.[`${harborHost}/${project}`];
+  if (Object.keys(auths ?? {}).length !== 1 || reader?.username !== username ||
       typeof reader.password !== 'string' || !reader.password.trim()) {
-    throw new Error('Renovate Harbor reader file does not match the Docker Hub proxy contract');
+    throw new Error(`Renovate Harbor reader file does not match the ${label} proxy contract`);
   }
 
   return {
     hostType: 'docker',
-    // Renovate checks the repository tag path and the base /v2/ for manifests.
-    matchHost: `https://${harborHost}/v2/`,
-    username: harborUsername,
+    // Tag and base /v2/ manifest challenges select a reader by HTTPS origin.
+    matchHost: `${origin}/v2/`,
+    username,
     password: reader.password,
   };
 }
@@ -145,10 +145,13 @@ async function config() {
     try { fs.unlinkSync(probe); } catch {}
     throw new Error('Renovate cache volume is unavailable or full');
   }
-  const harborReader = harborHostRule();
+  const hostRules = [
+    harborHostRule(harborConfigPath, 'proxy-dockerhub', `https://${harborHost}`, 'Docker Hub'),
+    harborHostRule(ghcrReaderPath, 'proxy-ghcr', `https://${harborHost}:5443`, 'GHCR'),
+  ];
   return {
     ...renovatePolicy(await installationToken()),
-    hostRules: [harborReader],
+    hostRules,
   };
 }
 

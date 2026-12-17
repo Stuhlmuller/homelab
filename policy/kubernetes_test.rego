@@ -695,6 +695,48 @@ test_dockerhub_kubelet_reader_is_bound_to_one_secret if {
 	}
 }
 
+test_renovate_ghcr_reader_is_bound_to_one_secret if {
+	name := "harbor-proxy-ghcr-pull"
+	key := "/homelab/harbor/proxy-ghcr-pull-password"
+	reader := object.union(oce_secret("automation", key), {
+		"metadata": {"name": name},
+		"spec": {
+			"target": {"name": name, "template": {"type": "kubernetes.io/dockerconfigjson"}},
+			"data": [{"secretKey": "password", "remoteRef": {"key": key}}],
+		},
+	})
+	allowed := deny with input as reader
+	count(allowed) == 0
+	every change in [
+		{"metadata": {"namespace": "ai"}},
+		{"metadata": {"name": "renovate"}},
+		{"spec": {"secretStoreRef": {"name": "other"}}},
+		{"spec": {"secretStoreRef": {"kind": "SecretStore"}}},
+		{"spec": {"data": [{"secretKey": "other", "remoteRef": {"key": key}}]}},
+		{"spec": {"data": [{"secretKey": "password", "remoteRef": {"key": key}}, {"secretKey": "extra", "remoteRef": {"key": key}}]}},
+		{"spec": {"dataFrom": [{"extract": {"key": key}}]}},
+		{"spec": {"target": {"name": "renovate"}}},
+		{"spec": {"target": {"template": {"type": "Opaque"}}}},
+	] {
+		changed := object.union(reader, change)
+		denied := deny with input as changed
+		some msg in denied
+		contains(msg, "outside its allowed application prefixes")
+	}
+	every wrong_key in {
+		concat("", [key, "-extra"]),
+		concat("", [key, "/other"]),
+		"/homelab/harbor/proxy-dockerhub-pull-password",
+		"/homelab/harbor/proxy-quay-pull-password",
+		"/homelab/harbor/robot-push-password",
+	} {
+		changed := object.union(reader, {"spec": {"data": [{"secretKey": "password", "remoteRef": {"key": wrong_key}}]}})
+		denied := deny with input as changed
+		some msg in denied
+		contains(msg, "outside its allowed application prefixes")
+	}
+}
+
 test_tailscale_dockerhub_reader_is_bound_to_one_secret if {
 	name := "harbor-proxy-dockerhub-pull"
 	key := "/homelab/harbor/proxy-dockerhub-pull-password"

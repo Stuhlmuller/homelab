@@ -263,3 +263,43 @@ test('an excluded override writer cannot lend ownership to its bootstrap aliases
   assert.deepEqual(report.overrides, []);
   assert.deepEqual(report.dependencies, []);
 });
+
+test('GHCR lookup routes use only the exact Harbor proxy repositories', async () => fixture(async () => {
+  const { getRegistryRepository } = await moduleAt('modules/datasource/docker/common.js');
+  const packages = [
+    ['dockerfile', 'builds/nofx/Dockerfile.backend', 'nofxaios/nofx/nofx-backend', 1],
+    ['dockerfile', 'builds/nofx/Dockerfile.frontend', 'nofxaios/nofx/nofx-frontend', 1],
+    ['kubernetes', 'clusters/homelab/apps/harbor/signing-job.yaml', 'sigstore/cosign/cosign', 3],
+    ['kubernetes', 'clusters/homelab/platform/multus/multus.yaml', 'k8snetworkplumbingwg/multus-cni', 2],
+  ];
+  for (const [manager, packageFile, repository, references] of packages) {
+    const content = await fs.readFile(packageFile, 'utf8');
+    const packageName = `ghcr.io/${repository}`;
+    const extracted = await extractPackageFile(manager, content, packageFile, config[manager] ?? {});
+    const matches = extracted.deps.filter((dep) => dep.depName === packageName);
+    assert.equal(matches.length, references, packageFile);
+    for (const dependency of matches) {
+      const resolved = await policy({ ...dependency, manager, packageFile });
+      assert.equal(resolved.enabled, true, packageFile);
+      assert.equal(resolved.depName, packageName);
+      assert.equal(resolved.pinDigests, true);
+      const destination = getRegistryRepository(resolved.packageName,
+        resolved.registryUrls?.[0] ?? 'https://index.docker.io');
+      assert.deepEqual(destination, {
+        registryHost: 'https://harbor.stinkyboi.com:5443',
+        dockerRepository: `proxy-ghcr/${repository}`,
+      });
+      const unrelated = await policy({ ...dependency, manager, packageFile: 'unrelated/example.yaml' });
+      assert.equal(unrelated.packageName ?? unrelated.depName, packageName);
+
+      const newDigest = `sha256:${'1'.repeat(64)}`;
+      const depIndex = extracted.deps.indexOf(dependency);
+      const updated = await doAutoReplace({ ...extracted, ...resolved, depIndex,
+        newValue: dependency.currentValue, newDigest }, content, false);
+      assert.notEqual(updated, content, packageFile);
+      const after = await extractPackageFile(manager, updated, packageFile, config[manager] ?? {});
+      assert.equal(after.deps[depIndex].depName, packageName);
+      assert.equal(after.deps[depIndex].currentDigest, newDigest);
+    }
+  }
+}));
