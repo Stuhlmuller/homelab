@@ -606,6 +606,12 @@ the nodes already enforcing, and check restored endpoint options and both
 policy directions. Keep the original protected transition receipts separate.
 Retire temporary probe grants with the probes. A successful inspection
 still needs fresh allowed and denied traffic evidence.
+After all four nodes qualify, the
+[shared enforcement handoff](../../clusters/homelab/platform/cilium/README.md#make-enforcement-persistent)
+disables audit in the Harbor chart overlay. Manual sync and `OnDelete`
+preserve restarts as explicit operator actions. Verify shared enforcement
+before removing each temporary node override and restarting only that agent.
+Treat regenerated endpoints and fresh traffic as acceptance evidence.
 
 Cross-node webhook calls can carry the control plane's Cilium router
 address. The [node identity transition](../../clusters/homelab/platform/cilium/README.md#identify-control-plane-webhook-traffic)

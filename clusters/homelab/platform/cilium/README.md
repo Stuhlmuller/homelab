@@ -1163,6 +1163,68 @@ necessary. Require the shared audit setting on the new process, endpoint
 recovery, the comparison probe back in audit, and restored required flows.
 Confirm the other agents and the shared ConfigMap against the saved baseline.
 One successful node qualifies that node. Keep shared audit enabled while other
-nodes remain unqualified. A future shared overlay can take effect on any
-spontaneous agent restart, even with `OnDelete`. Review durable activation
-separately after the required per-node evidence and rollback are in place.
+nodes remain unqualified.
+
+## Make enforcement persistent
+
+Use the authenticated LAN Kubernetes and Talos paths. Before registering the
+[enforcement overlay](values-policy-enforcement.yaml), require fresh allowed
+and denied probes, service checks, and successful local inspection with all
+four nodes listed as enforcing. Retain that evidence and the protected
+transition receipts in [#2467](https://github.com/Stuhlmuller/homelab/issues/2467).
+Save the five-file audit registration, ConfigMap, temporary override
+definitions, and agent and Envoy Pod UIDs privately.
+
+Register the reviewed main revision through the normal Application ownership
+path. Keep manual sync and `OnDelete` on both DaemonSets. Refresh the
+Application comparison and check the live diff before sync. The rendered
+change must be limited to `kube-system/cilium-config` changing
+`policy-audit-mode` from `"true"` to `"false"`. The Helm render checks that
+the other resources, Multus delegation, and node identities match.
+`enable-policy` remains `default`, so policy selection continues to determine
+which directions enforce on each endpoint. Every active CNI workload endpoint
+must have both directions selected.
+
+Use the checkout containing the new registration and its exact compared SHA:
+
+```sh
+python3 -I scripts/cilium-route-preflight.py --inspect-policy-rollout \
+  --context "$lan_context" --expected-sha "$main_sha" --permanent-phase staged
+```
+
+This requires a healthy OutOfSync six-file Harbor comparison above the
+successful five-file Harbor audit sync, shared audit enabled, all four exact
+overrides, and enforcement on every agent and workload endpoint. A shared
+change can take effect on any replacement agent, including an unplanned one.
+Stop if any node or required flow has lost its qualification.
+
+Manually sync `platform-cilium` at the verified comparison without pruning.
+Verify the ConfigMap now reads `"false"` and all saved agent and Envoy UIDs
+match. Run the post-sync check with the full remaining override inventory:
+
+```sh
+python3 -I scripts/cilium-route-preflight.py --inspect-policy-rollout \
+  --context "$lan_context" --expected-sha "$main_sha" --permanent-phase active \
+  --override-node zimaboard-0 --override-node zimaboard-1 \
+  --override-node zimaboard-2 --override-node acer
+```
+
+The post-sync check requires a healthy Synced six-file Harbor Application,
+shared audit disabled, and enforcement on all four nodes. Remove one exact
+temporary override at a time, then restart only that node's Cilium agent.
+Wait for its replacement UID and Ready status. Restored endpoints can take
+longer than the agent to converge. The first worker needed about 40 more
+seconds after agent readiness. Re-run inspection once endpoints regenerate
+and omit the removed node from the override flags. Require the other agent
+UIDs and all Envoy UIDs to match, confirm fresh allowed and denied traffic
+and required services, and record the evidence before continuing. After the
+last node, run the same check without any override flags.
+
+If shared activation or cleanup fails, stop and use LAN recovery. Keep the
+override definitions until the rollout passes. For a rollback to audit on
+just the affected node, first restore the verified enforcing overrides on
+every unaffected node whose override was removed. Restore the reviewed
+five-file audit registration and manually sync the audit ConfigMap. Remove
+only the affected node's override if present and restart only that node's
+agent. Verify audit verdicts and required traffic there and continued
+enforcement elsewhere before resuming.

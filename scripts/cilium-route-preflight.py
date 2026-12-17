@@ -504,12 +504,12 @@ def inspect_staged_steady(pool, protected_reader, *, stage="steady"):
     print(f"Four Kubernetes and Talos inventories checked for the {stage} Cilium stage and Service CIDR.")
 
 
-def check_policy_rollout_baseline(app, config, revision, declared):
-    """Validate the actual current audit baseline, separately from historical transitions."""
+def check_policy_rollout_baseline(app, config, revision, declared, *, phase="audit"):
+    """Validate the exact Harbor source and shared setting for the local rollout phase."""
     version = declared[0]["targetRevision"]
     if not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", version):
         raise ValueError("Expected a stable Cilium chart version")
-    sources = [{
+    audit_sources = [{
         "repoURL": "harbor.stinkyboi.com/mirror/helm", "chart": "cilium",
         "targetRevision": version, "helm": {
             "releaseName": "cilium",
@@ -518,6 +518,16 @@ def check_policy_rollout_baseline(app, config, revision, declared):
                                            "kube-proxy-replacement", "policy-audit")],
         },
     }, {"repoURL": "https://github.com/Stuhlmuller/homelab.git", "ref": "values", "targetRevision": "main"}]
+    chart, values = audit_sources
+    helm = chart["helm"]
+    permanent_sources = [dict(chart, helm=dict(helm, valueFiles=[
+        *helm["valueFiles"], "$values/clusters/homelab/platform/cilium/values-policy-enforcement.yaml",
+    ])), values]
+    sources, prior, sync_status, audit = {
+        "audit": (audit_sources, audit_sources, "Synced", "true"),
+        "staged": (permanent_sources, audit_sources, "OutOfSync", "true"),
+        "active": (permanent_sources, permanent_sources, "Synced", "false"),
+    }[phase]
     destination = {"namespace": "kube-system", "server": "https://kubernetes.default.svc"}
     metadata, spec, status = app["metadata"], app["spec"], app["status"]
     sync, operation = status["sync"], status["operationState"]
@@ -531,16 +541,16 @@ def check_policy_rollout_baseline(app, config, revision, declared):
                 "retry": {"backoff": {"duration": "30s", "factor": 2, "maxDuration": "2m"}, "limit": 0},
                 "syncOptions": ["CreateNamespace=false", "ServerSideApply=true"]}
             or status.get("conditions") or status["health"]["status"] != "Healthy"
-            or sync["status"] != "Synced" or sync["revisions"] != [version, revision]
+            or sync["status"] != sync_status or sync["revisions"] != [version, revision]
             or sync["comparedTo"]["sources"] != sources or sync["comparedTo"]["destination"] != destination
             or operation["phase"] != "Succeeded" or operation["operation"]["sync"].get("dryRun", False)
-            or result["sources"] != sources or len(result["revisions"]) != 2
+            or result["sources"] != prior or len(result["revisions"]) != 2
             or result["revisions"][0] != version or not re.fullmatch("[0-9a-f]{40}", result["revisions"][1])):
-        raise ValueError("Expected the healthy manual Harbor audit Application at the requested comparison")
+        raise ValueError(f"Expected the healthy manual Harbor Application at the requested {phase} comparison")
 
     data = config["data"]
     if not {
-        "enable-policy": "default", "policy-audit-mode": "true",
+        "enable-policy": "default", "policy-audit-mode": audit,
         "enable-node-selector-labels": "true", "node-labels": "node:^node-role[.]kubernetes[.]io/control-plane$",
         "enable-k8s-networkpolicy": "true", "bpf-events-policy-verdict-enabled": "true",
         "routing-mode": "tunnel", "tunnel-protocol": "vxlan", "tunnel-port": "8473",
@@ -548,13 +558,13 @@ def check_policy_rollout_baseline(app, config, revision, declared):
         "mtu": "1500", "custom-cni-conf": "false", "cni-exclusive": "false",
         "write-cni-conf-when-ready": "/host/etc/cni/net.d/05-cilium.conflist",
     }.items() <= data.items() or data.get("keep-config", "false") != "false":
-        raise ValueError("Unexpected shared Cilium audit configuration")
+        raise ValueError("Unexpected shared Cilium policy configuration")
 
 
-def check_policy_rollout_overrides(nodes, configs, hosts, enforcing):
+def check_policy_rollout_overrides(nodes, configs, hosts, override_nodes):
     names = [node["metadata"]["name"] for node in nodes]
-    if len(names) != len(hosts) or set(names) != set(hosts) or not enforcing <= hosts.keys():
-        raise ValueError("Expected the reviewed node inventory and explicit enforcement nodes")
+    if len(names) != len(hosts) or set(names) != set(hosts) or not override_nodes <= hosts.keys():
+        raise ValueError("Expected the reviewed node inventory and explicit override nodes")
     for node in nodes:
         name = node["metadata"]["name"]
         if (node["metadata"]["labels"].get("kubernetes.io/hostname") != name
@@ -563,7 +573,7 @@ def check_policy_rollout_overrides(nodes, configs, hosts, enforcing):
                 or not any(c["type"] == "Ready" and c["status"] == "True" for c in node["status"]["conditions"])):
             raise ValueError(f"Unexpected identity or readiness for {name}")
 
-    expected = {f"homelab-policy-enforcement-{name}": name for name in enforcing}
+    expected = {f"homelab-policy-enforcement-{name}": name for name in override_nodes}
     observed = [entry["metadata"]["name"] for entry in configs]
     if len(observed) != len(expected) or set(observed) != expected.keys():
         raise ValueError("Unexpected live CiliumNodeConfig inventory")
@@ -627,9 +637,13 @@ def policy_rollout_pods(items, hosts, daemonsets):
     return by_node
 
 
-def inspect_policy_rollout(context, revision, enforcing):
+def inspect_policy_rollout(context, revision, enforcing, *, phase, override_nodes):
     root = Path(__file__).resolve().parents[1]
     hosts = json.loads((root / "scripts/config/platform-maintenance.json").read_text())["expectedStart"]["nodes"]
+    if phase != "audit":
+        enforcing = set(hosts)
+        if phase == "staged":
+            override_nodes = enforcing
     cluster = ["kubectl", "--context", context, "--request-timeout=15s"]
 
     def run(*args):
@@ -652,8 +666,8 @@ def inspect_policy_rollout(context, revision, enforcing):
 
     app, config, overrides = state()
     declared = reviewed_sources(root)
-    check_policy_rollout_baseline(app, config, revision, declared)
-    check_policy_rollout_overrides(get("nodes")["items"], overrides, hosts, enforcing)
+    check_policy_rollout_baseline(app, config, revision, declared, phase=phase)
+    check_policy_rollout_overrides(get("nodes")["items"], overrides, hosts, override_nodes)
 
     def network_daemonsets():
         return {ds["metadata"]["name"]: ds for ds in
@@ -692,13 +706,13 @@ def inspect_policy_rollout(context, revision, enforcing):
             raise ValueError(f"Workload Pod identities changed during {node} inspection")
 
     final_app, final_config, final_overrides = state()
-    check_policy_rollout_baseline(final_app, final_config, revision, declared)
-    check_policy_rollout_overrides(get("nodes")["items"], final_overrides, hosts, enforcing)
+    check_policy_rollout_baseline(final_app, final_config, revision, declared, phase=phase)
+    check_policy_rollout_overrides(get("nodes")["items"], final_overrides, hosts, override_nodes)
     if (before != network_pods() or final_overrides != overrides or daemonsets != network_daemonsets()
             or final_app["metadata"]["uid"] != app["metadata"]["uid"]
             or final_config["metadata"]["resourceVersion"] != config["metadata"]["resourceVersion"]):
         raise ValueError("Cilium Pod identities, ConfigMap or node overrides changed during inspection")
-    print("Verified Harbor audit baseline and realized agent and workload endpoint modes on four nodes.")
+    print(f"Verified Harbor policy phase {phase} and realized agent and workload endpoint modes on four nodes.")
 
 
 def main():
@@ -715,6 +729,10 @@ def main():
     parser.add_argument("--expected-sha", help="reviewed main comparison revision for policy rollout inspection")
     parser.add_argument("--enforcing-node", action="append", default=[],
                         help="node expected to enforce; repeat after each qualified node")
+    parser.add_argument("--permanent-phase", choices=("staged", "active"),
+                        help="verify shared enforcement before or after manual sync")
+    parser.add_argument("--override-node", action="append", default=[],
+                        help="temporary override still present in the active phase; repeat for each")
     parser.add_argument("--nodes", type=Path)
     parser.add_argument("--service-cidrs", type=Path)
     parser.add_argument("--node-routes", action="append", metavar="NODE=FILE",
@@ -728,12 +746,22 @@ def main():
         enforcing = set(args.enforcing_node)
         if len(enforcing) != len(args.enforcing_node):
             parser.error("Duplicate enforcing node")
+        if args.permanent_phase and enforcing:
+            parser.error("Permanent activation requires every node to enforce without --enforcing-node")
+        if args.override_node and args.permanent_phase != "active":
+            parser.error("--override-node requires --permanent-phase active")
+        overrides = set(args.override_node)
+        if len(overrides) != len(args.override_node):
+            parser.error("Duplicate override node")
         try:
-            inspect_policy_rollout(args.context, args.expected_sha, enforcing)
+            inspect_policy_rollout(args.context, args.expected_sha, enforcing,
+                                   phase=args.permanent_phase or "audit",
+                                   override_nodes=overrides if args.permanent_phase else enforcing)
         except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
             raise SystemExit(f"Policy rollout inspection failed: {error}") from None
         return
-    if args.context or args.expected_sha or args.enforcing_node:
+    if (args.context or args.expected_sha or args.enforcing_node
+            or args.permanent_phase or args.override_node):
         parser.error("Policy rollout inputs require --inspect-policy-rollout")
     if not args.pool:
         parser.error("Route preflight requires --pool")

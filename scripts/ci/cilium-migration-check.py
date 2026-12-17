@@ -117,14 +117,16 @@ def verify_service_api(docs):
         raise ValueError("Missing Cilium workload")
 
 
-def verify_steady_render(chart, *, replacement=False, audit=False):
+def verify_steady_render(chart, *, replacement=False, audit=False, enforcement=False):
     """Check the real Talos overlay before applying any Kind-only overrides."""
     base = ROOT / "clusters/homelab/platform/cilium"
     overlay = ["-f", str(base / "values-kube-proxy-replacement.yaml")] if replacement else []
-    if audit:
+    if audit or enforcement:
         if not replacement:
-            raise ValueError("Audit requires service replacement")
+            raise ValueError("Policy activation requires service replacement")
         overlay.extend(["-f", str(base / "values-policy-audit.yaml")])
+    if enforcement:
+        overlay.extend(["-f", str(base / "values-policy-enforcement.yaml")])
     rendered = run("helm", "template", "cilium", str(chart), "-n", "kube-system",
                    "--kube-version", "1.34.0", "-f", str(base / "values-migration.yaml"),
                    "-f", str(base / "values-homelab.yaml"), "-f", str(base / "values-steady.yaml"), *overlay)
@@ -141,8 +143,8 @@ def verify_steady_render(chart, *, replacement=False, audit=False):
         expected.update({"kube-proxy-replacement": "true", "bpf-lb-sock": "true",
                          "bpf-lb-sock-hostns-only": "true", "devices": "enp2s0+"})
         verify_service_api(docs)
-    if audit:
-        expected.update({"enable-policy": "default", "policy-audit-mode": "true",
+    if audit or enforcement:
+        expected.update({"enable-policy": "default", "policy-audit-mode": "false" if enforcement else "true",
                      "enable-node-selector-labels": "true", "node-labels": "node:^node-role[.]kubernetes[.]io/control-plane$"})
     if len(configs) != 1 or not expected.items() <= configs[0].items():
         raise ValueError("Steady Cilium render changed Multus delegation, MTU, routing or policy mode")
@@ -170,6 +172,15 @@ def verify_policy_audit(chart):
                      "enable-node-selector-labels": "true", "node-labels": "node:^node-role[.]kubernetes[.]io/control-plane$"})
     if verify_steady_render(chart, replacement=True, audit=True) != expected:
         raise ValueError("Policy audit may change only policy mode and control-plane identity settings in cilium-config")
+
+
+def verify_policy_enforcement(chart):
+    expected = verify_steady_render(chart, replacement=True, audit=True)
+    config, = [obj["data"] for obj in expected if obj["kind"] == "ConfigMap"
+               and obj["metadata"]["name"] == "cilium-config"]
+    config["policy-audit-mode"] = "false"
+    if verify_steady_render(chart, replacement=True, enforcement=True) != expected:
+        raise ValueError("Permanent enforcement may only disable policy-audit-mode in cilium-config")
 
 
 def install_cilium(kubectl, chart, *settings, pilot=False, homelab=False):
@@ -1433,6 +1444,7 @@ def run_trial(trial):
         download(CHART, chart, "0c7592eb75179ecf46dd3ec22145916f0164c4401214ea15afb5b230b1d11a21")
         verify_steady_render(chart)
         verify_policy_audit(chart)
+        verify_policy_enforcement(chart)
         config.write_text(json.dumps({
             "kind": "Cluster",
             "apiVersion": "kind.x-k8s.io/v1alpha4",

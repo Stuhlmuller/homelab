@@ -22,6 +22,7 @@ inputs = {
             "$values/clusters/homelab/platform/cilium/values-steady.yaml",
             "$values/clusters/homelab/platform/cilium/values-kube-proxy-replacement.yaml",
             "$values/clusters/homelab/platform/cilium/values-policy-audit.yaml",
+            "$values/clusters/homelab/platform/cilium/values-policy-enforcement.yaml",
           ]
         }
       },
@@ -43,7 +44,7 @@ inputs = {
     info = [
       {
         name  = "activation"
-        value = "manual L3/L4 policy audit only after protected route receipt and LAN recovery checks, one node at a time"
+        value = "manual shared policy activation only after LAN recovery checks and enforcement verified on every node"
       }
     ]
   }

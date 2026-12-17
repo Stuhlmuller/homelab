@@ -248,7 +248,8 @@ class PlatformStageTests(unittest.TestCase):
         self.assertRegex(chart["targetRevision"], r"^[0-9]+[.][0-9]+[.][0-9]+$")
         self.assertEqual(chart["helm"]["valueFiles"], [
             f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
-            for name in ("migration", "homelab", "steady", "kube-proxy-replacement", "policy-audit")])
+            for name in ("migration", "homelab", "steady", "kube-proxy-replacement",
+                         "policy-audit", "policy-enforcement")])
         self.assertEqual(values["targetRevision"], "main")
         self.assertTrue((root / "IaC" / apps / "platform-dns/argocd/terragrunt.hcl").is_file())
         # Preserve clean generation of the original pilot contract after
@@ -258,7 +259,8 @@ class PlatformStageTests(unittest.TestCase):
             line.replace("values-steady.yaml", "values-agentbox.yaml")
             .replace("harbor.stinkyboi.com/mirror/helm", "https://helm.cilium.io")
             for line in pilot.read_text().splitlines(keepends=True)
-            if "values-kube-proxy-replacement.yaml" not in line and "values-policy-audit.yaml" not in line))
+            if not any(f"values-{name}.yaml" in line
+                       for name in ("kube-proxy-replacement", "policy-audit", "policy-enforcement"))))
         pilot_chart, pilot_values = render(root)
         self.assertEqual(pilot_chart["repoURL"], "https://helm.cilium.io")
         self.assertEqual(pilot_chart["helm"]["valueFiles"], [
@@ -342,6 +344,7 @@ class PlatformStageTests(unittest.TestCase):
         sources = render(root)
         self.assertEqual(sources[0]["repoURL"], "harbor.stinkyboi.com/mirror/helm")
         sources[0]["repoURL"] = "https://helm.cilium.io"
+        self.assertTrue(sources[0]["helm"]["valueFiles"].pop().endswith("/values-policy-enforcement.yaml"))
         return sources
 
     def test_steady_transition_requires_manual_new_sources_over_current_coexistence(self):
@@ -502,10 +505,12 @@ class PlatformStageTests(unittest.TestCase):
                 mutate(app, config, candidate, previous, result)
                 check(app, config, SHA, declared, stage="replacement")
 
-    def test_local_policy_rollout_requires_exact_harbor_audit_baseline(self):
+    def test_local_policy_rollout_requires_exact_harbor_sources_and_shared_state(self):
         check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check_policy_rollout_baseline"]
         root, _, render = self.cilium_source_fixture()
-        declared = render(root)
+        permanent = render(root)
+        declared = json.loads(json.dumps(permanent))
+        self.assertTrue(declared[0]["helm"]["valueFiles"].pop().endswith("/values-policy-enforcement.yaml"))
         version = declared[0]["targetRevision"]
         sources = json.loads(json.dumps(declared))
         destination = {"namespace": "kube-system", "server": "https://kubernetes.default.svc"}
@@ -543,6 +548,33 @@ class PlatformStageTests(unittest.TestCase):
         ):
             with self.subTest(key=key), mock.patch.dict(target, {key: value}), self.assertRaises(ValueError):
                 check(app, config, SHA, declared)
+
+        sync = app["status"]["sync"]
+        result = operation["syncResult"]
+        spec["sources"] = comparison["sources"] = json.loads(json.dumps(permanent))
+        sync["status"] = "OutOfSync"
+        check(app, config, SHA, permanent, phase="staged")
+        for target, key, value in (
+            (result, "sources", permanent),
+            (sync, "status", "Synced"),
+            (config["data"], "policy-audit-mode", "false"),
+        ):
+            with self.subTest(phase="staged", key=key), mock.patch.dict(
+                    target, {key: value}), self.assertRaises(ValueError):
+                check(app, config, SHA, permanent, phase="staged")
+
+        sync["status"] = "Synced"
+        result["sources"] = json.loads(json.dumps(permanent))
+        config["data"]["policy-audit-mode"] = "false"
+        check(app, config, SHA, permanent, phase="active")
+        for target, key, value in (
+            (result, "sources", declared),
+            (comparison, "sources", declared),
+            (config["data"], "policy-audit-mode", "true"),
+        ):
+            with self.subTest(phase="active", key=key), mock.patch.dict(
+                    target, {key: value}), self.assertRaises(ValueError):
+                check(app, config, SHA, permanent, phase="active")
 
     def test_local_policy_rollout_fails_for_unexpected_overrides(self):
         check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check_policy_rollout_overrides"]
