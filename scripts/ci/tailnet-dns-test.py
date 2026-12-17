@@ -20,6 +20,7 @@ CHART_CATALOG = ROOT / "scripts/config/harbor-helm-charts.json"
 CHART_INVENTORY = ROOT / "scripts/config/harbor-image-charts.json"
 ARGO_SELF_MANAGEMENT = ROOT / "clusters/homelab/argocd/self-management"
 CHART_REPOSITORY = "codeberg.org/k8s-gateway/charts"
+MIRROR_REPOSITORY = "harbor.stinkyboi.com/mirror/helm"
 CHART_OCI_DIGEST = "sha256:b02209df03b08706179875b6e1887cb6064a589b591a0ce1e809a354811e37a7"
 IMAGE = ("harbor.stinkyboi.com/mirror/codeberg.org/k8s-gateway/k8s_gateway:1.9.0@"
          "sha256:0b556f261d46873d7d2e86e5d345bb99db30de6b3869b83e32d273a466e980e4")
@@ -192,11 +193,11 @@ def chart_source_contract():
                if row["source"] == "IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl"]
     require(len(matches) == 1 and
             (matches[0]["chart"], matches[0]["targetRevision"], matches[0]["repoURL"])
-            == ("k8s-gateway", CHART_OCI_DIGEST, CHART_REPOSITORY),
-            "resolver must use the reviewed upstream OCI digest")
+            == ("k8s-gateway", "4.0.0", MIRROR_REPOSITORY),
+            "resolver must use the reviewed Harbor Helm chart")
     project = load_yaml(ARGO_SELF_MANAGEMENT / "appproject.yaml")
-    require(f"oci://{CHART_REPOSITORY}/k8s-gateway" in project["spec"]["sourceRepos"],
-            "homelab project must allow the upstream OCI chart")
+    require(MIRROR_REPOSITORY in project["spec"]["sourceRepos"],
+            "homelab project must allow the Harbor Helm repository")
 
 
 def render_pinned_chart():
