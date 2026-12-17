@@ -104,6 +104,48 @@ test('each OCI Helm reference updates and re-extracts with the native manager', 
   assert.ok(charts > 0);
 }));
 
+test('only the Multus base owns the staged image version and digest', async () => {
+  const owner = 'clusters/homelab/platform/multus/multus.yaml';
+  const staged = 'clusters/homelab/platform/multus-harbor-staged/kustomization.yaml';
+  const active = await extractPackageFile('kubernetes', await fs.readFile(owner, 'utf8'), owner, config.kubernetes);
+  const candidate = await extractPackageFile('kustomize', await fs.readFile(staged, 'utf8'), staged, {});
+  const images = active.deps.filter((dependency) => dependency.datasource === 'docker' &&
+    dependency.depName === 'ghcr.io/k8snetworkplumbingwg/multus-cni');
+  assert.equal(images.length, 2);
+  const [install, daemon] = images;
+  assert.equal(install.depName, daemon.depName);
+  assert.equal(install.currentValue, daemon.currentValue);
+  assert.equal(install.currentDigest, daemon.currentDigest);
+  for (const dependency of images) {
+    const resolved = await policy({ ...dependency, manager: 'kubernetes', packageFile: owner });
+    assert.equal(resolved.enabled, true);
+    assert.equal(resolved.pinDigests, true);
+  }
+  const [rewrite] = candidate.deps;
+  assert.equal(candidate.deps.length, 1);
+  assert.equal(rewrite.depName, 'harbor.stinkyboi.com/mirror/' + install.depName);
+  const excluded = await policy({ ...rewrite, manager: 'kustomize', packageFile: staged });
+  assert.equal(excluded.enabled, false);
+  const unrelated = await policy({ ...rewrite, manager: 'kustomize', packageFile: 'clusters/other/kustomization.yaml' });
+  assert.equal(unrelated.enabled, true);
+});
+
+test('Istio chart updates preserve existing merge policy and version ownership', async () => {
+  const packageFile = 'IaC/homelab/us-west-2/apps/istio/stack.hcl';
+  const source = await fs.readFile(packageFile, 'utf8');
+  const chartFile = await extractPackageFile('regex', source, packageFile, chartManager);
+  assert.deepEqual(chartFile.deps.map((dependency) => dependency.depName.split('/').at(-1)),
+    ['base', 'istiod', 'cni', 'ztunnel', 'gateway']);
+  for (const dependency of chartFile.deps) {
+    const input = { ...dependency, manager: 'regex', packageFile, automerge: true };
+    const reviewed = await policy(input);
+    assert.equal(reviewed.enabled, true);
+    assert.equal(reviewed.automerge, input.automerge);
+    assert.equal(reviewed.pinDigests, false);
+    assert.equal((await policy({ ...input, packageFile: 'IaC/homelab/us-west-2/apps/other/stack.hcl' })).automerge, true);
+  }
+});
+
 test('skip only incomplete Kubernetes image prefixes in runtime Helm templates', async () => {
   const cases = [
     ['homepage/templates/deployment.yaml', 'proxy-ghcr/gethomepage/homepage'],

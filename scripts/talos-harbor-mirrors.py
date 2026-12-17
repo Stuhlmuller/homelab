@@ -1262,8 +1262,13 @@ def verify_cached_image(root, reference, digest, verified_layers):
             verified_layers.add((layer, size))
 
 
-def verify_bootstrap_cache(cache, reports, digest_map):
+def verify_bootstrap_cache(cache, reports, digest_map, required_references=()):
     images = cache_requirements([cache_input(report) for report in reports], cache_input(digest_map))
+    for reference in required_references:
+        if not valid_cache_reference(reference):
+            raise CacheVerificationError("Invalid explicitly required bootstrap reference")
+        if reference not in images:
+            raise CacheVerificationError(f"Reviewed digest missing for explicitly required reference: {reference}")
     verified_layers = set()
     root = os.open(cache.expanduser(), os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
@@ -1293,6 +1298,9 @@ def main():
     parser.add_argument("--inventory", action="append", type=Path, metavar="REPORT",
                         help="Bootstrap inventory JSON report (repeat for each node)")
     parser.add_argument("--digest-map", type=Path, metavar="FILE", help="Reviewed offline image digest map")
+    parser.add_argument("--require-reference", action="append", default=[], metavar="IMAGE",
+                        help="Require a prospective exact image reference in the verified Talos cache "
+                             "(repeat for each reference)")
     parser.add_argument("--talosconfig", type=Path, default=ROOT / ".talos/talosconfig",
                         help="Private Talos client config (default: repository .talos/talosconfig)")
     parser.add_argument("--talosctl", default="talosctl", help="Talos 1.11.3 executable (default: talosctl on PATH)")
@@ -1323,10 +1331,10 @@ def main():
                 args.registry_auth_file, args.prepull_registry_runtime, args.prepull_active_harbor_runtime,
                 args.prepull_maintenance_runtime)):
             parser.error("--verify-bootstrap-cache cannot be combined with mirror, catalog or pre-pull options")
-        verify_bootstrap_cache(args.verify_bootstrap_cache, args.inventory, args.digest_map)
+        verify_bootstrap_cache(args.verify_bootstrap_cache, args.inventory, args.digest_map, args.require_reference)
         return
-    if args.inventory or args.digest_map:
-        parser.error("--inventory and --digest-map require --verify-bootstrap-cache")
+    if args.inventory or args.digest_map or args.require_reference:
+        parser.error("--inventory, --digest-map and --require-reference require --verify-bootstrap-cache")
     if args.verify_catalog:
         if not args.expected_sha or not args.registry_auth_file:
             parser.error("--verify-catalog requires --expected-sha and --registry-auth-file")

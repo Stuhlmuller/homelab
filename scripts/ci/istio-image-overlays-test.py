@@ -3,6 +3,7 @@
 
 import json
 import re
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -21,6 +22,59 @@ def image(repository, version):
 
 
 class IstioImageOverlays(unittest.TestCase):
+    def test_same_version_harbor_istio_selections_stay_held_and_catalog_bound(self):
+        stack = (ROOT / "IaC/homelab/us-west-2/apps/istio/stack.hcl").read_text()
+        for component, repository in (("cni", "install-cni"), ("ztunnel", "ztunnel")):
+            with self.subTest(component=component):
+                self.assertRegex(stack, rf'(?m)^    {component} += "upstream"$')
+                version, = re.findall(rf'(?m)^        chart += "{component}"\n[^\n]+\n'
+                                      r'        targetRevision = "([^"]+)"$', stack)
+                source = image(f"docker.io/istio/{repository}", version)
+                tagged = source.replace("@", f":{version}-distroless@")
+                selector = "${local." + component + "_image.prefix}"
+                self.assertIn(f'value = "{selector}{tagged}"', stack)
+                self.assertIn(f'local.{component}_image.on_delete ? {{ values = local.on_delete_values }} : {{}}', stack)
+        self.assertRegex(stack, r'(?m)^    upstream-on-delete = \{ prefix = "", on_delete = true \}$')
+        self.assertRegex(stack, r'(?m)^    harbor-on-delete += \{ prefix = "harbor[.]stinkyboi[.]com/mirror/", on_delete = true \}$')
+        self.assertRegex(stack, r'(?m)^      type += "OnDelete"$')
+        self.assertRegex(stack, r"(?m)^      rollingUpdate = null$")
+        self.assertRegex(stack, r"(?m)^ +\], local.ztunnel_image.on_delete \? \[\] : \[$")
+
+    def test_staged_multus_mirror_inherits_both_images_and_holds_restarts(self):
+        multus = ROOT / "clusters/homelab/platform/multus"
+        def render(overlay):
+            manifest = subprocess.check_output(["kubectl", "kustomize", str(overlay)], text=True)
+            return json.loads(subprocess.check_output(
+                ["yq", "eval-all", "-o=json", ". as $doc ireduce ([]; . + [$doc])", "-"],
+                input=manifest, text=True,
+            ))
+
+        active = render(multus)
+        held = render(multus.with_name("multus-on-delete"))
+        mirrored = render(multus.with_name("multus-harbor-staged"))
+        daemonset, = [item for item in active if item["kind"] == "DaemonSet"]
+        self.assertEqual(daemonset["spec"]["updateStrategy"], {"type": "RollingUpdate"})
+        daemonset["spec"]["updateStrategy"] = {"type": "OnDelete"}
+        self.assertEqual(held, active)
+        pod = daemonset["spec"]["template"]["spec"]
+        sources = set()
+        for slot in ("initContainers", "containers"):
+            container, = pod[slot]
+            sources.add(container["image"])
+            container["image"] = f"harbor.stinkyboi.com/mirror/{container['image']}"
+        source, = sources
+        self.assertRegex(source, r"^ghcr[.]io/k8snetworkplumbingwg/multus-cni:[^@]+@sha256:[0-9a-f]{64}$")
+        self.assertEqual(sum(entry["source"] == source for entry in CATALOG), 1)
+        self.assertEqual(mirrored, active)
+        # Kustomize must inherit future pin changes from the active manifest.
+        staged = multus.with_name("multus-harbor-staged")
+        overlay = (staged / "kustomization.yaml").read_text()
+        self.assertNotRegex(overlay, r"(?m)^\s*(newTag|digest):")
+        registration = ROOT / "IaC/homelab/us-west-2/apps/platform-multus/stack.hcl"
+        self.assertIn('path           = "clusters/homelab/platform/multus"', registration.read_text())
+        self.assertNotIn(staged.name, registration.read_text())
+        self.assertNotIn("multus-on-delete", registration.read_text())
+
     def test_exact_staged_values_match_reviewed_catalog(self):
         pilot = image("docker.io/istio/pilot", "1.28.10")
         cni = image("docker.io/istio/install-cni", "1.28.10")

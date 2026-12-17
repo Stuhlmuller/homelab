@@ -220,6 +220,46 @@ class OfflineCacheTest(unittest.TestCase):
                 self.assertRaises(SystemExit):
             rollout.main()
 
+    def test_offline_cli_requires_prospective_alias_even_with_all_current_images(self):
+        mapping, _, _ = self.fixture()
+        digest = mapping["images"]["bootstrap"]
+        reference = f"harbor.stinkyboi.com/mirror/docker.io/library/bootstrap:latest@{digest}"
+        argv = ["talos-harbor-mirrors.py", "--verify-bootstrap-cache", str(self.cache),
+                *sum((["--inventory", str(report)] for report in self.reports), []),
+                "--digest-map", str(self.digest_map), "--require-reference", reference]
+        with patch.object(sys, "argv", argv), patch.object(rollout, "run") as run, \
+                patch.object(rollout.socket, "socket") as network:
+            with self.assertRaisesRegex(rollout.CacheVerificationError, "missing for explicitly required reference"):
+                rollout.main()
+
+            mapping["images"][reference] = digest
+            self.write(self.digest_map, mapping)
+            with self.assertRaisesRegex(rollout.CacheVerificationError, "Required cache directory is missing"):
+                rollout.main()
+
+            manifests = self.cache / "manifests"
+            upstream = manifests / "docker.io" / "library" / "bootstrap"
+            mirrored = manifests / "harbor.stinkyboi.com" / "mirror" / "docker.io" / "library" / "bootstrap"
+            mirrored.parent.mkdir(parents=True)
+            shutil.copytree(upstream, mirrored)
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                rollout.main()
+            self.assertIn("Verified 5 exact bootstrap cache references", output.getvalue())
+            run.assert_not_called()
+            network.assert_not_called()
+
+    def test_explicit_reference_validation_does_not_enable_node_operations(self):
+        self.fixture()
+        invalid = "example.invalid/../not-an-image"
+        with self.assertRaisesRegex(rollout.CacheVerificationError, "Invalid explicitly required bootstrap reference"):
+            rollout.verify_bootstrap_cache(self.cache, self.reports, self.digest_map, [invalid])
+        with patch.object(sys, "argv", ["talos-harbor-mirrors.py", "--node", "10.1.0.199",
+                                        "--execute", "--require-reference", "docker.io/library/bootstrap"]), \
+                patch.object(rollout, "reconcile") as reconcile, contextlib.redirect_stderr(io.StringIO()), \
+                self.assertRaises(SystemExit):
+            rollout.main()
+        reconcile.assert_not_called()
+
     def test_explicit_docker_index_requires_its_own_cache_directory(self):
         mapping, _, _ = self.fixture()
         reference = "index.docker.io/library/bootstrap:latest"

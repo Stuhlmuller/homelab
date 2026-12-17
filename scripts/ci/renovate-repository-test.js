@@ -103,6 +103,14 @@ test('keeps Nix updates reviewed and preserves image ownership', () => {
         matchFileNames: config.customManagers[0].managerFilePatterns,
         pinDigests: false,
       },
+      {
+        matchManagers: ['kustomize'],
+        matchDatasources: ['docker'],
+        matchFileNames: ['clusters/homelab/platform/multus-harbor-staged/kustomization.yaml'],
+        matchPackageNames: ['harbor.stinkyboi.com/mirror/ghcr.io/k8snetworkplumbingwg/multus-cni'],
+        enabled: false,
+      },
+
     ],
     'preserve automerge outside the exact Image Updater and Nix rules',
   );

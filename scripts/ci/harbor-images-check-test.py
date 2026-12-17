@@ -40,6 +40,36 @@ with tempfile.TemporaryDirectory() as directory:
         assert check.runtime_unmirrored([pilot], set(), set(), set(), {})
     check.ROOT = real_root
 
+# Repository-only Kustomize rewrites inherit the base digest, never an implicit latest.
+with tempfile.TemporaryDirectory() as tmp:
+    check.ROOT = Path(tmp)
+    try:
+        overlay = check.ROOT / "kustomization.yaml"
+        base = check.ROOT / "pod.yaml"
+        source = "ghcr.io/example/daemon"
+        target = "harbor.stinkyboi.com/mirror/" + source
+        digest = "sha256:" + "b" * 64
+        overlay.write_text(json.dumps({
+            "apiVersion": "kustomize.config.k8s.io/v1beta1", "kind": "Kustomization",
+            "resources": ["pod.yaml"], "images": [{"name": source, "newName": target}],
+        }))
+        def missing_rewrites(*references):
+            base.write_text(json.dumps({
+                "apiVersion": "v1", "kind": "Pod", "metadata": {"name": "example"},
+                "spec": {"containers": [{"name": f"daemon-{i}", "image": ref}
+                                        for i, ref in enumerate(references)]},
+            }))
+            return check.runtime_unmirrored([overlay], {target + "@" + digest}, set(), set(), {})
+
+        approved = source + ":v1@" + digest
+        assert not missing_rewrites(approved)
+        assert missing_rewrites(source + ":v1") == [target + ":v1"]
+        assert missing_rewrites(approved, source) == [target + ":latest"]
+        assert missing_rewrites(approved, source + "@sha256:" + "c" * 64) == [target + "@sha256:" + "c" * 64]
+        assert missing_rewrites("ghcr.io/example/unrelated") == [target + ":latest"]
+    finally:
+        check.ROOT = real_root
+
 real_yaml_documents = check.yaml_documents
 sha = "a" * 64
 images, _ = check.declared_images({"image": {"registry": "harbor.stinkyboi.com",
