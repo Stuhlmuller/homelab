@@ -441,11 +441,15 @@ moving to the next proxy. This rule adds no inbound peers. The
 describe how each direction is selected.
 
 The policies include the [published coordination and logging ranges](https://tailscale.com/docs/reference/faq/firewall-ports)
-for IPv4. DNS uses TCP and UDP on port 53. **Keep enforcement pending.**
+for IPv4. DNS uses TCP and UDP on port 53. Verify each changed listener
+under enforcement before moving to the next one.
 The [relay patch](../../clusters/homelab/apps/tailscale/relay-egress.patch.yaml)
 adds DERP over TCP 443 and STUN over UDP 3478 to the 11 managed proxy
-parents. It excludes the operator. Before rollout and when the provider
-map changes, compare the 93 IPv4 hosts against the
+parents. The operator gets only DERP over TCP 443 to the same addresses.
+The operator's authenticated API proxy runs inside the operator Pod and needs
+that path when a tailnet peer cannot connect directly. STUN discovers NAT
+mappings for direct paths and is still excluded for the operator. Before
+rollout and when the provider map changes, compare the 93 IPv4 hosts against the
 [published relay map](https://controlplane.tailscale.com/derpmap/default).
 Review changes to ports and addresses. The digest in the
 [peer tests](../../scripts/ci/network-policy-peers-test.py) covers the
@@ -459,8 +463,10 @@ curl -fsS https://controlplane.tailscale.com/derpmap/default |
 Hold auto-sync before merging. Sync one rendered policy per operation with
 pruning disabled. Check the parent identity, route and DNS before advancing.
 Roll back only affected policies from a reviewed revert in reverse order.
-The operator API, direct roaming peers, relay rotation and exit transit
-need separate verification. Check registry denial before enforcement.
+Check the in-process operator API from an authorized client on a relayed
+connection and confirm its Kubernetes RBAC. Exercise the current protected
+CI API route separately. Direct roaming peers, relay rotation and exit transit
+still need verification. Check registry denial before enforcement.
 The [exit-node Connector](../../clusters/homelab/apps/tailscale/exit-node-connector.yaml)
 has its own selector. Only that parent gets the Talos management port
 on local and remote cluster nodes, including the API host. Check the
@@ -478,6 +484,10 @@ Exercise the protected CI API proxy, split DNS and both AdGuard devices,
 private TLS ingress, and the declared Funnel callbacks. Confirm the
 authorized subnet and exit-node paths separately. Record matching allow and
 drop evidence per workload before changing the next one.
+
+The private web and node registry listeners have separate grants. For
+kubelet pulls check [registry node identities](../../clusters/homelab/apps/traefik/CUTOVER.md#node-pulls-during-cilium-migration).
+Successful private web traffic alone cannot prove the node pull path.
 
 ## Cutover utilities
 

@@ -709,6 +709,15 @@ and database identity first. Restore the original database and server key
 during recovery. Never initialize a replacement database to work around a
 failed restore. The public setup routes stay blocked.
 
+Confirm the reviewed
+[Fleet bootstrap egress policy](../clusters/homelab/apps/fleet/cilium-networkpolicy.yaml)
+is live before creating the Job. It permits CoreDNS on TCP and UDP 53 and
+Fleet's ambient transport on TCP 15008. When qualifying workload default-deny,
+use a bounded tokenless probe with the Job's labels and ServiceAccount.
+Verify DNS, the private Service's `/healthz` on port 8080, and the expected
+receiving SPIFFE identity. Confirm an unrelated endpoint is denied. Run the
+bootstrap Job itself only for the first-administrator procedure.
+
 From the repository root, run these commands in order and stop on any error.
 The Job uses the private Fleet Service and a mounted generated credential.
 Do not replace a pre-existing Job or ConfigMap. Inspect it first.
@@ -1024,8 +1033,9 @@ disaster recovery. Never run it from CI or add an upstream mirror fallback.
    hold automated Harbor sync. Start the core services using the manual
    [cold-start path](harbor-image-mirroring.md) and Valkey procedure above.
    Use selective sync for prerequisites so no PostSync hooks run. Require
-   a healthy Harbor API, the reviewed `harbor-bootstrap` ServiceAccount and
-   ConfigMap, `harbor-chainguard-replication` ConfigMap and Ready ExternalSecrets
+   a healthy Harbor API, the `harbor-bootstrap` ServiceAccount and ConfigMap,
+   the `harbor-bootstrap-egress` CiliumNetworkPolicy, the
+   `harbor-chainguard-replication` ConfigMap, and Ready ExternalSecrets
    for `harbor-secrets` and the proxy reader. These password parameters are
    seeded independently of robot creation. Preserve any existing database
    and verify its recovery point first. Ensure no other reconciler Job is

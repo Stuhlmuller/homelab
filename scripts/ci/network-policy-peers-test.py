@@ -505,13 +505,14 @@ class PeerTests(unittest.TestCase):
         hosts = self.public_hosts(connector["spec"]["egress"][-1]["toCIDR"], 93,
                                   "b1a9272802e91453ad0120167e597d41bc70b553b3e719a8095ba837eb5b3b69")
         relay = {"toCIDR": hosts, "toPorts": ports((443, "TCP"), (3478, "UDP"))}
+        operator_relay = {"toCIDR": hosts, "toPorts": ports((443, "TCP"))}
         self.assertEqual(len(policies), len(names))
         self.assertEqual({item["metadata"]["namespace"] for item in policies}, {"tailscale"})
         self.assertEqual(inventory.canonical({item["metadata"]["name"]: item["spec"] for item in policies}),
                          inventory.canonical({f"tailscale-{name}-internal": {
                              "endpointSelector": endpoint, "enableDefaultDeny": {"ingress": True, "egress": True},
                              "ingress": [{"fromEntities": ["none"]}],
-                             "egress": common + destinations + ([] if name == "operator" else [relay]),
+                             "egress": common + destinations + [operator_relay if name == "operator" else relay],
                          } for name, (endpoint, destinations) in names.items()}))
 
     def test_automation_and_model_gateway_transport_matches_istio(self):
@@ -2591,6 +2592,67 @@ class PeerTests(unittest.TestCase):
              "toPorts": [{"ports": [{"port": "443", "protocol": "TCP"}]}]},
         ])
 
+    def test_bootstrap_egress_matches_job_identity_and_private_receiver(self):
+        account = "io.cilium.k8s.policy.serviceaccount"
+        namespace = "k8s:io.kubernetes.pod.namespace"
+        dns, = [item["spec"] for item in documents(
+            ROOT / "clusters/homelab/platform/dns/networkpolicy.yaml")
+            if item["kind"] == "CiliumNetworkPolicy" and item["metadata"]["name"] == "coredns"]
+        dns_ports = [{"ports": [{"port": "53", "protocol": protocol} for protocol in ("UDP", "TCP")]}]
+
+        for app, source, endpoint, port, wave in (
+            ("harbor", {"app.kubernetes.io/name": "harbor", "app.kubernetes.io/component": "bootstrap"},
+             "harbor-core", "8080", "-4"),
+            ("fleet", {"app.kubernetes.io/name": "fleet-bootstrap"}, "fleet", "15008", "-2"),
+        ):
+            with self.subTest(app=app):
+                root = APPS / app
+                name = f"{app}-bootstrap"
+                raw = subprocess.check_output(["kubectl", "kustomize", str(root)])
+                rendered = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
+                jobs = [item for item in rendered if item["kind"] == "Job" and item["metadata"]["name"] == name]
+                if app == "harbor":
+                    job, = jobs
+                    self.assertEqual(job["metadata"]["annotations"]["argocd.argoproj.io/hook"], "PostSync")
+                else:
+                    self.assertEqual(jobs, [])
+                    job, = documents(root / "bootstrap-job.yaml")
+                    self.assertNotIn("argocd.argoproj.io/hook", job["metadata"].get("annotations", {}))
+                    space, = [item for item in rendered if item["kind"] == "Namespace"]
+                    self.assertEqual(space["metadata"]["labels"]["istio.io/dataplane-mode"], "ambient")
+
+                template = job["spec"]["template"]
+                self.assertEqual(job["metadata"]["namespace"], app)
+                self.assertEqual(template["spec"]["serviceAccountName"], name)
+                self.assertIs(template["spec"]["automountServiceAccountToken"], False)
+                self.assertEqual({key: template["metadata"]["labels"].get(key) for key in source}, source)
+                source[account] = name
+
+                policies = {item["metadata"]["name"]: item for item in rendered
+                            if item["kind"] == "CiliumNetworkPolicy" and item["metadata"]["namespace"] == app}
+                target = policies[endpoint]["spec"]
+                receiver = target["endpointSelector"]["matchLabels"]
+                self.assertEqual(receiver[account], endpoint)
+                receiver_ports = [{"ports": [{"port": port, "protocol": "TCP"}]}]
+                self.assertTrue(any(rule.get("toPorts") == receiver_ports
+                                    and {"matchLabels": {namespace: app, **source}} in rule["fromEndpoints"]
+                                    for rule in target["ingress"]))
+                self.assertTrue(any(rule.get("toPorts") == dns_ports
+                                    and any(inventory.selector_matches(peer, {namespace: app, **source})
+                                            for peer in rule["fromEndpoints"])
+                                    for rule in dns["ingress"]))
+                grant = policies[f"{name}-egress"]
+                self.assertEqual(grant["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"], wave)
+                self.assertEqual(grant["spec"], {
+                    "endpointSelector": {"matchLabels": source},
+                    "enableDefaultDeny": {"ingress": True, "egress": True},
+                    "ingress": [{"fromEntities": ["none"]}],
+                    "egress": [
+                        {"toEndpoints": [dns["endpointSelector"]], "toPorts": dns_ports},
+                        {"toEndpoints": [{"matchLabels": {namespace: app, **receiver}}], "toPorts": receiver_ports},
+                    ],
+                })
+
     def test_scheduled_harbor_backfill_egress_matches_core_receiver(self):
         raw = subprocess.check_output(["kubectl", "kustomize", str(APPS / "harbor")])
         docs = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
@@ -2629,7 +2691,7 @@ class PeerTests(unittest.TestCase):
         raw = subprocess.check_output(["kubectl", "kustomize", str(root)])
         rendered = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
         grants = [item for item in rendered if item["kind"] == "CiliumNetworkPolicy"]
-        self.assertEqual(len(grants), 11)
+        self.assertEqual(len(grants), 12)
         self.assertTrue(all(g["kind"] == "CiliumNetworkPolicy" and g["metadata"]["namespace"] == "harbor"
                             and g["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "-4"
                             for g in grants))

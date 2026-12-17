@@ -229,6 +229,22 @@ host-only rollback; do not change DNS or advance to the next node.
 
 ## Node pulls during Cilium migration
 
+A remote kubelet can reach the registry listener with a Cilium node
+identity even when its source matches an existing /32. Cilium
+[CIDR policy](https://docs.cilium.io/en/stable/security/policy/layer3/)
+does not select these identities. The [node rule](registry-node-ingress.yaml)
+allows local and remote hosts only to the Traefik registry listener on
+TCP 9443. This includes host-network processes. Keep Istio's exact source
+addresses and Harbor authentication in place. No Pod subnet is required.
+
+Hold Traefik sync and compare the rendered change. Sync only
+`traefik-registry-node` without pruning. Check both destination agents for
+ingress verdicts from the node identity during cold and repeat pulls through
+the registry Service. Require a matching image digest on each node and no
+new ztunnel rejections. Check the ordinary Pod denial separately. If the
+policy admits unintended peers, hold sync, revert this one policy, verify
+its removal and use the manual recovery path before replacing any Pods.
+
 When Traefik runs on Cilium, the host registry connection can arrive from
 `cilium_host` even for a remote endpoint. A healthy private web listener does
 not prove this path. Compare the four addresses below with both registry
