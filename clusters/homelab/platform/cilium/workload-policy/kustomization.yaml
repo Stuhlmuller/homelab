@@ -27,3 +27,6 @@ patches:
               - fleet
               - cert-manager
               - external-secrets
+              - sure
+              - storage
+              - harbor

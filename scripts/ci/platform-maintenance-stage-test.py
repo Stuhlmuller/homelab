@@ -505,6 +505,23 @@ class PlatformStageTests(unittest.TestCase):
                 mutate(app, config, candidate, previous, result)
                 check(app, config, SHA, declared, stage="replacement")
 
+    def test_active_policy_inventory_requires_operator_validation(self):
+        check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["valid_policy_inventory"]
+        meta = {"name": "webhook", "namespace": "platform", "uid": "id", "generation": 2}
+        valid = {"type": "Valid", "status": "True"}
+        good = {"metadata": meta, "status": {"conditions": [valid]}}
+        cluster = dict(good, metadata={"name": "boundary", "uid": "other", "generation": 1})
+        self.assertEqual(check([cluster, good]), {"id": 2, "other": 1})
+        self.assertNotEqual(check([good]), check([dict(good, metadata=dict(meta, generation=3))]))
+        for conditions in ([], [dict(valid, type="Ready")], [dict(valid, status="Unknown")],
+                           [dict(valid, status="False")], [valid, valid]):
+            with self.subTest(conditions=conditions), self.assertRaisesRegex(ValueError, "platform/webhook"):
+                check([cluster, dict(good, status={"conditions": conditions})])
+        for items in ([], [good, good], [{"metadata": meta}],
+                      [dict(good, metadata=dict(meta, deletionTimestamp="now"))]):
+            with self.assertRaises(ValueError):
+                check(items)
+
     def test_local_policy_rollout_requires_exact_harbor_sources_and_shared_state(self):
         check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check_policy_rollout_baseline"]
         root, _, render = self.cilium_source_fixture()

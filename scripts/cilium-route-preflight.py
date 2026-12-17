@@ -546,7 +546,7 @@ def check_policy_rollout_baseline(app, config, revision, declared, *, phase="aud
             or operation["phase"] != "Succeeded" or operation["operation"]["sync"].get("dryRun", False)
             or result["sources"] != prior or len(result["revisions"]) != 2
             or result["revisions"][0] != version or not re.fullmatch("[0-9a-f]{40}", result["revisions"][1])):
-        raise ValueError(f"Expected the healthy manual Harbor Application at the requested {phase} comparison")
+        raise ValueError(f"Expected the healthy manual platform-cilium Application at the requested {phase} comparison")
 
     data = config["data"]
     if not {
@@ -637,6 +637,23 @@ def policy_rollout_pods(items, hosts, daemonsets):
     return by_node
 
 
+def valid_policy_inventory(policies):
+    """Bind operator validation to a stable set of live policy objects."""
+    inventory = {}
+    for policy in policies:
+        meta = policy["metadata"]
+        valid = [c.get("status") for c in policy.get("status", {}).get("conditions", [])
+                 if c.get("type") == "Valid"]
+        if valid != ["True"] or meta.get("deletionTimestamp"):
+            raise ValueError(f"Expected Valid=True on {meta.get('namespace', 'cluster')}/{meta['name']}")
+        if meta["uid"] in inventory:
+            raise ValueError("Duplicate Cilium policy identity")
+        inventory[meta["uid"]] = meta["generation"]
+    if not inventory:
+        raise ValueError("Empty Cilium policy inventory")
+    return inventory
+
+
 def inspect_policy_rollout(context, revision, enforcing, *, phase, override_nodes):
     root = Path(__file__).resolve().parents[1]
     hosts = json.loads((root / "scripts/config/platform-maintenance.json").read_text())["expectedStart"]["nodes"]
@@ -694,6 +711,13 @@ def inspect_policy_rollout(context, revision, enforcing, *, phase, override_node
                        and pod["status"].get("phase") not in {"Succeeded", "Failed"}
                        and pod["status"].get("podIP")}.items())
 
+    def operator_validation():
+        if phase == "active" and not override_nodes:
+            return valid_policy_inventory(get("ciliumnetworkpolicies,ciliumclusterwidenetworkpolicies",
+                                              "-A")["items"])
+        return None
+
+    policies = operator_validation()
     before = network_pods()
     for node in hosts:
         agent, _ = before[node, "cilium"]
@@ -712,7 +736,9 @@ def inspect_policy_rollout(context, revision, enforcing, *, phase, override_node
             or final_app["metadata"]["uid"] != app["metadata"]["uid"]
             or final_config["metadata"]["resourceVersion"] != config["metadata"]["resourceVersion"]):
         raise ValueError("Cilium Pod identities, ConfigMap or node overrides changed during inspection")
-    print(f"Verified Harbor policy phase {phase} and realized agent and workload endpoint modes on four nodes.")
+    if policies != operator_validation():
+        raise ValueError("Cilium policy identities or generations changed during inspection")
+    print(f"Verified Cilium policy phase {phase} and realized agent and workload endpoint modes on four nodes.")
 
 
 def main():

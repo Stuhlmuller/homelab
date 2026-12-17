@@ -1009,7 +1009,19 @@ workload traffic on service account identities.
    Check the control plane's Cilium address on each worker with
    `cilium-dbg bpf ipcache list`. Inspect its identity labels and ensure
    no worker matches the control-plane selector.
-4. Before enforcement verify the webhook policy map, then run a server-side
+4. Check both operator startup logs for the same node selector settings.
+   The [shared ConfigMap](https://docs.cilium.io/en/stable/configuration/)
+   can be newer than a running operator. An old leader can report invalid
+   node selectors even when the agents already enforce the rules. Identify
+   the holder of the `cilium-operator-resource-lock` Lease in `kube-system`.
+   If a restart is needed, evict the standby first with a server preview
+   and Pod UID and resource version preconditions. Require two Ready
+   replicas, a fresh leader lease, correct replacement flags, unchanged
+   agents, working DNS and admission before rotating the old leader.
+   Stop on failure and keep the healthy controller. Check every Cilium
+   policy for `Valid=True` after leadership changes. Final local active
+   inspection compares policy UIDs and generations across the check.
+5. Before enforcement verify the webhook policy map, then run a server-side
    dry run against the store and observe fresh admission traffic to TCP
    10250. Require a matched allow rule, a Ready store and a scheduled
    refresh. A successful request under audit alone is insufficient.
@@ -1361,3 +1373,21 @@ the next scheduled result. Leave the existing schedules in place.
 - Verify ExternalSecret admission with a server-side dry run. Check Ready
   conditions for all managed certificates and ExternalSecrets before and
   after each webhook change. Never include secret material in receipts.
+
+### Verify storage and registry traffic
+
+Continue the same serial expansion through Sure, storage and Harbor.
+Check both directions on each managed endpoint before changing the
+namespace selector. Record the previous selector and resource version.
+Use the rollback procedure above on any regression.
+
+- Keep the Sure web Deployment at zero. Check PostgreSQL, Redis and the
+  scheduled backup identity and result without starting the web client.
+- Compare the NFS provisioner chart and the platform storage overlay.
+  Check the provisioner and both canary Jobs. The reader and writer
+  need mounted files and have no Pod network grants. Confirm both
+  scheduled Jobs succeed after the change.
+- Render Harbor with its current runtime overrides. Check registry
+  health, an authenticated pull, the PostgreSQL backup and scan worker,
+  and verify direct registry denials from a workload. Keep the registry
+  and its upstream permissions separate from the default-deny selector.
