@@ -599,6 +599,13 @@ evaluates existing L3/L4 policies while preserving forwarding. Keep the
 replacement overlay, Multus delegation and host-only socket load balancing.
 The [audit procedure](../../clusters/homelab/platform/cilium/README.md#stage-policy-audit)
 separates observed verdicts from enforcement evidence.
+The [single-node procedure](../../clusters/homelab/platform/cilium/README.md#qualify-enforcement-on-one-node)
+uses the [local inspection mode](../../scripts/cilium-route-preflight.py)
+after the move to Harbor. Compare the reviewed main revision, list only
+the nodes already enforcing, and check restored endpoint options and both
+policy directions. Keep the original protected transition receipts separate.
+Retire temporary probe grants with the probes. A successful inspection
+still needs fresh allowed and denied traffic evidence.
 
 Cross-node webhook calls can carry the control plane's Cilium router
 address. The [node identity transition](../../clusters/homelab/platform/cilium/README.md#identify-control-plane-webhook-traffic)

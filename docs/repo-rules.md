@@ -871,6 +871,13 @@ Require `nodes-route-check`, zero exit, `verified: true`, detail
 `verified-staged-node-identities`, matching revision and attempt, and
 temporary reader removal. Keep activation manual.
 
+After the protected transitions and the move to the Harbor chart, use
+[the per-node inspection](../clusters/homelab/platform/cilium/README.md#qualify-enforcement-on-one-node)
+locally on the authenticated LAN. It reads effective agent settings and
+per-endpoint ingress and egress policy modes. Keep node overrides and test
+identities temporary. Record the exact revision, expected node set, positive
+and negative traffic evidence, rollback and cleanup in the tracking issue.
+
 The local result cannot replace the protected receipt. No route check alone
 qualifies the overlay. Verify LAN and tailnet routing, UDP 8473, workspace
 recovery, policy holds and a reversible node change before proceeding.

@@ -1053,3 +1053,116 @@ Keep this stream private. Require an audit verdict for the test flow
 with the expected direction and destination port, then repeat the
 same test during enforcement and require a policy denial. An HTTP error,
 DNS failure or unreachable server alone cannot prove a policy decision.
+
+## Qualify enforcement on one node
+
+Cilium 1.20.5 [per-node configuration](https://docs.cilium.io/en/stable/configuration/per-node-config/)
+lets the agent read a `CiliumNodeConfig` at startup. The chart's
+[`build-config` defaults](https://github.com/cilium/cilium/blob/v1.20.5/cilium-dbg/cmd/build-config.go#L69-L79)
+read the shared ConfigMap before the node overrides. Keep
+[the audit overlay](values-policy-audit.yaml) as the shared baseline during
+qualification. Cilium still uses `enable-policy=default`, so enforcement affects
+every selected endpoint on the canary, including workloads with existing
+NetworkPolicies. Cluster-scoped policy selectors can select its endpoints too.
+
+The [protected route modes](../../../../scripts/cilium-route-preflight.py)
+qualify historical CNI, Service, audit and node-identity transitions. Their
+expected prior ConfigMap and upstream chart identity differ from the current
+Harbor audit baseline. The later modes also require zero NodeConfigs. Retain the
+accepted transition receipts. Use the operator-local verifier from a reviewed
+current-main checkout with the authenticated direct LAN context selected:
+
+```sh
+python3 -I scripts/cilium-route-preflight.py --inspect-policy-rollout \
+  --context "$lan_context" --expected-sha "$main_sha"
+```
+
+Run it before the first override and after each agent replacement. Pass
+`--enforcing-node zimaboard-0` after the first restart, then repeat the flag
+for every enforcing node as the rollout progresses. After rollback remove the
+rolled back node from the list. The verifier checks the Harbor registration and
+last successful sync, exact live overrides, and the effective agent mode and
+realized workload endpoint modes on all four nodes. Results describe the
+observed state. Fresh traffic and verdicts establish enforcement.
+
+Keep even temporary test Pods under policy. In a bounded test namespace,
+use distinct tokenless ServiceAccounts, a short deadline, memory-only
+storage and a verified Harbor image. Select each fixture by namespace,
+ServiceAccount and Pod label. For ambient checks, allow only the peer,
+its service port and HBONE, and allow the redirected kubelet probe from
+`169.254.7.127/32` on the readiness port. For DNS, match CoreDNS and the
+exact client in both directions on TCP and UDP 53. Use a separate additive
+CoreDNS grant scoped to the test identities. Remove that grant when the
+probes finish. Verify the expected SPIFFE identities in the receiving
+ztunnel and an explicit refusal for plaintext at the same destination.
+
+Test native policy with two non-mesh fixtures on different nodes serving
+the same response on two TCP ports. Allow only one port between the pair
+in each direction. In audit mode require both responses, matched allows
+on one port and audit verdicts on the other. Under enforcement require
+the same allowed responses and explicit denials in both directions on
+the other port. Correlate the source and destination addresses, port,
+endpoint and peer identity. Remove each fixture and its policy after use.
+Check UIDs before cleanup and confirm its endpoint disappeared.
+
+1. From the authenticated LAN, confirm Kubernetes and Talos recovery access,
+   the exact current main comparison and latest successful audit sync, QNAP
+   backup and recovery readiness, and no pending Cilium operation. Compare
+   the live agent DaemonSet with the Harbor chart render. Require `OnDelete`,
+   the `config` init container running `cilium-dbg build-config`, and effective
+   `default` and audit enabled on every agent. Stop if overrides are already
+   present, the audit key cannot be overridden, or another rollout is active.
+2. Start on `zimaboard-0` only if its current workload inventory is ready for
+   the test. Save the shared ConfigMap, agent and Envoy Pod UIDs, and endpoint
+   and workload inventories privately. Review the effective policies in both
+   directions and the audit evidence for fresh DNS, API, webhook, ingress,
+   mesh, registry and QNAP traffic involving that node. Resolve unexpected
+   verdicts for required flows before activation. Leave
+   [cluster-wide egress default-deny](egress-default-deny.yaml) out of this step.
+3. Save the following temporary object outside Git. First confirm that
+   `kubectl get nodes -l kubernetes.io/hostname=zimaboard-0` returns only the
+   current `zimaboard-0` Node. Use `kubectl create --dry-run=server -f` on the
+   file, then `kubectl create -f`. Read back the exact selector and defaults.
+   An existing object or a wider selector stops the change.
+
+   ```yaml
+   apiVersion: cilium.io/v2
+   kind: CiliumNodeConfig
+   metadata:
+     name: homelab-policy-enforcement-zimaboard-0
+     namespace: kube-system
+   spec:
+     nodeSelector:
+       matchLabels:
+         kubernetes.io/hostname: zimaboard-0
+     defaults:
+       policy-audit-mode: "false"
+   ```
+
+4. Restart only the existing `cilium` DaemonSet Pod on this node by its exact
+   name. Resolve it using the node field selector from the
+   [effective mode check](#verify-the-effective-agent-policy-mode) and confirm
+   its owner UID before deleting it. Leave Envoy and the workload Pods in
+   place. Wait for a different Ready agent UID. Confirm its effective
+   `default` and audit disabled, with audit enabled and the saved agent and
+   Envoy UIDs on all other nodes. Cilium 1.20.5 restores saved endpoint
+   options, then resets defaults when `keep-config` is false.
+   [Endpoint restore options](https://github.com/cilium/cilium/blob/v1.20.5/pkg/endpoint/endpoint.go#L2676-L2694)
+   Require the verifier to pass for restored and new endpoints. Investigate a
+   mismatch or roll back the node before proceeding. Observe fresh allowed
+   and denied connections. Place the source endpoint
+   on the canary for egress and the destination on it for ingress. Repeat
+   the denied probe on an audited node and require it to complete with an
+   audit verdict. Confirm required flows and record evidence in
+   [#2467](https://github.com/Stuhlmuller/homelab/issues/2467).
+
+On unexpected denial, regeneration failure or loss of required access, use LAN
+recovery to remove only `kube-system/homelab-policy-enforcement-zimaboard-0`.
+Restart only the canary's Cilium agent, including a failed replacement if
+necessary. Require the shared audit setting on the new process, endpoint
+recovery, the comparison probe back in audit, and restored required flows.
+Confirm the other agents and the shared ConfigMap against the saved baseline.
+One successful node qualifies that node. Keep shared audit enabled while other
+nodes remain unqualified. A future shared overlay can take effect on any
+spontaneous agent restart, even with `OnDelete`. Review durable activation
+separately after the required per-node evidence and rollback are in place.

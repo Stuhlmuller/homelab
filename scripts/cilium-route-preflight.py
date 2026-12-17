@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reject overlaps between the proposed Cilium pool and existing routes."""
+"""Verify Cilium route transitions and inspect node policy activation."""
 
 import argparse
 import ipaddress
@@ -504,20 +504,236 @@ def inspect_staged_steady(pool, protected_reader, *, stage="steady"):
     print(f"Four Kubernetes and Talos inventories checked for the {stage} Cilium stage and Service CIDR.")
 
 
+def check_policy_rollout_baseline(app, config, revision):
+    """Validate the actual current audit baseline, separately from historical transitions."""
+    version = "1.20.5"
+    sources = [{
+        "repoURL": "harbor.stinkyboi.com/mirror/helm", "chart": "cilium",
+        "targetRevision": version, "helm": {
+            "releaseName": "cilium",
+            "valueFiles": [f"$values/clusters/homelab/platform/cilium/values-{overlay}.yaml"
+                           for overlay in ("migration", "homelab", "steady",
+                                           "kube-proxy-replacement", "policy-audit")],
+        },
+    }, {"repoURL": "https://github.com/Stuhlmuller/homelab.git", "ref": "values", "targetRevision": "main"}]
+    destination = {"namespace": "kube-system", "server": "https://kubernetes.default.svc"}
+    metadata, spec, status = app["metadata"], app["spec"], app["status"]
+    sync, operation = status["sync"], status["operationState"]
+    result = operation["syncResult"]
+    if (metadata["name"] != "platform-cilium" or metadata["namespace"] != "argocd"
+            or metadata.get("deletionTimestamp") or app.get("operation")
+            or spec["project"] != "homelab" or spec["destination"] != destination
+            or spec["sources"] != sources
+            or spec["syncPolicy"] != {
+                "automated": {"allowEmpty": False, "enabled": False, "prune": False, "selfHeal": False},
+                "retry": {"backoff": {"duration": "30s", "factor": 2, "maxDuration": "2m"}, "limit": 0},
+                "syncOptions": ["CreateNamespace=false", "ServerSideApply=true"]}
+            or status.get("conditions") or status["health"]["status"] != "Healthy"
+            or sync["status"] != "Synced" or sync["revisions"] != [version, revision]
+            or sync["comparedTo"]["sources"] != sources or sync["comparedTo"]["destination"] != destination
+            or operation["phase"] != "Succeeded" or operation["operation"]["sync"].get("dryRun", False)
+            or result["sources"] != sources or len(result["revisions"]) != 2
+            or result["revisions"][0] != version or not re.fullmatch("[0-9a-f]{40}", result["revisions"][1])):
+        raise ValueError("Expected the healthy manual Harbor audit Application at the requested comparison")
+
+    data = config["data"]
+    if not {
+        "enable-policy": "default", "policy-audit-mode": "true",
+        "enable-node-selector-labels": "true", "node-labels": "node:^node-role[.]kubernetes[.]io/control-plane$",
+        "enable-k8s-networkpolicy": "true", "bpf-events-policy-verdict-enabled": "true",
+        "routing-mode": "tunnel", "tunnel-protocol": "vxlan", "tunnel-port": "8473",
+        "kube-proxy-replacement": "true", "bpf-lb-sock": "true", "bpf-lb-sock-hostns-only": "true",
+        "mtu": "1500", "custom-cni-conf": "false", "cni-exclusive": "false",
+        "write-cni-conf-when-ready": "/host/etc/cni/net.d/05-cilium.conflist",
+    }.items() <= data.items() or data.get("keep-config", "false") != "false":
+        raise ValueError("Unexpected shared Cilium audit configuration")
+
+
+def check_policy_rollout_overrides(nodes, configs, hosts, enforcing):
+    names = [node["metadata"]["name"] for node in nodes]
+    if len(names) != len(hosts) or set(names) != set(hosts) or not enforcing <= hosts.keys():
+        raise ValueError("Expected the reviewed node inventory and explicit enforcement nodes")
+    for node in nodes:
+        name = node["metadata"]["name"]
+        if (node["metadata"]["labels"].get("kubernetes.io/hostname") != name
+                or [address["address"] for address in node["status"]["addresses"]
+                    if address["type"] == "InternalIP"] != [hosts[name]["address"]]
+                or not any(c["type"] == "Ready" and c["status"] == "True" for c in node["status"]["conditions"])):
+            raise ValueError(f"Unexpected identity or readiness for {name}")
+
+    expected = {f"homelab-policy-enforcement-{name}": name for name in enforcing}
+    observed = [entry["metadata"]["name"] for entry in configs]
+    if len(observed) != len(expected) or set(observed) != expected.keys():
+        raise ValueError("Unexpected live CiliumNodeConfig inventory")
+    for entry in configs:
+        metadata = entry["metadata"]
+        node = expected[metadata["name"]]
+        if (entry["apiVersion"] != "cilium.io/v2" or entry["kind"] != "CiliumNodeConfig"
+                or metadata["namespace"] != "kube-system" or metadata.get("deletionTimestamp")
+                or metadata.get("ownerReferences") or metadata.get("annotations", {}).get(
+                    "argocd.argoproj.io/tracking-id")
+                or entry["spec"] != {
+                    "nodeSelector": {"matchLabels": {"kubernetes.io/hostname": node}},
+                    "defaults": {"policy-audit-mode": "false"}}):
+            raise ValueError(f"Unexpected CiliumNodeConfig scope or keys for {node}")
+
+
+def check_policy_rollout_agent(config, endpoints, pod_ips, *, node, audit):
+    mode = "Enabled" if audit else "Disabled"
+    read_only = str(audit).lower()
+    def values(key):
+        return re.findall(rf"^{key}[ \t]*:[ \t]*(\S+)[ \t]*$", config, re.MULTILINE)
+
+    if (values("EnablePolicy") != ["default"] or values("PolicyEnforcement") != ["default"]
+            or sorted(values("PolicyAuditMode")) != sorted((read_only, mode))
+            or values("KeepConfig") != ["false"]):
+        raise ValueError(f"Unexpected effective policy, audit or restore settings on {node}")
+
+    observed_ips = []
+    for endpoint in endpoints:
+        status = endpoint["status"]
+        if not (status.get("external-identifiers") or {}).get("cni-attachment-id"):
+            continue
+        if (status["state"] != "ready"
+                or status["realized"]["options"].get("PolicyAuditMode") != mode):
+            raise ValueError(f"Endpoint {endpoint['id']} on {node} has stale audit mode or is not ready")
+        realized = status["policy"]["realized"]
+        if realized.get("policy-enabled") != ("audit-both" if audit else "both"):
+            raise ValueError(f"Endpoint {endpoint['id']} on {node} needs both ingress and egress policy")
+        observed_ips.extend(address["ipv4"] for address in status["networking"]["addressing"]
+                            if address.get("ipv4"))
+    if not pod_ips or sorted(observed_ips) != sorted(pod_ips):
+        raise ValueError(f"Agent endpoint coverage differs from primary Pod IPs on {node}")
+
+
+def policy_rollout_pods(items, hosts, daemonsets):
+    by_node = {}
+    for pod in items:
+        metadata, status = pod["metadata"], pod["status"]
+        node = pod["spec"]["nodeName"]
+        daemon = metadata["labels"]["k8s-app"]
+        if (node not in hosts or daemon not in daemonsets or (node, daemon) in by_node
+                or metadata.get("deletionTimestamp") or not metadata.get("uid")
+                or not any(ref["kind"] == "DaemonSet" and ref["name"] == daemon
+                           and ref["uid"] == daemonsets[daemon]["metadata"]["uid"]
+                           and ref.get("controller") is True for ref in metadata.get("ownerReferences", ()))
+                or not any(c["type"] == "Ready" and c["status"] == "True" for c in status["conditions"])):
+            raise ValueError("Expected one current Ready agent and Envoy Pod per reviewed node")
+        by_node[node, daemon] = (metadata["name"], metadata["uid"])
+    if len(by_node) != 2 * len(hosts):
+        raise ValueError("Missing Cilium or Envoy Pod on a reviewed node")
+    return by_node
+
+
+def inspect_policy_rollout(context, revision, enforcing):
+    root = Path(__file__).resolve().parents[1]
+    hosts = json.loads((root / "scripts/config/platform-maintenance.json").read_text())["expectedStart"]["nodes"]
+    cluster = ["kubectl", "--context", context, "--request-timeout=15s"]
+
+    def run(*args):
+        return subprocess.check_output([*cluster, *args], text=True, timeout=20)
+
+    def get(*args):
+        return json.loads(run("get", *args, "-o", "json"))
+
+    transport = run("config", "view", "--minify", "-o",
+                    "jsonpath={.clusters[0].cluster.server}|{.clusters[0].cluster.proxy-url}|"
+                    "{.clusters[0].cluster.insecure-skip-tls-verify}").split("|")
+    if (transport[:2] != [f"https://{hosts['acer']['address']}:6443", ""]
+            or transport[2:] not in ([""], ["false"])):
+        raise ValueError("Expected the direct LAN Kubernetes API context")
+
+    def state():
+        return (get("application.argoproj.io", "platform-cilium", "-n", "argocd"),
+                get("configmap", "cilium-config", "-n", "kube-system"),
+                get("ciliumnodeconfigs", "-A")["items"])
+
+    app, config, overrides = state()
+    check_policy_rollout_baseline(app, config, revision)
+    check_policy_rollout_overrides(get("nodes")["items"], overrides, hosts, enforcing)
+
+    def network_daemonsets():
+        return {ds["metadata"]["name"]: ds for ds in
+                get("daemonsets", "cilium", "cilium-envoy", "-n", "kube-system")["items"]}
+
+    daemonsets = network_daemonsets()
+    if (set(daemonsets) != {"cilium", "cilium-envoy"}
+            or any(ds["spec"]["updateStrategy"] != {"type": "OnDelete"} for ds in daemonsets.values())):
+        raise ValueError("Expected both reviewed Cilium DaemonSets to use OnDelete")
+    spec = daemonsets["cilium"]["spec"]["template"]["spec"]
+    init = [c["command"] for c in spec["initContainers"] if c["name"] == "config"]
+    if (len(init) != 1 or init[0][:2] != ["cilium-dbg", "build-config"]
+            or any(arg.startswith(("--source", "--allow-config-keys", "--deny-config-keys")) for arg in init[0][2:])):
+        raise ValueError("Cilium agent does not build config from the reviewed default sources")
+
+    def network_pods():
+        return policy_rollout_pods(
+            get("pods", "-n", "kube-system", "-l", "k8s-app in (cilium,cilium-envoy)")["items"], hosts, daemonsets)
+
+    def workload_ips(node):
+        pods = get("pods", "-A", "--field-selector", f"spec.nodeName={node}")["items"]
+        return sorted({pod["metadata"]["uid"]: pod["status"]["podIP"] for pod in pods
+                       if not pod["spec"].get("hostNetwork") and not pod["metadata"].get("deletionTimestamp")
+                       and pod["status"].get("phase") not in {"Succeeded", "Failed"}
+                       and pod["status"].get("podIP")}.items())
+
+    before = network_pods()
+    for node in hosts:
+        agent, _ = before[node, "cilium"]
+        command = ("-n", "kube-system", "exec", agent, "-c", "cilium-agent", "--", "cilium-dbg")
+        pods = workload_ips(node)
+        check_policy_rollout_agent(run(*command, "config", "--all"),
+                                   json.loads(run(*command, "endpoint", "list", "-o", "json")),
+                                   [ip for _, ip in pods], node=node, audit=node not in enforcing)
+        if workload_ips(node) != pods:
+            raise ValueError(f"Workload Pod identities changed during {node} inspection")
+
+    final_app, final_config, final_overrides = state()
+    check_policy_rollout_baseline(final_app, final_config, revision)
+    check_policy_rollout_overrides(get("nodes")["items"], final_overrides, hosts, enforcing)
+    if (before != network_pods() or final_overrides != overrides or daemonsets != network_daemonsets()
+            or final_app["metadata"]["uid"] != app["metadata"]["uid"]
+            or final_config["metadata"]["resourceVersion"] != config["metadata"]["resourceVersion"]):
+        raise ValueError("Cilium Pod identities, ConfigMap or node overrides changed during inspection")
+    print("Verified Harbor audit baseline and realized agent and workload endpoint modes on four nodes.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pool", required=True, type=ipaddress.ip_network)
+    parser.add_argument("--pool", type=ipaddress.ip_network)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--inspect-acer-pilot", action="store_true")
+    mode.add_argument("--inspect-policy-rollout", action="store_true")
     mode.add_argument("--inspect-staged-coexistence", action="store_true")
     for stage in ("steady", "replacement", "audit", "nodes"):
         mode.add_argument(f"--inspect-staged-{stage}", dest="stage", action="store_const", const=stage)
     parser.add_argument("--protected-reader", type=Path, help="verified temporary Talos reader for the pilot job")
+    parser.add_argument("--context", help="explicit direct LAN context for policy rollout inspection")
+    parser.add_argument("--expected-sha", help="reviewed main comparison revision for policy rollout inspection")
+    parser.add_argument("--enforcing-node", action="append", default=[],
+                        help="node expected to enforce; repeat after each qualified node")
     parser.add_argument("--nodes", type=Path)
     parser.add_argument("--service-cidrs", type=Path)
     parser.add_argument("--node-routes", action="append", metavar="NODE=FILE",
                         help="one file per node containing one Talos route prefix per line")
     args = parser.parse_args()
+    if args.inspect_policy_rollout:
+        if args.pool or args.protected_reader or args.nodes or args.service_cidrs or args.node_routes:
+            parser.error("Policy rollout inspection is local and cannot use protected or route snapshot inputs")
+        if not args.context or not re.fullmatch("[0-9a-f]{40}", args.expected_sha or ""):
+            parser.error("Policy rollout inspection requires a direct LAN context and full expected SHA")
+        enforcing = set(args.enforcing_node)
+        if len(enforcing) != len(args.enforcing_node):
+            parser.error("Duplicate enforcing node")
+        try:
+            inspect_policy_rollout(args.context, args.expected_sha, enforcing)
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
+            raise SystemExit(f"Policy rollout inspection failed: {error}") from None
+        return
+    if args.context or args.expected_sha or args.enforcing_node:
+        parser.error("Policy rollout inputs require --inspect-policy-rollout")
+    if not args.pool:
+        parser.error("Route preflight requires --pool")
     if args.stage:
         if args.nodes or args.service_cidrs or args.node_routes:
             parser.error("Live steady inspection cannot use snapshot inputs")

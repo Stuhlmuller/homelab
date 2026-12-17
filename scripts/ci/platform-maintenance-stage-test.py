@@ -502,6 +502,116 @@ class PlatformStageTests(unittest.TestCase):
                 mutate(app, config, candidate, previous, result)
                 check(app, config, SHA, declared, stage="replacement")
 
+    def test_local_policy_rollout_requires_exact_harbor_audit_baseline(self):
+        check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check_policy_rollout_baseline"]
+        root, _, render = self.cilium_source_fixture()
+        sources = render(root)
+        destination = {"namespace": "kube-system", "server": "https://kubernetes.default.svc"}
+        spec = {"project": "homelab", "sources": sources, "destination": destination, "syncPolicy": {
+            "automated": {"allowEmpty": False, "enabled": False, "prune": False, "selfHeal": False},
+            "retry": {"backoff": {"duration": "30s", "factor": 2, "maxDuration": "2m"}, "limit": 0},
+            "syncOptions": ["CreateNamespace=false", "ServerSideApply=true"],
+        }}
+        comparison = {"sources": json.loads(json.dumps(sources)), "destination": destination}
+        operation = {"phase": "Succeeded", "operation": {"sync": {}}, "syncResult": {
+            "sources": json.loads(json.dumps(sources)), "revisions": ["1.20.5", "b" * 40],
+        }}
+        app = {"metadata": {"name": "platform-cilium", "namespace": "argocd"}, "spec": spec,
+               "status": {"health": {"status": "Healthy"}, "operationState": operation,
+                          "sync": {"status": "Synced", "revisions": ["1.20.5", SHA], "comparedTo": comparison}}}
+        config = {"data": {
+            "enable-policy": "default", "policy-audit-mode": "true", "enable-node-selector-labels": "true",
+            "node-labels": "node:^node-role[.]kubernetes[.]io/control-plane$", "enable-k8s-networkpolicy": "true",
+            "bpf-events-policy-verdict-enabled": "true", "routing-mode": "tunnel", "tunnel-protocol": "vxlan",
+            "tunnel-port": "8473", "kube-proxy-replacement": "true", "bpf-lb-sock": "true",
+            "bpf-lb-sock-hostns-only": "true", "mtu": "1500", "custom-cni-conf": "false",
+            "cni-exclusive": "false", "write-cni-conf-when-ready": "/host/etc/cni/net.d/05-cilium.conflist",
+        }}
+        check(app, config, SHA)
+        for target, key, value in (
+            (spec["sources"][0], "repoURL", "https://helm.cilium.io"),
+            (operation["syncResult"]["sources"][0], "repoURL", "https://helm.cilium.io"),
+            (comparison["sources"][0], "targetRevision", "1.20.6"),
+            (app, "operation", {"sync": {}}),
+            (app["status"]["sync"], "revisions", ["1.20.5", "b" * 40]),
+            (operation["operation"]["sync"], "dryRun", True),
+            (config["data"], "policy-audit-mode", "false"),
+            (config["data"], "keep-config", "true"),
+        ):
+            with self.subTest(key=key), mock.patch.dict(target, {key: value}), self.assertRaises(ValueError):
+                check(app, config, SHA)
+
+    def test_local_policy_rollout_fails_for_unexpected_overrides(self):
+        check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check_policy_rollout_overrides"]
+        hosts = {"acer": {"address": "10.1.0.199"}, "zimaboard-0": {"address": "10.1.0.200"}}
+        nodes = [{"metadata": {"name": name, "labels": {"kubernetes.io/hostname": name}},
+                  "status": {"addresses": [{"type": "InternalIP", "address": item["address"]}],
+                             "conditions": [{"type": "Ready", "status": "True"}]}}
+                 for name, item in hosts.items()]
+        canary = "zimaboard-0"
+        override = {"apiVersion": "cilium.io/v2", "kind": "CiliumNodeConfig",
+                    "metadata": {"name": f"homelab-policy-enforcement-{canary}", "namespace": "kube-system"},
+                    "spec": {"nodeSelector": {"matchLabels": {"kubernetes.io/hostname": canary}},
+                             "defaults": {"policy-audit-mode": "false"}}}
+        check(nodes, [], hosts, set())
+        check(nodes, [override], hosts, {canary})
+        for overrides, enforcing in (([override], set()), ([], {canary}),
+                                     ([override, override], {canary}), ([], {"other"})):
+            with self.assertRaises(ValueError):
+                check(nodes, overrides, hosts, enforcing)
+        for key, value in (("nodeSelector", {}), ("nodeSelector", {"matchLabels": {"kubernetes.io/hostname": "acer"}}),
+                           ("defaults", {"policy-audit-mode": "false", "keep-config": "true"})):
+            with self.subTest(key=key), mock.patch.dict(override["spec"], {key: value}), self.assertRaises(ValueError):
+                check(nodes, [override], hosts, {canary})
+
+    def test_local_policy_rollout_requires_current_owned_agent_and_envoy_pods(self):
+        check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["policy_rollout_pods"]
+        daemons = ("cilium", "cilium-envoy")
+        daemonsets = {name: {"metadata": {"uid": f"daemon-{name}"}} for name in daemons}
+        hosts = {"acer": {}}
+        pods = [{"metadata": {"name": f"{name}-pod", "uid": f"pod-{name}", "labels": {"k8s-app": name},
+                             "ownerReferences": [{"name": name, "kind": "DaemonSet", "controller": True,
+                                                  "uid": f"daemon-{name}"}]},
+                 "spec": {"nodeName": "acer"}, "status": {"conditions": [{"type": "Ready", "status": "True"}]}}
+                for name in daemons]
+        self.assertEqual(check(pods, hosts, daemonsets), {
+            ("acer", name): (f"{name}-pod", f"pod-{name}") for name in daemons
+        })
+        with mock.patch.dict(pods[0]["metadata"]["ownerReferences"][0], uid="previous"), self.assertRaises(ValueError):
+            check(pods, hosts, daemonsets)
+        for changed in (pods[:1], [pods[0], *pods]):
+            with self.assertRaises(ValueError):
+                check(changed, hosts, daemonsets)
+
+    def test_local_policy_rollout_checks_restored_endpoint_audit_and_coverage(self):
+        check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check_policy_rollout_agent"]
+        template = "EnablePolicy: default\nPolicyEnforcement: default\nKeepConfig: false\nPolicyAuditMode: {}\nPolicyAuditMode: {}"
+        ip = "10.245.0.5"
+        endpoint = {"id": 7, "status": {
+            "state": "ready", "external-identifiers": {"cni-attachment-id": "sandbox:eth0"},
+            "realized": {"options": {"PolicyAuditMode": "Disabled"}},
+            "policy": {"realized": {"policy-enabled": "both"}},
+            "networking": {"addressing": [{"ipv4": ip}]},
+        }}
+        config = template.format("false", "Disabled")
+        check(config, [endpoint], [ip], node="zimaboard-0", audit=False)
+        for settings, endpoints, ips in ((config.replace("KeepConfig: false", "KeepConfig: true"), [endpoint], [ip]),
+                                         (config, [], [ip]), (config, [endpoint], ["10.245.0.6"]),
+                                         (config, [endpoint, endpoint], [ip])):
+            with self.assertRaises(ValueError):
+                check(settings, endpoints, ips, node="zimaboard-0", audit=False)
+        with mock.patch.dict(endpoint["status"]["realized"]["options"], PolicyAuditMode="Enabled"):
+            with self.assertRaisesRegex(ValueError, "stale audit"):
+                check(config, [endpoint], [ip], node="zimaboard-0", audit=False)
+            with mock.patch.dict(endpoint["status"]["policy"]["realized"], {"policy-enabled": "audit-both"}):
+                check(template.format("true", "Enabled"), [endpoint], [ip], node="zimaboard-1", audit=True)
+        for mode in ("none", "audit-both", "ingress", "egress"):
+            with mock.patch.dict(endpoint["status"]["policy"]["realized"], {"policy-enabled": mode}):
+                with self.assertRaisesRegex(ValueError, "both ingress and egress"):
+                    check(config, [endpoint], [ip], node="zimaboard-0", audit=False)
+        with mock.patch.dict(endpoint["status"], state="restoring"), self.assertRaisesRegex(ValueError, "not ready"):
+            check(config, [endpoint], [ip], node="zimaboard-0", audit=False)
+
     def test_steady_node_gate_rejects_drift_from_live_daemonset_shapes(self):
         verify = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check_steady_node_state"]
         hosts = ("acer", "zimaboard-0", "zimaboard-1", "zimaboard-2")
