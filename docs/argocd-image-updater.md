@@ -147,6 +147,48 @@ itself fails, restore the previous registration and manifests through a
 reviewed revert with pruning still protected. Verify the old service and
 its config before restoring pruning and resuming updates.
 
+## Cloudflared runtime updates
+
+The [public-tunnel registration](../IaC/homelab/us-west-2/apps/public-tunnel/stack.hcl)
+gives the Docker Hub proxy `cloudflare/cloudflared:latest` channel to the
+native digest updater. The chart rejects an unpinned or different image and
+omits the connector Deployment until `image.ref` is supplied. Existing
+ConfigMap, credential, network and Bazel cache resources retain their names
+and contents. The connector keeps two replicas and a zero-unavailability
+rolling strategy.
+
+1. Verify both connectors, routes and the running digest. Hold automated sync
+   before merging the chart, since source discovery can see it on main.
+   Protect the existing Deployment and ConfigMap with `Prune=false`. Test
+   each object's UID, resource version and prior annotations in the patch.
+   Run a server dry run and verify the hold. Save the verified prior digest
+   and live object identities privately.
+2. Review the scoped registration plan and render before applying. Confirm
+   the same Application UID, a Helm-only source and ImageUpdater paused.
+   Unseeded Helm must omit only the Cloudflared Deployment. Leave the
+   serving connector and ConfigMap in place.
+3. Verify `latest` matches the vendor's current stable release through both
+   Harbor readers and verify its platform digest. Test the image as described
+   in the [connector runbook](../clusters/homelab/apps/public-tunnel/README.md#harbor-docker-hub-reader).
+   With sync and updater held, seed only the private runtime parameter
+   `spec.sources[0].helm.parameters[image.ref]`. Bind the patch to the UID,
+   resource version and complete reviewed source list and dry-run it first.
+   Require a diff limited to the expected connector image. Sync just the
+   verified Deployment with pruning disabled.
+4. Require two Ready Pods with the verified runtime digest, working Cloudflare
+   sessions, and the original retained public routes. Check the Bazel CAS and
+   blocked status endpoint. Keep the previous digest available through Harbor.
+   Only then remove the Deployment prune annotation from the chart in a
+   reviewed follow-up, clear the temporary ConfigMap annotation, and
+   reconcile the approved updater and automatic-sync resume. Confirm the
+   override survives a hard refresh and an unrelated registration plan.
+
+If the first rollout fails, keep reconciliation held and restore the last
+verified immutable reference in the same Helm parameter using the guarded
+patch. If Helm cannot render the original service, use a reviewed registration
+and manifest revert with prune protection retained. Repeat connector and route
+checks before removing either hold.
+
 ## Enroll a workload
 
 For maintained source coverage, use the existing inventory helper with the

@@ -2189,12 +2189,13 @@ live account/Kata acceptance is implied by these source declarations.
 
 ## Shared Cloudflare connector
 
-The [Cloudflared Deployment](../../clusters/homelab/apps/public-tunnel/deployment.yaml)
+The [Cloudflared deployment template](../../clusters/homelab/apps/public-tunnel/deployment.yaml)
 pulls through `proxy-dockerhub` with the project reader in `public-tunnel`.
-The image source changes independently of its version. Image Updater is
-not enrolled yet. Verify both runtime digests, two Ready replicas and
-the [public cache route](../../clusters/homelab/apps/public-tunnel/README.md#harbor-docker-hub-reader)
-before moving another workload.
+The held Helm registration stages the native updater for the stable
+`latest` channel. Helm emits the connector Deployment only with a verified
+digest override. Establish the first seed and both healthy connectors
+through the [Cloudflared handoff](../../docs/argocd-image-updater.md#cloudflared-runtime-updates)
+before resuming automatic updates.
 
 ## Harbor job pulls
 

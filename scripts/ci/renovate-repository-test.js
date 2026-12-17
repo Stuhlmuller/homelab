@@ -55,6 +55,12 @@ test('keeps Nix updates reviewed and preserves image ownership', () => {
         enabled: false,
       },
       {
+        matchDatasources: ['docker'],
+        matchPackageNames: ['harbor.stinkyboi.com/proxy-dockerhub/cloudflare/cloudflared'],
+        matchFileNames: ['clusters/homelab/apps/public-tunnel/values.yaml'],
+        enabled: false,
+      },
+      {
         matchManagers: ['nix'],
         groupName: 'Nix toolchain',
         pinDigests: false,

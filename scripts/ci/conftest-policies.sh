@@ -80,6 +80,15 @@ helm template compass "$homepage" --namespace monitoring \
   >"$rendered_dir/compass-deployment.yaml"
 rendered_files+=("$rendered_dir/compass-bootstrap.yaml" "$rendered_dir/compass-deployment.yaml")
 
+public_tunnel=clusters/homelab/apps/public-tunnel
+helm template public-tunnel "$public_tunnel" --namespace public-tunnel >"$rendered_dir/public-tunnel-bootstrap.yaml"
+helm template public-tunnel "$public_tunnel" --namespace public-tunnel \
+  --set-string "image.ref=harbor.stinkyboi.com/proxy-dockerhub/cloudflare/cloudflared:latest@sha256:$(printf '%064d' 0)" \
+  >"$rendered_dir/public-tunnel-deployment.yaml"
+# The raw chart scan omits the generated Deployment. Check its seeded render.
+checkov --config-file .checkov.yaml --framework kubernetes --file "$rendered_dir/public-tunnel-deployment.yaml"
+rendered_files+=("$rendered_dir/public-tunnel-bootstrap.yaml" "$rendered_dir/public-tunnel-deployment.yaml")
+
 helm template tailscale-proxyclasses clusters/homelab/apps/tailscale/proxyclasses \
   --namespace tailscale --values clusters/homelab/apps/tailscale/values.yaml \
   >"$rendered_dir/tailscale-proxyclasses.yaml"
