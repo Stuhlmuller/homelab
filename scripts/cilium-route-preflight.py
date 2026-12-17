@@ -504,9 +504,11 @@ def inspect_staged_steady(pool, protected_reader, *, stage="steady"):
     print(f"Four Kubernetes and Talos inventories checked for the {stage} Cilium stage and Service CIDR.")
 
 
-def check_policy_rollout_baseline(app, config, revision):
+def check_policy_rollout_baseline(app, config, revision, declared):
     """Validate the actual current audit baseline, separately from historical transitions."""
-    version = "1.20.5"
+    version = declared[0]["targetRevision"]
+    if not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", version):
+        raise ValueError("Expected a stable Cilium chart version")
     sources = [{
         "repoURL": "harbor.stinkyboi.com/mirror/helm", "chart": "cilium",
         "targetRevision": version, "helm": {
@@ -523,7 +525,7 @@ def check_policy_rollout_baseline(app, config, revision):
     if (metadata["name"] != "platform-cilium" or metadata["namespace"] != "argocd"
             or metadata.get("deletionTimestamp") or app.get("operation")
             or spec["project"] != "homelab" or spec["destination"] != destination
-            or spec["sources"] != sources
+            or declared != sources or spec["sources"] != sources
             or spec["syncPolicy"] != {
                 "automated": {"allowEmpty": False, "enabled": False, "prune": False, "selfHeal": False},
                 "retry": {"backoff": {"duration": "30s", "factor": 2, "maxDuration": "2m"}, "limit": 0},
@@ -649,7 +651,8 @@ def inspect_policy_rollout(context, revision, enforcing):
                 get("ciliumnodeconfigs", "-A")["items"])
 
     app, config, overrides = state()
-    check_policy_rollout_baseline(app, config, revision)
+    declared = reviewed_sources(root)
+    check_policy_rollout_baseline(app, config, revision, declared)
     check_policy_rollout_overrides(get("nodes")["items"], overrides, hosts, enforcing)
 
     def network_daemonsets():
@@ -689,7 +692,7 @@ def inspect_policy_rollout(context, revision, enforcing):
             raise ValueError(f"Workload Pod identities changed during {node} inspection")
 
     final_app, final_config, final_overrides = state()
-    check_policy_rollout_baseline(final_app, final_config, revision)
+    check_policy_rollout_baseline(final_app, final_config, revision, declared)
     check_policy_rollout_overrides(get("nodes")["items"], final_overrides, hosts, enforcing)
     if (before != network_pods() or final_overrides != overrides or daemonsets != network_daemonsets()
             or final_app["metadata"]["uid"] != app["metadata"]["uid"]

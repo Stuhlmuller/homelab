@@ -244,8 +244,8 @@ class PlatformStageTests(unittest.TestCase):
     def test_pilot_sources_render_without_preexisting_generated_units(self):
         root, apps, render = self.cilium_source_fixture()
         chart, values = render(root)
-        self.assertEqual((chart["repoURL"], chart["chart"], chart["targetRevision"]),
-                         ("harbor.stinkyboi.com/mirror/helm", "cilium", "1.20.5"))
+        self.assertEqual((chart["repoURL"], chart["chart"]), ("harbor.stinkyboi.com/mirror/helm", "cilium"))
+        self.assertRegex(chart["targetRevision"], r"^[0-9]+[.][0-9]+[.][0-9]+$")
         self.assertEqual(chart["helm"]["valueFiles"], [
             f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
             for name in ("migration", "homelab", "steady", "kube-proxy-replacement", "policy-audit")])
@@ -505,7 +505,9 @@ class PlatformStageTests(unittest.TestCase):
     def test_local_policy_rollout_requires_exact_harbor_audit_baseline(self):
         check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check_policy_rollout_baseline"]
         root, _, render = self.cilium_source_fixture()
-        sources = render(root)
+        declared = render(root)
+        version = declared[0]["targetRevision"]
+        sources = json.loads(json.dumps(declared))
         destination = {"namespace": "kube-system", "server": "https://kubernetes.default.svc"}
         spec = {"project": "homelab", "sources": sources, "destination": destination, "syncPolicy": {
             "automated": {"allowEmpty": False, "enabled": False, "prune": False, "selfHeal": False},
@@ -514,11 +516,11 @@ class PlatformStageTests(unittest.TestCase):
         }}
         comparison = {"sources": json.loads(json.dumps(sources)), "destination": destination}
         operation = {"phase": "Succeeded", "operation": {"sync": {}}, "syncResult": {
-            "sources": json.loads(json.dumps(sources)), "revisions": ["1.20.5", "b" * 40],
+            "sources": json.loads(json.dumps(sources)), "revisions": [version, "b" * 40],
         }}
         app = {"metadata": {"name": "platform-cilium", "namespace": "argocd"}, "spec": spec,
                "status": {"health": {"status": "Healthy"}, "operationState": operation,
-                          "sync": {"status": "Synced", "revisions": ["1.20.5", SHA], "comparedTo": comparison}}}
+                          "sync": {"status": "Synced", "revisions": [version, SHA], "comparedTo": comparison}}}
         config = {"data": {
             "enable-policy": "default", "policy-audit-mode": "true", "enable-node-selector-labels": "true",
             "node-labels": "node:^node-role[.]kubernetes[.]io/control-plane$", "enable-k8s-networkpolicy": "true",
@@ -527,19 +529,20 @@ class PlatformStageTests(unittest.TestCase):
             "bpf-lb-sock-hostns-only": "true", "mtu": "1500", "custom-cni-conf": "false",
             "cni-exclusive": "false", "write-cni-conf-when-ready": "/host/etc/cni/net.d/05-cilium.conflist",
         }}
-        check(app, config, SHA)
+        check(app, config, SHA, declared)
         for target, key, value in (
+            (declared[0], "targetRevision", version + ".stale"),
             (spec["sources"][0], "repoURL", "https://helm.cilium.io"),
             (operation["syncResult"]["sources"][0], "repoURL", "https://helm.cilium.io"),
-            (comparison["sources"][0], "targetRevision", "1.20.6"),
+            (comparison["sources"][0], "targetRevision", version + ".stale"),
             (app, "operation", {"sync": {}}),
-            (app["status"]["sync"], "revisions", ["1.20.5", "b" * 40]),
+            (app["status"]["sync"], "revisions", [version, "b" * 40]),
             (operation["operation"]["sync"], "dryRun", True),
             (config["data"], "policy-audit-mode", "false"),
             (config["data"], "keep-config", "true"),
         ):
             with self.subTest(key=key), mock.patch.dict(target, {key: value}), self.assertRaises(ValueError):
-                check(app, config, SHA)
+                check(app, config, SHA, declared)
 
     def test_local_policy_rollout_fails_for_unexpected_overrides(self):
         check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check_policy_rollout_overrides"]
