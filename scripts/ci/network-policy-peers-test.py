@@ -922,6 +922,50 @@ class PeerTests(unittest.TestCase):
                                 {"source": {"notPrincipals": ["*"]}}],
                        "to": [{"operation": {"ports": ["10250"]}}]}]})
 
+    def test_workload_boundary_is_manual_and_selects_only_qualified_namespaces(self):
+        root = ROOT / "clusters/homelab/argocd/self-management"
+
+        def render(path):
+            raw = subprocess.check_output(["kubectl", "kustomize", str(path)])
+            return json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=raw))
+
+        name = "workload-boundary"
+        resources = [d for d in render(root) if d["metadata"]["name"] == name]
+        self.assertEqual(sorted(d["kind"] for d in resources), ["AppProject", "Application"])
+        for doc in resources:
+            self.assertEqual(doc["metadata"]["namespace"], "argocd")
+            self.assertNotIn("finalizers", doc["metadata"])
+        by_kind = {d["kind"]: d["spec"] for d in resources}
+        repo = "https://github.com/Stuhlmuller/homelab.git"
+        path = "clusters/homelab/platform/cilium/workload-policy"
+        destination = {"server": "https://kubernetes.default.svc", "namespace": "kube-system"}
+        restriction = {"group": "cilium.io", "kind": "CiliumClusterwideNetworkPolicy",
+                       "name": "workload-default-deny"}
+        project = by_kind["AppProject"]
+        self.assertEqual(project["sourceRepos"], [repo])
+        self.assertEqual(project["destinations"], [destination])
+        self.assertEqual(project["clusterResourceWhitelist"], [restriction])
+        self.assertEqual(project["namespaceResourceBlacklist"], [{"group": "*", "kind": "*"}])
+        self.assertEqual(by_kind["Application"], {
+            "project": name, "destination": destination,
+            "source": {"path": path, "repoURL": repo, "targetRevision": "main"},
+            "syncPolicy": {"automated": {"enabled": False, "prune": False, "selfHeal": False},
+                           "syncOptions": ["CreateNamespace=false", "ServerSideApply=true"],
+                           "retry": {"limit": 0}},
+        })
+        policy_doc, = render(ROOT / path)
+        self.assertEqual(policy_doc, {
+            "apiVersion": "cilium.io/v2", "kind": restriction["kind"],
+            "metadata": {"name": restriction["name"]},
+            "spec": {
+                "endpointSelector": {"matchExpressions": [{
+                    "key": "k8s:io.kubernetes.pod.namespace", "operator": "In", "values": ["home-assistant"],
+                }]},
+                "enableDefaultDeny": {"ingress": True, "egress": True},
+                "ingress": [{"fromEntities": ["none"]}], "egress": [{"toEntities": ["none"]}],
+            },
+        })
+
     def test_argocd_controller_cache_and_updater_boundaries(self):
         root = ROOT / "clusters/homelab/argocd/self-management"
         raw = subprocess.check_output(["kubectl", "kustomize", str(root)])
@@ -2633,6 +2677,13 @@ class PeerTests(unittest.TestCase):
             "podSelector": {"matchLabels": {"app.kubernetes.io/name": name}},
             "policyTypes": ["Ingress"], "ingress": [],
         })
+
+        dns, = [item for item in documents(ROOT / "clusters/homelab/platform/dns/networkpolicy.yaml")
+                if item["kind"] == "CiliumNetworkPolicy" and item["metadata"]["name"] == "coredns"]
+        query, = [grant for grant in dns["spec"]["ingress"]
+                  if grant.get("toPorts") == cilium["spec"]["egress"][0]["toPorts"]]
+        self.assertIn({"matchLabels": {"k8s:io.kubernetes.pod.namespace": name, service_account: name}},
+                      query["fromEndpoints"])
 
     def test_scheduled_renovate_uses_scoped_core_dns_git_and_harbor(self):
         root = APPS / "renovate"

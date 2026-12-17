@@ -97,6 +97,7 @@ fleet fleet fleet-backup fleet-bootstrap
 harbor harbor harbor-bootstrap harbor-core harbor-core-bootstrap harbor-exporter harbor-jobservice
 harbor harbor-nginx harbor-postgres-backup harbor-registry harbor-scan-backfill harbor-trivy
 harbor harbor-vulnerability-exporter
+home-assistant home-assistant
 immich immich immich-backup
 istio-system istio-cni istio-ingressgateway istiod ztunnel
 kagent kagent-alert-adapter kagent-controller kagent-inference kagent-ui

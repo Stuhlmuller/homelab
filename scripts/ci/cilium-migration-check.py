@@ -701,7 +701,7 @@ def verify_remote_node_roles(kubectl):
 
 
 def workload_default_deny_policy():
-    policy = json.loads(run("yq", "-o=json", ".", str(CILIUM_DIR / "workload-default-deny.yaml")))
+    policy = json.loads(run("yq", "-o=json", ".", str(CILIUM_DIR / "workload-policy" / "workload-default-deny.yaml")))
     if policy != {
         "apiVersion": "cilium.io/v2", "kind": "CiliumClusterwideNetworkPolicy",
         "metadata": {"name": "workload-default-deny"},

@@ -613,12 +613,16 @@ preserve restarts as explicit operator actions. Verify shared enforcement
 before removing each temporary node override and restarting only that agent.
 Treat regenerated endpoints and fresh traffic as acceptance evidence.
 
-The [staged workload default-deny policy](../../clusters/homelab/platform/cilium/workload-default-deny.yaml)
+The [staged workload default-deny policy](../../clusters/homelab/platform/cilium/workload-policy/workload-default-deny.yaml)
 extends both directions to namespaced Pod identities, including future Job
 Pods. It does not select reserved host or health identities. Use the
 [activation procedure](../../clusters/homelab/platform/cilium/README.md#qualify-workload-default-deny)
 to verify intermittent jobs and qualify one scope at a time before the
-universal workload selector is reconciled.
+universal workload selector is reconciled. The [manual Argo rollout](../../clusters/homelab/platform/cilium/README.md#manual-argo-rollout)
+starts with Home Assistant. Its dedicated project restricts cluster access
+to one policy name. Only the Kustomize overlay scopes that policy to the
+approved namespace. Parent reconciliation registers the child without
+activating the policy.
 
 Cross-node webhook calls can carry the control plane's Cilium router
 address. The [node identity transition](../../clusters/homelab/platform/cilium/README.md#identify-control-plane-webhook-traffic)

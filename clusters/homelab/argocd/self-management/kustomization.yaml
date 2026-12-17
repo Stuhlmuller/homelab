@@ -14,3 +14,4 @@ resources:
   - harbor-helm-repository.yaml
   - virtualservice.yaml
   - cilium-core-policy.yaml
+  - workload-boundary.yaml
