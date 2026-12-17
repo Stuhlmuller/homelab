@@ -54,7 +54,8 @@ reverting the identity commit, which restores the prior Deployment and policy
 set together. After rollout, verify both callback routes and a fresh signed
 delivery using the existing [Policy Bot callback gate](../../docs/networking-tailnet-ingress.md#policy-bot-webhook-callback).
 [Runtime image ownership](../../clusters/homelab/apps/policy-bot/README.md)
-uses a held digest-only Helm handoff with a webhook and policy check before activation.
+uses Argo CD Image Updater with direct Helm parameter writes. Verify the
+private UI, webhook delivery and policy check after each change.
 
 The [n8n client policy](../../clusters/homelab/apps/n8n/server-networkpolicy.yaml)
 allows CoreDNS and the ambient tunnel to PostgreSQL, n8n itself and LiteLLM.

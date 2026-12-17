@@ -8,6 +8,17 @@ Application configuration; a Git branch is not an image tag.
 The upstream Helm chart runs one controller replica in `argocd`. The controller
 watches explicit `ImageUpdater` resources in that namespace.
 
+## Check the generated registration before planning
+
+After changing an app's `stack.hcl` or switching revisions in a reused
+checkout, run `terragrunt stack generate` in the app stack directory before
+planning its generated `argocd` unit. For example, run the command from
+`IaC/homelab/us-west-2/apps/policy-bot` and verify the updater mapping and
+pause state in `argocd/terragrunt.values.hcl`. A stale generated unit can
+propose deleting the updater. Stop on any unexpected delete or replacement.
+A resume plan should update the existing registrations in place and preserve
+the live Helm image parameter.
+
 ## Native write-back canary
 
 The controller Application owns one canary ApplicationSet and one ImageUpdater.

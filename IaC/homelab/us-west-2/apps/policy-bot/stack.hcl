@@ -7,7 +7,7 @@ inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../argocd-image-updater/argocd"]
   image_update = {
-    paused = true
+    paused = false
     images = [{
       alias            = "policy-bot"
       image_name       = "${local.image}:latest"
@@ -27,21 +27,13 @@ inputs = {
         helm           = { releaseName = "policy-bot" }
       }
     ]
-    syncPolicy = {
-      automated = {
-        enabled  = false
-        prune    = false
-        selfHeal = false
-      }
-      retry = { limit = 0 }
-    }
     destination = {
       namespace = "automation"
     }
     info = [
       {
         name  = "public-webhook"
-        value = "Policy Bot UI targets policy-bot.homelab via Octelium; /api/github/hook uses policy-bot-hook.stinkyboi.com through octelium-public"
+        value = "Private UI on policy-bot.stinkyboi.com. GitHub deliveries use /api/github/hook on policy-bot-hook.stinkyboi.com."
       }
     ]
   }
