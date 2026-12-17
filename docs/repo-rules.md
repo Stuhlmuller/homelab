@@ -460,6 +460,73 @@ UID/resource-version drift:
 nix develop --command python3 -I scripts/ci/external-secrets-recovery-test.py
 ```
 
+### Harbor chart recovery
+
+The running Application pulls its own chart through Harbor. Before
+fencing it, save a verified chart and both live Core parameters outside
+Git, off the cluster and independent of the NAS. Use an authenticated
+operator Helm client and a new private recovery directory. Rerun after
+chart or Core changes. Keep this manual procedure outside CI.
+
+```bash
+set -euo pipefail
+umask 077
+test "$(git rev-parse HEAD)" = "$(git ls-remote origin refs/heads/main | cut -f1)"
+test -z "$(git status --porcelain)"
+mkdir -m 700 "$recovery_dir"
+catalog=scripts/config/harbor-helm-charts.json
+version=$(jq -er '[.charts[] | select(.chart=="harbor")] | select(length==1) | .[0].version' "$catalog")
+package="$recovery_dir/harbor-$version.tgz"
+helm pull "oci://$(jq -er .destination "$catalog")/harbor" --version "$version" --destination "$recovery_dir"
+chmod 600 "$package"
+kubectl -n argocd get application harbor -o json |
+  jq -e '.spec.sources[0].helm.parameters' > "$recovery_dir/core.json"
+git rev-parse HEAD > "$recovery_dir/revision"
+```
+
+Before stopping any writer, rehearse this offline render. To reproduce
+the normal Deployment templates without contacting a registry,
+use the saved clean revision. Recheck the package against the catalog in
+that checkout and validate the native overrides before rendering.
+
+```bash
+set -euo pipefail
+umask 077
+test "$(git rev-parse HEAD)" = "$(cat "$recovery_dir/revision")"
+test -z "$(git status --porcelain)"
+catalog=scripts/config/harbor-helm-charts.json
+version=$(jq -er '[.charts[] | select(.chart=="harbor")] | select(length==1) | .[0].version' "$catalog")
+package="$recovery_dir/harbor-$version.tgz"
+hash=$(jq -er '.charts[] | select(.chart=="harbor") | .sha256' "$catalog")
+test "$(shasum -a 256 "$package" | cut -d" " -f1)" = "$hash"
+python3 -IB - "$recovery_dir/core.json" <<'CHECK'
+import json, runpy, sys
+from pathlib import Path
+runpy.run_path("scripts/harbor-full-sync.py")["stable_core_image"](json.loads(Path(sys.argv[1]).read_text()))
+CHECK
+jq '{core:{image:(map({key:(.name | split(".") | last), value}) | from_entries)}}' "$recovery_dir/core.json" |
+  helm template harbor "$package" -n harbor -f clusters/homelab/apps/harbor/values.yaml -f - > "$recovery_dir/render.yaml"
+```
+
+Check the saved overrides against the last accepted Core image and live
+Deployment before use. Stop on any mismatch. During database maintenance,
+keep the [paired fence](harbor-image-mirroring.md#bootstrap-and-recovery)
+until the database and blobs have passed recovery checks. After the fence
+is removed from desired state, keep auto-sync held. Verify the completed
+restore, database and Valkey, bound claims, exact cached images on eligible
+nodes and absence of competing writers. If images are unavailable, use
+the component-specific manual recovery instructions below.
+
+When only replicas were fenced, compare each live Deployment template with
+the saved render. Restore only the replica count of each matching Deployment
+with `kubectl -n harbor scale deployment/<name> --current-replicas=0 --replicas=1`.
+Start Registry and Core in dependency order, verify both and check the
+registry authentication challenge. Restore Jobservice and exporter one at
+a time. Never apply the whole render over live Secrets or storage. Refresh
+Argo against the current unfenced main revision, verify the mirror pull,
+Core override, health, backups and scan schedules before releasing the
+hold. Stop and restore the fence if writers or storage differ.
+
 ### Harbor Core bootstrap and disaster recovery
 
 Only an authorized Harbor recovery operator may use this path for first

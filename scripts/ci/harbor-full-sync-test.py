@@ -238,6 +238,17 @@ class RecoveryTests(unittest.TestCase):
                 with self.assertRaisesRegex(RECOVER.Failure, "declared_core_image"):
                     RECOVER.recover(SHA)
 
+    def test_recovery_requires_the_local_chart_with_native_overrides(self):
+        self.cluster.set_stable_core()
+        chart = self.cluster.app["spec"]["sources"][0]
+        self.assertEqual(chart["repoURL"], "harbor.stinkyboi.com/mirror/helm")
+        RECOVER.verify_application_spec(self.cluster.app, CORE_CHANNEL)
+        for repository in ("https://helm.goharbor.io", "harbor.stinkyboi.com/homelab"):
+            with self.subTest(repository=repository):
+                chart["repoURL"] = repository
+                with self.assertRaisesRegex(RECOVER.Failure, "application_contract"):
+                    RECOVER.verify_application_spec(self.cluster.app, CORE_CHANNEL)
+
     def test_signed_stable_recovery_uses_the_updater_pin(self):
         self.commands.image = CORE_CHANNEL
         self.cluster.set_stable_core()

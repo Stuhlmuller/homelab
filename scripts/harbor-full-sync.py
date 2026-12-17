@@ -30,7 +30,7 @@ REPOSITORY = "https://github.com/Stuhlmuller/homelab.git"
 GITHUB_REPOSITORY = "Stuhlmuller/homelab"
 CHART = "1.19.2"
 SOURCES = [
-    {"repoURL": "https://helm.goharbor.io", "chart": "harbor", "path": ".", "targetRevision": CHART,
+    {"repoURL": "harbor.stinkyboi.com/mirror/helm", "chart": "harbor", "path": ".", "targetRevision": CHART,
      "helm": {"releaseName": "harbor", "valueFiles": ["$values/clusters/homelab/apps/harbor/values.yaml"]}},
     {"repoURL": REPOSITORY, "targetRevision": "main", "ref": "values"},
     {"repoURL": REPOSITORY, "path": "clusters/homelab/apps/harbor", "targetRevision": "main"},

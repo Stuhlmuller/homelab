@@ -309,6 +309,20 @@ webhook, discovery and mesh checks. Stop on any unexpected rollout.
 Use a reviewed source revert and repeat these checks on the affected
 registration. Never roll back a chart source by replacing storage.
 
+[Harbor itself](../../IaC/homelab/us-west-2/apps/harbor/stack.hcl)
+uses the immutable chart mirror. The publisher retains the upstream
+archive hash. The [operator recovery procedure](../../docs/repo-rules.md#harbor-chart-recovery)
+covers an unreachable registry and the maintenance fence. Keep an
+independent chart copy and the current runtime overrides before maintenance.
+A cached chart in Argo can expire while the registry is down.
+
+For a source change, require an in-place plan that preserves both Core
+image parameters and the ImageUpdater. Compare a fresh render and verify
+the current workload, claim and schedule identities. Avoid running
+installation hooks during a registration-only check. If the mirror fails,
+hold reconciliation, restore the previous source through review and verify
+the same identities before resuming. Use manual recovery for a cold start.
+
 The manual [Cilium registration](../../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)
 uses Harbor for chart `1.20.5`. Keep the reviewed upstream package and
 its [SHA-256](../../scripts/config/harbor-helm-charts.json) available off

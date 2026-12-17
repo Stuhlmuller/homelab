@@ -175,7 +175,7 @@
   },
   {
     "chart": "harbor",
-    "repoURL": "https://helm.goharbor.io",
+    "repoURL": "harbor.stinkyboi.com/mirror/helm",
     "source": "IaC/homelab/us-west-2/apps/harbor/stack.hcl",
     "targetRevision": "1.19.2"
   },
