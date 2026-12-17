@@ -834,14 +834,92 @@ Restore the selected components to their normal Harbor references after full
 pull and admission checks, then verify exact GitOps reconciliation before
 releasing the hold. Never disable admission to break the bootstrap cycle.
 
+### Multus and Istio traffic bootstrap images
+
+The Multus Application still uses the [upstream base](../clusters/homelab/platform/multus/kustomization.yaml).
+The [upstream OnDelete overlay](../clusters/homelab/platform/multus-on-delete/kustomization.yaml)
+holds automatic DaemonSet restarts. The [Harbor overlay](../clusters/homelab/platform/multus-harbor-staged/kustomization.yaml)
+inherits that hold and changes only the registry path for the installer and
+daemon. Both use the tag and digest from the upstream base. Renovate
+tracks that base and excludes the path-only overlay from version updates.
+The catalog check renders the overlay to verify inherited image digests. A
+missing image, an unpinned result or an unknown digest fails validation.
+
+The [Istio stack](../IaC/homelab/us-west-2/apps/istio/stack.hcl) still selects
+`upstream` for CNI and ztunnel. Each has separate `upstream-on-delete` and
+`harbor-on-delete` modes. The registry-only change retains the current
+component tag and digest. Renovate tracks the Istio charts.
+The version-matched [platform maintenance sequence](../scripts/config/platform-maintenance.json)
+owns promotion of each chart and image combination.
+
+Harbor depends on the pod network and its ambient registry listener. Before
+activation, require the [independent Talos boot qualification](#independent-talos-boot-qualification)
+and the protected full-catalog receipt for these exact artifacts. Verify
+independent recovery of the exact upstream and Harbor reference names and
+content on the installed Talos version. Prove a complete Harbor pull with the
+existing node reader while direct upstream access is blocked. Keep registry
+TLS and admission checks in place.
+
+The [strict mirror guard](../scripts/talos-harbor-mirrors.py) currently rejects
+Harbor routes for bootstrap images, including Multus, Istio CNI and ztunnel.
+The cache verifier and isolated boot receipt cannot yet satisfy that guard.
+Keep activation held until the guard can verify matching independent recovery
+evidence. Apply the same hold to static control-plane images. Their current
+Kubernetes tags need immutable Harbor artifacts, and the existing bootstrap
+tag lock covers a later release.
+
+Before the first reviewed activation, hold Application sync and verify the
+upstream `OnDelete` DaemonSet strategy with the existing images. Stage the
+Harbor selection for one daemon at a time. Restart only its Pod on the
+selected node and verify the expected image digest, fresh primary Pod
+creation, a secondary Multus attachment, DNS, Kubernetes API and an
+authenticated Harbor pull. For Istio CNI and ztunnel also check ambient
+enrollment and a new HBONE connection. Verify each node before proceeding.
+
+On failure preserve the sync hold and revert to the upstream `OnDelete`
+selection. Restore only the affected node through authenticated direct LAN
+access and the independently verified cache or recovery media. Check Pod
+creation, secondary attachments, ambient traffic and the Harbor auth
+challenge before releasing the hold. Retain the upstream artifacts until
+recovery passes.
+
+### Static control-plane image pulls
+
+The [Kubernetes 1.34.11 offline render](../clusters/homelab/talos/patches/kubernetes-1.34.11.yaml)
+records the registry.k8s.io references for the API server, controller manager
+and scheduler. Talos generates these static Pods and kubelet pulls through
+the node's registry configuration. Keep the existing references and
+[node registry reader](#private-talos-registry-route). Static Pods cannot
+use Kubernetes Secret references. [Kubernetes static Pods](https://v1-34.docs.kubernetes.io/docs/tasks/configure-pod-container/static-pod/).
+
+For a strict mirror cutover, the full-catalog receipt and immutable Harbor
+aliases must cover the three current tag-only requests at the digests in the
+[mirror catalog](../scripts/config/harbor-images.json). The existing
+[bootstrap tag lock](../clusters/homelab/apps/harbor/bootstrap.py) is held
+and scoped to the later v1.35.9 release. Use the normal node route and
+correlate fresh CRI fetches of each exact component with Harbor records.
+The system-namespace pause probe covers the registry route only.
+
+The [strict rollout guard](../scripts/talos-harbor-mirrors.py) rejects any
+bootstrap reference whose declared route includes Harbor. The offline
+cache verifier reads image bytes, and the guard has no input for that proof
+or the isolated boot receipt. Before enabling strict mirrors with the
+Talos local cache, extend the existing guard through reviewed delivery to
+require a matching per-node cold-boot and cache receipt. Keep strict
+mirrors held while this verification path is absent.
+
 ### Independent Talos boot qualification
 
 All four Talos `v1.11.3` nodes have provisioned `EPHEMERAL` volumes. The
 [December 15 readback](https://github.com/Stuhlmuller/homelab/issues/2467)
 found less than 3 MiB outside the reported partitions on each system disk.
 The image cache was disabled with copy skipped, zero roots and no
-`IMAGECACHE` volume. Leave the disks intact. Use existing independently
-bootable media for the recovery rehearsal.
+`IMAGECACHE` volume. Leave the disks intact. Keep one verified recovery
+archive on QNAP for the operator to retrieve over the LAN. Use existing
+independently bootable Talos media for the rehearsal.
+The Talos image cache controller discovers local
+`TALOS_` ISO/vfat media or an `IMAGECACHE` partition. The QNAP share is the
+archive location.
 
 Repeat the read-only sizing check from an authenticated operator host.
 Set `node` to the direct LAN address of one node at a time.
@@ -929,13 +1007,24 @@ the parent or partition mapping is ambiguous.
      --inventory /absolute/private/zimaboard-0-inventory.json \
      --inventory /absolute/private/zimaboard-1-inventory.json \
      --inventory /absolute/private/zimaboard-2-inventory.json \
-     --digest-map /absolute/private/reviewed-digests.json
+     --digest-map /absolute/private/reviewed-digests.json \
+     --require-reference "$approved_harbor_ref"
    ```
 
+   Set `approved_harbor_ref` to an exact reference from the proposed workload
+   render. Repeat the option for each changed or recovery-only name that must
+   be present. Keep earlier upstream names in the digest map. The option
+   requires those reference keys even when the active inventories still
+   request upstream names. It verifies their registry paths and bytes through
+   the same checks. Omit the option when verifying only the supplied inventory
+   and digest map.
+
    The verifier requires exactly one report for `acer` and each of the three
-   `zimaboard` workers, with node identity and machine role matching. The
-   command works offline. It hashes the top-level manifest and any tag
-   alias, verifies the selected `linux/amd64` manifest, and checks the size
+   `zimaboard` workers, with node identity and machine role matching. It takes
+   the union of those inventories plus the installer and recovery aliases
+   and verifies them against one cache. The command uses filesystem reads
+   without a registry or cluster login. It hashes the top-level manifest and
+   any tag alias, verifies the selected `linux/amd64` manifest, and checks the size
    and SHA-256 of the config and every layer. An image index must identify one
    compatible manifest. Each checked path must contain regular files under
    the cache root without symbolic links. Talos 1.11.3 prepends its loopback
@@ -947,12 +1036,19 @@ the parent or partition mapping is ambiguous.
    Harbor unavailable at startup, and upstream registry access blocked. Record
    cache readiness and the expected root with `talosctl get imagecacheconfig`,
    local pulls with `talosctl logs registryd`, and recovery through control
-   plane, networking, and a healthy Harbor registry challenge. Existing CRI
-   pulls, warm reboots, and offline cache verification do not establish
-   independent cold boot. Preserve live node caches and disks.
+   plane, networking, and a healthy Harbor registry challenge. Use the same
+   verified media for serial rehearsals and record the tested node role,
+   Talos release, configuration revision and media digest. The byte check
+   covers every node's requested images. Boot readiness still requires an
+   isolated cold start with a Talos-readable local cache. Preserve live node
+   caches and disks.
 
 Keep strict mirrors held until the independent bootstrap guard passes and the
 reviewed publication bundle has its separate protected full-catalog receipt.
+The current apply guard rejects Harbor-dependent bootstrap routes. It has no
+mechanism to consume the cold-boot evidence or the cache verification result.
+A reviewed guard change must bind that evidence to the selected node,
+recovery medium, current inventory and proposed mirror configuration.
 Do not bypass the guard, change `skipFallback`, or use the Harbor readback
 summary as publication evidence.
 

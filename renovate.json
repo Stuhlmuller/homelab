@@ -130,6 +130,14 @@
         "/^IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt\\.hcl$/"
       ],
       "pinDigests": false
+    },
+    {
+      "description": "The staged Multus overlay only rewrites the repository. The base manifest owns its version and digest.",
+      "matchManagers": ["kustomize"],
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["clusters/homelab/platform/multus-harbor-staged/kustomization.yaml"],
+      "matchPackageNames": ["harbor.stinkyboi.com/mirror/ghcr.io/k8snetworkplumbingwg/multus-cni"],
+      "enabled": false
     }
   ],
   "lockFileMaintenance": {

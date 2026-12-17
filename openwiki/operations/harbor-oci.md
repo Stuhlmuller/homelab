@@ -158,6 +158,11 @@ verified:
 
 # Harbor Private OCI Registry
 
+[Multus and Istio bootstrap image staging](../../docs/harbor-image-mirroring.md#multus-and-istio-traffic-bootstrap-images)
+keeps the active upstream references. The staged OnDelete paths also hold
+restarts during rollback. Activation requires independent recovery evidence
+accepted by the strict mirror guard.
+
 ## Internal backend traffic
 
 The [backend rules](../../clusters/homelab/apps/harbor/cilium-networkpolicy.yaml)
@@ -495,7 +500,10 @@ The December 15, 2026 readback found less than 3 MiB outside the existing
 partitions on each Talos system disk. All four nodes reported a disabled cache,
 zero roots and no `IMAGECACHE` volume. Keep the existing disks intact.
 [Independent boot qualification](../../docs/harbor-image-mirroring.md#independent-talos-boot-qualification)
-requires verified media and an isolated cold start. Build the inventory from
+uses one QNAP-retained archive and one reusable boot medium for serial
+LAN recovery. The offline verifier checks all four node inventories and any
+explicit prospective aliases against the same cache. Talos cold start requires
+the cache on local boot media. Build the inventory from
 the installed Kubernetes release and the actual workload references. Talos
 defaults can lag the running release. Strict mirrors still require the
 bootstrap guard and the protected full-catalog publication receipt.

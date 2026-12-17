@@ -191,6 +191,40 @@ def agentbox_runtime():
     return image
 
 
+def mirror_rewrites(document):
+    """Split repository-only mirror renames from explicitly versioned images."""
+    if (not isinstance(document, dict) or document.get("kind") != "Kustomization"
+            or not isinstance(document.get("images"), list)):
+        return set(), []
+    pending = set()
+    explicit = []
+    for rewrite in document["images"]:
+        if (isinstance(rewrite, dict) and rewrite.keys() == {"name", "newName"}
+                and isinstance(rewrite["name"], str)
+                and rewrite["newName"] == "harbor.stinkyboi.com/mirror/" + rewrite["name"]):
+            pending.add(rewrite["newName"])
+        else:
+            explicit.append(rewrite)
+    return pending, explicit
+
+
+def source_images(path, document):
+    """Resolve repository-only Kustomize rewrites against their inherited pins."""
+    pending, explicit = mirror_rewrites(document)
+    if not pending or Path(path).name not in {"kustomization.yaml", "kustomization.yml", "Kustomization"}:
+        return declared_images(document)[0]
+    rendered = subprocess.check_output(["kubectl", "kustomize", str((ROOT / path).parent)], text=True)
+    resources = json.loads(subprocess.check_output(
+        ["yq", "ea", "-o=json", "-I=0", "[.]", "-"], input=rendered, text=True))
+    images = declared_images({**document, "images": explicit})[0]
+    resolved = declared_images(resources)[0]
+    for target in pending:
+        matches = {image for image in resolved if image == target or image.startswith((target + ":", target + "@"))}
+        # An ineffective rewrite must still fail the catalog check.
+        images.update(matches or {target})
+    return images
+
+
 def runtime_unmirrored(paths, known_mirrors, known, known_tags, allowed):
     """Retain source identity so one enrollment cannot exempt another file."""
     entries = json.loads(subprocess.check_output(
@@ -207,7 +241,7 @@ def runtime_unmirrored(paths, known_mirrors, known, known_tags, allowed):
             if isinstance(image, dict) and image.keys() == {"repository", "tag"} and CORE_ECR_IMAGE.fullmatch(
                     f"{image['repository']}:{image['tag']}"):
                 document = {**document, "core": {key: value for key, value in core.items() if key != "image"}}
-        for image in declared_images(document)[0]:
+        for image in source_images(path, document):
             if path == AGENTBOX_BOX and image == agentbox_runtime():
                 continue
             if image.startswith("harbor.stinkyboi.com/homelab/"):
@@ -544,7 +578,8 @@ def check():
     pilot = agentbox_runtime()
     if pilot and pilot in images:
         known_digests.add(pilot.rsplit("@", 1)[1])
-    if runtime_owned or core_ecr_digests or pilot:
+    # Kustomize may inherit a mirror digest from the base, even with no runtime enrollments.
+    if runtime_owned or core_ecr_digests or pilot or any(mirror_rewrites(doc)[0] for doc in documents):
         missing = runtime_unmirrored(paths, known_mirrors, known, known_tags, runtime_owned)
     cache_digests = {digest for image in images if (digest := proxy_digest(image))}
     missing_digests = sorted(digests - known_digests - cache_digests - core_ecr_digests - {
