@@ -24,7 +24,8 @@ spec:
               - cluster.local/ns/ai/sa/agentbox-inference
               - cluster.local/ns/ai/sa/openclaw
               - cluster.local/ns/nofx/sa/nofx
-              - cluster.local/ns/kagent/sa/kagent-inference
+              - cluster.local/ns/kagent/sa/kagent-homelab-assistant
+              - cluster.local/ns/kagent/sa/kagent-pr-conflict-resolver
               - cluster.local/ns/automation/sa/n8n
       to:
         - operation:

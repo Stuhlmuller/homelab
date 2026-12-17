@@ -14,10 +14,9 @@ spec:
       - key: app.kubernetes.io/component
         operator: NotIn
         values: [ui]
-  policyTypes: [Ingress]
-  ingress:
-    - from:
-        - podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress: []
 ---
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
@@ -28,10 +27,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "-5"
 spec:
   action: ALLOW
-  rules:
-    - from:
-        - source:
-            namespaces: [kagent]
+  rules: []
 ---
 apiVersion: security.istio.io/v1
 kind: PeerAuthentication
@@ -79,7 +75,7 @@ spec:
     matchLabels:
       app.kubernetes.io/name: kagent-postgres
   action: DENY
-  # Each rule takes precedence over the namespace-wide kagent-private ALLOW.
+  # Each rule takes precedence over any other matching ALLOW.
   rules:
     - from:
         - source:
@@ -165,7 +161,7 @@ spec:
       app.kubernetes.io/component: ui
       app.kubernetes.io/instance: kagent
   action: DENY
-  # Each rule takes precedence over the namespace-wide kagent-private ALLOW.
+  # Each rule takes precedence over any other matching ALLOW.
   rules:
     - from:
         - source:
@@ -251,7 +247,7 @@ spec:
     matchLabels:
       app.kubernetes.io/name: kagent-alert-adapter
   action: DENY
-  # Each rule takes precedence over the namespace-wide kagent-private ALLOW.
+  # Each rule takes precedence over any other matching ALLOW.
   rules:
     - from:
         - source:
@@ -334,3 +330,119 @@ spec:
           port: 53
         - protocol: TCP
           port: 53
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: kagent-controller
+  namespace: kagent
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kagent
+      app.kubernetes.io/instance: kagent
+      app.kubernetes.io/component: controller
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: kagent-controller
+  namespace: kagent
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kagent
+      app.kubernetes.io/instance: kagent
+      app.kubernetes.io/component: controller
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/kagent/sa/kagent-ui
+              - cluster.local/ns/kagent/sa/kagent-alert-adapter
+              - cluster.local/ns/kagent/sa/kagent-homelab-assistant
+              - cluster.local/ns/kagent/sa/kagent-pr-conflict-resolver
+      to:
+        - operation:
+            ports: ["8083"]
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: homelab-assistant
+  namespace: kagent
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  selector:
+    matchLabels:
+      app: kagent
+      kagent: homelab-assistant
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: homelab-assistant
+  namespace: kagent
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  selector:
+    matchLabels:
+      app: kagent
+      kagent: homelab-assistant
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/kagent/sa/kagent-controller
+      to:
+        - operation:
+            ports: ["8080"]
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: pr-conflict-resolver
+  namespace: kagent
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  selector:
+    matchLabels:
+      app: kagent
+      kagent: pr-conflict-resolver
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: pr-conflict-resolver
+  namespace: kagent
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  selector:
+    matchLabels:
+      app: kagent
+      kagent: pr-conflict-resolver
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/kagent/sa/kagent-controller
+      to:
+        - operation:
+            ports: ["8080"]

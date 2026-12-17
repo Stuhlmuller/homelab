@@ -16,6 +16,34 @@ metadata:
 apiVersion: v1
 kind: ServiceAccount
 metadata:
+  # Unlisted Agents retain the token-automount-disabled fallback with no grants.
   name: kagent-inference
   namespace: kagent
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kagent-homelab-assistant
+  namespace: kagent
+  annotations:
+    argocd.argoproj.io/sync-wave: "-6"
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kagent-pr-conflict-resolver
+  namespace: kagent
+  annotations:
+    argocd.argoproj.io/sync-wave: "-6"
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kagent-postgres
+  namespace: kagent
+  annotations:
+    argocd.argoproj.io/sync-wave: "-6"
 automountServiceAccountToken: false

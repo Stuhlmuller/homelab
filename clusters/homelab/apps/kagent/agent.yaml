@@ -14,6 +14,7 @@ spec:
     tools: []
     deployment:
       replicas: 0
+      serviceAccountName: kagent-homelab-assistant
       imageRegistry: harbor.stinkyboi.com/mirror/ghcr.io
       affinity:
         nodeAffinity:

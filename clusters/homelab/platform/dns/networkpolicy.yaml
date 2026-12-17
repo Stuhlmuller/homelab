@@ -129,7 +129,9 @@ spec:
               values:
                 - kagent-alert-adapter
                 - kagent-controller
-                - kagent-inference
+                - kagent-homelab-assistant
+                - kagent-postgres-backup
+                - kagent-pr-conflict-resolver
                 - kagent-ui
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: kube-system

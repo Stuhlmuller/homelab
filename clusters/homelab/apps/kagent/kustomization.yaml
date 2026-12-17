@@ -8,6 +8,7 @@ resources:
   - pr-resolver.yaml
   - externalsecret.yaml
   - network-policy.yaml
+  - cilium-network-policy.yaml
   - postgres.yaml
   - identity.yaml
   - alert-adapter.yaml

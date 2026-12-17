@@ -64,8 +64,11 @@ While Cilium audits traffic, verify active workflow destinations before
 enforcement. An incoming webhook does not grant outbound Internet access.
 
 The [Prometheus and Bulldozer rollout notes](../../docs/runtime-isolation.md#prometheus-and-bulldozer-strict-mtls)
-cover the server's strict mTLS check. Bulldozer stays at zero replicas and
-its proposed Traefik-only policy remains outside the active Kustomization.
+cover the Prometheus server's strict mTLS check. Bulldozer stays at zero
+replicas. Its [staged overlay](../../clusters/homelab/apps/bulldozer-staged/kustomization.yaml)
+adds a tokenless identity and default-deny Cilium policy with grants for
+Traefik HBONE, local health probes, CoreDNS and GitHub HTTPS. Istio admits
+the Traefik principal on TCP 8080. Traefik's origin grant stays held.
 
 The Traefik Funnel listener carries the dedicated n8n, Policy Bot, Bulldozer,
 and Codex Signer callback names with path restrictions. The shared Cloudflare `public-tunnel`

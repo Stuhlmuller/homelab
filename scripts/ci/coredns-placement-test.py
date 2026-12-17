@@ -100,7 +100,8 @@ harbor harbor-vulnerability-exporter
 home-assistant home-assistant
 immich immich immich-backup
 istio-system istio-cni istio-ingressgateway istiod ztunnel
-kagent kagent-alert-adapter kagent-controller kagent-inference kagent-ui
+kagent kagent-alert-adapter kagent-controller kagent-homelab-assistant
+kagent kagent-postgres-backup kagent-pr-conflict-resolver kagent-ui
 kube-system coredns
 langfuse langfuse
 mastodon mastodon-migrate mastodon-owner-bootstrap mastodon-sidekiq mastodon-streaming mastodon-web

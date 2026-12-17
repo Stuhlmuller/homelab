@@ -24,13 +24,13 @@ to the shared HTTPS ingress can administer agents and view sessions. Traefik
 routes only to `kagent-ui:8080`. The UI proxies API requests to the controller
 inside the namespace on TCP 8083. The UI requires ambient mTLS. Istio allows
 only the Traefik service account on TCP 8080. Explicit deny rules take
-precedence over the namespace-wide Istio allow for Kagent peers.
+precedence over other matching Istio allows.
 
 The [UI NetworkPolicy](../clusters/homelab/apps/kagent/network-policy.yaml)
 declares Traefik ingress and controller egress over HBONE TCP 15008, kubelet
 probes from `169.254.7.127/32` on TCP 8080, and CoreDNS egress on TCP and UDP
-53. The current Flannel CNI does not enforce NetworkPolicy. Istio enforces the
-UI's workload identity and port restrictions.
+53. Verify those Cilium verdicts and Istio's workload identity and port
+restrictions when the UI resumes through review.
 
 For local troubleshooting, run `kubectl -n kagent port-forward svc/kagent-ui 8080:8080`
 and open `http://localhost:8080`.
@@ -67,6 +67,48 @@ Confirm the reply and the corresponding LiteLLM generation attributed to
 LiteLLM app-identity rollout revision causes a fresh startup when that import
 changes. Roll back the workload through a reviewed Git revert. Keep shared
 CRDs until their custom resources have been removed through GitOps.
+
+## Paused network policy staging
+
+Keep the controller, UI, both generated agents, alert adapter and publisher
+at zero replicas. Keep the prior PostgreSQL Deployment held and the optional
+capture and QNAP writer out of the active base. Record the live Argo sync
+hold before reconciling source or policy changes. If the comparison still
+shows direct GHCR chart sources, reconcile the reviewed Harbor registrations
+and verify both immutable versions and a successful render before any
+workload sync. Chart-source repair and workload restart have separate gates.
+
+The [native Cilium rules](../clusters/homelab/apps/kagent/cilium-network-policy.yaml)
+allow the controller to reach the Kubernetes API on TCP 6443, CoreDNS, the
+two generated agent endpoints and the original PostgreSQL peer over HBONE.
+The generated assistant and resolver connect to the controller for session
+state and to LiteLLM for inference. Each Agent selects its own pre-created
+ServiceAccount with API token automount disabled. The distinct names keep the
+pinned controller from creating or owning either account. The controller
+still projects the short-lived `kagent`-audience token used for agent session
+calls. Verify that the generated Pods have that projection and lack the
+default Kubernetes API token volume before a reviewed restart.
+The shared fallback account has no grants on these paths. Cilium and Istio
+check each agent's identity at the controller and LiteLLM. The original
+PostgreSQL Deployment uses its own non-automounting ServiceAccount. The UI
+and alert routes keep their existing peer rules.
+
+The publisher alone uses the GitHub API and Git HTTPS. Its Cilium rule
+learns `api.github.com` and `github.com` through CoreDNS and opens TCP 443 to
+those learned addresses. Its only application peer is the controller over
+HBONE. Reconcile the old same-named policies with empty broad allow rules so
+selective sync without pruning closes the old paths.
+
+During a separately approved restart, confirm the selected database writer
+and its policy before starting the controller. This policy covers the
+original PostgreSQL identity. Qualify a switch to the QNAP writer with its
+separate storage and policy handoff. Verify controller API and datastore
+traffic, reciprocal agent session calls, LiteLLM, UI and alert paths. Confirm
+the protected publisher can read its expected repository using its existing
+identity before enabling any repair. Verify unrelated HTTPS, direct
+controller TCP 8083, unrelated mesh identities and direct registry access
+are denied. A verification failure keeps the affected workload paused.
+
 
 ## Offline backup and restore support
 
@@ -409,7 +451,7 @@ pause all publication. Revoke the App installation to withdraw write access.
 
 The private alert adapter requires strict ambient mTLS and accepts only the
 `monitoring/prometheus-kube-prometheus-alertmanager` ServiceAccount on TCP
-8080. The workload DENY rules take precedence over the namespace-wide ALLOW.
+8080. The workload DENY rules take precedence over other matching allows.
 Its NetworkPolicy allows Alertmanager HBONE ingress on TCP 15008 and ambient
 kubelet probes on TCP 8080. Egress permits HBONE to the Kagent controller and
 TCP/UDP 53 to CoreDNS. NetworkPolicy enforcement requires a supporting CNI.
