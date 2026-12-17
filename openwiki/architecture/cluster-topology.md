@@ -624,6 +624,12 @@ include Helm hooks in the workload inventory. Some Jobs exist only at
 install time. Verify their service accounts and policy selectors from
 the chart even when the live namespace has no Job.
 
+[Storage and registry qualification](../../clusters/homelab/platform/cilium/README.md#verify-storage-and-registry-traffic)
+includes scheduled Jobs and the NFS provisioner. Keep the Sure client
+paused. Verify operator validation and endpoint enforcement separately.
+Operators that predate the node-selector ConfigMap change can report
+invalid policy conditions until both replicas reload their configuration.
+
 Cross-node webhook calls can carry the control plane's Cilium router
 address. The [node identity transition](../../clusters/homelab/platform/cilium/README.md#identify-control-plane-webhook-traffic)
 uses the control-plane role to distinguish that host from workers.
