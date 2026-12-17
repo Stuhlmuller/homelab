@@ -289,6 +289,14 @@ Argo servers and the application controller. Image Updater reads Harbor via
 and writes runtime parameters through the Kubernetes API. It needs no
 direct upstream registry or Git write access for these applications.
 
+The Argo CD chart runs a short-lived Redis secret initializer before install
+and upgrade. Its dedicated Job identity can reach the Kubernetes API on TCP
+6443. Verify the exact policy before bootstrap recovery or upgrade when
+workload default-deny is active. For recovery with Argo CD unavailable,
+restore the reviewed Cilium policy through the authenticated LAN API before
+running Helm. Check the Helm hook result and Redis health during the planned
+operation. Leave the existing Redis Secret in place during qualification.
+
 The API server accepts the two ingress gateways and local health checks on
 8080, and Prometheus on 8083. It uses DNS, the Kubernetes API, Redis, Repo
 Server and the Dex HTTP endpoint. Dex can resolve names through CoreDNS

@@ -630,6 +630,11 @@ nodes; whole Pod CIDRs remain excluded. Authenticated Talos reads confirmed
 bridges `10.244.1.1` through
 `10.244.4.1` and overlays `10.244.1.0` through `10.244.4.0` on nodes `.199`
 through `.202`, respectively.
+With Cilium, a remote node can arrive with its node identity. On a
+Traefik node, the same pull can reach the local replica from the Istio
+host address `169.254.7.127`. The [registry listener policy](../../clusters/homelab/apps/traefik/registry-node-ingress.yaml)
+covers both paths on TCP 9443. Verify [both paths](../../clusters/homelab/apps/traefik/CUTOVER.md#node-pulls-during-cilium-migration)
+before accepting a node. A local timeout can be hidden by a remote retry.
 Trusted node-local traffic still has Istio's bypass behavior. The listener's
 path boundary and Harbor's artifact authorization remain required.
 

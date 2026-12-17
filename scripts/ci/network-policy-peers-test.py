@@ -910,7 +910,7 @@ class PeerTests(unittest.TestCase):
         policies = {d["metadata"]["name"]: d for d in docs
                     if d["kind"] in ("CiliumNetworkPolicy", "NetworkPolicy")}
         controller, redis, updater = "argocd-application-controller", "argocd-redis", "argocd-image-updater"
-        appset = "argocd-applicationset-controller"
+        appset, redis_init = "argocd-applicationset-controller", "argocd-redis-secret-init"
         notifications = "argocd-notifications-controller"
         server, dex, renderer = "argocd-server", "argocd-dex-server", "argocd-repo-server"
         self.assertEqual(policies["argocd-renderer-ingress"]["spec"], {
@@ -969,6 +969,7 @@ class PeerTests(unittest.TestCase):
                   "egress": [dex_dns, api, {"toFQDNs": [{"matchName": "login.microsoftonline.com"}],
                                             "toPorts": ports(443)}]},
             appset: {"egress": [api]},
+            redis_init: {"egress": [api]},
             notifications: {"egress": [api]},
             controller: {"ingress": [{"fromEntities": ["host"], "toPorts": ports(8082)},
                                      {"fromEndpoints": [prom], "toPorts": ports(8082)}],
@@ -991,6 +992,8 @@ class PeerTests(unittest.TestCase):
             spec["endpointSelector"] = {"matchLabels": {
                 "app.kubernetes.io/name": name, "app.kubernetes.io/instance": updater if name == updater else "argocd",
                 "io.cilium.k8s.policy.serviceaccount": name}}
+            if name == redis_init:
+                spec["endpointSelector"]["matchLabels"]["app.kubernetes.io/component"] = "redis-secret-init"
             self.assertEqual(d["spec"], spec)
 
     def test_external_secrets_separates_store_access_from_admission(self):
