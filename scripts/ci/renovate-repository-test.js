@@ -61,6 +61,12 @@ test('keeps Nix updates reviewed and preserves image ownership', () => {
         enabled: false,
       },
       {
+        matchDatasources: ['docker'],
+        matchPackageNames: ['harbor.stinkyboi.com/proxy-dockerhub/palantirtechnologies/policy-bot'],
+        matchFileNames: ['clusters/homelab/apps/policy-bot/values.yaml'],
+        enabled: false,
+      },
+      {
         matchManagers: ['nix'],
         groupName: 'Nix toolchain',
         pinDigests: false,
