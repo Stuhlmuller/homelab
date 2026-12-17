@@ -16,6 +16,7 @@ resources:
   - local-cache-pvc.yaml
   - nfs41-cache-pvc.yaml
   - networkpolicy.yaml
+  - egress-policy.yaml
   - pvc.yaml
   - serviceaccount.yaml
 configMapGenerator:

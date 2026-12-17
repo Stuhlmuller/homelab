@@ -1,0 +1,45 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: renovate-primary-egress
+  namespace: automation
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: renovate
+      app.kubernetes.io/part-of: homelab-automation
+      app.kubernetes.io/component: primary
+      io.cilium.k8s.policy.serviceaccount: renovate
+  enableDefaultDeny:
+    egress: true
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+          rules:
+            dns:
+              - matchPattern: "*"
+    # Ambient HBONE carries this connection. Istio checks the Renovate
+    # principal and the translated registry port 9443 at Traefik.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            app.kubernetes.io/name: traefik
+            app.kubernetes.io/instance: traefik
+            app.kubernetes.io/controller: traefik
+            io.cilium.k8s.policy.serviceaccount: traefik
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
+    - toFQDNs:
+        - matchName: api.github.com
+        - matchName: github.com
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]

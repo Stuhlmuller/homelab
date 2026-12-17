@@ -29,6 +29,7 @@ spec:
           labels:
             app.kubernetes.io/name: renovate
             app.kubernetes.io/part-of: homelab-automation
+            app.kubernetes.io/component: primary
         spec:
           automountServiceAccountToken: false
           serviceAccountName: renovate

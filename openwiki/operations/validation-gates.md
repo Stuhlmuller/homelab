@@ -1775,6 +1775,27 @@ qualify the pinned image's native Valkey checkers or a live NFS mount.
 - `docs/validation-runbook.md`
 - `.agents/skills/terragrunt-workflows/SKILL.md`
 
+## Scheduled job egress
+
+The [hourly Renovate job](../../clusters/homelab/apps/renovate/cronjob.yaml)
+uses the primary job label and the tokenless Renovate service account.
+Its [egress policy](../../clusters/homelab/apps/renovate/egress-policy.yaml)
+allows CoreDNS, GitHub API and Git HTTPS, and Traefik over ambient HBONE
+on TCP 15008. The [receiver policy](../../clusters/homelab/apps/traefik/authorizationpolicy.yaml)
+checks the Renovate principal and Harbor-only listener on TCP 9443. Verify
+mutual TLS to the registry Service and positive transport counters. Package datasources, tool downloads, and lockfile
+regeneration can require additional destinations. Keep this job in policy
+audit until an hourly dry run proves complete discovery and identifies the
+remaining required paths. Record approved destinations by dependency and
+keep package names and credentials out of the evidence.
+
+The [Harbor scan backfill policy](../../clusters/homelab/apps/harbor/scan-backfill-policy.yaml)
+allows CoreDNS and the matching Harbor Core receiver on TCP 8080. Verify a
+scheduled job completes and missing scans are queued through Core. QNAP
+canaries and file-only backups use their mounted volumes. The Uptime Kuma
+backup has a separate workload label and closed network policy even though
+it shares the application service account.
+
 ## Deluge daemon health
 
 Run `nix develop --command python3 -I projects/deluge-metrics/deluge-daemon-status-test.py`
