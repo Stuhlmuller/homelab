@@ -244,7 +244,8 @@ class PlatformStageTests(unittest.TestCase):
     def test_pilot_sources_render_without_preexisting_generated_units(self):
         root, apps, render = self.cilium_source_fixture()
         chart, values = render(root)
-        self.assertEqual(chart["chart"], "cilium")
+        self.assertEqual((chart["repoURL"], chart["chart"], chart["targetRevision"]),
+                         ("harbor.stinkyboi.com/mirror/helm", "cilium", "1.20.5"))
         self.assertEqual(chart["helm"]["valueFiles"], [
             f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
             for name in ("migration", "homelab", "steady", "kube-proxy-replacement", "policy-audit")])
@@ -255,9 +256,11 @@ class PlatformStageTests(unittest.TestCase):
         pilot = root / "IaC" / apps / "platform-cilium/stack.hcl"
         pilot.write_text("".join(
             line.replace("values-steady.yaml", "values-agentbox.yaml")
+            .replace("harbor.stinkyboi.com/mirror/helm", "https://helm.cilium.io")
             for line in pilot.read_text().splitlines(keepends=True)
             if "values-kube-proxy-replacement.yaml" not in line and "values-policy-audit.yaml" not in line))
         pilot_chart, pilot_values = render(root)
+        self.assertEqual(pilot_chart["repoURL"], "https://helm.cilium.io")
         self.assertEqual(pilot_chart["helm"]["valueFiles"], [
             f"$values/clusters/homelab/platform/cilium/values-{name}.yaml"
             for name in ("migration", "homelab", "agentbox")])
@@ -332,11 +335,19 @@ class PlatformStageTests(unittest.TestCase):
             with self.subTest(key=key), mock.patch.dict(target, {key: value}), self.assertRaises(ValueError):
                 check(app, config, SHA, declared, staged=True)
 
+    def historical_cilium_sources(self):
+        # These transitions predate the repository-only move to Harbor.
+        # Keep checking their exact source instead of accepting both URLs.
+        root, _, render = self.cilium_source_fixture()
+        sources = render(root)
+        self.assertEqual(sources[0]["repoURL"], "harbor.stinkyboi.com/mirror/helm")
+        sources[0]["repoURL"] = "https://helm.cilium.io"
+        return sources
+
     def test_steady_transition_requires_manual_new_sources_over_current_coexistence(self):
         check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check_steady_transition"]
 
-        root, _, render = self.cilium_source_fixture()
-        declared = render(root)
+        declared = self.historical_cilium_sources()
         self.assertEqual(declared[0]["helm"]["valueFiles"].pop(),
                          "$values/clusters/homelab/platform/cilium/values-policy-audit.yaml")
         self.assertEqual(declared[0]["helm"]["valueFiles"].pop(),
@@ -385,8 +396,7 @@ class PlatformStageTests(unittest.TestCase):
 
     def test_replacement_transition_requires_manual_overlay_over_successful_steady(self):
         check = runpy.run_path(str(ROOT / "scripts/cilium-route-preflight.py"))["check_steady_transition"]
-        root, _, render = self.cilium_source_fixture()
-        declared = render(root)
+        declared = self.historical_cilium_sources()
         audit = json.loads(json.dumps(declared))
         self.assertEqual(declared[0]["helm"]["valueFiles"].pop(),
                          "$values/clusters/homelab/platform/cilium/values-policy-audit.yaml")
