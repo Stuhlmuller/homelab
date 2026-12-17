@@ -2,6 +2,8 @@
 """Keep source NetworkPolicy peers aligned with the declared routes."""
 
 import copy
+import hashlib
+import ipaddress
 import importlib.util
 import json
 from pathlib import Path
@@ -383,6 +385,32 @@ class IstioSystemPeerTests(unittest.TestCase):
 
 
 class PeerTests(unittest.TestCase):
+    def public_hosts(self, hosts, count, digest):
+        addresses = [str(ipaddress.IPv4Interface(host).ip) for host in hosts]
+        self.assertEqual(hosts, [f"{a}/32" for a in sorted(set(addresses))])
+        self.assertEqual(len(addresses), count)
+        self.assertTrue(all(ipaddress.IPv4Address(a).is_global for a in addresses))
+        self.assertEqual(hashlib.sha256(("\n".join(addresses) + "\n").encode()).hexdigest(), digest)
+        return hosts
+
+    def test_deluge_only_uses_public_provider_wireguard_peers(self):
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "deluge")])
+        resources = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+        policy, = [o for o in resources if o["kind"] == "CiliumNetworkPolicy" and "egress" in o["spec"]]
+        self.assertEqual(policy["apiVersion"], "cilium.io/v2")
+        self.assertEqual(policy["metadata"], {"name": "deluge-wireguard-egress", "namespace": "media"})
+        hosts = self.public_hosts(policy["spec"]["egress"][0]["toCIDR"], 255,
+                                  "0126cabf863f4f92726f3f917b5a60284e74e92b14bc2d0d8c113abd097b35fd")
+        self.assertEqual(policy["spec"], {
+            "endpointSelector": {"matchLabels": {
+                "k8s:io.kubernetes.pod.namespace": "media", "io.cilium.k8s.policy.serviceaccount": "deluge",
+                "app.kubernetes.io/name": "deluge", "app.kubernetes.io/instance": "deluge",
+                "app.kubernetes.io/controller": "deluge",
+            }},
+            "enableDefaultDeny": {"egress": True},
+            "egress": [{"toCIDR": hosts, "toPorts": [{"ports": [{"port": "1637", "protocol": "UDP"}]}]}],
+        })
+
     def test_tailscale_internal_grants_follow_exact_proxy_parents(self):
         directory = APPS / "tailscale"
         rendered = subprocess.check_output(["kubectl", "kustomize", str(directory)])
@@ -473,13 +501,17 @@ class PeerTests(unittest.TestCase):
                 backend("tailnet-dns", "tailnet-dns-k8s-gateway", {
                     "k8s:app.kubernetes.io/instance": "tailnet-dns", "k8s:app.kubernetes.io/name": "k8s-gateway",
                 }, ports(*gateway_ports))])
+        connector, = [o for o in policies if o["metadata"]["name"] == "tailscale-exit-node-internal"]
+        hosts = self.public_hosts(connector["spec"]["egress"][-1]["toCIDR"], 93,
+                                  "b1a9272802e91453ad0120167e597d41bc70b553b3e719a8095ba837eb5b3b69")
+        relay = {"toCIDR": hosts, "toPorts": ports((443, "TCP"), (3478, "UDP"))}
         self.assertEqual(len(policies), len(names))
         self.assertEqual({item["metadata"]["namespace"] for item in policies}, {"tailscale"})
         self.assertEqual(inventory.canonical({item["metadata"]["name"]: item["spec"] for item in policies}),
                          inventory.canonical({f"tailscale-{name}-internal": {
                              "endpointSelector": endpoint, "enableDefaultDeny": {"ingress": True, "egress": True},
                              "ingress": [{"fromEntities": ["none"]}],
-                             "egress": common + destinations,
+                             "egress": common + destinations + ([] if name == "operator" else [relay]),
                          } for name, (endpoint, destinations) in names.items()}))
 
     def test_automation_and_model_gateway_transport_matches_istio(self):

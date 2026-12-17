@@ -7,3 +7,10 @@ resources:
   - exit-node-connector.yaml
   - ci-rbac.yaml
   - cilium-networkpolicy.yaml
+patches:
+  - path: relay-egress.patch.yaml
+    target:
+      group: cilium.io
+      version: v2
+      kind: CiliumNetworkPolicy
+      name: tailscale-(ci-api|private-ingress|n8n-webhook|policy-bot-hook|bulldozer-hook|codex-signer|adguard-dns(-secondary)?|tailnet-dns(-secondary)?|exit-node)-internal
