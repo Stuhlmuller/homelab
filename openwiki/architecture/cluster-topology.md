@@ -509,25 +509,19 @@ verify isolation separately. Track live acceptance in
 [#2451](https://github.com/Stuhlmuller/homelab/issues/2451).
 
 The [inference endpoint](../../clusters/homelab/apps/agentbox-foundation/acer/inference.yaml)
-is a second AgentBox-specific Cilium endpoint on acer, in `ai`. Cilium
-groups the Flannel LiteLLM Pod with unmanaged workloads. Only the trusted
-proxy can reach that group on the ambient transport. Its fixed upstream
-and path limit the pilot to chat completions. Istio checks the service
-account and port at each hop.
+is the paused AgentBox proxy on acer, in `ai`. The post-steady policy pairs
+the exact pilot instance with the proxy's ambient listener and pairs the
+proxy with the managed LiteLLM identity. The proxy fixes the upstream and
+path to chat completions. Istio checks the service account and port.
 
 The [acer StatefulSet](../../clusters/homelab/apps/agentbox-foundation/acer/box.yaml)
-retains DNS capture only for its own Pod and remains at zero replicas. In the
-live pilot, ztunnel sent
-TCP DNS to a CoreDNS Pod while UDP DNS succeeded via the Service. Check
-both transports before releasing the initializer. Keep the [Cilium policy](../../clusters/homelab/platform/cilium/agentbox-isolation.yaml)
-independent of changing CoreDNS Pod addresses. It keeps namespace-wide default
-deny and grants DNS plus public IPv4 TCP 443 only to `agentbox-runtime`; public
-TLS remains dynamic for provider APIs, connectors and HTTPS Git. This Pod
-egress policy does not govern containerd image pulls on the node. The separate
-AgentBox admission policy requires the exact digest-pinned Harbor image and
-denies direct-registry references; it does not establish node-level egress
-restriction. The disposable identity trial checks that the default and
-DNS-only service accounts cannot use public TLS.
+retains DNS capture and remains at zero replicas. The operator replaces the
+historical public grant with a [CoreDNS-only rule](../../clusters/homelab/platform/cilium/agentbox-isolation.yaml)
+for that exact pilot instance. The foundation closes the older DNS and
+public HTTPS objects in both namespaces. Verify DNS over both transports,
+the inference path and denied public and registry HTTPS before a reviewed
+restart. The pinned Harbor image and the existing admission policy govern
+the approved image source. Node pulls use their separate controls.
 
 The [dedicated provisioner](../../clusters/homelab/apps/agentbox-foundation/local-path-application.yaml)
 uses the AgentBox directory under the writable kubelet bind on acer.

@@ -828,6 +828,61 @@ def qualify_egress(kubectl, chart):
     wait_for_fixture_response(kubectl, "source", job_ip, 8080)
     wait_for_fixture_response(kubectl, job_name, allowed, 8080)
     print("Passed Cilium workload default deny, additive ingress and egress grants, and Job rollback", flush=True)
+    qualify_steady_agentbox(kubectl)
+
+
+def qualify_steady_agentbox(kubectl):
+    """Test the operator policy with managed DNS after the mixed-overlay trial."""
+    pilot = (*kubectl, "-n", PILOT)
+    run(*kubectl, "create", "namespace", PILOT)
+    run(*pilot, "create", "serviceaccount", "agentbox-runtime")
+    target = endpoint(kubectl, "unlisted-peer", WORKER)
+    dns = run(*kubectl, "-n", "kube-system", "get", "service/kube-dns",
+              "-o", "jsonpath={.spec.clusterIP}").strip()
+    api = run(*kubectl, "-n", "default", "get", "service/kubernetes",
+              "-o", "jsonpath={.spec.clusterIP}").strip()
+
+    def wait_for_dns(name):
+        deadline = time.monotonic() + 60
+        while True:
+            try:
+                run(*pilot, "exec", name, "--", "/usr/bin/python3", "-c",
+                    "import socket,sys; "
+                    "assert socket.gethostbyname('kubernetes.default.svc.cluster.local.') == sys.argv[1]; "
+                    "socket.create_connection((sys.argv[2],53),timeout=3).close()", api, dns, timeout=15)
+                return
+            except RuntimeError:
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(1)
+
+    for name in ("runtime", "other"):
+        pod = pilot_probe(name, PILOT)
+        del pod["metadata"]["annotations"]
+        pod["metadata"]["labels"] = {
+            "app.kubernetes.io/managed-by": "agentbox-provider-k8s",
+            "agentbox.dev/instance": ("653a2b45-8c26-4c73-a1d9-4360afff5b86" if name == "runtime" else "other"),
+        }
+        apply(pilot, pod)
+        run(*pilot, "wait", f"pod/{name}", "--for=condition=Ready", "--timeout=150s")
+        wait_for_fixture_response(pilot, name, target, 8080)
+    run(*kubectl, "-n", "kube-system", "rollout", "status", "deployment/coredns", "--timeout=150s")
+    for name in ("runtime", "other"):
+        wait_for_dns(name)
+    policies = json.loads(run("yq", "eval-all", "-o=json",
+                              '. as $doc ireduce ([]; . + [$doc]) | map(select(.kind == "CiliumNetworkPolicy"))',
+                              str(CILIUM_DIR / "agentbox-isolation.yaml")))
+    if {item["metadata"]["name"] for item in policies} != {"agentbox-isolation", "agentbox-runtime-egress"}:
+        raise AssertionError("Missing operator AgentBox isolation or runtime policy")
+    for policy in policies:
+        apply(pilot, policy)
+    for name in ("runtime", "other"):
+        wait_for_fixture_denial(pilot, name, target, 8080)
+    wait_for_dns("runtime")
+    wait_for_fixture_denial(pilot, "other", dns, 53)
+    require_dns_blocked(pilot, "other")
+    wait_for_dns("runtime")
+    print("Passed operator AgentBox DNS identity and unlisted peer denials", flush=True)
 
 
 def report_cilium_working_set():
@@ -861,6 +916,7 @@ PILOT = "agentbox-pilot-a"
 PILOT_B = "agentbox-pilot-b"
 POLICY_TRIAL = "agentbox-policy-trial"
 CILIUM_DIR = ROOT / "clusters/homelab/platform/cilium"
+AGENTBOX_FIXTURES = ROOT / "clusters/homelab/platform/cilium/fixtures/agentbox"
 
 
 def verify_agentbox_policy_fixture():
@@ -870,16 +926,16 @@ def verify_agentbox_policy_fixture():
         return {item["metadata"]["name"]: item["spec"] for item in documents
                 if item.get("kind") == "CiliumNetworkPolicy"}
 
-    active = policy_specs(CILIUM_DIR / "agentbox-isolation.yaml")
-    trial = policy_specs(CILIUM_DIR / "agentbox-policy-trial.yaml")
-    if active.get("agentbox-isolation") != trial.get("agentbox-policy-trial-default-deny"):
-        raise AssertionError("policy trial default deny differs from the operator policy")
-    if active.get("agentbox-runtime-egress") != trial.get("agentbox-policy-trial-runtime-egress"):
-        raise AssertionError("policy trial runtime allowlist differs from the operator policy")
+    pilot = policy_specs(AGENTBOX_FIXTURES / "agentbox-isolation.yaml")
+    trial = policy_specs(AGENTBOX_FIXTURES / "agentbox-policy-trial.yaml")
+    if pilot.get("agentbox-isolation") != trial.get("agentbox-policy-trial-default-deny"):
+        raise AssertionError("policy trial default deny differs from the historical pilot fixture")
+    if pilot.get("agentbox-runtime-egress") != trial.get("agentbox-policy-trial-runtime-egress"):
+        raise AssertionError("policy trial runtime allowlist differs from the historical pilot fixture")
     client = trial.get("agentbox-policy-trial-client-dns", {})
     if (client.get("endpointSelector") != {"matchLabels": {
             "io.cilium.k8s.policy.serviceaccount": "agentbox-client"}}
-            or client.get("egress") != active["agentbox-runtime-egress"]["egress"][:1]):
+            or client.get("egress") != pilot["agentbox-runtime-egress"]["egress"][:1]):
         raise AssertionError("DNS-only identity fixture differs from the runtime DNS grant")
 
 
@@ -1389,7 +1445,7 @@ def qualify_agentbox(kubectl, chart, flannel):
     run(*kubectl, "create", "namespace", PILOT)
     run(*kubectl, "label", "namespace", PILOT, "istio.io/dataplane-mode=ambient")
     run(*kubectl, "-n", PILOT, "create", "serviceaccount", "agentbox-runtime")
-    run(*kubectl, "apply", "-f", str(CILIUM_DIR / "agentbox-isolation.yaml"))
+    run(*kubectl, "apply", "-f", str(AGENTBOX_FIXTURES / "agentbox-isolation.yaml"))
     run(*kubectl, "create", "namespace", PILOT_B)
     run(*kubectl, "-n", PILOT_B, "create", "serviceaccount", "agentbox-runtime")
     run(*kubectl, "expose", "pod/remote-control", "--port=443", "--target-port=8080")
@@ -1398,11 +1454,11 @@ def qualify_agentbox(kubectl, chart, flannel):
     service = run(*kubectl, "get", "svc/remote-control", "-o", "jsonpath={.spec.clusterIP}")
     pilot = (*kubectl, "-n", PILOT)
     # Exercise the strict identity policy in its own namespace so it cannot
-    # alter the operator's DNS and public-TLS policy in the ambient pilot.
+    # alter the DNS and public-TLS policy in the ambient CI fixture.
     run(*kubectl, "create", "namespace", POLICY_TRIAL)
     run(*kubectl, "-n", POLICY_TRIAL, "create", "serviceaccount", "agentbox-client")
     run(*kubectl, "-n", POLICY_TRIAL, "create", "serviceaccount", "agentbox-runtime")
-    run(*kubectl, "apply", "-f", str(CILIUM_DIR / "agentbox-policy-trial.yaml"))
+    run(*kubectl, "apply", "-f", str(AGENTBOX_FIXTURES / "agentbox-policy-trial.yaml"))
     policy_pilot = (*kubectl, "-n", POLICY_TRIAL)
     default_address = start_pilot_probe(kubectl, "default-identity", "default", namespace=POLICY_TRIAL,
                                         require_ambient=False)

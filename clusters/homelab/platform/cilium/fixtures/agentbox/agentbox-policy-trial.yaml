@@ -1,3 +1,4 @@
+# Disposable mixed-overlay CI fixture. Do not apply to a homelab cluster.
 apiVersion: k8s.cni.cncf.io/v1
 kind: NetworkAttachmentDefinition
 metadata:

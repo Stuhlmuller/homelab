@@ -11,13 +11,14 @@ The [operator runbook](../../../../docs/agentbox-pilot.md#container-only-pilot-o
 owns attachment, admission and verification. Keep the primary network
 and policy outside automatic sync.
 
-The manual operator applies [runtime policy](agentbox-isolation.yaml) as two
-policies: namespace-wide ingress/egress default deny, and DNS plus public IPv4
-TCP 443 only for the `agentbox-runtime` service account. The public TLS grant
-supports native login, provider APIs, public connectors, HTTPS Git, and
-arbitrary public sites whose destinations change. It is not an FQDN allowlist;
-private, loopback, link-local, carrier-grade NAT, benchmark and reserved IPv4
-ranges remain excluded. IPv6, SSH Git and private connectors are not allowed.
+The mixed-overlay trial loads its
+[pilot fixture](fixtures/agentbox/agentbox-isolation.yaml)
+in Kind. The fixture keeps the original namespace deny and the runtime
+service account's historical DNS and public IPv4 TCP 443 allowance for the
+test. The trial also loads the original strict mTLS and deny-inbound rules.
+The separate egress trial applies the operator Cilium policies to two Pods
+sharing a service account. Only the approved instance can resolve the
+Kubernetes Service. Both must lose access to an unlisted cross-node peer.
 
 Pod policy does not control containerd image downloads, which use the node
 network before a Pod endpoint exists. The pilot uses a project-scoped Harbor
@@ -27,15 +28,14 @@ references. Keep that admission check enabled; Cilium egress policy does not
 provide the image-source guarantee.
 
 The disposable trial applies
-[identity-policy fixture](agentbox-policy-trial.yaml) in a second namespace.
+[identity-policy fixture](fixtures/agentbox/agentbox-policy-trial.yaml) in a second namespace.
 It retains namespace-wide default deny, proves DNS-only access for
 `agentbox-client`, public DNS and certificate-verified HTTPS for
 `agentbox-runtime`, and denial of public TLS for both the default and
 DNS-only identities. It checks ingress denial for each identity and Cilium
-policy-drop counters. Before creating Kind, the trial requires its default-deny
-and runtime CNP specs to match the operator source. Neither fixture is part of
-automatic Argo sync; the runtime policy is applied only through the operator
-runbook.
+policy-drop counters. Before creating Kind, the trial checks that both CI
+fixtures agree on the historical default-deny, runtime and client DNS rules.
+Keep both fixtures outside the operator and GitOps paths.
 
 Multus can regenerate `00-multus.conf` ahead of the Istio chain. The
 [pilot delegate](agentbox-primary.yaml) runs Istio directly after Cilium,
@@ -43,7 +43,7 @@ preserves Flannel's `cbr0` leases and attaches Cilium to the primary veth.
 The trial checks containerd's loaded plugins before and after Multus
 restarts. It requires both blocked HTTP exchanges and Cilium policy drops. [Cilium](values-agentbox.yaml)
 uses a separate pool for its host address and leaves Service translation to
-kube-proxy. Only [pilot policy](agentbox-isolation.yaml) controls these endpoints.
+kube-proxy. The CI pilot fixture controls these endpoints.
 
 The current AgentBox and inference manifests stay at zero replicas through the
 primary-CNI transition. Their pod templates omit both Multus network
@@ -51,8 +51,11 @@ annotations, so a later resume uses the ordinary Cilium primary selected by
 Multus and Istio ambient enrollment. The legacy NAD and scoped Cilium overlay
 remain available for rollback until retirement. Restore their
 matching admission and workload manifests from the prior reviewed revision.
-Do not resume either workload until Cilium primary, ambient identity, DNS and
-the existing isolation policy pass post-steady verification.
+Use the separate [steady operator policy](agentbox-isolation.yaml)
+to replace the old public grant in place. The steady policy and inference
+companion bind the exact acer identity to CoreDNS and the inference path.
+Keep both workloads paused until the operator runbook's post-steady checks
+pass.
 
 Before activation, verify enrollment across both installers' restarts,
 mesh identity from the first connection, and Cilium policy verdicts.
