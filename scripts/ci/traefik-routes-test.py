@@ -531,8 +531,12 @@ class RouteTests(unittest.TestCase):
                 "app.kubernetes.io/controller": "traefik",
                 "io.cilium.k8s.policy.serviceaccount": "traefik",
             }},
-            "ingress": [{"fromEntities": ["host", "remote-node"],
-                         "toPorts": [{"ports": [{"port": "9443", "protocol": "TCP"}]}]}],
+            "ingress": [
+                {"fromEntities": ["host", "remote-node"],
+                 "toPorts": [{"ports": [{"port": "9443", "protocol": "TCP"}]}]},
+                {"fromCIDR": ["169.254.7.127/32"],
+                 "toPorts": [{"ports": [{"port": "9443", "protocol": "TCP"}]}]},
+            ],
         })
 
     def test_node_registry_sources_are_exact_hosts_bridges_and_overlays(self):

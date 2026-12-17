@@ -237,13 +237,21 @@ allows local and remote hosts only to the Traefik registry listener on
 TCP 9443. This includes host-network processes. Keep Istio's exact source
 addresses and Harbor authentication in place. No Pod subnet is required.
 
+For a same-node backend, Istio can rewrite host traffic to
+`169.254.7.127`. Cilium then evaluates a CIDR identity instead of the
+host identity. Allow this single address on TCP 9443. The address identifies
+the local host path, so Harbor must still authenticate the pull.
+
 Hold Traefik sync and compare the rendered change. Sync only
 `traefik-registry-node` without pruning. Check both destination agents for
-ingress verdicts from the node identity during cold and repeat pulls through
-the registry Service. Require a matching image digest on each node and no
+ingress verdicts during cold and repeat pulls through the registry Service.
+Check both a remote node identity and the local rewritten address. A retry
+can select another replica and mask a broken path. Reject a test with
+registry timeouts even if the Pod eventually starts. Require a matching image digest on each node and no
 new ztunnel rejections. Check the ordinary Pod denial separately. If the
-policy admits unintended peers, hold sync, revert this one policy, verify
-its removal and use the manual recovery path before replacing any Pods.
+policy admits unintended peers, keep sync held, revert the affected rule
+and verify the previous policy before replacing any Pods. Use manual
+recovery if a node cannot pull.
 
 When Traefik runs on Cilium, the host registry connection can arrive from
 `cilium_host` even for a remote endpoint. A healthy private web listener does

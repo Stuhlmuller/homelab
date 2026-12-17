@@ -910,7 +910,7 @@ class PeerTests(unittest.TestCase):
         policies = {d["metadata"]["name"]: d for d in docs
                     if d["kind"] in ("CiliumNetworkPolicy", "NetworkPolicy")}
         controller, redis, updater = "argocd-application-controller", "argocd-redis", "argocd-image-updater"
-        appset = "argocd-applicationset-controller"
+        appset, redis_init = "argocd-applicationset-controller", "argocd-redis-secret-init"
         notifications = "argocd-notifications-controller"
         server, dex, renderer = "argocd-server", "argocd-dex-server", "argocd-repo-server"
         self.assertEqual(policies["argocd-renderer-ingress"]["spec"], {
@@ -969,6 +969,7 @@ class PeerTests(unittest.TestCase):
                   "egress": [dex_dns, api, {"toFQDNs": [{"matchName": "login.microsoftonline.com"}],
                                             "toPorts": ports(443)}]},
             appset: {"egress": [api]},
+            redis_init: {"egress": [api]},
             notifications: {"egress": [api]},
             controller: {"ingress": [{"fromEntities": ["host"], "toPorts": ports(8082)},
                                      {"fromEndpoints": [prom], "toPorts": ports(8082)}],
@@ -991,6 +992,8 @@ class PeerTests(unittest.TestCase):
             spec["endpointSelector"] = {"matchLabels": {
                 "app.kubernetes.io/name": name, "app.kubernetes.io/instance": updater if name == updater else "argocd",
                 "io.cilium.k8s.policy.serviceaccount": name}}
+            if name == redis_init:
+                spec["endpointSelector"]["matchLabels"]["app.kubernetes.io/component"] = "redis-secret-init"
             self.assertEqual(d["spec"], spec)
 
     def test_external_secrets_separates_store_access_from_admission(self):
@@ -1002,6 +1005,11 @@ class PeerTests(unittest.TestCase):
             resources = documents(manifest)
         store, = [o["spec"]["provider"]["aws"] for o in resources if o["kind"] == "ClusterSecretStore"]
         self.assertEqual((store["service"], store["region"]), ("ParameterStore", "us-west-2"))
+        generator, = [obj for obj in documents(APPS / "harbor/core-bootstrap-pull.yaml")
+                      if obj["kind"] == "ECRAuthorizationToken"]
+        self.assertEqual(generator["metadata"]["name"], "harbor-core-ecr-pull")
+        region = generator["spec"]["region"]
+        self.assertEqual(region, "us-west-2")
         policies = [o for o in resources if o["kind"] in {"NetworkPolicy", "CiliumNetworkPolicy"}]
         self.assertEqual(len(policies), 4)
         self.assertTrue(all(o["metadata"]["namespace"] == ns for o in policies))
@@ -1028,7 +1036,8 @@ class PeerTests(unittest.TestCase):
                         "io.cilium.k8s.policy.serviceaccount": "coredns"}}],
                      "toPorts": [{"ports": [{"port": "53", "protocol": p} for p in ("UDP", "TCP")],
                                   "rules": {"dns": [{"matchPattern": "*"}]}}]},
-                    {"toFQDNs": [{"matchName": f"ssm.{store['region']}.amazonaws.com"}],
+                    {"toFQDNs": [{"matchName": f"ssm.{store['region']}.amazonaws.com"},
+                                 {"matchName": f"api.ecr.{region}.amazonaws.com"}],
                      "toPorts": tcp(443)},
                 ])
             if name == "external-secrets-webhook":

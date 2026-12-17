@@ -630,6 +630,11 @@ nodes; whole Pod CIDRs remain excluded. Authenticated Talos reads confirmed
 bridges `10.244.1.1` through
 `10.244.4.1` and overlays `10.244.1.0` through `10.244.4.0` on nodes `.199`
 through `.202`, respectively.
+With Cilium, a remote node can arrive with its node identity. On a
+Traefik node, the same pull can reach the local replica from the Istio
+host address `169.254.7.127`. The [registry listener policy](../../clusters/homelab/apps/traefik/registry-node-ingress.yaml)
+covers both paths on TCP 9443. Verify [both paths](../../clusters/homelab/apps/traefik/CUTOVER.md#node-pulls-during-cilium-migration)
+before accepting a node. A local timeout can be hidden by a remote retry.
 Trusted node-local traffic still has Istio's bypass behavior. The listener's
 path boundary and Harbor's artifact authorization remain required.
 
@@ -1468,6 +1473,15 @@ fixes from #2398. The protected ECR publication passed the zero-match audit,
 full image download, and signature verification. A cold pull on
 `zimaboard-1` verified the published digest before the GitOps cutover.
 [December 13 publication](https://github.com/Stuhlmuller/homelab/actions/runs/49155421579).
+
+The [External Secrets controller policy](../../clusters/homelab/apps/external-secrets/networkpolicy.yaml)
+permits the regional ECR API on TCP 443 for Harbor Core's hourly recovery
+token refresh. The name covers the regional API. IAM restricts the reader's
+actions. No registry or layer host is granted. The webhook and certificate
+controller have no such access. Check that `harbor-core-ecr-pull` in
+`harbor` reports Ready with a new refresh time after a policy change.
+Check the controller's DNS and HTTPS verdicts before retrying. A fresh token
+alone does not prove a recovery pull. Run recovery manually.
 
 The [ECR reader](../../clusters/homelab/apps/harbor/core-bootstrap-pull.yaml)
 declares the API's `Retain` deletion policy and its default conversion,

@@ -39,6 +39,8 @@ spec:
               - matchPattern: "*"
     - toFQDNs:
         - matchName: ssm.us-west-2.amazonaws.com
+        # Harbor Core recovery token API only. No registry host or layer access.
+        - matchName: api.ecr.us-west-2.amazonaws.com
       toPorts:
         - ports:
             - {port: "443", protocol: TCP}

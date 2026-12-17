@@ -136,6 +136,26 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
+  name: argocd-redis-secret-init
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-redis-secret-init
+      app.kubernetes.io/instance: argocd
+      app.kubernetes.io/component: redis-secret-init
+      io.cilium.k8s.policy.serviceaccount: argocd-redis-secret-init
+  egress:
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports:
+            - {port: "6443", protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
   name: argocd-applicationset-controller
   namespace: argocd
   annotations:

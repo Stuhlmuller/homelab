@@ -14,3 +14,7 @@ spec:
     - fromEntities: [host, remote-node]
       toPorts:
         - ports: [{port: "9443", protocol: TCP}]
+    # Istio rewrites node traffic to a local ambient endpoint.
+    - fromCIDR: ["169.254.7.127/32"]
+      toPorts:
+        - ports: [{port: "9443", protocol: TCP}]
