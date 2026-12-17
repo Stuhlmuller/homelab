@@ -1,5 +1,6 @@
 """Bounded child processes and interruptible waits for the Deluge sidecars."""
 
+from contextlib import suppress
 import os
 import signal
 import subprocess
@@ -15,10 +16,9 @@ def handle_stop_signals():
 
 
 def signal_group(process, sig):
-    try:
+    # The last child can exit before its process group receives the signal.
+    with suppress(ProcessLookupError):
         os.killpg(process.pid, sig)
-    except ProcessLookupError:
-        pass
 
 
 def run_child(command, timeout, *, capture=False):
@@ -37,10 +37,8 @@ def run_child(command, timeout, *, capture=False):
             except subprocess.TimeoutExpired:
                 continue
         signal_group(process, signal.SIGTERM)
-        try:
+        with suppress(subprocess.TimeoutExpired):
             process.wait(timeout=1)
-        except subprocess.TimeoutExpired:
-            pass
-        finally:
-            signal_group(process, signal.SIGKILL)
+        # Stop any remaining descendants, even if their parent exited.
+        signal_group(process, signal.SIGKILL)
         return None

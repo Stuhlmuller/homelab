@@ -166,10 +166,8 @@ class SidecarSignalTests(unittest.TestCase):
             process.kill()
             process.wait(timeout=5)
         if self.child.exists() and not self.child_stopped.exists():
-            try:
+            with contextlib.suppress(ProcessLookupError):
                 os.killpg(int(self.child.read_text()), signal.SIGKILL)
-            except ProcessLookupError:
-                pass
 
     def wait_for(self, marker, process):
         deadline = time.monotonic() + 5

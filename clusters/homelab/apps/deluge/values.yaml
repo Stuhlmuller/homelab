@@ -11,7 +11,7 @@ controllers:
         kubernetes.io/hostname: zimaboard-0
       annotations:
         homelab.rst.io/deluge-daemon-metrics-sha256: "b39b19db1a80d7f79e8f3865cb68960a5b6c6dfbde363868cec94d68a4de377a"
-        homelab.rst.io/deluge-sidecar-control-sha256: "0c21fd87e4d835a9ad4bb5b46c9f28433d406efc7646544d369f5494e1506dd0"
+        homelab.rst.io/deluge-sidecar-control-sha256: "fc852fe6436e0c40c2e2b0d8a2aaacfb3634392011ce158bd49ae42d85b2eb1e"
         homelab.rst.io/rollout-strategy: "recreate-singleton"
         homelab.rst.io/wireguard-address-mode: "ipv4-only"
         homelab.rst.io/wireguard-profile-renderer-revision: "strip-ipv6-routes-v1"
