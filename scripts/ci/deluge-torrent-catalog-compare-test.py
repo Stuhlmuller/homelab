@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Exercise safe Deluge torrent metadata comparison with synthetic inputs."""
 
+from contextlib import redirect_stdout
+import hashlib
 import importlib.util
 import io
+import os
 from pathlib import Path
 import tarfile
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -113,6 +117,132 @@ class CatalogComparison(unittest.TestCase):
         member.linkname = linkname
         member.size = 0
         return member
+
+
+def bencode(value):
+    if isinstance(value, dict):
+        return b"d" + b"".join(bencode(k) + bencode(value[k]) for k in sorted(value)) + b"e"
+    if isinstance(value, list):
+        return b"l" + b"".join(bencode(item) for item in value) + b"e"
+    if isinstance(value, int):
+        return f"i{value}e".encode()
+    return str(len(value)).encode() + b":" + value
+
+
+class V1Payload(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.archive = self.root / "backup.tar.gz"
+        self.payload = self.root / "data"
+        self.bundle = self.payload / "bundle"
+        self.bundle.mkdir(parents=True)
+        self.contents = [b"ab", b"", b"cdefg"]
+        for name, contents in zip(("first", "empty", "last"), self.contents, strict=True):
+            (self.bundle / name).write_bytes(contents)
+        self.info = {
+            b"name": b"bundle",
+            b"piece length": 4,
+            b"pieces": hashlib.sha1(b"abcd").digest() + hashlib.sha1(b"efg").digest(),
+            b"files": [
+                {b"path": [b"first"], b"length": 2},
+                {b"path": [b"empty"], b"length": 0},
+                {b"path": [b"last"], b"length": 5},
+            ],
+        }
+        mount = patch.object(COMPARE.os, "fstatvfs", return_value=SimpleNamespace(f_flag=os.ST_RDONLY))
+        self.mount = mount.start()
+        self.addCleanup(mount.stop)
+
+    def backup(self, raw_info=None, identity=None):
+        raw_info = bencode(self.info) if raw_info is None else raw_info
+        identity = hashlib.sha1(raw_info).hexdigest() if identity is None else identity
+        data = b"d4:info" + raw_info + b"e"
+        with tarfile.open(self.archive, "w:gz") as archive:
+            member = tarfile.TarInfo(f"state/{identity}.torrent")
+            member.size = len(data)
+            archive.addfile(member, io.BytesIO(data))
+        return identity
+
+    def test_checks_cross_file_piece_and_final_partial_piece(self):
+        identity = self.backup()
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            COMPARE.main([str(self.archive), str(self.payload), "--torrent-id", identity, "--max-bytes", "7"])
+        self.assertEqual(stdout.getvalue(), "Verified 2 pieces across 3 files, 7 bytes\n")
+        (self.bundle / "last").write_bytes(b"Cdefg")
+        with self.assertRaisesRegex(ValueError, "piece hash differs"):
+            COMPARE.verify_payload(self.archive, self.payload, identity, 7)
+        (self.bundle / "last").write_bytes(b"cdefG")
+        with self.assertRaisesRegex(ValueError, "final torrent piece"):
+            COMPARE.verify_payload(self.archive, self.payload, identity, 7)
+
+    def test_single_file_layout(self):
+        self.info.pop(b"files")
+        self.info[b"name"] = b"one"
+        self.info[b"length"] = 7
+        (self.payload / "one").write_bytes(b"abcdefg")
+        self.assertEqual(COMPARE.verify_payload(self.archive, self.payload, self.backup(), 7), (1, 7, 2))
+
+    def test_rejects_wrong_identity_and_total_read_limit_before_payload_access(self):
+        identifier = self.backup(identity="a" * 40)
+        with self.assertRaisesRegex(ValueError, "info hash"):
+            COMPARE.verify_payload(self.archive, self.payload, identifier, 7)
+        identifier = self.backup()
+        with patch.object(COMPARE, "payload_chunks", side_effect=AssertionError("unexpected payload read")):
+            with self.assertRaisesRegex(ValueError, "read limit"):
+                COMPARE.verify_payload(self.archive, self.payload, identifier, 6)
+
+    def test_rejects_ambiguous_dictionary_layout_and_invalid_hash_count(self):
+        for data in (
+            b"d4:name5:first4:name4:laste",
+            b"d4:name6:bundle6:lengthi07ee",
+            b"e",
+            bencode({**self.info, b"pieces": b"short"}),
+            bencode({**self.info, b"meta version": 2}),
+            bencode({**self.info, b"length": 7}),
+        ):
+            with self.subTest(data=data), self.assertRaises(ValueError):
+                COMPARE.verify_payload(self.archive, self.payload, self.backup(raw_info=data), 7)
+
+    def test_rejects_path_escapes_duplicate_and_padding_files(self):
+        for path, changes in (
+            ([b"..", b"escaped"], {}),
+            ([b"/absolute"], {}),
+            ([b"dir\\escaped"], {}),
+            ([b"last"], {}),
+            ([b"first"], {b"path.utf-8": [b"renamed"]}),
+            ([b"first"], {b"attr": b"p"}),
+            ([b"first"], {b"symlink path": [b"last"]}),
+        ):
+            with self.subTest(path=path, changes=changes), self.assertRaises(ValueError):
+                self.info[b"files"][0] = {b"path": path, b"length": 2, **changes}
+                COMPARE.verify_payload(self.archive, self.payload, self.backup(), 7)
+
+    def test_rejects_renamed_symlink_and_special_payloads(self):
+        identity = self.backup()
+        original = self.bundle / "first"
+        renamed = original.rename(self.bundle / "renamed")
+        with self.assertRaises(FileNotFoundError):
+            COMPARE.verify_payload(self.archive, self.payload, identity, 7)
+        original.symlink_to(renamed)
+        with self.assertRaisesRegex(ValueError, "type or size"):
+            COMPARE.verify_payload(self.archive, self.payload, identity, 7)
+        original.unlink()
+        os.mkfifo(original)
+        with self.assertRaisesRegex(ValueError, "type or size"):
+            COMPARE.verify_payload(self.archive, self.payload, identity, 7)
+        linked = self.root / "other-root"
+        self.bundle.rename(linked)
+        self.bundle.symlink_to(linked, target_is_directory=True)
+        with self.assertRaises(OSError):
+            COMPARE.verify_payload(self.archive, self.payload, identity, 7)
+
+    def test_refuses_writable_payload_file_even_under_read_only_root(self):
+        self.mount.side_effect = [SimpleNamespace(f_flag=os.ST_RDONLY), SimpleNamespace(f_flag=0)]
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            COMPARE.verify_payload(self.archive, self.payload, self.backup(), 7)
 
 
 if __name__ == "__main__":

@@ -1153,7 +1153,9 @@ confirmed fencing before an alternate writer starts.
 The bounded offline [catalog comparison helper](../../clusters/homelab/apps/deluge/compare-torrent-catalog.py)
 compares the archive and restored scratch set by torrent identity filename and
 metadata SHA-256. It prints only a count and aggregate digest and never
-deserializes the catalog. Verify downloaded data, fast-resume state, crash
+deserializes the catalog. [Selected payload verification](../../docs/storage-nfs.md#verify-completed-v1-torrent-payloads)
+uses the trusted archive's v1 piece hashes on read-only files. Verify
+fast-resume state, crash
 recovery and fencing separately. Its synthetic fixture runs in `offline-checks.sh`.
 
 During torrent-catalog rebuilding, the

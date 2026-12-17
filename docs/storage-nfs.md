@@ -533,6 +533,30 @@ rejects links, traversal, oversized archives and invalid identities. Keep the
 receipt private. Independently verify downloaded payloads, fast-resume state,
 crash recovery, locking and exclusive writer fencing.
 
+#### Verify completed v1 torrent payloads
+
+On an authorized operator host, use the verified private offline backup from
+the cutover checkpoint. Pick a known completed torrent ID from that backup.
+Use the torrent's verified save directory on a read-only snapshot, or stop
+writes to its files and mount the directory read-only. The save directory
+contains the top-level filename or directory named in the original torrent.
+Set a byte limit appropriate for the selected torrent.
+
+```sh
+python3 -IB clusters/homelab/apps/deluge/compare-torrent-catalog.py \
+  /private/verified-backup.tar.gz /readonly/downloads/complete \
+  --torrent-id "$torrent_id" --max-bytes "$approved_byte_limit"
+```
+
+The verifier checks the saved torrent's raw info hash against the selected
+ID. It streams the payload against the v1 piece hashes in file order,
+including pieces that cross file boundaries. It reports only piece, file and
+byte counts. Paths are confined to the chosen root. Run it for each selected
+torrent. Renamed, moved or missing files fail verification. This mode
+supports canonical v1 metainfo and original-layout payloads. It rejects v2,
+hybrid and padding files. It provides no findings about unselected torrents or fast-resume
+state. No daemon or network connection is required.
+
 ### Deluge offline checkpoint and single-writer cutover
 
 Keep the app and backup on `deluge-config-local` during qualification. The
