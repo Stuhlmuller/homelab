@@ -178,6 +178,16 @@ class V1Payload(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "final torrent piece"):
             COMPARE.verify_payload(self.archive, self.payload, identity, 7)
 
+    def test_directory_closed_when_child_lookup_fails(self):
+        root = os.open(self.payload, os.O_RDONLY | os.O_DIRECTORY)
+        self.addCleanup(os.close, root)
+        with self.assertRaises(FileNotFoundError):
+            with COMPARE.payload_directory(root, "bundle") as directory:
+                os.stat("missing", dir_fd=directory)
+        with self.assertRaises(OSError):
+            os.fstat(directory)
+        os.fstat(root)
+
     def test_single_file_layout(self):
         self.info.pop(b"files")
         self.info[b"name"] = b"one"

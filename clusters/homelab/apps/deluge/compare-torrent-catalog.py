@@ -2,7 +2,7 @@
 """Compare Deluge torrent metadata or verify completed v1 payload pieces."""
 
 import argparse
-from contextlib import closing, ExitStack
+from contextlib import closing, contextmanager, ExitStack
 import gzip
 import hashlib
 import os
@@ -258,12 +258,20 @@ def file_version(info):
     return info.st_dev, info.st_ino, info.st_mode, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
+@contextmanager
+def payload_directory(parent, part):
+    fd = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
+    try:
+        yield fd
+    finally:
+        os.close(fd)
+
+
 def payload_chunks(root_fd, path, size):
     with ExitStack() as directories:
         directory = root_fd
         for part in path[:-1]:
-            directory = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
-            directories.callback(os.close, directory)
+            directory = directories.enter_context(payload_directory(directory, part))
         before = os.stat(path[-1], dir_fd=directory, follow_symlinks=False)
         if not stat.S_ISREG(before.st_mode) or before.st_size != size:
             raise ValueError("unexpected payload type or size")
