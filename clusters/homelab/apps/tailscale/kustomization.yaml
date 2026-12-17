@@ -28,3 +28,10 @@ patches:
           - {port: "3478", protocol: UDP}
       - op: remove
         path: /spec/egress/4/toPorts/0/ports/1
+  # Only parents that terminate TLS in Tailscale use its ACME client.
+  - path: certificate-egress.patch.yaml
+    target:
+      group: cilium.io
+      version: v2
+      kind: CiliumNetworkPolicy
+      name: tailscale-(operator|ci-api|n8n-webhook|policy-bot-hook|bulldozer-hook|codex-signer)-internal

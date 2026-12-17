@@ -467,6 +467,31 @@ Check the in-process operator API from an authorized client on a relayed
 connection and confirm its Kubernetes RBAC. Exercise the current protected
 CI API route separately. Direct roaming peers, relay rotation and exit transit
 still need verification. Check registry denial before enforcement.
+
+The [certificate egress patch](../../clusters/homelab/apps/tailscale/certificate-egress.patch.yaml)
+allows new TCP 443 connections to addresses learned for the exact Let's
+Encrypt production name `acme-v02.api.letsencrypt.org` from the in-process
+API proxy, the auth-mode API ProxyGroup, and the four TLS Funnel Ingress
+parents. The native Service proxies for private Traefik, AdGuard and split DNS
+forward at L4. The exit Connector routes traffic. These paths do not request
+Tailscale certificates in the pinned release.
+
+For the six TLS identities, Cilium observes UDP and TCP 53 at the existing
+CoreDNS peer without restricting its lookup names. This preserves coordination,
+relay and DNS challenge lookups. The only added HTTPS destination is the
+exact ACME name. This is DNS-to-IP policy and does not inspect SNI or paths.
+[Cilium DNS policy](https://docs.cilium.io/en/stable/security/dns/)
+
+Keep the sync hold and apply one parent policy at a time. For each active
+TLS parent confirm CoreDNS returns the ACME name, Cilium learns the answers,
+and an ordinary TLS handshake succeeds. Check the served name and expiry
+and observe successful renewal at the next due window. A cached certificate
+and a valid handshake alone do not prove renewal. Confirm backend and
+protected CI traffic as applicable, plus a denied unrelated HTTPS probe.
+Preserve the separately managed CI proxy and its activation setting.
+If connectivity regresses, revert only the affected parent policy and
+recheck its route.
+
 The [exit-node Connector](../../clusters/homelab/apps/tailscale/exit-node-connector.yaml)
 has its own selector. Only that parent gets the Talos management port
 on local and remote cluster nodes, including the API host. Check the
