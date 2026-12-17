@@ -72,8 +72,9 @@ CRDs until their custom resources have been removed through GitOps.
 
 Keep the controller, UI, both generated agents, alert adapter and publisher
 at zero replicas. Keep the prior PostgreSQL Deployment held and the optional
-capture and QNAP writer out of the active base. Record the live Argo sync
-hold before reconciling source or policy changes. If the comparison still
+capture and QNAP writer out of the active base. The [registration](../IaC/homelab/us-west-2/apps/kagent/stack.hcl)
+disables automatic sync, pruning, self-heal and retries. Verify that hold
+before reconciling source or policy changes. If the comparison still
 shows direct GHCR chart sources, reconcile the reviewed Harbor registrations
 and verify both immutable versions and a successful render before any
 workload sync. Chart-source repair and workload restart have separate gates.

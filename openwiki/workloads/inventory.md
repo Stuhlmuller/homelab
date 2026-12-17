@@ -787,8 +787,9 @@ namespaces. The source of truth is `docs/runtime-isolation.md` plus the
   declare Traefik and controller HBONE paths, plus CoreDNS and kubelet probes
   for the UI. PostgreSQL has no workload-initiated egress. The
   [paused network policy staging](../../docs/kagent.md#paused-network-policy-staging)
-  defines Cilium peers for the controller, both agents and the automation
-  publisher. The assistant, resolver and original database use distinct
+  keeps the [Argo registration](../../IaC/homelab/us-west-2/apps/kagent/stack.hcl)
+  on manual sync while defining Cilium peers for the controller, both
+  agents and the automation publisher. The assistant, resolver and original database use distinct
   ServiceAccounts with API token automount disabled. Kagent still projects
   a session token into generated agent Pods. CoreDNS includes the staged
   backup ServiceAccount. Keep capture suspended and the QNAP writer outside

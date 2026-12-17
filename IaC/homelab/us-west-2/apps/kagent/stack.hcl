@@ -6,6 +6,14 @@ inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../external-secrets/argocd", "../../istio/argocd", "../../litellm/argocd"]
   spec = {
+    syncPolicy = {
+      automated = {
+        enabled  = false
+        prune    = false
+        selfHeal = false
+      }
+      retry = { limit = 0 }
+    }
     sources = [
       {
         repoURL        = "harbor.stinkyboi.com/mirror/helm"
