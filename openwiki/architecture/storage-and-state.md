@@ -1150,6 +1150,10 @@ original config and archive claims for recovery. The
 binds the NFSv4.1 rehearsal to a named, checksummed backup and requires
 confirmed fencing before an alternate writer starts.
 
+The Deluge metrics and port sidecars cancel active subprocesses on SIGTERM.
+The [offline cutover procedure](../../docs/storage-nfs.md#deluge-offline-checkpoint-and-single-writer-cutover)
+requires observed sidecar termination before using the source checkpoint.
+
 The bounded offline [catalog comparison helper](../../clusters/homelab/apps/deluge/compare-torrent-catalog.py)
 compares the archive and restored scratch set by torrent identity filename and
 metadata SHA-256. It prints only a count and aggregate digest and never
