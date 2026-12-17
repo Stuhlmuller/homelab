@@ -1474,6 +1474,15 @@ full image download, and signature verification. A cold pull on
 `zimaboard-1` verified the published digest before the GitOps cutover.
 [December 13 publication](https://github.com/Stuhlmuller/homelab/actions/runs/49155421579).
 
+The [External Secrets controller policy](../../clusters/homelab/apps/external-secrets/networkpolicy.yaml)
+permits the regional ECR API on TCP 443 for Harbor Core's hourly recovery
+token refresh. The name covers the regional API. IAM restricts the reader's
+actions. No registry or layer host is granted. The webhook and certificate
+controller have no such access. Check that `harbor-core-ecr-pull` in
+`harbor` reports Ready with a new refresh time after a policy change.
+Check the controller's DNS and HTTPS verdicts before retrying. A fresh token
+alone does not prove a recovery pull. Run recovery manually.
+
 The [ECR reader](../../clusters/homelab/apps/harbor/core-bootstrap-pull.yaml)
 declares the API's `Retain` deletion policy and its default conversion,
 decoding, and metadata behavior on both SSM references. The Harbor render

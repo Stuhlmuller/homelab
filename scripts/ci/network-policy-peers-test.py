@@ -1005,6 +1005,11 @@ class PeerTests(unittest.TestCase):
             resources = documents(manifest)
         store, = [o["spec"]["provider"]["aws"] for o in resources if o["kind"] == "ClusterSecretStore"]
         self.assertEqual((store["service"], store["region"]), ("ParameterStore", "us-west-2"))
+        generator, = [obj for obj in documents(APPS / "harbor/core-bootstrap-pull.yaml")
+                      if obj["kind"] == "ECRAuthorizationToken"]
+        self.assertEqual(generator["metadata"]["name"], "harbor-core-ecr-pull")
+        region = generator["spec"]["region"]
+        self.assertEqual(region, "us-west-2")
         policies = [o for o in resources if o["kind"] in {"NetworkPolicy", "CiliumNetworkPolicy"}]
         self.assertEqual(len(policies), 4)
         self.assertTrue(all(o["metadata"]["namespace"] == ns for o in policies))
@@ -1031,7 +1036,8 @@ class PeerTests(unittest.TestCase):
                         "io.cilium.k8s.policy.serviceaccount": "coredns"}}],
                      "toPorts": [{"ports": [{"port": "53", "protocol": p} for p in ("UDP", "TCP")],
                                   "rules": {"dns": [{"matchPattern": "*"}]}}]},
-                    {"toFQDNs": [{"matchName": f"ssm.{store['region']}.amazonaws.com"}],
+                    {"toFQDNs": [{"matchName": f"ssm.{store['region']}.amazonaws.com"},
+                                 {"matchName": f"api.ecr.{region}.amazonaws.com"}],
                      "toPorts": tcp(443)},
                 ])
             if name == "external-secrets-webhook":
