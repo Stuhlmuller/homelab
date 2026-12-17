@@ -22,7 +22,7 @@ spec:
             app.kubernetes.io/name: uptime-kuma-backup
             app.kubernetes.io/part-of: uptime-kuma
         spec:
-          serviceAccountName: uptime-kuma
+          serviceAccountName: uptime-kuma-backup
           automountServiceAccountToken: false
           restartPolicy: Never
           nodeSelector:

@@ -90,7 +90,8 @@ class Activation(unittest.TestCase):
                  "helm": {"valueFiles": ["$values/clusters/homelab/apps/descheduler/values.yaml"],
                           "parameters": [{"name": "suspend", "value": "false"},
                                          {"name": "kind", "value": "CronJob"}]}},
-                {"ref": "values", "targetRevision": "main"},
+                {"repoURL": "homelab", "ref": "values", "targetRevision": "main"},
+                {"repoURL": "homelab", "path": "clusters/homelab/apps/descheduler", "targetRevision": "main"},
             ],
         }}
         package, _, overrides = release.chart_inputs(manifest)
@@ -107,6 +108,8 @@ class Activation(unittest.TestCase):
         self.assertEqual(overrides["suspend"], "false")
         for index, change in (
             (1, {"targetRevision": "feature"}),
+            (2, {"repoURL": "other"}), (2, {"path": "."}), (2, {"targetRevision": "feature"}),
+            (2, {"directory": {"include": "other.yaml"}}),
             (0, {"parameters": [{"name": "kind", "value": "Deployment"}, {"name": "suspend", "value": "false"}]}),
             (0, {"parameters": [{"name": "kind", "value": "CronJob"}, {"name": "suspend", "value": "enabled"}]}),
             (0, {"parameters": [{"name": "kind", "value": "CronJob"}, {"name": "schedule", "value": "true"}]}),
@@ -456,6 +459,14 @@ class Activation(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unexpected_descheduler_priority"):
             release.check_cron([cron], False)
         del runner["priorityClassName"]
+        with self.assertRaisesRegex(ValueError, "unexpected_descheduler_identity"):
+            release.check_cron([cron], False)
+        template["metadata"]["labels"].update({"app.kubernetes.io/name": "descheduler",
+                                                 "app.kubernetes.io/instance": "descheduler"})
+        for changes in ({"serviceAccountName": "default"}, {"serviceAccountName": "descheduler", "hostNetwork": True}):
+            with patch.dict(runner, changes), self.assertRaisesRegex(ValueError, "unexpected_descheduler_identity"):
+                release.check_cron([cron], False)
+        runner["serviceAccountName"] = "descheduler"
         release.check_cron([cron], False)
         with self.assertRaisesRegex(ValueError, "no_eligible_descheduler_host"):
             self.check(data)

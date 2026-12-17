@@ -6,6 +6,21 @@ suspended so a missing registration cannot start evictions. It uses the eviction
 disruption budgets and checks node fit. The total limit is one Pod per run.
 The scheduler chooses the replacement node. A run need not move anything.
 
+The third Argo source renders only the [runner policy](networkpolicy.yaml).
+The Git values reference and chart overrides stay separate. Cilium matches
+the Descheduler account and both chart labels. Allow the local kubelet to
+check HTTPS on TCP 10258 and the runner to reach the API on TCP 6443.
+No workload needs to connect to the runner.
+
+Before updating the registration, check the plan adds only that source.
+Check for pending changes and prune candidates in Argo CD. With other
+rollouts held, reconcile the policy without starting an extra Job. Check
+the next scheduled Job's identity and API access, the eviction count and
+any replacement's readiness. An audit verdict alone cannot prove enforcement.
+If the policy blocks normal work, restore the last verified audit setting
+for the affected workload before reverting the registration. Confirm removal
+of only the policy and recheck the regular schedule.
+
 The CronJob requests 256 MiB. Run it on a node labeled
 `homelab.stuhlmuller.dev/batch-memory=6gi-plus` to leave room for replacement
 Pods on the small worker. This selector applies to the Job Pod only.

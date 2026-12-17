@@ -1036,6 +1036,27 @@ class PeerTests(unittest.TestCase):
             ],
         })
 
+    def test_descheduler_only_needs_kubelet_health_and_api(self):
+        rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "descheduler")], text=True)
+        policy = nested_yaml(rendered)
+        self.assertEqual(policy["apiVersion"], "cilium.io/v2")
+        self.assertEqual(policy["kind"], "CiliumNetworkPolicy")
+        self.assertEqual(policy["metadata"], {
+            "name": "descheduler", "namespace": "kube-system",
+            "annotations": {"argocd.argoproj.io/sync-wave": "-1"},
+        })
+        self.assertEqual(policy["spec"], {
+            "endpointSelector": {"matchLabels": {
+                "k8s:io.kubernetes.pod.namespace": "kube-system",
+                "app.kubernetes.io/name": "descheduler",
+                "app.kubernetes.io/instance": "descheduler",
+                "io.cilium.k8s.policy.serviceaccount": "descheduler",
+            }},
+            "ingress": [{"fromEntities": ["host"], "toPorts": [{"ports": [{"port": "10258", "protocol": "TCP"}]}]}],
+            "egress": [{"toEntities": ["kube-apiserver"],
+                        "toPorts": [{"ports": [{"port": "6443", "protocol": "TCP"}]}]}],
+        })
+
     def test_sure_web_and_redis_have_exact_workload_scoped_policies(self):
         rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / "sure")], text=True)
         with tempfile.TemporaryDirectory() as directory:
