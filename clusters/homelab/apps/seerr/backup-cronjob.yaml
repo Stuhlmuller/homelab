@@ -1,0 +1,103 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: seerr-config-backup
+  namespace: media
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  labels:
+    app.kubernetes.io/name: seerr-config-backup
+    app.kubernetes.io/part-of: homelab-media
+    homelab.stuhlmuller.dev/batch: exclusive
+spec:
+  schedule: "0 4 * * *"
+  timeZone: America/Los_Angeles
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 1800
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: seerr-config-backup
+            app.kubernetes.io/part-of: homelab-media
+            homelab.stuhlmuller.dev/batch: exclusive
+        spec:
+          nodeSelector:
+            homelab.stuhlmuller.dev/batch-memory: 6gi-plus
+          serviceAccountName: seerr-config-backup
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            runAsGroup: 65534
+            runAsNonRoot: true
+            runAsUser: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: harbor.stinkyboi.com/mirror/docker.io/library/busybox:1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e
+              command:
+                - /bin/sh
+                - -ec
+                - |
+                  umask 0077
+                  timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+                  backup_root=/backup/local-backups
+                  partial="${backup_root}/.${timestamp}.tar.gz.partial"
+                  extracted="${backup_root}/.${timestamp}.config.xml.partial"
+                  complete="${backup_root}/${timestamp}.tar.gz"
+                  mkdir -p "$backup_root"
+
+                  test -s /config/active/config.xml
+                  tar -czf "$partial" -C /config/active .
+                  tar -tzf "$partial" >/dev/null
+                  tar -xOzf "$partial" ./config.xml >"$extracted"
+                  if [ ! -s "$extracted" ] || \
+                    [ "$(grep -c '</Config>' "$extracted" || true)" -ne 1 ] || \
+                    [ "$(grep -c '<ApiKey>[^<][^<]*</ApiKey>' "$extracted" || true)" -ne 1 ]; then
+                    echo "Radarr backup config validation failed" >&2
+                    exit 1
+                  fi
+                  rm -f "$extracted"
+                  mv "$partial" "$complete"
+                  echo "completed backup ${timestamp}: ${complete}"
+
+                  find "$backup_root" \
+                    -maxdepth 1 -type f \
+                    -name '20[0-9][0-9][01][0-9][0-3][0-9]T[0-2][0-9][0-5][0-9][0-5][0-9]Z.tar.gz' \
+                    -mtime +13 -delete
+                  find "$backup_root" \
+                    -maxdepth 1 -type f \
+                    -name '.*.partial' -mtime +1 -delete
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  cpu: 250m
+                  memory: 128Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                readOnlyRootFilesystem: true
+              volumeMounts:
+                - name: active-config
+                  mountPath: /config
+                  readOnly: true
+                - name: backup-config
+                  mountPath: /backup
+          volumes:
+            - name: active-config
+              persistentVolumeClaim:
+                claimName: seerr-config-qnap
+                readOnly: true
+            - name: backup-config
+              persistentVolumeClaim:
+                claimName: seerr-config

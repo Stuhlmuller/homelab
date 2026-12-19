@@ -1,0 +1,162 @@
+serviceAccount:
+  seerr: {}
+controllers:
+  seerr:
+    replicas: 1
+    serviceAccount:
+      identifier: seerr
+    pod:
+      labels:
+        istio.io/dataplane-mode: ambient
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: zimaboard-0
+      annotations:
+        homelab.rst.io/access-mode: "octelium"
+    strategy: Recreate
+    initContainers:
+      prepare-config:
+        image:
+          repository: harbor.stinkyboi.com/mirror/docker.io/library/busybox
+          tag: 1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e
+        command:
+          - /bin/sh
+          - -ec
+          - |
+            test ! -L /qnap-config/active
+            mkdir -p -m 0700 /qnap-config/active
+            test "$(stat -c '%u:%g:%a' /qnap-config/active)" = 65534:65534:700
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 65534
+          runAsGroup: 65534
+          capabilities:
+            drop:
+              - ALL
+          readOnlyRootFilesystem: true
+          seccompProfile:
+            type: RuntimeDefault
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi
+          limits:
+            cpu: 100m
+            memory: 32Mi
+    containers:
+      app:
+        image:
+          repository: harbor.stinkyboi.com/mirror/docker.io/seerr/seerr
+          tag: latest@sha256:ccddd8e5c5b026790b447f4c97937751083227584c793864db218b460def7959
+        securityContext:
+          runAsGroup: 1000
+          runAsUser: 1000
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
+          readOnlyRootFilesystem: true
+        probes:
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /api/system/ping
+                port: 5055
+              failureThreshold: 60
+              periodSeconds: 5
+              timeoutSeconds: 5
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /api/system/ping
+                port: 5055
+              failureThreshold: 3
+              periodSeconds: 10
+              timeoutSeconds: 5
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /api/system/ping
+                port: 5055
+              failureThreshold: 6
+              periodSeconds: 30
+              timeoutSeconds: 5
+        resources:
+          requests:
+            cpu: 50m
+            memory: 192Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        env:
+          TZ: America/Los_Angeles
+          PUID: "1000"
+          PGID: "1000"
+          UMASK: "002"
+    service:
+      app:
+        controller: seerr
+    ports:
+      http:
+        port: 5055
+    persistence:
+      config:
+        enabled: true
+        type: persistentVolumeClaim
+        existingClaim: seerr-config-qnap
+        advancedMounts:
+          seerr:
+            app:
+              - path: /config
+      bootstrap:
+        enabled: true
+        type: configMap
+        name: seerr-bootstrap
+        defaultMode: 0444
+        advancedMounts:
+          seerr:
+            app:
+              - path: /bootstrap
+                readOnly: true
+      television:
+        enabled: true
+        type: persistentVolumeClaim
+        existingClaim: media-tv
+        advancedMounts:
+          seerr:
+            app:
+              - path: /tv
+                subPath: tv
+      movies:
+        enabled: true
+        type: persistentVolumeClaim
+        existingClaim: media-movies
+        advancedMounts:
+          seerr:
+            app:
+              - path: /movies
+                subPath: movies
+      tmp:
+        enabled: true
+        type: emptyDir
+        sizeLimit: 512Mi
+        advancedMounts:
+          seerr:
+            app:
+              - path: /tmp
+      downloads:
+        enabled: true
+        type: persistentVolumeClaim
+        existingClaim: media-downloads
+        advancedMounts:
+          seerr:
+            app:
+              - path: /downloads
+                subPath: downloads

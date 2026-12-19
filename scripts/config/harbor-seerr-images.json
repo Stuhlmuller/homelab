@@ -1,0 +1,7 @@
+{
+  "images": [
+    {
+      "source": "docker.io/seerr/seerr:latest@sha256:ccddd8e5c5b026790b447f4c97937751083227584c793864db218b460def7959"
+    }
+  ]
+}

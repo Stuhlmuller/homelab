@@ -20,7 +20,7 @@ and practice getting services back online when things break.
 
 **Storage sidekick.** A QNAP TS-451+ serves Kubernetes persistent volumes
 over NFS. Its storage pool uses four 2 TB disks in RAID 5.
-See the [storage guide](docs/storage-nfs.md).
+See the [storage guide](openwiki/runbooks/storage-nfs.md).
 
 ## Lab notebook
 
@@ -39,7 +39,7 @@ across repositories. For homelab-specific changes, see the repository's
 - **Operations.** Manual bootstrap, local Terragrunt deployments, and operator
   maintenance are supported. Keep lasting configuration in `main` through
   pull requests. CI/CD validates changes and helps keep the lab aligned with
-  `main`. See the [CI/CD guide](docs/ci-cd.md).
+  `main`. See the [CI/CD guide](openwiki/runbooks/ci-cd.md).
 
 ## Agents in the lab
 
@@ -62,8 +62,8 @@ nix develop
 ```
 
 - **Set up a cluster** with the [Talos onboarding guide](ONBOARDING.md) and
-  [Argo CD bootstrap guide](docs/argocd-bootstrap.md).
-- **Add a workload** with the [application onboarding guide](docs/argocd-app-onboarding.md).
+  [Argo CD bootstrap guide](openwiki/runbooks/argocd-bootstrap.md).
+- **Add a workload** with the [application onboarding guide](openwiki/runbooks/argocd-app-onboarding.md).
 - **Write custom code** for the homelab in [`projects/`](projects/README.md).
 - **Explore the architecture or find a runbook** through the
   [OpenWiki quickstart](openwiki/quickstart.md).
