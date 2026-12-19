@@ -47,8 +47,8 @@ controllers:
     containers:
       app:
         image:
-          repository: harbor.stinkyboi.com/mirror/ghcr.io/linuxserver/seerr
-          tag: latest
+          repository: harbor.stinkyboi.com/mirror/docker.io/seerr/seerr
+          tag: latest@sha256:ccddd8e5c5b026790b447f4c97937751083227584c793864db218b460def7959
         securityContext:
           runAsGroup: 1000
           runAsUser: 1000

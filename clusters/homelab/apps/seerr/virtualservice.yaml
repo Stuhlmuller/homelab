@@ -16,4 +16,4 @@ spec:
         - destination:
             host: seerr.media.svc.cluster.local
             port:
-              number: 7878
+              number: 5055
