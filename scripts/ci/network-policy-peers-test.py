@@ -601,7 +601,8 @@ class PeerTests(unittest.TestCase):
                             "toEndpoints": [{"matchLabels": {
                                 "k8s:io.kubernetes.pod.namespace": "kube-system", "k8s:k8s-app": "kube-dns",
                                 "io.cilium.k8s.policy.serviceaccount": "coredns"}}],
-                            "toPorts": [{"ports": [{"port": "53", "protocol": p} for p in ("UDP", "TCP")]}],
+                            "toPorts": [{"ports": [{"port": "53", "protocol": p} for p in ("UDP", "TCP")],
+                                         "rules": {"dns": [{"matchPattern": "*"}]}}],
                         },
                         {
                             "toEndpoints": [{"matchLabels": {
@@ -610,6 +611,10 @@ class PeerTests(unittest.TestCase):
                                 for ns, name in (("automation", "n8n-postgres"), ("automation", "n8n"),
                                                  ("ai", "litellm"))],
                             "toPorts": [{"ports": [{"port": "15008", "protocol": "TCP"}]}],
+                        },
+                        {
+                            "toFQDNs": [{"matchName": "api.github.com"}, {"matchName": "github.com"}],
+                            "toPorts": [{"ports": [{"port": "443", "protocol": "TCP"}]}],
                         },
                     ])
                 if app in ("policy-bot", "litellm"):
