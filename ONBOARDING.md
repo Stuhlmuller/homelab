@@ -54,7 +54,7 @@ Read-only discovery on 2026-10-10 confirmed the service-account issuer and
 JWKS URL use `https://10.1.0.199:6443`. Keep
 `clusters/homelab/talos/patches/controlplane-service-account-issuer.yaml` in the desired Talos
 configuration so rebuilds preserve that endpoint. See
-`docs/talos-control-plane-maintenance.md` for verification and recovery.
+`openwiki/runbooks/talos-control-plane-maintenance.md` for verification and recovery.
 
 ## Operator Kubernetes Access
 
@@ -80,10 +80,10 @@ For off-LAN work, the Tailscale Connector declares the `10.1.0.0/24` subnet.
 Use the same direct endpoints only after verifying that the route is accepted
 on your client, your identity has access, and the authenticated checks succeed.
 Use a LAN workstation for bootstrap or when the Connector path fails. See the
-[Talos maintenance runbook](docs/talos-control-plane-maintenance.md#operator-talos-access)
+[Talos maintenance runbook](openwiki/runbooks/talos-control-plane-maintenance.md#operator-talos-access)
 for Talos client authentication and recovery access.
 
-The [protected Terragrunt workflows](docs/ci-cd.md#security-model) use the
+The [protected Terragrunt workflows](openwiki/runbooks/ci-cd.md#security-model) use the
 Tailscale operator API proxy with separate plan and apply identities on GitHub
 runners. The former Octelium and Cordium paths are recorded in the
 [retirement plan](https://github.com/Stuhlmuller/homelab/issues/2307).
@@ -126,7 +126,7 @@ fix the source of truth first and update the note in the same change.
 
 Shared persistent storage for Kubernetes workloads is provided by a QNAP NAS on
 the homelab LAN. The detailed setup and validation runbook lives in
-`docs/storage-nfs.md`.
+`openwiki/runbooks/storage-nfs.md`.
 
 | System | Address | Protocol | Share | Intended use |
 | --- | --- | --- | --- | --- |
@@ -436,7 +436,7 @@ change-specific validation:
 
 ## Argo CD Bootstrap
 
-The [Argo CD bootstrap runbook](docs/argocd-bootstrap.md) covers the
+The [Argo CD bootstrap runbook](openwiki/runbooks/argocd-bootstrap.md) covers the
 Terragrunt plan and apply, GitOps registration, Dex SSO, and recovery.
 
 ## Argo CD Application Onboarding
@@ -445,21 +445,21 @@ Application delivery is modeled through Terragrunt-registered Argo CD
 Applications under `IaC/live/argocd-apps/`. Start with these runbooks before
 reconciling or rolling back application desired state:
 
-- `docs/argocd-app-onboarding.md`: app inventory, owning paths, dependency
+- `openwiki/runbooks/argocd-app-onboarding.md`: app inventory, owning paths, dependency
   readiness, and sync/health exception format.
-- `docs/storage-nfs.md`: default NFS StorageClass prerequisite, backup gate,
+- `openwiki/runbooks/storage-nfs.md`: default NFS StorageClass prerequisite, backup gate,
   and restore expectations.
-- `docs/networking-tailnet-ingress.md`: Tailscale private application routing,
+- `openwiki/runbooks/networking-tailnet-ingress.md`: Tailscale private application routing,
   public ingress, and DNS assumptions.
-- `docs/secrets-aws-ssm.md`: AWS SSM Parameter Store references and External
+- `openwiki/runbooks/secrets-aws-ssm.md`: AWS SSM Parameter Store references and External
   Secrets rules.
-- `docs/validation-runbook.md`: pre-mutation checks, Argo CD readiness checks,
+- `openwiki/runbooks/validation-runbook.md`: pre-mutation checks, Argo CD readiness checks,
   and failure handling.
-- `docs/rollback-argocd-apps.md`: dependency-aware rollback order.
+- `openwiki/runbooks/rollback-argocd-apps.md`: dependency-aware rollback order.
 
 Stateful apps auto-sync by default, but they must not be considered ready until
 the NFS provisioner exists and NFS backup coverage is documented in
-`docs/storage-nfs.md`.
+`openwiki/runbooks/storage-nfs.md`.
 
 Then validate the Talos config that will be applied:
 
