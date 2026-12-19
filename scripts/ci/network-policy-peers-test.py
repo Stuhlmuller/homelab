@@ -821,6 +821,16 @@ class PeerTests(unittest.TestCase):
             manifest.write_text(rendered)
             resources = documents(manifest)
 
+        external, = [item for item in base if item["kind"] == "ExternalSecret"]
+        spec = external["spec"]
+        self.assertEqual((spec["refreshPolicy"], spec["refreshInterval"]), ("OnChange", "1h0m0s"))
+        self.assertEqual(spec["target"]["template"]["mergePolicy"], "Replace")
+        self.assertEqual(len(spec["data"]), 3)
+        for entry in spec["data"]:
+            ref = entry["remoteRef"]
+            self.assertEqual((ref["conversionStrategy"], ref["decodingStrategy"], ref["metadataPolicy"]),
+                             ("Default", "None", "None"))
+        self.assertIn(external, resources)
         base_deployment, = [item for item in base if item["kind"] == "Deployment"]
         self.assertEqual(base_deployment["spec"]["replicas"], 0)
         self.assertNotIn("serviceAccountName", base_deployment["spec"]["template"]["spec"])

@@ -69,6 +69,10 @@ replicas. Its [staged overlay](../../clusters/homelab/apps/bulldozer-staged/kust
 adds a tokenless identity and default-deny Cilium policy with grants for
 Traefik HBONE, local health probes, CoreDNS and GitHub HTTPS. Istio admits
 the Traefik principal on TCP 8080. Traefik's origin grant stays held.
+The [ExternalSecret](../../clusters/homelab/apps/bulldozer/externalsecret.yaml)
+declares the API defaults so Argo can compare the stored object without
+repeated syncs. Refresh stays on change. Verify `SecretSynced`, a clean
+Argo comparison and zero replicas without rotating credentials.
 
 The Traefik Funnel listener carries the dedicated n8n, Policy Bot, Bulldozer,
 and Codex Signer callback names with path restrictions. The shared Cloudflare `public-tunnel`
