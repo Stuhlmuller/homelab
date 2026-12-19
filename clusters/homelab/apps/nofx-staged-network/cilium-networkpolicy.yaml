@@ -1,0 +1,103 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: nofx-frontend
+  namespace: nofx
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/name: nofx
+      k8s:app.kubernetes.io/component: frontend
+      io.cilium.k8s.policy.serviceaccount: nofx-frontend
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            k8s:app.kubernetes.io/name: traefik
+            k8s:app.kubernetes.io/instance: traefik
+            io.cilium.k8s.policy.serviceaccount: traefik
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-system
+            k8s:istio: ingressgateway
+            io.cilium.k8s.policy.serviceaccount: istio-ingressgateway
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            k8s:app.kubernetes.io/name: uptime-kuma
+            io.cilium.k8s.policy.serviceaccount: uptime-kuma
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+          rules:
+            dns:
+              - matchName: nofx.nofx.svc.cluster.local
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: nofx
+            k8s:app.kubernetes.io/name: nofx
+            k8s:app.kubernetes.io/component: backend
+            io.cilium.k8s.policy.serviceaccount: nofx
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: nofx-backend
+  namespace: nofx
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/name: nofx
+      k8s:app.kubernetes.io/component: backend
+      io.cilium.k8s.policy.serviceaccount: nofx
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: nofx
+            k8s:app.kubernetes.io/name: nofx
+            k8s:app.kubernetes.io/component: frontend
+            io.cilium.k8s.policy.serviceaccount: nofx-frontend
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            k8s:app.kubernetes.io/name: uptime-kuma
+            io.cilium.k8s.policy.serviceaccount: uptime-kuma
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
+    # Ambient rewrites the local kubelet HTTP health probe.
+    - fromCIDR: [169.254.7.127/32]
+      toPorts:
+        - ports: [{port: "8080", protocol: TCP}]
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+          rules:
+            dns:
+              - matchName: litellm.ai.svc.cluster.local
+              - matchName: us.okx.com
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            k8s:app.kubernetes.io/name: litellm
+            io.cilium.k8s.policy.serviceaccount: litellm
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
+    - toFQDNs:
+        - matchName: us.okx.com
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]

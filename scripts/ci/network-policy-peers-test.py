@@ -383,6 +383,77 @@ class IstioSystemPeerTests(unittest.TestCase):
                                      inventory.canonical(expected))
 
 
+class OpenClawOfflinePeerTests(unittest.TestCase):
+    def test_staged_openclaw_volume_jobs_have_only_offline_identities(self):
+        active_path = APPS / "openclaw"
+        staged_path = APPS / "openclaw-cilium-offline"
+        stack = (ROOT / "IaC/homelab/us-west-2/apps/openclaw/stack.hcl").read_text()
+        self.assertRegex(stack, r'path\s*=\s*"clusters/homelab/apps/openclaw"')
+        self.assertNotIn(staged_path.name, stack)
+
+        rendered = []
+        for app in (active_path, staged_path):
+            manifest = subprocess.check_output(["kubectl", "kustomize", str(app)])
+            items = json.loads(subprocess.check_output(
+                ["yq", "ea", "-o=json", "[.]", "-"], input=manifest))
+            by_kind_and_name = {(item["kind"], item["metadata"]["name"]): item for item in items}
+            self.assertEqual(len(by_kind_and_name), len(items))
+            rendered.append(by_kind_and_name)
+        active, staged = rendered
+
+        wave = "argocd.argoproj.io/sync-wave"
+        jobs = (("CronJob", "openclaw-runtime-backup"), ("Deployment", "openclaw-retirement-reader"))
+        for kind, name in jobs:
+            with self.subTest(workload=name):
+                workload = staged[kind, name]
+                self.assertEqual(workload["metadata"]["namespace"], "ai")
+                workload_wave = int(workload["metadata"].get("annotations", {}).get(wave, "0"))
+                self.assertGreater(workload_wave, -1)
+
+                metadata = {"namespace": "ai", "annotations": {wave: "-1"}}
+                self.assertEqual(staged.pop(("ServiceAccount", name)), {
+                    "apiVersion": "v1",
+                    "kind": "ServiceAccount",
+                    "metadata": {**metadata, "name": name},
+                    "automountServiceAccountToken": False,
+                })
+                offline = name + "-offline"
+                self.assertEqual(staged.pop(("CiliumNetworkPolicy", offline)), {
+                    "apiVersion": "cilium.io/v2",
+                    "kind": "CiliumNetworkPolicy",
+                    "metadata": {**metadata, "name": offline},
+                    "spec": {
+                        "endpointSelector": {"matchLabels": {
+                            "app.kubernetes.io/name": name,
+                            "io.cilium.k8s.policy.serviceaccount": name,
+                        }},
+                        "enableDefaultDeny": {"ingress": True, "egress": True},
+                        "ingressDeny": [{"fromEntities": ["all"]}],
+                        "egressDeny": [{"toEntities": ["all"]}],
+                    },
+                })
+
+                spec = workload["spec"]
+                if kind == "CronJob":
+                    self.assertIs(spec["suspend"], True)
+                    spec = spec["jobTemplate"]["spec"]
+                else:
+                    self.assertEqual(spec["replicas"], 0)
+                template = spec["template"]
+                labels = template["metadata"]["labels"]
+                self.assertEqual(labels.pop("istio.io/dataplane-mode"), "none")
+                self.assertEqual(labels, {"app.kubernetes.io/name": name})
+                annotations = template["metadata"]["annotations"]
+                self.assertEqual(annotations["sidecar.istio.io/inject"], "false")
+                self.assertNotIn("k8s.v1.cni.cncf.io/networks", annotations)
+                pod_spec = template["spec"]
+                self.assertEqual(pod_spec.pop("serviceAccountName"), name)
+                self.assertIs(pod_spec["automountServiceAccountToken"], False)
+                self.assertFalse(pod_spec.get("hostNetwork", False))
+
+        self.assertEqual(staged, active)
+
+
 class PeerTests(unittest.TestCase):
     def public_hosts(self, hosts, count, digest):
         addresses = [str(ipaddress.IPv4Interface(host).ip) for host in hosts]
@@ -755,6 +826,16 @@ class PeerTests(unittest.TestCase):
             manifest.write_text(rendered)
             resources = documents(manifest)
 
+        external, = [item for item in base if item["kind"] == "ExternalSecret"]
+        spec = external["spec"]
+        self.assertEqual((spec["refreshPolicy"], spec["refreshInterval"]), ("OnChange", "1h0m0s"))
+        self.assertEqual(spec["target"]["template"]["mergePolicy"], "Replace")
+        self.assertEqual(len(spec["data"]), 3)
+        for entry in spec["data"]:
+            ref = entry["remoteRef"]
+            self.assertEqual((ref["conversionStrategy"], ref["decodingStrategy"], ref["metadataPolicy"]),
+                             ("Default", "None", "None"))
+        self.assertIn(external, resources)
         base_deployment, = [item for item in base if item["kind"] == "Deployment"]
         self.assertEqual(base_deployment["spec"]["replicas"], 0)
         self.assertNotIn("serviceAccountName", base_deployment["spec"]["template"]["spec"])
@@ -1582,6 +1663,113 @@ class PeerTests(unittest.TestCase):
         self.assertEqual(grants, [
             ({"ipBlock": {"cidr": "169.254.7.127/32"}}, [{"protocol": "TCP", "port": 3010}]),
         ])
+
+    def test_paused_nofx_stages_only_declared_network_paths(self):
+        def rendered(path):
+            manifest = subprocess.check_output(["kubectl", "kustomize", str(APPS / path)])
+            items = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=manifest))
+            return {(item["kind"], item["metadata"].get("namespace"), item["metadata"]["name"]): item["spec"]
+                    for item in items if "spec" in item}
+
+        def endpoint(namespace, service_account, app=None, **labels):
+            return {"matchLabels": {
+                "k8s:io.kubernetes.pod.namespace": namespace,
+                "io.cilium.k8s.policy.serviceaccount": service_account,
+                **({"k8s:app.kubernetes.io/name": app} if app else {}),
+                **labels,
+            }}
+
+        def transport(direction, peers, port="15008"):
+            return {direction + "Endpoints": peers, "toPorts": [{"ports": [{"port": port, "protocol": "TCP"}]}]}
+
+        def dns(*names):
+            return {"toEndpoints": [endpoint("kube-system", "coredns", **{"k8s:k8s-app": "kube-dns"})],
+                    "toPorts": [{"ports": [{"port": "53", "protocol": p} for p in ("UDP", "TCP")],
+                                 "rules": {"dns": [{"matchName": name} for name in names]}}]}
+
+        def local_selector(peer):
+            return {"matchLabels": {
+                key: value for key, value in peer["matchLabels"].items()
+                if key != "k8s:io.kubernetes.pod.namespace"}}
+
+        frontend = endpoint("nofx", "nofx-frontend", "nofx", **{"k8s:app.kubernetes.io/component": "frontend"})
+        backend = endpoint("nofx", "nofx", "nofx", **{"k8s:app.kubernetes.io/component": "backend"})
+        traefik = endpoint("traefik", "traefik", "traefik", **{"k8s:app.kubernetes.io/instance": "traefik"})
+        gateway = endpoint("istio-system", "istio-ingressgateway", **{"k8s:istio": "ingressgateway"})
+        kuma = endpoint("monitoring", "uptime-kuma", "uptime-kuma")
+        litellm = endpoint("ai", "litellm", "litellm")
+
+        active = rendered("nofx")
+        staged = rendered("nofx-staged-network")
+        self.assertEqual({key for key in active if key[0] == "NetworkPolicy"}, {
+            ("NetworkPolicy", "nofx", name)
+            for name in ("nofx-frontend", "nofx-backend", "uptime-kuma-80", "uptime-kuma-8080")})
+        self.assertFalse(any(key[0] == "CiliumNetworkPolicy" for key in active))
+        self.assertFalse(any(key[0] == "NetworkPolicy" for key in staged))
+        unchanged = {key: spec for key, spec in active.items() if key[0] != "NetworkPolicy"}
+        backend_pod = unchanged["Deployment", "nofx", "nofx-backend"]["template"]["spec"]
+        self.assertNotIn("dnsConfig", backend_pod)
+        backend_pod["dnsConfig"] = {"options": [{"name": "ndots", "value": "1"}]}
+        self.assertEqual({key: spec for key, spec in staged.items() if key[0] != "CiliumNetworkPolicy"}, unchanged)
+        self.assertEqual(staged["ResourceQuota", "nofx", "nofx-maintenance"]["hard"]["pods"], "0")
+        for name, workload in (("nofx-frontend", frontend), ("nofx-backend", backend)):
+            deployment = staged["Deployment", "nofx", name]
+            self.assertEqual(deployment["replicas"], 0)
+            self.assertEqual(deployment["template"]["spec"]["serviceAccountName"],
+                             workload["matchLabels"]["io.cilium.k8s.policy.serviceaccount"])
+
+        expected = {
+            ("CiliumNetworkPolicy", "nofx", "nofx-frontend"): {
+                "endpointSelector": local_selector(frontend),
+                "ingress": [transport("from", [traefik, gateway, kuma])],
+                "egress": [dns("nofx.nofx.svc.cluster.local"), transport("to", [backend])],
+            },
+            ("CiliumNetworkPolicy", "nofx", "nofx-backend"): {
+                "endpointSelector": local_selector(backend),
+                "ingress": [transport("from", [frontend, kuma]),
+                            {"fromCIDR": ["169.254.7.127/32"],
+                             "toPorts": [{"ports": [{"port": "8080", "protocol": "TCP"}]}]}],
+                "egress": [dns("litellm.ai.svc.cluster.local", "us.okx.com"), transport("to", [litellm]),
+                           {"toFQDNs": [{"matchName": "us.okx.com"}],
+                            "toPorts": [{"ports": [{"port": "443", "protocol": "TCP"}]}]}],
+            },
+        }
+        for namespace, sender in (("traefik", traefik), ("istio-system", gateway)):
+            expected["CiliumNetworkPolicy", namespace, "nofx-frontend-egress"] = {
+                "endpointSelector": local_selector(sender), "enableDefaultDeny": {"egress": False},
+                "egress": [transport("to", [frontend])],
+            }
+        self.assertEqual({key: spec for key, spec in staged.items() if key[0] == "CiliumNetworkPolicy"}, expected)
+
+        mesh = {key[2]: value for key, value in staged.items() if key[0] == "AuthorizationPolicy"}
+        self.assertEqual(staged["PeerAuthentication", "nofx", "nofx-strict-mtls"]["mtls"], {"mode": "STRICT"})
+        for name, port, principals in (
+            ("nofx-frontend-allow-required-clients", "80", [("istio-system", "istio-ingressgateway"),
+                                                          ("traefik", "traefik")]),
+            ("nofx-backend-allow-frontend", "8080", [("nofx", "nofx-frontend")]),
+            ("uptime-kuma-80", "80", [("monitoring", "uptime-kuma")]),
+            ("uptime-kuma-8080", "8080", [("monitoring", "uptime-kuma")]),
+        ):
+            self.assertEqual(mesh[name]["action"], "ALLOW")
+            self.assertEqual(mesh[name]["rules"], [{
+                "from": [{"source": {"principals": [f"cluster.local/ns/{ns}/sa/{sa}" for ns, sa in principals]}}],
+                "to": [{"operation": {"ports": [port]}}],
+            }])
+
+        kuma_egress = policy("uptime-kuma", "uptime-kuma")["egress"]
+        for component, port in (("frontend", 80), ("backend", 8080)):
+            self.assertIn({
+                "to": [peer("nofx", {"app.kubernetes.io/name": "nofx", "app.kubernetes.io/component": component})],
+                "ports": [{"port": value, "protocol": "TCP"} for value in (port, 15008)],
+            }, kuma_egress)
+        litellm_network = next(item["spec"] for item in documents(APPS / "litellm/server-networkpolicy.yaml")
+                               if item["kind"] == "CiliumNetworkPolicy")
+        self.assertIn(endpoint("nofx", "nofx"), litellm_network["ingress"][0]["fromEndpoints"])
+        self.assertEqual(litellm_network["ingress"][0]["toPorts"], [{"ports": [{"port": "15008", "protocol": "TCP"}]}])
+        litellm_auth = next(item["spec"] for item in documents(APPS / "litellm/authorizationpolicy.yaml")
+                            if item["metadata"]["name"] == "litellm-allow-required-clients")
+        self.assertIn("cluster.local/ns/nofx/sa/nofx", litellm_auth["rules"][0]["from"][0]["source"]["principals"])
+        self.assertEqual(litellm_auth["rules"][0]["to"], [{"operation": {"ports": ["4000"]}}])
 
     def test_paused_media_reconcile_hooks_stage_only_named_ambient_peers(self):
         def endpoint(name):
