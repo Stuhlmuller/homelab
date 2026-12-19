@@ -11,7 +11,7 @@ sources:
   - id: openwiki-source-c071f0a75793c76e7f880496
     resource: repo://clusters/homelab/platform/dns/coredns-configmap.yaml
   - id: openwiki-source-d04edc1f961af1e5e8d6ef79
-    resource: repo://docs/evidence/openclaw-enterprise-policy-review.json
+    resource: repo://openwiki/evidence/openclaw-enterprise-policy-review.json
   - id: openwiki-source-c7852b586f8f1a45684f7ab4
     resource: repo://scripts/ci/offline-checks.sh
   - id: openwiki-source-c5bae48eacfc2b48af15ad5a
@@ -96,7 +96,7 @@ existing replicas serve. Verify the CRI reference, digest and node registry
 route before rollout. Retain the existing `IfNotPresent` policy. Cached
 layers can disappear after garbage collection or node replacement.
 
-For manual [bootstrap or disaster recovery](../../docs/harbor-image-mirroring.md#bootstrap-and-recovery)
+For manual [bootstrap or disaster recovery](../guides/harbor-image-mirroring.md#bootstrap-and-recovery)
 when Harbor itself needs DNS, recover DNS using the trusted offline image
 and matching digest before restarting Harbor. Keep the exception local to
 recovery. Reconcile the reviewed Harbor reference and verify fresh DNS and
@@ -149,7 +149,7 @@ Corefile change. Verify the expected private Service address, canonical TLS,
 and an authenticated Harbor pull through the affected Pod path. Verify Talos
 node pulls through their separately guarded registry-only host mapping. Use
 the [current DNS and callback
-checks](../../docs/networking-tailnet-ingress.md#acceptance-and-rollback)
+checks](../guides/networking-tailnet-ingress.md#acceptance-and-rollback)
 when a change affects those paths. The dated takeover and upgrade checks
 below retain the historical configuration and observations.
 
@@ -227,7 +227,7 @@ The upgrade processes both objects rather than merging their desired content.
    semantic change is `cluster.coreDNS.disabled`; serialization can omit empty
    maps and lists. Preserve credentials, issuer, SANs, node configuration, and
    component versions. Follow the
-   [private config rendering and validation workflow](../../docs/talos-control-plane-maintenance.md#render-and-validate-the-control-plane-changes),
+   [private config rendering and validation workflow](../guides/talos-control-plane-maintenance.md#render-and-validate-the-control-plane-changes),
    producing `/private/tmp/controlplane-coredns-gitops.yaml` for this patch.
    After the separate production approval, apply this candidate with the
    matching Talos `v1.11.3` client in `no-reboot` mode:
@@ -294,7 +294,7 @@ confirmed the disabled setting and absence of `11-core-dns` and
 `11-core-dns-svc`. All six resource identities and tracking IDs remained intact,
 both updated DNS replicas stayed Ready, and the Corefile, Service addresses,
 RBAC, and public/internal lookups passed. This completed the DNS prerequisite
-for the [Kubernetes maintenance](../../docs/kubernetes-1.34.11-maintenance-2026-09-07.md).
+for the [Kubernetes maintenance](../guides/kubernetes-1.34.11-maintenance-2026-09-07.md).
 
 The 05:36:50 UTC post-upgrade gate again passed for all six resources, unchanged
 DNS policy, and public/internal lookups. Both DNS Pods retained their identities

@@ -90,7 +90,7 @@ def main():
             subprocess.run(["gh", "release", "create", tag, "--repo", repo,
                             "--target", sha, "--prerelease", "--latest=false",
                             "--title", "Signed Nix check cache",
-                            "--notes", "Signed offline check outputs. See docs/nix-cache.md."], check=True)
+                            "--notes", "Signed offline check outputs. See openwiki/guides/nix-cache.md."], check=True)
             existing = set()
         else:
             existing = {asset["name"] for asset in json.loads(release.stdout)["assets"]}

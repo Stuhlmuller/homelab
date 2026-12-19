@@ -7,7 +7,7 @@ tags: ["homelab", "navigation"]
 
 # Offline Etcd Restore Validation
 
-The [offline validation runbook](../../docs/etcd-offline-restore-validation.md)
+The [offline validation runbook](../guides/etcd-offline-restore-validation.md)
 and `scripts/etcd-offline-restore-check.py` extend a verified Talos snapshot
 with database parsing and restoration into a private local directory.
 The helper pins an official etcd `3.6.5` archive, verifies its SHA-256, extracts
@@ -28,7 +28,7 @@ consistency, PVC recovery, or restored-tree power-loss durability. The generated
 local membership is disposable,
 and restored data contains the same confidential Kubernetes state as the
 snapshot. Keep receipts and data outside Git. The
-[local scheduler](../../docs/talos-etcd-schedule.md) and
+[local scheduler](../guides/talos-etcd-schedule.md) and
 [manual offsite publisher](etcd-offsite-publication.md) have separate
 first-run evidence; the downloaded scheduled snapshot was not this restore's
 source. An isolated control-plane recovery exercise remains open.

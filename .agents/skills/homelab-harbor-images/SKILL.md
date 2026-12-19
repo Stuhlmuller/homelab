@@ -9,9 +9,9 @@ The protected publisher and GitHub protections own publication conditions.
 Run the authorized workflow and fix failed checks. Runbook wording does not
 add signing, installation, or dispatch approvals to the user's existing scope.
 
-Read [image delivery and coverage](../../../docs/harbor-image-mirroring.md).
+Read [image delivery and coverage](../../../openwiki/guides/harbor-image-mirroring.md).
 For private custom builds, also read the workload's image runbook, such as
-[NOFX private images](../../../docs/nofx-private-images.md).
+[NOFX private images](../../../openwiki/guides/nofx-private-images.md).
 
 ## New image or chart version
 

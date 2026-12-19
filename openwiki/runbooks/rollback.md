@@ -7,7 +7,7 @@ tags: ["runbook", "rollback", "argocd"]
 
 # Argo CD App Rollback
 
-Canonical runbook: [`docs/rollback-argocd-apps.md`](../../docs/rollback-argocd-apps.md)
+Canonical runbook: [`openwiki/guides/rollback-argocd-apps.md`](../guides/rollback-argocd-apps.md)
 
 Rollback desired state through git and the declared Terragrunt/Argo CD path.
 This also applies during incidents; there is no live-edit/backfill exception.

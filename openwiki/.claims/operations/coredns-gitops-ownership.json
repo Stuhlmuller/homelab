@@ -43,7 +43,7 @@
       "statement": "Nine repository-owned DNS egress policies allow TCP and UDP 53 only to kube-system Pods labeled k8s-app=kube-dns. A read-only October 20 inventory matched the six narrowed policy specs to current live resources, but isolated-canary DNS traffic remains unverified before enforcement.",
       "evidence": [
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-policy-review.json#L2056-L2088",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-policy-review.json#L2056-L2088",
           "version": "repo-lines-v1:sha256:099c8280cb98f1e881eace66910fec07219a57789d1fe26697e7d335868387e2:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzOTdhM2E0YzM5YTczM2NmNTY2YTg2OWVlZmFhNDhjNTY0OTNlYzc5MGUxM2NlNjEwMGE0NTI0ZTg5NWMwZGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyOGY2YzlhYWIwNjlkZDE2NWFkZWNkZDI3ZDljYzY3ZjM4MDQyYjY3MDc2YmE1MGNlYjhlMTU0OGU5NTQ0NWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE4ZmQzOTYwOGE2MjJmOTg5YmIyYjE5Nzk5MDg1NjczYTg5OThmYjMxZTRjYTA3ZmEyMGI0MzI0ZGQzYWU1ODUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA5MGVlNmNjMjBlMzVhN2RlOTA2MjNhNWFmZDE3OTg2YmJiYjE5ZTg1YTIyNmI2YmQyZDg0OTA1NmU3M2E2OTcifQ"
         },
         {

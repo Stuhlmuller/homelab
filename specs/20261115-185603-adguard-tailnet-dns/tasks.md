@@ -107,17 +107,17 @@ fixtures; no destructive live outage is required.
   replacement/restore cases in `scripts/ci/adguard-runtime-test.py`; reconstruct Git plus protected credential source versions and prove effective
   configuration/authentication/filtering without modifying production.
 - [X] T028 [US4] Document state reconstruction, protected credential custody, retained cache, explicit rollback CLI and offline-AdGuard recovery in
-  `clusters/homelab/apps/adguard/README.md`, `docs/storage-nfs.md` and `docs/application-recovery.md`; distinguish recovered behavior from backup existence.
+  `clusters/homelab/apps/adguard/README.md`, `openwiki/guides/storage-nfs.md` and `openwiki/guides/application-recovery.md`; distinguish recovered behavior from backup existence.
 
 ## Phase 7: Integration, delivery and functional acceptance
 
 These tasks complete all stories in dependency order. They remain pending when
 source tests pass but live prerequisites or required operator access are absent.
 
-- [X] T029 Update `openwiki/workloads/inventory.md`, `openwiki/runbooks/tailnet-ingress.md`, `openwiki/architecture/storage-and-state.md`, `docs/secrets-aws-ssm.md` and
+- [X] T029 Update `openwiki/workloads/inventory.md`, `openwiki/runbooks/tailnet-ingress.md`, `openwiki/architecture/storage-and-state.md`, `openwiki/guides/secrets-aws-ssm.md` and
   `openwiki/operations/validation-gates.md` with actual app, credential, storage, validation and client limitations; preserve generated wiki artifacts.
 - [X] T030 Run all new fixture/render/runtime checks and affected existing route/DNS/SSM/targeted-apply/OpenWiki checks plus relevant HCL formatting/plans from
-  `docs/validation-runbook.md`; record exact results and material limits in `specs/20261115-185603-adguard-tailnet-dns/checkpoints/validation.md`.
+  `openwiki/guides/validation-runbook.md`; record exact results and material limits in `specs/20261115-185603-adguard-tailnet-dns/checkpoints/validation.md`.
 - [X] T031 Review the complete app diff for FR coverage, secret safety and executable cutover/rollback guards; prepare a bounded draft PR and delivery evidence with image
   publication explicitly pending until T003 passes in `specs/20261115-185603-adguard-tailnet-dns/checkpoints/delivery.md` without claiming unfinished runtime acceptance.
 - [ ] T032 Deliver app/route/secret/helper source through protected PR merge under `.agents/skills/homelab-protected-prs/SKILL.md`, preserving ownership and exact-commit check
@@ -254,7 +254,7 @@ normal-client DNS or authorize cutover.
   independent of AdGuard health and preserve timing limits.
 - [X] T052 Keep supported direct/client/cutover/recovery commands and exact device identity requirements in `clusters/homelab/apps/adguard/README.md` and
   `openwiki/workloads/inventory.md`, distinguishing source validation from actual acceptance.
-- [ ] T053 Run affected identity, cutover, recovery and documentation checks from `docs/validation-runbook.md`, retaining exact outcomes and unavailable-tool limitations.
+- [ ] T053 Run affected identity, cutover, recovery and documentation checks from `openwiki/guides/validation-runbook.md`, retaining exact outcomes and unavailable-tool limitations.
 - [ ] T054 Complete protected delivery with actual CI/review and source revision evidence under `.agents/skills/homelab-protected-prs/SKILL.md`; source delivery does not complete
   functional acceptance or change DNS policy.
 - [ ] T055 Track owner-run current-main Mac acceptance in `checkpoints/runtime.md`: verify exact identity, direct UDP/TCP/admin, required replacement/recovery and ordinary

@@ -20,7 +20,7 @@ and practice getting services back online when things break.
 
 **Storage sidekick.** A QNAP TS-451+ serves Kubernetes persistent volumes
 over NFS. Its storage pool uses four 2 TB disks in RAID 5.
-See the [storage guide](docs/storage-nfs.md).
+See the [storage guide](openwiki/guides/storage-nfs.md).
 
 ## Lab notebook
 
@@ -39,7 +39,7 @@ across repositories. For homelab-specific changes, see the repository's
 - **Operations.** Manual bootstrap, local Terragrunt deployments, and operator
   maintenance are supported. Keep lasting configuration in `main` through
   pull requests. CI/CD validates changes and helps keep the lab aligned with
-  `main`. See the [CI/CD guide](docs/ci-cd.md).
+  `main`. See the [CI/CD guide](openwiki/guides/ci-cd.md).
 
 ## Agents in the lab
 
@@ -61,9 +61,9 @@ Open the Nix development shell from the repository root:
 nix develop
 ```
 
-- **Set up a cluster** with the [Talos onboarding guide](ONBOARDING.md) and
-  [Argo CD bootstrap guide](docs/argocd-bootstrap.md).
-- **Add a workload** with the [application onboarding guide](docs/argocd-app-onboarding.md).
+- **Set up a cluster** with the [Talos onboarding guide](openwiki/guides/homelab-onboarding.md) and
+  [Argo CD bootstrap guide](openwiki/guides/argocd-bootstrap.md).
+- **Add a workload** with the [application onboarding guide](openwiki/guides/argocd-app-onboarding.md).
 - **Write custom code** for the homelab in [`projects/`](projects/README.md).
 - **Explore the architecture or find a runbook** through the
   [OpenWiki quickstart](openwiki/quickstart.md).
@@ -82,7 +82,7 @@ Run the repository's static validation from the root:
 nix run .#validate
 ```
 
-Use the [validation runbook](docs/validation-runbook.md) to pick focused checks
+Use the [validation runbook](openwiki/guides/validation-runbook.md) to pick focused checks
 for your change and find the relevant plan, render, or rollout verification.
 
 [last-commit]: https://img.shields.io/github/last-commit/Stuhlmuller/homelab?style=flat-square

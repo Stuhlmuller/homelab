@@ -33,7 +33,7 @@
           "version": "repo-file-v1:sha256:666cac04c8a446019f22c1244e8d5dcc7a86f28aa36fe1f63b725aa6e6165b65"
         },
         {
-          "resource": "repo://docs/ci-cd.md",
+          "resource": "repo://openwiki/guides/ci-cd.md",
           "version": "repo-file-v1:sha256:535ba8d5d5ed7d1cc0b3bd0d9b21553ff719b95aa740ad6b849916239e208829"
         }
       ]
@@ -263,7 +263,7 @@
       "statement": "The static wrapper verifies source-bound offline fixture and manifest-policy Nix outputs with protected-main cache trust, signatures and sandboxing before fresh remaining provider, network and security checks; cache reuse does not establish live plan or runtime acceptance.",
       "evidence": [
         {
-          "resource": "repo://docs/nix-cache.md",
+          "resource": "repo://openwiki/guides/nix-cache.md",
           "version": "repo-file-v1:sha256:07d3b897c956d83ceb35832e6d376b76fa8604ad86b72a34e322cc34802bc582"
         },
         {
@@ -347,7 +347,7 @@
           "version": "repo-file-v1:sha256:c21ba56c5141c90a2ad57fc7f3f411238d3d9b4c98cf2a1cbbee23a987355fd7"
         },
         {
-          "resource": "repo://docs/evidence/harbor-core-advisory-assessment-2026-10-11.json",
+          "resource": "repo://openwiki/evidence/harbor-core-advisory-assessment-2026-10-11.json",
           "version": "repo-file-v1:sha256:a16c0a2f22244bf9c98d24b9d74f1bcd53516c40ff51f92de1034dbbcb303203"
         }
       ]
@@ -423,7 +423,7 @@
           "version": "repo-file-v1:sha256:82073f75b29a67e5e1f8aca946deb9157c98798922fbf28604a02f7d13c41358"
         },
         {
-          "resource": "repo://docs/ci-cd.md",
+          "resource": "repo://openwiki/guides/ci-cd.md",
           "version": "repo-file-v1:sha256:535ba8d5d5ed7d1cc0b3bd0d9b21553ff719b95aa740ad6b849916239e208829"
         }
       ]
@@ -441,11 +441,11 @@
           "version": "repo-file-v1:sha256:27b0eebcf0f7a6d2bbd53380cb2e9a57bbcc1d6b48c500f4b659bff82bd94b74"
         },
         {
-          "resource": "repo://docs/nix-builder-seccomp.md",
+          "resource": "repo://openwiki/guides/nix-builder-seccomp.md",
           "version": "repo-file-v1:sha256:eb0536118a713dba1b7f667d3b8bc27a034ce549971ac018a45e019196241bb4"
         },
         {
-          "resource": "repo://docs/nix-cache.md",
+          "resource": "repo://openwiki/guides/nix-cache.md",
           "version": "repo-file-v1:sha256:07d3b897c956d83ceb35832e6d376b76fa8604ad86b72a34e322cc34802bc582"
         },
         {
@@ -489,7 +489,7 @@
           "version": "repo-file-v1:sha256:27b0eebcf0f7a6d2bbd53380cb2e9a57bbcc1d6b48c500f4b659bff82bd94b74"
         },
         {
-          "resource": "repo://docs/nix-builder-seccomp.md",
+          "resource": "repo://openwiki/guides/nix-builder-seccomp.md",
           "version": "repo-file-v1:sha256:eb0536118a713dba1b7f667d3b8bc27a034ce549971ac018a45e019196241bb4"
         },
         {
@@ -511,11 +511,11 @@
       "statement": "The dated runbook preserves the initial exact6dd7 rollout/headroom hold and subsequent successful bounded signed publication of both Linux checks, independent signature acceptance/rejections, cleanup and905MiB peak/noOOM. Exactmain warmCI38349343865 attempt2 repojob115167993774 copied both published outputs without rebuilding and passed remaining freshvalidation. Cache proof applies to exact6dd7 source; laterdocs change fingerprints. Separately freshplan-only38506080728 exactsigned12eaf629/base0a442055 livejob115665635536 and policygate passed APIproxychecks and Terraformplanning; independentclusterchecks found allfourReady/no pressure/originalbuilderReady1Gi/Argohealthyatbase. Migrationapply,retirement and furthercachepublication remainheld; docsmerge releases none.",
       "evidence": [
         {
-          "resource": "repo://docs/nix-builder-seccomp.md",
+          "resource": "repo://openwiki/guides/nix-builder-seccomp.md",
           "version": "repo-file-v1:sha256:eb0536118a713dba1b7f667d3b8bc27a034ce549971ac018a45e019196241bb4"
         },
         {
-          "resource": "repo://docs/nix-cache.md",
+          "resource": "repo://openwiki/guides/nix-cache.md",
           "version": "repo-file-v1:sha256:07d3b897c956d83ceb35832e6d376b76fa8604ad86b72a34e322cc34802bc582"
         },
         {
@@ -569,11 +569,11 @@
       "statement": "The fixed Harbor 2.15.4 publication scope contains exactly nine digests from the reviewed full catalog; publisher fixtures reject unreviewed scope entries and require selected-image pull verification. Scoped success does not prove full-catalog acceptance; the revised 214-image catalog passed protected all run 40011909180.",
       "evidence": [
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
           "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
         },
         {
-          "resource": "repo://docs/harbor-image-mirroring.md",
+          "resource": "repo://openwiki/guides/harbor-image-mirroring.md",
           "version": "repo-file-v1:sha256:3540a143ba8f81fceb3ee9a015aab044b553a78e4ca805315ca1cd2ed8ca4734"
         },
         {
@@ -595,7 +595,7 @@
       "statement": "The registry pre-pull fixture checks that dry-run mode avoids mutation, execution verifies exact reviewed main, cached digests are skipped, changed scope is rejected, and a pull without the expected cache alias fails. Live acceptance still requires both reviewed registry pins cached on all four Talos nodes immediately before the Harbor consumer merge.",
       "evidence": [
         {
-          "resource": "repo://docs/harbor-image-mirroring.md",
+          "resource": "repo://openwiki/guides/harbor-image-mirroring.md",
           "version": "repo-file-v1:sha256:3540a143ba8f81fceb3ee9a015aab044b553a78e4ca805315ca1cd2ed8ca4734"
         },
         {
@@ -617,7 +617,7 @@
           "version": "repo-file-v1:sha256:57b3dda23a2024b739e261c593bf8249f304b040311fed69ba3896f095bd2fdd"
         },
         {
-          "resource": "repo://docs/evidence/acer-cordium-capacity-2026-10-17.json",
+          "resource": "repo://openwiki/evidence/acer-cordium-capacity-2026-10-17.json",
           "version": "repo-file-v1:sha256:4bc47ef2f8b66ef0c2327b7b186c9486f8b3ae9ec641e37409f7062ffde7a863"
         },
         {
@@ -631,7 +631,7 @@
       "statement": "The bounded Nix builder attempt at af18e0e6 failed at sandbox pivot_root before offline checks or signed publication; cleanup and node health were independently verified, and any profile recovery required separate approval.",
       "evidence": [
         {
-          "resource": "repo://docs/nix-cache.md",
+          "resource": "repo://openwiki/guides/nix-cache.md",
           "version": "repo-file-v1:sha256:07d3b897c956d83ceb35832e6d376b76fa8604ad86b72a34e322cc34802bc582"
         }
       ]
@@ -835,7 +835,7 @@
       "statement": "The fixed LiteLLM scope selects one reviewed Linux amd64 child digest, while the consumer source now pins that child and the catalog excludes the failing root index. Coverage and publisher fixtures reject missing, altered, or extra scope entries before credentials; the shared publisher verifies source manifest bytes and a fresh complete authenticated Harbor pull. Protected run 39210811031 passed one-image publication, but it does not prove full-catalog coverage.",
       "evidence": [
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
           "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
         },
         {
@@ -869,7 +869,7 @@
           "version": "repo-file-v1:sha256:be0b014fb7de7d184a44d232ef7a443c84b33e4486051f876708b69233679fc4"
         },
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
           "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
         }
       ]
@@ -927,7 +927,7 @@
           "version": "repo-file-v1:sha256:a3e3bf71df5df27bf59ff7ef84c42923641d99a0e454340f603fc7f28eaa7f62"
         },
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
           "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
         },
         {
@@ -1029,7 +1029,7 @@
           "version": "repo-file-v1:sha256:c6fd9318585b481a17ef1f5257daaafd7a4b2521497413c2efcc39a18aa52de7"
         },
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-policy-review.json",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-policy-review.json",
           "version": "repo-file-v1:sha256:ad8293f4ef9a4a0cfab546f12f29087f24adb656200b9ede12cee0fda6cf352c"
         },
         {
@@ -1105,7 +1105,7 @@
           "version": "repo-file-v1:sha256:4478aceefb861cc9792a89a6f89d9812e8439b9eed20baaa7994134c9bb88921"
         },
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
           "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
         },
         {
@@ -1119,7 +1119,7 @@
       "statement": "The read-only NetworkPolicy inventory compares normalized ingress and egress rules, fails on missing, drifted, or source-only policies, and labels mixed or policy-type-transition drift direction-neutrally. Omitted or empty policyTypes defaults to Ingress, with Egress added only for nonempty egress rules; older private review hashes need refresh.",
       "evidence": [
         {
-          "resource": "repo://docs/image-egress-hardening.md#L137-L151",
+          "resource": "repo://openwiki/guides/image-egress-hardening.md#L144-L158",
           "version": "repo-lines-v1:sha256:c6b079fc0f71b9bcb8477b47aa77efeb1bccc83e2ee4ca530b40672ab78ef3f9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMzA5OTY2MWVmMGE1OThmNjZhMmU4YjRiM2UwOGYwMjMzOTc5OWVmMjZkNWM2OTY4NGZmNmYzYjNlMjkyZmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyNDg3ODJjZjBhOWJjMWIyZjY0ZjY5MDA3MWJiYzk0NTkyMzAzMDY2ZDg1ODE2Y2Q5MGEwNzI3ZjMyNjM1MmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhjOTk4ZjZjMDExMjg4MzhiODUyZmQ3NzMzMmU4MDM3ZThkMTk0NTM2NTc3OWMyNzE5Mjc1OTRlZjQ3NjI5ZTIifQ"
         },
         {
@@ -1145,7 +1145,7 @@
       "statement": "Offline peer regression checks Cloudflared origins and gateway selectors, Harbor monitoring peers, Harbor and Mastodon ingressgateway peers, and Mastodon's ambient HBONE TCP/15008 allowance. These source checks do not prove traffic through an enforcing dataplane.",
       "evidence": [
         {
-          "resource": "repo://docs/runtime-isolation.md",
+          "resource": "repo://openwiki/guides/runtime-isolation.md",
           "version": "repo-file-v1:sha256:49c9f9bafd760da325b14f25af451f7bd16a9470cd0a2b6080b5ff1227c45f3a"
         },
         {
@@ -1199,7 +1199,7 @@
       "statement": "The staged homelab-ci-plan Octelium workload policy permits Kubernetes read verbs and dry-run writes while denying live writes and subresources; offline fixtures exercise these declared rules, but source checks do not establish live enforcement or issue a plan credential.",
       "evidence": [
         {
-          "resource": "repo://docs/examples/octelium/homelab-services.yaml",
+          "resource": "repo://openwiki/examples/octelium/homelab-services.yaml",
           "version": "repo-file-v1:sha256:ae866f2bb5498937d5732111d647a1e6ad3967e8a4bd5120522baa32f7cc1ed3"
         },
         {
@@ -1245,7 +1245,7 @@
       "statement": "The 2026-10-20 13:07–13:15 UTC post-shutdown read-only recheck leaves T022 blocked: the best worker has about 3,398 MiB unreserved versus a 4,096 MiB initial Enterprise steady request, 6,308 MiB actual use and 9.74 GB root-filesystem space free. Every worker has less than 10.74 GB for a new 10 GiB local claim under the existing /var/lib pattern; acer has only 1,802 MiB unreserved versus the 2,304 MiB database-plus-gateway minimum, and unrelated Pods prevent NoSchedule taint isolation.",
       "evidence": [
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md#L367-L393",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md#L374-L400",
           "version": "repo-lines-v1:sha256:b544b50f0ce0c8aa2c97b77335a2fd89669e871bdd1b7f848d3f7d8530bc2a88:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0NDM0M2E2MDczNjZhNzE2N2JhZmQ0MTgxYjhiOGM4YmFlYzNiZjkzNDlkNzc1MDVhNTJkMDkwNDBlY2I1MmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1OGUyYmYwNDlhMjViZGRiMWFlNDQxYzgxMjc0ZDU0MjQ4NjFiMDdmMTRmYTY4NzA3NGQ4MjBmZjRlMmFjNmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwMjRhZGQ5M2I1NmNiMmM4MDJhMTYxM2QyNDMxMTI1YWY4MWFhZThiMTYxYzc0YjFjYzcyMzRhZjVhYzc0ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU2ZDNlMTE0NzUwZDE3OTU5NjFjODkxMWMxZTZmY2M0MWIxMTFkZTg1ZGU1ZWRkNWZhMjRmZjdkZTU2NWFlNjcifQ"
         }
       ]
@@ -1283,7 +1283,7 @@
       "statement": "The protected owned-cleanup stage loads the approved immutable firewall-ownership receipt under the current source SHA and follows its evidenceSourceSha to the original placement receipt under the evidence SHA. Each exact key requires an untruncated single latest version without delete markers, KMS encryption, a 1-byte to 1-MiB object length, and a matching SHA-256 checksum on the version-pinned download before cleanup-attempt or firewall access; live cleanup remains disabled.",
       "evidence": [
         {
-          "resource": "repo://docs/talos-control-plane-maintenance.md",
+          "resource": "repo://openwiki/guides/talos-control-plane-maintenance.md",
           "version": "repo-file-v1:sha256:e3faffdb28c149068ba001202c643c9f0282bd269111d3352d52a3527054a2a2"
         },
         {
@@ -1313,7 +1313,7 @@
           "version": "repo-file-v1:sha256:21fa8b28e09fef82aa93d143b531c14d0b201ad06170c625c06342b10c146ac7"
         },
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-policy-review.json",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-policy-review.json",
           "version": "repo-file-v1:sha256:ad8293f4ef9a4a0cfab546f12f29087f24adb656200b9ede12cee0fda6cf352c"
         },
         {
@@ -1327,11 +1327,11 @@
       "statement": "Pinned Cordium ws-main and Octelium svc-upstream constructors hardcode public IPv4 and IPv6 egress on all ports without a public-egress input; additive NetworkPolicies cannot narrow either rule. A reviewed upstream patch or fork, rebuilt and pinned images, actual generator renders, and isolated canary traffic and private-range denial qualification are required before enforcement.",
       "evidence": [
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-policy-review.json",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-policy-review.json",
           "version": "repo-file-v1:sha256:ad8293f4ef9a4a0cfab546f12f29087f24adb656200b9ede12cee0fda6cf352c"
         },
         {
-          "resource": "repo://docs/runtime-isolation.md",
+          "resource": "repo://openwiki/guides/runtime-isolation.md",
           "version": "repo-file-v1:sha256:49c9f9bafd760da325b14f25af451f7bd16a9470cd0a2b6080b5ff1227c45f3a"
         }
       ]
@@ -1463,11 +1463,11 @@
       "statement": "T014 legacy compatibility rehearsal remains partial after protected resume-restore run 40050057926 prepared a separate verified private NAS scratch recovery tree. Six external NAS symlinks point to five nonempty pinned-image directories, but the former writable overlay is unclassified and three absent external /home targets plus an already-dangling NAS skill link need disposition. A writable UID 1000 local-state copy and old-image boot behind enforced offline isolation remain required while original claims stay read-only.",
       "evidence": [
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
           "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
         },
         {
-          "resource": "repo://docs/openclaw-enterprise-rollout.md",
+          "resource": "repo://openwiki/guides/openclaw-enterprise-rollout.md",
           "version": "repo-file-v1:sha256:02b9361e381174ad15a53d8757409511e0e49ef1a86ff54450e738e4b224166d"
         },
         {
@@ -1507,7 +1507,7 @@
       "statement": "The source-only Kubernetes maintenance stage checks live Istiod, CNI, ztunnel, and both injected gateways before upgrade and after verification. It requires reviewed digest-bearing Istio 1.30.6 images and fully observed, ready controllers that are not marked for deletion, including Deployment total replicas equal to desired so old terminating replicas block the stage. Matching mutable tags are rejected. T025 must align chart image hubs and digest-bearing injection with the reviewed catalog; no live upgrade has run.",
       "evidence": [
         {
-          "resource": "repo://docs/talos-control-plane-maintenance.md#L517-L527",
+          "resource": "repo://openwiki/guides/talos-control-plane-maintenance.md#L524-L534",
           "version": "repo-lines-v1:sha256:b8101924793cea89cc1302490a2d5a565cd23068ab38424e574becac573cb225:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwNWU0MDk0YzI1ZTg5NGNjZjQxZjhkNmFlZWFiYjU2ODc0NjJmOGZmNDdhNzk2OGRmN2FmYmNlN2YzZTQ4NGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxNmVkNWJlMjIyYTNhYWU2MzAzNWMwZTA5ZTc4NDVmZmVmNzIzNDgwOGVkNjBhM2IwNGU4ZTlkYjVmZDg0OTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIwMGFhZjM5OGYzNjA3MmMwZDY3YjI2N2Q2NWQ4NzFmNzQzMDBkMWYyN2M3ZWI5YzViOGI2MWIwMGU4MjNlMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjMDFiMzU5YmI5NWU4ODliYzEyNWYxYmI5MzVjYWM0ZGU1ZDdjODE3Nzk1ZmI3ZTZiNjM4NzJiZWRkZTFmZDgifQ"
         },
         {
@@ -1525,7 +1525,7 @@
       "statement": "The Platform Maintenance policy accepts only workflow_dispatch, requires explicit empty workflow permissions, and binds both jobs. A shared rule rejects workflow and job run defaults or environment, step shell and working-directory overrides, and BASH_ENV or ENV on any step. Regression fixtures cover trigger and run-setting changes; this source gate does not establish live maintenance readiness.",
       "evidence": [
         {
-          "resource": "repo://docs/ci-cd.md#L107-L121",
+          "resource": "repo://openwiki/guides/ci-cd.md#L114-L128",
           "version": "repo-lines-v1:sha256:aaeb48c6c4815f846b0627a971dfd814e19cd33725e5606c0f5873254db0a2b7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiZjgzNzA0M2UxZGI4YjYzZGVjZDdjNDdlZmYyODI3MjU4MmJkNjJiZGVhYTEwNjgwYzk0OWI2OWIzOWUwZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0YTBjMTlkY2I5ODViNzg1NGYzYTkwNDg5NWM0NDM0YzRlNWRlZGQxZGRmNDU5MGJjNWUwNDVmNzFjZGFmZDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1M2U4NTg3OTE3YjNjOTE5YzRmZDg1ODdmM2M1ZjMwODc3MTU4N2RkMTI4MThmY2VmYjgxYWYwMGRkODM1NWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM5ZmYxNjliZDJlOWQyODVlNjQzYWIwN2ZmMjAwODM1ODgxZTU3MjcyMmUwY2I3YThmNzJlNDc4OGMxZmVlMWIifQ"
         },
         {
@@ -1547,7 +1547,7 @@
       "statement": "The protected Enterprise Startup Candidate and Enterprise Operations policy rules require workflow_dispatch as their sole event and share a run-setting guard that rejects unreviewed defaults, environment, shell and working-directory settings. The credentialed legacy stage requires an exact eight-variable environment. Regression fixtures cover reusable triggers and shell-prelude overrides; these checks do not prove live execution.",
       "evidence": [
         {
-          "resource": "repo://docs/ci-cd.md",
+          "resource": "repo://openwiki/guides/ci-cd.md",
           "version": "repo-file-v1:sha256:535ba8d5d5ed7d1cc0b3bd0d9b21553ff719b95aa740ad6b849916239e208829"
         },
         {
@@ -1619,7 +1619,7 @@
       "statement": "Protected publication run 39466313228 completed bounded multipart upload but failed in the former broad publication-version phase; that attempt produced no final receipt. The reviewed helper now reports fixed public pre- and post-upload phases while withholding private diagnostics. A later source-bound publication passed.",
       "evidence": [
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
           "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
         },
         {
@@ -1633,11 +1633,11 @@
       "statement": "A read-only 2026-10-20 21:00 UTC recheck found all nodes Ready and untainted, no worker with 10 GiB free for one new local claim, Acer below the database-plus-gateway memory request, and unrelated Pods without canary tolerations. T022, T027, and T035 remain blocked with no live admission.",
       "evidence": [
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md#L395-L408",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md#L402-L415",
           "version": "repo-lines-v1:sha256:7794ffeefeafaff42b81ab054effa995cdde664e2d8720514f1d5b79b3723046:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyYzdhYTY2MDllNjcxNDE2M2Y4ZGEzMjhlZjY1NzRmZjJlMTgwMTU4Mzg1OWJiMzMzZjU2OWM4MTI0Yjg0N2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViYzZhOTQ3NjgwMDRmYWVjM2I2YzU1NjNiMDk0MjQ1MGQzOTc3ODA1ZmE1MTQ0ZDBlNGU0ZTcwYWY0ZDdkM2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY4ZDJmMjhkYTg3N2M3N2RhMDQ5YzVkMWRiYWRjYjAwNjhjODNkMDFjZmNjY2FiOWQ0MDU2M2FlNWI1ZTQ1Y2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjViNzM5ZmRlYWFmODY5YWNmNTk2Mzg5ZGY2NWNhNGJjMWIwN2ZiZGQ0YTA2NGRlZjk0YjI1YzJjNTgzMzA3YzcifQ"
         },
         {
-          "resource": "repo://docs/openclaw-enterprise-rollout.md#L237-L265",
+          "resource": "repo://openwiki/guides/openclaw-enterprise-rollout.md#L244-L272",
           "version": "repo-lines-v1:sha256:0ae31696826956449673654d3f4c3b14425ea779f7c0da121413dda609dc4a86:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0NzdmMmZjM2ZmNTkwZDgzMDgzNGVjOGNlY2U0OGVhNjE0NTBhNjBkNmIwNTc3ZTM5ZGNlMjI3OTIxNmJjNTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlOGY2MDRlNzNmNGVlNTE3MmQzMmZjYTI5NTVkOTI0MzYwMmUzYzUwY2VhZDhjNjIyYjlhYzUxNTAxNjUzNzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVkNzQwMjRlYmJmNTRkOTU4MzQwMWQ2MThkZTgxZWJhYjdlY2VlZGRlN2RiZGYxZDBjYTA2NDIzZTUyNDE4ZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZmNGJlNTRmMDAxNzJmZGY1NDI0NTdiYzFkZDI4NWUyMzdlOWJhYmRhYmVlNWRjN2FiNDQxNDA1MmU4ODQ4ZDQifQ"
         }
       ]
@@ -1679,7 +1679,7 @@
       "statement": "Detached archive run 39366476872 produced the private source result. Protected publish-archive run 39501240221 used that result and passed versioned off-NAS upload, restore, archive verification and private final receipt. Later runs 39700564687 and 39908653791 used the publication as an archive-worker reference and failed before upload. Separate verify run 39910018168 succeeded against the exact publication reference, restoring both versioned objects and verifying full local/NAS content and both SQLite databases; T013 is complete.",
       "evidence": [
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
           "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
         },
         {
@@ -1701,7 +1701,7 @@
           "version": "repo-lines-v1:sha256:1b65e73dec72885a328c8f136fc42bf9271f59d985c6eb416cb9ba6759d867f5:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGU0Y2VkYzhlMDQzYWU5MzdjMzk0NjJkYjczMDg3NTk1YTJmYmZjZDkxOTFlYjZhMmRjMzE5NThlNzdmM2ZkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODRlNTc1MDJiNmFkZDk5Zjg3NWRmMDJkYzA3MjA0MTc0MGE1OTRhZmNiNWJmMGM3OTc4NmI0MGYzZjkxN2M1YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGNhNmE5NTEzMGY0Zjc0ZTQ0NDIzNmU3NTE4MzFmMDk0MmQ1ODhiMDdlOGNmYmNlMDExODg2OWQ2MzhlNjBjZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGY3MzlhMDZjMWNiYjEyNDRlMzM2M2QzOGJjZjlmYTUwY2U4NGZlZDM5OWMyMTkzYTNjN2YwOGQ1OTkxOGIyYSJ9"
         },
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md#L431-L490",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md#L438-L497",
           "version": "repo-lines-v1:sha256:a3930e4913321bdb1feca418ab206b541d1f12e9fe22c7eecfff3bd4781e7736:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmMmY3YmE1YzU4N2JjMWI4OWZhMDFmZDEwNDRmZGQ4Mjk4MWU1MjAwMDZjMDQxZGM5MWE3NzI0MmU3MWIxNTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJkYzA4Mjg0ODBhMDFkZGUzNGY4MzRkMjY0ZTRkZDE3YzAyZjE4Y2Y4YWRhNWIwYmUxYjEyNmM5NDQ2ZTdlZmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzZDU2MGM5ZDEyNDYxN2YzOTg3ZjcyNTdiY2VlMjFjNmY1MjAxNWMyZDQ1ZGQ3YWIyMzU4YWJkZTM5MTZlZTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjN2FhYTAzNjkyMDdlYjFkNzczNzZmYWNlODgxYzY3ZjRlY2Q1ZGUxMjc0NzVjYTAxYTk1YzUxMWYwOGRmYWUifQ"
         },
         {
@@ -1805,7 +1805,7 @@
           "version": "repo-file-v1:sha256:9b51da10d90073767e90f8fd6901ca2d05dcc9c4d7ff39026fb4d4fd46810fbf"
         },
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
           "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
         },
         {
@@ -1855,11 +1855,11 @@
       "statement": "Full mirror run 39906968373 stopped at pinned Prometheus item 196 of 214 and produced no complete receipt; one-image qualification alone cannot pass the full-catalog gate. Later protected all run 40011909180 passed all 214 reviewed images with matching digests and complete authenticated Harbor pulls.",
       "evidence": [
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
           "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
         },
         {
-          "resource": "repo://docs/harbor-image-mirroring.md",
+          "resource": "repo://openwiki/guides/harbor-image-mirroring.md",
           "version": "repo-file-v1:sha256:3540a143ba8f81fceb3ee9a015aab044b553a78e4ca805315ca1cd2ed8ca4734"
         }
       ]

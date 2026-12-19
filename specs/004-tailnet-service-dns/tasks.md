@@ -51,7 +51,7 @@ routes. Normal OS lookup acceptance waits for the owner's nameserver setting.
 - [X] T018 [US1] Add a focused render/contract check in `scripts/ci/tailnet-dns-test.py` for the selected Service source, the initial 27-name migration fixture, one-label Cordium wildcard,
   TCP/UDP 53, existing `tag:homelab-ingress`, Service-only RBAC, IPv4-only target, public query-type forwarding, pinned Harbor image, and no CoreDNS cluster-service replacement. Do not make
   exact 27-name equality a permanent merge gate.
-- [X] T019 [P] [US1] Document bounded direct UDP/TCP queries, exact observed device identity and expected private A/AAAA answers in `docs/networking-tailnet-ingress.md`; verify
+- [X] T019 [P] [US1] Document bounded direct UDP/TCP queries, exact observed device identity and expected private A/AAAA answers in `openwiki/guides/networking-tailnet-ingress.md`; verify
   approved-name parity with the Traefik Service.
 - [X] T020 [US1] Cover successful direct answers, mismatched peer/Service IP, public-address leakage, missing wildcard answer, UDP/TCP failure, preserved public records, and a
   later approved add/remove in `scripts/ci/tailnet-dns-check-test.py`.
@@ -83,7 +83,7 @@ routes. Normal OS lookup acceptance waits for the owner's nameserver setting.
 
 - [X] T023 [US3] Add an exact-main, fixed-27 retirement preflight and validated private evidence input to `scripts/tailscale-private-dns-check.py`; require owner DNS confirmation,
   normal-client/HTTPS/critical-path acceptance, live baseline and maximum prior TTL, and apex/Cordium off-tailnet impact decision before any write.
-- [X] T024 [US3] Document the exact public-record scope and read-only baseline preparation in `scripts/tailscale-private-dns.sh` and `docs/networking-tailnet-ingress.md`; preserve
+- [X] T024 [US3] Document the exact public-record scope and read-only baseline preparation in `scripts/tailscale-private-dns.sh` and `openwiki/guides/networking-tailnet-ingress.md`; preserve
   non-address records and unrelated owners.
 - [X] T025 [US3] Add mocked precondition, exact-record, wildcard, partial-retry, unrelated-record, and no-republication cases in `scripts/ci/tailscale-private-dns-test.py` for
   `scripts/tailscale-private-dns.sh` and `scripts/tailscale-private-dns-check.py`.
@@ -94,7 +94,7 @@ routes. Normal OS lookup acceptance waits for the owner's nameserver setting.
 
 ## Phase 6: Polish, delivery, and owner handoff
 
-- [X] T026 [P] Explain architecture, DNS query behavior, on-demand tailnet-path health check, proxy recovery, restricted nameserver setting, exit-node option, record-retirement gates, cache wait, and fail-closed rollback in `clusters/homelab/platform/tailnet-dns/README.md`, `docs/networking-tailnet-ingress.md`, and `clusters/homelab/apps/traefik/CUTOVER.md`.
+- [X] T026 [P] Explain architecture, DNS query behavior, on-demand tailnet-path health check, proxy recovery, restricted nameserver setting, exit-node option, record-retirement gates, cache wait, and fail-closed rollback in `clusters/homelab/platform/tailnet-dns/README.md`, `openwiki/guides/networking-tailnet-ingress.md`, and `clusters/homelab/apps/traefik/CUTOVER.md`.
 - [X] T027 Refresh the affected platform inventory/topology and validation notes through the repository's native OpenWiki update path for `openwiki/workloads/inventory.md`, `openwiki/architecture/cluster-topology.md`, and `openwiki/operations/validation-gates.md`; keep generated page provenance intact.
 - [X] T028 Run `python3 -I scripts/ci/tailnet-dns-test.py`, `python3 -I scripts/ci/tailnet-dns-check-test.py`,
   `python3 -I scripts/ci/tailscale-private-dns-test.py`, Helm render, Kustomize build, the Nix flake/offline/static gates, affected Terragrunt formatting/saved plan, and live pre-apply validation from
@@ -104,7 +104,7 @@ routes. Normal OS lookup acceptance waits for the owner's nameserver setting.
   UDP/TCP, 27-name, apex mail, unrelated-public, and HTTPS checks in `specs/004-tailnet-service-dns/quickstart.md` against the actual online Service/peer IPv4. Record the verified address
   and peer identity in private rollout evidence, not as invented static values. The initial 27-name registration and offline mutation checks establish handoff evidence; observe later live
   change convergence on the first actual reviewed name change.
-- [X] T031 Give the owner the verified IPv4 and restricted `stinkyboi.com` nameserver instruction from `docs/networking-tailnet-ingress.md`, then pause before any DNS policy
+- [X] T031 Give the owner the verified IPv4 and restricted `stinkyboi.com` nameserver instruction from `openwiki/guides/networking-tailnet-ingress.md`, then pause before any DNS policy
   change.
 
 T028–T030 receipt: [image publication](https://github.com/Stuhlmuller/homelab/actions/runs/39161113974),

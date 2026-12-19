@@ -16,7 +16,7 @@ sources:
   - id: openwiki-source-8f628fd33437cf63e7f9b8c2
     resource: repo://clusters/homelab/apps/traefik/CUTOVER.md
   - id: openwiki-source-e6fd9160ab2341143a5d45c8
-    resource: repo://docs/image-egress-hardening.md
+    resource: repo://openwiki/guides/image-egress-hardening.md
 generated: { by: "codex", at: "2026-10-19T07:08:11.339Z" }
 ---
 
@@ -37,7 +37,7 @@ simulations, and no locks, and start a temporary read-only idle capture Pod.
 Read the PVC only after both Deployments have stopped and a separate Pod-create
 probe proves the quota blocks replacements.
 Retain the source PVC and all S3 versions through an isolated restore and
-integrity check. The [NOFX maintenance procedure](../../docs/nofx-private-images.md#temporary-maintenance-suspension-for-2467)
+integrity check. The [NOFX maintenance procedure](../guides/nofx-private-images.md#temporary-maintenance-suspension-for-2467)
 records stop, capture, acceptance and resume gates.
 
 ### Staged Cilium and Istio access
@@ -181,7 +181,7 @@ Argo remained `Degraded`: inactive, unmounted
 `nofx-litellm` is `Ready=False`; `ssm:GetParameter` lacks identity-policy access.
 The existing `aws-ssm-parameters` unit owns this token and reader IAM.
 Follow its separately reviewed full protected
-[Terragrunt Apply](../../docs/ci-cd.md) path, then check ESO and Argo health.
+[Terragrunt Apply](../guides/ci-cd.md) path, then check ESO and Argo health.
 Do not patch IAM ad hoc or activate gateway routing to clear this finding.
 
 The earlier US connection and dashboard release used source revision
@@ -245,7 +245,7 @@ confirmed `Service/nofx.default` had `isAnonymous: true`, no authorization
 policy, and no authorization-header mode. Kubernetes and tunnel routes matched
 git. The subsequent Octelium catalog correction disabled anonymous access,
 required the human-access policy, and kept authorization passthrough for the
-NOFX session. The [historical reconciliation runbook](../../docs/octelium-nofx-reconciliation.md)
+NOFX session. The [historical reconciliation runbook](../guides/octelium-nofx-reconciliation.md)
 records that former native operation. Current application access uses the
 private Traefik route and NOFX authentication.
 
@@ -296,7 +296,7 @@ The workflow reports digests after pushing and uses the namespace-scoped
 The rollout was verified with `harbor-pull` ExternalSecret readiness, both
 running Harbor digests, and the live trader stopped. Complete simulation
 acceptance remains separate; use the
-[private-image runbook](../../docs/nofx-private-images.md). Keep the PVC
+[private-image runbook](../guides/nofx-private-images.md). Keep the PVC
 and storage fix during rollback; reverting to upstream restores its model-save
 side effects and Binance dependency.
 
@@ -323,7 +323,7 @@ restricted temporary JSON file, with cleanup on success and failure. An offline
 AWS CLI skeleton regression exercises the real input parser using synthetic data;
 it does not contact SSM or use the production token.
 
-The [agent competition runbook](../../docs/nofx-agent-competition.md) defines three
+The [agent competition runbook](../guides/nofx-agent-competition.md) defines three
 isolated historical competitors with equal virtual balances, costs, and market
 data. The competition build adds a factual Backtest Lab comparison table and
 caps leverage on actual fills. Completed still does not prove that all decisions
@@ -490,7 +490,7 @@ not isolate the three personas' orders or inventory. Before live competition,
 add a US-supported spot executor with per-persona order/inventory accounting and
 enforced shared exposure limits, then test that one persona cannot cancel or
 close another's allocation. The
-[competition runbook](../../docs/nofx-agent-competition.md#one-okx-account) records
+[competition runbook](../guides/nofx-agent-competition.md#one-okx-account) records
 why shared account equity and Initial Balance cannot establish independent
 returns. The patch `0011` rollout did not resolve that gap; published patch
 `0012` addresses it below, with separate rollout and activation gates.
@@ -573,7 +573,7 @@ signed publication and a separate reviewed image pin; source validation alone is
 
 The UI inspection also found a minimum trade larger than its allocation and a
 Consensus symbol malformed by the editor's automatic `USDT` suffix. Correct
-stopped configurations using the [competition runbook](../../docs/nofx-agent-competition.md).
+stopped configurations using the [competition runbook](../guides/nofx-agent-competition.md).
 The suffix behavior remains a separate editor limitation for other quotes;
 the saved spot minimum remains subject to exchange lot and minimum rules.
 
@@ -615,7 +615,7 @@ allocations and fill ownership, durable reservations, native owned OCO orders,
 and recovery from persisted entry intent. The UI requires explicit amounts with
 all relevant traders stopped. Account aliases share a canonical UID and cap.
 Existing manual holdings never become agent inventory. See the
-[operator contract](../../docs/nofx-agent-competition.md#one-okx-account).
+[operator contract](../guides/nofx-agent-competition.md#one-okx-account).
 The shared cap bounds outstanding quote reservations plus owned acquisition
 cost, while each agent has its own remaining cash and strategy limits. It is
 not a marked-value ceiling or guaranteed loss limit.
@@ -662,7 +662,7 @@ One backend execution process is required until a durable execution lease exists
 For a stopped-source copy and independent isolated restore, use the offline
 [backup verifier](../../scripts/nofx-backup-verify.py) after the fresh
 zero-trader, zero-active/paused-backtest, and no-lock checks in the
-[NOFX runbook](../../docs/nofx-private-images.md#verify-a-stopped-source-backup-and-isolated-restore).
+[NOFX runbook](../guides/nofx-private-images.md#verify-a-stopped-source-backup-and-isolated-restore).
 It compares the full `/app/data` tree and modes, checks SQLite integrity and
 `DELETE` journal mode, rejects journals and unsafe filesystem entries, and
 requires exact restored content. It does not make the copy, prove the live

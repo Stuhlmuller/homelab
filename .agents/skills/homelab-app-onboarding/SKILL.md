@@ -6,7 +6,7 @@ description: Add a homelab workload or platform Application through the shared g
 # Homelab App Onboarding
 
 Start with the relevant [inventory entry](../../../openwiki/workloads/inventory.md)
-and [onboarding contract](../../../docs/argocd-app-onboarding.md). Read the nearest
+and [onboarding contract](../../../openwiki/guides/argocd-app-onboarding.md). Read the nearest
 workload runbook and only the storage, secret or ingress runbooks the app needs.
 For a custom app, follow the [repository ownership rules](../../../AGENTS.md#expected-ownership).
 

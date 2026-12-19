@@ -35,7 +35,7 @@ inputs = {
     info = [
       {
         name  = "secrets"
-        value = "docs/secrets-aws-ssm.md"
+        value = "openwiki/guides/secrets-aws-ssm.md"
       }
     ]
   }

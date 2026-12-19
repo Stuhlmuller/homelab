@@ -397,9 +397,9 @@ Repository inspection found manual reviewed digest publication and retired Image
 Updater desired state. Live deployment status and Chainguard entitlements were
 not inspected during specification.
 
-- [Harbor delivery and publication gate](../../docs/harbor-image-mirroring.md)
+- [Harbor delivery and publication gate](../../openwiki/guides/harbor-image-mirroring.md)
   defines current verified-copy and publish-before-consume requirements.
-- [Image Updater retirement](../../docs/argocd-image-updater.md) records failed
+- [Image Updater retirement](../../openwiki/guides/argocd-image-updater.md) records failed
   write permissions, stale selectors, and current Renovate ownership.
 - [Chainguard Harbor integration](https://edu.chainguard.dev/chainguard/containers/registry/pull-through-guides/harbor/)
   documents scheduled registry replication.

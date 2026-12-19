@@ -77,7 +77,7 @@ require an Octelium client connection; they are not a substitute for repairing
 the public route. [CLI](https://octelium.com/docs/cordium/latest/use/cli).
 
 The new optional `cordium-check.yml` workflow uses a GitHub-hosted orchestrator
-and remote Cordium execution; see [the CI runbook](../../docs/cordium-ci.md). Live
+and remote Cordium execution; see [the CI runbook](../guides/cordium-ci.md). Live
 acceptance remains pending. OpenClaw's values and ExternalSecret contain no
 Cordium integration.
 The existing `homelab-cordium-agent` credential serves ClusterConfig bootstrap:
@@ -116,7 +116,7 @@ pods and a login page alone prove neither ingestion nor query results.
   native timeout and still reported anonymous access enabled. Kubernetes
   convergence does not reconcile this catalog. Preserve the exact-main apply,
   repeated-apply convergence, human authorization, and audit gates in the
-  [NOFX runbook](../../docs/octelium-nofx-reconciliation.md). The helper rejects
+  [NOFX runbook](../guides/octelium-nofx-reconciliation.md). The helper rejects
   inherited native overrides that disable TLS verification or substitute an
   authentication proxy socket.
 - Run a GitHub workflow whose remote workspace checks demonstrably pass, then

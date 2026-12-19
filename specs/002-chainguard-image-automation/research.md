@@ -65,7 +65,7 @@ claim, and preserve the separate existing NOFX signing contract.
 
 Repository sources: [publisher](../../scripts/ci/harbor-publish.sh),
 [catalog validation](../../scripts/ci/harbor-images-check.py),
-[publication runbook](../../docs/harbor-image-mirroring.md).
+[publication runbook](../../openwiki/guides/harbor-image-mirroring.md).
 
 ## 3. Restore Image Updater as a constrained proposal writer
 

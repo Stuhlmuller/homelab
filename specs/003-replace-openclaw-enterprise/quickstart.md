@@ -98,7 +98,7 @@ python3 scripts/ci/openclaw-enterprise-operations-test.py
 kubectl kustomize clusters/homelab/apps/openclaw >/dev/null
 ```
 
-Use the [retained archive and restore evidence](../../docs/openclaw-enterprise-rollout.md)
+Use the [retained archive and restore evidence](../../openwiki/guides/openclaw-enterprise-rollout.md)
 to review the completed protected inventory, archive and verification.
 The [historical runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw/README.md#enterprise-replacement-retention)
 records how the former workflow checked PVC/PV UIDs against the pre-shutdown
@@ -114,10 +114,10 @@ Publish all required image digests through the existing Harbor workflow before
 consumer changes. Review authenticated Terragrunt plans for affected scopes;
 secret-bearing units use their separate protected plan path. Apply registration
 through `terragrunt-apply.yml` with the exact current `main` SHA, following
-[CI/CD](../../docs/ci-cd.md); do not replace it with blanket stack apply.
+[CI/CD](../../openwiki/guides/ci-cd.md); do not replace it with blanket stack apply.
 
 Platform maintenance requires a reviewed replacement for the
-[retired standalone workflow](../../docs/ci-cd.md#retired-standalone-deployments).
+[retired standalone workflow](../../openwiki/guides/ci-cd.md#retired-standalone-deployments).
 Use [the platform contract](contracts/platform.md) to review its staged input
 and receipt requirements before any authorized maintenance.
 

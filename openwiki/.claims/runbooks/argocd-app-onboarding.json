@@ -19,7 +19,7 @@
           "version": "repo-file-v1:sha256:43820b4068f5f523d6ef924a5c156421f529702a8c16d915ddc025198fe6bf7d"
         },
         {
-          "resource": "repo://docs/argocd-app-onboarding.md",
+          "resource": "repo://openwiki/guides/argocd-app-onboarding.md",
           "version": "repo-file-v1:sha256:efcea8c03a348042cb8e22051056a1032b4bd0bee6b43c4915d58779256a2461"
         }
       ]
@@ -67,7 +67,7 @@
           "version": "repo-file-v1:sha256:5d1ea47ef327933bfaa51615ae3d29ead6b462a1f15aa3a83adb66abc4173f23"
         },
         {
-          "resource": "repo://docs/argocd-app-onboarding.md",
+          "resource": "repo://openwiki/guides/argocd-app-onboarding.md",
           "version": "repo-file-v1:sha256:efcea8c03a348042cb8e22051056a1032b4bd0bee6b43c4915d58779256a2461"
         }
       ]
@@ -103,11 +103,11 @@
           "version": "repo-file-v1:sha256:a3e3bf71df5df27bf59ff7ef84c42923641d99a0e454340f603fc7f28eaa7f62"
         },
         {
-          "resource": "repo://docs/argocd-app-onboarding.md",
+          "resource": "repo://openwiki/guides/argocd-app-onboarding.md",
           "version": "repo-file-v1:sha256:efcea8c03a348042cb8e22051056a1032b4bd0bee6b43c4915d58779256a2461"
         },
         {
-          "resource": "repo://docs/evidence/openclaw-enterprise-acceptance.md",
+          "resource": "repo://openwiki/evidence/openclaw-enterprise-acceptance.md",
           "version": "repo-file-v1:sha256:0a046ab21c441248e44560fa55b954220c6efb2d2a8bc984b236bf33a31eb214"
         },
         {

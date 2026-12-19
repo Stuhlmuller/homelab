@@ -4,7 +4,7 @@ This standalone chart owns native `ProxyClass/homelab-ci-api` and
 `ProxyGroup/homelab-ci-api`. It is absent from the active Tailscale Application
 and Kustomization, and `enabled: false` renders no resources. The separate
 Application uses runtime parameters for activation and the image digest.
-[CI runner checks and rollback](../../../../../docs/ci-cd.md#dedicated-ci-api-proxygroup)
+[CI runner checks and rollback](../../../../../openwiki/guides/ci-cd.md#dedicated-ci-api-proxygroup)
 cover the client route.
 
 The group uses `type: kube-apiserver`, explicit `mode: auth`, one replica

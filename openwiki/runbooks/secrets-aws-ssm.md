@@ -17,11 +17,11 @@ sources:
   - id: openwiki-source-6680389f3ee90f86c4c9a782
     resource: repo://clusters/homelab/apps/renovate/externalsecret.yaml
   - id: openwiki-source-8f8dab72ff0b7636d31aef4b
-    resource: repo://docs/openclaw-enterprise-rollout.md
+    resource: repo://openwiki/guides/openclaw-enterprise-rollout.md
   - id: openwiki-source-f19aa740c5d820d4dd28114e
-    resource: repo://docs/operator-infrastructure.md
+    resource: repo://openwiki/guides/operator-infrastructure.md
   - id: openwiki-source-2170f836209310971c5e7b70
-    resource: repo://docs/secrets-aws-ssm.md
+    resource: repo://openwiki/guides/secrets-aws-ssm.md
   - id: openwiki-source-249f8996a9ec8263ee227cf0
     resource: repo://IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl
   - id: openwiki-source-1f0ad12bbff1986d64be6620
@@ -53,7 +53,7 @@ key from homelab Actions environment secrets after the placeholders exist.
 Keep the Deployment at zero replicas until credentials, Funnel routing, and
 the GitHub App webhook are ready; then activate it through reviewed GitOps.
 
-Canonical runbook: [`docs/secrets-aws-ssm.md`](../../docs/secrets-aws-ssm.md)
+Canonical runbook: [`openwiki/guides/secrets-aws-ssm.md`](../guides/secrets-aws-ssm.md)
 
 ## Image automation identities
 
@@ -70,9 +70,9 @@ after the repository-managed bootstrap secret is available.
 
 ## Renovate App transfer and role retirement
 
-The [Renovate runbook](../../docs/renovate.md) declares
+The [Renovate runbook](../guides/renovate.md) declares
 two fixed SSM parameters for the existing GitHub App issuer and private key.
-The [2026-10-19 operator receipt](../../docs/operator-infrastructure.md#renovate-app-credential-transfer-and-role-retirement)
+The [2026-10-19 operator receipt](../guides/operator-infrastructure.md#renovate-app-credential-transfer-and-role-retirement)
 records a successful companion transfer: both parameters reached version 2,
 then `automation/renovate` refreshed with `Ready=True`; the CronJob stayed
 suspended with no Job. Inspect only parameter and Secret metadata, never values.
@@ -97,7 +97,7 @@ validates an owner-supplied OpenRouter key and binds the write to exact current
 `main`; it does not copy the old OpenClaw or LiteLLM values. No key has been
 supplied. The placeholder blocks activation and provider acceptance until a
 real key is transferred, projected, and tested. See the
-[canonical secret contract](../../docs/secrets-aws-ssm.md#openclaw-enterprise-credential-contract).
+[canonical secret contract](../guides/secrets-aws-ssm.md#openclaw-enterprise-credential-contract).
 
 The dormant [foundation](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/openclaw-enterprise-foundation/README.md)
 declares eight retained `OnChange` ExternalSecret targets across
@@ -124,10 +124,10 @@ Pods, and patches only the Secret annotation with a guarded readback. The standa
 
 The Cilium preflight uses a one-hour Talos `os:reader` client in the
 `homelab-production` environment secret `CILIUM_TALOSCONFIG_B64`.
-The [operator procedure](../../docs/repo-rules.md#cilium-route-preflight)
+The [operator procedure](../guides/repo-rules.md#cilium-route-preflight)
 covers issuance and cleanup for each run.
 The former platform upgrade workflow used separate control-plane and worker
-configs. Use the [Talos operator runbook](../../docs/talos-control-plane-maintenance.md#operator-talos-access)
+configs. Use the [Talos operator runbook](../guides/talos-control-plane-maintenance.md#operator-talos-access)
 for current human access and upgrade procedures.
 
 ## Harbor native receipt prerequisite

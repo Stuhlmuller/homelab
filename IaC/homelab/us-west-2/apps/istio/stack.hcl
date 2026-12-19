@@ -198,7 +198,7 @@ inputs = {
     info = [
       {
         name  = "ingress"
-        value = "docs/networking-tailnet-ingress.md"
+        value = "openwiki/guides/networking-tailnet-ingress.md"
       }
     ]
   }

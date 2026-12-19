@@ -6,9 +6,9 @@ import { findHeading, readerLink } from "./site/client-lib.js";
 const source = "https://github.com/Stuhlmuller/homelab/blob/main/";
 
 test("repository links resolve against the originating wiki page", () => {
-  assert.deepEqual(readerLink("quickstart", "../docs/application-recovery.md"), {
-    url: source + "docs/application-recovery.md",
-    id: null,
+  assert.deepEqual(readerLink("quickstart", "guides/application-recovery.md"), {
+    url: source + "openwiki/guides/application-recovery.md",
+    id: "guides/application-recovery",
     fragment: "",
   });
   assert.equal(readerLink("operations/wiki-maintenance", "../../IaC/homelab/us-west-2/apps/openwiki/stack.hcl").url,

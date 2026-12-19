@@ -1,7 +1,7 @@
 # Validation guide: Chainguard image automation
 
 This guide records the historical Git proposal design. The dedicated GitHub
-workflow has been removed. See the [current Image Updater guide](../../docs/argocd-image-updater.md).
+workflow has been removed. See the [current Image Updater guide](../../openwiki/guides/argocd-image-updater.md).
 
 <!-- markdownlint-configure-file { "MD013": { "tables": false } } -->
 

@@ -26,7 +26,7 @@ Cordium child. The apex remains public and privately answered while healthy.
 
 ## Recovery and rollback
 
-Use the bounded direct-query procedure in `docs/networking-tailnet-ingress.md` from an authorized client with tailnet and read-only Kubernetes access to query the observed resolver
+Use the bounded direct-query procedure in `openwiki/guides/networking-tailnet-ingress.md` from an authorized client with tailnet and read-only Kubernetes access to query the observed resolver
 IP over UDP and TCP, then inspect Argo health, resolver
 Pods, Service status and the proxy peer to locate a failure. Use Argo/Terragrunt desired state to restore the resolver or its Service declaration. Re-run the check for all 27
 answers and verify normal clients after recovery. After public retirement, do not add a public fallback for resolver faults; recovery never

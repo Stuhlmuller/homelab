@@ -65,7 +65,7 @@ def valid_contract(service):
 def declared_service():
     result = run("yq", "ea", "-o=json", "-I=0",
                  'select(.kind == "Service" and .metadata.name == "langfuse")',
-                 str(ROOT / "docs/examples/octelium/homelab-services.yaml"))
+                 str(ROOT / "openwiki/examples/octelium/homelab-services.yaml"))
     desired = json.loads(result.stdout)
     if not valid_contract(desired):
         raise RuntimeError("Langfuse must retain its reviewed human-access and routing contract")

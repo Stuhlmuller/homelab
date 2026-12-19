@@ -89,7 +89,7 @@ def anchors(text):
     return result
 
 
-def check(root):
+def check(root, *, allow_legacy_fixtures=False):
     root = root.resolve()
     wiki = root / "openwiki"
     pages = {path: path.read_text() for path in sorted(wiki.rglob("*.md"))}
@@ -151,6 +151,9 @@ def check(root):
         ["git", "-C", str(root), "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
         capture_output=True, check=True, text=True,
     ).stdout.split("\0")
+    if not allow_legacy_fixtures and any(name.startswith("docs/") for name in sources):
+        errors.append("Put repository documentation in openwiki/.")
+
     # This checker contains deliberate stale-reference fixtures.
     for name in sorted(set(sources) - {"", "scripts/ci/openwiki-check.py"}):
         path = root / name
@@ -204,6 +207,10 @@ def check(root):
 def self_test():
     with tempfile.TemporaryDirectory(prefix="openwiki check ") as temporary:
         root = Path(temporary)
+
+        def check_fixture():
+            return check(root, allow_legacy_fixtures=True)
+
         subprocess.run(["git", "init", "--quiet", str(root)], check=True)
         wiki = root / "openwiki"
         wiki.mkdir()
@@ -226,7 +233,7 @@ def self_test():
 <!-- [comment](missing.md) -->
 """
         quickstart.write_text(valid)
-        assert not check(root), check(root)
+        assert not check_fixture(), check_fixture()
         for old, new, expected in (
             ("tags:\n  - test", "tags: [", "invalid YAML frontmatter"),
             ("title: Test", "title: []\ntitle: Test", "YAML frontmatter keys must be unique"),
@@ -236,22 +243,22 @@ def self_test():
             ("tags:\n  - test", "tags: [1]", "invalid frontmatter fields: tags"),
         ):
             quickstart.write_text(valid.replace(old, new))
-            assert any(expected in error for error in check(root)), expected
+            assert any(expected in error for error in check_fixture()), expected
         quickstart.write_text(valid)
         skill = root / ".agents/skills/openwiki/SKILL.md"
         skill.write_text("[Missing](missing.md)\n")
-        assert any("SKILL.md:1: broken link" in error for error in check(root))
+        assert any("SKILL.md:1: broken link" in error for error in check_fixture())
         skill.write_text("# Skill\n")
         for link, expected in (("[bad](missing.md)", "broken link"),
                                ("[bad](topic.md#missing)", "broken heading anchor"),
                                ("[[topic|Old link]]", "leftover Obsidian wikilink")):
             quickstart.write_text(valid + link)
-            assert any(expected in error for error in check(root)), expected
+            assert any(expected in error for error in check_fixture()), expected
         quickstart.write_text(valid.replace("[topic](topic.md#repeated-1)", ""))
-        assert any("unreachable" in error for error in check(root))
+        assert any("unreachable" in error for error in check_fixture())
         quickstart.write_text(valid)
         (wiki / "topic.md").write_text("# Topic\n## Repeated\n## Repeated\n")
-        assert any("missing frontmatter" in error for error in check(root))
+        assert any("missing frontmatter" in error for error in check_fixture())
         (wiki / "topic.md").write_text(header + "# Topic\n## Repeated\n## Repeated\n")
         subprocess.run(["git", "-C", str(root), "add", "README.md"], check=True)
         for name in (".agents/skills/openwiki/SKILL.md", "clusters/app/values.yaml",
@@ -261,25 +268,25 @@ def self_test():
             source.parent.mkdir(parents=True, exist_ok=True)
             saved = source.read_text() if source.exists() else ""
             source.write_text("docs/knowledge-base/00-home.md")
-            assert f"{name}: stale docs/knowledge-base reference" in check(root)
+            assert f"{name}: stale docs/knowledge-base reference" in check_fixture()
             source.write_text(saved)
         plan = root / "specs/feature/plan.md"
         for tree in ("docs/\n\u2514\u2500\u2500 knowledge-base/\n",
                      "docs/\n\u251c\u2500\u2500 one.md\n\u251c\u2500\u2500 two.md\n\u2514\u2500\u2500 knowledge-base/\n"):
             plan.write_text(tree)
-            assert "specs/feature/plan.md: stale docs/knowledge-base reference" in check(root)
+            assert "specs/feature/plan.md: stale docs/knowledge-base reference" in check_fixture()
         plan.write_text(".agents/skills/\n\u2514\u2500\u2500 homelab-knowledge-base/\nopenwiki/\n")
         runbook = root / "docs/runbook.md"
         for target in ("knowledge-base/00-home.md", "./knowledge-base/00-home.md",
                        "%6bnowledge-base/00-home.md"):
             runbook.write_text(f"[old page]({target})\n")
-            assert "docs/runbook.md: stale docs/knowledge-base reference" in check(root)
+            assert "docs/runbook.md: stale docs/knowledge-base reference" in check_fixture()
         for text in ("[legacy]: knowledge-base/00-home.md",
                      '[legacy]: <./knowledge-base/00-home.md> "Old page"',
                      "[legacy]:\n    %6bnowledge-base/00-home.md 'Old page'",
                      "[old page](<knowledge-base/00-home.md>)", "<knowledge-base/00-home.md>"):
             runbook.write_text(text)
-            assert "docs/runbook.md: stale docs/knowledge-base reference" in check(root), text
+            assert "docs/runbook.md: stale docs/knowledge-base reference" in check_fixture(), text
         for text in ("[vendor](https://vendor.example/knowledge-base/article)",
                      "[other](../other/knowledge-base/article.md)", "other/knowledge-base/article.md",
                      '[vendor]: <https://vendor.example/knowledge-base/article> "Vendor"',
@@ -287,7 +294,7 @@ def self_test():
                      "<https://vendor.example/knowledge-base/article>", "<../other/knowledge-base/article.md>",
                      "[current skill](../.agents/skills/homelab-knowledge-base/SKILL.md)"):
             runbook.write_text(text)
-            assert not check(root), check(root)
+            assert not check_fixture(), check_fixture()
         for target, rejected in (
             ("https://vendor.example/docs/knowledge-base/article", False),
             ("https://vendor.example/?path=docs/knowledge-base/article", False),
@@ -306,14 +313,14 @@ def self_test():
         ):
             for template in ("{}", "[reference]({})", "[reference]: {}", "<{}>"):
                 runbook.write_text(template.format(target))
-                errors = check(root)
+                errors = check_fixture()
                 expected = ["docs/runbook.md: stale docs/knowledge-base reference"] if rejected else []
                 assert errors == expected, (target, template, errors)
         for text in ('path = "docs/knowledge-base/article.md"', "# See docs/knowledge-base/article.md"):
             runbook.write_text(text)
-            assert "docs/runbook.md: stale docs/knowledge-base reference" in check(root), text
+            assert "docs/runbook.md: stale docs/knowledge-base reference" in check_fixture(), text
         runbook.write_text('[nested docs](docs/knowledge-base/article.md)\npattern = "^https://[^/]+"\n')
-        assert not check(root), check(root)
+        assert not check_fixture(), check_fixture()
         for name, target, rejected in (
             ("scripts/foo.sh", "../docs/knowledge-base/00-home.md", True),
             ("scripts/nested/foo.sh", "../../docs/knowledge-base/00-home.md", True),
@@ -327,7 +334,7 @@ def self_test():
             source = root / name
             source.parent.mkdir(parents=True, exist_ok=True)
             source.write_text(f'cat "{target}"\n')
-            errors = check(root)
+            errors = check_fixture()
             expected = [f"{name}: stale docs/knowledge-base reference"] if rejected else []
             assert errors == expected, (name, target, errors)
             source.write_text("")
@@ -335,7 +342,7 @@ def self_test():
                      "docs/\n\u2514\u2500\u2500 runbook.md\nother/\n\u2514\u2500\u2500 knowledge-base/\n",
                      "docs/\n\u2514\u2500\u2500 other/\n    \u2514\u2500\u2500 knowledge-base/\n"):
             plan.write_text(tree)
-            assert not check(root), check(root)
+            assert not check_fixture(), check_fixture()
         (root / ".gitignore").write_text("ignored-secret\n")
         (root / "ignored-secret").write_text("docs/knowledge-base/private.md")
         (root / "secret-link").symlink_to(root / "ignored-secret")
@@ -343,7 +350,8 @@ def self_test():
         guard = root / "scripts/ci/openwiki-check.py"
         guard.parent.mkdir(parents=True)
         guard.write_text("docs/knowledge-base")
-        assert not check(root), check(root)
+        assert not check_fixture(), check_fixture()
+        assert check(root) == ["Put repository documentation in openwiki/."]
 
 
 if __name__ == "__main__":

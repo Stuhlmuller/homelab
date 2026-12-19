@@ -75,7 +75,7 @@ intermediate duplicate policy configuration.
 - [x] T009 Register focused encryption regression in `scripts/ci/offline-checks.sh` alongside the stack regression,
   consumed by the static/Nix check path, respecting current executable-test conventions and ensuring the supported
   pinned generator is used.
-- [x] T010 Publish the coordinator-authorized source-authored `docs/state-encryption.md` and link it from `README.md`
+- [x] T010 Publish the coordinator-authorized source-authored `openwiki/guides/state-encryption.md` and link it from `README.md`
   ; explain single ownership, v1.2.2 requirement, metadata alias, preserved runtime/S3 boundaries, validation limits,
   plaintext fail-closed behavior and source rollback, including newly covered units after first ciphertext write.
   Preserve managed wiki/control artifacts because lifecycle tools/CLI are unavailable, and record that limitation
@@ -132,7 +132,7 @@ implementation.
 
 ## Final-phase execution notes
 
-T010: Implemented the coordinator-authorized source-authored alternative `docs/state-encryption.md` and README link
+T010: Implemented the coordinator-authorized source-authored alternative `openwiki/guides/state-encryption.md` and README link
 because OpenWiki lifecycle tools/CLI are unavailable. Managed wiki and control artifacts were not edited; no lifecycle
 write is claimed. Owning plan/task amendments now reconcile this authorized path; the checkbox is complete after
 verifying both source artifacts and their required coverage. New docs cover exact pin/metadata identity, newly covered
@@ -225,7 +225,7 @@ The corrected plan follows the Repository OpenWiki Policy: use normal file tools
 This supersedes the earlier lifecycle-unavailable exception while preserving its historical checkpoints.
 
 - [x] T017 After T016, update `openwiki/operations/state-encryption.md` with shared root ownership, minimum
-  Terragrunt v1.2.2, plaintext migration and rollback boundaries, and a link to `docs/state-encryption.md`. Correct
+  Terragrunt v1.2.2, plaintext migration and rollback boundaries, and a link to `openwiki/guides/state-encryption.md`. Correct
   the retirement explanation in `openwiki/architecture/gitops-flow.md` to describe root inheritance and generated
   `default` labels, with `encrypted_metadata_alias` preserving the former key-provider metadata identity rather
   than the former encryption-method identity. Keep the existing source-authored guide and README, backend paths,

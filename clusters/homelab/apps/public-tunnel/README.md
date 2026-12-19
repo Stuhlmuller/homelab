@@ -68,7 +68,7 @@ renders the connector only after the Application supplies an immutable
 `image.ref` from that repository. The original ConfigMap, credentials,
 network policies and Bazel cache resources retain their identities.
 
-Verify the [runtime digest and rollback path](../../../../docs/argocd-image-updater.md#cloudflared-runtime-updates)
+Verify the [runtime digest and rollback path](../../../../openwiki/guides/argocd-image-updater.md#cloudflared-runtime-updates)
 after a new release. Keep the previous immutable reference privately for
 rollback. Leave the shared cache and ConfigMap in place.
 
@@ -89,7 +89,7 @@ the protected `Terragrunt Apply` workflow. External Secrets refreshes the
 pair every five minutes. Automatic sync installs the namespace, credentials
 and pull reader. Check their Ready conditions without printing secret data.
 The native updater supplies the first digest. If this stalls, use the
-[manual recovery procedure](../../../../docs/argocd-image-updater.md#cloudflared-runtime-updates)
+[manual recovery procedure](../../../../openwiki/guides/argocd-image-updater.md#cloudflared-runtime-updates)
 with automatic sync and the updater paused.
 
 After reconciliation, require both replicas Ready. Check

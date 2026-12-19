@@ -29,9 +29,9 @@ sources:
   - id: openwiki-source-aa130e9d46ea963100bed0b3
     resource: repo://clusters/homelab/platform/storage/renovate-cache-local.yaml
   - id: openwiki-source-df5b234ace5ca38a67ae3b6b
-    resource: repo://docs/evidence/openclaw-enterprise-acceptance.md
+    resource: repo://openwiki/evidence/openclaw-enterprise-acceptance.md
   - id: openwiki-source-8f8dab72ff0b7636d31aef4b
-    resource: repo://docs/openclaw-enterprise-rollout.md
+    resource: repo://openwiki/guides/openclaw-enterprise-rollout.md
   - id: openwiki-source-249f8996a9ec8263ee227cf0
     resource: repo://IaC/homelab/us-west-2/apps/openclaw-enterprise-foundation/stack.hcl
   - id: openwiki-source-d0de55404aabd71445d94e5a
@@ -55,7 +55,7 @@ sources:
   - id: openwiki-source-4f1f492ff2ee386585deee86
     resource: repo://specs/003-replace-openclaw-enterprise/tasks.md
   - id: openwiki-source-2031a4cf1c03de6b7fcceacb
-    resource: repo://docs/exec-plans/active/renovate-in-cluster.md
+    resource: repo://openwiki/exec-plans/active/renovate-in-cluster.md
 generated: { by: "codex", at: "2026-10-30T03:10:21.033Z" }
 verified:
   - by: openwiki/0.7.0
@@ -64,7 +64,7 @@ verified:
 
 # Storage And State
 
-The dedicated [Restic media repository](../../docs/media-cloud-backup.md) was
+The dedicated [Restic media repository](../guides/media-cloud-backup.md) was
 retired. Radarr and Sonarr continue to use the QNAP movies and TV claims.
 There is no scheduled Restic copy of those libraries in S3.
 
@@ -85,7 +85,7 @@ isolated Valkey process. It is not active Kustomize, has no pruning or offsite
 publisher, and does not replace the independently verified S3 capture and
 full key/value/TTL comparison required for migration.
 
-[Maintainerr's SQLite backup](../../docs/maintainerr.md) uses the online backup
+[Maintainerr's SQLite backup](../guides/maintainerr.md) uses the online backup
 API and verifies snapshot integrity on QNAP. Its shared bootstrap uses Node's
 `import.meta.main` so projected ConfigMap symlinks execute the selected command.
 The reconciliation Job reads the Arr API keys from the read-only `active`
@@ -119,7 +119,7 @@ archive and all PVCs; an independent restore drill remains unverified. See the
 LiteLLM uses `ai/data-litellm-postgres-0`, a 20 GiB NFS claim for its
 dedicated PostgreSQL database. Keep the complete database, recorded import
 markers, initialized role passwords and original master key together for
-[recovery](../../docs/secrets-aws-ssm.md#litellm-native-key-and-provider-recovery).
+[recovery](../guides/secrets-aws-ssm.md#litellm-native-key-and-provider-recovery).
 The original caller keys, Kagent key and OpenRouter credential have separate
 markers. Restoring them with the database preserves UI revocations, blocks and
 rotations across startup. The
@@ -147,11 +147,11 @@ objects contain secret material and must never be copied into this public repo.
 ## Control-Plane Recovery State
 
 The single control-plane node `acer` owns the Kubernetes etcd database.
-The [routine backup command](../../docs/talos-etcd-backup.md) saves a new private
+The [routine backup command](../guides/talos-etcd-backup.md) saves a new private
 off-node snapshot and verifies metadata, the embedded SHA-256 checksum, and a
 full-file manifest digest. Operators choose an existing durable mode-0700
 directory outside Git; the command retains every completed backup.
-The separate [macOS scheduler](../../docs/talos-etcd-schedule.md) declares roughly
+The separate [macOS scheduler](../guides/talos-etcd-schedule.md) declares roughly
 daily snapshots, hourly retries/load/wake catchup, offline 36-hour freshness
 checks and 28-day retention with a seven-valid-copy minimum. It reserves a
 private `scheduled` child, preserving all manual siblings; failed backup or
@@ -199,7 +199,7 @@ metadata and local checksum checks passed with the source preserved. One
 earlier manual post-upgrade snapshot passed
 [offline database restoration](../operations/etcd-offline-restore-validation.md).
 These are distinct snapshots and checks; neither proves control-plane or PVC
-recovery. The separate [offsite attempt scheduler](../../docs/etcd-offsite-schedule.md)
+recovery. The separate [offsite attempt scheduler](../guides/etcd-offsite-schedule.md)
 now has a reviewed-code installation path, private resumable attempts and
 source-age status, but no installed schedule or real recurring execution has
 been verified. It uses existing expiring AWS SSO sessions; remote alerting and
@@ -225,7 +225,7 @@ claims and the recovery namespace. The writer target has no consumer.
 Node-loss fencing, restored application startup and final cutover remain open.
 Keep the current database Pod alive through final fenced capture, verified
 retrieval, restore and application acceptance. See
-[Kagent operator recovery](../../docs/kagent.md#operator-capture-and-exact-version-retrieval).
+[Kagent operator recovery](../guides/kagent.md#operator-capture-and-exact-version-retrieval).
 
 The shared publisher's Kagent `--create-only` mode supports safe retries after
 lost conditional-PUT responses. Only a confirmed existing-key conflict permits
@@ -233,9 +233,9 @@ metadata discovery; the selected immutable version and downloaded bytes must
 match before success. Access errors, concurrent-delete conflicts and mismatches
 fail closed. This source change installs no AWS role, credential or schedule
 and changes no other workload's publication behavior. See the
-[publication contract](../../docs/application-recovery.md#publication-and-retention-design).
+[publication contract](../guides/application-recovery.md#publication-and-retention-design).
 
-Kagent's [staged scheduled capture](../../docs/kagent.md#inactive-scheduled-logical-capture)
+Kagent's [staged scheduled capture](../guides/kagent.md#inactive-scheduled-logical-capture)
 adds an unused backup component and suspended native CronJob with a separate
 retained QNAP claim. It uses the existing password file, dedicated tokenless
 identity and scoped database mTLS/HBONE policies. No active Kustomization
@@ -284,14 +284,14 @@ GitOps. Fence the old MySQL writer separately and verify writes have stopped
 before switching claims. Use the matching server key and enrollment identities
 under the protected recovery procedure. Verify an approved test-device
 check-in through the [current Fleet route
-boundary](../../docs/networking-tailnet-ingress.md#fleet-and-future-public-routes)
+boundary](../guides/networking-tailnet-ingress.md#fleet-and-future-public-routes)
 before accepting the cutover. Return to an older Fleet version with its
 matching backup if a newer release migrated the database. Review queued
 device commands before sending them again.
 
 The dumps and active claims share the QNAP failure domain. Off-NAS coverage
 and a completed isolated restore drill remain unverified. The
-[Fleet credential references](../../docs/secrets-aws-ssm.md#secret-reference-matrix)
+[Fleet credential references](../guides/secrets-aws-ssm.md#secret-reference-matrix)
 covers credential ownership.
 When the [AirVPN operator](../../clusters/homelab/apps/fleet/WIREGUARD-AIRVPN.md)
 is used, Fleet command data and backups can also contain client VPN keys.
@@ -315,7 +315,7 @@ QTS reported the pool warning from 03:15–19 UTC. Check physical space and
 off-pool backups for each move. Preserve existing volumes and snapshots.
 Review [QNAP's free-space recovery order](https://www.qnap.com/en-us/how-to/faq/article/correct-order-operations-recover-free-space-read-delete-mode)
 with the NAS operator. Use the read-only
-[NFS latency triage](../../docs/storage-nfs.md#read-only-nfs-latency-triage)
+[NFS latency triage](../guides/storage-nfs.md#read-only-nfs-latency-triage)
 on affected Talos nodes and correlate its host-wide counters with application
 latency. It cannot identify an individual PVC or NAS disk.
 
@@ -323,9 +323,9 @@ At 23:16 UTC, the bay 2 member again showed multi-second mean I/O times
 during Grafana, Langfuse and Sure Redis probe failures. The 23:17 scheduled
 NFSv4.1 pair passed within 118 seconds. The earlier SMART summary and this
 canary do not settle the pool warning or explain the stalls. Use the
-[paired NAS and client checks](../../docs/storage-nfs.md#check-the-nas-during-the-same-interval)
+[paired NAS and client checks](../guides/storage-nfs.md#check-the-nas-during-the-same-interval)
 to diagnose specific failures. The December 15 operating decision accepts
-existing latency and keeps the [workload safety checks](../../docs/storage-nfs.md#decide-whether-a-workload-can-move)
+existing latency and keeps the [workload safety checks](../guides/storage-nfs.md#decide-whether-a-workload-can-move)
 in force. A failed workload can retain its minimum local state while
 independent work continues.
 
@@ -400,7 +400,7 @@ Leave the StorageClasses, existing mounts and claims intact.
 
 The provisioner pulls through Harbor and prefers larger nodes. During a
 replacement, new claim provisioning pauses until the one controller is Ready.
-Existing NAS mounts stay in place. The [manual recovery procedure](../../docs/repo-rules.md#qnap-provisioner-bootstrap-and-disaster-recovery)
+Existing NAS mounts stay in place. The [manual recovery procedure](../guides/repo-rules.md#qnap-provisioner-bootstrap-and-disaster-recovery)
 covers a Harbor bootstrap cycle. This placement change leaves existing
 volumes, export versions, default class and retention unchanged.
 The existing Deployment runs as root and its server dry run warns on the
@@ -432,7 +432,7 @@ volumes under `/var/lib/cordium-workspaces` on `zimaboard-1`. Rootless Podman
 requires private ownership and mode bits for its runtime directory, which the
 QNAP NFSv3 export does not preserve. Both existing local volumes and the
 two AgentBox pilot volumes have an individual
-[retention hold](../../docs/repo-rules.md#protect-existing-local-workspace-volumes).
+[retention hold](../guides/repo-rules.md#protect-existing-local-workspace-volumes).
 Both classes still default to `Delete` for new claims. Local retention alone
 cannot recover a lost node. The provisioner and its `hostPath` helper Pods
 run in the dedicated privileged `cordium-storage` namespace so the broader
@@ -463,7 +463,7 @@ and the [v0.16.0 Volume controller](https://github.com/octelium/cordium/blob/v0.
 The helper image pins the cataloged Wolfi base with packaged BusyBox, which
 provides an APK inventory for both Linux architectures. Verify the protected
 mirror pull and fresh native scan and SBOM receipts before rollout, then
-verify the scratch PVC lifecycle. The [package-coverage receipt](../../docs/evidence/cordium-helper-package-coverage-2026-11-21.json)
+verify the scratch PVC lifecycle. The [package-coverage receipt](../evidence/cordium-helper-package-coverage-2026-11-21.json)
 records the scanned digests and separate rollout checks under
 [#920](https://github.com/Stuhlmuller/homelab/issues/920).
 The Cordium worker patch also sets `user.max_user_namespaces=28633` only on
@@ -565,7 +565,7 @@ checkpoint latency under representative traffic before fencing the active
 writer for cutover. Confirm the effective hard client mount and server-side
 write durability for the `/homelab` export.
 
-The rehearsal's [Talos seccomp profile](../../docs/storage-nfs.md#media-postgresql-restore-isolation)
+The rehearsal's [Talos seccomp profile](../guides/storage-nfs.md#media-postgresql-restore-isolation)
 allows Unix sockets and blocks IP socket creation. Its delivery is scoped to
 `acer` and all three workers for isolated recovery testing, with unchanged
 profile content and explicit Talos 1.11.3, containerd
@@ -584,7 +584,7 @@ including worker 1's scheduled verifier.
 
 Acer eligibility stages that same profile for a future same-host, read-only
 Grafana backup boundary; it creates no recovery Pod or database capture.
-[Control-plane delivery gates](../../docs/storage-nfs.md#acer-recovery-containment-preparation)
+[Control-plane delivery gates](../guides/storage-nfs.md#acer-recovery-containment-preparation)
 require a fresh verified off-node etcd snapshot, authenticated direct LAN
 recovery access, healthy API/etcd/monitoring and spare capacity. Use only the
 existing no-reboot helper, retain boot/config/readback checks and prove the
@@ -596,7 +596,7 @@ and backups, clears references first and verifies health without rebooting.
 Harbor's staged PostgreSQL move must preserve the database and registry blobs
 through the same write fence. Qualify Registry and Jobservice restart images on
 eligible Talos nodes before stopping both Deployments. The repository's
-[Harbor recovery helper](../../docs/harbor-image-mirroring.md#bootstrap-and-recovery)
+[Harbor recovery helper](../guides/harbor-image-mirroring.md#bootstrap-and-recovery)
 checks the deployed pins and prepares their CRI caches using Docker Hub.
 The [Harbor registration](../../IaC/homelab/us-west-2/apps/harbor/stack.hcl)
 selects both maintenance inputs during the transfer. Verify the reconciled
@@ -605,7 +605,7 @@ after validating the database and registry blob pair.
 
 Before placing or expanding retained local state, check per-node `/var` free
 bytes, inodes, depletion rate and recent node I/O pressure in the
-[EPHEMERAL monitoring runbook](../../docs/talos-ephemeral-monitoring.md).
+[EPHEMERAL monitoring runbook](../guides/talos-ephemeral-monitoring.md).
 Device latency, error and wear telemetry remains a separate acceptance item.
 
 Media-library paths are separate from app state. Deluge keeps active config
@@ -626,7 +626,7 @@ beside the media files and belong to the NAS media backup scope; config/database
 archives alone do not protect captions. The configure init container gets the
 Arr API keys from the `active` subdirectories of the QNAP config claims.
 These mounts are read-only and scoped to that init container. See the
-[Bazarr operator guide](../../docs/argocd-app-onboarding.md#bazarr-rollout-and-recovery) for backup,
+[Bazarr operator guide](../guides/argocd-app-onboarding.md#bazarr-rollout-and-recovery) for backup,
 recovery, and live acceptance gates.
 
 The retained [Bazarr QNAP claim](../../clusters/homelab/apps/bazarr/qnap-storage.yaml)
@@ -708,7 +708,7 @@ ready, but they must not be treated as production-ready until:
 2. `nfs-default` exists and provisions PVCs correctly.
 3. A PVC write, delete, and recreate smoke test has passed or an exception is
    recorded.
-4. Backup and restore expectations are documented in `docs/storage-nfs.md`.
+4. Backup and restore expectations are documented in `openwiki/guides/storage-nfs.md`.
 
 ## Open Audit Findings
 
@@ -727,7 +727,7 @@ ready, but they must not be treated as production-ready until:
   Prometheus and Alertmanager through a backed-up, fenced migration to
   supported repo-owned block or local storage. Map each retained PV before
   owner-approved cleanup. Add a declared QNAP management path before disabling
-  NFSv2, and first confirm no other client needs it. The [NFS runbook](../../docs/storage-nfs.md#nas-configuration)
+  NFSv2, and first confirm no other client needs it. The [NFS runbook](../guides/storage-nfs.md#nas-configuration)
   tracks these steps under [#868](https://github.com/Stuhlmuller/homelab/issues/868).
 
 ## Stateful Apps
@@ -739,7 +739,7 @@ reports a terminal failure, a [Node preload](../../clusters/homelab/apps/affine/
 propagates that failure to Kubernetes so the init container can retry. A
 healthy migration can run to completion. Reverting the preload and its mount
 restores upstream failure handling.
-Its [paired checkpoint](../../docs/affine-checkpoint.md) stages a GitOps writer
+Its [paired checkpoint](../guides/affine-checkpoint.md) stages a GitOps writer
 fence and verifies versioned database, blob and config captures before migration.
 The reader component stays outside the active application by default.
 All four existing PVCs are retained. Dispatcharr is paused at zero application
@@ -846,7 +846,7 @@ resides on eMMC; all have less than the 10.74 GB needed for a new 10 GiB local
 claim if T035 uses the existing `/var/lib` pattern. New node paths are not yet
 committed. `acer` has only 1,802 MiB unreserved, below the 2,304 MiB database
 and gateway minimum. This does not admit local storage or an isolated canary; see the
-[acceptance ledger](../../docs/evidence/openclaw-enterprise-acceptance.md).
+[acceptance ledger](../evidence/openclaw-enterprise-acceptance.md).
 The 2026-10-23 read-only recheck still finds only `acer` with room for a new
 10 GiB local claim; it has about 1,801 MiB unreserved, 503 MiB below the
 database-plus-gateway request. The best worker has 9.00 GiB filesystem free.
@@ -862,7 +862,7 @@ planning reservation](../../specs/003-replace-openclaw-enterprise/research.md)
 for API, worker, database, Envoy and gateway is co-located on `acer`, it
 exceeds unreserved requests by about 2,295 MiB before startup, backup,
 and peak margin. This is a planning scenario, not selected placement. The
-[pinned Embedded Gateway source](../../docs/evidence/openclaw-enterprise-acceptance.md)
+[pinned Embedded Gateway source](../evidence/openclaw-enterprise-acceptance.md)
 uses `oce-role: agents`, requests 1,792 MiB in one Pod, and needs its own 10 GiB
 local state claim. The configured 768 MiB Harness request applies to Dedicated
 mode only; adding it to Embedded capacity was incorrect.
@@ -957,7 +957,7 @@ override also creates a desired-state difference when the old live resource
 already has `Replace=true`; an empty init list alone was reported Synced and
 did not trigger replacement.
 
-The [Multica retirement](../../docs/storage-nfs.md#multica-retirement) keeps
+The [Multica retirement](../guides/storage-nfs.md#multica-retirement) keeps
 archives and snapshots outside the scope of live data removal.
 
 The latest rscstore recovery preserves the unreplayable 2026-08-26 DuckDB WAL
@@ -982,7 +982,7 @@ describes the former writer fence. The shared backup tooling and its
 validate retained receipts and prove isolated extraction of exact S3 versions.
 For historical PostgreSQL and resource-store data, confirm the archive and
 its recorded versions before using the
-[retained archive procedure](../../docs/application-recovery.md#retained-octelium-archives).
+[retained archive procedure](../guides/application-recovery.md#retained-octelium-archives).
 
 The separate operator `octelium-rscstore-backup` unit retires the dedicated
 GitHub OIDC publisher after capture work ends. The saved plan revokes its trust
@@ -1073,7 +1073,7 @@ object versions and records the isolated restore.
 `SELECT 1` instead of treating socket acceptance as usable database service.
 The active `media-postgres-local` StatefulSet mounts only local storage. The
 `media-postgres-recovery` overlay fences the writer and backup schedule before
-a logical restore. The [active recovery procedure](../../docs/rollback-argocd-apps.md#media-postgresql-logical-recovery)
+a logical restore. The [active recovery procedure](../guides/rollback-argocd-apps.md#media-postgresql-logical-recovery)
 uses a stable operation ID for retries and a separate backup ID for provenance.
 The Job verifies all seven backup members before restoring and before promoting
 its restored data directory. It keeps the previous directory and records the
@@ -1084,7 +1084,7 @@ custom-format dump and checksums to retained QNAP storage.
 The [archived PostgreSQL restore design](https://github.com/Stuhlmuller/homelab/blob/830a6d7716d8e2bc0d48c44c028949ef52dcf649/openwiki/architecture/storage-and-state.md)
 records the probe settings, backup schedule and isolated restore candidate.
 The current procedure for approved historical data is
-[Retained Octelium archives](../../docs/application-recovery.md#retained-octelium-archives).
+[Retained Octelium archives](../guides/application-recovery.md#retained-octelium-archives).
 
 NOFX uses a single retained `nfs-default` claim for backend SQLite data and log
 state at `/app/data`. Its backend working directory is also `/app/data`, so
@@ -1108,10 +1108,10 @@ The reversible #2467 maintenance source sets both NOFX Deployments to zero and
 adds a namespaced `pods: "0"` ResourceQuota while retaining the PVC and all
 application access policies. A read-only idle capture Pod must predate the
 quota, and copying starts only after stopped writers and quota enforcement are
-verified. See the [NOFX maintenance procedure](../../docs/nofx-private-images.md#temporary-maintenance-suspension-for-2467).
+verified. See the [NOFX maintenance procedure](../guides/nofx-private-images.md#temporary-maintenance-suspension-for-2467).
 The first rollout is registered as stateful but should
 stay in the stateful workload gate until PVC smoke testing and backup/restore
-expectations are recorded in `docs/storage-nfs.md`.
+expectations are recorded in `openwiki/guides/storage-nfs.md`.
 
 Deluge's active 5 Gi config volume is a retained static `hostPath` PV at
 `/var/lib/deluge`, pinned to `zimaboard-0`. The initial guarded cold copy took
@@ -1146,20 +1146,20 @@ startup time. The first init container confines IPv4 and IPv6 to loopback
 before the backup is opened. The rehearsal uses its own downloads scratch space.
 Kubernetes stops the Deluge sidecar when verification finishes. Keep the
 original config and archive claims for recovery. The
-[offline cutover procedure](../../docs/storage-nfs.md#deluge-offline-checkpoint-and-single-writer-cutover)
+[offline cutover procedure](../guides/storage-nfs.md#deluge-offline-checkpoint-and-single-writer-cutover)
 binds the NFSv4.1 rehearsal to a named, checksummed backup and requires
 confirmed fencing before an alternate writer starts.
 
 The Deluge metrics and port sidecars cancel active subprocesses on SIGTERM.
 Run their signal tests in the Deluge image before rollout. Its Python 3.6
 runtime lacks several standard library APIs present in CI.
-The [offline cutover procedure](../../docs/storage-nfs.md#deluge-offline-checkpoint-and-single-writer-cutover)
+The [offline cutover procedure](../guides/storage-nfs.md#deluge-offline-checkpoint-and-single-writer-cutover)
 requires observed sidecar termination before using the source checkpoint.
 
 The bounded offline [catalog comparison helper](../../clusters/homelab/apps/deluge/compare-torrent-catalog.py)
 compares the archive and restored scratch set by torrent identity filename and
 metadata SHA-256. It prints only a count and aggregate digest and never
-deserializes the catalog. [Selected payload verification](../../docs/storage-nfs.md#verify-completed-v1-torrent-payloads)
+deserializes the catalog. [Selected payload verification](../guides/storage-nfs.md#verify-completed-v1-torrent-payloads)
 uses the trusted archive's v1 piece hashes on read-only files. Verify
 fast-resume state, crash
 recovery and fencing separately. Its synthetic fixture runs in `offline-checks.sh`.
@@ -1183,7 +1183,7 @@ with QNAP access. The Radarr and Sonarr application writers run as single
 replicas on `zimaboard-0` with `Recreate` rollout strategy. The original local
 claims remain retained. Bazarr and Maintainerr reference the active QNAP
 subdirectories for integration setup.
-Use the [config recovery procedure](../../docs/storage-nfs.md#radarr-and-sonarr-configuration-recovery)
+Use the [config recovery procedure](../guides/storage-nfs.md#radarr-and-sonarr-configuration-recovery)
 to fence the affected application writer and backup schedule before restoring.
 Coordinate any required app and log database recovery through the separate
 media PostgreSQL service.
@@ -1191,7 +1191,7 @@ media PostgreSQL service.
 Deluge keeps 30-minute startup and runtime liveness windows so guarded
 libtorrent recovery is not interrupted. The [shutdown hook](../../clusters/homelab/apps/deluge/values.yaml)
 checks both S6 exit codes within a five-minute Pod grace period. A failed
-hook cannot fence a writer. Follow the [offline checkpoint procedure](../../docs/storage-nfs.md#deluge-offline-checkpoint-and-single-writer-cutover)
+hook cannot fence a writer. Follow the [offline checkpoint procedure](../guides/storage-nfs.md#deluge-offline-checkpoint-and-single-writer-cutover)
 before moving storage. The metrics sidecar refreshes cached
 health every 60 seconds with a 20-second RPC cap; Prometheus scrapes that cache
 every 45 seconds with a 30-second deadline. When stale resume data points
@@ -1203,7 +1203,7 @@ failures so stale catalog state cannot trigger a silent redownload.
 
 ## Source Files
 
-- `docs/storage-nfs.md`
+- `openwiki/guides/storage-nfs.md`
 - `clusters/homelab/platform/storage`
 - `clusters/homelab/apps/cordium-bootstrap/cluster-config.yaml`
 - `clusters/homelab/talos/patches/worker-zimaboard-1.yaml`
@@ -1243,14 +1243,14 @@ Prometheus excludes NFS. The original `tsdb-local` probe saw the kubelet
 overlay. Leave that empty claim unused. The `tsdb-acer` replacement uses
 only a dedicated child of the Talos XFS mount at `/var/lib/kubelet`.
 Verify the device inside a Pod before writing any data. Before changing
-the live claim template, follow the [local storage checks](../../docs/storage-nfs.md#prometheus-local-storage-exception)
+the live claim template, follow the [local storage checks](../guides/storage-nfs.md#prometheus-local-storage-exception)
 for node health, directory preparation, offline backup, isolated replay and
 rollback. Keep the original claim and Alertmanager storage unchanged.
 
 ### Monitoring storage recovery gap
 
 Prometheus and Alertmanager remain on NFS without a completed restore proof.
-The [operator backup procedure](../../docs/application-recovery.md#prometheus-tsdb-chunks)
+The [operator backup procedure](../guides/application-recovery.md#prometheus-tsdb-chunks)
 supports the stopped Prometheus TSDB on its original claim. It verifies
 four ordered parts, up to 16 GiB total, against the recorded archive digest
 when preparing and retrieving the exact S3 versions. On a constrained
@@ -1354,13 +1354,13 @@ pull after the switch. Keep the original claim until a fresh recovery backup
 from the destination passes. If the new database has accepted writes, recover
 those writes before restoring service on the old claim.
 
-The staged [Harbor maintenance fence](../../docs/harbor-image-mirroring.md#bootstrap-and-recovery)
+The staged [Harbor maintenance fence](../guides/harbor-image-mirroring.md#bootstrap-and-recovery)
 keeps PostgreSQL running while it pauses Registry, Core, Jobservice, the database
 exporter, both CronJobs and both PostSync hooks. The Harbor render check
 verifies the fenced state. The regular Harbor Application uses its existing
 Helm and Kustomize inputs until a maintenance revision selects the profile.
 
-Use the [current Harbor recovery contract](../../docs/storage-nfs.md#harbor-oci-registry)
+Use the [current Harbor recovery contract](../guides/storage-nfs.md#harbor-oci-registry)
 for a coordinated restore. Fence pushes and garbage collection before selecting
 a matching database dump and registry blob snapshot. Keep independent copies
 outside QNAP and verify the matched state in isolation before accepting
@@ -1406,7 +1406,7 @@ uses the existing retained QNAP NFSv4.1 class and an isolated subdirectory on
 guest-mapped permissions, remote locking and cross-node cache recovery, plus
 a successful cold and warm run before accepting the shared export as the
 runtime cache. The local runner and retained fallback stay in place during
-claim staging. See the [portable cache procedure](../../docs/renovate.md#portable-qnap-cache).
+claim staging. See the [portable cache procedure](../guides/renovate.md#portable-qnap-cache).
 
 No verified QNAP `/homelab` capacity-restoration operation is declared. The
 staged static PV and separate PVC target a dedicated 20 GiB QTS thick volume
@@ -1417,15 +1417,15 @@ PVC use, but cannot prove recovery from a full NAS export. T024/T042 and
 writer cutover remain blocked on a declared capacity path and direct recovery
 evidence. For corruption, suspend the CronJob, clear only cache contents with
 a reviewed temporary GitOps Job, then let the next run rebuild them. See [the workload
-runbook](../../docs/renovate.md).
-The [migration plan](../../docs/exec-plans/active/renovate-in-cluster.md#recorded-verification)
+runbook](../guides/renovate.md).
+The [migration plan](../exec-plans/active/renovate-in-cluster.md#recorded-verification)
 records the release canary proof, distinct scheduled local-cache runs, and
-measured runtime and cleanup changes. Use the [operator runbook](../../docs/renovate.md#cache-failure-and-recovery)
+measured runtime and cleanup changes. Use the [operator runbook](../guides/renovate.md#cache-failure-and-recovery)
 for recovery and interpreting new scheduled evidence.
 
 ## Staged independent application recovery (HOME-2)
 
-[Application recovery](../../docs/application-recovery.md) owns the source inventory,
+[Application recovery](../guides/application-recovery.md) owns the source inventory,
 proposed RPO/RTO, private secret dependencies, version-specific S3 publication,
 paired capture contract, synthetic fixtures, and retention.
 Media PostgreSQL continues to write logical dumps to QNAP. The shared S3
@@ -1436,7 +1436,7 @@ the completion marker. The marker references only versions retrieved and
 verified by checksum.
 The publisher preserves retained data. AFFiNE and Multica adapters require a
 reviewed writer fence. See the
-[retained archive procedure](../../docs/application-recovery.md#retained-octelium-archives)
+[retained archive procedure](../guides/application-recovery.md#retained-octelium-archives)
 for authorized historical Octelium retrieval.
 Operator-managed independent backups are unverified. Real-data drills require
 HOME-3 containment and separate approval.

@@ -44,7 +44,7 @@ python3 -I scripts/tailscale-private-dns-check.py --retire-private --check
 Replace `<DNS_TAILNET_IP>` with the observed Service tailnet IPv4. Repeat direct
 queries for all current approved A/AAAA names over UDP/TCP and verify the online
 proxy identity using the complete
-[direct resolver verification](../../docs/networking-tailnet-ingress.md#direct-resolver-verification)
+[direct resolver verification](../../openwiki/guides/networking-tailnet-ingress.md#direct-resolver-verification)
 procedure. The retirement route check verifies current Traefik Service addresses and the
 original 27 HTTPS paths. Bare `--check` also probes the two staged Enterprise
 backends; their readiness is a separate rollout gate.

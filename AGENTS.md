@@ -7,7 +7,7 @@ Agents work in isolated Git worktrees, run focused checks, and follow signed PRs
 1. **No static credentials** – All cloud access uses GitHub OIDC role `AWS_ROLE_TO_ASSUME_HOMELAB`; no static AWS keys, kubeconfigs, or Tailscale auth keys.
 2. **Workflow layout** – Reusable templates live in `.github/workflows/templates/`; each logical area has a single top‑level workflow file that calls those templates via `workflow_call`.
 3. **Permissions** – Jobs start with `contents: read`; opt‑in to `contents: write` or `id-token: write` only where required. No job may add new secrets or env vars without documented review.
-4. **Manual ops** – Manual or bootstrap steps are never in CICD. Operators do those locally and document them in `docs/repo-rules.md`.
+4. **Manual ops** – Manual or bootstrap steps are never in CICD. Operators do those locally and document them in `openwiki/guides/repo-rules.md`.
 5. **Plan artifacts** – Encrypted `plan.out` files are stored as **private GitHub Actions artifacts** (not in PRs) using `opentofu` encryption with the custom AWS KMS key.
 6. **Policy checks** – Checkov, Super‑Linter, and Conftest cover all policy validation; no custom rego policies are added without review.
 7. **No dispatch‑only jobs** – All `workflow_dispatch` triggers are removed; operational work is done locally or via PR‑triggered workflows.
@@ -79,7 +79,7 @@ nix develop --command aws sso login --profile default
 
 | What | Path |
 | --- | --- |
-| CI/CD rulebook | `docs/repo-rules.md` |
+| CI/CD rulebook | `openwiki/guides/repo-rules.md` |
 | Agent workflow guidance | `AGENTS.md` |
 | Template directory | `.github/workflows/templates/` |
 | Lint/Checkov/Conftest scripts | `scripts/ci/` |
@@ -96,7 +96,7 @@ nix develop --command aws sso login --profile default
 
 ## When You're Stuck
 
-1. **Check the rulebook** – Re‑read `docs/repo-rules.md` for the relevant section.
+1. **Check the rulebook** – Re‑read `openwiki/guides/repo-rules.md` for the relevant section.
 2. **Inspect the workflow** – Look at the top‑level header (`name:`, `on:`, `permissions:`) to verify triggers and permissions.
 3. **Run local validation** – `nix develop --command bash scripts/ci/static-checks.sh` on the changed files.
 4. **Ask a peer** – All workflow changes require peer review before merge.
@@ -113,7 +113,7 @@ These CI/CD rules were defined through a structured grilling process and must no
 
 - [GitHub Actions CI/CD Best Practices (agents.md guidelines)](https://gist.github.com/jerdaw/3917eab775d3e4bbcf37928101fbc3db)
 - [agents.md specification](https://agents.md/)
-- [Repo CI/CD guide](docs/ci-cd.md)
+- [Repo CI/CD guide](openwiki/guides/ci-cd.md)
 - [Terragrunt Gate ruleset 14700233](https://docs.github.com/en/actions/using-workflows/using-environments#creating-protected-environments)
 
 ---
@@ -205,11 +205,9 @@ boundaries when adding or moving files:
 - Infrastructure-as-code directories own OpenTofu modules, Terragrunt stacks,
   Terragrunt includes, generated backend/provider configuration, and cloud or
   external dependencies such as DNS, object storage, IAM, and state backends.
-- `docs/` and top-level guides own learner-facing explanations, walkthroughs,
-  diagrams, and runbooks.
-- `openwiki/` owns the OpenWiki Markdown wiki for cross-cutting homelab
-  context, architecture notes, inventories, build patterns, and durable
-  decisions that need to be referenced across future changes.
+- `openwiki/` is the home for homelab documentation, including operator
+  runbooks, learner guides, diagrams, architecture, inventories, and decisions.
+  Start at [OpenWiki quickstart](openwiki/quickstart.md).
 - `scripts/` owns repeatable operator commands and validation helpers.
 - `.agents/skills/` owns project-local Codex skills that wrap validated
   workflows.
@@ -279,9 +277,9 @@ authority and evidence through functional acceptance.
    cluster reality.
 3. Before nontrivial code with a relevant upstream or peer implementation,
    search the pinned XERJ reference corpus and inspect the cited source. See
-   [reference coding](docs/xerj-reference-coding.md).
+   [reference coding](openwiki/guides/xerj-reference-coding.md).
 4. Run the change-specific validation gates in `README.md` and
-   `docs/validation-runbook.md`.
+   `openwiki/guides/validation-runbook.md`.
 5. Make the smallest well-architected change that solves the request across
    supported use cases. Follow the root-cause workflow when an issue surfaces.
 6. Update affected knowledge-base notes under `openwiki/` when the
@@ -353,7 +351,7 @@ workflow as unverified until it runs.
   plan for whoever needs to understand the migration later.
 - For a complex migration, check in one execution plan and record decisions
   as the work progresses. When it finishes, keep that plan under
-  `docs/exec-plans/completed/`. Preserve the rationale, how the migration was
+  `openwiki/exec-plans/completed/`. Preserve the rationale, how the migration was
   verified, and any unresolved work. Fold unique details from task lists,
   checklists, and rollout receipts into the plan before retiring duplicates.
 - Write for a reader who is technical but may be new to Talos, Kubernetes, or
@@ -366,9 +364,8 @@ workflow as unverified until it runs.
   to roll it back.
 - Prefer diagrams and short explanations for architecture changes, but keep the
   source of truth in code.
-- Use `openwiki/` for source-linked context that spans multiple
-  runbooks or source directories. Keep notes concise, link to source files, and
-  update the wiki in the same PR as the code or runbook change.
+- Add and update documentation in `openwiki/` in the same PR as the source
+  change. Link to the relevant source files and add new pages to wiki navigation.
 
 ## Infrastructure-as-code conventions
 

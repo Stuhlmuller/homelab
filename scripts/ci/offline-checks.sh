@@ -943,7 +943,7 @@ bash scripts/ci/prowlarr-config-check.sh
 echo "::endgroup::"
 
 echo "::group::Octelium catalog security contracts"
-yq ea -o=json -I=0 '[.]' docs/examples/octelium/homelab-services.yaml |
+yq ea -o=json -I=0 '[.]' openwiki/examples/octelium/homelab-services.yaml |
   jq -e '
     [.[] | select(.kind == "User" and .metadata.name == "homelab-ci")] as $users |
     [.[] | select(.kind == "User" and .metadata.name == "homelab-ci-plan")] as $plan_users |
@@ -1700,13 +1700,13 @@ echo "::group::Private cluster access"
 # Native parser/CEL regression runs in the network static gate; keep its exact reviewed policy offline.
 private_policy_hash="$(
   yq ea -o=json -I=0 'select(.kind == "Policy" and .metadata.name == "homelab-private-kubernetes-access")' \
-    docs/examples/octelium/homelab-services.yaml | jq -cS . | sha256sum | cut -d' ' -f1
+    openwiki/examples/octelium/homelab-services.yaml | jq -cS . | sha256sum | cut -d' ' -f1
 )"
 [[ "$private_policy_hash" == d232749dfe13897937645fa8fe3e47a62e5cb6ee307b1ab42326fcab0ae584ab ]] || {
   echo "Private Kubernetes policy changed; review the native boundary test and update its exact security hash." >&2
   exit 1
 }
-yq ea -o=json -I=0 '[.]' docs/examples/octelium/homelab-services.yaml |
+yq ea -o=json -I=0 '[.]' openwiki/examples/octelium/homelab-services.yaml |
   jq -e '
     [.[] | select(.kind == "Policy" and .metadata.name == "homelab-private-kubernetes-access")] as $policies |
     [.[] | select(.kind == "Service" and .metadata.name == "kubernetes-api.homelab")] as $services |
@@ -1786,7 +1786,7 @@ yq ea -o=json -I=0 '[.]' docs/examples/octelium/homelab-services.yaml |
     } and
     ($catalog_credentials | length) == 0
   ' >/dev/null
-yq -o=json '.' docs/examples/octelium/homelab-private-kubernetes-ci-credential.yaml |
+yq -o=json '.' openwiki/examples/octelium/homelab-private-kubernetes-ci-credential.yaml |
   jq -e '
     .kind == "Credential" and
     .metadata.name == "homelab-private-kubernetes-ci" and

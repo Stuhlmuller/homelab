@@ -24,7 +24,7 @@ import threading
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-CATALOG = "docs/examples/octelium/homelab-services.yaml"
+CATALOG = "openwiki/examples/octelium/homelab-services.yaml"
 API = "octelium-api.stinkyboi.com"
 
 

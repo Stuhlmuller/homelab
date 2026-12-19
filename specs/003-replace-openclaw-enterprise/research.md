@@ -58,7 +58,7 @@ machine schematic, extensions, disk identity, and authenticated client access.
 The current repository has no version-upgrade helper/workflow; create a narrow
 maintenance lane before any node changes. Existing mirror helpers are not that lane.
 The existing `talos-api.homelab` Octelium TCP policy allows only the owner's
-human session ([service policy](../../docs/examples/octelium/homelab-services.yaml));
+human session ([service policy](../../openwiki/examples/octelium/homelab-services.yaml));
 the protected CI workload has no Talos transport yet. The maintenance workflow
 must declare and validate a scoped CI route with authenticated Talos mTLS, while
 retaining the direct LAN recovery path, before any upgrade stage is enabled.
@@ -125,7 +125,7 @@ Sources: [Talos kube-router](https://docs.siderolabs.com/kubernetes-guides/cni/k
 [startup tests](https://github.com/cloudnativelabs/kube-router/blob/v2.11.1/test/e2e/netpol/default_deny_test.go),
 [restart tests](https://github.com/cloudnativelabs/kube-router/blob/v2.11.1/test/e2e/netpol/restart_test.go),
 [rejected enforcer shutdown](https://github.com/kubernetes-sigs/kube-network-policies/blob/v1.1.2/pkg/dataplane/controller.go#L324-L347),
-[existing egress contract](../../docs/image-egress-hardening.md).
+[existing egress contract](../../openwiki/guides/image-egress-hardening.md).
 
 ## R4 — Capacity is a real execution gate
 
@@ -166,7 +166,7 @@ the fresh-install clarification. Lowering requests to hide the deficit or
 assuming new hardware is not authorized.
 
 **2026-11-01 capacity decision:** No spare worker is available. The
-[existing-node maintenance route](../../docs/runtime-isolation.md#networkpolicy-canary-on-an-existing-node-2026-11-01)
+[existing-node maintenance route](../../openwiki/guides/runtime-isolation.md#networkpolicy-canary-on-an-existing-node-2026-11-01)
 permits only reviewed, source-owned workload relocation or pauses with verified
 recovery and declared outages. Failure to obtain an isolated canary or
 sufficient measured headroom still blocks rollout. An acer-only native Octelium

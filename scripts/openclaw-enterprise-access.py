@@ -15,7 +15,7 @@ import subprocess
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-CATALOG = ROOT / "docs/examples/octelium/homelab-services.yaml"
+CATALOG = ROOT / "openwiki/examples/octelium/homelab-services.yaml"
 TARGETS = {("Namespace", "oce"), ("Service", "console.oce"), ("Service", "openclaw")}
 LIVE_NAMES = {("Namespace", "oce"), ("Service", "console.oce"), ("Service", "openclaw.default")}
 

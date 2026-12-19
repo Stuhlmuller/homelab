@@ -21,7 +21,7 @@ kubectl get clusterrolebinding kube-proxy
 ```
 
 Talos [generates the proxy objects](https://github.com/siderolabs/talos/blob/v1.11.3/internal/app/machined/pkg/controllers/k8s/manifest.go)
-on the control plane. Follow the [local render and apply procedure](../../../../docs/talos-control-plane-maintenance.md#render-and-validate-the-control-plane-changes)
+on the control plane. Follow the [local render and apply procedure](../../../../openwiki/guides/talos-control-plane-maintenance.md#render-and-validate-the-control-plane-changes)
 using only the [proxy patch](../../talos/patches/controlplane-kube-proxy.yaml).
 Require a private diff limited to `cluster.proxy.disabled: true`, strict metal
 validation and a no-reboot preview before applying the same file in no-reboot

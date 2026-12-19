@@ -26,7 +26,7 @@ def yaml(path=None, source=None):
 
 def catalog():
     result = subprocess.run(["yq", "ea", "-o=json", "-I=0", "[.]",
-                             str(ROOT / "docs/examples/octelium/homelab-services.yaml")],
+                             str(ROOT / "openwiki/examples/octelium/homelab-services.yaml")],
                             text=True, capture_output=True, check=True)
     return json.loads(result.stdout)
 

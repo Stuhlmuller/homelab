@@ -7,7 +7,7 @@ tags: ["runbook", "argocd", "bootstrap"]
 
 # Argo CD Bootstrap
 
-Canonical runbook: [`docs/argocd-bootstrap.md`](../../docs/argocd-bootstrap.md)
+Canonical runbook: [`openwiki/guides/argocd-bootstrap.md`](../guides/argocd-bootstrap.md)
 
 Generate the Terragrunt unit from `IaC/homelab/us-west-2/bootstrap`.
 One apply installs Argo CD and registers its root resources through a second

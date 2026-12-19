@@ -214,7 +214,7 @@ node placement, events, and PostgreSQL logs. In Prometheus, query
 node. If that scrape is down or absent, investigate the kubelet scrape path
 before treating a missing success series as a database failure. If the scrape
 is healthy and the Pod is unready, inspect its backing storage and follow the
-[workload recovery procedure](../../docs/application-recovery.md) if needed.
+[workload recovery procedure](../guides/application-recovery.md) if needed.
 Fence the previous writer before lock-file recovery. Keep `postmaster.pid` in
 place until you have confirmed that the previous writer cannot access the data
 directory.
@@ -225,7 +225,7 @@ When `argocd_app_info` is absent for ten minutes, the application health and
 sync alerts lack their input. In Prometheus, check the controller target with
 `up{namespace="argocd",service="argocd-application-controller-metrics"}`.
 
-Use the [direct operator Kubernetes context](../../ONBOARDING.md#operator-kubernetes-access)
+Use the [direct operator Kubernetes context](../guides/homelab-onboarding.md#operator-kubernetes-access)
 to check the controller metrics Service, its endpoints, and the ServiceMonitor.
 
 ```sh

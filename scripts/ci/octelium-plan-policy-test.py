@@ -8,7 +8,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[2]
-CATALOG = ROOT / "docs/examples/octelium/homelab-services.yaml"
+CATALOG = ROOT / "openwiki/examples/octelium/homelab-services.yaml"
 USER = "homelab-ci-plan"
 SERVICE = "kubernetes-api-ci.default"
 READ_VERBS = {"get", "list", "watch"}

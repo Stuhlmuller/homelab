@@ -405,7 +405,7 @@ alerting:
             for: 10m
             annotations:
               summary: One or more Prometheus scrape targets are down.
-              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/docs/validation-runbook.md
+              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/validation-runbook.md
             labels:
               severity: warning
               managed_by: grafana-provisioning
@@ -553,7 +553,7 @@ alerting:
             for: 5m
             annotations:
               summary: One or more Kubernetes pod containers are stuck in CrashLoopBackOff.
-              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/docs/validation-runbook.md
+              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/validation-runbook.md
             labels:
               severity: critical
               managed_by: grafana-provisioning
@@ -754,7 +754,7 @@ alerting:
                 The alert covers the Deluge, Radarr, Sonarr, and media PostgreSQL
                 backup CronJobs. Restore the owning node or storage path, then
                 verify a successful Job before treating the recovery point as current.
-              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/docs/storage-nfs.md
+              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/storage-nfs.md
             labels:
               severity: warning
               managed_by: grafana-provisioning
@@ -840,7 +840,7 @@ alerting:
             for: 5m
             annotations:
               summary: A Kubernetes Deployment has desired replicas but no available replicas.
-              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/docs/validation-runbook.md
+              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/validation-runbook.md
             labels:
               severity: critical
               managed_by: grafana-provisioning
@@ -1150,7 +1150,7 @@ alerting:
             for: 10m
             annotations:
               summary: One or more Argo CD Applications are not Healthy.
-              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/docs/validation-runbook.md
+              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/validation-runbook.md
             labels:
               severity: critical
               managed_by: grafana-provisioning
@@ -1225,7 +1225,7 @@ alerting:
             for: 30m
             annotations:
               summary: One or more Argo CD Applications have remained Progressing for at least 30 minutes.
-              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/docs/validation-runbook.md
+              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/validation-runbook.md
             labels:
               severity: warning
               managed_by: grafana-provisioning
@@ -1300,7 +1300,7 @@ alerting:
             for: 30m
             annotations:
               summary: One or more Argo CD Applications have remained out of sync.
-              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/docs/validation-runbook.md
+              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/validation-runbook.md
             labels:
               severity: warning
               managed_by: grafana-provisioning
@@ -1540,7 +1540,7 @@ alerting:
             for: 5m
             annotations:
               summary: A homelab Kubernetes node is not Ready.
-              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/docs/validation-runbook.md
+              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/validation-runbook.md
             labels:
               severity: critical
               managed_by: grafana-provisioning
@@ -1614,7 +1614,7 @@ alerting:
             for: 5m
             annotations:
               summary: A homelab Kubernetes node reports pressure or unavailable networking.
-              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/docs/validation-runbook.md
+              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/validation-runbook.md
             labels:
               severity: critical
               managed_by: grafana-provisioning
@@ -1696,7 +1696,7 @@ alerting:
             for: 15m
             annotations:
               summary: Kubernetes workload CPU usage is above 85 percent of a homelab node's reported hardware CPU capacity.
-              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/docs/validation-runbook.md
+              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/validation-runbook.md
             labels:
               severity: warning
               managed_by: grafana-provisioning
@@ -1778,7 +1778,7 @@ alerting:
             for: 15m
             annotations:
               summary: Kubernetes workload memory usage is above 90 percent of a homelab node's reported hardware memory capacity.
-              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/docs/validation-runbook.md
+              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/validation-runbook.md
             labels:
               severity: warning
               managed_by: grafana-provisioning

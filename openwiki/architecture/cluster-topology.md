@@ -13,11 +13,11 @@ sources:
   - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
   - id: openwiki-source-e84e79af70aa76ff1e5928ad
-    resource: repo://docs/argocd-node-pressure-2026-10-10.md
+    resource: repo://openwiki/guides/argocd-node-pressure-2026-10-10.md
   - id: openwiki-source-95ccd2be90fc4c1345dfbda6
-    resource: repo://docs/evidence/acer-cordium-capacity-2026-10-17.json
+    resource: repo://openwiki/evidence/acer-cordium-capacity-2026-10-17.json
   - id: openwiki-source-b1ffa4114052aa5dfacab93d
-    resource: repo://docs/talos-control-plane-maintenance.md
+    resource: repo://openwiki/guides/talos-control-plane-maintenance.md
   - id: openwiki-source-d15d8af567654cd0f94c3158
     resource: repo://IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl
 generated: { by: "codex", at: "2026-10-19T05:01:55.414Z" }
@@ -61,7 +61,7 @@ The first two activations on `zimaboard-1` and `zimaboard-2` left
 `zimaboard-0` at 85/80. That worker also has a 29 GB image filesystem.
 At 79% usage, one more cold pull can bring usage past 80% while the
 old 85% trigger still leaves unused images in place. Follow the
-[render and maintenance gates](../../ONBOARDING.md#small-disk-worker-image-headroom)
+[render and maintenance gates](../guides/homelab-onboarding.md#small-disk-worker-image-headroom)
 on each worker separately. Talos restarts kubelet without rebooting the
 host. Keep eviction thresholds unchanged, preserve recovery access and
 verify storage and services. Track live activation in #2467.
@@ -82,7 +82,7 @@ On December 1, 2026, `zimaboard-0` stopped posting kubelet heartbeats under
 severe memory and local eMMC I/O pressure. Talos remained reachable and
 Maintainerr returned HTTP 502 because its SQLite volume is local to the
 worker. The trigger remains unconfirmed. The [degraded worker recovery
-path](../../docs/talos-control-plane-maintenance.md#degraded-zimaboard-0-recovery)
+path](../guides/talos-control-plane-maintenance.md#degraded-zimaboard-0-recovery)
 captures and checks a private SQLite copy before reboot, retains the original
 volume, and verifies a new boot ID and private Maintainerr access.
 
@@ -160,7 +160,7 @@ first stall; Talos later became unreachable and a physical power-cycle restored
 the worker. After boot, a controller and Langfuse worker landed together there,
 using about 634 MiB and 495 MiB. During that second stall, Kubernetes evicted
 the controller and the node returned Ready without another manual mutation.
-The [Argo reconciliation incident](../../docs/argocd-node-pressure-2026-10-10.md)
+The [Argo reconciliation incident](../guides/argocd-node-pressure-2026-10-10.md)
 records its timeline; neither observation proves an OOM kill.
 
 ## Monitoring Contract
@@ -194,7 +194,7 @@ The [kagent controller](../../clusters/homelab/apps/kagent/values.yaml) prefers
 these larger nodes through native chart affinity with weight 100. This is a
 preference, so `zimaboard-2` remains a fallback. Its memory request and limit
 stay unchanged. The UI, generated agents and PostgreSQL keep their
-existing placement. See the [rollout checks](../../docs/kagent.md).
+existing placement. See the [rollout checks](../guides/kagent.md).
 
 For recurring backups, include the [exclusive batch component](../../clusters/homelab/components/exclusive-batch/kustomization.yaml)
 and label participating CronJobs `homelab.stuhlmuller.dev/batch: exclusive`.
@@ -204,7 +204,7 @@ second member until another eligible node is available. Stagger schedules
 and monitor Job deadlines because waiting for placement consumes runtime.
 The [hourly Renovate job](../../clusters/homelab/apps/renovate/cronjob.yaml)
 shares the exclusive slot on `acer` while its retained cache pins it there.
-The [runner memory budget](../../docs/renovate.md#check-memory-during-a-run)
+The [runner memory budget](../guides/renovate.md#check-memory-during-a-run)
 is a 1 GiB request and a 3,328 MiB limit. The Descheduler check includes
 the 64 MiB initializer in the limit and reserves the full exclusive slot
 even during a run. Check pending Pods and the hourly completion alert
@@ -293,7 +293,7 @@ rollout headroom after reconciliation. See the
 ### October 17 Cordium capacity preparation (historical)
 
 Acer's measured allocatable memory was 15,260.7 MiB against 14,483 MiB of
-requests. The [capacity receipt](../../docs/evidence/acer-cordium-capacity-2026-10-17.json)
+requests. The [capacity receipt](../evidence/acer-cordium-capacity-2026-10-17.json)
 records seven-day Pod-specific working-set peaks and proposes reclaiming
 1,664 MiB there: unused Crossplane core/RBAC controllers enter zero-replica
 standby, Multica backend/frontend/PostgreSQL requests become 128/320/320 MiB,
@@ -336,7 +336,7 @@ Full apply [37412936155](https://github.com/Stuhlmuller/homelab/actions/runs/374
 exposed this on 2026-10-06 at 04:29:32 UTC: the annotation update removed
 `zimaboard-0`'s dataplane label and the gateway DaemonSet deleted its only Pod.
 Restore the reviewed module through the trusted LAN Terragrunt recovery path
-in [CI/CD](../../docs/ci-cd.md#octelium-ci-access-setup), then verify the
+in [CI/CD](../guides/ci-cd.md#octelium-ci-access-setup), then verify the
 label, annotation, gateway readiness, and normal CI access together.
 
 The reviewed Terragrunt plan removed the dataplane label from undersized `zimaboard-2` on
@@ -355,7 +355,7 @@ After the 16 stale `*.homelab` service proxies are removed, the retained
 dataplane still uses about 2.7 GiB memory at p95 and creates 35 Deployment Pods
 plus the gateway agent.
 
-The [existing-node NetworkPolicy canary route](../../docs/runtime-isolation.md#networkpolicy-canary-on-an-existing-node-2026-11-01)
+The [existing-node NetworkPolicy canary route](../guides/runtime-isolation.md#networkpolicy-canary-on-an-existing-node-2026-11-01)
 uses `acer`'s already-running emergency fallback Pods during a bounded native
 dataplane outage. It does not add native dataplane eligibility to `acer`:
 70 existing active Pods plus 56 selector-bound Pods from `zimaboard-0` would
@@ -378,7 +378,7 @@ reboot and PodList alone do not order older persisted writes. This path still
 needs a reviewed source-owned operation, tested guard, etcd backup, outage
 acceptance, and live proof before activation.
 
-The [application egress policy overlay](../../docs/runtime-isolation.md#application-egress-policy-overlays)
+The [application egress policy overlay](../guides/runtime-isolation.md#application-egress-policy-overlays)
 packages egress isolation and opt-in CoreDNS access for admitted namespaces.
 Each application declares the other destinations it needs.
 
@@ -480,15 +480,15 @@ and ready Octelium service proxy endpoints.
 
 Fleet and Immich backups can start before Istio ambient enrollment when
 containerd selects the Multus-only configuration ahead of the chained
-configuration. The [ambient CNI qualification runbook](../../docs/runtime-isolation.md#qualify-ambient-cni-enrollment)
+configuration. The [ambient CNI qualification runbook](../guides/runtime-isolation.md#qualify-ambient-cni-enrollment)
 records the timing evidence, the rejected owned-chain configuration, and the
 gates for an operator-controlled worker canary.
 
 ## Staged Cilium Migration
 
-The [workload isolation and portability plan](../../docs/exec-plans/active/workload-isolation.md)
+The [workload isolation and portability plan](../exec-plans/active/workload-isolation.md)
 records the capacity prerequisites and acceptance checks for the cluster rollout.
-The [capacity holds and recovery steps](../../docs/exec-plans/active/workload-isolation.md#capacity-holds-and-recovery)
+The [capacity holds and recovery steps](../exec-plans/active/workload-isolation.md#capacity-holds-and-recovery)
 cover six temporarily paused services on `zimaboard-0`. Recheck actual
 headroom including restartable init containers and scheduled Jobs before
 moving another Pod or resuming a service.
@@ -496,7 +496,7 @@ moving another Pod or resuming a service.
 The [AgentBox qualification](../../clusters/homelab/platform/cilium/README.md#agentbox-network-qualification)
 exercises a separate container-only path on a disposable control-plane node.
 It tests a Multus primary delegate with Flannel address allocation, Cilium
-policy and Istio ambient enrollment. The [operator pilot](../../docs/agentbox-pilot.md#container-only-pilot-on-acer)
+policy and Istio ambient enrollment. The [operator pilot](../guides/agentbox-pilot.md#container-only-pilot-on-acer)
 remains paused at zero replicas during the Cilium primary-CNI transition. Its
 post-steady pod templates omit Multus network annotations and use the ordinary
 Cilium primary with namespace-default Istio ambient enrollment. The legacy
@@ -527,7 +527,7 @@ The [dedicated provisioner](../../clusters/homelab/apps/agentbox-foundation/loca
 uses the AgentBox directory under the writable kubelet bind on acer.
 The host-only directory used by the first claim did not expose the
 initializer's account files to kubelet during `subPath` setup. Keep that
-claim offline. The [pilot runbook](../../docs/agentbox-pilot.md#container-only-pilot-on-acer)
+claim offline. The [pilot runbook](../guides/agentbox-pilot.md#container-only-pilot-on-acer)
 identifies the active claim and the consumed quota.
 
 The [platform-cilium Terragrunt stack](../../IaC/homelab/us-west-2/apps/platform-cilium/stack.hcl)
@@ -539,7 +539,7 @@ now selects a separate, manual [four-node coexistence overlay](../../clusters/ho
 The operator first verifies the staged route receipt. A separate
 `homelab.stuhlmuller.dev/cilium-coexistence` label admits agents and Envoy
 on one node at a time while Flannel remains primary. The unchanged pilot
-values support rollback. [Coexistence onboarding](../../docs/argocd-app-onboarding.md#cilium-manual-coexistence-registration)
+values support rollback. [Coexistence onboarding](../guides/argocd-app-onboarding.md#cilium-manual-coexistence-registration)
 records chart side effects, resource reservations and the unresolved protected
 acceptance, restore, hold and capacity gates. The standalone node migration manifest is outside the Application's
 sources. Use the [Cilium rollout checkpoints](../../clusters/homelab/platform/cilium/README.md#rollout-checkpoints)
@@ -699,7 +699,7 @@ and [preceding run](https://github.com/Stuhlmuller/homelab/actions/runs/47049200
 
 ## Resolver placement
 
-The [DNS proxy classes](../../docs/networking-tailnet-ingress.md#dns-proxy-placement)
+The [DNS proxy classes](../guides/networking-tailnet-ingress.md#dns-proxy-placement)
 separate each resolver pair across larger nodes. Both the init and serving
 containers use Harbor. Installing the classes leaves current proxies and
 tailnet DNS settings unchanged. A second Service only protects its own DNS
@@ -708,7 +708,7 @@ scope once it passes resolution checks and clients receive its address.
 ## Canonical Endpoints
 
 - Operators connect to `https://10.1.0.199:6443` using a private
-  `~/.kube/config`. See [operator Kubernetes access](../../ONBOARDING.md#operator-kubernetes-access).
+  `~/.kube/config`. See [operator Kubernetes access](../guides/homelab-onboarding.md#operator-kubernetes-access).
 - Talos clients use `10.1.0.199:50000` with private `.talos/talosconfig`.
   The local machine configs are `.talos/controlplane.yaml` and
   `.talos/worker.yaml`.
@@ -753,7 +753,7 @@ another eligible node. Its [primary DNS proxy](../../clusters/homelab/apps/adgua
 uses the AdGuard proxy class to stay off the secondary proxy host. Verify
 filtering and both DNS transports after rescheduling.
 
-The [secondary private resolver](../../docs/networking-tailnet-ingress.md#secondary-private-resolver)
+The [secondary private resolver](../guides/networking-tailnet-ingress.md#secondary-private-resolver)
 selects the same gateway Pods as the original through a distinct tailnet
 proxy. The [Service](../../clusters/homelab/platform/tailnet-dns/secondary.yaml)
 does not enroll its address in client DNS settings. Check both transports
@@ -768,7 +768,7 @@ a separate manual recovery path if Harbor cannot start. The webhook also needs
 its same-digest upstream reference during manual Harbor-unavailable recovery;
 mirror rollback alone does not rewrite a literal Harbor image. Run both webhook replicas
 on distinct hosts with a disruption budget. Verify each handoff using the
-[webhook rollout and recovery](../../docs/rollback-argocd-apps.md#webhook-placement).
+[webhook rollout and recovery](../guides/rollback-argocd-apps.md#webhook-placement).
 CoreDNS prefers
 the larger nodes and requires distinct hosts across revisions. Check a third
 eligible host before rollout, allow one surge Pod and require 30 seconds
@@ -787,7 +787,7 @@ references at their existing digests. The ACME solver and startup API check
 retain upstream digest pins. The [NFS provisioner](../../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)
 pulls through Harbor. Existing bound NFS claims can mount while the provisioner
 is offline. Provisioning new claims on a cold installation requires the
-[manual provisioner recovery path](../../docs/repo-rules.md#qnap-provisioner-bootstrap-and-disaster-recovery).
+[manual provisioner recovery path](../guides/repo-rules.md#qnap-provisioner-bootstrap-and-disaster-recovery).
 
 Traefik's registry listener uses the Istio ambient dataplane. Its
 [Istio control plane and CNI](../../IaC/homelab/us-west-2/apps/istio/stack.hcl),
@@ -795,13 +795,13 @@ the [Tailscale operator and generated proxies](../../clusters/homelab/apps/tails
 and the [tailnet DNS resolver](../../IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl)
 also use upstream pins. Argo CD fetches the resolver chart by its reviewed
 Codeberg OCI digest, so the tailnet publisher route can be rebuilt while
-Harbor is offline. See [image mirroring](../../docs/harbor-image-mirroring.md)
+Harbor is offline. See [image mirroring](../guides/harbor-image-mirroring.md)
 for the remaining bootstrap image and rollout checks.
 
 ## Source Files
 
-- `ONBOARDING.md`
-- `docs/talos-control-plane-maintenance.md`
+- `openwiki/guides/homelab-onboarding.md`
+- `openwiki/guides/talos-control-plane-maintenance.md`
 - `clusters/homelab/talos/patches/controlplane-kubernetes-api-san.yaml`
 - `clusters/homelab/talos/patches/controlplane-octelium-talos-api.yaml`
 - `clusters/homelab/talos/patches/controlplane-service-account-issuer.yaml`
@@ -812,7 +812,7 @@ for the remaining bootstrap image and rollout checks.
 ## Maintenance Notes
 
 - The [second AdGuard endpoint](../../clusters/homelab/apps/adguard/secondary.yaml)
-  shares the original DNS backend. Follow the [proxy checks](../../docs/networking-tailnet-ingress.md#adguard-proxy-continuity)
+  shares the original DNS backend. Follow the [proxy checks](../guides/networking-tailnet-ingress.md#adguard-proxy-continuity)
   before moving a proxy. A backend restart still affects both endpoints.
 - Use `--insecure` with `talosctl` only for nodes in Talos maintenance mode
   before machine config has been applied.

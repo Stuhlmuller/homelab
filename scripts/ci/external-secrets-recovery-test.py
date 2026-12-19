@@ -13,7 +13,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-SECTION = (ROOT / "docs/repo-rules.md").read_text().split(
+SECTION = (ROOT / "openwiki/guides/repo-rules.md").read_text().split(
     "### External Secrets bootstrap and disaster recovery\n", 1)[1].split("\n### ", 1)[0]
 BLOCKS = re.findall(r"```bash\n(.*?)\n```", SECTION, re.S)
 TARGET = next(block for block in BLOCKS if block.startswith("# Map supported"))

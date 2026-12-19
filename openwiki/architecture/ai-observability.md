@@ -53,7 +53,7 @@ requests within the US. DeepSeek V3.2 runs directly in Oregon.
 The gateway enforces the administrator requirement even if a virtual key
 has a broad model allowlist.
 
-The [operator runbook](../../docs/operator-infrastructure.md#litellm-bedrock)
+The [operator runbook](../guides/operator-infrastructure.md#litellm-bedrock)
 covers provisioning. Check the `ai/litellm-bedrock` ExternalSecret Ready
 condition before testing the routes. Missing Bedrock credentials leave
 OpenRouter available. After credential rotation and ExternalSecret refresh,
@@ -90,7 +90,7 @@ uses only `litellm/openrouter/free` through the dedicated chat proxy.
 The [gateway hook](../../projects/litellm-gateway/app_identity.py)
 requires the native key alias and user ID to match `agentbox`. There is no
 startup key import for this caller. Confirm a real streaming generation
-using the [operator procedure](../../docs/agentbox-pilot.md#opencode-through-litellm).
+using the [operator procedure](../guides/agentbox-pilot.md#opencode-through-litellm).
 
 ### Native key ownership and October 2026 rollout
 
@@ -98,7 +98,7 @@ LiteLLM uses dedicated PostgreSQL for native caller authorization and encrypted
 provider credentials. Separate durable import markers preserve UI revocations
 across restarts. Model routing stays in
 Git. Preserve the entire database and matching secrets during
-[recovery](../../docs/secrets-aws-ssm.md#litellm-native-key-and-provider-recovery).
+[recovery](../guides/secrets-aws-ssm.md#litellm-native-key-and-provider-recovery).
 The [native-key rollout record](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/litellm/README.md#october-10-2026-native-key-rollout)
 records the original inference restrictions, UI visibility and revocation checks.
 
@@ -162,7 +162,7 @@ refreshed the mounted OpenRouter credential after protected SSM injection. In
 the current gateway, SSM refreshes the bootstrap slot. After the provider
 import marker exists, rotate the active credential in LiteLLM and verify a
 gateway generation and its Langfuse trace. Follow the
-[OpenRouter credential procedure](../../docs/secrets-aws-ssm.md#ai-gateway-contract).
+[OpenRouter credential procedure](../guides/secrets-aws-ssm.md#ai-gateway-contract).
 
 | Caller | Gateway identity | State |
 | --- | --- | --- |
@@ -179,7 +179,7 @@ when capacity permits. Check the generated Deployment's image, placement
 and agent card after reconciliation. Revert the Agent change through Git
 if the replacement cannot become Ready.
 
-The [Kagent alert adapter](../../docs/kagent.md#argo-cd-health-alert-triage)
+The [Kagent alert adapter](../guides/kagent.md#argo-cd-health-alert-triage)
 uses the same inference-only route. It stages synthetic Argo CD health
 notifications with only fixed health and lifecycle values in model input.
 
@@ -211,7 +211,7 @@ memory while the existing replica served traffic. The
 accounts for scheduled jobs and physical headroom. Reclaim sufficient capacity
 through a reviewed placement or hardware change, retain the serving replica
 throughout the rollout, and verify revision 13 becomes Ready. Repeat the
-[synthetic firing and resolution test](../../docs/kagent.md#argo-cd-health-alert-triage)
+[synthetic firing and resolution test](../guides/kagent.md#argo-cd-health-alert-triage)
 before enabling production alert routing.
 
 ### October 10, 2026: Langfuse queue recovery pending

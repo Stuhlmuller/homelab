@@ -9,9 +9,9 @@ sources:
   - id: openwiki-source-5eb041b69ecfffa36cf7ffbb
     resource: repo://clusters/homelab/apps/n8n/values.yaml
   - id: openwiki-source-e84e79af70aa76ff1e5928ad
-    resource: repo://docs/argocd-node-pressure-2026-10-10.md
+    resource: repo://openwiki/guides/argocd-node-pressure-2026-10-10.md
   - id: openwiki-source-b1ffa4114052aa5dfacab93d
-    resource: repo://docs/talos-control-plane-maintenance.md
+    resource: repo://openwiki/guides/talos-control-plane-maintenance.md
   - id: openwiki-source-d15d8af567654cd0f94c3158
     resource: repo://IaC/terragrunt-catalog/units/bootstrap/argocd/terragrunt.hcl
   - id: openwiki-source-2a039ed5aad5ca72f1f03c9a
@@ -38,7 +38,7 @@ verified:
 
 # Talos Control-Plane Maintenance
 
-Canonical runbook: [`docs/talos-control-plane-maintenance.md`](../../docs/talos-control-plane-maintenance.md)
+Canonical runbook: [`openwiki/guides/talos-control-plane-maintenance.md`](../guides/talos-control-plane-maintenance.md)
 
 The declared Talos minor-version and Kubernetes upgrade ladder is wired in
 source but inactive. Keep the historical patch audits separate from the
@@ -46,9 +46,9 @@ unpassed placement, recovery, publication, and live upgrade gates below.
 
 The incident-specific November 2 worker helper and its fixtures have been
 removed. That cleanup does not establish incident recovery; current incidents
-need fresh evidence and the maintained [maintenance runbook](../../docs/talos-control-plane-maintenance.md).
+need fresh evidence and the maintained [maintenance runbook](../guides/talos-control-plane-maintenance.md).
 
-The [routine etcd backup runbook](../../docs/talos-etcd-backup.md) owns
+The [routine etcd backup runbook](../guides/talos-etcd-backup.md) owns
 `scripts/talos-etcd-backup.py`: authenticated snapshot download to a private
 off-node directory, Talos metadata validation, embedded SHA-256 verification,
 and an offline manifest check. It preserves existing backups and contains no
@@ -56,7 +56,7 @@ restore or cluster mutation path. Success requires file and directory syncs;
 the homelab invocation explicitly selects Homebrew Talos `v1.11.3` because the
 Nix shell currently supplies `v1.13.2`. The CLI requires an absolute executable
 client path and rejects missing or invalid clients before Talos access.
-The [macOS schedule](../../docs/talos-etcd-schedule.md) declares hourly calendar
+The [macOS schedule](../guides/talos-etcd-schedule.md) declares hourly calendar
 checks plus load/wake catchup, a 24-hour verified-success gate, a 36-hour offline
 freshness threshold and 28-day retention with at least seven valid scheduled
 copies. Its installer copies exact reviewed main code to a private durable
@@ -94,7 +94,7 @@ Render and validate Talos configuration before applying it. Use
 and repository-owned patches for control-plane changes.
 Emergency recovery does not permit live machineconfig edits followed by
 backfilling; use the validated patch workflow first.
-Use mutual TLS and the [direct Talos endpoint](../../docs/talos-control-plane-maintenance.md#operator-talos-access)
+Use mutual TLS and the [direct Talos endpoint](../guides/talos-control-plane-maintenance.md#operator-talos-access)
 from the LAN. Off-LAN use requires an approved and accepted Tailscale subnet
 route plus an authenticated Talos check on the client. The protected CI
 Kubernetes proxy has separate credentials and serves Kubernetes requests.
@@ -149,7 +149,7 @@ recovered without another manual mutation. The repository excludes this
 undersized worker from Argo CD components and the Langfuse worker through
 required node affinity. Verify the deployed Helm release, Argo Application,
 Pod nodes and node pressure before treating that mitigation as live. The
-[Argo reconciliation incident](../../docs/argocd-node-pressure-2026-10-10.md)
+[Argo reconciliation incident](../guides/argocd-node-pressure-2026-10-10.md)
 records the second stall's exact timeline.
 
 One capacity risk remains outside this placement change: the

@@ -14,7 +14,7 @@ compatibility finding, not a proven storage or restore path.
 
 ## Evidence And Compatibility
 
-`docs/storage-nfs.md` records a TS-451+, QTS `5.2.9.3451` at setup, and
+`openwiki/guides/storage-nfs.md` records a TS-451+, QTS `5.2.9.3451` at setup, and
 `Storage Pool 1`: RAID 5 across four 2 TB disks with a 10% snapshot reserve.
 Current firmware, disk health, pool allocation, and free capacity have not been
 verified through authenticated NAS management. September 12 read-only probes
