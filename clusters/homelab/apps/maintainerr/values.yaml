@@ -2,7 +2,7 @@ serviceAccount:
   maintainerr: {}
 controllers:
   maintainerr:
-    replicas: 0
+    replicas: 1
     serviceAccount:
       identifier: maintainerr
     annotations:
