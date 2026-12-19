@@ -419,9 +419,9 @@ automatic restore and no interruption to unrelated apps.
 - [X] T048 [P] [US4] Document pause/resume/rejection, one-attempt recovery and
   operator-led restore controls in `openwiki/guides/application-recovery.md`, plus
   cold-bootstrap/source-provenance and retained-artifact recovery in
-  `openwiki/guides/harbor-image-mirroring.md`; use repository edits/workflows, keep the
-  updater disabled until dependencies recover, and include commands and expected
-  evidence without ad hoc live mutations.
+  `openwiki/guides/harbor-image-mirroring.md`; use repository edits/workflows,
+  keep the updater disabled until dependencies recover, and include commands and
+  expected evidence without ad hoc live mutations.
 - [ ] T049 [US4] Prove observer/recovery readiness before T041 in
   `specs/002-chainguard-image-automation/quickstart.md`: run the focused tests
   and declare the isolated canary/failure lane through
@@ -453,7 +453,8 @@ no new feature work or speculative infrastructure.
   Terragrunt/OpenTofu checks; verify no secrets, restricted public copies,
   unauthorized bot writes or competing update owners, and record actual results
   in `specs/002-chainguard-image-automation/quickstart.md`.
-- [X] T052 Replace retirement guidance in `openwiki/guides/argocd-image-updater.md` and
+- [X] T052 Replace retirement guidance in
+  `openwiki/guides/argocd-image-updater.md` and
   `clusters/homelab/apps/argocd-image-updater/README.md`; document the accepted
   direct/fallback route, precise target/credential ownership, release policy,
   validation and operator recovery controls matching the deployed behavior.
