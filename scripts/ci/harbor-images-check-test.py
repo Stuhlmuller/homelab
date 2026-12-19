@@ -125,6 +125,25 @@ with tempfile.TemporaryDirectory() as directory:
     else:
         raise AssertionError("A chart omitted from inventory extraction passed")
     stack.write_text(stack.read_text().replace("local.hidden_version", '"2.1.0"'))
+    langfuse = check.ROOT / "IaC/homelab/us-west-2/apps/langfuse/stack.hcl"
+    langfuse.parent.mkdir()
+    wrapper = "clusters/homelab/apps/langfuse/identity-chart"
+    langfuse.write_text(f'path = "{wrapper}"')
+    parent = check.ROOT / wrapper / "Chart.yaml"
+    parent.parent.mkdir(parents=True)
+    dep = {"name": "langfuse", "repository": "oci://harbor.stinkyboi.com/mirror/helm", "version": "2.1.1"}
+    for version in ("2.1.1", "2.1.2"):
+        parent.write_text(json.dumps({"dependencies": [{**dep, "version": version}]}))
+        assert [r["targetRevision"] for r in check.chart_sources() if r["chart"] == "langfuse"] == [version]
+    for deps in ([], [dep, dep], [{**dep, "repository": "oci://other.invalid"}], [{**dep, "alias": "other"}]):
+        parent.write_text(json.dumps({"dependencies": deps}))
+        try:
+            check.chart_sources()
+        except SystemExit as error:
+            assert "single Langfuse Harbor dependency" in str(error)
+        else:
+            raise AssertionError("An unexpected Langfuse wrapper dependency passed")
+    parent.write_text(json.dumps({"dependencies": [dep]}))
     enterprise = check.ROOT / "IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl"
     enterprise.parent.mkdir()
     enterprise.write_text('sources = [{ repoURL = "https://github.com/openclaw/openclaw-enterprise.git" '

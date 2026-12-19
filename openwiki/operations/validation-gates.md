@@ -2412,7 +2412,12 @@ enrollment compatibility.
 
 ## Langfuse web placement and capacity gate
 
-The pinned Langfuse chart render requires one web replica with no explicit
+The [Langfuse render check](../../scripts/ci/langfuse-startup-check.sh)
+verifies the reviewed package checksum before rendering the parent chart.
+Hosted CI uses the catalog's public OCI source for this static test. The
+operator and Argo CD use Harbor. The two tokenless Pod accounts must match
+the web and worker identities exactly. The pinned chart render requires one
+web replica with no explicit
 strategy, unchanged `250m` CPU/`1280Mi` memory requests and `1` CPU/`2Gi`
 limits, required exclusion of `zimaboard-2`, and preferred placement on
 `zimaboard-0` and `zimaboard-1`. The former Cordium plan pinned the web Pod to acer. Before

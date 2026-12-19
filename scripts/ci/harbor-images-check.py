@@ -325,6 +325,22 @@ def chart_sources():
         ):
             charts.append({"source": str(stack.relative_to(ROOT)), "repoURL": repository,
                            "chart": chart, "targetRevision": revision})
+    # The Langfuse parent only overrides the service-account helper. Account
+    # for its reviewed Harbor dependency exactly as for a direct chart source.
+    langfuse = ROOT / "IaC/homelab/us-west-2/apps/langfuse/stack.hcl"
+    if langfuse.exists():
+        wrapper = "clusters/homelab/apps/langfuse/identity-chart"
+        if not re.search(r'path\s*=\s*"' + re.escape(wrapper) + r'"', langfuse.read_text()):
+            raise SystemExit("Langfuse registration must render the identity chart")
+        dependencies = yaml_documents([ROOT / wrapper / "Chart.yaml"])[0].get("dependencies")
+        if (not isinstance(dependencies, list) or len(dependencies) != 1
+                or set(dependencies[0]) != {"name", "repository", "version"}
+                or dependencies[0]["name"] != "langfuse"
+                or dependencies[0]["repository"] != "oci://harbor.stinkyboi.com/mirror/helm"):
+            raise SystemExit("Expected a single Langfuse Harbor dependency")
+        dep = dependencies[0]
+        charts.append({"source": str(langfuse.relative_to(ROOT)), "repoURL": dep["repository"].removeprefix("oci://"),
+                       "chart": dep["name"], "targetRevision": dep["version"]})
     enterprise = ROOT / "IaC/homelab/us-west-2/apps/openclaw-enterprise/stack.hcl"
     if enterprise.exists() and not re.search(r'\bchart\s*=', enterprise.read_text()):
         match = re.search(r'\{\s*repoURL\s*=\s*"([^"]+)"\s*path\s*=\s*"([^"]+)"\s*'
