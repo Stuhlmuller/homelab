@@ -9,4 +9,22 @@
     <part_log remove="1" />
     <query_log remove="1" />
     <text_log remove="1" />
+    <!--
+        A 240-second read-only sample found frequent parts in these diagnostic
+        logs during QNAP latency. Batch writes at 60s; this delays log visibility.
+        Their upstream flush_on_crash default is false, so a crash may lose
+        buffered diagnostic rows. This does not establish a sole cause.
+    -->
+    <asynchronous_metric_log>
+        <flush_interval_milliseconds>60000</flush_interval_milliseconds>
+    </asynchronous_metric_log>
+    <metric_log>
+        <flush_interval_milliseconds>60000</flush_interval_milliseconds>
+    </metric_log>
+    <trace_log>
+        <flush_interval_milliseconds>60000</flush_interval_milliseconds>
+    </trace_log>
+    <processors_profile_log>
+        <flush_interval_milliseconds>60000</flush_interval_milliseconds>
+    </processors_profile_log>
 </clickhouse>

@@ -146,6 +146,7 @@ desired state.
 | `docs/storage-nfs.md` | [NFS Storage](runbooks/storage-nfs.md) |
 | `scripts/nfs-latency.py` and `scripts/ci/nfs-latency-test.py` | [Read-only QNAP NFS latency triage and capacity incident](architecture/storage-and-state.md#qnap-latency-and-capacity-incident-2026-12-14), [operator guide](../docs/storage-nfs.md#read-only-nfs-latency-triage) |
 | `scripts/langfuse-valkey-recovery.py` | [Valkey offline capture](architecture/storage-and-state.md) |
+| `clusters/homelab/apps/langfuse/clickhouse-log-quarantine.xml` and `scripts/ci/clickhouse-log-quarantine-test.py` | [ClickHouse diagnostic-log batching candidate and recovery hold](architecture/storage-and-state.md#clickhouse-diagnostic-log-batching-candidate-2026-12-14), [validation](operations/validation-gates.md#clickhouse-diagnostic-log-batching) |
 | `projects/litellm-gateway/native_keys.py` | [Native service-key migration](architecture/ai-observability.md) |
 | `docs/talos-control-plane-maintenance.md` | [Talos Control-Plane Maintenance](runbooks/talos-control-plane-maintenance.md) |
 | `docs/validation-runbook.md` | [Validation](runbooks/validation.md) |
