@@ -496,6 +496,9 @@
       "source": "ghcr.io/renovatebot/renovate:44.167.4@sha256:82f2a1375a48339c02f9a74b14f8468386c5c5e88ff10aa1674aae31df52969d"
     },
     {
+      "source": "ghcr.io/seerr-team/seerr:v3.5.2@sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2"
+    },
+    {
       "source": "ghcr.io/siderolabs/flannel:v0.27.4@sha256:0490e475f3e2f66cce10ff77bc2ce6efb20b61ea3ce0bee638556ddfdaf7be82"
     },
     {
