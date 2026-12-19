@@ -94,6 +94,10 @@ terraform {
     commands = ["apply"]
     execute  = ["bash", "${get_parent_terragrunt_dir()}/../scripts/ci/terragrunt-current-main.sh"]
   }
+  extra_arguments "disable_state_lock" {
+    commands  = get_terraform_commands_that_need_locking()
+    arguments = ["-lock=false"]
+  }
 }
 
 inputs = {}
