@@ -1,0 +1,79 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: seerr
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: seerr
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - {port: 5055, protocol: TCP}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: seerr-backup
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: seerr-backup
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: seerr-egress
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: seerr
+      io.cilium.k8s.policy.serviceaccount: seerr
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toFQDNs:
+        - matchName: plex.tv
+        - matchName: www.plex.tv
+        - matchName: clients.plex.tv
+        - matchName: api.themoviedb.org
+        - matchName: image.tmdb.org
+        - matchName: api.github.com
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+    - toCIDR:
+        - 10.1.0.2/32
+      toPorts:
+        - ports: [{port: "32400", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
+            app.kubernetes.io/name: radarr
+            io.cilium.k8s.policy.serviceaccount: radarr
+      toPorts:
+        - ports: [{port: "7878", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
+            app.kubernetes.io/name: sonarr
+            io.cilium.k8s.policy.serviceaccount: sonarr
+      toPorts:
+        - ports: [{port: "8989", protocol: TCP}]
