@@ -1,7 +1,8 @@
-"""Exercise the probe shipped in the QNAP canary ConfigMap."""
+"""Exercise QNAP export checks and the canary ConfigMap probe."""
 
 import json
 import os
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -14,6 +15,50 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "clusters/homelab/platform/storage/qnap-pvc-canary.yaml"
 NFS41 = ROOT / "clusters/homelab/platform/storage/qnap-nfs41-qualification.yaml"
+
+
+class QtsExport(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        check = runpy.run_path(str(ROOT / "scripts/qnap-sync-export.py"))
+        cls.verify = staticmethod(check["verify"])
+        cls.v4 = "/share/NFSv=4/homelab-sync"
+        prefix = f"1\nmount /homelab-sync {cls.v4}\n"
+        clients = [f"10.1.0.{i}" for i in range(199, 203)]
+        entries = [f"{ip}(rw,sync,all_squash,anonuid=65534,anongid=65534,sec=sys)" for ip in clients]
+        for path in ("/share/CACHEDEV1_DATA/homelab-sync", cls.v4):
+            prefix += f"/etc/exports {path} {' '.join(entries)}\n"
+            for entry in entries:
+                prefix += f"/var/lib/nfs/etab {path} {entry}\n"
+        cls.config = prefix
+        cls.kernel = (f"/proc/fs/nfsd/exports {cls.v4} "
+                      "*,10.1.0.199(rw,root_squash,all_squash,sync,sec=1)\n")
+
+    def test_cached_client_required_during_mount(self):
+        self.assertEqual(self.verify(self.config), 0)
+        self.assertEqual(self.verify(self.config + self.kernel, "10.1.0.199"), 1)
+        for sample in (self.config, self.config + self.kernel.replace("199(", "200("),
+                       self.config + self.kernel.replace(self.v4, "/share/CACHEDEV1_DATA/homelab-sync")):
+            with self.assertRaises(ValueError):
+                self.verify(sample, "10.1.0.199")
+
+    def test_fail_closed_on_drift(self):
+        original = self.config + self.kernel
+        for before, after in [
+            ("1\nmount", "0\nmount"), ("mount /homelab-sync", "mount /homelab"),
+            ("rw,sync,", "rw,async,"), ("rw,sync,", "rw,sync,async,"),
+            ("rw,sync,", "ro,sync,"), ("all_squash", "no_all_squash"),
+            ("anonuid=65534", "anonuid=0"), ("anongid=65534", "anongid=65534,anongid=0"),
+            ("sec=sys", "sec=sys,sec=none"), ("10.1.0.199(", "*("),
+            ("10.1.0.200(", "10.1.0.199("), ("10.1.0.202(", "10.1.0.203("),
+            ("sync,sec=1", "async,sec=1"), ("*,10.1.0.199", "*"),
+        ]:
+            with self.subTest(before=before, after=after), self.assertRaises(ValueError):
+                self.verify(original.replace(before, after, 1))
+        for invalid in (self.config + self.kernel * 2, self.config.rsplit("\n", 2)[0],
+                        self.config.replace("rw,sync", "rw,async", 5), self.config + "unexpected"):
+            with self.assertRaises(ValueError):
+                self.verify(invalid)
 
 
 class NfsAdmission(unittest.TestCase):

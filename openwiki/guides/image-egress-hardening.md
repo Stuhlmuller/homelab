@@ -103,13 +103,40 @@ credentials are assumed; approved exceptions remain Harbor-hosted.
 
 ## Egress enforcement contract
 
-The cluster uses Istio ambient and Flannel. Flannel does not enforce the
-existing Kubernetes NetworkPolicy objects. Istio AuthorizationPolicy currently
-restricts inbound traffic for selected meshed workloads; it does not deny all
-outbound traffic. `Sidecar` resources do not configure ambient workloads, and
-`outboundTrafficPolicy: REGISTRY_ONLY` is not a security boundary.
+The four nodes use Cilium with Multus. Flannel and kube-proxy are retired.
+Use the [Cilium runbook](../runbooks/cilium.md) for current checks.
+Istio ambient enforces identity policy for enrolled traffic. Check secondary
+interfaces, host networking and node pulls separately. Neither ambient
+enrollment nor `outboundTrafficPolicy: REGISTRY_ONLY` proves egress isolation.
 
-### Read-only readiness audit, 2026-10-12
+### Audit the effective grants
+
+Run the repository check without saving a policy snapshot on disk.
+
+```sh
+set -o pipefail
+kubectl get cnp,ccnp -A -o json | python3 -I scripts/cilium-egress-audit.py /dev/stdin
+```
+
+On 2026-12-20 this flagged the pilot's old public HTTPS route and the
+inference proxy's unmanaged peer. After the [operator handoff](agentbox-pilot.md#bring-up-the-operator-pilot),
+all four agents showed the two pilot namespaces' former DNS and public
+HTTPS NetworkPolicies closed. The runtime's Cilium grants select CoreDNS
+on TCP/UDP 53 and the inference proxy on TCP 15008. The proxy's grants
+select CoreDNS and LiteLLM. Both pilot quotas remain at zero and inference
+remains stopped. Preserve the maintenance denial during rollback.
+
+The repeat audit found no broad destination among 126 Cilium policies.
+It does not evaluate additive Kubernetes NetworkPolicies. Review those
+alongside Cilium rules, including selectors matching paused workloads.
+Compare each running Pod's IP and identity with the hosting agent's
+endpoint table and check enforcement in both directions. Use the actual
+workload to verify allowed service requests and observe policy verdicts
+for denied peers, registry hosts, direct IPs and other ports. Document
+the workload, protocol and destination need for any dynamic internet
+exception. Keep node image pulls subject to the separate Harbor controls.
+
+### Historical Flannel / kube-router readiness audit, 2026-10-12
 
 All four Flannel and ztunnel DaemonSet instances were Ready. That proves only
 dataplane availability: it does not make Kubernetes `NetworkPolicy` enforcing
@@ -229,7 +256,7 @@ a second complete copy without changing manifest digests. It uses generated
 local OCI fixtures with network transports rejected; it proves local transport
 behavior, not Harbor publication or a signature accessory.
 
-## Policy-enforcing dataplane prerequisite
+## Historical policy-enforcing dataplane proposal
 
 The [repository-owned enforcer](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/network-policy/README.md)
 pins kube-router 2.11.1 with only its iptables firewall enabled. Flannel stays
