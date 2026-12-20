@@ -1339,6 +1339,28 @@ class PeerTests(unittest.TestCase):
                 spec["endpointSelector"]["matchLabels"]["app.kubernetes.io/component"] = "redis-secret-init"
             self.assertEqual(d["spec"], spec)
 
+    def test_controller_mesh_keeps_admission_on_api_server_tls(self):
+        ambient = {"istio.io/dataplane-mode": "ambient"}
+        for ns, file, children in (
+            ("cert-manager", "values-v1.20.3.yaml", ["cainjector", "startupapicheck"]),
+            ("external-secrets", "values.yaml", ["certController"]),
+        ):
+            with self.subTest(namespace=ns):
+                values = nested_yaml((APPS / ns / file).read_text())
+                for component in [values, *(values[key] for key in children)]:
+                    self.assertEqual(component["podLabels"], ambient)
+                self.assertNotIn("istio.io/dataplane-mode", values["webhook"].get("podLabels", {}))
+                rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / ns)])
+                resources = json.loads(subprocess.check_output(["yq", "ea", "-o=json", "[.]", "-"], input=rendered))
+                namespace, = [o for o in resources if o["kind"] == "Namespace" and o["metadata"]["name"] == ns]
+                self.assertNotIn("istio.io/dataplane-mode", namespace["metadata"]["labels"])
+                selector = {"matchLabels": {"app.kubernetes.io/instance": ns, **ambient}}
+                for kind, rule in (("PeerAuthentication", {"mtls": {"mode": "STRICT"}}),
+                                   ("AuthorizationPolicy", {"action": "DENY", "rules": [{}]})):
+                    policy, = [o for o in resources if o["kind"] == kind and o["metadata"]["namespace"] == ns]
+                    self.assertEqual(policy["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"], "-1")
+                    self.assertEqual(policy["spec"], {"selector": selector, **rule})
+
     def test_external_secrets_separates_store_access_from_admission(self):
         ns = "external-secrets"
         rendered = subprocess.check_output(["kubectl", "kustomize", str(APPS / ns)], text=True)
@@ -1405,6 +1427,8 @@ class PeerTests(unittest.TestCase):
                                  {"matchName": f"api.ecr.{region}.amazonaws.com"}],
                      "toPorts": tcp(443)},
                 ])
+            if name == "external-secrets-cert-controller":
+                expected["ingress"] = [{"fromCIDR": ["169.254.7.127/32"], "toPorts": tcp(8081)}]
             if name == "external-secrets-webhook":
                 expected["ingress"] = [
                     {"fromEntities": ["kube-apiserver"], "toPorts": tcp(10250)},
@@ -1456,7 +1480,10 @@ class PeerTests(unittest.TestCase):
                 "egress": [{"toEntities": ["kube-apiserver"], "toPorts": tcp(6443)}],
             }
             if component == "controller":
-                expected["ingress"] = [{"fromEntities": ["host"], "toPorts": tcp(9403)}]
+                expected["ingress"] = [
+                    {"fromEntities": ["host"], "toPorts": tcp(9403)},
+                    {"fromCIDR": ["169.254.7.127/32"], "toPorts": tcp(9403)},
+                ]
                 expected["egress"].insert(0, {
                     "toEndpoints": [{"matchLabels": {
                         "k8s:io.kubernetes.pod.namespace": "kube-system", "k8s:k8s-app": "kube-dns",

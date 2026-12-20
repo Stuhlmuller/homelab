@@ -18,6 +18,10 @@ spec:
       toPorts:
         - ports:
             - {port: "9403", protocol: TCP}
+    # Ambient rewrites only the kubelet health probe to this source.
+    - fromCIDR: [169.254.7.127/32]
+      toPorts:
+        - ports: [{port: "9403", protocol: TCP}]
   egress:
     - toEndpoints:
         - matchLabels:

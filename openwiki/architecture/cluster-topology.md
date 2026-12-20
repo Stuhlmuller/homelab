@@ -759,11 +759,39 @@ proxy. The [Service](../../clusters/homelab/platform/tailnet-dns/secondary.yaml)
 does not enroll its address in client DNS settings. Check both transports
 and proxy placement before changing the restricted zone.
 
+## Controller traffic and admission
+
+[cert-manager](../../clusters/homelab/apps/cert-manager/controller-access.yaml)
+and [External Secrets](../../clusters/homelab/apps/external-secrets/controller-access.yaml)
+enroll their controllers by Pod label. The same setting covers the cert-manager
+startup check on its next ordinary run. Strict mTLS and an inbound deny apply
+only to enrolled Pods of each release. The Kubernetes API server calls the
+admission webhooks using their serving certificates outside the mesh. Keep
+those Pods off the mesh and restrict TCP 10250 to the API server and its
+control plane tunnel. Keep the two namespaces free of automatic enrollment.
+
+Only the cert-manager controller on TCP 9403 and the External Secrets
+certificate controller on TCP 8081 require rewritten kubelet probes from
+`169.254.7.127/32`. Cilium retains the separate API, DNS and HTTPS rules
+for each service account. Neither change grants access to another application.
+
+Before merging, hold automatic sync on both Applications and verify the holds.
+Compare the pinned Harbor charts and check that the webhooks and CRDs are
+unchanged. Apply the access policies first, then sync each controller Deployment
+separately without pruning or running hooks. Check Pod readiness, the ambient
+annotation, Cilium enforcement, leader renewal where applicable and a server
+dry run through admission after each step. Check the existing issuer and
+ExternalSecret refreshes without reading Secret data. Restore automatic sync
+only after reviewing the remaining differences. If a controller fails, keep
+the holds, revert that controller's enrollment through a protected change
+and verify recovery before removing its probe rule. Leave webhook replicas,
+credentials and certificates in place.
+
 ## Harbor Startup Dependencies
 
 [CoreDNS](../../clusters/homelab/platform/dns/coredns-deployment.yaml)
-and the cert-manager CA injector and webhook use Harbor mirror references. Mirror
-content must be available before a node loses its local cache. DNS needs
+and the cert-manager CA injector and webhook pull through Harbor. Their
+images must be available before a node loses its local cache. DNS needs
 a separate manual recovery path if Harbor cannot start. The webhook also needs
 its same-digest upstream reference during manual Harbor-unavailable recovery;
 mirror rollback alone does not rewrite a literal Harbor image. Run both webhook replicas
@@ -782,9 +810,8 @@ Ready admission backend and room for surge. The single main reconciler uses
 `Recreate` plus native election, briefly pausing refreshes without overlapping
 writers; existing Secrets remain intact. Follow the [component rollout and recovery checks](secrets-and-identity.md#boundary).
 
-The cert-manager controller, CA injector, and webhook use Harbor mirror
-references at their existing digests. The ACME solver and startup API check
-retain upstream digest pins. The [NFS provisioner](../../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)
+The cert-manager controller, CA injector, webhook and startup API check use
+the Harbor Quay cache. The ACME solver uses the Harbor mirror. The [NFS provisioner](../../clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml)
 pulls through Harbor. Existing bound NFS claims can mount while the provisioner
 is offline. Provisioning new claims on a cold installation requires the
 [manual provisioner recovery path](../guides/repo-rules.md#qnap-provisioner-bootstrap-and-disaster-recovery).
