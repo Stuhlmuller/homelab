@@ -64,6 +64,13 @@ verified:
 
 # Storage And State
 
+The AgentBox and Cordium local-path provisioners and QNAP PVC checks pull
+through Harbor’s Docker Hub cache. Verify `harbor-proxy-dockerhub-pull` is
+Ready in the corresponding storage namespace before rollout. The Wolfi
+helper still requires dedicated Chainguard replication. The same reader
+is used in Traefik, OpenWiki and Nix Builder. Home Assistant uses GHCR.
+
+
 The dedicated [Restic media repository](../guides/media-cloud-backup.md) was
 retired. Radarr and Sonarr continue to use the QNAP movies and TV claims.
 There is no scheduled Restic copy of those libraries in S3.

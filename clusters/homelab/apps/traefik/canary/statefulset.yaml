@@ -27,9 +27,11 @@ spec:
         fsGroup: 65532
         seccompProfile:
           type: RuntimeDefault
+      imagePullSecrets:
+        - name: harbor-proxy-dockerhub-pull
       containers:
         - name: traefik
-          image: harbor.stinkyboi.com/mirror/docker.io/library/traefik:v3.7.14@sha256:575fa15b135078fe5e50aa847987d96dbddd7b093c172429618404df73f3fa7c
+          image: harbor.stinkyboi.com/proxy-dockerhub/library/traefik:v3.7.14@sha256:575fa15b135078fe5e50aa847987d96dbddd7b093c172429618404df73f3fa7c
           args:
             - --global.checknewversion=false
             - --global.sendanonymoususage=false
@@ -74,7 +76,7 @@ spec:
             - {name: dynamic, mountPath: /etc/traefik/dynamic, readOnly: true}
             - {name: traefik-tmp, mountPath: /tmp}
         - name: tailscale
-          image: harbor.stinkyboi.com/mirror/docker.io/tailscale/tailscale:v1.102.3@sha256:8c42c4574ab066384fcb72f69e086a2ff1dd3652eb6f56856cee34bcf0d2f680
+          image: harbor.stinkyboi.com/proxy-dockerhub/tailscale/tailscale:v1.102.3@sha256:8c42c4574ab066384fcb72f69e086a2ff1dd3652eb6f56856cee34bcf0d2f680
           command: [/usr/local/bin/tailscaled]
           args:
             - --tun=userspace-networking
