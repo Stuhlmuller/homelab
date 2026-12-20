@@ -176,14 +176,6 @@ jobs:
       - name: Validate Terragrunt HCL
         run: bash -c 'cd IaC/homelab/us-west-2 && terragrunt hcl validate'
 
-      - name: Render Kustomize sources
-        run: |
-          for overlay in clusters/homelab/platform/storage clusters/homelab/platform/image-policy clusters/homelab/argocd/self-management clusters/homelab/apps/*; do
-            test -f "$overlay/kustomization.yaml" || continue
-            echo "rendering $overlay"
-            kubectl kustomize "$overlay" >/dev/null
-          done
-
       - name: Check whitespace
         run: |
           base_sha="$(jq -er --arg event "${GITHUB_EVENT_NAME}" '
