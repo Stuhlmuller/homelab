@@ -160,7 +160,7 @@ if $JSON_MODE; then
         jq -cn \
             --arg feature_dir "$FEATURE_DIR" \
             --args \
-            '{FEATURE_DIR:$feature_dir,AVAILABLE_DOCS:$ARGS.positional}' "${docs[@]}"
+            '{FEATURE_DIR:$feature_dir,AVAILABLE_DOCS:$ARGS.positional}' ${docs[@]+"${docs[@]}"}
     else
         if [[ ${#docs[@]} -eq 0 ]]; then
             json_docs="[]"

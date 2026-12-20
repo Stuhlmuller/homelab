@@ -67,7 +67,7 @@ if $JSON_MODE; then
             --arg feature_dir "$FEATURE_DIR" \
             --args \
             --arg tasks_template "${TASKS_TEMPLATE:-}" \
-            '{FEATURE_DIR:$feature_dir,AVAILABLE_DOCS:$ARGS.positional,TASKS_TEMPLATE:$tasks_template}' "${docs[@]}"
+            '{FEATURE_DIR:$feature_dir,AVAILABLE_DOCS:$ARGS.positional,TASKS_TEMPLATE:$tasks_template}' ${docs[@]+"${docs[@]}"}
     else
         if [[ ${#docs[@]} -eq 0 ]]; then
             json_docs="[]"
