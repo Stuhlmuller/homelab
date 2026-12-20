@@ -1085,7 +1085,7 @@ yq -o=json '.' .github/workflows/terragrunt-plan.yml |
     [.jobs["terragrunt-plan"].steps[] | select(.name == "Configure AWS Credentials")] as $aws_credentials |
     [.jobs["terragrunt-plan"].steps[] | select(.name == "Run Live Terragrunt Plan")] as $live_plan |
     (.on | keys) == ["pull_request"] and
-    .on.pull_request.types == ["opened", "synchronize", "reopened", "ready_for_review", "edited"] and
+    .on.pull_request.types == ["opened", "synchronize"] and
     .on.pull_request.paths == null and
     .concurrency == null and
     (.jobs | keys | sort) == ["plan-scope", "terragrunt-gate", "terragrunt-plan"] and
