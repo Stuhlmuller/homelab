@@ -84,6 +84,11 @@ jobs:
         uses: chainguard-actions/actions-checkout@9b08549f11b1cea64a914e482f95fa1413656505 # v5.0.1
         with:
           persist-credentials: false
+          sparse-checkout: |
+            .github/actions/setup-ci
+            IaC/homelab/us-west-2/operator
+            scripts/ci
+            clusters/homelab/apps/langfuse
 
       - name: Set Up CI Tools
         uses: ./.github/actions/setup-ci
